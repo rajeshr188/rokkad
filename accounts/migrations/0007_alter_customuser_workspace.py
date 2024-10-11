@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
     dependencies = [
         ("accounts", "0006_userprofile"),
-        ("orgs", "0014_company_theme"),
+        # ("orgs", "0014_company_theme"),
     ]
 
     operations = [
