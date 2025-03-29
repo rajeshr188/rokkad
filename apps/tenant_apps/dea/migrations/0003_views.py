@@ -32,13 +32,248 @@ class Migration(migrations.Migration):
     dependencies = [
         ("dea", "0002_initial_fixture"),
     ]
+    lb_yay1 = """
+    -- CREATE OR REPLACE VIEW ledger_balances AS
+     WITH all_ledgers AS (
+         SELECT dea_ledger.id
+           FROM jcl.dea_ledger
+        ), latest_ls AS (
+         SELECT l.id AS ledgerno_id,
+            ls.created,
+            ls."ClosingBalance" AS open_balance
+           FROM jcl.dea_ledger l
+             LEFT JOIN ( SELECT DISTINCT ON (ls_1.ledgerno_id) ls_1.ledgerno_id,
+                    ls_1.created,
+                    ls_1."ClosingBalance"
+                   FROM jcl.dea_ledgerstatement ls_1
+                  ORDER BY ls_1.ledgerno_id, ls_1.created DESC) ls ON l.id = ls.ledgerno_id
+        ), ls_open AS (
+         SELECT l.ledgerno_id,
+            cb_elem.currency,
+            cb_elem.amount AS opening_balance,
+            l.created
+           FROM latest_ls l,
+            LATERAL unnest(l.open_balance) cb_elem(amount, currency)
+        ), txn_debit AS (
+         SELECT combined.ledgerno,
+            combined.amount_currency,
+            sum(combined.amount) AS total_debit
+           FROM ( SELECT lt.ledgerno_dr_id AS ledgerno,
+                    lt.amount_currency,
+                    lt.amount
+                   FROM jcl.dea_ledgertransaction lt
+                     JOIN latest_ls l ON lt.ledgerno_dr_id = l.ledgerno_id
+                  WHERE lt.created > l.created
+                UNION ALL
+                 SELECT at.ledgerno_id AS ledgerno,
+                    at.amount_currency,
+                    at.amount
+                   FROM jcl.dea_accounttransaction at
+                     JOIN latest_ls l ON at.ledgerno_id = l.ledgerno_id
+                  WHERE at.created > l.created AND at."XactTypeCode_id"::text = 'Dr'::text) combined
+          GROUP BY combined.ledgerno, combined.amount_currency
+        ), txn_credit AS (
+         SELECT combined.ledgerno,
+            combined.amount_currency,
+            sum(combined.amount) AS total_credit
+           FROM ( SELECT lt.ledgerno_id AS ledgerno,
+                    lt.amount_currency,
+                    lt.amount
+                   FROM jcl.dea_ledgertransaction lt
+                     JOIN latest_ls l ON lt.ledgerno_id = l.ledgerno_id
+                  WHERE lt.created > l.created
+                UNION ALL
+                 SELECT at.ledgerno_id AS ledgerno,
+                    at.amount_currency,
+                    at.amount
+                   FROM jcl.dea_accounttransaction at
+                     JOIN latest_ls l ON at.ledgerno_id = l.ledgerno_id
+                  WHERE at.created > l.created AND at."XactTypeCode_id"::text = 'Cr'::text) combined
+          GROUP BY combined.ledgerno, combined.amount_currency
+        ), all_keys AS (
+         SELECT ls_open.ledgerno_id,
+            ls_open.currency,
+            ls_open.created
+           FROM ls_open
+        UNION
+         SELECT txn_debit.ledgerno,
+            txn_debit.amount_currency,
+            l.created
+           FROM txn_debit
+             JOIN latest_ls l ON txn_debit.ledgerno = l.ledgerno_id
+        UNION
+         SELECT txn_credit.ledgerno,
+            txn_credit.amount_currency,
+            l.created
+           FROM txn_credit
+             JOIN latest_ls l ON txn_credit.ledgerno = l.ledgerno_id
+        ), ddata AS (
+         SELECT ak.ledgerno_id,
+            ak.currency,
+            ak.created,
+            o.opening_balance,
+            COALESCE(d.total_debit, 0::numeric) AS total_debit,
+            COALESCE(c.total_credit, 0::numeric) AS total_credit
+           FROM all_keys ak
+             LEFT JOIN ls_open o ON ak.ledgerno_id = o.ledgerno_id AND ak.currency::text = o.currency::text
+             LEFT JOIN txn_debit d ON ak.ledgerno_id = d.ledgerno AND ak.currency::text = o.currency::text
+             LEFT JOIN txn_credit c ON ak.ledgerno_id = c.ledgerno AND ak.currency::text = o.currency::text
+        )
+ SELECT al.id AS ledgerno_id,
+    max(ddata.created) AS statement_created,
+        CASE
+            WHEN count(ddata.opening_balance) = 0 THEN NULL::money_value[]
+            ELSE array_agg(ROW(COALESCE(ddata.opening_balance, 0::numeric)::numeric(14,3), ddata.currency)::money_value ORDER BY ddata.currency)
+        END AS opening_balance,
+        CASE
+            WHEN count(ddata.total_debit) = 0 THEN ARRAY[ROW(0::numeric::numeric(14,3), 'INR'::character varying(3))::money_value]
+            ELSE array_agg(ROW(ddata.total_debit::numeric(14,3), ddata.currency)::money_value ORDER BY ddata.currency)
+        END AS debit,
+        CASE
+            WHEN count(ddata.total_credit) = 0 THEN ARRAY[ROW(0::numeric::numeric(14,3), 'INR'::character varying(3))::money_value]
+            ELSE array_agg(ROW(ddata.total_credit::numeric(14,3), ddata.currency)::money_value ORDER BY ddata.currency)
+        END AS credit,
+        CASE
+            WHEN count(ddata.opening_balance) = 0 THEN ARRAY[ROW(0::numeric::numeric(14,3), 'INR'::character varying(3))::money_value]
+            ELSE array_agg(ROW((COALESCE(ddata.opening_balance, 0::numeric) + ddata.total_debit - ddata.total_credit)::numeric(14,3), ddata.currency)::money_value ORDER BY ddata.currency)
+        END AS closing_balance
+   FROM all_ledgers al
+     LEFT JOIN ddata ON al.id = ddata.ledgerno_id
+  GROUP BY al.id;
+"""
+    lb_yay = """
+    -- CREATE OR REPLACE VIEW ledger_balances AS
+WITH latest_ls AS (
+  -- For each ledger, fetch its latest ledger statement.
+  SELECT DISTINCT ON (ls.ledgerno_id)
+         ls.ledgerno_id,
+         ls.created,
+         ls."ClosingBalance" AS open_balance
+  FROM jcl.dea_ledgerstatement ls
+  ORDER BY ls.ledgerno_id, ls.created DESC
+),
+ls_open AS (
+  -- Unnest the closing_balance array from the latest statement.
+  -- Each row now represents one (currency, opening_balance) pair.
+  SELECT l.ledgerno_id,
+         (cb_elem).currency AS currency,
+         (cb_elem).amount AS opening_balance,
+         l.created
+  FROM latest_ls l,
+       LATERAL unnest(l.open_balance) AS cb_elem
+),
+txn_debit AS (
+  -- Sum debit transactions (where ledger appears as ledgerno_dr)
+  -- that occurred after the latest statement.
+  SELECT lt.ledgerno_dr_id AS ledgerno,
+         lt.amount_currency AS currency,
+         SUM(lt.amount) AS total_debit
+  FROM jcl.dea_ledgertransaction lt
+  JOIN latest_ls l ON lt.ledgerno_dr_id = l.ledgerno_id
+  WHERE lt.created > l.created
+  GROUP BY lt.ledgerno_dr_id, lt.amount_currency
+),
+txn_credit AS (
+  -- Sum credit transactions (where ledger appears as ledgerno)
+  -- that occurred after the latest statement.
+  SELECT lt.ledgerno_id AS ledgerno,
+         lt.amount_currency AS currency,
+         SUM(lt.amount) AS total_credit
+  FROM jcl.dea_ledgertransaction lt
+  JOIN latest_ls l ON lt.ledgerno_id = l.ledgerno_id
+  WHERE lt.created > l.created
+  GROUP BY lt.ledgerno_id, lt.amount_currency
+),
+all_keys AS (
+  -- Build a complete list of (ledger, currency) pairs from all sources.
+  SELECT ledgerno_id, currency FROM ls_open
+  UNION
+  SELECT ledgerno, currency FROM txn_debit
+  UNION
+  SELECT ledgerno, currency FROM txn_credit
+)
+SELECT 
+  ak.ledgerno_id,
+  -- Aggregate opening balances into a money_value array.
+  array_agg(ROW(COALESCE(o.opening_balance, 0), ak.currency)::money_value ORDER BY ak.currency) AS opening_balance,
+  -- Aggregate debit totals into a money_value array.
+  array_agg(ROW(COALESCE(d.total_debit, 0), ak.currency)::money_value ORDER BY ak.currency) AS debit,
+  -- Aggregate credit totals into a money_value array.
+  array_agg(ROW(COALESCE(c.total_credit, 0), ak.currency)::money_value ORDER BY ak.currency) AS credit,
+  -- Compute and aggregate the closing balance per currency.
+  array_agg(
+    ROW(
+      COALESCE(o.opening_balance, 0) 
+      + COALESCE(d.total_debit, 0)
+      - COALESCE(c.total_credit, 0),
+      ak.currency
+    )::money_value ORDER BY ak.currency
+  ) AS closing_balance
+FROM all_keys ak
+LEFT JOIN ls_open o ON ak.ledgerno_id = o.ledgerno_id AND ak.currency = o.currency
+LEFT JOIN txn_debit d ON ak.ledgerno_id = d.ledgerno AND ak.currency = d.currency
+LEFT JOIN txn_credit c ON ak.ledgerno_id = c.ledgerno AND ak.currency = c.currency
+GROUP BY ak.ledgerno_id;
+    
+"""
+    ledger_balance_fucking_v1 = """
+    WITH ls AS (
+    SELECT DISTINCT ON (dea_ledgerstatement.ledgerno_id) 
+        dea_ledgerstatement.id,
+        dea_ledgerstatement.created,
+        dea_ledgerstatement."ClosingBalance",
+        dea_ledgerstatement.ledgerno_id
+    FROM dea_ledgerstatement
+    ORDER BY dea_ledgerstatement.ledgerno_id, dea_ledgerstatement.created DESC
+), unnested_closing_balance AS (
+    SELECT s.ledgerno_id,
+        (unnest(s."ClosingBalance")).amount AS amount,
+        (unnest(s."ClosingBalance")).currency AS currency
+    FROM ls s
+), transactions_since_latest AS (
+    SELECT t.ledgerno_id,
+        t.amount_currency,
+        sum(
+            CASE
+                WHEN t.ledgerno_id = t.ledgerno_dr_id THEN t.amount
+                ELSE 0::numeric
+            END) AS total_debit,
+        sum(
+            CASE
+                WHEN t.ledgerno_id <> t.ledgerno_dr_id THEN t.amount
+                ELSE 0::numeric
+            END) AS total_credit
+    FROM dea_ledgertransaction t
+    LEFT JOIN ls s ON t.ledgerno_id = s.ledgerno_id
+    WHERE t.created > COALESCE(s.created, '1970-01-01 00:00:00+05:30'::timestamp with time zone)
+    GROUP BY t.ledgerno_id, t.amount_currency
+)
+SELECT l.id AS ledgerno_id,
+    l.name,
+    at."AccountType",
+    ls.created AS ls_created,
+    COALESCE(ls."ClosingBalance", ARRAY[ROW(0::numeric, 'USD')::money_value]) AS opening_balance,
+    array_agg(ROW(COALESCE(tsl.total_credit, 0::numeric)::numeric(14,3), COALESCE(tsl.amount_currency, 'USD'))::money_value) AS cr,
+    array_agg(ROW(COALESCE(tsl.total_debit, 0::numeric)::numeric(14,3), COALESCE(tsl.amount_currency, 'USD'))::money_value) AS dr,
+    array_agg(ROW(
+        CASE
+            WHEN at."AccountType"::text = ANY (ARRAY['Asset'::character varying, 'Expense'::character varying]::text[]) THEN COALESCE(ucb.amount, 0::numeric) + COALESCE(tsl.total_debit - tsl.total_credit, 0::numeric)::numeric(14,3)
+            ELSE COALESCE(ucb.amount, 0::numeric) + COALESCE(tsl.total_credit - tsl.total_debit, 0::numeric)::numeric(14,3)
+        END::numeric(14,3), COALESCE(ucb.currency, 'USD'))::money_value) AS closing_balance
+FROM dea_ledger l
+LEFT JOIN ls ON l.id = ls.ledgerno_id
+LEFT JOIN unnested_closing_balance ucb ON l.id = ucb.ledgerno_id
+LEFT JOIN transactions_since_latest tsl ON ucb.ledgerno_id = tsl.ledgerno_id AND ucb.currency::text = tsl.amount_currency::text
+LEFT JOIN dea_accounttype at ON l."AccountType_id" = at.id
+GROUP BY l.id, l.name, at."AccountType", ls.created, ls."ClosingBalance";
+    """
     ledger_balance_fucking = """
          WITH ls AS (
          SELECT DISTINCT ON (dea_ledgerstatement.ledgerno_id) dea_ledgerstatement.id,
             dea_ledgerstatement.created,
             dea_ledgerstatement."ClosingBalance",
             dea_ledgerstatement.ledgerno_id
-           FROM jcl.dea_ledgerstatement
+           FROM dea_ledgerstatement
           ORDER BY dea_ledgerstatement.ledgerno_id, dea_ledgerstatement.created DESC
         ), unnested_closing_balance AS (
          SELECT s.ledgerno_id,
@@ -58,7 +293,7 @@ class Migration(migrations.Migration):
                     WHEN t.ledgerno_id <> t.ledgerno_dr_id THEN t.amount
                     ELSE 0::numeric
                 END) AS total_credit
-           FROM jcl.dea_ledgertransaction t
+           FROM dea_ledgertransaction t
              LEFT JOIN ls s ON t.ledgerno_id = s.ledgerno_id
           WHERE t.created > COALESCE(s.created, '1970-01-01 00:00:00+05:30'::timestamp with time zone)
           GROUP BY t.ledgerno_id, t.amount_currency
@@ -75,15 +310,15 @@ class Migration(migrations.Migration):
             WHEN at."AccountType"::text = ANY (ARRAY['Asset'::character varying, 'Expense'::character varying]::text[]) THEN COALESCE(ucb.amount, 0::numeric) + COALESCE(tsl.total_debit - tsl.total_credit, 0::numeric)::numeric(14,3)
             ELSE COALESCE(ucb.amount, 0::numeric) + COALESCE(tsl.total_credit - tsl.total_debit, 0::numeric)::numeric(14,3)
         END::numeric(14,3), ucb.currency)::money_value) AS closing_balance
-   FROM jcl.dea_ledger l
+   FROM dea_ledger l
      LEFT JOIN ls ON l.id = ls.ledgerno_id
      LEFT JOIN unnested_closing_balance ucb ON l.id = ucb.ledgerno_id
      LEFT JOIN transactions_since_latest tsl ON ucb.ledgerno_id = tsl.ledgerno_id AND ucb.currency::text = tsl.amount_currency::text
-     LEFT JOIN jcl.dea_accounttype at ON l."AccountType_id" = at.id
+     LEFT JOIN dea_accounttype at ON l."AccountType_id" = at.id
   GROUP BY l.id, l.name, at."AccountType", ls.created, ls."ClosingBalance";
     """
     ledger_balance_sql_final = """
-        CREATE VIEW ledger_balance AS
+       
     WITH ls AS (
         SELECT DISTINCT ON (dea_ledgerstatement.ledgerno_id)
             dea_ledgerstatement.id,
@@ -136,7 +371,7 @@ class Migration(migrations.Migration):
             ucb.currency
         )::money_value) AS closing_balance
     
-    FROM jcl.dea_ledger l
+    FROM dea_ledger l
     LEFT JOIN ls ON l.id = ls.ledgerno_id
     LEFT JOIN unnested_closing_balance ucb ON l.id = ucb.ledgerno_id
     LEFT JOIN transactions_since_latest tsl ON ucb.ledgerno_id = tsl.ledgerno_id AND ucb.currency = tsl.amount_currency
@@ -144,7 +379,7 @@ class Migration(migrations.Migration):
     GROUP BY l.id, l.name, at."AccountType", ls.created, ls."ClosingBalance";
     """
     ledger_balance_sql_v7 = """
-        CREATE VIEW jcl.current_ledger_balance AS
+        CREATE VIEW current_ledger_balance AS
         WITH acc_st AS (
             SELECT DISTINCT ON (dea_accountstatement."AccountNo_id")
                 dea_accountstatement.id,
@@ -166,7 +401,7 @@ class Migration(migrations.Migration):
                 t.amount_currency,
                 SUM(CASE WHEN t."ledgerno_dr_id" IS NOT NULL THEN t.amount ELSE 0 END) AS total_debit,
                 SUM(CASE WHEN t."ledgerno_id" IS NOT NULL THEN t.amount ELSE 0 END) AS total_credit
-            FROM jcl.ledgertransaction t
+            FROM ledgertransaction t
             LEFT JOIN acc_st s ON t."ledgerno_id" = s."AccountNo_id"
             WHERE t.created > COALESCE(s.created, '1970-01-01 00:00:00+05:30'::timestamp with time zone)
             GROUP BY t."ledgerno_id", t.amount_currency
@@ -214,21 +449,21 @@ class Migration(migrations.Migration):
                     COALESCE(ct.total_debit, 0::numeric)::numeric(14,3),
                 ucb.currency
             )::money_value) AS closing_balance
-        FROM jcl.dea_account a
+        FROM dea_account a
         LEFT JOIN acc_st ON a.id = acc_st."AccountNo_id"
         LEFT JOIN unnested_closing_balance ucb ON a.id = ucb."AccountNo_id"
         LEFT JOIN combined_transactions ct ON ucb."AccountNo_id" = ct.ledger_id AND ucb.currency::text = ct.amount_currency::text
         GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
         """
     ledger_balance_sql_v6_array_agg = """
-        CREATE VIEW jcl.current_ledger_balance AS
+        CREATE VIEW current_ledger_balance AS
         WITH latest_statements AS (
             SELECT DISTINCT ON (ledger_id)
                 id,
                 created,
                 closing_balance,
                 ledger_id
-            FROM jcl.ledgerstatement
+            FROM ledgerstatement
             ORDER BY ledger_id, created DESC
         ),
         unnested_closing_balance AS (
@@ -245,7 +480,7 @@ class Migration(migrations.Migration):
                 SUM(CASE WHEN t.xact_type = 'Dr' THEN t.amount ELSE 0 END) AS total_debit,
                 SUM(CASE WHEN t.xact_type = 'Cr' THEN t.amount ELSE 0 END) AS total_credit
             FROM
-                jcl.ledgertransaction t
+                ledgertransaction t
             LEFT JOIN
                 latest_statements s ON t.ledger_id = s.ledger_id
             WHERE
@@ -261,7 +496,7 @@ class Migration(migrations.Migration):
                 ucb.currency
             )::money_value) AS current_balance
         FROM
-            jcl.ledger l
+            ledger l
         LEFT JOIN
             unnested_closing_balance ucb ON l.id = ucb.ledger_id
         LEFT JOIN
@@ -504,16 +739,15 @@ class Migration(migrations.Migration):
         FROM ls ls(id, created, "ClosingBalance", ledgerno_id, id_1, name, lft, rght, tree_id, level, "AccountType_id", parent_id)
             JOIN dea_accounttype at ON at.id = ls."AccountType_id";
     """
-
-    account_balance_sql_fucking = """
-
+    account_balance_proper = """
+        set search_path to 'testsplit','public';
 WITH acc_st AS (
     SELECT DISTINCT ON (dea_accountstatement."AccountNo_id")
         dea_accountstatement.id,
         dea_accountstatement.created,
         dea_accountstatement."ClosingBalance",
         dea_accountstatement."AccountNo_id"
-    FROM jcl.dea_accountstatement
+    FROM dea_accountstatement
     ORDER BY dea_accountstatement."AccountNo_id", dea_accountstatement.created DESC
 ), unnested_closing_balance AS (
     SELECT s."AccountNo_id",
@@ -525,7 +759,80 @@ WITH acc_st AS (
         t.amount_currency,
         SUM(CASE WHEN t."XactTypeCode_id" = 'Dr' THEN t.amount ELSE 0 END) AS total_debit,
         SUM(CASE WHEN t."XactTypeCode_id" = 'Cr' THEN t.amount ELSE 0 END) AS total_credit
-    FROM jcl.dea_accounttransaction t
+    FROM dea_accounttransaction t
+    LEFT JOIN acc_st s ON t."Account_id" = s."AccountNo_id"
+    WHERE s."AccountNo_id" IS NULL OR t.created > COALESCE(s.created, '1970-01-01'::timestamp with time zone)
+    GROUP BY t."Account_id", t.amount_currency
+)
+
+SELECT 
+    a.id AS "AccountNo_id",
+    a.contact_id,
+    acc_st.created AS ls_created,
+    acc_st."ClosingBalance" AS opening_balance,
+
+    -- Credit (Cr) Calculation - No changes needed here
+    ARRAY_AGG(DISTINCT ROW(
+        COALESCE(tsl.total_credit, 0::numeric)::numeric(14,3),
+        COALESCE(tsl.amount_currency, ucb.currency)
+    )::money_value) FILTER (WHERE tsl.amount_currency IS NOT NULL) AS cr,
+
+    -- Debit (Dr) Calculation - No changes needed here
+    ARRAY_AGG(DISTINCT ROW(
+        COALESCE(tsl.total_debit, 0::numeric)::numeric(14,3),
+        COALESCE(tsl.amount_currency, ucb.currency)
+    )::money_value) FILTER (WHERE tsl.amount_currency IS NOT NULL) AS dr,
+
+    -- Closing Balance Calculation - Fixed currency handling
+    ARRAY_AGG(DISTINCT ROW(
+        CASE
+            WHEN at."XactTypeCode_id" = 'Dr' THEN
+                COALESCE(ucb.amount, 0::numeric) + 
+                COALESCE(tsl.total_debit - tsl.total_credit, 0::numeric)::numeric(14,3)
+            ELSE
+                COALESCE(ucb.amount, 0::numeric) + 
+                COALESCE(tsl.total_credit - tsl.total_debit, 0::numeric)::numeric(14,3)
+        END,
+        COALESCE(tsl.amount_currency, ucb.currency)
+    )::money_value) FILTER (WHERE ucb.currency IS NOT NULL 
+                           OR tsl.amount_currency IS NOT NULL) AS closing_balance
+
+FROM dea_account a
+LEFT JOIN acc_st ON a.id = acc_st."AccountNo_id"
+LEFT JOIN unnested_closing_balance ucb ON a.id = ucb."AccountNo_id"
+LEFT JOIN dea_accounttype_ext at ON a."AccountType_Ext_id" = at.id
+LEFT JOIN transactions_since_latest tsl ON a.id = tsl."Account_id" 
+    AND COALESCE(ucb.currency, tsl.amount_currency) = tsl.amount_currency
+
+GROUP BY 
+    a.id, 
+    a.contact_id, 
+    acc_st.created, 
+    acc_st."ClosingBalance",
+    at."XactTypeCode_id";
+"""
+
+    account_balance_fucking = """
+
+WITH acc_st AS (
+    SELECT DISTINCT ON (dea_accountstatement."AccountNo_id")
+        dea_accountstatement.id,
+        dea_accountstatement.created,
+        dea_accountstatement."ClosingBalance",
+        dea_accountstatement."AccountNo_id"
+    FROM dea_accountstatement
+    ORDER BY dea_accountstatement."AccountNo_id", dea_accountstatement.created DESC
+), unnested_closing_balance AS (
+    SELECT s."AccountNo_id",
+        (unnest(s."ClosingBalance")).amount AS amount,
+        (unnest(s."ClosingBalance")).currency AS currency
+    FROM acc_st s
+), transactions_since_latest AS (
+    SELECT t."Account_id",
+        t.amount_currency,
+        SUM(CASE WHEN t."XactTypeCode_id" = 'Dr' THEN t.amount ELSE 0 END) AS total_debit,
+        SUM(CASE WHEN t."XactTypeCode_id" = 'Cr' THEN t.amount ELSE 0 END) AS total_credit
+    FROM dea_accounttransaction t
     LEFT JOIN acc_st s ON t."Account_id" = s."AccountNo_id"
     WHERE s."AccountNo_id" IS NULL OR t.created > COALESCE(s.created, '1970-01-01'::timestamp with time zone)
     GROUP BY t."Account_id", t.amount_currency
@@ -559,10 +866,10 @@ SELECT a.id AS "AccountNo_id",
 	)::money_value) AS closing_balance
 
 
-FROM jcl.dea_account a
+FROM dea_account a
 LEFT JOIN acc_st ON a.id = acc_st."AccountNo_id"
 LEFT JOIN unnested_closing_balance ucb ON ucb."AccountNo_id" = a.id
-LEFT JOIN jcl.dea_accounttype_ext at ON a."AccountType_Ext_id" = at.id
+LEFT JOIN dea_accounttype_ext at ON a."AccountType_Ext_id" = at.id
 LEFT JOIN transactions_since_latest tsl ON a.id = tsl."Account_id"
 GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
     """
@@ -619,7 +926,7 @@ GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
             ucb.currency
         )::money_value) AS closing_balance
 
-    FROM jcl.dea_account a
+    FROM dea_account a
     LEFT JOIN acc_st ON a.id = acc_st."AccountNo_id"
     LEFT JOIN unnested_closing_balance ucb ON ucb."AccountNo_id" = a.id
     LEFT JOIN transactions_since_latest tsl ON ucb."AccountNo_id" = tsl."Account_id" AND ucb.currency = tsl.amount_currency
@@ -674,7 +981,7 @@ GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
                 ucb.currency
             )::money_value) AS closing_balance
 
-        FROM jcl.dea_account a
+        FROM dea_account a
         LEFT JOIN acc_st ON a.id = acc_st."AccountNo_id"
         LEFT JOIN unnested_closing_balance ucb ON ucb."AccountNo_id" = a.id
         LEFT JOIN transactions_since_latest tsl ON ucb."AccountNo_id" = tsl."Account_id" AND ucb.currency = tsl.amount_currency
@@ -716,7 +1023,7 @@ GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
                 COALESCE(ucb.amount, 0::numeric) + COALESCE(tsl.total_debit - tsl.total_credit, 0::numeric)::numeric(14,3),
                 ucb.currency
             )::money_value) AS closing_balance
-        FROM jcl.dea_account a
+        FROM dea_account a
         LEFT JOIN acc_st ON a.id = acc_st."AccountNo_id"
         LEFT JOIN dea_accounttransaction t ON a.id = t."Account_id"  -- Include dea_accounttransaction for cr and dr calculations
         LEFT JOIN unnested_closing_balance ucb ON a.id = ucb."AccountNo_id"
@@ -775,7 +1082,7 @@ GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
                 WHERE ucb."AccountNo_id" = a.id
                 GROUP BY ucb.currency, at."XactTypeCode_id", ucb.amount, tsl.total_debit, tsl.total_credit
             ) AS closing_balance
-        FROM jcl.dea_account a
+        FROM dea_account a
         LEFT JOIN acc_st ON a.id = acc_st."AccountNo_id"
         LEFT JOIN dea_accounttype_ext at ON a."AccountType_Ext_id" = at.id;
     """
@@ -831,7 +1138,7 @@ GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
                     LEFT JOIN transactions_since_latest tsl ON ucb."AccountNo_id" = tsl."Account_id" AND ucb.currency::text = tsl.amount_currency::text
                 WHERE ucb."AccountNo_id" = a.id
                 GROUP BY ucb.currency, at."XactTypeCode_id", ucb.amount, tsl.total_debit, tsl.total_credit) AS closing_balance
-        FROM jcl.dea_account a
+        FROM dea_account a
             LEFT JOIN acc_st ON a.id = acc_st."AccountNo_id"
             LEFT JOIN dea_accounttype_ext at ON a."AccountType_Ext_id" = at.id;
      """
@@ -841,7 +1148,7 @@ GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
             dea_accountstatement.created,
             dea_accountstatement."ClosingBalance",
             dea_accountstatement."AccountNo_id"
-           FROM jcl.dea_accountstatement
+           FROM dea_accountstatement
           ORDER BY dea_accountstatement."AccountNo_id", dea_accountstatement.created DESC
         ), unnested_closing_balance AS (
          SELECT s."AccountNo_id",
@@ -861,7 +1168,7 @@ GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
                     WHEN t."XactTypeCode_id"::text = 'Cr'::text THEN t.amount
                     ELSE 0::numeric
                 END) AS total_credit
-           FROM jcl.dea_accounttransaction t
+           FROM dea_accounttransaction t
              LEFT JOIN acc_st s ON t."Account_id" = s."AccountNo_id"
           WHERE t.created > COALESCE(s.created, '1970-01-01 00:00:00+05:30'::timestamp with time zone)
           GROUP BY t."Account_id", t.amount_currency
@@ -871,11 +1178,11 @@ GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
             acc_st.created AS ls_created,
             acc_st."ClosingBalance" AS opening_balance,
             ARRAY( SELECT ROW(COALESCE(sum(t.amount), 0::numeric)::numeric(14,3), t.amount_currency)::money_value AS "row"
-                FROM jcl.dea_accounttransaction t
+                FROM dea_accounttransaction t
                 WHERE t."Account_id" = a.id AND t."XactTypeCode_id"::text = 'Dr'::text AND (acc_st.created IS NULL OR t.created >= acc_st.created)
                 GROUP BY t.amount_currency) AS cr,
             ARRAY( SELECT ROW(COALESCE(sum(t.amount), 0::numeric)::numeric(14,3), t.amount_currency)::money_value AS "row"
-                FROM jcl.dea_accounttransaction t
+                FROM dea_accounttransaction t
                 WHERE t."Account_id" = a.id AND t."XactTypeCode_id"::text = 'Cr'::text AND (acc_st.created IS NULL OR t.created >= acc_st.created)
                 GROUP BY t.amount_currency) AS dr,
             ARRAY( SELECT ROW(
@@ -887,9 +1194,9 @@ GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
                     LEFT JOIN transactions_since_latest tsl ON ucb."AccountNo_id" = tsl."Account_id" AND ucb.currency::text = tsl.amount_currency::text
                 WHERE ucb."AccountNo_id" = a.id
                 GROUP BY ucb.currency, at."XactTypeCode_id", ucb.amount, tsl.total_debit, tsl.total_credit) AS closing_balance
-                FROM jcl.dea_account a
+                FROM dea_account a
             LEFT JOIN acc_st ON a.id = acc_st."AccountNo_id"
-            LEFT JOIN jcl.dea_accounttype_ext at ON a."AccountType_Ext_id" = at.id;
+            LEFT JOIN dea_accounttype_ext at ON a."AccountType_Ext_id" = at.id;
      """
     account_balance_sql_v4 = """
         WITH acc_st AS (
@@ -897,7 +1204,7 @@ GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
             dea_accountstatement.created,
             dea_accountstatement."ClosingBalance",
             dea_accountstatement."AccountNo_id"
-        FROM jcl.dea_accountstatement
+        FROM dea_accountstatement
         ORDER BY dea_accountstatement."AccountNo_id", dea_accountstatement.created DESC
         )
         SELECT dea_account.id AS "AccountNo_id",
@@ -905,11 +1212,11 @@ GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
             acc_st.created AS ls_created,
             acc_st."ClosingBalance" AS opening_balance,
             ARRAY(SELECT ROW(COALESCE(SUM(dea_accounttransaction.amount), 0::numeric)::numeric(14,3), dea_accounttransaction.amount_currency)::money_value AS "row"
-                FROM jcl.dea_accounttransaction
+                FROM dea_accounttransaction
                 WHERE dea_accounttransaction."Account_id" = dea_account.id AND dea_accounttransaction."XactTypeCode_id"::text = 'Dr'::text AND (acc_st.created IS NULL OR dea_accounttransaction.created >= acc_st.created)
                 GROUP BY dea_accounttransaction.amount_currency) AS cr,
             ARRAY(SELECT ROW(COALESCE(SUM(dea_accounttransaction.amount), 0::numeric)::numeric(14,3), dea_accounttransaction.amount_currency)::money_value AS "row"
-                FROM jcl.dea_accounttransaction
+                FROM dea_accounttransaction
                 WHERE dea_accounttransaction."Account_id" = dea_account.id AND dea_accounttransaction."XactTypeCode_id"::text = 'Cr'::text AND (acc_st.created IS NULL OR dea_accounttransaction.created >= acc_st.created)
                 GROUP BY dea_accounttransaction.amount_currency) AS dr,
             ARRAY(SELECT ROW(
@@ -920,12 +1227,12 @@ GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
                             COALESCE(acc_st."ClosingBalance"->>'amount'::numeric, 0) + (COALESCE(SUM(dea_accounttransaction.amount) FILTER (WHERE dea_accounttransaction."XactTypeCode_id"::text = 'Cr'::text), 0::numeric) - COALESCE(SUM(dea_accounttransaction.amount) FILTER (WHERE dea_accounttransaction."XactTypeCode_id"::text = 'Dr'::text), 0::numeric))
                     END::numeric(14,3),
                     dea_accounttransaction.amount_currency)::money_value AS "row"
-                FROM jcl.dea_accounttransaction
+                FROM dea_accounttransaction
                 WHERE dea_accounttransaction."Account_id" = dea_account.id AND (acc_st.created IS NULL OR dea_accounttransaction.created >= acc_st.created)
                 GROUP BY dea_accounttransaction.amount_currency) AS closing_balance
-        FROM jcl.dea_account
+        FROM dea_account
         LEFT JOIN acc_st ON dea_account.id = acc_st."AccountNo_id"
-        LEFT JOIN jcl."AccountType_Ext" at ON dea_account."AccountType_Ext_id" = at.id;
+        LEFT JOIN "AccountType_Ext" at ON dea_account."AccountType_Ext_id" = at.id;
     """
     account_balance_sql_v3 = """
         doesnt work dont bother.need to unnest arrays and perform + - operations
@@ -1071,8 +1378,8 @@ GROUP BY a.id, a.contact_id, acc_st.created, acc_st."ClosingBalance";
         FROM astmt;
     """
     operations = [
-        # CreateView("ledger_balance", ledger_balance_sql_v1),
-        # CreateView("account_balance", account_balance_sql_v1),
+        CreateView("ledger_balance", ledger_balance_fucking_v1),
+        CreateView("account_balance", account_balance_fucking),
         # migrations.RunSQL(ledger_balance_sql_v1, reverse_sql=migrations.RunSQL.noop),
         # migrations.RunSQL(account_balance_sql_v1, reverse_sql=migrations.RunSQL.noop),
     ]
