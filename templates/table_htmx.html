@@ -11,11 +11,11 @@
           {% for column in table.columns %}
             {%if column.orderable%}
               <th {{ column.attrs.th.as_html }}
-                  hx-get="{% querystring table.prefixed_order_by_field=column.order_by_alias.next %}"
+                  hx-get="{% if table_hx_endpoint %}{{ table_hx_endpoint }}{% endif %}{% querystring table.prefixed_order_by_field=column.order_by_alias.next %}"
                   hx-trigger="click"
-                  hx-select="#table"
-                  hx-target="#table"
-                  hx-swap="outerHTML"
+                  {% if not table_hx_disable_select %}hx-select="{{ table_hx_select|default:'#table' }}"{% endif %}
+                  hx-target="{{ table_hx_target|default:'#table' }}"
+                  hx-swap="{{ table_hx_swap|default:'outerHTML' }}"
                   style="cursor: pointer;">
                   {%trans column.header%}
               </th>
@@ -51,11 +51,11 @@
 {# Pagination block overrides #}
 {% block pagination.previous %}
     <li class="previous page-item">
-        <div hx-get="{% querystring table.prefixed_page_field=table.page.previous_page_number %}"
+        <div hx-get="{% if table_hx_endpoint %}{{ table_hx_endpoint }}{% endif %}{% querystring table.prefixed_page_field=table.page.previous_page_number %}"
              hx-trigger="click"
-             hx-target="#table"
-             hx-select="#table"
-             hx-swap="outerHTML"
+               hx-target="{{ table_hx_target|default:'#table' }}"
+               {% if not table_hx_disable_select %}hx-select="{{ table_hx_select|default:'#table' }}"{% endif %}
+               hx-swap="{{ table_hx_swap|default:'outerHTML' }}"
              hx-indicator=".progress"
              style="cursor: pointer;"
              class="page-link">
@@ -68,11 +68,11 @@
     {% for p in table.page|table_page_range:table.paginator %}
         <li class="page-item{% if table.page.number == p %} active{% endif %}">
             <div class="page-link" 
-                 {% if p != '...' %}hx-get="{% querystring table.prefixed_page_field=p %}"{% endif %}
+                 {% if p != '...' %}hx-get="{% if table_hx_endpoint %}{{ table_hx_endpoint }}{% endif %}{% querystring table.prefixed_page_field=p %}"{% endif %}
                  hx-trigger="click"
-                 hx-select="#table"
-                 hx-target="#table"
-                 hx-swap="outerHTML"
+                 {% if not table_hx_disable_select %}hx-select="{{ table_hx_select|default:'#table' }}"{% endif %}
+                 hx-target="{{ table_hx_target|default:'#table' }}"
+                 hx-swap="{{ table_hx_swap|default:'outerHTML' }}"
                  style="cursor: pointer;"
                  hx-indicator=".progress">
                 {{ p }}
@@ -82,11 +82,11 @@
 {% endblock pagination.range %}
 {% block pagination.next %}
     <li class="next page-item">
-        <div hx-get="{% querystring table.prefixed_page_field=table.page.next_page_number %}"
+           <div hx-get="{% if table_hx_endpoint %}{{ table_hx_endpoint }}{% endif %}{% querystring table.prefixed_page_field=table.page.next_page_number %}"
              hx-trigger="click"
-             hx-target="#table"
-             hx-select="#table"
-             hx-swap="innerHTML"
+               hx-target="{{ table_hx_target|default:'#table' }}"
+               {% if not table_hx_disable_select %}hx-select="{{ table_hx_select|default:'#table' }}"{% endif %}
+               hx-swap="{{ table_hx_swap|default:'outerHTML' }}"
              hx-indicator=".progress"
              style="cursor: pointer;"
              class="page-link">
