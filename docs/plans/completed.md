@@ -1,12 +1,24 @@
 ---
 status: active
 owner: project
-updated: 2026-10-17
+updated: 2026-10-18
 tags: [plans, completed]
 related: [../STATUS.md, ../archive/]
 ---
 
 # Completed Work
+
+## Lending setup, approval numbering and searchable closing (2026-10-18)
+
+Business lending terms, narrow amendments, independent entry preferences,
+permanent numbering at approval, draft ticket restrictions, one Releases
+destination and searchable loan/Party relationship selectors are deployed as
+`4d291dba`. All seven exact-source CI jobs pass, including 2,813 Loans tests.
+Three owner-only migrations, schema-only upgrade/reversal rehearsal, unchanged
+canonical rows, restricted three-Workspace acceptance, matching readers/static
+assets, exact application recovery and encrypted pre/post backup checks pass.
+Existing numbers, agreements and monitoring are preserved. See the
+[release record](../implementation/origination-numbering-release-20261017.md).
 
 ## Shared origination and explicit closing release (2026-10-17)
 

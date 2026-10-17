@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-17
+updated: 2026-10-18
 tags: [agents, context, architecture]
 ---
 
@@ -107,7 +107,7 @@ The retained policy-default reader preserves existing repayment form behaviour.
 New preferences need setup/package profile 5 and the Loans 0093/data_portability
 0032 boundary; old published profiles remain unchanged. The owner approved
 [approval numbering](adr/2026-10-17-loan-number-at-approval.md) after confirming
-numbers are used externally only after payout. The local Loans 0094 implementation
+numbers are used externally only after payout. The released Loans 0094 implementation
 keeps new drafts unnumbered (`Draft #<id>`); first approval issues the permanent
 number, retained on reopen/cancel. SIMPLE combines this with payout. EXTENDED
 numbers at approval. Original-number claims and existing numbered drafts retain
@@ -115,6 +115,8 @@ their identity. Completed-payout admission can review/claim a number for an
 unnumbered preparation without inventing a prospective approval. Drafts cannot print
 loan tickets or draft PDF previews; approval enables tickets with the permanent
 number, even before payout. Exact recovery must match the schema/guard boundary.
+Loans 0093/0094 and data_portability 0032 are live; see the verified
+[origination/numbering release](implementation/origination-numbering-release-20261017.md).
 
 Paper entry now prefers a known dated setup reference; it need not recreate
 economic setup today merely to retain that reference. Current setup remains an

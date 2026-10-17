@@ -1,7 +1,7 @@
 ---
-status: implemented
+status: released
 owner: project
-updated: 2026-10-17
+updated: 2026-10-18
 tags: [loans, closing, navigation, review]
 related: [loan-workflow-release-20261017.md, ../flows/multiple-loan-release.md]
 ---
@@ -71,7 +71,7 @@ and completed releases, correct source-mode labels without inferring loan entry
 method, legacy bookmarks, active navigation and the common closing entry action.
 Existing posting/calculation services remain unchanged.
 
-## Local implementation
+## Implemented and released
 
 The approved navigation correction is implemented in the maintained release
 worktree. One sidebar link stays active across all release routes, including
@@ -119,6 +119,7 @@ app boundaries, repository hygiene and diff whitespace. The local test log is
 `.tmp/closing-navigation-regression.log`; browser evidence is in
 `outputs/closing-navigation-20261017/checks.json` and the existing origination
 browser artifact directory. Formatting-only and behavior patches remain separate.
-This checkpoint has not been committed, pushed or deployed.
+This checkpoint is committed, pushed and deployed in the verified
+[origination/numbering release](origination-numbering-release-20261017.md).
 Private inspection helpers and de-identified output remain in ignored
 `.tmp/closing-navigation-review-20261017/`; browser artifacts use fictional data only.

@@ -1,7 +1,7 @@
 ---
-status: implemented
+status: released
 owner: project
-updated: 2026-10-17
+updated: 2026-10-18
 tags: [loans, numbering, origination, compatibility]
 related: [../adr/2026-10-17-loan-number-at-approval.md, origination-complexity-review-20261017.md, business-lending-terms-20261017.md]
 ---
@@ -56,8 +56,8 @@ Paper original-number claims, duplicate/source checks, reserved historical range
 and independent release counters remain unchanged. Issued numbers are never
 renumbered. The existing guarded adoption of an unissued generated opening alias
 as its verified original source number remains supported before servicing or
-official document/label issue. No production customer corrections, setup changes, cash movement,
-messages or deployment are part of this implementation.
+official document/label issue. This release performs no customer correction, setup
+amendment, cash movement or message dispatch. Deployment is recorded below.
 
 ## Paper reference and monitoring seam
 
@@ -87,7 +87,7 @@ numbers to make an old runtime fit. Exact native recovery retains nullable draft
 identities and uses the existing schema/guard fingerprint. Servicing contracts
 still export only issued, supported operational agreements.
 
-The separately pending setup package profile 5/data_portability 0032 remains
+The coordinated setup package profile 5/data_portability 0032 remains
 required for independent entry preferences. Numbering does not add a financial
 servicing bundle format or another operational settings table.
 
@@ -130,7 +130,10 @@ prevents Windows line-ending conversion. No exported evidence format changed.
 
 Ruff, changed-file Black, migration drift, application boundaries, repository
 hygiene, all-current documentation links and the 22 preserved originals pass.
-The change remains uncommitted and undeployed in the isolated release worktree.
+The implementation is committed, pushed and deployed in the verified
+[production release](origination-numbering-release-20261017.md), whose exact-source
+CI passes a clean 2,813-test Loans run. The earlier runs above are historical
+checkpoints; eight fresh-schema risk guard tests also pass.
 
 Formatting-only baseline patches are retained separately under ignored `.tmp/`;
 original pending setup/navigation work and other worktrees remain preserved.
