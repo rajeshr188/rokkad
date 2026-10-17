@@ -1,7 +1,7 @@
 ---
-status: implemented
+status: released
 owner: project
-updated: 2026-10-17
+updated: 2026-10-18
 tags: [loans, origination, setup, preferences]
 related: [../adr/2026-10-17-business-lending-terms-and-entry-preferences.md, origination-complexity-review-20261017.md]
 ---
@@ -9,7 +9,7 @@ related: [../adr/2026-10-17-business-lending-terms-and-entry-preferences.md, ori
 # Business lending terms: first two simplification steps
 
 The owner accepted the complexity review's order and requested more detail on
-number assignment. This local delivery implements the existing setup journey and
+number assignment. This delivery implements the existing setup journey and
 narrow change actions first. The owner confirms that staff print/share/write the
 official number only after payout confirmation. The
 [numbering proposal](loan-numbering-stage-proposal-20261017.md) explains the next
@@ -88,9 +88,10 @@ recovery adapter. No servicing-bundle or saved economic contract changes.
 See the [version-5 setup contract](../contracts/fresh-business-setup-v5.md).
 
 This is an additive schema/application release. Web, commands and workers must
-share the compatible migrated application. A later deployment needs normal backup,
-migration and exact-source acceptance; this local task does not deploy or change
-production setup. New profile-5 receipts prevent reverting their profile support.
+share the compatible migrated application. The verified
+[production release](origination-numbering-release-20261017.md) completed backup,
+migration and exact-source acceptance without amending existing production setup.
+New profile-5 receipts prevent reverting their profile support.
 
 ## Verification
 

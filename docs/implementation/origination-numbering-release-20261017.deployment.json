@@ -1,0 +1,186 @@
+{
+  "profile": "rokkad-origination-numbering-deployment/1",
+  "source_revision": "4d291dba1a7f9a039909c2823f008f30f5b907e9",
+  "image_id": "sha256:2749a74ac0c6f1f70caa7603b5bdf4b566f70ac712e3201e2407199c970ccb0c",
+  "ci_url": "https://github.com/rajeshr188/rokkad/actions/runs/39058849960",
+  "ci_jobs": [
+    {
+      "name": "billing",
+      "conclusion": "success"
+    },
+    {
+      "name": "boundary",
+      "conclusion": "success"
+    },
+    {
+      "name": "portability",
+      "conclusion": "success"
+    },
+    {
+      "name": "loans",
+      "conclusion": "success"
+    },
+    {
+      "name": "Python dependencies and quality",
+      "conclusion": "success"
+    },
+    {
+      "name": "foundation",
+      "conclusion": "success"
+    },
+    {
+      "name": "rates",
+      "conclusion": "success"
+    }
+  ],
+  "ci_test_summary": {
+    "billing": [
+      {
+        "tests": 320,
+        "seconds": 212.662
+      }
+    ],
+    "boundary": [
+      {
+        "tests": 371,
+        "seconds": 159.334
+      }
+    ],
+    "portability": [
+      {
+        "tests": 929,
+        "seconds": 799.319
+      }
+    ],
+    "loans": [
+      {
+        "tests": 2813,
+        "seconds": 1536.878
+      }
+    ],
+    "Python dependencies and quality": [],
+    "foundation": [
+      {
+        "tests": 3,
+        "seconds": 0.002
+      },
+      {
+        "tests": 4,
+        "seconds": 0.002
+      },
+      {
+        "tests": 10,
+        "seconds": 1.518
+      }
+    ],
+    "rates": [
+      {
+        "tests": 43,
+        "seconds": 5.87
+      }
+    ]
+  },
+  "state": "PASS",
+  "completed_at": "2026-10-17T23:42:37.815867+00:00",
+  "image": "rokkad:origination-numbering-20261017-4d291dba1a7f",
+  "migrations": [
+    [
+      "loans",
+      "0093_loan_entry_preference"
+    ],
+    [
+      "loans",
+      "0094_number_at_approval"
+    ],
+    [
+      "data_portability",
+      "0032_entry_preference_profile"
+    ]
+  ],
+  "canonical_business_rows_unchanged_during_pause": true,
+  "write_pause_seconds": 250.299,
+  "runtime_files_per_reader": 1977,
+  "compatible_scheduled_readers": 4,
+  "restricted_runtime": true,
+  "configuration_preserved": true,
+  "static_assets_verified": true,
+  "read_only_screens": 30,
+  "financial_policy_grace_parity_samples": 15,
+  "operator_financial_posts": false,
+  "operator_messages_created": false,
+  "production_loan_corrections": 0,
+  "predecessor_retained": true,
+  "pre_write_migration_reversal_rehearsed": true,
+  "legacy_guard_owner_aligned": true,
+  "migration_owner_receipt_read_grant": true,
+  "public_writes_reopened": true,
+  "post_acceptance": {
+    "passed": true,
+    "source_revision": "4d291dba1a7f9a039909c2823f008f30f5b907e9",
+    "image_id": "sha256:2749a74ac0c6f1f70caa7603b5bdf4b566f70ac712e3201e2407199c970ccb0c",
+    "runtime_files_per_reader": 1977,
+    "web_and_monitoring_exact": true,
+    "compatible_scheduled_readers": 4,
+    "active_timers": 6,
+    "restricted_runtime": true,
+    "empty_migration_plan": true,
+    "risk_contract": "LOAN_RISK_SNAPSHOT_V13",
+    "workspaces": 3,
+    "read_only_screens": 30,
+    "public_https": true,
+    "hashed_static_assets": 5,
+    "startup_errors": 0,
+    "protected_configuration_unchanged": true,
+    "whatsapp_receive_only_preserved": true,
+    "previous_image_retained": true,
+    "financial_database_never_restored": true
+  },
+  "backup_verification": {
+    "pre_backup_success": true,
+    "pre_backup_sha256": "303923099ecbf101c711fdd71d53cfc8e16683b2b705321088394086039b38a6",
+    "post_backup_success": true,
+    "post_backup_sha256": "56a64c13ec4bfb39e21e2826fe321337e65e044b2522b78a044071694cde3668",
+    "remote_download_verified": true,
+    "retention_and_recovery_checks": true,
+    "destination_and_policy_unchanged": true
+  },
+  "application_recovery": {
+    "remote_encrypted_image_downloaded_decrypted_loaded": true,
+    "exact_image_id": "sha256:2749a74ac0c6f1f70caa7603b5bdf4b566f70ac712e3201e2407199c970ccb0c",
+    "archive_digests_verified": true,
+    "archived_indexed_image_id_verified": true,
+    "production_container_restarted": false,
+    "private_key_on_server": false,
+    "transient_application_image_removed": true
+  },
+  "migration_rehearsal": {
+    "passed": true,
+    "source_revision": "4d291dba1a7f9a039909c2823f008f30f5b907e9",
+    "image_id": "sha256:2749a74ac0c6f1f70caa7603b5bdf4b566f70ac712e3201e2407199c970ccb0c",
+    "exact_production_schema": true,
+    "migration_metadata_only": true,
+    "customer_rows_copied": 0,
+    "empty_business_tables": true,
+    "upgrade_reverse_upgrade": true,
+    "restricted_runtime_checks": true,
+    "model_migration_drift": false,
+    "production_schema_unchanged": true,
+    "legacy_guard_owner_aligned": true,
+    "owner_alignment_preserved_function_body": true,
+    "migration_owner_receipt_read_grant": true,
+    "new_preference_runtime_permissions": true
+  },
+  "parity_acceptance": {
+    "passed": true,
+    "read_only": true,
+    "in_host_comparison": true,
+    "workspaces": 3,
+    "samples": 15,
+    "customer_records_downloaded": false,
+    "source_revision": "4d291dba1a7f9a039909c2823f008f30f5b907e9",
+    "image_id": "sha256:2749a74ac0c6f1f70caa7603b5bdf4b566f70ac712e3201e2407199c970ccb0c"
+  },
+  "fresh_local_risk_guard_tests": 8,
+  "published_customer_records": false,
+  "source_worktrees_preserved": true
+}

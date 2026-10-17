@@ -1,26 +1,28 @@
 ---
 status: active
 owner: project
-updated: 2026-10-17
+updated: 2026-10-18
 tags: [status, architecture]
 ---
 
 # Status
 
-## In progress: authorized origination and numbering release
+## Production: origination, approval numbering and searchable closing
 
-The owner requested commit, push and production release of the reviewed local
-origination/setup/numbering and navigation/search changes. Formatting-only
-baselines remain separate from behavior. Exact-source CI, migration/recovery
-rehearsal, the existing approved encrypted backup job and a coordinated reader
-switch are release gates. See the
-[release record](implementation/origination-numbering-release-20261017.md).
-Unrelated source work and production customer agreements remain preserved.
-The first full Linux Loans run completed 2,813 tests with one stale error
-assertion; the parent-identity guard correctly rejects the forbidden move earlier.
-The assertion is being reconciled and full CI repeated before promotion.
+The authorized release is committed/pushed as `4d291dba` and deployed on the
+matching web, monitoring and four scheduled readers. All seven exact-source CI
+jobs pass, including a clean 2,813-test Loans run. Loans 0093/0094 and
+`data_portability` 0032 applied after schema-only upgrade/reversal rehearsal,
+exact encrypted application recovery and the approved encrypted pre-backup.
+Existing canonical business rows were unchanged during the 250.299-second
+write pause. Restricted three-Workspace screens, calculations/policy/grace parity,
+public HTTPS/static assets, six resumed timers and the encrypted post-backup pass.
+No financial corrections, business setup amendments or messages were created.
+Unrelated source/dirty worktrees and JSK WH02306 remain preserved. See the
+[release record](implementation/origination-numbering-release-20261017.md) and
+[de-identified proof](implementation/origination-numbering-release-20261017.deployment.json).
 
-## Local implementation: approval numbering and remaining origination simplification
+## Released: approval numbering and remaining origination simplification
 
 The owner approved the explained delayed-numbering design and remaining review
 recommendations. Local verification covers draft scope edits, approval/payout
@@ -33,11 +35,11 @@ and number-allocation/concurrency checks pass 17 tests. See the
 for the separate runs and coordinated migration/recovery release boundary.
 The owner clarified that drafts must not print loan tickets or draft PDF previews.
 Approval enables ticket printing with the permanent number; reopening disables it
-until reapproval. The preview route/action has been removed locally.
+until reapproval. The preview route/action has been removed.
 See the [numbering decision](adr/2026-10-17-loan-number-at-approval.md).
-No production deployment or customer-record change has occurred.
+The release above is authoritative; existing customer agreements were preserved.
 
-An interactive local review is running on `http://127.0.0.1:8127/` in Workspace
+An interactive local review was verified on `http://127.0.0.1:8127/` in Workspace
 `local-origination-review`, with a fictional unnumbered draft and approved
 `AA05001` example. It uses an isolated copy of the fictional test database,
 matching migrations, the restricted runtime role, local media/cache and in-memory
@@ -51,7 +53,7 @@ limits, is preserved in the [17 October context snapshot](archive/context/2026-1
 See [memory](AGENT_MEMORY.md) for durable rules and [completed work](plans/completed.md)
 for delivery history.
 
-## Local implementation: business lending terms and entry preference separation
+## Released: business lending terms and entry preference separation
 
 The owner requested comparison of automatic numbering with agreement/policy setup.
 The [complexity review](implementation/origination-complexity-review-20261017.md)
@@ -60,7 +62,7 @@ financial revisions to be the primary simplification opportunities. Permanent
 number allocation before final review is a separate draft-recovery tradeoff;
 automatic counters and historical range reservations remain necessary. Product
 versions, frozen agreements and current monitoring have distinct responsibilities.
-The owner approved the order. Local implementation presents the effective
+The owner approved the order. The implementation presents the effective
 business lending terms and scoped narrow rate/tenure/upfront-interest actions,
 with an independent RLS-owned entry preference rather than financial revisions.
 It adds Loans 0093 and setup/package profile 5 (`data_portability` 0032), preserving
@@ -70,22 +72,22 @@ Validation passes: 173 combined tests, including concurrent/restricted-role chec
 native recovery, setup/package round trips, onboarding and 30 desktop/mobile page
 checks. A separate 31-test run verifies repayment compatibility and the final UI.
 Quality, migration-drift, documentation/archive, boundaries and hygiene checks pass.
-The work is local and uncommitted; no production deployment or setup change has occurred.
+Included in the verified production release above; no existing business setup was amended.
 
 The owner confirms official numbers are used only after payout confirmation.
 The [numbering proposal](implementation/loan-numbering-stage-proposal-20261017.md)
 was subsequently approved. Its local implementation and verification are tracked
 in the [approval numbering checkpoint](implementation/approval-numbering-20261017.md)
-and the in-progress section above; production still uses the released boundary.
+and the production release above; the compatible migration boundary is live.
 
-## Local implementation: release navigation and searchable selectors
+## Released: release navigation and searchable selectors
 
 The owner reported Releases, Completed closures and Release batches in production.
 The [navigation review](implementation/closing-navigation-review-20261017.md)
-confirms all three on the deployed image across three Workspaces. Completed
+confirmed all three on the preceding image across three Workspaces. Completed
 closures opens a help guide; Release batches is batch-only despite its general
 Closure history heading, so standalone current releases are absent from that view.
-The local correction uses one Releases destination with the shared closing action,
+The released correction uses one Releases destination with the shared closing action,
 All releases, secondary Grouped submissions and contextual Help with closing.
 Standalone releases remain in the complete per-loan history; grouped history does
 not pretend to include them. Legacy routes, records and receipts remain available.
@@ -104,21 +106,20 @@ checks. Typed loan/Party search, multi-selection/removal, mode-change review
 invalidation, relationship editing, active navigation and open-dropdown overflow
 checks pass. Ruff, changed-file Black, documentation/archive checks, app boundaries,
 repository hygiene and diff whitespace pass. See the linked review for artifacts.
-The changes remain local and uncommitted; no production deployment, schema or
-customer-data change is part of this checkpoint. Independent worktrees and root
+Included in the verified production release above. Independent worktrees and root
 WhatsApp edits remain untouched.
 
-## Production baseline: origination and closing
+## Previous production baseline: origination and closing
 
-The combined loan workflow is deployed from `a14b5a7f0ca8ee753a57aac9ae5944a0c4d0e233`, image
+The preceding combined loan workflow was deployed from `a14b5a7f0ca8ee753a57aac9ae5944a0c4d0e233`, image
 `sha256:60868e8324cb16040e4ae7f0eabb5d6ddfd79c35bb465a03841edb2acbbeb73a`. All seven exact-source CI jobs pass;
 481 combined local regression tests, 366 fresh boundary tests and 30 browser
 page/viewport checks pass. The release adds reviewed origination/setup changes,
 safe unposted wrong-register/product recovery and one explicit one/many closing
 flow, including the prominent active-loan Close / release action.
 
-No schema, saved agreement, monitoring-policy, subscription/grace or messaging
-activation change is part of deployment. Risk V13, Loans 0092, portability
+That earlier deployment made no schema, saved agreement, monitoring-policy,
+subscription/grace or messaging activation change. Risk V13, Loans 0092, portability
 0031/package 4 and servicing bundle 8 remain compatible. Both readers match all
 1,962 runtime files; four scheduled readers, six timers, three-Workspace read-only
 screen acceptance, 15 shared-snapshot financial/policy/grace comparisons, separate
