@@ -206,7 +206,7 @@ jobs:
         if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'loans' }}
         run: >-
           python manage.py test --settings django_project.settings.test --noinput --top-level-directory .
-          apps.tenant_apps.loans.tests
+          --timing --durations=0 --verbosity=2 apps.tenant_apps.loans.tests
       - name: Build application image (never publish)
         if: matrix.suite == 'foundation'
         run: docker build -t rokkad-ci .

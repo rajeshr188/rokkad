@@ -7,6 +7,18 @@ tags: [status, architecture]
 
 # Status
 
+## In progress: measured CI speed improvements
+
+The owner authorizes fixing the migration-test deadlock, measuring individual
+loan tests, balancing independent loan CI jobs and lighter documentation-only
+checks. Work uses an isolated checkout; production and the dirty main checkout
+are preserved. The collateral reversal-DDL check now has a dedicated fixture
+that acquires exclusive table locks before fixture DML. It retains forward/
+reverse preservation and retained-correction rejection assertions; application
+migrations and production autovacuum are unchanged. A full loan profiling run
+will supply ordinary Django per-test durations before shard balancing. Existing
+financial and restricted-role isolation coverage must remain complete.
+
 ## Released: counter workflows and large Form E reports
 
 Application revision `17df4ee292d908e2703ee1f8435215100679035f` is on remote
