@@ -49,6 +49,13 @@ alone, and gives ready downloads an additional one-hour cleanup grace. The store
 PDF describes records at generation time through its selected activity cutoff;
 later business activity does not rewrite it. No permanent book pages are assigned.
 
+Native ordinary-Loans recovery explicitly classifies this request model as
+transient, outside its canonical model inventory. It does not port pending export
+work or temporary PDFs; permanent books and loan evidence remain included. Unknown
+unclassified models still block export. Full database/media backup retains its
+separate coverage. Offline native restoration must also pause the report worker;
+staff can request fresh working PDFs afterwards.
+
 Deploy the additive table before coordinated web, monitoring and scheduled-reader
 promotion, and start the separate bounded report worker with matching code. Test
 failure, recovery, idempotency, permission changes, expiry, artifact integrity,

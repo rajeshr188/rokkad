@@ -85,6 +85,21 @@ CI additionally caught a direct billing-model import in the new read-only test. 
 
 The required formatter also normalizes four touched Python files without additional behavior changes.
 
+The full original loan job completed all 2,914 tests in about 52 minutes of test
+execution (almost 58 minutes including setup), finding four failures and one
+error missed by focused labels. The fixes retain the current entry/edit copy,
+initialize the new LTV field in its unsupported-profile fixture, distinguish an
+echoed search chip from a foreign loan result, and restore the existing translated
+More filters label. Related checks also required explicit temporary-model
+classification outside native recovery's canonical inventory. Permanent evidence
+and the canonical archive schema remain covered; unknown models still fail closed.
+The 63-case related recovery/origination/directory run passes, including those
+five cases and the classification boundary. Two touched test files receive their
+required formatter normalization.
+
+Only the Loans CI job receives a 90-minute limit after the measured near-58-minute
+job, retaining every test. The production 30-second web limit is unchanged.
+
 Before promotion: finish exact-source checks; publish and validate the final
 candidate; rebuild/static/recover its exact image; rehearse the fifth additive
 migration; run real large-report request/status/download and report-worker
