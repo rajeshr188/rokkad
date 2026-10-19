@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-19
+updated: 2026-10-20
 tags: [agents, context, architecture]
 ---
 
@@ -244,6 +244,13 @@ See [private media](implementation/private-media-access.md) and
 [cleanup preservation record](implementation/repository-hygiene-20261017.md).
 
 ## Development and repository conventions
+
+Loan CI uses complete classes from actual Django discovery across independent
+PostgreSQL jobs. Preserve exact test-ID occurrence coverage; timing data only
+balances work and cannot select omissions. Manual workflow dispatch always runs
+full checks; only the narrow safe prose diff gets lightweight documentation
+checks. Keep unknown/history-unavailable paths on full checks. See the
+[CI improvement record](implementation/ci-speedup-20261020.md).
 
 The [development workflow proposal](implementation/development-workflow.md) connects
 task isolation, verification, PR integration, dependency maintenance and releases.

@@ -38,6 +38,44 @@ env:
   CLOUDFLARE_R2_BUCKET_ENDPOINT: http://localhost:9000
 
 jobs:
+  changes:
+    name: Select checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.select.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Select checks conservatively
+        id: select
+        env:
+          CI_EVENT: ${{ github.event_name }}
+          CI_BEFORE: ${{ github.event.before }}
+          CI_BASE: ${{ github.event.pull_request.base.sha }}
+          CI_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python scripts/ci_changes.py
+  documentation:
+    name: Documentation checks
+    needs: changes
+    if: needs.changes.outputs.docs_only == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Check prose, preserved archives and CI selection safeguards
+        run: |
+          python scripts/check_current_docs.py --all-current
+          python scripts/check_document_archives.py
+          python scripts/check_repository_hygiene.py
+          python -m unittest scripts.test_ci_changes scripts.test_ci_loan_tests scripts.test_repository_hygiene
   python-quality:
     name: Python dependencies and quality
     runs-on: ubuntu-latest
@@ -63,13 +101,26 @@ jobs:
           fi
           python scripts/check_python_quality.py --base "$CHANGE_BASE"
   foundation:
-    name: ${{ matrix.suite }}
+    name: ${{ matrix.suite == 'loans' && format('loans ({0}/3)', matrix.shard) || matrix.suite }}
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: ${{ matrix.suite == 'loans' && 90 || 60 }}
     strategy:
       fail-fast: false
       matrix:
-        suite: [foundation, boundary, billing, rates, portability, loans]
+        include:
+          - suite: foundation
+          - suite: boundary
+          - suite: billing
+          - suite: rates
+          - suite: portability
+          - suite: loans
+            shard: 1
+          - suite: loans
+            shard: 2
+          - suite: loans
+            shard: 3
     services:
       postgres:
         image: postgres:16-bookworm
@@ -122,6 +173,9 @@ jobs:
         run: >-
           python -m unittest scripts.test_billing_rehearsal_credentials
           scripts.test_billing_rehearsal_webhook scripts.test_razorpay_test_key_form
+      - name: Check CI selection and complete shard assignment safeguards
+        if: matrix.suite == 'foundation'
+        run: python -m unittest scripts.test_ci_changes scripts.test_ci_loan_tests
       - name: Provision runtime role before owner migrations
         id: schema
         env:
@@ -204,9 +258,7 @@ jobs:
           apps.platform_whatsapp apps.tenant_apps.data_portability.tests
       - name: Loans regressions
         if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'loans' }}
-        run: >-
-          python manage.py test --settings django_project.settings.test --noinput --top-level-directory .
-          --timing --durations=0 --verbosity=2 apps.tenant_apps.loans.tests
+        run: python scripts/ci_loan_tests.py --shard ${{ matrix.shard }} --shards 3
       - name: Build application image (never publish)
         if: matrix.suite == 'foundation'
         run: docker build -t rokkad-ci .
@@ -223,3 +275,27 @@ jobs:
             -e CLOUDFLARE_R2_BUCKET -e CLOUDFLARE_R2_ACCESS_KEY \
             -e CLOUDFLARE_R2_SECRET_KEY -e CLOUDFLARE_R2_BUCKET_ENDPOINT \
             rokkad-ci python scripts/start_web.py python manage.py collectstatic --noinput
+  result:
+    name: CI result
+    if: always()
+    needs: [changes, documentation, python-quality, foundation]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all selected checks to pass
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          QUALITY: ${{ needs.python-quality.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          DOCS: ${{ needs.documentation.result }}
+          SUITES: ${{ needs.foundation.result }}
+        run: |
+          test "$CHANGES" = success
+          test "$QUALITY" = success
+          if [ "$DOCS_ONLY" = true ]; then
+            test "$DOCS" = success
+            test "$SUITES" = skipped
+          else
+            test "$SUITES" = success
+            test "$DOCS" = skipped
+          fi

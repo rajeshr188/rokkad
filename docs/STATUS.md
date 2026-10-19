@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-19
+updated: 2026-10-20
 tags: [status, architecture]
 ---
 
@@ -16,8 +16,16 @@ are preserved. The collateral reversal-DDL check now has a dedicated fixture
 that acquires exclusive table locks before fixture DML. It retains forward/
 reverse preservation and retained-correction rejection assertions; application
 migrations and production autovacuum are unchanged. A full loan profiling run
-will supply ordinary Django per-test durations before shard balancing. Existing
-financial and restricted-role isolation coverage must remain complete.
+passes all seven jobs with ordinary Django per-test durations for shard balancing.
+Local collateral regressions pass (21 cases), and read-only discovery/reload
+proves all 2,933 cases in 345 complete classes are retained across three proposed
+jobs. Sixteen pure CI/hygiene guards and twelve actual final-gate state scenarios
+pass; the lightweight prose checks also pass without site-packages. The complete
+profile covers all 2,933 cases; measured class costs balance the planned jobs at
+roughly 16 minutes of test execution each (933 / 1,020 / 980 cases). Full measured
+split-job and real documentation-path acceptance remain pending. Existing
+financial and restricted-role isolation coverage must remain complete. See the
+[implementation record](implementation/ci-speedup-20261020.md).
 
 ## Released: counter workflows and large Form E reports
 
