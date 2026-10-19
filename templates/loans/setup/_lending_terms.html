@@ -16,7 +16,7 @@
   <details><summary>Calculation rules and source</summary><p class="small mt-2">{{ terms.source }}</p><dl class="row">{% for label, value in terms.terms %}<dt class="col-sm-5">{{ label }}</dt><dd class="col-sm-7">{{ value }}</dd>{% endfor %}</dl></details>{% endif %}
   <p class="mt-3">Fees: {% for fee in terms.fees %}{{ fee.name }} — {{ fee.value|compact_decimal }} {% if fee.calculation_type == 'FIXED' %}INR{% else %}%{% endif %}{% if fee.deducted_at_disbursal %}, deducted at payout{% endif %}{% if not forloop.last %}; {% endif %}{% empty %}No fees configured{% endfor %}.</p>
   <p>Available repayment types: {% for version in terms.products %}{{ version.product.name }}{% if not forloop.last %}; {% endif %}{% empty %}None enabled for this date{% endfor %}.</p>
-  <p class="small mb-0">Current New loan screen default: {% if terms.entry == 'PAPER' %}Record from paper{% else %}Create and pay now{% endif %}. This is today's screen preference, independent of the agreement date above.</p>
+  <p class="small mb-0">Current New loan screen default: {% if terms.entry == 'PAPER' %}Record existing paper loan{% else %}New direct loan{% endif %}. This is today's screen preference, independent of the agreement date above. Direct loans still follow the workspace's approval and payout permissions.</p>
   {% endif %}{% endwith %}
 </section>
 {% for item in narrow_forms %}

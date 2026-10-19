@@ -98,6 +98,10 @@ def preview_pawn_draft_split(
         raise PawnDraftSplitError(
             "The destination Series must belong to this workspace."
         ) from exc
+    if source.ltv_override_ratio is not None:
+        raise PawnDraftSplitError(
+            "Clear the LTV exception and resave within the normal limit before splitting. Each resulting loan needs its own review."
+        )
     try:
         product_version = LoanProductVersion.objects.select_related("product").get(
             pk=product_version.pk,

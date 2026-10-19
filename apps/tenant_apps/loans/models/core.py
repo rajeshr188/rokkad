@@ -697,6 +697,12 @@ class PawnLoan(models.Model):
     )
     loan_date = models.DateField(default=timezone.localdate, db_index=True, null=True)
     tenure_months = models.PositiveIntegerField(default=3, null=True)
+    ltv_override_ratio = models.DecimalField(
+        max_digits=7, decimal_places=6, null=True, blank=True
+    )
+    ltv_override_reason = models.CharField(
+        max_length=500, blank=True, default="", db_default=""
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(
@@ -737,6 +743,14 @@ class PawnLoan(models.Model):
             models.CheckConstraint(
                 condition=Q(principal_amount__gt=0),
                 name="loans_pawn_principal_positive",
+            ),
+            models.CheckConstraint(
+                condition=Q(ltv_override_ratio__isnull=True, ltv_override_reason="")
+                | (
+                    Q(ltv_override_ratio__gt=0, ltv_override_ratio__lte=1)
+                    & ~Q(ltv_override_reason="")
+                ),
+                name="loans_pawn_ltv_exception_pair",
             ),
             models.CheckConstraint(
                 condition=Q(monthly_interest_rate__gte=0),

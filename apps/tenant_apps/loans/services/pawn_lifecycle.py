@@ -65,6 +65,8 @@ def approve_pawn_loan(
     Company.all_objects.select_for_update(no_key=True).get(pk=workspace_id)
     loan = _locked_loan(loan_id)
     require_loan_action(loan, actor, "loan.approve")
+    if loan.ltv_override_ratio is not None:
+        require_loan_action(loan, actor, "loan.ltv.override")
     _require_transition(loan, PawnLoanState.APPROVED)
     historical = None
     if earlier_payout_reason is not None:
@@ -104,6 +106,17 @@ def approve_pawn_loan(
     payload = _approval_payload(
         loan, collateral, resolved_economics, appraisals=appraisals
     )
+    if loan.ltv_override_ratio is not None:
+        from .ltv_exceptions import PROFILE
+
+        payload["ltv_exception_authorization"] = {
+            "profile": PROFILE,
+            "actor_id": actor.pk,
+            "actor_label": actor.get_username()
+            or getattr(actor, "email", "")
+            or f"User {actor.pk}",
+            "authorized_at": timezone.now().isoformat(),
+        }
     payload["origination_rates"] = quote_evidence
     payload["collateral_photo_policy"] = {"required": photos_required}
     if valuation_review is not None:
@@ -344,6 +357,8 @@ def _validate_collateral_economics(loan, collateral, *, historical_context=None)
         collateral=collateral,
         require_fresh_rates=True,
         historical_context=historical_context,
+        ltv_override_ratio=loan.ltv_override_ratio,
+        ltv_override_reason=loan.ltv_override_reason,
     )
     if resolved.economics.gross_principal != loan.principal_amount:
         raise PawnLifecycleError(
@@ -507,9 +522,7 @@ def _approval_payload(loan, collateral, resolved_economics=None, *, appraisals=N
             "policy_version": 2,
             "economic_policy_id": resolved_economics.economic_policy.pk,
             "valuation_method": resolved_economics.economic_policy.valuation_method,
-            "maximum_ltv_ratio": str(
-                resolved_economics.economic_policy.maximum_ltv_ratio
-            ),
+            "maximum_ltv_ratio": str(resolved_economics.effective_ltv_ratio),
             "advance_interest_periods": (
                 resolved_economics.economic_policy.advance_interest_periods
             ),
@@ -590,4 +603,15 @@ def _approval_payload(loan, collateral, resolved_economics=None, *, appraisals=N
                 )
             ],
         }
+        if loan.ltv_override_ratio is not None:
+            from .ltv_exceptions import PROFILE
+
+            payload["collateral_economics"]["ltv_exception"] = {
+                "profile": PROFILE,
+                "normal_ltv_ratio": str(
+                    resolved_economics.economic_policy.maximum_ltv_ratio
+                ),
+                "approved_ltv_ratio": str(resolved_economics.effective_ltv_ratio),
+                "reason": loan.ltv_override_reason,
+            }
     return payload

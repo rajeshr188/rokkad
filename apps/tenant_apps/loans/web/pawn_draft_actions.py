@@ -5,6 +5,7 @@ from .counter_navigation import preserve_counter_return
 from decimal import Decimal
 
 from django.contrib import messages
+from django import forms
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -72,6 +73,138 @@ def _pawn_loan_for_workspace(request, pk):
     )
 
 
+@loans_workspace_required
+@never_cache
+@require_POST
+def pawn_draft_amounts(request):
+    """Non-mutating quote using the same forms and calculator as Save/Review."""
+    loan = None
+    if request.POST.get("draft"):
+        request.loans_workspace_access.require("data.edit")
+        loan = get_object_or_404(
+            PawnLoan,
+            workspace=request.loans_workspace,
+            pk=(
+                request.POST.get("draft")
+                if request.POST.get("draft", "").isdecimal()
+                else 0
+            ),
+            state=PawnLoanState.DRAFT.value,
+        )
+    else:
+        request.loans_workspace_access.require("data.create")
+    identity = forms.IntegerField(min_value=0)
+    try:
+        key = identity.clean(request.POST.get("request_key"))
+        count = forms.IntegerField(min_value=1, max_value=100).clean(
+            request.POST.get("collateral-TOTAL_FORMS")
+        )
+    except ValidationError:
+        return render(
+            request,
+            "loans/pawn/_draft_amounts.html",
+            {
+                "amounts_state": "attention",
+                "amounts_errors": ["Check the collateral rows and try again."],
+            },
+            status=400,
+        )
+    # Only scope/date and collateral affect this calculation. Customer/product
+    # validation still belongs to the eventual Save/Review command.
+    form = PawnDraftForm(
+        request.POST,
+        workspace=request.loans_workspace,
+        instance=loan,
+        can_override_ltv=request.loans_workspace_access.can("loan.ltv.override"),
+    )
+    for name in ("borrower", "product_version", "tenure_months"):
+        del form.fields[name]
+    items = {str(item.pk): item for item in loan.collateral_items.all()} if loan else {}
+    initial = []
+    for index in range(count):
+        item_id = request.POST.get(f"collateral-{index}-collateral_item_id", "")
+        if item_id and item_id not in items:
+            return render(
+                request,
+                "loans/pawn/_draft_amounts.html",
+                {
+                    "request_key": key,
+                    "amounts_state": "attention",
+                    "amounts_errors": [
+                        "A collateral item no longer matches this draft. Reload the draft before continuing."
+                    ],
+                },
+            )
+        item = items.get(item_id)
+        initial.append(
+            {
+                "interest_rate_override": item.interest_rate_override if item else None,
+                "interest_override_reason": (
+                    item.interest_override_reason if item else ""
+                ),
+            }
+        )
+    formset = PawnCollateralDraftFormSet(
+        request.POST,
+        prefix="collateral",
+        initial=initial,
+        form_kwargs={
+            "can_override_interest": request.loans_workspace_access.can("loan.approve")
+        },
+    )
+    context = {"request_key": key, "amounts_state": "incomplete", "amounts_errors": []}
+    form_valid, rows_valid = form.is_valid(), formset.is_valid()
+    if not form_valid or not rows_valid:
+        errors = []
+        attention = False
+        for bound, prefix in [
+            (form, ""),
+            *(
+                (row, f"Item {i + 1} · ")
+                for i, row in enumerate(formset.forms)
+                if not row.cleaned_data.get("DELETE")
+            ),
+        ]:
+            for name, messages_ in bound.errors.as_data().items():
+                for error in messages_:
+                    attention |= error.code != "required"
+                    label = (
+                        bound.fields[name].label
+                        if name in bound.fields
+                        else "Collateral"
+                    )
+                    errors.extend(
+                        f"{prefix}{label}: {message}" for message in error.messages
+                    )
+        if formset.non_form_errors():
+            attention = True
+            errors.extend(formset.non_form_errors())
+        context.update(
+            amounts_state="attention" if attention else "incomplete",
+            amounts_errors=errors,
+        )
+    else:
+        try:
+            collateral = _collateral_inputs(formset)
+            if not collateral:
+                raise ValueError("Add at least one collateral item.")
+            series = form.cleaned_data["series"]
+            context["economics_preview"] = resolve_pawn_draft_economics(
+                workspace_id=request.loans_workspace.pk,
+                license_id=series.license_id,
+                series_id=series.pk,
+                as_of_date=form.cleaned_data["loan_date"],
+                collateral=collateral,
+                ltv_override_ratio=form.cleaned_data.get("ltv_override_ratio"),
+                ltv_override_reason=form.cleaned_data.get("ltv_override_reason", ""),
+            )
+        except (ValueError, ValidationError) as exc:
+            context.update(amounts_state="attention", amounts_errors=[str(exc)])
+        else:
+            context["amounts_state"] = "calculated"
+    return render(request, "loans/pawn/_draft_amounts.html", context)
+
+
 @loans_action_required("data.create")
 @never_cache
 @preserve_counter_return
@@ -119,6 +252,7 @@ def pawn_loan_create(request):
         request.POST if request.method == "POST" else None,
         workspace=request.loans_workspace,
         initial=initial,
+        can_override_ltv=request.loans_workspace_access.can("loan.ltv.override"),
     )
     from .direct_entry_layout import direct_entry_layout_context
 
@@ -168,6 +302,8 @@ def pawn_loan_create(request):
                     series_id=command.series_id,
                     as_of_date=command.loan_date,
                     collateral=command.collateral,
+                    ltv_override_ratio=command.ltv_override_ratio,
+                    ltv_override_reason=command.ltv_override_reason,
                 )
                 loan = None
             else:
@@ -206,7 +342,7 @@ def _draft_submission_redirect(request, loan, *, created):
     if (
         request.POST.get("action") == "review"
         and loan.state == "DRAFT"
-        and _can_review_payout(request)
+        and _can_review_payout(request, loan)
     ):
         if created:
             messages.info(
@@ -217,7 +353,7 @@ def _draft_submission_redirect(request, loan, *, created):
             messages.info(
                 request,
                 f"{loan.display_reference} was already saved; this repeated form applied no changes. "
-                "Check the saved agreement before confirming payout, or use Correct draft to edit it.",
+                "Check the saved agreement before confirming payout, or use Edit draft to edit it.",
             )
         return redirect(
             "workspace_loans:pawn_loan_review_disburse",
@@ -227,13 +363,13 @@ def _draft_submission_redirect(request, loan, *, created):
     if created:
         messages.success(
             request,
-            f"{loan.display_reference} created. Use Correct draft to update this same loan.",
+            f"{loan.display_reference} created. Use Edit draft to update this same loan.",
         )
     else:
         messages.info(
             request,
             f"This form already saved loan {loan.display_reference} ({loan.get_state_display()}). "
-            "No changes were applied and no additional loan was created. Use Correct draft with edit access to change a saved draft.",
+            "No changes were applied and no additional loan was created. Use Edit draft with edit access to change a saved draft.",
         )
     return redirect(
         "workspace_loans:pawn_loan_detail",
@@ -242,10 +378,18 @@ def _draft_submission_redirect(request, loan, *, created):
     )
 
 
-def _can_review_payout(request):
-    return request.loans_workspace.loan_workflow == "SIMPLE" and all(
-        request.loans_workspace_access.can(action)
-        for action in ("workspace.transfer", "loan.approve", "loan.disburse")
+def _can_review_payout(request, loan=None):
+    return (
+        request.loans_workspace.loan_workflow == "SIMPLE"
+        and all(
+            request.loans_workspace_access.can(action)
+            for action in ("workspace.transfer", "loan.approve", "loan.disburse")
+        )
+        and (
+            loan is None
+            or loan.ltv_override_ratio is None
+            or request.loans_workspace_access.can("loan.ltv.override")
+        )
     )
 
 
@@ -253,6 +397,8 @@ def _can_review_payout(request):
 @never_cache
 @preserve_counter_return
 def pawn_loan_update(request, pk):
+    from .direct_entry_layout import direct_entry_layout_context
+
     loan = _pawn_loan_for_workspace(request, pk)
     if loan.state != PawnLoanState.DRAFT.value:
         messages.error(request, "Only draft PawnLoans can be edited.")
@@ -262,8 +408,12 @@ def pawn_loan_update(request, pk):
             workspace_slug=request.workspace.slug,
         )
     form = PawnDraftForm(
-        request.POST or None, workspace=request.loans_workspace, instance=loan
+        request.POST or None,
+        workspace=request.loans_workspace,
+        instance=loan,
+        can_override_ltv=request.loans_workspace_access.can("loan.ltv.override"),
     )
+    request.loan_entry_presentation = {"direct_new_entry": True}
     existing_items = tuple(loan.collateral_items.all())
     initial = [
         {
@@ -281,8 +431,20 @@ def pawn_loan_update(request, pk):
         }
         for item in existing_items
     ]
+    collateral_post = request.POST.copy() if request.method == "POST" else None
+    adding = (
+        collateral_post is not None
+        and collateral_post.get("action") == "add_collateral"
+    )
+    if adding:
+        try:
+            collateral_post["collateral-TOTAL_FORMS"] = str(
+                min(100, int(collateral_post.get("collateral-TOTAL_FORMS", "1")) + 1)
+            )
+        except ValueError:
+            pass
     formset = PawnCollateralDraftFormSet(
-        request.POST or None,
+        collateral_post,
         request.FILES or None,
         prefix="collateral",
         initial=initial,
@@ -292,7 +454,12 @@ def pawn_loan_update(request, pk):
     )
     _attach_existing_collateral(formset, existing_items)
     economics_preview = None
-    if request.method == "POST" and form.is_valid() and formset.is_valid():
+    if (
+        request.method == "POST"
+        and not adding
+        and form.is_valid()
+        and formset.is_valid()
+    ):
         command = _update_command(form, formset)
         try:
             if request.POST.get("action") == "preview":
@@ -302,6 +469,8 @@ def pawn_loan_update(request, pk):
                     series_id=form.cleaned_data["series"].pk,
                     as_of_date=command.loan_date,
                     collateral=command.collateral,
+                    ltv_override_ratio=command.ltv_override_ratio,
+                    ltv_override_reason=command.ltv_override_reason,
                 )
             else:
                 loan = update_pawn_draft_with_photos(
@@ -315,6 +484,14 @@ def pawn_loan_update(request, pk):
         else:
             if request.POST.get("action") != "preview":
                 messages.success(request, f"{loan.display_reference} updated.")
+                if request.POST.get("action") == "review" and _can_review_payout(
+                    request, loan
+                ):
+                    return redirect(
+                        "workspace_loans:pawn_loan_review_disburse",
+                        pk=loan.pk,
+                        workspace_slug=request.workspace.slug,
+                    )
                 return redirect(
                     "workspace_loans:pawn_loan_detail",
                     pk=loan.pk,
@@ -327,6 +504,9 @@ def pawn_loan_update(request, pk):
             "form": form,
             "formset": formset,
             "loan": loan,
+            "entry_purpose": "direct",
+            "direct_new_entry": True,
+            "can_review_payout": _can_review_payout(request, loan),
             "economics_preview": economics_preview,
             "photos_required": collateral_photos_required(request.loans_workspace.pk),
             "can_add_customer": any(
@@ -336,6 +516,8 @@ def pawn_loan_update(request, pk):
             "can_manage_loan_setup": request.loans_workspace_access.can(
                 "workspace.settings.manage"
             ),
+            **routine_entry_context(request, form, purpose="direct"),
+            **direct_entry_layout_context(request, form),
         },
     )
 
@@ -638,6 +820,8 @@ def _create_command(workspace_id, form, formset):
         loan_date=data["loan_date"],
         tenure_months=data["tenure_months"],
         collateral=_collateral_inputs(formset),
+        ltv_override_ratio=data.get("ltv_override_ratio"),
+        ltv_override_reason=data.get("ltv_override_reason", ""),
     )
 
 
@@ -652,6 +836,8 @@ def _update_command(form, formset):
         collateral=_collateral_inputs(formset),
         series_id=data["series"].pk,
         product_version_id=data["product_version"].pk,
+        ltv_override_ratio=data.get("ltv_override_ratio"),
+        ltv_override_reason=data.get("ltv_override_reason", ""),
     )
 
 

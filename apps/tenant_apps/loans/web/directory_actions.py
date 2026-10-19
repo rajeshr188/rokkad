@@ -1,0 +1,76 @@
+"""List actions prepare ordinary workflows; selection never releases a loan."""
+
+from urllib.parse import urlencode
+
+from django.http import HttpResponse
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.http import content_disposition_header
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
+
+from apps.tenant_apps.loans.access import loans_workspace_required
+from apps.tenant_apps.loans.services.collateral_media import PawnCollateralMediaError
+from apps.tenant_apps.loans.services.directory_actions import (
+    MAX_SELECTED_LOANS,
+    render_selected_labels,
+    selected_loans,
+)
+from .counter_navigation import counter_return
+
+
+@loans_workspace_required
+@require_POST
+@never_cache
+def selected_action(request):
+    workspace = request.loans_workspace
+    action = request.POST.get("action")
+    ids = request.POST.getlist("loans")
+    return_to = counter_return(request) or reverse(
+        "workspace_loans:pawn_loan_list", args=[workspace.slug]
+    )
+    try:
+        if action == "labels":
+
+            def target(loan):
+                return (
+                    request.build_absolute_uri(
+                        reverse(
+                            "workspace_loans:pawn_loan_detail",
+                            args=[workspace.slug, loan.pk],
+                        )
+                    )
+                    + "#collateral-gallery"
+                )
+
+            content = render_selected_labels(
+                workspace=workspace, actor=request.user, loan_ids=ids, qr_target=target
+            )
+            response = HttpResponse(content, content_type="application/pdf")
+            response["Content-Disposition"] = content_disposition_header(
+                False, "selected-loans-collateral-labels.pdf"
+            )
+            response["X-Content-Type-Options"] = "nosniff"
+            return response
+        loans = selected_loans(
+            workspace=workspace, actor=request.user, loan_ids=ids, action=action
+        )
+    except (ValueError, PawnCollateralMediaError) as exc:
+        return render(
+            request,
+            "loans/pawn/selection_error.html",
+            {
+                "selection_error": str(exc),
+                "return_to": return_to,
+                "max_selected_loans": MAX_SELECTED_LOANS,
+            },
+            status=400,
+        )
+    query = urlencode(
+        [*(("loans", loan.pk) for loan in loans), ("return_to", return_to)]
+    )
+    return redirect(
+        reverse("workspace_loans:loan_closing_create", args=[workspace.slug])
+        + "?"
+        + query
+    )

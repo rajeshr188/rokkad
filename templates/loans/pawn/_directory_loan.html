@@ -1,0 +1,22 @@
+{% load loans_display i18n counter_navigation %}
+<li class="card directory-loan" data-loan-capabilities="{{ loan.pk }}" data-close="{{ row.select_close|yesno:'1,0' }}" data-labels="{{ row.select_labels|yesno:'1,0' }}">
+  <div class="directory-loan-grid">
+    <div class="directory-identity">
+      {% if row.selectable %}<label class="directory-loan-checkbox"><input class="form-check-input" type="checkbox" name="loans" value="{{ loan.pk }}" form="loan-selection-form" data-loan-select aria-describedby="loan-selection-help"><span class="visually-hidden">Select loan {{ loan.display_reference }}</span></label>{% endif %}
+      {% if loan.borrower.profile_photo %}<img loading="lazy" src="{% url 'workspace_party:party_photo' workspace_slug=request.workspace.slug pk=loan.borrower_id %}" alt="" width="32" height="32" class="directory-avatar">{% else %}<span class="directory-avatar" aria-hidden="true">{{ loan.borrower.display_name|first|upper }}</span>{% endif %}
+      <div class="directory-loan-person">
+        <div class="d-flex flex-wrap align-items-center gap-2"><a class="directory-name" href="{% counter_url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk from_page=True %}">{{ loan.display_reference }}</a>{% if loan.state == 'APPROVED' %}<span class="badge text-bg-warning" data-loan-state="APPROVED">Awaiting payout</span>{% else %}{% include "loans/pawn/_state_badge.html" %}{% endif %}</div>
+        <a class="directory-borrower" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?borrower={{ loan.borrower_id }}" title="View all loans for {{ loan.borrower.display_name }}" aria-label="View loans for {{ loan.borrower.display_name }}">{{ loan.borrower.display_name }}</a>
+        <div class="small text-body-secondary">{{ loan.borrower.party_code }} · {{ loan.license.license_number }}/{{ loan.series.pawn_display_name }}</div>
+      </div>
+    </div>
+    <dl class="directory-loan-facts">
+      <div><dt>{% if loan.is_imported_closed_position %}Original principal{% else %}{% translate "Principal at entry" %}{% endif %}</dt><dd>{% if loan.principal_amount != None %}₹{{ loan.principal_amount|indian_money }}{% else %}Unknown{% endif %}</dd></div>
+      <div><dt>{% translate "Loan date" %}</dt><dd>{{ loan.loan_date|date:"d/m/Y"|default:"Unknown" }}</dd></div>
+    </dl>
+    <div class="directory-loan-actions"><a class="btn btn-sm btn-outline-secondary" href="{% counter_url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk from_page=True %}" aria-label="Open {{ loan.display_reference }}">{% if loan.state == 'DRAFT' or loan.state == 'APPROVED' %}Review{% else %}Open{% endif %}</a>{% if loan.state == 'ACTIVE' and can_collect %}<a class="btn btn-sm btn-outline-primary" href="{% counter_url 'workspace_loans:pawn_loan_repay' request.workspace.slug loan.pk from_page=True %}">Record payment</a>{% endif %}</div>
+  </div>
+  {% include "loans/pawn/_collateral_preview.html" with preview=row.collateral_preview only %}
+  {% if loan.is_imported_closed_position %}<p class="small text-body-secondary mb-0 mt-1">Accepted closed position. Earlier financial transactions are unavailable; retained source documents remain available.</p>{% endif %}
+  {% include "loans/pawn/_directory_amounts.html" %}
+</li>

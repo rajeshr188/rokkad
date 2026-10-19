@@ -7,7 +7,9 @@ from decimal import Decimal
 from django.db import transaction
 
 from .action_access import require_loan_action
-from apps.tenant_apps.loans.selectors.origination_rates import assert_approved_quotes_current
+from apps.tenant_apps.loans.selectors.origination_rates import (
+    assert_approved_quotes_current,
+)
 from apps.tenant_apps.loans.domain import (
     InterestMethod,
     PawnLoanEventKind,
@@ -62,34 +64,57 @@ def disburse_pawn_loan(
     loan = _locked_loan(loan_id)
     require_loan_action(loan, actor, "loan.disburse")
     if loan.disbursal_snapshots.filter(basis="RECORDED").exists():
-        raise PawnDisbursalError("A recorded origin cannot be reissued through native approval and disbursal.")
+        raise PawnDisbursalError(
+            "A recorded origin cannot be reissued through native approval and disbursal."
+        )
     if loan.state == PawnLoanState.ACTIVE.value:
         return _existing_disbursal_result(loan)
     if loan.state != PawnLoanState.APPROVED.value:
         raise PawnDisbursalError("Only an approved PawnLoan can be disbursed.")
-    if loan.loan_events.filter(event_kind="DISBURSAL", reversed_by_event__isnull=True).exists():
-        raise PawnDisbursalError("Reverse the existing disbursal before disbursing again.")
+    if loan.loan_events.filter(
+        event_kind="DISBURSAL", reversed_by_event__isnull=True
+    ).exists():
+        raise PawnDisbursalError(
+            "Reverse the existing disbursal before disbursing again."
+        )
 
     approval_snapshot = loan.approval_snapshots.order_by("-version").first()
     if approval_snapshot is None:
         raise PawnDisbursalError("Approved PawnLoan is missing its approval snapshot.")
     economics = _approved_economics(loan, approval_snapshot)
     resolved_policy = _approved_disbursal_policy(economics)
+
     def validate_approval():
         recording = approval_snapshot.payload.get("earlier_payout")
         if recording is not None:
             from .historical_origination import assert_historical_approval
-            if earlier_payout_reason is None or earlier_payout_reason.strip() != recording.get("reason"):
-                raise PawnDisbursalError("Use the earlier-payout review to confirm this historical recording.")
-            assert_historical_approval(loan, actor=actor,
+
+            if (
+                earlier_payout_reason is None
+                or earlier_payout_reason.strip() != recording.get("reason")
+            ):
+                raise PawnDisbursalError(
+                    "Use the earlier-payout review to confirm this historical recording."
+                )
+            assert_historical_approval(
+                loan,
+                actor=actor,
                 evidence=approval_snapshot.payload.get("origination_rates"),
-                recording=recording, effective_date=effective_date)
+                recording=recording,
+                effective_date=effective_date,
+            )
         else:
             if earlier_payout_reason is not None:
-                raise PawnDisbursalError("Historical recording requires an earlier-payout approval.")
-            assert_approved_quotes_current(workspace_id=loan.workspace_id,
+                raise PawnDisbursalError(
+                    "Historical recording requires an earlier-payout approval."
+                )
+            assert_approved_quotes_current(
+                workspace_id=loan.workspace_id,
                 method=resolved_policy.valuation_method,
-                evidence=approval_snapshot.payload.get("origination_rates"), effective_date=effective_date)
+                evidence=approval_snapshot.payload.get("origination_rates"),
+                effective_date=effective_date,
+            )
+
     validate_approval()
     try:
         assert_series_can_issue(loan.series, as_of_date=effective_date, for_update=True)
@@ -125,10 +150,12 @@ def disburse_pawn_loan(
         }
     # Attempt identity also distinguishes equal-amount corrections on the same
     # date. Retrying an ACTIVE loan returns the original result above instead.
-    payload.setdefault("disbursal", {}).update({
-        "approval_snapshot_id": approval_snapshot.pk,
-        "policy_snapshot_id": policy_snapshot.pk,
-    })
+    payload.setdefault("disbursal", {}).update(
+        {
+            "approval_snapshot_id": approval_snapshot.pk,
+            "policy_snapshot_id": policy_snapshot.pk,
+        }
+    )
     if approval_snapshot.payload.get("earlier_payout"):
         payload["earlier_payout"] = approval_snapshot.payload["earlier_payout"]
     event, _ = record_loan_event(
@@ -166,7 +193,15 @@ def disburse_pawn_loan(
     loan.policy_snapshot = policy_snapshot
     loan.disbursal_snapshot = disbursal_snapshot
     loan.updated_by = actor
-    loan.save(update_fields=["state", "policy_snapshot", "disbursal_snapshot", "updated_by", "updated_at"])
+    loan.save(
+        update_fields=[
+            "state",
+            "policy_snapshot",
+            "disbursal_snapshot",
+            "updated_by",
+            "updated_at",
+        ]
+    )
     LoanChangeLog.objects.create(
         loan=loan,
         event_kind=PawnLoanEventKind.DISBURSED.value,
@@ -186,9 +221,7 @@ def disburse_pawn_loan(
         },
     )
     validate_approval()
-    return PawnDisbursalResult(
-        loan, policy_snapshot, event, disbursal_snapshot
-    )
+    return PawnDisbursalResult(loan, policy_snapshot, event, disbursal_snapshot)
 
 
 def assert_pawn_loan_financial_actions_allowed(
@@ -203,7 +236,9 @@ def assert_pawn_loan_financial_actions_allowed(
     """
     loan = _locked_loan(loan_id) if lock else _tenant_loan(loan_id)
     if loan.loan_events.filter(event_kind="MIGRATION_OPENING").exists():
-        raise PawnDisbursalError("General migration opening servicing is not enabled; use the dedicated payment, full release or reversal workflow.")
+        raise PawnDisbursalError(
+            "General migration opening servicing is not enabled; use the dedicated payment, full release or reversal workflow."
+        )
     return loan
 
 
@@ -218,7 +253,9 @@ def _locked_loan(loan_id: int) -> PawnLoan:
             .get(pk=loan_id, workspace_id=workspace_id)
         )
     except PawnLoan.DoesNotExist as exc:
-        raise PawnDisbursalError("PawnLoan was not found in the active workspace.") from exc
+        raise PawnDisbursalError(
+            "PawnLoan was not found in the active workspace."
+        ) from exc
 
 
 def _tenant_loan(loan_id: int) -> PawnLoan:
@@ -230,10 +267,14 @@ def _tenant_loan(loan_id: int) -> PawnLoan:
             "license", "series", "series__license", "borrower"
         ).get(pk=loan_id, workspace_id=workspace_id)
     except PawnLoan.DoesNotExist as exc:
-        raise PawnDisbursalError("PawnLoan was not found in the active workspace.") from exc
+        raise PawnDisbursalError(
+            "PawnLoan was not found in the active workspace."
+        ) from exc
 
 
-def _persist_policy_snapshot(loan: PawnLoan, resolved_policy=None) -> LoanPolicySnapshot:
+def _persist_policy_snapshot(
+    loan: PawnLoan, resolved_policy=None
+) -> LoanPolicySnapshot:
     policy = (resolved_policy or resolve_policy()).to_disbursal_snapshot()
     values = {
         "policy_version": policy.policy_version,
@@ -268,6 +309,9 @@ def _approved_economics(loan, approval_snapshot):
         # Compatibility for internal legacy callers whose collateral allocations
         # are all null. No economic facts are invented for those development rows.
         return None
+    from .ltv_exceptions import validate_evidence
+
+    validate_evidence(evidence)
     try:
         values = {
             "gross_principal": Decimal(
@@ -291,9 +335,7 @@ def _approved_economics(loan, approval_snapshot):
     if values["gross_principal"] != loan.principal_amount:
         raise PawnDisbursalError("Approved gross principal no longer matches the loan.")
     if (
-        values["net_disbursed"]
-        + values["advance_interest"]
-        + values["deducted_fees"]
+        values["net_disbursed"] + values["advance_interest"] + values["deducted_fees"]
         != values["gross_principal"]
     ):
         raise PawnDisbursalError("Approved gross-to-net disbursal does not reconcile.")
@@ -339,17 +381,29 @@ def _approved_disbursal_policy(economics):
         raise PawnDisbursalError("Approval has an invalid frozen loan policy.") from exc
     version = evidence.get("policy_version", 1)
     if type(version) is not int or version not in (1, 2):
-        raise PawnDisbursalError("Approval has an unsupported frozen interest policy version.")
-    return replace(resolve_policy(workspace_defaults=defaults).to_disbursal_snapshot(), policy_version=version)
+        raise PawnDisbursalError(
+            "Approval has an unsupported frozen interest policy version."
+        )
+    return replace(
+        resolve_policy(workspace_defaults=defaults).to_disbursal_snapshot(),
+        policy_version=version,
+    )
 
 
 def _existing_disbursal_result(loan: PawnLoan) -> PawnDisbursalResult:
     try:
-        event = loan.loan_events.get(event_kind=TransactionKind.DISBURSAL.value, reversed_by_event__isnull=True)
+        event = loan.loan_events.get(
+            event_kind=TransactionKind.DISBURSAL.value, reversed_by_event__isnull=True
+        )
         snapshot = loan.policy_snapshot
         disbursal_snapshot = loan.disbursal_snapshot
-        if snapshot is None or (disbursal_snapshot is not None and disbursal_snapshot.loan_event_id != event.pk):
-            raise PawnDisbursalError("Active PawnLoan has inconsistent disbursal evidence.")
+        if snapshot is None or (
+            disbursal_snapshot is not None
+            and disbursal_snapshot.loan_event_id != event.pk
+        ):
+            raise PawnDisbursalError(
+                "Active PawnLoan has inconsistent disbursal evidence."
+            )
         return PawnDisbursalResult(
             loan=loan,
             policy_snapshot=snapshot,

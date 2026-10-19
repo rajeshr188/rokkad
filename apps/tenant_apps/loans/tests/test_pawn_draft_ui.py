@@ -1884,7 +1884,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
         response = self.client.post(reverse("loans:pawn_loan_create"), payload)
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Economic preview")
+        self.assertContains(response, "Estimated net payout")
         self.assertContains(response, "10,000")
         self.assertContains(response, "9,800")
         self.assertContains(response, "PL-A-00001")
@@ -1904,10 +1904,14 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Gold")
         self.assertContains(response, "Silver")
-        self.assertContains(response, "2.000000%")
-        self.assertContains(response, "4.000000%")
-        self.assertContains(response, "Maximum at LTV")
-        self.assertContains(response, ">260<")
+        self.assertContains(response, "<td>2%</td>", html=True)
+        self.assertContains(response, "<td>4%</td>", html=True)
+        self.assertContains(response, "Loan limit")
+        self.assertContains(response, "₹260")
+        self.assertEqual(
+            response.context["economics_preview"].economics.monthly_interest,
+            Decimal("260"),
+        )
         self.assertContains(response, "8,740")
         self.assertFalse(PawnLoan.objects.exists())
 

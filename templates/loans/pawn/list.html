@@ -4,10 +4,9 @@
 {% block workspace_content %}
 {% navigation_actions as batch_actions %}
 <section class="loan-directory" aria-labelledby="loan-directory-title" hx-history="false">
-  <div class="app-heading">
-    <div><div class="app-eyebrow">{% translate "Daily counter work" %}</div><h1 id="loan-directory-title">{% translate "Loans" %}</h1><p>{% translate "Find the customer’s loan, check its status, then open it to continue." %}</p></div>
+  <div class="app-heading directory-heading">
+    <h1 id="loan-directory-title">{% translate "Loans" %}</h1>
     {% if can_create_loans %}<a class="btn btn-primary" href="{% counter_url 'workspace_loans:pawn_loan_create' request.workspace.slug from_page=True %}">{% translate "New loan" %}</a>{% endif %}
-    {% if can_review_paper_backlog %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:paper_backlog' request.workspace.slug %}">Paper-book progress</a>{% endif %}
   </div>
 
   {% if not readiness.ready %}<div class="alert alert-warning"><strong>Setup required for new lending.</strong> {{ readiness.message }}
@@ -17,61 +16,57 @@
 
   <form id="loan-search-form" method="get" action="{{ request.path }}" class="app-filter-panel"
     hx-get="{{ request.path }}" hx-target="#loan-results" hx-swap="outerHTML" hx-push-url="true"
-    hx-trigger="submit, input changed delay:400ms from:#id_q, change from:#id_state, change from:#id_records, change from:#directory-amounts"
+    hx-trigger="submit, input changed delay:400ms from:#id_q, change from:#id_state, change from:#id_records, change[event.target.id == 'directory-amounts'] from:body"
     hx-sync="#loan-search-form:replace" hx-indicator="#loan-loading">
     <label class="form-label fw-semibold" for="{{ loan_filter.form.q.id_for_label }}">{{ loan_filter.form.q.label }}</label>
     <div class="d-flex gap-2">{{ loan_filter.form.q }}<button class="btn btn-primary" type="submit">{% translate "Search" %}</button></div>
-    <p id="loan-search-help" class="small text-body-secondary mb-2">Search by loan number, customer name, code or phone.</p>
-    <p class="form-text">Imported loans and retained source records can also be found by their original number, source customer name or source ID.</p>
+    <p id="loan-search-help" class="small text-body-secondary mb-1 mt-1">Loan number, customer name, code or phone.</p>
     {{ loan_filter.form.borrower_q }}
-    <details id="loan-filters" class="mt-2" {% if loan_filter.form.errors %}open{% endif %}><summary>Filters</summary>
-    <div class="row g-3 align-items-end"><div class="col-sm-6"><label class="form-label" for="{{ loan_filter.form.borrower.id_for_label }}">{{ loan_filter.form.borrower.label }}</label>{{ loan_filter.form.borrower }}</div><div class="col-sm-4"><label class="form-label" for="{{ loan_filter.form.state.id_for_label }}">{{ loan_filter.form.state.label }}</label>{{ loan_filter.form.state }}</div>
-      <div class="col-sm-auto"><a class="btn btn-outline-secondary" href="{{ request.path }}">{% translate "Clear" %}</a></div></div>
-
-    <details id="loan-more-filters" class="mt-3" {% if more_filters_open %}open{% endif %}><summary>{% translate "More filters" %}</summary>
-      <div class="row g-3 mt-1"><div class="col-sm-6"><label class="form-label" for="{{ loan_filter.form.records.id_for_label }}">{{ loan_filter.form.records.label }}</label>{{ loan_filter.form.records }}</div>
-        <div class="col-sm-6"><label class="form-label" for="{{ loan_filter.form.license.id_for_label }}">{{ loan_filter.form.license.label }}</label>{{ loan_filter.form.license }}</div>
-        <div class="col-sm-6"><label class="form-label" for="{{ loan_filter.form.series.id_for_label }}">{{ loan_filter.form.series.label }}</label>{{ loan_filter.form.series }}</div>
-        <div class="col-sm-6"><label class="form-label" for="{{ loan_filter.form.loan_date_from.id_for_label }}">{{ loan_filter.form.loan_date_from.label }}</label>{{ loan_filter.form.loan_date_from }}</div>
-        <div class="col-sm-6"><label class="form-label" for="{{ loan_filter.form.loan_date_to.id_for_label }}">{{ loan_filter.form.loan_date_to.label }}</label>{{ loan_filter.form.loan_date_to }}</div>
-        <div><button class="btn btn-outline-primary" type="submit">{% translate "Apply filters" %}</button></div>
+    <details id="loan-filters" class="mt-1" {% if loan_filter.form.errors or filters_open %}open{% endif %}><summary>Filters</summary>
+      <div class="row g-3 mt-1">
+        {% for field in loan_filter.form %}{% if field.name != 'q' and field.name != 'borrower_q' %}<div class="col-sm-6 col-xl-4"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endif %}{% endfor %}
+        <div class="d-flex gap-2"><button class="btn btn-outline-primary" type="submit">{% translate "Apply filters" %}</button><a class="btn btn-outline-secondary" href="{{ request.path }}">Clear all</a></div>
       </div>
     </details>
-    </details>
-    <div class="form-check mt-2"><input type="hidden" name="amounts" value="0"><input class="form-check-input" type="checkbox" name="amounts" value="1" id="directory-amounts" {% if show_amounts %}checked{% endif %}><label class="form-check-label small" for="directory-amounts">Show current amounts for this page</label><noscript><button class="btn btn-sm btn-outline-primary">Apply</button></noscript></div>
+    <input type="hidden" name="amounts" value="0">
   </form>
   <div id="loan-loading" class="htmx-indicator small my-2" role="status">{% translate "Searching…" %}</div>
   <p id="loan-search-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
   <div id="loan-search-error" class="alert alert-warning" role="alert" hidden>{% translate "Search could not finish. Your filters are kept. Try Search again or reload the page." %}</div>
   {% partialdef results inline %}
-  <section id="loan-results" aria-labelledby="loan-results-title" tabindex="-1">
-  <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Loan quick views">
-    {% querystring state=None page=None as all_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ all_url }}">All statuses</a>
-    {% querystring state="ACTIVE" page=None as active_url %}<a class="btn btn-sm btn-outline-primary" href="{{ active_url }}">Active</a>
-    {% querystring state="DRAFT" page=None as draft_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ draft_url }}">Drafts</a>
-    {% querystring state="APPROVED" page=None as approved_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ approved_url }}">Awaiting payout</a>
-    {% querystring state="CLOSED" page=None as closed_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ closed_url }}">Closed</a>
+  <section id="loan-results" aria-labelledby="loan-results-title" tabindex="-1" data-selection-scope="{{ selection_scope }}" data-selection-key="{{ selection_storage_key }}" data-selection-max="{{ max_selected_loans }}">
+  <nav class="directory-views" aria-label="Loan quick views">
+    {% for view in quick_views %}{% querystring state=view.value page=None as view_url %}<a class="btn btn-sm {% if view.active %}btn-primary{% else %}btn-outline-secondary{% endif %}" {% if view.active %}aria-current="page"{% endif %} href="{{ view_url }}">{{ view.label }}</a>{% endfor %}
   </nav>
-    {% if applied_scope_filters %}<div class="d-flex flex-wrap gap-1 mb-2" aria-label="Applied loan filters">{% for label in applied_scope_filters %}<span class="badge text-bg-light border text-wrap text-break">{{ label }}</span>{% endfor %}</div>{% endif %}
+    {% if applied_scope_filters %}<div class="d-flex flex-wrap align-items-center gap-2 mb-2" aria-label="Applied loan filters">{% for filter in applied_scope_filters %}<a class="directory-filter-chip" href="{{ filter.url }}" aria-label="Remove {{ filter.label }}">{{ filter.label }} <span aria-hidden="true">×</span></a>{% endfor %}<a class="small" href="{{ request.path }}">Clear all</a></div>{% endif %}
     {% if loan_filter.form.errors %}
       <h2 id="loan-results-title" class="h5" tabindex="-1">{% translate "Check the filters to see matching loans" %}</h2>
       <div class="alert alert-danger" role="alert"><ul class="mb-0">{% for field in loan_filter.form %}{% for error in field.errors %}<li><a href="#{{ field.id_for_label }}" data-filter-error>{{ field.label }}: {{ error }}</a></li>{% endfor %}{% endfor %}{% for error in loan_filter.form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
     {% else %}
-      <h2 id="loan-results-title" class="h5 mb-3" tabindex="-1">{% blocktranslate count total=page_obj.paginator.count %}{{ total }} loan record found{% plural %}{{ total }} loan records found{% endblocktranslate %}</h2>
-      {% if can_export %}{% querystring export="xlsx" page=None as export_url %}<a class="btn btn-outline-primary mb-3" href="{{ export_url }}" hx-boost="false" data-loan-export>Export filtered loans (Excel)</a>{% endif %}
-      <ul class="list-unstyled directory-records">
-      {% for row in directory_rows %}{% if row.kind == 'ordinary' %}{% with loan=row.loan %}<li class="card p-3{% if loan.state == 'CLOSED' %} border-success border-start border-4{% endif %}">
-        <div class="row g-3 align-items-center">
-          <div class="col-md-5"><div class="directory-identity">
-            {% if loan.borrower.profile_photo %}<img loading="lazy" src="{% url 'workspace_party:party_photo' workspace_slug=request.workspace.slug pk=loan.borrower_id %}" alt="" width="44" height="44" class="directory-avatar">{% else %}<span class="directory-avatar" aria-hidden="true">{{ loan.borrower.display_name|first|upper }}</span>{% endif %}
-            <div class="text-break"><a class="directory-name" href="{% counter_url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk from_page=True %}">{{ loan.display_reference }}</a><div><a href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?borrower={{ loan.borrower_id }}" title="View all loans for this borrower">{{ loan.borrower.display_name }}</a></div><div class="small text-body-secondary">{{ loan.borrower.party_code }} · {{ loan.license.license_number }}/{{ loan.series.pawn_display_name }}</div></div>
-          </div></div>
-          <div class="col-6 col-md-3"><dl class="mb-0"><dt class="small text-body-secondary fw-normal">{% if loan.is_imported_closed_position %}Original principal{% else %}{% translate "Principal at entry" %}{% endif %}</dt><dd class="mb-1">{% if loan.principal_amount != None %}₹{{ loan.principal_amount|indian_money }}{% else %}Unknown{% endif %}</dd><dt class="small text-body-secondary fw-normal">{% translate "Loan date" %}</dt><dd class="mb-0">{{ loan.loan_date|default_if_none:"Unknown" }}</dd></dl></div>
-          <div class="col-6 col-md-4">{% include "loans/pawn/_state_badge.html" %}<p class="small mt-2 mb-0">{% if loan.is_imported_closed_position %}Open the accepted closed position and retained source documents. Earlier financial transactions are unavailable.{% elif loan.state == 'DRAFT' %}{% translate "Open to review the draft." %}{% elif loan.state == 'APPROVED' %}{% translate "Open to review payment readiness." %}{% elif loan.state == 'ACTIVE' %}{% translate "Open for balances and collection options." %}{% else %}{% translate "Open to review the loan history." %}{% endif %}</p></div>
+      <div class="directory-results-toolbar">
+        <div><h2 id="loan-results-title" class="h6 mb-0" tabindex="-1">{% blocktranslate count total=page_obj.paginator.count %}{{ total }} loan record found{% plural %}{{ total }} loan records found{% endblocktranslate %}</h2>{% if page_obj.paginator.count %}<span class="small text-body-secondary">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }}</span>{% endif %}</div>
+        <div class="directory-results-options">
+          <div class="form-check mb-0"><input class="form-check-input" form="loan-search-form" type="checkbox" name="amounts" value="1" id="directory-amounts" {% if show_amounts %}checked{% endif %}><label class="form-check-label small" for="directory-amounts">Show current balances</label><noscript><button class="btn btn-sm btn-outline-primary" form="loan-search-form">Apply</button></noscript></div>
+          {% if can_export %}{% querystring export="xlsx" page=None as export_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ export_url }}" hx-boost="false" data-loan-export title="Includes every matching page, regardless of selected checkboxes">Export all matching loans (Excel)</a>{% endif %}
         </div>
-        {% include "loans/pawn/_collateral_preview.html" with preview=row.collateral_preview only %}
-        {% include "loans/pawn/_directory_amounts.html" %}
-      </li>{% endwith %}{% else %}
+      </div>
+      {% if show_amounts %}<p class="small text-body-secondary mb-2">Balances as of {{ amounts_date|date:"d/m/Y" }} for this page. Confirm the exact amount in the payment review.</p>{% endif %}
+      {% include "loans/pawn/_directory_pagination.html" with position="top" %}
+      <form id="loan-selection-form" method="post" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}" hx-boost="false" class="directory-selection mb-2" aria-label="Selected loan actions">
+        {% csrf_token %}<input type="hidden" name="return_to" value="{{ selection_return_to }}">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <strong id="loan-selection-count" role="status" aria-live="polite">Select loans for actions</strong>
+          {% if can_release_selected %}<button type="submit" name="action" value="close" class="btn btn-sm btn-outline-primary" data-selected-action>Close / release selected</button>{% endif %}
+          <button type="submit" name="action" value="labels" formtarget="_blank" class="btn btn-sm btn-outline-secondary" data-selected-action>Print collateral labels</button>
+          <button type="button" class="btn btn-sm btn-link" data-selection-clear hidden>Clear selection</button>
+        </div>
+        <p class="small text-body-secondary mt-1 mb-0" id="loan-selection-help">Up to {{ max_selected_loans }} loans, across pages. Filters clear selection. Closing opens a review.</p>
+        <p class="small mb-0" id="loan-selection-eligibility" role="status"></p>
+        <span data-selection-inputs></span>
+      </form>
+      <div class="directory-page-selection"><label class="form-check mb-0" data-selection-page-control hidden><input class="form-check-input" type="checkbox" data-selection-page><span class="form-check-label small">Select eligible loans on this page (up to {{ max_selected_loans }})</span></label><p class="small mb-0" id="loan-selection-notice" role="status"></p></div>
+      <ul class="list-unstyled directory-records">
+      {% for row in directory_rows %}{% if row.kind == 'ordinary' %}{% include "loans/pawn/_directory_loan.html" with loan=row.loan %}{% else %}
       <li class="card p-3" data-historical-record>
         <div class="row g-3 align-items-center">
           <div class="col-md-5"><a class="directory-name" href="{% url 'workspace_portability:archive_detail' workspace_slug=request.workspace.slug evidence_id=row.evidence.public_id %}">{{ row.evidence.document.facts.loan_number|default_if_none:row.evidence.source_id }}</a><div>{{ row.evidence.document.facts.borrower_name|default_if_none:"Customer not recorded" }}</div><div class="small text-body-secondary text-break">Source: {{ row.evidence.source_system }} / {{ row.evidence.source_id }}</div></div>
@@ -80,15 +75,10 @@
         </div>
       </li>{% endif %}{% empty %}<li class="card app-empty"><strong>{% translate "No matching loans" %}</strong><p>{% translate "Check the loan number, try the customer’s phone, or clear the filters." %}</p></li>{% endfor %}
       </ul>
-      {% if page_obj.has_other_pages %}<nav aria-label="{% translate 'Search result pages' %}" class="d-flex flex-wrap align-items-center gap-3 mt-3"
-        hx-target="#loan-results" hx-swap="outerHTML" hx-push-url="true" hx-sync="#loan-search-form:replace" hx-indicator="#loan-loading">
-        {% if page_obj.has_previous %}{% querystring page=page_obj.previous_page_number as previous_url %}<a class="btn btn-outline-secondary" href="{{ previous_url }}" hx-get="{{ previous_url }}" data-results-page>{% translate "Previous" %}</a>{% endif %}
-        <span>{% blocktranslate with page=page_obj.number pages=page_obj.paginator.num_pages %}Page {{ page }} of {{ pages }}{% endblocktranslate %}</span>
-        {% if page_obj.has_next %}{% querystring page=page_obj.next_page_number as next_url %}<a class="btn btn-outline-secondary" href="{{ next_url }}" hx-get="{{ next_url }}" data-results-page>{% translate "Next" %}</a>{% endif %}
-      </nav>{% endif %}
+      {% include "loans/pawn/_directory_pagination.html" with position="bottom" %}
     {% endif %}
-    {% if show_amounts %}<p class="small text-body-secondary">Amounts as of {{ amounts_date|date:"d/m/Y" }}. Eligible unposted interest is included where supported; retained contracts may show recorded debt only. Confirm the exact amount in the payment review.</p>{% endif %}
     <details class="small mt-3"><summary>About amounts, ordering and source records</summary>      <p class="small text-body-secondary">{% translate "Principal is the amount recorded when the loan was created or imported. Open the loan for current balances and the collection amount." %}</p>
+      <p class="small text-body-secondary">Current balances are calculated only for active loans on this page. Eligible unposted interest is included where supported; retained contracts may show recorded debt only. Unavailable amounts are not zero.</p>
       <p class="small text-body-secondary">Open loans first, then completed records, newest original loan dates first. Unknown dates appear last within each group.</p>
       {% if has_retained_source_rows %}<p class="small text-body-secondary">Source records awaiting admission retain their original claims and documents. Open them to review unresolved details.</p>{% endif %}
       {% if historical_mapping_filter %}<p class="alert alert-info py-2">Customer selection, licence and series filters show loans with local mappings. To find unadmitted source records, clear these filters and search the original loan number or customer name.</p>{% endif %}
@@ -97,13 +87,14 @@
   {% endpartialdef results %}
   <p class="small"><a href="{% url 'workspace_loans:khata_list' request.workspace.slug %}">Khata register, balances &amp; documents</a> &middot; <a href="{% url 'workspace_loans:loan_journey_guide' request.workspace.slug %}"><i class="bi bi-book me-1" aria-hidden="true"></i>Loan journey &amp; staff guide</a> &middot; Understand lending, collections, collateral and corrections.</p>
   <details class="directory-tools mt-4"><summary>{% translate "Reports, releases and setup" %}</summary><div class="d-flex flex-wrap gap-2 mt-2">
+    {% if can_review_paper_backlog %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:paper_backlog' request.workspace.slug %}">Paper-book progress</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}">{% translate "Reports & reconciliation" %}</a>
     {% if can_create_loans %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_create' request.workspace.slug %}?entry=paper">Record completed loan</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'workspace_portability:archive_list' workspace_slug=request.workspace.slug %}">Retained source documents &amp; snapshots</a>
     {% if 'loan.release' in batch_actions %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:loan_closing_create' request.workspace.slug %}">{% translate "Close / release loans" %}</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_release_list' request.workspace.slug %}">{% translate "All releases" %}</a>
     {% if can_manage_loan_setup %}<a class="btn btn-outline-secondary" data-loan-setup-link href="{% url 'workspace_slug_settings_numbering' workspace_slug=request.workspace.slug %}">{% translate "Loan setup" %}</a>{% endif %}
-  </div></details>
+  </div><p class="small mt-2 mb-0">Imported loans and retained source records can also be found by their original number, source customer name or source ID.</p></details>
 </section>
 {% endblock %}
-{% block extra_js %}{{ block.super }}<script src="{% static 'js/loan-directory.js' %}"></script>{% endblock %}
+{% block extra_js %}{{ block.super }}<script src="{% static 'js/loan-directory.js' %}"></script><script src="{% static 'js/loan-directory-selection.js' %}"></script>{% endblock %}

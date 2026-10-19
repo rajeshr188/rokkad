@@ -1,11 +1,124 @@
 ---
 status: active
 owner: project
-updated: 2026-10-18
+updated: 2026-10-19
 tags: [status, architecture]
 ---
 
 # Status
+
+## Local commit checkpoint: 19 October counter-workflow improvements
+
+The owner authorized committing the completed work in
+`work/origination-ux-20261018`: routine origination UX, automatic draft amounts,
+loan-level LTV exceptions and servicing bundle 9, selected loan actions/list UI,
+compact current Form E PDFs and their decisions/tests/documentation. The local
+commit includes the four additive LTV migrations and fixes the folded CI Node
+test command to include the new amount checks correctly. It is not a push or a
+production release. Unrelated WhatsApp work in the main checkout is excluded.
+The exact folded CI command passes all 37 Node checks; final Ruff/Black,
+documentation links, document preservation and whitespace checks pass.
+Release still requires the coordinated LTV schema/reader rollout and the recorded
+Form E whole-series timeout/memory/load acceptance gate. FW-025/FW-026 remain
+shelved. Feature records below retain detailed verification and limits.
+
+## Implemented locally: loan-list UI refinement
+
+Following the owner-approved review, the list now highlights the selected status,
+shares coarse action eligibility with command validation, hides unusable draft
+selection and shows a sticky toolbar only after selection. Compact responsive rows,
+one filter panel, removable chips, current-balance controls and top/bottom pagination
+reduce clutter. Browser checks cover phone/tablet/desktop, persisted selection,
+balance toggles, eligibility and sticky reachability; related search/export/closing
+regressions pass. The loopback preview is refreshed. No production, schema, role,
+policy or financial record changed; work is included in the local commit. See the
+[implementation record](implementation/loan-directory-actions-20261019.md#loan-list-ui-refinement-implemented-locally).
+
+## Implemented locally: compact current Form E PDFs
+
+The owner retained both Form E workflows and authorized compact on-demand reports
+and measured generation improvements on 19 October. New compact A4/A3 reports
+retain all columns, simplify download and batch source reads; existing permanent
+books/layouts and saved reprints remain unchanged. Large-row continuation and
+permission/isolation/legacy-book regression checks pass on fictional local data,
+including 93 focused/browser cases. Complete 10,000-loan restricted-role output
+is verified; observed full-generation times vary from about 17 to 69 seconds.
+Whole-series production release therefore requires an actual timeout/memory/load
+rehearsal and background generation if those limits cannot be met reliably. No
+runtime database setting, production or schema change is part of this work.
+The local preview is available; changes are included in the local commit. See the
+[record](implementation/form-e-compact-20261019.md).
+
+## Deferred: staff roles and combined origination
+
+The owner requested future-work capture on 19 October: [FW-025 named Workspace
+staff roles](plans/future-work.md#fw-025-owner-managed-named-workspace-staff-roles)
+and [FW-026 authorized-staff combined approval/payout](plans/future-work.md#fw-026-combined-approval-and-payout-for-authorized-staff).
+Both are shelved and unscheduled, with explicit resumption required. Recommended
+order is role assignment first, then the existing combined-flow extension and
+clearer handoffs. Current role grants, memberships and owner-only combined
+completion remain unchanged; no implementation is part of this documentation task.
+
+## Implemented locally: selected loan actions
+
+Filtered Loans results now offer per-loan selection, an explicit page selector,
+selection count/clear controls, the existing closing handoff and a combined
+collateral-label PDF. Selection is user/Workspace/filter scoped, persists across
+pages, clears on filter changes and is capped at 20 loans. Both actions recheck
+permissions/eligibility; label audit issuance is atomic. All 118 targeted/related
+regression checks pass, including desktop/tablet/phone selection and restricted
+runtime audit issuance. Four existing directory JavaScript checks, quality,
+documentation/preservation and repository checks pass. The refreshed loopback
+preview passes list controls and a real-CSRF closing handoff without recording
+a release. Work is committed locally and not deployed. No production,
+schema, policy or financial changes are part of this feature. See the
+[implementation record](implementation/loan-directory-actions-20261019.md).
+
+## Implemented locally: loan-level LTV exceptions
+
+The owner approved the one-loan exception design on 19 October, including the
+lasting effect on partial releases and independent monitoring thresholds.
+Implementation is isolated with the routine UX work: explicit delegable authority,
+draft inputs, shared calculation, frozen normal/effective limits and authorizer,
+and servicing bundle 9. Existing loans default to no exception. The 84-test final focused/browser run passes, following 389 successful broad
+regression cases. The earlier-payout test label was corrected in that final run.
+The public download route is also verified to select version 9 without photos.
+Owner-only migration upgrade/reversal and model-drift checks pass on the isolated
+fictional database. The loopback preview has the additive schema/Owner grant and
+passes normal and 90% exception quote smoke checks without saving an exception.
+No production policy, loan, subscription or role grant has changed. See the
+[decision](adr/2026-10-19-loan-ltv-exceptions.md) and
+[implementation record](implementation/loan-ltv-exceptions-20261019.md).
+
+## Implemented locally: routine origination experience
+
+The owner approved the UI review recommendations on 18 October. Implementation
+is isolated in `work/origination-ux-20261018`: consistent borrower collection
+balances, original paper facts, one New loan/Edit draft presentation, grouped
+collateral, contextual actions, compact mobile summaries and clearer lending
+terms date/screen preference labels. Financial commands, approval permissions,
+number allocation and monitoring policy remain unchanged. The 218-test broader
+regression run, final 74-test focused/browser run and 22 JavaScript checks pass
+against fictional local data. Desktop/tablet/phone layouts and normal scoped
+lookups are checked. A separate restricted-runtime demo is available on loopback
+port 8128 using the existing fictional review database. This work is committed locally
+and not deployed.
+The owner-created local `test-jcl` Workspace has no subscription. Local public
+trial signup is disabled (`BILLING_ALLOW_TRIAL_START=False`), so its plans screen
+offers support rather than trial activation. The separately seeded demo has full
+trial access through 31 October. No billing state was changed; normal trial signup
+needs explicit local configuration before testing fresh-Workspace onboarding.
+On 19 October the owner also approved contextual valuation guidance and automatic
+server-calculated direct-loan amounts. Appraisal-only lending hides the price
+panel and explains the appraisal basis beside the field. Price-based lending
+keeps a compact status with expanded problems. New direct/Edit draft request the
+existing calculator without saving, discard outdated replies, and show explicit
+calculating/incomplete/needs-attention states. Recalculate is beside the breakdown;
+Review loan and Save draft retain their existing permissions and final checks.
+The final 172-test Django/browser regression run and 29 JavaScript checks pass.
+Desktop/tablet/phone interactions retain photos and discard stale estimates;
+the refreshed local preview passes its scoped CSRF quote smoke check.
+See the [implementation record](implementation/origination-ux-20261018.md).
 
 ## Production: origination, approval numbering and searchable closing
 

@@ -11,7 +11,7 @@ def routine_entry_context(request, form, *, purpose):
     names = (
         ("borrower", "series", "product_version", "loan_date", "tenure_months")
         if purpose == "direct"
-        else ("borrower_id", "series_id", "product_version_id", "date", "tenure")
+        else ("borrower_id", "series_id", "product_version_id", "tenure")
     )
     return dict(
         loan_details_fields=[form[name] for name in names],

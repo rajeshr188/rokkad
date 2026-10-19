@@ -1,5 +1,8 @@
 """Pawn reads; existing services own business rules."""
 
+from hashlib import sha256
+from urllib.parse import urlencode
+
 from apps.subscriptions.access_policy import workspace_activity
 
 from django.core.exceptions import (
@@ -142,6 +145,20 @@ def pawn_loan_list(request):
                 )
             except (ObjectDoesNotExist, ValidationError, ValueError) as exc:
                 row["collection_error"] = str(exc)
+    from apps.tenant_apps.loans.services.directory_actions import (
+        MAX_SELECTED_LOANS,
+        loan_selection_actions,
+    )
+    from .counter_navigation import counter_return
+
+    selection_filters = urlencode(
+        [
+            (key, value)
+            for key in sorted(loan_filter.form.fields)
+            for value in request.GET.getlist(key)
+            if value
+        ]
+    )
     context = {
         "loans": [r["loan"] for r in page_obj.object_list if r["kind"] == "ordinary"],
         "directory_rows": page_obj.object_list,
@@ -160,9 +177,43 @@ def pawn_loan_list(request):
         "can_collect": workspace_activity(request.loans_workspace).can_write
         and request.loans_workspace_access.can("loan.repay"),
         "applied_scope_filters": [],
+        "selection_scope": sha256(selection_filters.encode()).hexdigest(),
+        "selection_storage_key": f"loan-selection:{request.loans_workspace.pk}:{request.user.pk}",
+        "max_selected_loans": MAX_SELECTED_LOANS,
+        "selection_return_to": counter_return(request, from_page=True),
+        "can_release_selected": workspace_activity(request.loans_workspace).can_write
+        and request.loans_workspace_access.can("loan.release"),
     }
+    for row in page_obj.object_list:
+        if row["kind"] != "ordinary":
+            continue
+        # The directory already prefetches these items. No balance calculation or
+        # additional per-loan query is required for presentation eligibility.
+        items = list(row["loan"].collateral_items.all())
+        available = loan_selection_actions(
+            row["loan"],
+            has_items=bool(items),
+            has_outstanding_items=any(
+                i.custody_state != "WITH_CUSTOMER" for i in items
+            ),
+        )
+        row["select_close"] = context["can_release_selected"] and "close" in available
+        row["select_labels"] = "labels" in available
+        row["selectable"] = row["select_close"] or row["select_labels"]
+    state = loan_filter.form.cleaned_data.get("state") if valid else None
+    context["quick_views"] = [
+        dict(value=value, label=label, active=valid and (state or None) == value)
+        for value, label in (
+            (None, _("All statuses")),
+            ("ACTIVE", _("Active")),
+            ("DRAFT", _("Drafts")),
+            ("APPROVED", _("Awaiting payout")),
+            ("CLOSED", _("Closed")),
+        )
+    ]
     if valid:
         for key in (
+            "q",
             "borrower",
             "state",
             "records",
@@ -182,7 +233,20 @@ def pawn_loan_list(request):
                     or getattr(value, "license_number", None)
                     or value
                 )
-                context["applied_scope_filters"].append(f"{field.label}: {label}")
+                remaining = request.GET.copy()
+                for remove in (key, "page", "export"):
+                    remaining.pop(remove, None)
+                if key == "borrower":
+                    remaining.pop("borrower_q", None)
+                if key == "license":
+                    remaining.pop("series", None)
+                context["applied_scope_filters"].append(
+                    dict(
+                        label=f"{field.label}: {label}",
+                        url=request.path
+                        + ("?" + remaining.urlencode() if remaining else ""),
+                    )
+                )
     if not fragment:
         context.update(
             {
@@ -194,9 +258,14 @@ def pawn_loan_list(request):
                 "can_review_paper_backlog": request.loans_workspace_access.can(
                     "data.edit"
                 ),
-                "more_filters_open": any(
+                "filters_open": any(
                     request.GET.get(key)
-                    for key in ("license", "series", "loan_date_from", "loan_date_to")
+                    for key in (
+                        "license",
+                        "series",
+                        "loan_date_from",
+                        "loan_date_to",
+                    )
                 ),
                 "can_manage_loan_setup": request.loans_workspace_access.can(
                     "workspace.settings.manage"
@@ -566,6 +635,16 @@ def pawn_loan_detail(request, pk):
 
         context["photos_required"] = collateral_photos_required(loan.workspace_id)
     context["can_approve"] = request.loans_workspace_access.can("loan.approve")
+    context["ltv_exception_authority_missing"] = (
+        loan.ltv_override_ratio is not None
+        and not request.loans_workspace_access.can("loan.ltv.override")
+    )
+    if (
+        loan.state in {"DRAFT", "APPROVED"}
+        and context["ltv_exception_authority_missing"]
+    ):
+        context["can_approve"] = False
+
     context["can_reappraise"] = (
         loan.state == "ACTIVE" and context["can_approve"] and context["can_edit_loan"]
     )
@@ -721,6 +800,7 @@ def pawn_loan_detail(request, pk):
     context["simple_owner"] = (
         request.loans_workspace.loan_workflow == "SIMPLE"
         and request.loans_workspace_access.can("workspace.transfer")
+        and not (loan.state == "DRAFT" and context["ltv_exception_authority_missing"])
     )
     if not workspace_activity(request.loans_workspace).can_write:
         for key in tuple(context):
@@ -751,17 +831,14 @@ def pawn_loan_detail(request, pk):
 
 def _primary_action(loan, context):
     if loan.state == PawnLoanState.DRAFT.value:
-        if (
-            context.get("can_record_completed_payout")
-            and loan.loan_date < context["today"]
-        ):
+        if context.get("can_edit_loan") and loan.loan_date < context["today"]:
             return {
-                "label": "Record completed payout",
+                "label": "Review draft date",
                 "url": reverse(
-                    "workspace_loans:pawn_loan_record_completed_payout",
+                    "workspace_loans:pawn_loan_update",
                     args=[loan.workspace.slug, loan.pk],
                 ),
-                "message": "If the money was already paid, record the actual agreement against this draft. If still unpaid, correct the intended payment date before approval.",
+                "message": "The loan date is earlier than today. If the loan is unpaid, correct the intended date in the draft. If money was already paid, use Record completed payout with the actual facts.",
             }
         if context.get("simple_owner"):
             return {

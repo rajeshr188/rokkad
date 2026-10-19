@@ -1,13 +1,13 @@
 ---
 status: accepted-design
 owner: project
-updated: 2026-10-17
+updated: 2026-10-19
 tags: [loans, paper-entry, workflow, historical-evidence, risk]
 ---
 
 # Record business when it happens or enter it afterward
 
-The local [approval numbering change](../implementation/approval-numbering-20261017.md)
+The released [approval numbering change](../implementation/approval-numbering-20261017.md)
 supersedes the early-numbering behavior described in the released checkpoints
 below. Save new direct preparations as `Draft #<id>`; correct entered facts,
 register/product in the same draft before first approval. Approval assigns the
@@ -23,9 +23,25 @@ one if none was issued. The completed-fact confirmation claims the reviewed
 number without a fabricated prospective approval; duplicates require review.
 Original paper numbers and historical reservations keep their existing rules.
 
+The local [18 October UX consolidation](../implementation/origination-ux-20261018.md)
+uses the same routine layout for New loan and Edit draft. Edit changes the same
+draft and retains item/photo identities. Authorized combined-workflow users can
+Save and review; other editors Save changes for a colleague to approve. Automatic
+Loan amounts and Recalculate use the existing server calculator and do not save. An earlier draft date prompts date review, without assuming
+money was handed over. Record completed payout remains available under Was the
+money already paid? with its existing permissions and source checks.
+
+Paper entry groups Original loan date, Original loan number and source reference
+under Original paper record. Check all three against the source; today's date and
+next-number suggestions are editable starting values. Final confirmation checks
+the original date as well as the agreement, numbers, amounts and closing facts.
+Monitoring details are secondary and do not change the original agreement.
+Missing agreement/reference evidence remains visible and requires resolution.
+
 The released [counter improvements](../plans/everyday-counter-improvements-20261016.md)
-keep a compact entered-principal strip visible during entry and warn before losing
-unsaved edits. Existing direct draft saving, review/confirmation and photograph
+warn before losing unsaved edits. The local UX consolidation uses the compact
+entered-principal strip on phones/tablets and the sidebar on wide screens, with
+the full financial review in the main content. Existing direct draft saving, review/confirmation and photograph
 handling remain. Routine policy/number explanations are disclosures. No borrower
 facts are saved to browser storage or posted by the entry guard. Active detail uses
 the shared collection position with explicit basis and keeps recorded debt separate.

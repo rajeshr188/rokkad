@@ -4,6 +4,7 @@ function initPawnAppraisalSuggestion() {
   const date = document.getElementById('id_loan_date');
   const series = document.getElementById('id_series');
   if (!container || !date || !window.htmx) return;
+  const form = container.closest('form');
   const states = new WeakMap();
   const field = (row, name) => row.querySelector(`[name$="-${name}"]`);
   function initialise(row) {
@@ -45,6 +46,9 @@ function initPawnAppraisalSuggestion() {
     clearTimeout(state.timer);
     state.key += 1;
     htmx.trigger(state.panel, 'htmx:abort');
+    state.panel.hidden = form?.dataset.valuationMethod === 'LATEST_APPRAISAL'
+      || !!form?.elements.namedItem('ltv_override_ratio')?.value;
+    if (state.panel.hidden) { state.panel.replaceChildren(); return; }
     if (!state.manual && !preserveAppraisal) fill(state, '');
     const values = {
       metal: field(row, 'metal').value, gross_weight: field(row, 'gross_weight').value,
@@ -81,6 +85,10 @@ function initPawnAppraisalSuggestion() {
   });
   date.addEventListener('change', () => container.querySelectorAll('[data-collateral-form]').forEach(row => request(row)));
   const refreshSeries = () => container.querySelectorAll('[data-collateral-form]').forEach(row => request(row, true));
+  form?.addEventListener('loan-valuation:checked', refreshSeries);
+  form?.addEventListener('input', event => {
+    if (event.target.name === 'ltv_override_ratio') refreshSeries();
+  });
   if (series && window.jQuery) window.jQuery(series).on('change', refreshSeries);
   else series?.addEventListener('change', refreshSeries);
   new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {

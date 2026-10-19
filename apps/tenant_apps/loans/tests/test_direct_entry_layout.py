@@ -1,4 +1,5 @@
 """Standard direct presentation, shared financial commands and legacy trial safety."""
+
 from django.urls import reverse
 
 from apps.tenant_apps.loans import models as m
@@ -18,10 +19,11 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
     def capture(self, name, response):
         import os
         from pathlib import Path
+
         if directory := os.environ.get("DIRECT_LAYOUT_QA_CAPTURE"):
             folder = Path(directory)
             folder.mkdir(parents=True, exist_ok=True)
-            (folder/(name+'.html')).write_bytes(response.content)
+            (folder / (name + ".html")).write_bytes(response.content)
 
     def test_fresh_browser_uses_standard_layout_without_switcher(self):
         fresh = self.make_workspace_client()
@@ -30,7 +32,7 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         self.capture("simplified", response)
         self.assertTrue(response.context["direct_new_entry"])
         self.assertContains(response, "data-direct-item-fields")
-        self.assertContains(response, "Check amounts")
+        self.assertContains(response, "Recalculate")
         self.assertNotContains(response, 'name="direct_layout"')
         self.assertNotContains(response, "Apply layout")
         self.assertNotContains(response, "Simplified (trial)")
@@ -50,31 +52,55 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
 
     def test_already_open_trial_layout_action_is_read_only_and_retains_facts(self):
         data = self._payload(self.license, self.series)
-        data.update(entry_mode="direct", entry_selection="auto", action="layout_change", direct_layout="current")
+        data.update(
+            entry_mode="direct",
+            entry_selection="auto",
+            action="layout_change",
+            direct_layout="current",
+        )
         counts = (m.PawnLoan.objects.count(), m.PawnLoanEvent.objects.count())
         result = self.client.post(self.path, data)
         self.assertEqual(result.context["entry_purpose"], "direct")
         self.assertEqual(result.context["entry_selection"], "auto")
         self.assertTrue(result.context["direct_new_entry"])
         self.assertEqual(result.context["submission_token"], data["submission_token"])
-        self.assertEqual(result.context["formset"][0]["allocated_principal"].value(), "10000.00")
+        self.assertEqual(
+            result.context["formset"][0]["allocated_principal"].value(), "10000.00"
+        )
         self.assertEqual(result.context["form"]["tenure_months"].value(), "3")
         self.assertContains(result, "data-direct-item-fields")
         self.assertNotContains(result, 'name="direct_layout"')
-        self.assertEqual(counts, (m.PawnLoan.objects.count(), m.PawnLoanEvent.objects.count()))
-        self.assertEqual(self.series.number_sequences.get(document_kind="PAWN_LOAN").next_number, 1)
+        self.assertEqual(
+            counts, (m.PawnLoan.objects.count(), m.PawnLoanEvent.objects.count())
+        )
+        self.assertEqual(
+            self.series.number_sequences.get(document_kind="PAWN_LOAN").next_number, 1
+        )
 
     def test_policy_controls_appraisal_and_missing_tenure_is_disclosed(self):
-        for method, name in (("CALCULATED_METAL_VALUE", "calculated"),
-                             ("LATEST_APPRAISAL", "appraisal"),
-                             ("LOWER_OF_CALCULATED_AND_APPRAISAL", "lower")):
-            m.PawnLoanEconomicPolicy.objects.filter(workspace=self.tenant).update(valuation_method=method)
+        for method, name in (
+            ("CALCULATED_METAL_VALUE", "calculated"),
+            ("LATEST_APPRAISAL", "appraisal"),
+            ("LOWER_OF_CALCULATED_AND_APPRAISAL", "lower"),
+        ):
+            m.PawnLoanEconomicPolicy.objects.filter(workspace=self.tenant).update(
+                valuation_method=method
+            )
             response = self.client.get(self.path + "?entry=direct")
             self.capture(name, response)
             self.assertEqual(response.context["direct_valuation_method"], method)
-            self.assertContains(response, 'data-policy-required="false"' if name == "calculated" else 'data-policy-required="true"')
+            self.assertContains(
+                response,
+                (
+                    'data-policy-required="false"'
+                    if name == "calculated"
+                    else 'data-policy-required="true"'
+                ),
+            )
             self.assertContains(response, "No standing tenure has been resolved")
-        m.PawnLoanEconomicPolicy.objects.filter(workspace=self.tenant).update(default_tenure_months=12)
+        m.PawnLoanEconomicPolicy.objects.filter(workspace=self.tenant).update(
+            default_tenure_months=12
+        )
         page = self.client.get(self.path + "?entry=direct")
         self.assertEqual(page.context["form"]["tenure_months"].value(), 12)
         self.assertFalse(page.context["direct_tenure_open"])
@@ -84,10 +110,15 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
 
     def test_hidden_exceptions_still_require_reason_and_ltv_still_blocks(self):
         data = self._payload(self.license, self.series)
-        data.update(action="preview", entry_mode="direct",
-                    **{"collateral-0-interest_rate_override": "3"})
+        data.update(
+            action="preview",
+            entry_mode="direct",
+            **{"collateral-0-interest_rate_override": "3"},
+        )
         invalid = self.client.post(self.path, data)
-        self.assertContains(invalid, "Explain why this item needs a different interest rate")
+        self.assertContains(
+            invalid, "Explain why this item needs a different interest rate"
+        )
         self.assertContains(invalid, "data-direct-rate-exception open")
         self.assertEqual(m.PawnLoan.objects.count(), 0)
         data.pop("collateral-0-interest_rate_override")
@@ -95,7 +126,10 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         data["collateral-0-allocated_principal"] = "50000"
         invalid = self.client.post(self.path, data)
         self.assertIsNone(invalid.context["economics_preview"])
-        self.assertTrue(invalid.context["form"].errors or invalid.context["formset"].total_error_count())
+        self.assertTrue(
+            invalid.context["form"].errors
+            or invalid.context["formset"].total_error_count()
+        )
         self.assertEqual(m.PawnLoan.objects.count(), 0)
 
     def test_paper_form_does_not_expose_direct_layout_controls(self):
@@ -106,6 +140,7 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
     def test_simplified_staff_layout_does_not_grant_override_or_payout_authority(self):
         from django.contrib.auth import get_user_model
         from apps.orgs.models import Membership, Role
+
         staff = get_user_model().objects.create_user(username="layout-trial-staff")
         role, _ = Role.objects.get_or_create(name="Member")
         Membership.objects.create(user=staff, company=self.tenant, role=role)
@@ -115,6 +150,15 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         self.assertContains(page, "data-direct-item-fields")
         self.assertNotContains(page, 'value="review"')
         self.assertNotContains(page, "Use a different item interest rate")
-        self.assertTrue(page.context["formset"][0].fields["interest_rate_override"].disabled)
-        self.assertEqual(self.client.get(reverse("workspace_loans:pawn_loan_review_disburse",
-            args=[self.tenant.slug, 1])).status_code, 403)
+        self.assertTrue(
+            page.context["formset"][0].fields["interest_rate_override"].disabled
+        )
+        self.assertEqual(
+            self.client.get(
+                reverse(
+                    "workspace_loans:pawn_loan_review_disburse",
+                    args=[self.tenant.slug, 1],
+                )
+            ).status_code,
+            403,
+        )

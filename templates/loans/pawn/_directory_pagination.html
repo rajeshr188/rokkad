@@ -1,0 +1,11 @@
+{% load i18n %}
+{% if page_obj.has_other_pages %}
+<nav class="directory-pagination small" aria-label="Search result pages ({{ position }})"
+  hx-target="#loan-results" hx-swap="outerHTML" hx-push-url="true" hx-sync="#loan-search-form:replace" hx-indicator="#loan-loading">
+  <span>Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} · Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  <div class="d-flex gap-2">
+    {% if page_obj.has_previous %}{% querystring page=page_obj.previous_page_number as previous_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ previous_url }}" hx-get="{{ previous_url }}" data-results-page>{% translate "Previous" %}</a>{% endif %}
+    {% if page_obj.has_next %}{% querystring page=page_obj.next_page_number as next_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ next_url }}" hx-get="{{ next_url }}" data-results-page>{% translate "Next" %}</a>{% endif %}
+  </div>
+</nav>
+{% endif %}
