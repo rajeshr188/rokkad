@@ -7,6 +7,27 @@ tags: [status, architecture]
 
 # Status
 
+## Release preparation: large Form E reports require background generation
+
+The committed counter-workflow candidate `9a01e763` is published. Six full CI
+jobs pass; the loan suite is still running. Exact application image recovery and
+an empty production-schema upgrade/reverse/upgrade rehearsal pass. Production
+remains unchanged. The legacy portability restore-guard function requires scoped
+migration-owner alignment and a rollback read grant; both are rehearsed on the
+empty schema copy, without copying customer rows.
+
+Actual 30-second/two-worker/768-MiB fictional HTTP rehearsal passes a basic
+10,000-loan report, including two concurrent requests (about 20–21 seconds and
+451 MiB peak). A history-rich cold report times out; warm concurrent requests
+pass at about 24–26 seconds. This fails the reliability gate. The agreed fallback
+is implemented locally and under final checks before integration/deployment: a temporary,
+RLS-owned large-report request and a separate report worker; smaller reports remain
+immediate. See the [decision](adr/2026-10-19-background-current-form-e-reports.md).
+Do not expose whole-series synchronous downloads or change global web timeouts.
+The 116-case broader regression and subsequent 41-case boundary/compact run pass.
+The final 17-case report/command boundary run also passes. Exact-image background load acceptance remains.
+See the [implementation record](implementation/form-e-background-20261019.md).
+
 ## Local commit checkpoint: 19 October counter-workflow improvements
 
 The owner authorized committing the completed work in

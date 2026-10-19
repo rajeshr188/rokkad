@@ -7,6 +7,14 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+Large compact current Form E selections require the measured background fallback:
+one temporary Loans-owned/RLS-isolated report request, an independent restricted
+report command and a private actor-bound download. This is separate from saved
+physical books and risk monitoring. The report worker's claim requires a direct
+PostgreSQL connection; no transaction-pooling proxy. Keep export/lifecycle/activity
+rechecks, exact scoped cleanup and retained-report rollback safeguards. See the
+[decision](adr/2026-10-19-background-current-form-e-reports.md).
+
 This is durable project guidance. [Status](STATUS.md) owns current delivery and
 blockers. All earlier decisions, owner clarifications and execution notes remain
 in the [17 October snapshot](archive/context/2026-10-17/INDEX.md), with exact
