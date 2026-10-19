@@ -36,7 +36,7 @@ or a guarantee for every possible history. The cold failure fails the reliabilit
 gate despite subsequent warm success. No production or global timeout/JIT setting
 was changed to obtain the measurements.
 
-## Implemented fallback, pending release acceptance
+## Implemented fallback, released 19 October
 
 Compact selections through 1,000 eligible loans remain immediate. Larger
 selections, through the existing 10,000 bound, use a separate CSRF-protected
@@ -72,7 +72,7 @@ Cleanup derives and validates the exact Workspace/UUID key. A corrupted pointer
 is refused rather than read, written or deleted. Unrelated media and permanent
 book artifacts are preserved. Request metadata remains after cleanup.
 
-## Verification and remaining gates
+## Verification and release acceptance
 
 The 116-case combined Form E/storage/registry/subscription regression passes.
 A subsequent 41-case focused run passes, including real CSRF, restricted-role
@@ -100,10 +100,22 @@ required formatter normalization.
 Only the Loans CI job receives a 90-minute limit after the measured near-58-minute
 job, retaining every test. The production 30-second web limit is unchanged.
 
-Before promotion: finish exact-source checks; publish and validate the final
-candidate; rebuild/static/recover its exact image; rehearse the fifth additive
-migration; run real large-report request/status/download and report-worker
-resource/recovery acceptance; integrate without altering the dirty main checkout;
-then perform the coordinated backed-up rollout and read-only verification. The
-report worker needs its own bounded service and matching reader revision. Risk
-monitoring scheduling and resource settings are preserved.
+All seven final-source CI jobs pass, including all 2,933 loan tests on retry.
+The sole first-attempt error is a confirmed autovacuum/reversal-DDL deadlock in
+an existing migration test; no application source changes or test skips are used
+for the successful retry. Exact image/static/recovery, the fifth migration and
+the bounded independent report worker are accepted. A history-rich fictional
+10,000-loan report contains every reference in 1,631 pages (5,658,071 bytes).
+Maximum measured HTTP latency is 1.594 seconds. Peak web/report memory is
+364,138,496 / 246,943,744 bytes, with zero OOM events. Duplicate real-CSRF requests
+produce one job; a terminated worker fails and cleans the interrupted request,
+then a fresh request completes. Fictional business/evidence hashes are unchanged.
+Normal browser login confirms automatic preparation-to-download refresh.
+
+The exact application revision is integrated into remote `main` and deployed on
+19 October at 15:11 UTC. Pre/post encrypted backups, 30 read-only screens in three
+workspaces, all matching readers, HTTPS/static assets and paused financial/policy
+parity pass. The dirty main checkout is preserved. Risk monitoring scheduling
+and resource settings remain unchanged. See the
+[release record](counter-workflow-release-20261019.md) for the image, schema,
+recovery and production verification evidence.

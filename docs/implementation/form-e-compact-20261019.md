@@ -119,7 +119,7 @@ for the large runs, including fixture construction and the test runner; it is no
 an isolated HTTP-request memory measurement. Fixture preparation is excluded from
 all generation timings. No customer records were used.
 
-**Release gate:** the observed 69-second run exceeds an ordinary 30-second worker
+**Historical release gate (resolved 19 October):** the observed 69-second run exceeds an ordinary 30-second worker
 timeout. Before exposing whole-series downloads in production, rehearse a
 representative 10,000-loan report under the actual deployment's worker/proxy
 timeouts, memory limits and concurrent load. If it cannot reliably fit those
@@ -128,3 +128,11 @@ before releasing that capacity; do not merely raise global timeouts. Smaller
 date/series selections remain available. This local increment proves bounded,
 complete output, not reliable production latency. Physical paper/font/handwriting
 acceptance remains separate from browser/PDF checks.
+
+The subsequent actual Linux HTTP rehearsal confirms that a history-rich cold
+10,000-loan request can exceed the unchanged web timeout. The agreed
+[background fallback](form-e-background-20261019.md) is therefore implemented and
+released: compact selections through 1,000 remain immediate; larger selections
+through 10,000 use private preparation and download. The exact-image resource,
+interruption/recovery and complete-output gates pass, followed by backed-up
+production deployment. See the [release record](counter-workflow-release-20261019.md).
