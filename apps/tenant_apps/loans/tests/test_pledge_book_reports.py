@@ -19,7 +19,7 @@ from django.utils import timezone
 
 from apps.orgs.models import Company, Domain, Membership, Role
 from apps.tenancy.context import workspace_context
-from apps.tenancy.testing import WorkspaceClient
+from apps.tenancy.testing import WorkspaceClient, expire_workspace_trial
 from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans.services.pledge_book_reports import (
     LOCK_NAMESPACE,
@@ -241,11 +241,7 @@ class PledgeBookReportTests(TransactionTestCase):
         self.assertIsNotNone(job.cleaned_at)
 
     def test_read_only_subscription_retains_only_the_reviewed_export_routes(self):
-        from apps.subscriptions.models import Subscription
-
-        Subscription.objects.filter(company=self.workspace).update(
-            trial_end_date=timezone.now() - timedelta(days=8)
-        )
+        expire_workspace_trial(self.workspace)
         preview = reverse(
             "workspace_loans:pledge_book_preview", args=[self.workspace.slug]
         )
