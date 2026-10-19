@@ -7,36 +7,40 @@ tags: [status, architecture]
 
 # Status
 
-## Release preparation: counter workflows and large Form E reports
+## Released: counter workflows and large Form E reports
 
-The owner authorized publishing, checking, integrating and deploying the committed
-counter-workflow improvements. Production is unchanged. The isolated release
-branch preserves unrelated WhatsApp work and concurrent documentation edits in
-the dirty main checkout. Five additive migrations now cover LTV exceptions and
-temporary report requests. Empty production-DDL-only upgrade/reverse/upgrade,
-restricted-runtime startup and model-drift rehearsals pass; no customer rows were
-copied. Scoped legacy portability-function ownership/read-grant alignment is
-rehearsed for migration and rollback.
+Application revision `17df4ee292d908e2703ee1f8435215100679035f` is on remote
+`main` and live in production as of 19 October, 15:11 UTC. The release includes
+routine origination UX, automatic draft amounts, audited loan-level LTV
+exceptions, loan-directory selection/UI improvements and compact current Form E
+PDFs. The dirty local main checkout's 16 unrelated paths are byte-for-byte
+preserved. See the [release record](implementation/counter-workflow-release-20261019.md).
 
-A basic 10,000-loan PDF passes actual 30-second/two-worker/768-MiB HTTP rehearsal,
-including two concurrent requests. A history-rich cold request times out despite
-warm success. The agreed background fallback is implemented: selections through
-1,000 remain immediate; larger compact reports use a private temporary request,
-preparation page and independent restricted worker. Permanent books and exact
-reprints retain their existing workflow. See the
-[decision](adr/2026-10-19-background-current-form-e-reports.md) and
-[record](implementation/form-e-background-20261019.md).
+All seven exact-source CI jobs pass, including 2,933 loan tests and 37 Node
+checks. The first final-image run's sole error is a confirmed autovacuum/DDL
+deadlock in an existing migration test; the entire loan job passes on retry
+without source changes or skipped tests. Empty-schema upgrade/reverse/upgrade,
+restricted startup, exact encrypted application recovery and the history-rich
+10,000-loan background resource/interruption gate pass. The report contains every
+loan reference, with maximum measured HTTP latency of 1.594 seconds and no OOM.
 
-The 116-case broader regression, 41-case focused run and final 17-case
-report/command boundary run pass. The full original 2,914-case Loans run then
-found four stale UI/fixture failures and one missing-LTV fixture error, including
-a translated-label regression. They are corrected. Related verification also
-required explicit temporary-job classification outside native recovery's
-canonical evidence inventory. All 63 related recovery/draft/paper-entry/directory
-checks pass. Only the Loans CI job receives 90-minute headroom after the measured
-near-58-minute full job; no tests are skipped and production web limits are
-unchanged. Complete corrected-candidate CI, exact-image background load/recovery
-acceptance and coordinated backed-up promotion remain release gates.
+Five owner-only migrations and scoped legacy portability-function alignment are
+complete. During the guarded rollout, canonical business rows and 15 sampled
+financial/policy/grace positions across three workspaces remain unchanged. All
+three matching application readers, four scheduled readers, six timers, 30
+read-only screens, public HTTPS and six hashed assets pass verification.
+Approved pre/post encrypted R2 backups and remote-download checks pass. Risk V13,
+monitoring resources, subscriptions, agreements and receive-only WhatsApp are
+preserved; no operator financial posts or loan corrections occur.
+
+Compact selections through 1,000 remain immediate; larger selections through
+10,000 use a private preparation page and an independent restricted report
+worker. Permanent physical books and saved reprints retain their workflow. See
+the [decision](adr/2026-10-19-background-current-form-e-reports.md) and
+[implementation](implementation/form-e-background-20261019.md).
+
+The following sections retain earlier pre-release checkpoints; this section
+records the current production outcome. FW-025/FW-026 remain shelved.
 
 ## Local commit checkpoint: 19 October counter-workflow improvements
 
