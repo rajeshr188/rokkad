@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-18
+updated: 2026-10-19
 tags: [agents, context, architecture]
 ---
 
@@ -51,6 +51,19 @@ active loans with outstanding collateral; relationship selection searches Partie
 under its own edit permission and source/Workspace-bound token. Reuse the existing
 Select2/Party search patterns rather than introducing another selector framework.
 
+The Loans directory can hand selected IDs to the ordinary closing flow or combine
+existing audited collateral labels. Selection is a convenience, not authority:
+recheck Workspace, permissions and current eligibility; retain explicit closing
+mode and final quote confirmation. The 20-loan directory cap and page selector
+must not silently become an all-filtered-results action. See the
+[list-action record](implementation/loan-directory-actions-20261019.md).
+The approved list-UI refinement shares coarse selection eligibility with the
+server action, highlights the current status view and uses a contextual sticky
+selection bar. Browser storage keeps selected-ID subsets only, never lending
+authority; command-time permission, state and collateral checks remain mandatory.
+Balance loading remains page-scoped and optional. Removing a licence filter also
+removes its dependent series; Excel still exports every matching page.
+
 Direct, earlier-paper and supported imported/opening loans share PawnLoan
 servicing capabilities. Entry method describes source evidence; it must not
 invent a separate later lifecycle. Number reservations and historical ranges
@@ -65,6 +78,27 @@ Use the [unified recording flow](flows/unified-loan-recording.md),
 and [financial read models](domain/pawn-loan-financial-read-models.md).
 Borrower/collateral fact correction and principal/agreement correction have
 different evidence/dependency gates. Never substitute a raw model update.
+
+Origination borrower debt uses the existing current collection-position reader,
+including eligible pending interest without posting; unknown balances cannot
+be represented as complete totals. New loan and Edit draft share presentation,
+not submission identity or approval authority. Original paper date/number/source
+need explicit source checking. Earlier draft dates do not establish actual payout.
+Direct New loan/Edit draft amount summaries are advisory server calculations,
+without submission tokens, photos or financial writes. Relevant edits remove old
+amounts immediately; late replies must not restore them. Recalculate is beside
+the breakdown. Approval retains authoritative policy/price/evidence checks.
+Appraisal-only lending hides the price status and explains the staff-appraisal
+basis; required-price problems remain visible near collateral valuation. Paper
+entry retains original agreement review, independently of current prices.
+See the [routine UX record](implementation/origination-ux-20261018.md).
+
+On 19 October the owner deferred named staff roles and staff access to combined
+approval/payout to [FW-025/FW-026](plans/future-work.md#fw-025-owner-managed-named-workspace-staff-roles).
+These are shelved, unscheduled proposals requiring explicit resumption. Existing
+role grants are shared by members of that role within one Workspace; combined
+completion remains owner-only. Do not treat this discussion as permission to
+create roles, elevate staff or change the Workspace workflow.
 
 The [origination review/recovery decision](adr/2026-10-17-origination-review-and-safe-recovery.md)
 keeps standing setup, frozen agreements and monitoring separate. Unposted mistaken
@@ -124,6 +158,14 @@ explicit compatibility fallback, and missing references remain unknown/explicit.
 Current monitoring resolves independently; do not manufacture a historical
 appraisal or reference limit from monitoring thresholds.
 
+The owner approved [one-loan LTV exceptions](adr/2026-10-19-loan-ltv-exceptions.md):
+separate `loan.ltv.override` authority, reason-required proposal, final approval
+rechecking both grants, immutable normal/effective limits and authorizer evidence.
+The accepted effective limit governs saved headroom and partial releases; current
+monitoring thresholds remain independent. Do not inherit exceptions into renewal,
+split or replacement loans, or invent retrospective approval for paper history.
+This is local implementation, not authorization to change existing live loans.
+
 ## Monitoring and valuation
 
 Monitoring is a derivative assessment of current debt, DPD, maturity, collateral
@@ -150,6 +192,15 @@ without resumption. See [FW-004](plans/future-work.md#fw-004-launch-scale-loan-m
 and [worker architecture](architecture/monitoring-worker-lifecycle-and-scaling.md).
 
 ## Khata and physical evidence
+
+The owner retained both Form E workflows on 19 October and authorized
+[compact current reports](adr/2026-10-19-compact-current-form-e-reports.md).
+Current downloads use variable row heights, all existing columns and bounded
+evidence reads; permanent books/layouts and stored exact reprints remain intact.
+Form E reports the recorded loan release rather than replaying collateral
+movements. Keep expressly unconfirmed handover, partial/reversed events and
+missing recipients explicit; do not post or fabricate custody from a PDF.
+Compact generation does not resume deferred staff-role or monitoring-load work.
 
 Khata has its own account/limit/custody and interest contract; it is not ordinary
 PawnLoan assessment or a revolving repay-and-redraw facility. Preserve agreed

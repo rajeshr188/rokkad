@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-16
+updated: 2026-10-18
 tags: [loans, pawn-loan, balance, obligations, exposure, risk]
 related:
   - ../adr/2026-08-11-loans-product-obligation-and-risk-architecture.md
@@ -9,6 +9,13 @@ related:
 ---
 
 # PawnLoan Financial Read Models
+
+The local [origination UX consolidation](../implementation/origination-ux-20261018.md)
+uses this same active collection position for the borrower debt widget, including
+eligible pending interest without posting it. Khata interest appears in both the
+interest breakdown and total. Unknown balances withhold the complete total;
+agreements supporting recorded debt only disclose that limitation. An entry
+summary must not present the recorded event fold as a complete collection total.
 
 The owner's later 16 October decision separates represented-position coverage from
 optional book reconciliation. Supported accepted opening/origination plus consistent

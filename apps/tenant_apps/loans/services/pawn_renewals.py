@@ -1337,6 +1337,9 @@ def _successor_approval_economics(successor, approval):
 
 def _successor_policy_from_approval(successor, economics):
     evidence = economics["evidence"]
+    from .ltv_exceptions import validate_evidence
+
+    validate_evidence(evidence)
     required = (
         "interest_method",
         "partial_month_method",

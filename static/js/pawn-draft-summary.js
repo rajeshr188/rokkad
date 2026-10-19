@@ -25,7 +25,12 @@ function initPawnDraftSummary() {
       if (row.querySelector('[name$="-DELETE"]')?.checked) return;
       count++;
       const field = key => row.querySelector(`[name$="-${key}"]`);
-      const entered = key => field(key)?.value || '—';
+      const entered = key => {
+        const raw = field(key)?.value;
+        if (!raw) return '—';
+        return ['gross_weight', 'net_weight', 'purity_percentage', 'allocated_principal'].includes(key) && Number.isFinite(Number(raw))
+          ? Number(raw).toLocaleString('en-IN', {maximumFractionDigits: 6}) : raw;
+      };
       const allocation = Number(field('allocated_principal')?.value);
       if (!field('allocated_principal')?.value || !Number.isFinite(allocation) || allocation < 0) complete = false;
       else principal += allocation;
@@ -48,13 +53,7 @@ function initPawnDraftSummary() {
   }
   function changed() {
     update();
-    const preview = summary.querySelector('[data-validated-summary]');
-    if (preview) preview.hidden = true;
-    const oldPreview = document.querySelector('[data-economic-preview]');
-    if (oldPreview) {
-      oldPreview.hidden = true;
-      document.getElementById('economic-preview-stale').hidden = false;
-    }
+
   }
   form.addEventListener('input', changed);
   form.addEventListener('change', changed);

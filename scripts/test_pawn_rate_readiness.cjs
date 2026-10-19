@@ -11,6 +11,7 @@ function harness() {
     classList: {values: new Set(), add(value) { this.values.add(value); },
       toggle(value, enabled) { if (enabled) this.values.add(value); else this.values.delete(value); }},
     addEventListener(name, callback) { this.events[name] = callback; },
+    dispatchEvent() {},
     setAttribute(name, value) { this.attrs[name] = value; },
     focus() {}, scrollIntoView() {},
   });
@@ -18,7 +19,11 @@ function harness() {
   const summary = node(), details = node(), toggle = node();
   const series = {value: '1'}, date = {value: '2026-09-11'}, metal = {value: 'GOLD'};
   const photograph = {files: [{name: 'collateral.jpg'}]};
-  const row = {querySelector: selector => selector.endsWith('DELETE"]') ? {checked: false} : selector.endsWith('metal"]') ? metal : null};
+  const appraisal = node(), basis = node(), appraisalLabel = node();
+  appraisal.querySelector = () => appraisalLabel;
+  const row = {querySelector: selector => selector === '[data-direct-appraisal]' ? appraisal
+    : selector === '[data-appraisal-basis]' ? basis
+    : selector.endsWith('DELETE"]') ? {checked: false} : selector.endsWith('metal"]') ? metal : null};
   rows.querySelectorAll = selector => selector === '[data-collateral-form]' ? [row] : [];
   content.querySelector = () => content.result;
   panel.querySelector = selector => ({
@@ -51,16 +56,17 @@ function harness() {
   vm.runInNewContext(source, {
     document, window: {htmx}, htmx,
     MutationObserver: class { observe() {} },
+    Event: class { constructor(type) { this.type = type; } },
   });
   document.ready();
-  const complete = async (call, ready, attention = !ready) => {
-    content.result = {dataset: {requestKey: String(call.options.values.request_key), ready: String(ready), attention: String(attention)},
+  const complete = async (call, ready, attention = !ready, method = 'LOWER_OF_CALCULATED_AND_APPRAISAL') => {
+    content.result = {dataset: {requestKey: String(call.options.values.request_key), ready: String(ready), attention: String(attention), valuationMethod: method},
       querySelector: () => ({textContent: attention ? 'Check prices before approval' : 'Ready for this loan date'})};
     call.resolve();
     await new Promise(resolve => setImmediate(resolve));
   };
   const submit = (submitter = {value: 'save'}) => form.events.submit({submitter, preventDefault() {}});
-  return {form, content, panel, summary, details, toggle, series, metal, photograph, pending, complete, submit};
+  return {form, content, panel, summary, details, toggle, series, metal, photograph, pending, complete, submit, basis, appraisal};
 }
 
 test('missing prices block submission and preflight sends no borrower data or files', async () => {
@@ -148,4 +154,19 @@ test('network failure expands details and replaces the healthy summary', async (
   assert.match(h.summary.textContent, /unavailable/);
   assert.equal(h.details.classList.values.has('show'), true);
   assert.equal(h.form.submitted.length, 0);
+});
+
+test('appraisal-only hides prices and shows appraisal basis; price methods restore compact status', async () => {
+  const h = harness();
+  await h.complete(h.pending.shift(), true, false, 'LATEST_APPRAISAL');
+  assert.equal(h.panel.hidden, true);
+  assert.equal(h.basis.hidden, false);
+  assert.equal(h.appraisal.dataset.policyRequired, 'true');
+  const submitted = h.submit();
+  await h.complete(h.pending.shift(), true, false, 'CALCULATED_METAL_VALUE');
+  await submitted;
+  assert.equal(h.panel.hidden, false);
+  assert.equal(h.basis.hidden, true);
+  assert.equal(h.appraisal.dataset.policyRequired, 'false');
+  assert.equal(h.details.classList.values.has('show'), false);
 });

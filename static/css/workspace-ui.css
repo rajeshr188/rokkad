@@ -61,6 +61,35 @@
 .record-grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;align-items:start;gap:24px}.record-grid>*{min-width:0}
 .record-context{position:sticky;top:20px}.record-facts{font-size:13px;margin:20px 0 0}.record-facts dt{font-weight:400;color:#65716d;margin-top:15px}.record-facts dd{font-weight:600;overflow-wrap:anywhere;margin-top:4px}
 .app-filter-panel{background:#fff;padding:20px 15px;border:1px solid #dfe5df;border-radius:10px;margin-left:0;margin-right:0}
+/* Loan directory: compact controls, aligned records and contextual batch actions. */
+.loan-directory .directory-heading{align-items:center;margin-bottom:12px;gap:12px}
+.loan-directory .directory-heading h1{margin:0}
+.loan-directory .app-filter-panel{padding:12px 14px;margin-bottom:12px}
+.loan-directory #loan-loading:not(.htmx-request){display:none}
+.loan-directory #loan-filters>summary{border:0;padding:4px 0;background:transparent;font-size:13px}
+.directory-views{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.directory-results-toolbar,.directory-results-options{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.directory-results-toolbar{margin:12px 0}
+.directory-filter-chip{display:inline-flex;align-items:center;gap:8px;border:1px solid #cbd5ce;border-radius:16px;padding:3px 9px;font-size:12px;color:#103f3a;background:#fff;overflow-wrap:anywhere;max-width:100%;text-decoration:none}
+.directory-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0}
+.directory-selection{position:sticky;top:8px;z-index:20;background:#f0f6f1;border:1px solid #91b2a2;border-radius:8px;padding:10px 12px;box-shadow:0 2px 7px #103f3a12}
+[data-selection-ready="1"] .directory-selection:not(.has-selection){display:none}
+.directory-page-selection{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0}
+.loan-directory .directory-records{display:grid;gap:8px}
+.loan-directory .directory-loan{padding:12px 14px}
+.directory-loan-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.7fr) auto;gap:16px;align-items:center}
+.directory-loan-person{min-width:0;overflow-wrap:anywhere}
+.loan-directory .directory-identity{gap:10px;min-width:0}
+.loan-directory .directory-avatar{width:32px;height:32px;min-width:32px;font-size:12px}
+.directory-loan-checkbox{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;min-height:44px;margin:0;align-self:flex-start;cursor:pointer}
+.directory-loan-checkbox input{margin:0}
+.directory-loan-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0;font-size:13px;min-width:0}
+.directory-loan-facts dt{font-size:11px;font-weight:400;color:#65716d}
+.directory-loan-facts dd{margin:2px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.directory-loan-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.directory-borrower{font-size:13px}
+.loan-directory [data-collateral-summary]{font-size:12px;line-height:1.5}
+@media(max-width:767px){.directory-loan-grid{grid-template-columns:minmax(0,1fr) auto;gap:10px}.directory-loan-grid>.directory-identity{grid-column:1/-1}.directory-loan-checkbox+span.directory-avatar{display:none}.directory-loan-facts{grid-column:1;font-size:13px}.directory-loan-actions{grid-column:2;flex-direction:column;align-items:stretch}.directory-results-options{gap:8px}.directory-results-options .btn{font-size:12px}.directory-selection{top:4px;padding:8px}.directory-selection .btn{font-size:12px}.directory-views .btn{font-size:12px;padding:6px 8px}.directory-page-selection .form-check-label{font-size:12px}}
 .app-table th{font-size:11px;letter-spacing:.4px;color:#65716d;background:#f8faf6;white-space:nowrap}.app-table td,.app-table th{padding:16px}
 .app-empty{text-align:center;padding:42px 20px!important;color:#65716d}.app-empty strong{display:block;color:#304a3c;margin-bottom:8px}.app-empty p{margin:0}
 .app-tabs{gap:4px}.app-tabs .nav-link{color:#53635a;font-size:13px;border-radius:7px 7px 0 0;padding:11px 13px}.app-tabs .nav-link.active{color:#103f3a;font-weight:600;background:#fff}
@@ -104,3 +133,18 @@
 .counter-entry-bar{position:sticky;top:0;z-index:20;box-shadow:0 2px 8px #0000000d}
 [data-paper-review] .counter-entry-bar{display:none!important}
 .loan-entry [id]{scroll-margin-top:76px}
+
+/* Routine origination keeps one principal summary per viewport. */
+[data-routine-loan-editor] .counter-entry-bar{display:none!important}
+[data-routine-loan-editor] .loan-workflow-nav{margin:12px 0 16px}
+[data-routine-loan-editor] [data-collateral-form] fieldset{min-width:0}
+[data-routine-loan-editor] .loan-summary h2{margin-bottom:10px}
+@media(max-width:1199px){
+  [data-routine-loan-editor] .loan-workflow-grid{grid-template-columns:minmax(0,1fr)}
+  [data-routine-loan-editor] .counter-entry-bar{display:flex!important}
+  [data-routine-loan-editor] .loan-summary{display:none}
+  [data-routine-loan-editor] .card-body{padding:16px}
+  [data-routine-loan-editor] .loan-workflow-actions .btn{flex:1 1 auto;min-height:44px}
+  [data-routine-loan-editor] .loan-workflow-nav a{padding:8px 4px}
+  [data-paper-review] .counter-entry-bar{display:none!important}
+}

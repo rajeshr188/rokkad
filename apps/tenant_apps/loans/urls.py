@@ -9,12 +9,16 @@ from apps.tenant_apps.loans.web import (
     closing,
 )
 from apps.tenant_apps.loans.web import paper_backlog
+from apps.tenant_apps.loans.web.directory_actions import selected_action
 from apps.tenant_apps.loans.web.series_reservations import reserve_register
 from apps.tenant_apps.loans.web.loan_corrections import correction_review
 from apps.tenant_apps.loans.web.draft_replacement import replacement
 from apps.tenant_apps.loans.web.collateral_corrections import collateral_correction
 from apps.tenant_apps.loans.web.recorded_borrower_corrections import borrower_correction
-from apps.tenant_apps.loans.web.pawn_draft_actions import pawn_collateral_photo_delete
+from apps.tenant_apps.loans.web.pawn_draft_actions import (
+    pawn_collateral_photo_delete,
+    pawn_draft_amounts,
+)
 from apps.tenant_apps.loans.web.appraisal import collateral_appraisal_suggestion
 from apps.tenant_apps.loans.web.rate_readiness import pawn_valuation_readiness
 from apps.tenant_apps.loans.web.reappraisal import collateral_reappraisal
@@ -52,6 +56,9 @@ from apps.tenant_apps.loans.web import portable_documents
 app_name = "loans"
 
 urlpatterns = [
+    path(
+        "internal/selected-action/", selected_action, name="pawn_loan_selected_action"
+    ),
     path(
         "internal/<int:pk>/agreement/correct/",
         recorded_corrections.contract_correction,
@@ -243,6 +250,7 @@ urlpatterns = [
         pawn_valuation_readiness,
         name="pawn_valuation_readiness",
     ),
+    path("internal/draft-amounts/", pawn_draft_amounts, name="pawn_draft_amounts"),
     path("releases/batch/new/", release_batches.create, name="release_batch_create"),
     path("releases/batch/search/", release_batches.search, name="release_batch_search"),
     path("releases/batch/", release_batches.history, name="release_batch_list"),

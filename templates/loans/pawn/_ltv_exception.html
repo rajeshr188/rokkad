@@ -1,0 +1,11 @@
+{% load loans_display %}
+{% if not form.fields.ltv_override_ratio.disabled or form.ltv_override_ratio.value %}
+<details class="border rounded p-3 mb-3" data-loan-ltv-exception {% if form.ltv_override_ratio.value or form.ltv_override_ratio.errors or form.ltv_override_reason.errors %}open{% endif %}>
+  <summary>LTV exception for this loan</summary>
+  <p class="small mt-2">Use only for an authorized higher lending limit. It applies to every item and becomes this loan's saved limit for headroom and retained-collateral checks. Risk warnings remain independent. It does not change business setup or increase the entered principal.</p>
+  {% if form.fields.ltv_override_ratio.disabled %}<p class="small">Only an authorized colleague can change this exception or approve the loan.</p>{% endif %}
+  {% include "components/forms/accessible.html#field" with field=form.ltv_override_ratio %}
+  {% include "components/forms/accessible.html#field" with field=form.ltv_override_reason %}
+  {% if not form.fields.ltv_override_ratio.disabled %}<p class="small mb-0">To remove the exception, clear both fields and keep the item principals within the normal limit.</p>{% endif %}
+</details>
+{% else %}{{ form.ltv_override_ratio.as_hidden }}{{ form.ltv_override_reason.as_hidden }}{% endif %}

@@ -5,7 +5,7 @@ const {readFileSync} = require('node:fs');
 const vm = require('node:vm');
 const source = readFileSync('static/js/pawn-draft-submit.js', 'utf8');
 
-function harness(withReview = false) {
+function harness(withReview = false, existingDraft = false) {
   const status = {hidden: true, textContent: ''};
   const save = {name: 'action', value: 'save', textContent: 'Save draft', disabled: false};
   const preview = {name: 'action', value: 'preview', textContent: 'Preview economics', disabled: false};
@@ -15,7 +15,7 @@ function harness(withReview = false) {
     {name: 'photograph', files: ['camera-photo.jpg']}];
   const form = {
     dataset: {}, attrs: {}, fields, buttons,
-    querySelector: () => status, querySelectorAll: () => buttons,
+    querySelector: selector => selector === '[name=submission_token]' ? (existingDraft ? null : fields[1]) : status, querySelectorAll: () => buttons,
     addEventListener(name, callback) { this[name] = callback; },
     append(input) { fields.push(input); input.remove = () => fields.splice(fields.indexOf(input), 1); },
     setAttribute(name, value) { this.attrs[name] = value; }, removeAttribute(name) { delete this.attrs[name]; },
@@ -58,7 +58,7 @@ test('prevented price-check event remains editable, resumed preview keeps previe
   h.submit(h.preview);
   assert.equal(h.form.fields.find(row => row.name === 'action').value, 'preview');
   assert.equal(h.preview.textContent, 'Preparing preview…');
-  assert.match(h.status.textContent, /No loan is created/);
+  assert.match(h.status.textContent, /Checking does not save changes/);
 });
 
 test('Back after failed navigation restores controls with the original submission identity', () => {
@@ -95,4 +95,14 @@ test('SIMPLE review survives preflight and keyboard submit; Save draft stays dis
   h.window.pageshow({persisted: true});
   h.submit(h.save);
   assert.equal(h.form.fields.find(row => row.name === 'action').value, 'save');
+});
+
+test('editing preserves the review action and describes saving the same draft', () => {
+  const h = harness(true, true);
+  h.submit(h.review);
+  assert.equal(h.form.fields.find(row => row.name === 'action').value, 'review');
+  assert.match(h.status.textContent, /changes to this draft are saved/);
+  h.window.pageshow({persisted: true});
+  h.submit(h.preview);
+  assert.match(h.status.textContent, /Checking does not save changes/);
 });

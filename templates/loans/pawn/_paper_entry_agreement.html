@@ -42,7 +42,7 @@
     <div class="mt-3">
       <h3 class="h6">Saved valuation/reference evidence</h3>
       <p class="small">This entry format retains a valuation fallback and reference limit. Record a supported, explained reference when setup is unavailable. These fields do not configure current monitoring or establish historical lending approval.</p>
-      <details class="mt-2"><summary>Record supported reference evidence</summary><div class="row g-3 mt-2">{% for field in paper_monitoring_fields %}<div class="col-12 col-md-6">{% include "components/forms/accessible.html#field" %}</div>{% endfor %}</div></details>
+      <details class="mt-2" open><summary>Record supported reference evidence</summary><div class="row g-3 mt-2">{% for field in paper_monitoring_fields %}<div class="col-12 col-md-6">{% include "components/forms/accessible.html#field" %}</div>{% endfor %}</div></details>
     </div>
   {% else %}{% for field in paper_monitoring_fields %}{{ field.as_hidden }}{% endfor %}{% endif %}
 

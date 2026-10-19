@@ -1,0 +1,21 @@
+{% load loans_display %}
+<div data-amounts-result data-request-key="{{ request_key }}" data-state="{% if economics_preview %}calculated{% else %}{{ amounts_state|default:'incomplete' }}{% endif %}">
+{% if economics_preview %}
+  <p class="small">Normal policy LTV: {{ economics_preview.economic_policy.maximum_ltv_ratio|ratio_percent }}%. Applied loan limit: <strong>{{ economics_preview.effective_ltv_ratio|ratio_percent }}%</strong>.{% if economics_preview.effective_ltv_ratio != economics_preview.economic_policy.maximum_ltv_ratio %} Exception requires an authorized final approval.{% endif %}</p>
+  <p class="small text-success mb-2">Calculated estimate</p>
+  <dl class="row mb-0">
+    <dt class="col-7">Principal</dt><dd class="col-5 text-end">₹{{ economics_preview.economics.gross_principal|indian_money }}</dd>
+    <dt class="col-7">Monthly interest <span class="fw-normal">({{ economics_preview.economics.effective_monthly_rate|compact_decimal }}%)</span></dt><dd class="col-5 text-end">₹{{ economics_preview.economics.monthly_interest|indian_money }}</dd>
+    <dt class="col-7">Upfront interest <span class="fw-normal">({{ economics_preview.economics.advance_interest_periods }} month{{ economics_preview.economics.advance_interest_periods|pluralize }})</span></dt><dd class="col-5 text-end">₹{{ economics_preview.economics.advance_interest|indian_money }}</dd>
+    <dt class="col-7">Deducted fees</dt><dd class="col-5 text-end">₹{{ economics_preview.economics.deducted_fees|indian_money }}</dd>
+    <dt class="col-7 border-top pt-2">Estimated net payout</dt><dd class="col-5 text-end border-top pt-2 fw-bold">₹{{ economics_preview.economics.net_disbursed|indian_money }}</dd>
+  </dl>
+  <details class="small mt-2"><summary>Valuation and fee breakdown</summary>
+    <div class="table-responsive mt-2"><table class="table table-sm"><thead><tr><th>Item</th><th>Metal</th><th>Principal</th><th>Monthly rate</th><th>Collateral value</th><th>Loan limit</th><th>Monthly interest</th></tr></thead><tbody>{% for tranche in economics_preview.economics.tranches %}<tr><td>{{ tranche.reference }}</td><td>{{ tranche.metal.value|title }}</td><td>{{ tranche.allocated_principal|indian_money }}</td><td>{{ tranche.monthly_interest_rate|compact_decimal }}%</td><td>{{ tranche.selected_value|indian_money }}</td><td>{{ tranche.maximum_principal|indian_money }}</td><td>{{ tranche.monthly_interest|indian_money }}</td></tr>{% endfor %}</tbody></table></div>
+    {% for fee in economics_preview.economics.fees %}<p class="mb-1">{{ fee.name }}: ₹{{ fee.amount|indian_money }} {% if fee.deducted_at_disbursal %}(deducted){% else %}(not deducted){% endif %}</p>{% empty %}<p class="mb-0">No configured fees.</p>{% endfor %}
+  </details>
+{% else %}
+  {% if amounts_state == 'attention' %}<p class="text-danger mb-1">Needs attention</p>{% else %}<p class="text-body-secondary mb-1">Incomplete · enter the series, loan date, weights, purity, principal and any required appraisal.</p>{% endif %}
+  {% if amounts_errors %}<ul class="small mb-0">{% for error in amounts_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+{% endif %}
+</div>

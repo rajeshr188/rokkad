@@ -23,7 +23,8 @@ BORROWER_PROFILE = "loan-servicing-bundle/5"
 COLLATERAL_PROFILE = "loan-servicing-bundle/6"
 AGREEMENT_PROFILE = "loan-servicing-bundle/7"
 LEGACY_AGREEMENT_PROFILE = "loan-servicing-bundle/8"
-AGREEMENT_PROFILES = {AGREEMENT_PROFILE, LEGACY_AGREEMENT_PROFILE}
+LTV_PROFILE = "loan-servicing-bundle/9"
+AGREEMENT_PROFILES = {AGREEMENT_PROFILE, LEGACY_AGREEMENT_PROFILE, LTV_PROFILE}
 IDENTITY_PROFILES = {BORROWER_PROFILE, COLLATERAL_PROFILE, *AGREEMENT_PROFILES}
 PROFILES = {
     PROFILE,
@@ -208,11 +209,25 @@ def row(kind, obj, *, profile=None):
         result[key] = value
     if profile in AGREEMENT_PROFILES and kind == "PawnLoanInterestAccrual":
         result["agreement_revision"] = obj.agreement_revision
+    if profile == LTV_PROFILE and kind == "PawnLoan":
+        result.update(
+            ltv_override_ratio=(
+                str(obj.ltv_override_ratio)
+                if obj.ltv_override_ratio is not None
+                else None
+            ),
+            ltv_override_reason=obj.ltv_override_reason,
+        )
     return result
 
 
 def decode(kind, value, *, profile=None):
     schema = dict(ROWS[kind])
+    if profile == LTV_PROFILE and kind == "PawnLoan":
+        schema.update(
+            ltv_override_ratio=dict(type="DecimalField", nullable=True),
+            ltv_override_reason=dict(type="CharField", nullable=False, max_length=500),
+        )
     if profile in AGREEMENT_PROFILES and kind == "PawnLoanInterestAccrual":
         schema["agreement_revision"] = dict(type="PositiveIntegerField", nullable=False)
     require(
@@ -223,7 +238,7 @@ def decode(kind, value, *, profile=None):
         correction = value.get("evidence", {}).get("agreement_correction", {})
         require(
             correction.get("policy_version") != 1
-            or profile == LEGACY_AGREEMENT_PROFILE,
+            or profile in {LEGACY_AGREEMENT_PROFILE, LTV_PROFILE},
             "Legacy native corrections require servicing bundle version 8.",
         )
     if kind == "PawnLoanEvent" and value.get("event_kind") == "OPENING_CORRECTION":
@@ -232,10 +247,40 @@ def decode(kind, value, *, profile=None):
         )
         require(
             opening_profile != "loan-opening-review/2"
-            or profile == LEGACY_AGREEMENT_PROFILE,
+            or profile in {LEGACY_AGREEMENT_PROFILE, LTV_PROFILE},
             "Aggregate checkpoint corrections require servicing bundle version 8.",
         )
     result = {}
+    for field in ("payload", "evidence"):
+        economics = (
+            value.get(field, {}).get("collateral_economics", {})
+            if isinstance(value.get(field), dict)
+            else {}
+        )
+        # Disbursal evidence is itself the collateral-economics object.
+        if field == "evidence" and "ltv_exception" in value.get(field, {}):
+            economics = value[field]
+        if economics.get("ltv_exception") is not None:
+            require(
+                profile == LTV_PROFILE,
+                "LTV exceptions require servicing bundle version 9.",
+            )
+            from .ltv_exceptions import validate_evidence
+
+            validate_evidence(economics)
+            if kind == "PawnLoanApprovalSnapshot":
+                authorization = value["payload"].get("ltv_exception_authorization", {})
+                require(
+                    isinstance(authorization, dict)
+                    and authorization.get("profile") == "loan-ltv-exception/1"
+                    and type(authorization.get("actor_id")) is int
+                    and authorization["actor_id"] > 0
+                    and isinstance(authorization.get("actor_label"), str)
+                    and bool(authorization["actor_label"].strip())
+                    and parse_datetime(authorization.get("authorized_at", ""))
+                    is not None,
+                    "LTV exception source authorization is incomplete.",
+                )
     for key, spec in schema.items():
         if (
             profile in AGREEMENT_PROFILES
@@ -269,6 +314,17 @@ def decode(kind, value, *, profile=None):
         result[key] = scalar(value[key], spec)
         if kind == "PawnLoanInterestAccrual" and key == "agreement_revision":
             require(result[key] >= 1, "Monthly agreement revision must be positive.")
+    if kind == "PawnLoan" and profile == LTV_PROFILE:
+        ratio, reason = result["ltv_override_ratio"], result["ltv_override_reason"]
+        require(
+            isinstance(reason, str)
+            and len(reason) <= 500
+            and (
+                (ratio is None and reason == "")
+                or (ratio is not None and 0 < ratio <= 1 and bool(reason.strip()))
+            ),
+            "Invalid portable loan LTV exception inputs.",
+        )
     return result
 
 

@@ -41,6 +41,10 @@ def _source(loan_id, actor, *, lock=False):
     except m.PawnLoan.DoesNotExist:
         raise ValueError("Draft not found in this Workspace.") from None
     require_loan_action(loan, actor, "data.edit", "data.create")
+    if loan.ltv_override_ratio is not None:
+        raise ValueError(
+            "Clear the LTV exception and resave within the normal limit before replacing. A new preparation needs its own exception review."
+        )
     return loan
 
 

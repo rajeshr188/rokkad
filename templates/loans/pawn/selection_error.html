@@ -1,0 +1,8 @@
+{% extends "base_tenant.html" %}
+{% block title %}Review selected loans{% endblock %}
+{% block workspace_content %}
+<h1 class="h3">Review selected loans</h1>
+<div class="alert alert-warning" role="alert">{{ selection_error }}</div>
+<p>The action has not been completed. Choose up to {{ max_selected_loans }} loans. Each selected loan must be eligible for the chosen action.</p>
+<a class="btn btn-primary" href="{{ return_to }}">Return to filtered loans</a>
+{% endblock %}

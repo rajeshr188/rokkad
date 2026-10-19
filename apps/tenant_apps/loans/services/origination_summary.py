@@ -158,6 +158,13 @@ def _native_rules(loan, *, historical_context=None):
                     f"Saved approval version {approval.version}; current setup is not substituted",
                 )
             )
+            if values.get("ltv_exception"):
+                sources.append(
+                    (
+                        "Normal lending LTV",
+                        f"{Decimal(values['ltv_exception']['normal_ltv_ratio']) * 100:g}%",
+                    )
+                )
         return calculation_terms(values, original_date=loan.loan_date), sources
     try:
         items = tuple(loan.collateral_items.order_by("pk"))
@@ -200,6 +207,10 @@ def _native_rules(loan, *, historical_context=None):
             )
         values = {name: getattr(policy, name) for name in CALCULATION_FIELDS}
         values["policy_version"] = 2
+        if loan.ltv_override_ratio is not None:
+            sources.append(
+                ("Normal lending LTV", f"{policy.maximum_ltv_ratio * 100:g}%")
+            )
         sources.append(("Calculation policy", policy_source(policy)))
         for item, rate in zip(items, rates, strict=True):
             source = (
@@ -218,6 +229,17 @@ def _native_rules(loan, *, historical_context=None):
 def native_origination_summary(loan, economics, *, historical_context=None):
     rules, sources = _native_rules(loan, historical_context=historical_context)
     return dict(
+        ltv_exception=(
+            dict(
+                ratio=loan.ltv_override_ratio,
+                reason=loan.ltv_override_reason,
+                normal=dict(sources).get(
+                    "Normal lending LTV", "See saved policy evidence"
+                ),
+            )
+            if loan.ltv_override_ratio is not None
+            else None
+        ),
         customer=loan.borrower,
         series=loan.series,
         number=loan.display_reference,

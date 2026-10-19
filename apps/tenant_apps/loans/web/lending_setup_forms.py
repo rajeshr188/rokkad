@@ -3,7 +3,7 @@
 from django import forms
 from django.utils import timezone
 
-from apps.tenant_apps.loans.models import LoanLicense, LoanSeries, LoanEntryPreference
+from apps.tenant_apps.loans.models import LoanLicense, LoanSeries
 from .economic_forms import PawnEconomicConfigurationForm, GroupedPolicyForm
 
 
@@ -127,7 +127,11 @@ class LendingTermsAmendForm(LendingScopeForm):
 
 class LoanEntryPreferenceForm(LendingScopeForm):
     purpose = forms.ChoiceField(
-        choices=LoanEntryPreference._meta.get_field("purpose").choices,
+        choices=(
+            ("INHERIT", "Follow broader default"),
+            ("DIRECT", "New direct loan"),
+            ("PAPER", "Record existing paper loan"),
+        ),
         label="Default New loan screen",
     )
     groups = (("Scope", ("license", "series")), ("Entry preference", ("purpose",)))
@@ -142,3 +146,10 @@ class LoanEntryPreferenceForm(LendingScopeForm):
 
 class LendingTermsPreviewForm(LendingScopeForm):
     groups = (("View the effective terms", ("license", "series", "effective_from")),)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["effective_from"].label = "View terms as of"
+        self.fields["effective_from"].help_text = (
+            "Shows the terms for this agreement date. Viewing does not change setup."
+        )

@@ -12,5 +12,4 @@
     {% else %}<p class="small text-warning mb-0">Current amount unavailable: {{ row.collection_error }}</p>{% endif %}
   </div>
   {% endif %}
-  {% if can_collect %}<p class="mt-2 mb-0"><a class="btn btn-sm btn-outline-primary" href="{% counter_url 'workspace_loans:pawn_loan_repay' request.workspace.slug loan.pk from_page=True %}">Record payment</a></p>{% endif %}
 {% endif %}

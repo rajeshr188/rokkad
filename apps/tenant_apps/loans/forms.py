@@ -111,6 +111,23 @@ class LoanSeriesChoiceField(forms.ModelChoiceField):
 
 
 class PawnDraftForm(forms.Form):
+    ltv_override_ratio = forms.DecimalField(
+        max_digits=7,
+        decimal_places=6,
+        min_value=Decimal("0.000001"),
+        max_value=1,
+        required=False,
+        label=_("Maximum LTV for this loan"),
+        help_text=_(
+            "Enter 0.90 for 90%. Must exceed the normal policy limit; at most 1.00 (100%)."
+        ),
+    )
+    ltv_override_reason = forms.CharField(
+        max_length=500,
+        required=False,
+        label=_("Reason for this LTV exception"),
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
     borrower = forms.ModelChoiceField(
         label=_("Customer"),
         queryset=Party.objects.none(),
@@ -145,7 +162,9 @@ class PawnDraftForm(forms.Form):
         label=_("Tenure (months)"), min_value=1, initial=3
     )
 
-    def __init__(self, *args, workspace, instance=None, **kwargs):
+    def __init__(
+        self, *args, workspace, instance=None, can_override_ltv=False, **kwargs
+    ):
         super().__init__(*args, **kwargs)
         self.fields["borrower"].widget.data_url = reverse(
             "workspace_party:party_autocomplete", args=[workspace.slug]
@@ -181,12 +200,16 @@ class PawnDraftForm(forms.Form):
                     "product_version": instance.product_version_id,
                     "loan_date": instance.loan_date,
                     "tenure_months": instance.tenure_months,
+                    "ltv_override_ratio": instance.ltv_override_ratio,
+                    "ltv_override_reason": instance.ltv_override_reason,
                 }
             )
             self.fields["series"].disabled = instance.loan_number is not None
             self.fields["product_version"].disabled = instance.loan_number is not None
         elif not self.is_bound:
             self._select_single_options()
+        for name in ("ltv_override_ratio", "ltv_override_reason"):
+            self.fields[name].disabled = not can_override_ltv
         for field in self.fields.values():
             field.widget.attrs.setdefault(
                 "class",
@@ -196,6 +219,25 @@ class PawnDraftForm(forms.Form):
                     else "form-control"
                 ),
             )
+
+    def clean(self):
+        values = super().clean()
+        if values.get("ltv_override_ratio") is not None and not values.get(
+            "ltv_override_reason"
+        ):
+            self.add_error(
+                "ltv_override_reason",
+                _("Explain why this loan needs a higher LTV limit."),
+            )
+        if (
+            values.get("ltv_override_reason")
+            and values.get("ltv_override_ratio") is None
+        ):
+            self.add_error(
+                "ltv_override_ratio",
+                _("Enter the exception limit or clear its reason."),
+            )
+        return values
 
     def _select_single_options(self):
         from django.core.exceptions import ValidationError

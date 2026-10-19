@@ -7,6 +7,14 @@ tags: [loans, releases, operator-guide]
 
 # Release multiple loans
 
+From filtered **Loans** results, tick the loans and choose **Close / release
+selected** to open the same form with those loans already selected. Selection can
+span pages within the current filters and is limited to 20 loans. **Select this
+page** never selects every matching page. Changing filters clears the selection.
+Ineligible selections are explained before continuing; final review still checks
+the current loan state. **Print collateral labels** is a separate selected-loan
+action and does not release collateral.
+
 Open **Loans → Close / release loans**, or **Close / release loan** on an active
 loan to start with that loan selected. Explicitly choose **Collect payment and
 return collateral now** or **Record a settlement already completed**. Origination

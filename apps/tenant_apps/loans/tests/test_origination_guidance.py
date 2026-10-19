@@ -8,17 +8,38 @@ from apps.tenant_apps.loans.web.appraisal import collateral_appraisal_suggestion
 from apps.tenant_apps.loans.web.origination import borrower_outstanding
 
 
-@override_settings(TEMPLATES=[{"BACKEND": "django.template.backends.django.DjangoTemplates",
-    "DIRS": settings.TEMPLATES[0]["DIRS"], "APP_DIRS": True,
-    "OPTIONS": {"context_processors": ["django.template.context_processors.request"]}}])
+@override_settings(
+    TEMPLATES=[
+        {
+            "BACKEND": "django.template.backends.django.DjangoTemplates",
+            "DIRS": settings.TEMPLATES[0]["DIRS"],
+            "APP_DIRS": True,
+            "OPTIONS": {
+                "context_processors": ["django.template.context_processors.request"]
+            },
+        }
+    ]
+)
 class OriginationGuidanceTests(SimpleTestCase):
     def setUp(self):
-        clock = patch("apps.tenant_apps.loans.web.appraisal.timezone.now", return_value=datetime(2026,9,28,12,tzinfo=timezone.utc))
-        clock.start(); self.addCleanup(clock.stop)
-        limit = patch("apps.tenant_apps.loans.web.appraisal.maximum_quote_age_days", return_value=7)
-        limit.start(); self.addCleanup(limit.stop)
-        mock_khata = patch("apps.tenant_apps.loans.web.origination.portfolio_summary", return_value=dict(
-            active_count=0, unavailable=0, principal=Decimal(0), interest=Decimal(0)))
+        clock = patch(
+            "apps.tenant_apps.loans.web.appraisal.timezone.now",
+            return_value=datetime(2026, 9, 28, 12, tzinfo=timezone.utc),
+        )
+        clock.start()
+        self.addCleanup(clock.stop)
+        limit = patch(
+            "apps.tenant_apps.loans.web.appraisal.maximum_quote_age_days",
+            return_value=7,
+        )
+        limit.start()
+        self.addCleanup(limit.stop)
+        mock_khata = patch(
+            "apps.tenant_apps.loans.selectors.borrower_position.portfolio_summary",
+            return_value=dict(
+                active_count=0, unavailable=0, principal=Decimal(0), interest=Decimal(0)
+            ),
+        )
         mock_khata.start()
         self.addCleanup(mock_khata.stop)
         self.workspace = SimpleNamespace(pk=7, slug="alpha")
@@ -35,13 +56,34 @@ class OriginationGuidanceTests(SimpleTestCase):
     @patch("apps.tenant_apps.loans.web.appraisal.get_object_or_404")
     @patch("apps.tenant_apps.loans.web.appraisal.resolve_pawn_loan_economic_policy")
     @patch("apps.tenant_apps.loans.web.appraisal.get_latest_commodity_valuation_rate")
-    def test_ltv_follows_entered_appraisal_scope_and_reports_excess(self, lookup, resolve, series, access):
+    def test_ltv_follows_entered_appraisal_scope_and_reports_excess(
+        self, lookup, resolve, series, access
+    ):
         access.return_value = self.workspace, self.access
         series.return_value = SimpleNamespace(pk=3, license_id=9)
-        resolve.return_value = SimpleNamespace(maximum_ltv_ratio=Decimal("0.8"),
-            valuation_method="LOWER_OF_CALCULATED_AND_APPRAISAL", currency_quantum=Decimal("0.01"))
-        lookup.return_value = SimpleNamespace(status="FOUND", rate=SimpleNamespace(buying_rate=Decimal("10000"), effective_at=datetime(2026,9,28,tzinfo=timezone.utc)))
-        values = dict(metal="GOLD",gross_weight="2",net_weight="1",purity="75",as_of="2026-09-28",request_key=1,series=3,appraisal="5000",principal="4001")
+        resolve.return_value = SimpleNamespace(
+            maximum_ltv_ratio=Decimal("0.8"),
+            valuation_method="LOWER_OF_CALCULATED_AND_APPRAISAL",
+            currency_quantum=Decimal("0.01"),
+        )
+        lookup.return_value = SimpleNamespace(
+            status="FOUND",
+            rate=SimpleNamespace(
+                buying_rate=Decimal("10000"),
+                effective_at=datetime(2026, 9, 28, tzinfo=timezone.utc),
+            ),
+        )
+        values = dict(
+            metal="GOLD",
+            gross_weight="2",
+            net_weight="1",
+            purity="75",
+            as_of="2026-09-28",
+            request_key=1,
+            series=3,
+            appraisal="5000",
+            principal="4001",
+        )
         response = collateral_appraisal_suggestion(self.request(**values))
         self.assertContains(response, "LTV limit: 80%")
         self.assertContains(response, "4,000")
@@ -53,28 +95,62 @@ class OriginationGuidanceTests(SimpleTestCase):
         response = collateral_appraisal_suggestion(self.request(**values))
         self.assertContains(response, "6,000")
         self.assertNotContains(response, "exceeds this limit")
-        lookup.return_value.rate.effective_at = datetime(2026,9,20,tzinfo=timezone.utc)
+        lookup.return_value.rate.effective_at = datetime(
+            2026, 9, 20, tzinfo=timezone.utc
+        )
         response = collateral_appraisal_suggestion(self.request(**values))
         self.assertContains(response, "no older than 7 calendar days")
         self.assertNotContains(response, "Maximum loan for this item")
 
+        resolve.return_value.valuation_method = "LATEST_APPRAISAL"
+        lookup.return_value = SimpleNamespace(status="MISSING_RATE", rate=None)
+        response = collateral_appraisal_suggestion(self.request(**values))
+        self.assertContains(response, "Loan limit is based on the staff appraisal")
+        self.assertNotContains(response, "No usable INR")
+        self.assertContains(response, "8,000")
+        lookup.return_value = SimpleNamespace(
+            status="FOUND",
+            rate=SimpleNamespace(
+                buying_rate=Decimal("10000"),
+                effective_at=datetime(2026, 9, 28, tzinfo=timezone.utc),
+            ),
+        )
+        values["appraisal"] = ""
+        response = collateral_appraisal_suggestion(self.request(**values))
+        self.assertNotContains(response, "data-value=")
+        self.assertNotContains(response, "Suggested appraisal")
+
     @patch("apps.tenant_apps.loans.access._resolve_loans_access")
     @patch("apps.tenant_apps.loans.web.origination.get_object_or_404")
-    @patch("apps.tenant_apps.loans.web.origination.PawnLoan.objects.filter")
-    @patch("apps.tenant_apps.loans.web.origination._optional_policy_snapshot", return_value=None)
-    @patch("apps.tenant_apps.loans.web.origination.calculate_pawn_loan_balance")
-    def test_borrower_card_covers_all_loans_and_never_treats_missing_as_zero(self, balance, policy, loans, party, access):
+    @patch("apps.tenant_apps.loans.selectors.borrower_position.PawnLoan.objects.filter")
+    @patch("apps.tenant_apps.loans.selectors.borrower_position.get_servicing_position")
+    def test_borrower_card_covers_all_loans_and_never_treats_missing_as_zero(
+        self, balance, loans, party, access
+    ):
         access.return_value = self.workspace, self.access
-        party.return_value = SimpleNamespace(pk=33)
+        party.return_value = SimpleNamespace(pk=33, workspace_id=7)
         relation = SimpleNamespace(all=lambda: ())
         loans.return_value.select_related.return_value.prefetch_related.return_value = [
-            SimpleNamespace(loan_events=relation, collateral_items=relation) for _ in range(25)]
-        balance.return_value = SimpleNamespace(principal_outstanding=Decimal(100),interest_outstanding=Decimal(20),fees_outstanding=Decimal(5),total_due=Decimal(125))
+            SimpleNamespace(loan_events=relation, collateral_items=relation)
+            for _ in range(25)
+        ]
+        balance.return_value = SimpleNamespace(
+            contract=SimpleNamespace(origin_event_id=1),
+            balance_basis="COLLECTION_WITH_UNPOSTED_INTEREST",
+            balance=SimpleNamespace(
+                principal_outstanding=Decimal(100),
+                interest_outstanding=Decimal(20),
+                fees_outstanding=Decimal(5),
+                total_due=Decimal(125),
+            ),
+        )
         response = borrower_outstanding(self.request(borrower=33))
         self.assertContains(response, "25 active loans")
         self.assertContains(response, "3,125")
         self.assertEqual(response["Cache-Control"].find("no-store") >= 0, True)
-        loans.assert_called_once_with(workspace=self.workspace,borrower=party.return_value,state="ACTIVE")
+        loans.assert_called_once_with(
+            workspace=self.workspace, borrower=party.return_value, state="ACTIVE"
+        )
         balance.side_effect = ValueError("Unavailable source")
         response = borrower_outstanding(self.request(borrower=33))
         self.assertContains(response, "complete total cannot be shown")

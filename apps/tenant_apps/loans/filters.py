@@ -141,6 +141,11 @@ class PawnLoanFilter(django_filters.FilterSet):
     def __init__(self, *args, workspace, **kwargs):
         super().__init__(*args, **kwargs)
         self.workspace = workspace
+        self.filters["state"].field.choices = [
+            (value, _("Awaiting payout") if value == "APPROVED" else label)
+            for value, label in self.filters["state"].field.choices
+            if value  # django-filter supplies the empty choice itself.
+        ]
         # Include inactive borrowers: their outstanding loans still need servicing.
         self.filters["borrower"].queryset = Party.objects.filter(workspace=workspace)
         self.filters["borrower"].field.widget.data_url = reverse(

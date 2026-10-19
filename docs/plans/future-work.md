@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-16
+updated: 2026-10-19
 tags: [plans, future-work, ideas]
 related: [active.md, completed.md, ../ROADMAP.md, ../STATUS.md]
 ---
@@ -54,6 +54,109 @@ separate; the original audit is retained as before-change evidence.
 | FW-022 | Main Loans-list search performance | Deployed and verified through IP-05 | Further measurement if staff report residual slowness | Complete queries, generated metadata and fragment readiness reduction; broad timing variability remains |
 | FW-023 | Database backup capacity and evidence storage | BS-03/04/05 live and accepted; ongoing growth/old-coverage follow-up | Monitor space/service failures and preserve uncovered old points | BS-05 release record confirms renewed recovery acceptance, 12 remote/38 local points and 9.155 GiB free; future admissions compact, old snapshots unchanged |
 | FW-024 | Repository hygiene and reproducible development artifacts | Completed, 17 October; exact cleanup revision passes all six CI groups | Routine retention and a separately reviewed canonical-main transition | Full document preservation and verified Git/source recovery; no production or remote-default changes |
+| FW-025 | Owner-managed named Workspace staff roles | Shelved at owner request; unscheduled | Owner resumes staff authorization improvements | Existing per-Workspace role grants and member assignment work; creation of named Preparer/Approver/Cashier roles is not implemented |
+| FW-026 | Combined approval and payout for authorized staff | Shelved at owner request; unscheduled | Owner resumes after reviewing role assignment and authority | Atomic combined flow exists for owners; staff delegation and clearer handoffs remain proposed |
+
+## FW-025: Owner-managed named Workspace staff roles
+
+**State:** Shelved. **Captured / last reviewed:** 2026-10-19.
+**Decision owner:** Workspace/product owner. **Priority/date:** Unscheduled.
+**Implementation approval:** Not granted; the owner explicitly requested future-work
+capture before proceeding with implementation.
+
+Owners can already edit a Workspace's stored role permissions and assign staff
+to a role. Editing a role affects every member with that role in that Workspace.
+The standard profiles are Owner, Admin, Member and Viewer. There is no ordinary
+owner screen to create separately named roles such as Preparer, Approver and
+Cashier, or to give two Members different grants through individual checkboxes.
+
+Add a small owner-managed named-role capability so staff responsibilities can be
+expressed clearly without repurposing broad Admin/Member/Viewer labels. Reuse the
+existing Workspace role/grant, membership-assignment and audit foundations where
+suitable. Review global Role identity/naming and export/restore compatibility
+before deciding the smallest implementation; a Workspace-specific role must not
+accidentally create shared authority or change another Workspace's names/grants.
+Do not introduce per-person exceptions, role inheritance or a new authorization
+framework without a concrete need.
+
+Preserve protected ownership and Owner-only role management/assignment. Existing
+memberships and default grants must remain unchanged until the owner explicitly
+changes them. Show the grants and affected members before saving role changes;
+retain stale-edit protection, audit records and effective permission revocation.
+Existing LTV-exception authority remains separately delegable. Decide how an
+assigned custom role can be renamed or retired without silently removing access.
+
+**First step when resumed:** review the existing role settings, invite/change-role
+selectors, control-plane contracts and role portability coverage; propose the
+minimum owner create/edit/assign experience. Confirm role names and intended
+grants using a preparer/approver/cashier example.
+
+**Acceptance:** an owner can create and assign distinct named responsibilities;
+staff cannot grant themselves authority; role changes affect only the intended
+Workspace/members; ownership protection, isolation, audit, revocation and
+supported recovery/portability remain valid. Verify the screens with fictional
+staff before changing any production role.
+
+References: [control-plane contracts](../architecture/control-plane-contracts.md),
+[authorization decision](../adr/2026-08-17-workspace-authorization-contract.md),
+`apps/orgs/web/role_settings.py`, `apps/orgs/services/workspace_roles.py`,
+`apps/orgs/services/role_policy.py`, and `apps/orgs/web/team_members.py`.
+**Outcome:** recorded only; no active delivery or role changes.
+
+## FW-026: Combined approval and payout for authorized staff
+
+**State:** Shelved. **Captured / last reviewed:** 2026-10-19.
+**Decision owner:** Workspace/product owner. **Priority/date:** Unscheduled.
+**Implementation approval:** Not granted; saved for future work at the owner's
+request. This is not resumed by generic instructions on another loan task.
+
+The existing SIMPLE workflow already saves/reviews a draft and atomically approves,
+numbers and records payout, but its screen, command and action visibility still
+require ownership authority. Staff can hold approval and disbursal grants for the
+existing separate operations. Extend this combined flow to staff with ordinary
+entry access and both `loan.approve` and `loan.disburse`, without granting ownership
+powers. Keep the two existing SIMPLE/EXTENDED workflows; the owner continues to
+select the Workspace workflow and manage role permissions.
+
+The intended counter journey is **Enter details → Review agreement/net payout →
+Confirm actual payout → Active loan**. Save draft remains available for stopping
+or handing work over. Explain handoffs as **Draft—ready for approval** and
+**Approved—awaiting payout**, with the next action appropriate to the current
+actor. These are presentation refinements, not new lifecycle states. Keep the
+essential agreement and payout prominent with detailed calculations/evidence
+available underneath. Separate stages do not require different people; independent
+approval would need a separately selected business rule.
+
+Final confirmation must recheck current permissions, terms, valuation, photos,
+signed review and applicable special authority, including `loan.ltv.override`.
+Retain atomic approval/numbering/payout, rollback and duplicate/retry protections.
+Recording payout establishes money actually paid; it does not transfer money.
+Earlier completed paper entry still records source facts rather than implying a
+new payout or retrospective approval. Frozen agreements, correction boundaries
+and subsequent monitoring rules remain unchanged.
+
+**Recommended resumption order:** review/deliver FW-025's named role assignment
+first, then this permission/UI refinement. Existing role grants may suffice for
+a smaller deployment if the owner explicitly selects that scope; do not invent
+an otherwise unnecessary dependency or automatically elevate existing staff.
+
+**First step when resumed:** audit the existing owner gate across the combined
+service, review endpoint and action visibility; agree the shared capability check
+and review the actual preparer/approver/cashier journeys before implementation.
+**Acceptance:** authorized staff complete the existing combined flow; missing or
+revoked approval/disbursal/special grants block UI and direct commands; owners
+retain workflow control; stale reviews, concurrent/repeated confirmation and
+later failures never produce duplicate payouts or partial approval/numbering.
+Separate workflow and paper recording continue to work with unchanged financial
+and monitoring meanings.
+
+References: [workflow guide](../flows/loan-workflow-choice.md),
+[origination recovery decision](../adr/2026-10-17-origination-review-and-safe-recovery.md),
+[approval numbering](../adr/2026-10-17-loan-number-at-approval.md),
+[LTV exception decision](../adr/2026-10-19-loan-ltv-exceptions.md),
+`apps/tenant_apps/loans/services/loan_workflow.py` and
+`apps/tenant_apps/loans/web/workflow.py`.
+**Outcome:** recorded only; no active delivery or staff authority changes.
 
 ## FW-024: Repository hygiene and reproducible development artifacts
 
@@ -803,6 +906,21 @@ the auction workflow as Tamil Nadu statutory-compliance support. No code change 
 implementation approval is implied by this review.
 
 ### Form E: daily maintenance and printing by licence/series
+
+**Owner resumption, 19 October:** retain both permanent physical books and the
+on-demand current-report shortcut. The owner selected compact A4/A3 reports with
+all existing columns, direct download and measured/batched generation for a
+10,000-loan series. This bounded increment is implemented locally; see the
+[record](../implementation/form-e-compact-20261019.md). Existing physical-book
+layouts, source reviews, allocated pages and saved exact PDFs remain unchanged.
+The register uses recorded releases, without a collateral-movement ledger;
+expressly unconfirmed handover remains disclosed. Broader statutory forms,
+Tamil heading review and unrelated acceptance work remain outside this resumption.
+Large-report production release remains gated on deployed timeout/memory/concurrency
+acceptance: local 10,000-loan runs vary from about 17 to 69 seconds. If representative
+reports cannot reliably fit request limits, add background generation using existing
+job/artifact patterns before exposing whole-series capacity; do not infer production
+speed from the short-row fictional cohort.
 
 **Selected and started, 2026-09-30:** the owner accepted both two facing portrait
 A4 pages and one landscape A4 sheet, selectable by the user in the local preview.

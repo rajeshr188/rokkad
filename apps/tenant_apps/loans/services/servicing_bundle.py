@@ -36,6 +36,7 @@ from .servicing_bundle_contract import (
     COLLATERAL_PROFILE,
     AGREEMENT_PROFILE,
     LEGACY_AGREEMENT_PROFILE,
+    LTV_PROFILE,
     AGREEMENT_PROFILES,
     IDENTITY_PROFILES,
     financial_profile,
@@ -362,6 +363,14 @@ def export_servicing_bundle(
         )
         else AGREEMENT_PROFILE
     )
+    has_ltv_exception = any(
+        loan.ltv_override_ratio is not None for loan in selected["PawnLoan"].values()
+    ) or any(
+        snapshot.payload.get("collateral_economics", {}).get("ltv_exception")
+        for snapshot in selected["PawnLoanApprovalSnapshot"].values()
+    )
+    if has_ltv_exception:
+        agreement_profile = LTV_PROFILE
     corrected = any(
         snapshot.evidence.get("recording", {}).get("origination_correction")
         for snapshot in selected["PawnLoanDisbursalSnapshot"].values()
@@ -374,7 +383,15 @@ def export_servicing_bundle(
     namespace, _ = WorkspaceNamespace.objects.get_or_create(workspace_id=workspace_id)
     tables = {
         kind: [
-            row(kind, obj, profile=agreement_profile if agreement_corrected else None)
+            row(
+                kind,
+                obj,
+                profile=(
+                    agreement_profile
+                    if agreement_corrected or has_ltv_exception
+                    else None
+                ),
+            )
             for obj in sorted(objects.values(), key=lambda o: o.pk)
         ]
         for kind, objects in selected.items()
@@ -517,13 +534,18 @@ def export_servicing_bundle(
             str(pk): funding_position(loan)
             for pk, loan in selected["FundingLoan"].items()
         }
-    if borrower_corrected or collateral_corrected or agreement_corrected:
+    if (
+        borrower_corrected
+        or collateral_corrected
+        or agreement_corrected
+        or has_ltv_exception
+    ):
         from .servicing_borrowers import source_parties
 
         document["financial_profile"] = document["profile"]
         document["profile"] = (
             agreement_profile
-            if agreement_corrected
+            if agreement_corrected or has_ltv_exception
             else COLLATERAL_PROFILE if collateral_corrected else BORROWER_PROFILE
         )
         document["agreement_parties"] = {
@@ -626,6 +648,9 @@ def _validate_source_graph(document):
     from .servicing_bundle_coverage import validate_source_coverage
 
     validate_source_coverage(document)
+    from .ltv_exceptions import validate_source_loans
+
+    validate_source_loans(document)
     ids = {kind: {r["id"] for r in rows} for kind, rows in tables.items()}
     require(
         len(document["documents"]) <= 200,
@@ -1037,6 +1062,7 @@ def _adapt(value, *, refs, external, numbers, event_keys, opaque=False):
             "source_evidence",
             "restore",
             "portable",
+            "ltv_exception_authorization",
         }:
             result[key] = deepcopy(val)
         elif key == "valuation_context" or key == "origination_rates":

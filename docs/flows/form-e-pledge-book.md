@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-09-30
+updated: 2026-10-19
 tags: [form-e, staff-guide, printing, fw-013]
 ---
 
@@ -10,6 +10,31 @@ tags: [form-e, staff-guide, printing, fw-013]
 **Delivery:** deployed on 30 September 2026. Open
 **Reports > Statutory forms & notices > Form E books & daily activity**.
 The same instructions are included in the Workspace statutory workflow guide.
+
+## Current-report download (19 October local increment)
+
+The owner explicitly keeps both workflows. The [compact-report increment](../implementation/form-e-compact-20261019.md)
+is local and not deployed; the permanent workflow below remains the deployed
+baseline until that increment is released.
+
+Use **Download pledge book (Form E)** to select a licence, optional series,
+loan-date range and activity-through date. Choose **Download PDF** directly;
+opening a book and individual entry reviews are not required for this current
+report. Compact A4 landscape is the new-form default, with compact A3 and the
+two original spacious layouts available. All columns remain; row height depends
+on the actual particulars. Long rows continue rather than clipping text.
+
+Compact download supports up to 10,000 eligible loans; **View entries** shows at
+most 100 and the full count. Original spacious previews still support up to 100.
+Select the pages to print in the PDF viewer, using its paper size at actual size.
+Retain the evidence notes with the report. Later payments and source corrections
+can change a regenerated PDF and its pagination; save the downloaded file when
+you need those exact bytes. This report allocates no permanent physical pages.
+
+Form E uses the recorded loan release/closure entry, not a vault-movement ledger.
+An expressly unconfirmed handover remains labelled as a financial settlement.
+For fixed page references, source supplements and exact saved reprints, use
+**Form E books & daily activity** and the workflow below.
 
 ## Open the physical book once
 

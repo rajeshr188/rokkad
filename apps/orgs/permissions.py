@@ -129,11 +129,32 @@ CONTACT_PERMISSIONS: List[PermissionDef] = [
 # ============================================================================
 
 LOAN_PERMISSIONS: List[PermissionDef] = [
-    ("loan_repay", "Can record loan repayments", "Collect and allocate loan repayments"),
-    ("loan_release", "Can release loan collateral", "Settle a loan and return collateral"),
-    ("loan_accrue", "Can finalize loan interest", "Finalize eligible interest accrual periods"),
-    ("loan_capitalize", "Can capitalize loan interest", "Add eligible unpaid interest to principal"),
+    (
+        "loan_repay",
+        "Can record loan repayments",
+        "Collect and allocate loan repayments",
+    ),
+    (
+        "loan_release",
+        "Can release loan collateral",
+        "Settle a loan and return collateral",
+    ),
+    (
+        "loan_accrue",
+        "Can finalize loan interest",
+        "Finalize eligible interest accrual periods",
+    ),
+    (
+        "loan_capitalize",
+        "Can capitalize loan interest",
+        "Add eligible unpaid interest to principal",
+    ),
     ("loan_approve", "Can approve loans", "Review and approve loan terms"),
+    (
+        "loan_ltv_override",
+        "Can authorize loan LTV exceptions",
+        "Accept a higher lending limit for one loan with a recorded reason",
+    ),
     ("loan_disburse", "Can disburse loans", "Record loan disbursal"),
 ]
 
@@ -156,8 +177,13 @@ class RolePermissions:
     """Maps roles to their default permissions"""
 
     OWNER = [
-        "loan_approve", "loan_disburse",
-        "loan_repay", "loan_release", "loan_accrue", "loan_capitalize",
+        "loan_ltv_override",
+        "loan_approve",
+        "loan_disburse",
+        "loan_repay",
+        "loan_release",
+        "loan_accrue",
+        "loan_capitalize",
         # Workspace - Full Access
         "workspace_view",
         "workspace_list",
@@ -211,8 +237,12 @@ class RolePermissions:
     ]
 
     ADMIN = [
-        "loan_approve", "loan_disburse",
-        "loan_repay", "loan_release", "loan_accrue", "loan_capitalize",
+        "loan_approve",
+        "loan_disburse",
+        "loan_repay",
+        "loan_release",
+        "loan_accrue",
+        "loan_capitalize",
         # Workspace - Edit only
         "workspace_view",
         "workspace_list",
@@ -325,7 +355,11 @@ def get_permissions_for_role(role_name: str) -> List[str]:
 
 def is_platform_admin(user) -> bool:
     """Return whether the user has platform-level override access."""
-    return bool(user and getattr(user, "is_authenticated", False) and getattr(user, "is_superuser", False))
+    return bool(
+        user
+        and getattr(user, "is_authenticated", False)
+        and getattr(user, "is_superuser", False)
+    )
 
 
 def get_effective_permissions(user, workspace) -> set[str]:
@@ -337,9 +371,9 @@ def get_effective_permissions(user, workspace) -> set[str]:
         return set(get_all_permission_codenames()) | {"admin_access"}
 
     from apps.orgs.access import resolve_workspace_access
+
     access = resolve_workspace_access(actor=user, workspace=workspace)
     return {code for code in get_all_permission_codenames() if access.can(code)}
-
 
 
 def get_workspace_role_name(user, workspace) -> str | None:

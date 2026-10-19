@@ -8,7 +8,7 @@
   <strong>LTV limit: {{ ltv_percent|floatformat:"-2" }}%</strong>
   {% if maximum_principal != None %}<div>Eligible value: ₹{{ selected_value|indian_money }} · Maximum loan for this item: <strong>₹{{ maximum_principal|indian_money }}</strong></div>
   {% if above_limit %}<div class="text-danger">The entered item principal exceeds this limit.</div>{% endif %}
-  <div class="text-muted">Guidance only. Preview and approval recheck the applicable policy and prices.</div>
+  <div class="text-muted">{% if appraisal_only %}Guidance only. Review and approval recheck the entered appraisal and lending policy.{% else %}Guidance only. Preview and approval recheck the applicable policy and prices.{% endif %}</div>
   {% else %}<div class="text-warning">{{ ltv_message }}</div>{% endif %}
 </div>{% elif ltv_message %}<div class="text-warning">{{ ltv_message }}</div>{% endif %}
 </div>

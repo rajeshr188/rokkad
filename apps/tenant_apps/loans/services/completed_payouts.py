@@ -37,6 +37,10 @@ def completed_payout_adapter(loan):
 def completed_payout_profile_blockers(loan):
     """Early factual disclosure reused by the concrete completed-fact command."""
     blockers = []
+    if loan.ltv_override_ratio is not None:
+        blockers.append(
+            "This loan has a lending approval exception. Use its retained native approval for an earlier-payout review, or clear the proposed exception before recording an independent original paper agreement."
+        )
     product = loan.product_version
     if (
         product is None
@@ -81,6 +85,10 @@ def draft_source(workspace, actor, draft_id):
 
 
 def require_unpaid_draft(loan):
+    if loan.ltv_override_ratio is not None:
+        raise ValueError(
+            "A proposed LTV exception cannot authorize independent historical recording. Use the genuine retained native approval or clear the proposal first."
+        )
     if (
         loan.state not in ("DRAFT", "APPROVED")
         or loan.loan_events.exists()

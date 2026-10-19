@@ -69,6 +69,8 @@ class CreatePawnDraftCommand:
     loan_date: date
     tenure_months: int
     collateral: tuple[CollateralDraftInput, ...]
+    ltv_override_ratio: Decimal | None = None
+    ltv_override_reason: str = ""
 
 
 @dataclass(frozen=True)
@@ -81,6 +83,8 @@ class UpdatePawnDraftCommand:
     collateral: tuple[CollateralDraftInput, ...]
     series_id: int | None = None
     product_version_id: int | None = None
+    ltv_override_ratio: Decimal | None = None
+    ltv_override_reason: str = ""
 
 
 @dataclass(frozen=True)
@@ -203,6 +207,14 @@ def _create_pawn_draft(
     )
     assert_series_can_issue(series)
     _require_interest_override_access(license.workspace, actor, command.collateral)
+    from .ltv_exceptions import require_change
+
+    require_change(
+        license.workspace,
+        actor,
+        command.ltv_override_ratio,
+        command.ltv_override_reason,
+    )
     license_revision = license.revisions.order_by("-revision_number").first()
 
     resolved = _resolve_new_economics(
@@ -211,6 +223,8 @@ def _create_pawn_draft(
         series_id=series.pk,
         as_of_date=command.loan_date,
         collateral=command.collateral,
+        ltv_override_ratio=command.ltv_override_ratio,
+        ltv_override_reason=command.ltv_override_reason,
     )
     principal_amount, monthly_interest_rate = _aggregate_terms(command, resolved)
     loan = PawnLoan(
@@ -229,6 +243,8 @@ def _create_pawn_draft(
         tenure_months=command.tenure_months,
         created_by=actor,
         updated_by=actor,
+        ltv_override_ratio=command.ltv_override_ratio,
+        ltv_override_reason=command.ltv_override_reason.strip(),
     )
     loan.full_clean(exclude={"loan_number"})
     collateral = _validated_collateral(loan, command.collateral, resolved=resolved)
@@ -284,6 +300,19 @@ def update_pawn_draft(
             "An issued number keeps its register and product. Use the linked draft replacement."
         )
     before = _draft_snapshot(loan, tuple(loan.collateral_items.all()))
+    from .ltv_exceptions import require_change
+
+    require_change(
+        loan.workspace,
+        actor,
+        command.ltv_override_ratio,
+        command.ltv_override_reason,
+        loan=loan,
+    )
+    if scope_changed and command.ltv_override_ratio is not None:
+        raise PawnDraftError(
+            "Clear the LTV exception before changing register or product, then review a new exception in the destination scope."
+        )
     if scope_changed:
         _require_unconnected_preparation(loan)
         try:
@@ -312,6 +341,8 @@ def update_pawn_draft(
         series_id=loan.series_id,
         as_of_date=command.loan_date,
         collateral=command.collateral,
+        ltv_override_ratio=command.ltv_override_ratio,
+        ltv_override_reason=command.ltv_override_reason,
     )
     principal_amount, monthly_interest_rate = _aggregate_terms(command, resolved)
     candidate = PawnLoan(
@@ -330,6 +361,8 @@ def update_pawn_draft(
         tenure_months=command.tenure_months,
         created_by=loan.created_by,
         updated_by=actor,
+        ltv_override_ratio=command.ltv_override_ratio,
+        ltv_override_reason=command.ltv_override_reason.strip(),
     )
     candidate._state.adding = False
     candidate.full_clean()
@@ -341,6 +374,8 @@ def update_pawn_draft(
     loan.loan_date = command.loan_date
     loan.tenure_months = command.tenure_months
     loan.updated_by = actor
+    loan.ltv_override_ratio = candidate.ltv_override_ratio
+    loan.ltv_override_reason = candidate.ltv_override_reason
     loan.save(
         update_fields=[
             "license",
@@ -354,6 +389,8 @@ def update_pawn_draft(
             "tenure_months",
             "updated_by",
             "updated_at",
+            "ltv_override_ratio",
+            "ltv_override_reason",
         ]
     )
     existing = {
@@ -551,10 +588,21 @@ def _validated_collateral(loan, inputs, *, resolved=None):
 
 
 def _resolve_new_economics(
-    *, workspace_id, license_id, series_id, as_of_date, collateral
+    *,
+    workspace_id,
+    license_id,
+    series_id,
+    as_of_date,
+    collateral,
+    ltv_override_ratio=None,
+    ltv_override_reason="",
 ):
     allocations = [item.allocated_principal for item in collateral]
     if not any(value is not None for value in allocations):
+        if ltv_override_ratio is not None or ltv_override_reason:
+            raise PawnDraftError(
+                "LTV exceptions require allocated collateral principal and a policy."
+            )
         if any(item.interest_rate_override is not None for item in collateral):
             raise PawnDraftError(
                 "Interest overrides require allocated collateral principal and a policy."
@@ -568,6 +616,8 @@ def _resolve_new_economics(
         series_id=series_id,
         as_of_date=as_of_date,
         collateral=collateral,
+        ltv_override_ratio=ltv_override_ratio,
+        ltv_override_reason=ltv_override_reason,
     )
 
 
@@ -582,6 +632,14 @@ def _aggregate_terms(command, resolved):
 
 def _draft_snapshot(loan, collateral):
     return {
+        **(
+            {
+                "ltv_override_ratio": str(loan.ltv_override_ratio),
+                "ltv_override_reason": loan.ltv_override_reason,
+            }
+            if loan.ltv_override_ratio is not None
+            else {}
+        ),
         "borrower_id": loan.borrower_id,
         "license_id": loan.license_id,
         "license_revision_id": loan.license_revision_id,

@@ -35,8 +35,8 @@ function initPawnDraftSubmit() {
     buttons.forEach(button => { button.disabled = true; });
     if (submitter) submitter.textContent = action === 'preview' ? 'Preparing preview…' : action === 'review' ? 'Preparing review…' : 'Saving…';
     status.textContent = action === 'preview'
-      ? 'Please wait while the amounts are checked. No loan is created by a preview.'
-      : 'Please wait while your draft is saved. Repeated submission of this form will not create another loan.';
+      ? 'Please wait while the amounts are checked. Checking does not save changes.'
+      : form.querySelector('[name=submission_token]') ? 'Please wait while your draft is saved. Repeated submission of this form will not create another loan.' : 'Please wait while changes to this draft are saved.';
     status.hidden = false;
   });
 

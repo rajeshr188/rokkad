@@ -2,11 +2,14 @@
 function initPawnRateReadiness() {
   const form = document.querySelector('[data-valuation-preflight]');
   if (!form || !window.htmx) return;
+  if (form.dataset.rateReadinessInitialized) return;
+  form.dataset.rateReadinessInitialized = 'true';
   const panel = form.querySelector('[data-rate-readiness-panel]');
   const content = panel.querySelector('[data-rate-readiness-content]');
   const summary = panel.querySelector('[data-rate-readiness-summary]');
   const details = panel.querySelector('#rate-readiness-details');
   function showStatus(text, attention = false) {
+    if (attention) panel.hidden = false;
     summary.textContent = text;
     panel.classList.toggle('border-warning', attention);
     summary.classList.toggle('text-danger', attention);
@@ -47,11 +50,13 @@ function initPawnRateReadiness() {
     const data = values();
     const requestKey = ++key;
     htmx.trigger(content, 'htmx:abort');
+    rows.querySelectorAll('[data-appraisal-basis]').forEach(basis => { basis.hidden = true; });
     rows.querySelectorAll('[data-item-policy-rate]').forEach(hint => {
       hint.textContent = 'Policy default: checking selected series and date…';
     });
     rows.querySelectorAll('[name$="-interest_rate_override"]').forEach(input => { input.placeholder = 'Use policy'; });
     if (!data.series || !data.as_of || !data.metals) {
+      panel.hidden = false;
       content.textContent = 'Select a series, loan date and at least one collateral metal to check prices.';
       showStatus('Select a series, loan date and collateral metal');
       return false;
@@ -68,9 +73,13 @@ function initPawnRateReadiness() {
         if (result?.dataset.requestKey === String(requestKey)) {
           const label = result.querySelector('[data-rate-summary]')?.textContent.trim();
           showStatus(label || 'Price check unavailable', !label || result.dataset.attention === 'true');
+          panel.hidden = result.dataset.valuationMethod === 'LATEST_APPRAISAL';
+          form.dataset.valuationMethod = result.dataset.valuationMethod || '';
         }
         rows.querySelectorAll('[data-collateral-form]').forEach(row => {
           const appraisal = row.querySelector('[data-direct-appraisal]');
+          const basis = row.querySelector('[data-appraisal-basis]');
+          if (basis) basis.hidden = result?.dataset.valuationMethod !== 'LATEST_APPRAISAL';
           if (appraisal) {
             const method = result?.dataset.valuationMethod || '';
             const required = method !== 'CALCULATED_METAL_VALUE';
@@ -95,6 +104,7 @@ function initPawnRateReadiness() {
           hint.textContent = 'Policy default: ' + display;
           input.placeholder = rate ? 'Policy: ' + display : 'Use policy';
         });
+        form.dispatchEvent(new Event('loan-valuation:checked'));
       }
       if (!result && requestKey === key) {
         content.textContent = 'Price check unavailable. Your form and photos are retained. Check your access or connection and try again.';

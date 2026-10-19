@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-17
+updated: 2026-10-19
 tags: [testing, browser, fixtures]
 ---
 
@@ -26,6 +26,7 @@ python manage.py test \
   scripts.check_counter_workflow_layouts.CounterEntryLayouts.test_review \
   scripts.check_counter_workflow_layouts.CounterNativeLayouts.test_review \
   scripts.check_counter_workflow_layouts.CounterPaperDisclosure.test_review \
+  scripts.check_origination_ux_layouts.RoutineOriginationLayouts.test_browser \
   --settings django_project.settings.test --noinput
 ```
 
@@ -35,3 +36,15 @@ and write HTML/screenshots/metrics under ignored `outputs/` task folders. No
 pre-existing `outputs` or `staticfiles` directory is needed; Django finders load
 authoritative static sources. Browser acceptance remains opt-in; fixture integrity
 and directory/unsaved-entry JavaScript checks run in foundation CI.
+
+The routine origination check covers New loan, Edit draft, server validation
+errors, agreement review and lending terms at 1365, 1024 and 390 pixels. It checks
+responsive summary visibility, disclosure/error focus, date-label refresh,
+collateral add/remove and unsaved edits. Borrower/valuation requests use the local
+Django test client before starting Playwright, then replay the captured fragments
+behind the offline interceptor while echoing request keys. All calculations remain
+server-owned. Automatic amount checks also verify server quote replay, principal
+changes, immediate incomplete-state invalidation, explicit Recalculate, retained
+selected photographs and hidden price guidance for appraisal-only lending. Quote
+POST bodies exclude borrower/contact data and photographs. Paper entry/review
+uses CounterEntryLayouts.test_review.

@@ -62,8 +62,13 @@ def _review_values(loan, *, historical_context=None):
     )
     economics = resolved.economics if resolved else None
     quotes = approval_quote_evidence(loan, items, resolved)
+    loan_values = PawnLoan.objects.filter(pk=loan.pk).values().get()
+    if loan.ltv_override_ratio is None:
+        # Retain issued normal-loan review digests across the additive migration.
+        loan_values.pop("ltv_override_ratio", None)
+        loan_values.pop("ltv_override_reason", None)
     payload = {
-        "loan": PawnLoan.objects.filter(pk=loan.pk).values().get(),
+        "loan": loan_values,
         "borrower": str(loan.borrower.display_name),
         "collateral": list(loan.collateral_items.order_by("pk").values()),
         "photos": [list(item.photos.order_by("pk").values()) for item in items],
