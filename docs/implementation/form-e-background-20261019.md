@@ -81,6 +81,8 @@ storage pointers, permission revocation, interruption, live-claim skipping,
 expiry, integrity and adversarial cross-Workspace DML. The final 17-case report/command boundary run also passes, including actual retained-report downgrade rejection and explicit command scope validation. Import boundaries,
 documentation links, Ruff and whitespace checks pass.
 
+CI additionally caught a direct billing-model import in the new read-only test. It now uses the existing tenancy fixture facade; its two-case follow-up and the tracked import-boundary check pass. This is a test-only correction.
+
 The required formatter also normalizes four touched Python files without additional behavior changes.
 
 Before promotion: finish exact-source checks; publish and validate the final

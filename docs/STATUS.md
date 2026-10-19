@@ -25,7 +25,7 @@ RLS-owned large-report request and a separate report worker; smaller reports rem
 immediate. See the [decision](adr/2026-10-19-background-current-form-e-reports.md).
 Do not expose whole-series synchronous downloads or change global web timeouts.
 The 116-case broader regression and subsequent 41-case boundary/compact run pass.
-The final 17-case report/command boundary run also passes. Exact-image background load acceptance remains.
+The final 17-case report/command boundary run also passes. CI caught a direct billing-model import in its test fixture; it now uses the existing tenancy fixture helper, with its two-case follow-up passing. Full final CI and exact-image background load acceptance remain.
 See the [implementation record](implementation/form-e-background-20261019.md).
 
 ## Local commit checkpoint: 19 October counter-workflow improvements
