@@ -47,7 +47,7 @@ module; those formatting changes do not change application behavior.
 ## Profiling and acceptance
 
 An initial complete run uses ordinary Django `--timing --durations=0` with verbose
-test IDs. Those measurements will determine the loan split. Each split must have
+test IDs. Those measurements determine the loan split. Each split must have
 its own PostgreSQL service/database, preserve all discovered test occurrences
 and retain owner/runtime role checks and migrations. Timing data must never
 select which tests are omitted.
@@ -56,8 +56,8 @@ Documentation-only selection must use a narrow safe allowlist, fail closed for
 unknown paths or unavailable comparison history, and retain documentation/link/
 archive checks. Manual release verification must always run full CI.
 
-Observed independent-job elapsed-time and real documentation-path acceptance
-are pending. No production release is part of this work.
+Independent-job acceptance passes as recorded below; real documentation-path
+acceptance is pending. No production release is part of this work.
 
 ## Whole-class partition and coverage audit
 
@@ -74,7 +74,7 @@ Timing weights affect assignment only. New classes receive a per-test estimate
 and are included automatically; unknown weights cannot omit tests. Three separate
 GitHub jobs each retain owner-only migrations, restricted-runtime startup checks
 and their own PostgreSQL service. This adds some database setup work while
-reducing the longest sequential test run; elapsed time still needs measurement.
+reducing the longest sequential test run. Actual acceptance times follow below.
 
 ## Conservative documentation path
 
@@ -109,7 +109,8 @@ installation or database.
 
 [Profiling run 39303897771](https://github.com/rajeshr188/rokkad/actions/runs/39303897771)
 passes all seven jobs on `1b10c47b4c8a8d82334aee16b470a391eaf1c1bc`.
-All 2,933 tests pass, including the relocated reversal-DDL case. Execution takes
+All 2,933 tests pass, including the relocated reversal-DDL case. The complete
+Loans job takes 55 m 50 s. Execution takes
 3,015.839 seconds; the recorded per-test durations cover 2,886.885 seconds, with
 the remainder including class-level setup/teardown and runner overhead. The
 recorded test-ID occurrence counts match actual Django discovery exactly.
@@ -125,3 +126,38 @@ measurement and include fresh schema/database setup.
 The most expensive classes cover risk evidence database guards (191.917 seconds),
 numbering concurrency (100.168 seconds) and monitoring migration/valuation guards
 (roughly 94–96 seconds each). The split retains these real database checks.
+
+## Independent-job acceptance and activation
+
+[Full run 39312523735](https://github.com/rajeshr188/rokkad/actions/runs/39312523735)
+passes on exact revision `6c928884288858fcfd23b1a7766aef44b61ece96`.
+All eleven selected jobs pass; the documentation-only job is correctly skipped.
+From first job start to final result, elapsed time is **23 m 18 s**. The earlier
+release's successful Loans job takes 38 m 37 s and the complete profiling job
+takes 55 m 50 s. These observations include different hosted-runner performance;
+they are measurements, not a guarantee of a fixed runtime.
+
+| Loans job | Tests passed | Test execution | Full job, including setup |
+| --- | --- | --- | --- |
+| 1/3 | 933 | 1,024.505 s | 23 m 1 s |
+| 2/3 | 1,020 | 997.185 s | 22 m 16 s |
+| 3/3 | 980 | 701.852 s | 15 m 45 s |
+
+All three jobs report the same full-discovery coverage fingerprint
+`46a4a86e63cd0d4df6c4b5382365655c13e9e13844857b28b80a020677c3d6df`.
+Their actual test counts sum to 2,933, with no omitted classes or duplicated
+assignments. Foundation/image, boundaries, billing, Rates, portability, Python
+quality and the final result all pass. Separate database setup adds CI capacity
+cost while shortening the wait for results. Refresh advisory weights only when
+repeat measurements show a useful imbalance to correct.
+
+Remote `main` is fast-forwarded normally from `9de83695` to this verified source.
+The dirty local main checkout and all its 16 paths remain byte-for-byte unchanged.
+No application deployment, database migration, financial record, production
+configuration or GitHub protection setting changes. Only this task's fictional
+local rehearsal containers are stopped; their evidence/data is retained.
+
+The documentation-only push recording these results will verify the lightweight
+path on GitHub. The existing per-ref concurrency rule may cancel the redundant
+automatic full run from the initial main fast-forward; the identical source has
+already passed the complete manual acceptance run linked above.
