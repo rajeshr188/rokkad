@@ -1,0 +1,58 @@
+"""One ordinary restricted worker for temporary Form E reports."""
+
+import threading
+from django.core.management.base import BaseCommand, CommandError
+from django.db import close_old_connections
+from apps.orgs.models import Company
+from apps.tenant_apps.loans.services.pledge_book_reports import process_report_pass
+
+
+class Command(BaseCommand):
+    help = "Prepare one current Form E PDF per explicitly selected Workspace; optionally repeat."
+
+    def add_arguments(self, parser):
+        scope = parser.add_mutually_exclusive_group(required=True)
+        scope.add_argument("--workspace-id", type=int, nargs="+")
+        scope.add_argument(
+            "--all-workspaces",
+            action="store_true",
+            help="Explicitly admit authorized report requests from all Workspaces, including new ones.",
+        )
+        parser.add_argument("--repeat-seconds", type=int, default=0)
+
+    def handle(self, *args, **options):
+        ids = tuple(dict.fromkeys(options["workspace_id"] or ()))
+        interval = options["repeat_seconds"]
+        if (
+            (not ids and not options["all_workspaces"])
+            or any(pk < 1 for pk in ids)
+            or (interval and not 5 <= interval <= 300)
+        ):
+            raise CommandError(
+                "Use explicit positive Workspace IDs and a repeat interval of 5–300 seconds."
+            )
+        pause = threading.Event()
+        try:
+            while True:
+                scopes = (
+                    tuple(
+                        Company.all_objects.order_by("pk").values_list("pk", flat=True)
+                    )
+                    if options["all_workspaces"]
+                    else ids
+                )
+                for workspace_id in scopes:
+                    close_old_connections()
+                    try:
+                        completed = process_report_pass(workspace_id=workspace_id)
+                        if completed:
+                            self.stdout.write(
+                                f"workspace={workspace_id} report_processed=1"
+                            )
+                    finally:
+                        close_old_connections()
+                if not interval:
+                    return
+                pause.wait(interval)
+        except KeyboardInterrupt:
+            self.stdout.write("Report worker stopped.")

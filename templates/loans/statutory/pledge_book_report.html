@@ -1,0 +1,17 @@
+{% extends "base_tenant.html" %}
+{% block title %}Pledge-book PDF{% endblock %}
+{% block workspace_content %}
+<a href="{% url 'workspace_loans:pledge_book_preview' request.workspace.slug %}">&larr; Pledge book (Form E)</a>
+<h1 class="h3 mt-3">Pledge-book PDF</h1>
+<p>Loan dates {{ job.parameters.start }} to {{ job.parameters.end }}. Activity through {{ job.parameters.cutoff }}.</p>
+{% if pending %}
+<div role="status" class="alert alert-info">Your PDF is being prepared. You can leave this page and return to it. This page checks again every five seconds.</div>
+<script>window.setTimeout(function () { window.location.reload(); }, 5000);</script>
+{% elif expired %}
+<p>This temporary download has expired. Select the scope again to prepare a current PDF.</p>
+{% elif job.status == 'READY' %}
+<a class="btn btn-primary" href="{% url 'workspace_loans:pledge_book_report_download' request.workspace.slug job.public_id %}">Download PDF</a>
+<p class="mt-3">Generated {{ job.generated_at|date:"d/m/Y H:i" }}. Download available until {{ job.expires_at|date:"d/m/Y H:i" }}. Choose pages to print in your PDF viewer.</p>
+{% else %}<p role="alert">{{ job.message }}</p>{% endif %}
+<p class="small text-body-secondary">This is a current report using records available when generation begins, through the selected activity cutoff. It does not open a physical book or assign permanent pages.</p>
+{% endblock %}

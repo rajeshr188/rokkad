@@ -526,6 +526,15 @@ Rules:
 Entitlement denial limits a capability. It must not clear `request.workspace`,
 change RLS, or erase access to billing recovery and authorized data export.
 
+Current Form E export preparation is also a reviewed read/export operation,
+including its CSRF-protected POST that creates only temporary report state.
+Preparation/status/download retain Workspace resolution, membership and
+`data.export` authority. A queued report does not retain revoked authority: its
+worker rechecks the requesting actor, and private downloads require that same
+actor and current export permission. Read-only commercial access does not permit
+physical-book issuance or financial writes through these routes. See the
+[background-report decision](../adr/2026-10-19-background-current-form-e-reports.md).
+
 Implementation status (2026-08-17): Phase 4 is complete. The namespaced typed
 registry and `enabled()`/`require()`/`limit()` API live in
 `apps.subscriptions.entitlements`. Plan projection writes canonical effective

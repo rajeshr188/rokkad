@@ -207,5 +207,7 @@ from .transaction_review import LoanTransactionReview
 
 __all__.append("LoanTransactionReview")
 from .paper_backlog import PaperBacklogCheckpoint
+from .pledge_book_report import PledgeBookReportJob
 
 __all__.append("PaperBacklogCheckpoint")
+__all__.append("PledgeBookReportJob")

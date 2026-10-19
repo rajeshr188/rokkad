@@ -1,13 +1,22 @@
 """Read-only Form E review with selectable A4 layout, before book allocation."""
 
 from django import forms
+import hashlib
+from uuid import uuid4
+from urllib.parse import urlencode
 from django.http import FileResponse, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
-from django.views.decorators.http import require_GET
+from django.urls import reverse
+from django.views.decorators.http import require_GET, require_POST
 
 from apps.tenant_apps.loans.access import loans_workspace_required
-from apps.tenant_apps.loans.models import LoanLicense, LoanSeries
+from apps.tenant_apps.loans.models import LoanLicense, LoanSeries, PledgeBookReportJob
+from apps.tenant_apps.loans.services.pledge_book_reports import (
+    IMMEDIATE_REPORT_LIMIT,
+    request_report,
+    report_storage_key,
+)
 from apps.tenant_apps.loans.selectors.pledge_book import (
     pledge_book_report,
     check_working_report_unchanged,
@@ -101,12 +110,19 @@ class PledgeBookFilter(forms.Form):
         return values
 
 
-@loans_workspace_required
-@require_GET
-def preview(request):
+def _preview(request):
     today = timezone.localdate()
+    recent_reports = (
+        PledgeBookReportJob.objects.filter(
+            workspace=request.loans_workspace,
+            requested_by=request.user,
+            expires_at__gt=timezone.now(),
+        ).order_by("-created_at")[:3]
+        if request.loans_workspace_access.can("data.export")
+        else ()
+    )
     form = PledgeBookFilter(
-        request.GET or None,
+        (request.POST if request.method == "POST" else request.GET) or None,
         workspace=request.loans_workspace,
         initial={
             "start": today.replace(day=1),
@@ -119,7 +135,17 @@ def preview(request):
     if form.is_bound and form.is_valid():
         values = form.cleaned_data
         try:
-            exporting = request.GET.get("format") == "pdf"
+            data = request.POST if request.method == "POST" else request.GET
+            exporting = data.get("format") == "pdf"
+            if request.method == "POST" and not exporting:
+                url = reverse(
+                    "workspace_loans:pledge_book_preview", args=[request.workspace.slug]
+                )
+                return redirect(
+                    url
+                    + "?"
+                    + urlencode({name: data.get(name, "") for name in form.fields})
+                )
             compact = values["layout"] in COMPACT_LAYOUTS
             options = dict(
                 workspace=request.loans_workspace,
@@ -134,6 +160,50 @@ def preview(request):
                 preview=compact and not exporting,
             )
             if compact and exporting:
+                # Count with the bounded screen projection before choosing a
+                # synchronous download. GET never creates a background request.
+                report = pledge_book_report(**dict(options, preview=True))
+                if report.pending_count > IMMEDIATE_REPORT_LIMIT:
+                    if request.method == "POST":
+                        job = request_report(
+                            workspace=request.loans_workspace,
+                            actor=request.user,
+                            request_key=data.get("request_key", ""),
+                            parameters={
+                                "license_id": values["license"].pk,
+                                "series_id": (
+                                    values["series"].pk if values["series"] else None
+                                ),
+                                "start": values["start"].isoformat(),
+                                "end": values["end"].isoformat(),
+                                "cutoff": values["cutoff"].isoformat(),
+                                "layout": values["layout"],
+                            },
+                        )
+                        return redirect(
+                            "workspace_loans:pledge_book_report_status",
+                            request.workspace.slug,
+                            job.public_id,
+                        )
+                    form.add_error(
+                        None,
+                        "Large PDFs are prepared in the background. Select Download PDF to prepare this report.",
+                    )
+                    return _private(
+                        render(
+                            request,
+                            "loans/statutory/pledge_book.html",
+                            {
+                                "form": form,
+                                "report": report,
+                                "request_key": uuid4(),
+                                "recent_reports": recent_reports,
+                                "can_export": request.loans_workspace_access.can(
+                                    "data.export"
+                                ),
+                            },
+                        )
+                    )
                 report = pledge_book_report(**options)
                 document = render_compact_pledge_book(report, values["layout"])
                 try:
@@ -152,7 +222,7 @@ def preview(request):
                 response["X-Content-Type-Options"] = "nosniff"
                 return _private(response)
             report = pledge_book_report(**options)
-            if request.GET.get("format") == "pdf":
+            if exporting:
                 response = HttpResponse(
                     render_pledge_book(report, layout=values["layout"]),
                     content_type="application/pdf",
@@ -178,6 +248,88 @@ def preview(request):
                 "form": form,
                 "report": report,
                 "can_export": request.loans_workspace_access.can("data.export"),
+                "request_key": uuid4(),
+                "recent_reports": recent_reports,
             },
         )
     )
+
+
+@loans_workspace_required
+@require_GET
+def preview(request):
+    return _preview(request)
+
+
+@loans_workspace_required
+@require_POST
+def prepare(request):
+    return _preview(request)
+
+
+def _report_job(request, public_id):
+    request.loans_workspace_access.require("data.export")
+    return get_object_or_404(
+        PledgeBookReportJob,
+        workspace=request.loans_workspace,
+        requested_by=request.user,
+        public_id=public_id,
+    )
+
+
+@loans_workspace_required
+@require_GET
+def report_status(request, public_id):
+    job = _report_job(request, public_id)
+    expired = job.expires_at <= timezone.now()
+    response = render(
+        request,
+        "loans/statutory/pledge_book_report.html",
+        {
+            "job": job,
+            "expired": expired,
+            "pending": not expired and job.status in {"QUEUED", "RUNNING"},
+        },
+    )
+    return _private(response)
+
+
+@loans_workspace_required
+@require_GET
+def report_download(request, public_id):
+    job = _report_job(request, public_id)
+    if job.status != "READY" or job.expires_at <= timezone.now():
+        return _private(
+            HttpResponse("This PDF is unavailable. Request a new report.", status=409)
+        )
+    try:
+        if job.artifact.name != report_storage_key(job):
+            raise ValueError("Report storage scope needs review.")
+        document = job.artifact.open("rb")
+    except Exception:
+        return _private(
+            HttpResponse("This PDF is unavailable. Request a new report.", status=409)
+        )
+    try:
+        digest = hashlib.sha256()
+        for chunk in document.chunks():
+            digest.update(chunk)
+        if digest.hexdigest() != job.artifact_sha256:
+            document.close()
+            return _private(
+                HttpResponse(
+                    "This PDF could not be verified. Request a new report.", status=409
+                )
+            )
+        document.seek(0)
+        response = FileResponse(
+            document,
+            as_attachment=True,
+            filename=f"form-e-{job.parameters['layout']}-{job.generated_at.date()}.pdf",
+            content_type="application/pdf",
+        )
+        response["X-Content-Type-Options"] = "nosniff"
+        return _private(response)
+    except BaseException:
+        document.close()
+        raise

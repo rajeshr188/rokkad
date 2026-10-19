@@ -132,6 +132,21 @@ urlpatterns = [
         name="auctioneer_handover_export",
     ),
     path("statutory/pledge-book/", pledge_book.preview, name="pledge_book_preview"),
+    path(
+        "statutory/pledge-book/prepare/",
+        pledge_book.prepare,
+        name="pledge_book_prepare",
+    ),
+    path(
+        "statutory/pledge-book/reports/<uuid:public_id>/",
+        pledge_book.report_status,
+        name="pledge_book_report_status",
+    ),
+    path(
+        "statutory/pledge-book/reports/<uuid:public_id>/download/",
+        pledge_book.report_download,
+        name="pledge_book_report_download",
+    ),
     path("statutory/books/", pledge_books.books, name="pledge_books"),
     path(
         "statutory/books/<int:book_pk>/", pledge_books.detail, name="pledge_book_detail"
