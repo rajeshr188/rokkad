@@ -7,24 +7,23 @@ tags: [status, architecture]
 
 # Status
 
-## In progress: measured CI speed improvements
+## CI improvements active: documentation-path acceptance pending
 
-The owner authorizes fixing the migration-test deadlock, measuring individual
-loan tests, balancing independent loan CI jobs and lighter documentation-only
-checks. Work uses an isolated checkout; production and the dirty main checkout
-are preserved. The collateral reversal-DDL check now has a dedicated fixture
-that acquires exclusive table locks before fixture DML. It retains forward/
-reverse preservation and retained-correction rejection assertions; application
-migrations and production autovacuum are unchanged. A full loan profiling run
-passes all seven jobs with ordinary Django per-test durations for shard balancing.
-Local collateral regressions pass (21 cases), and read-only discovery/reload
-proves all 2,933 cases in 345 complete classes are retained across three proposed
-jobs. Sixteen pure CI/hygiene guards and twelve actual final-gate state scenarios
-pass; the lightweight prose checks also pass without site-packages. The complete
-profile covers all 2,933 cases; measured class costs balance the planned jobs at
-roughly 16 minutes of test execution each (933 / 1,020 / 980 cases). Full measured
-split-job and real documentation-path acceptance remain pending. Existing
-financial and restricted-role isolation coverage must remain complete. See the
+The owner-approved CI improvements are on remote `main` at `6c928884` after
+[full acceptance](https://github.com/rajeshr188/rokkad/actions/runs/39312523735).
+All eleven selected jobs pass in 23 m 18 s, versus the earlier release's
+38 m 37 s Loans job and the profiling run's 55 m 50 s Loans job. Three independent
+database jobs pass 933 / 1,020 / 980 tests: all 2,933 cases in 345 complete classes,
+with exact discovery/reload coverage audits. The dedicated reversal-DDL fixture
+retains all assertions and takes its locks before fixture DML; application
+migrations and production autovacuum are unchanged. Restricted-role isolation,
+financial regressions and the other domain suites remain intact.
+
+Sixteen local CI/hygiene guards, twelve exact final-gate scenarios and the prose
+checks without site-packages pass. The real documentation-only push path is the
+remaining acceptance check. Work uses an isolated checkout; all 16 dirty main
+checkout paths are byte-for-byte preserved. No production deployment or business
+data change is required. See the
 [implementation record](implementation/ci-speedup-20261020.md).
 
 ## Released: counter workflows and large Form E reports
