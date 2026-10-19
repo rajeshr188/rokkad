@@ -118,6 +118,9 @@ MODEL_NAMES = (
 )
 MAX_BYTES = 256 * 1024 * 1024
 MAX_ROWS = 50000
+# Temporary export requests/artifacts can be regenerated. They are not ordinary
+# loan evidence and must not replay queued work through a native loan archive.
+TRANSIENT_MODEL_NAMES = ("PledgeBookReportJob",)
 
 
 class _PreviewRollback(Exception):
@@ -127,12 +130,13 @@ class _PreviewRollback(Exception):
 
 def _models():
     models = tuple(apps.get_model("loans", name) for name in MODEL_NAMES)
+    transient = {apps.get_model("loans", name) for name in TRANSIENT_MODEL_NAMES}
     ordinary = {
         m
         for m in apps.get_app_config("loans").get_models()
         if not m.__name__.startswith("Khata")
     }
-    if set(models) != ordinary:
+    if set(models) & transient or set(models) | transient != ordinary:
         raise ValueError(
             "Ordinary Loans recovery inventory changed; update the versioned profile first."
         )
@@ -326,7 +330,7 @@ def _lock(workspace):
 
 
 def export_archive(*, workspace, actor):
-    """Capture all ordinary Loans rows and original file bytes under a stable write lock."""
+    """Capture canonical ordinary Loans rows/files, excluding temporary reports."""
     with workspace_context(workspace.pk):
         require_workspace_action(workspace, actor, "data.export")
         _lock(workspace)

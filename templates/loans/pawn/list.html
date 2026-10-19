@@ -22,7 +22,7 @@
     <div class="d-flex gap-2">{{ loan_filter.form.q }}<button class="btn btn-primary" type="submit">{% translate "Search" %}</button></div>
     <p id="loan-search-help" class="small text-body-secondary mb-1 mt-1">Loan number, customer name, code or phone.</p>
     {{ loan_filter.form.borrower_q }}
-    <details id="loan-filters" class="mt-1" {% if loan_filter.form.errors or filters_open %}open{% endif %}><summary>Filters</summary>
+    <details id="loan-filters" class="mt-1" {% if loan_filter.form.errors or filters_open %}open{% endif %}><summary>{% translate "More filters" %}</summary>
       <div class="row g-3 mt-1">
         {% for field in loan_filter.form %}{% if field.name != 'q' and field.name != 'borrower_q' %}<div class="col-sm-6 col-xl-4"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endif %}{% endfor %}
         <div class="d-flex gap-2"><button class="btn btn-outline-primary" type="submit">{% translate "Apply filters" %}</button><a class="btn btn-outline-secondary" href="{{ request.path }}">Clear all</a></div>

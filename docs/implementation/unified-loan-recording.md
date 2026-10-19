@@ -230,6 +230,13 @@ archive evidence, setup and retained files. Model shapes, trigger/function/check
 definitions and forced-RLS policy fingerprints bind the matching restore schema.
 No source actors are impersonated through new business actions.
 
+The 19 October current-report extension explicitly classifies
+`PledgeBookReportJob` as temporary export state outside that canonical inventory.
+Native loan archives do not replay pending report work or carry temporary PDFs;
+permanent books and loan evidence remain included, and unknown unclassified
+models still fail the inventory guard. See the
+[background-report decision](../adr/2026-10-19-background-current-form-e-reports.md).
+
 The ordinary read-only download supplies the ZIP and independently retainable
 checksum in its filename/header. The owner-only `pawn_recovery` command previews
 by inserting the exact rows and reconciling, then rolling back. Commit requires

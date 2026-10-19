@@ -7,26 +7,36 @@ tags: [status, architecture]
 
 # Status
 
-## Release preparation: large Form E reports require background generation
+## Release preparation: counter workflows and large Form E reports
 
-The committed counter-workflow candidate `9a01e763` is published. Six full CI
-jobs pass; the loan suite is still running. Exact application image recovery and
-an empty production-schema upgrade/reverse/upgrade rehearsal pass. Production
-remains unchanged. The legacy portability restore-guard function requires scoped
-migration-owner alignment and a rollback read grant; both are rehearsed on the
-empty schema copy, without copying customer rows.
+The owner authorized publishing, checking, integrating and deploying the committed
+counter-workflow improvements. Production is unchanged. The isolated release
+branch preserves unrelated WhatsApp work and concurrent documentation edits in
+the dirty main checkout. Five additive migrations now cover LTV exceptions and
+temporary report requests. Empty production-DDL-only upgrade/reverse/upgrade,
+restricted-runtime startup and model-drift rehearsals pass; no customer rows were
+copied. Scoped legacy portability-function ownership/read-grant alignment is
+rehearsed for migration and rollback.
 
-Actual 30-second/two-worker/768-MiB fictional HTTP rehearsal passes a basic
-10,000-loan report, including two concurrent requests (about 20–21 seconds and
-451 MiB peak). A history-rich cold report times out; warm concurrent requests
-pass at about 24–26 seconds. This fails the reliability gate. The agreed fallback
-is implemented locally and under final checks before integration/deployment: a temporary,
-RLS-owned large-report request and a separate report worker; smaller reports remain
-immediate. See the [decision](adr/2026-10-19-background-current-form-e-reports.md).
-Do not expose whole-series synchronous downloads or change global web timeouts.
-The 116-case broader regression and subsequent 41-case boundary/compact run pass.
-The final 17-case report/command boundary run also passes. CI caught a direct billing-model import in its test fixture; it now uses the existing tenancy fixture helper, with its two-case follow-up passing. Full final CI and exact-image background load acceptance remain.
-See the [implementation record](implementation/form-e-background-20261019.md).
+A basic 10,000-loan PDF passes actual 30-second/two-worker/768-MiB HTTP rehearsal,
+including two concurrent requests. A history-rich cold request times out despite
+warm success. The agreed background fallback is implemented: selections through
+1,000 remain immediate; larger compact reports use a private temporary request,
+preparation page and independent restricted worker. Permanent books and exact
+reprints retain their existing workflow. See the
+[decision](adr/2026-10-19-background-current-form-e-reports.md) and
+[record](implementation/form-e-background-20261019.md).
+
+The 116-case broader regression, 41-case focused run and final 17-case
+report/command boundary run pass. The full original 2,914-case Loans run then
+found four stale UI/fixture failures and one missing-LTV fixture error, including
+a translated-label regression. They are corrected. Related verification also
+required explicit temporary-job classification outside native recovery's
+canonical evidence inventory. All 63 related recovery/draft/paper-entry/directory
+checks pass. Only the Loans CI job receives 90-minute headroom after the measured
+near-58-minute full job; no tests are skipped and production web limits are
+unchanged. Complete corrected-candidate CI, exact-image background load/recovery
+acceptance and coordinated backed-up promotion remain release gates.
 
 ## Local commit checkpoint: 19 October counter-workflow improvements
 

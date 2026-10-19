@@ -2954,11 +2954,9 @@ class PawnDraftUiTests(WorkspaceTestCase):
                 HTTP_HX_TARGET="loan-results",
             )
             self.assertEqual(list(page.context["loans"]), [])
-            # The export link preserves user-entered search text in its query
-            # string. That is not a returned loan identity or financial row.
-            from django.utils.html import strip_tags
-
-            self.assertNotIn(loan.display_reference, strip_tags(page.content.decode()))
+            # Chips and export links echo the caller's query. That is not a
+            # returned loan identity; no foreign loan row or link may be returned.
+            self.assertNotContains(page, f'data-loan-capabilities="{loan.pk}"')
             self.assertNotContains(page, 'class="directory-name"')
             self.assertEqual(page["X-Rokkad-Fragment"], "loan-results")
             exported = self.client.get(

@@ -287,6 +287,7 @@ class CompletedFactReviewTests(WorkspaceTestCase):
         from types import SimpleNamespace
 
         unsupported = SimpleNamespace(
+            ltv_override_ratio=None,
             product_version=SimpleNamespace(
                 repayment_structure="AMORTISING", amortisation_method="FIXED"
             ),
