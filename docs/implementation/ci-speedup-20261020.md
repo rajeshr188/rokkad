@@ -56,8 +56,8 @@ Documentation-only selection must use a narrow safe allowlist, fail closed for
 unknown paths or unavailable comparison history, and retain documentation/link/
 archive checks. Manual release verification must always run full CI.
 
-Independent-job acceptance passes as recorded below; real documentation-path
-acceptance is pending. No production release is part of this work.
+Independent-job and real documentation-path acceptance pass as recorded below.
+No production release is part of this work.
 
 ## Whole-class partition and coverage audit
 
@@ -92,7 +92,7 @@ dependency installation. Python quality remains active. A final CI result
 requires success for every selected path and fails for unexpected skips or
 failures. Existing GitHub protection settings are not changed.
 
-## Local verification so far
+## Local verification
 
 All 21 collateral correction/recovery cases pass in 66.387 seconds. The dedicated
 DDL case also passes with native exit-code capture (one test, 2.438 seconds).
@@ -157,7 +157,19 @@ No application deployment, database migration, financial record, production
 configuration or GitHub protection setting changes. Only this task's fictional
 local rehearsal containers are stopped; their evidence/data is retained.
 
-The documentation-only push recording these results will verify the lightweight
-path on GitHub. The existing per-ref concurrency rule may cancel the redundant
-automatic full run from the initial main fast-forward; the identical source has
-already passed the complete manual acceptance run linked above.
+## Real documentation-path acceptance
+
+[Push run 39316096322](https://github.com/rajeshr188/rokkad/actions/runs/39316096322)
+passes on `82a11e30f9444cdec04f860a846b0a6a56556bc7`, a prose-only child of the
+fully verified source. Select checks, Documentation checks, Python dependencies
+and quality, and CI result all pass. The selector explicitly reports the prose
+path; every application matrix job is skipped and no PostgreSQL container starts.
+Elapsed time from first job start to final result is **27 seconds**, excluding
+GitHub runner queue time. Current links, 22 preserved originals, hygiene and all
+16 pure CI/hygiene guards remain checked.
+
+The existing per-ref concurrency rule cancels the redundant automatic full run
+from the initial main fast-forward. Its final gate correctly rejects canceled
+domain jobs; the identical source already passed the complete manual acceptance
+run linked above. The succeeding documentation run is green. GitHub protection
+settings and deployment approval rules remain unchanged.

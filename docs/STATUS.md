@@ -7,7 +7,7 @@ tags: [status, architecture]
 
 # Status
 
-## CI improvements active: documentation-path acceptance pending
+## Delivered: measured CI speed improvements
 
 The owner-approved CI improvements are on remote `main` at `6c928884` after
 [full acceptance](https://github.com/rajeshr188/rokkad/actions/runs/39312523735).
@@ -20,10 +20,12 @@ migrations and production autovacuum are unchanged. Restricted-role isolation,
 financial regressions and the other domain suites remain intact.
 
 Sixteen local CI/hygiene guards, twelve exact final-gate scenarios and the prose
-checks without site-packages pass. The real documentation-only push path is the
-remaining acceptance check. Work uses an isolated checkout; all 16 dirty main
-checkout paths are byte-for-byte preserved. No production deployment or business
-data change is required. See the
+checks without site-packages pass. The real
+[documentation-only push](https://github.com/rajeshr188/rokkad/actions/runs/39316096322)
+passes all four selected jobs in 27 seconds after runner startup, without any
+database jobs. Unknown/contract/code changes and manual runs retain full checks.
+Work uses an isolated checkout; all 16 dirty main checkout paths are byte-for-byte
+preserved. No production deployment or business data change is required. See the
 [implementation record](implementation/ci-speedup-20261020.md).
 
 ## Released: counter workflows and large Form E reports
