@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-17
+updated: 2026-10-20
 tags: [deployment, docker, ci, rls]
 related: [postgresql-runtime-role.md, ../plans/project-hardening.md]
 ---
@@ -111,6 +111,20 @@ alias. Complete [private-media acceptance](private-media-access.md) and restore
 rehearsals before production.
 
 ## CI
+
+The owner-approved [CI improvement](ci-speedup-20261020.md) partitions Loans into
+three independent ordinary Django jobs, each with its own PostgreSQL service.
+The committed timing profile balances complete test classes. Every job audits
+its exact assignment against current whole-package discovery before running;
+new tests are admitted independently of timing data. Owner migrations, restricted
+runtime startup and adversarial RLS checks retain their roles.
+
+A conservative diff selector uses lightweight checks for a small prose-only
+allowlist. Unknown paths, unavailable history, contracts, code and CI changes
+select full checks. Manual dispatch always selects full checks. The prose path
+retains links, archive preservation, hygiene and CI guard tests, and Python
+quality remains active. The final CI result requires the selected jobs to pass.
+GitHub protection settings and production deployment authority are unchanged.
 
 `.github/workflows/workspace-checks.yml` runs on PRs, main/rls-mvp pushes and manual
 dispatch. It provisions a new runtime role in a disposable PostgreSQL service,

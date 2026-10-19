@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-09-09
+updated: 2026-10-20
 tags: [implementation, testing, migrations]
 ---
 
@@ -53,6 +53,29 @@ Mock provider calls and mail in ordinary billing/notification checks. Razorpay s
 and external acceptance are shelved as [FW-002](../plans/future-work.md#fw-002-razorpay-setup-and-provider-test-mode-acceptance).
 Physical media/print and deployment acceptance must not be inferred from unit tests.
 Record commands, results and limits in [Status](../STATUS.md).
+
+## Independent loan CI jobs
+
+Ordinary local commands above remain available. The CI helper requires test
+settings and an explicitly named `rokkad_ci...` disposable database; it is not
+for a normal business database. In that isolated environment:
+
+```sh
+python scripts/ci_loan_tests.py --plan-only
+python scripts/ci_loan_tests.py --shard 1 --shards 3
+```
+
+The helper uses the actual deduplicated Django suite, groups complete classes,
+and verifies every class-label reload and shard occurrence against that suite.
+Each shard must have its own PostgreSQL service/database. The ordinary Django
+runner creates a fresh test database; no `--keepdb` or shared-schema cache is used
+in CI. Per-test durations and database setup timings remain visible in job logs.
+
+`scripts/fixtures/loan_ci_timings.json` is an advisory balance profile from a
+complete successful run. Refresh its class durations when measurements show
+imbalance; source test discovery remains authoritative for inclusion. New classes
+receive an estimated cost and cannot be omitted for lacking measurements. See
+the [measurement and acceptance record](ci-speedup-20261020.md).
 
 ## Repository and browser inputs
 
