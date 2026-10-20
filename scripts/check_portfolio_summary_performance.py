@@ -53,8 +53,7 @@ class SummaryScale(PortfolioSummaryTests):
     def get_test_schema_name(cls):
         return "portfolio-summary-scale"
 
-    def test_scale(self):
-        count = int(os.environ.get("SUMMARY_SCALE_COUNT", "10000"))
+    def prepare_scale(self, count):
         self.assertTrue(1 <= count <= 10000)
         self.retain_source()
         seed, _, _ = fixtures.CompactClosedPositionTests.admit_legacy(self)
@@ -149,6 +148,10 @@ class SummaryScale(PortfolioSummaryTests):
                 ).principal_outstanding,
                 0,
             )
+
+    def test_scale(self):
+        count = int(os.environ.get("SUMMARY_SCALE_COUNT", "10000"))
+        self.prepare_scale(count)
         gc.collect()
 
         baseline = rss_kib()

@@ -1,5 +1,6 @@
 import csv
 import io
+from pathlib import Path
 from xml.sax.saxutils import escape
 from dataclasses import dataclass
 from decimal import Decimal
@@ -201,6 +202,20 @@ def render_report_dataset(dataset, export_format):
             title=dataset.title,
         )
         styles = getSampleStyleSheet()
+        # Reuse the application's shipped Tamil/Latin font, including borrower
+        # names. These operational reports are separate from issued documents.
+        font_path = (
+            Path(__file__).resolve().parents[4]
+            / "static/fonts/NotoSansTamil-Regular.ttf"
+        )
+        if font_path.exists():
+            from reportlab.pdfbase import pdfmetrics
+            from reportlab.pdfbase.ttfonts import TTFont
+
+            font_name = "RokkadOperationalReport"
+            if font_name not in pdfmetrics.getRegisteredFontNames():
+                pdfmetrics.registerFont(TTFont(font_name, str(font_path)))
+            styles["BodyText"].fontName = styles["Title"].fontName = font_name
         cell_style = styles["BodyText"].clone("ReportCell")
         if len(dataset.columns) >= 10:
             cell_style.fontSize = 7
@@ -216,11 +231,7 @@ def render_report_dataset(dataset, export_format):
             data,
             repeatRows=1,
             hAlign="LEFT",
-            colWidths=(
-                [document.width / len(dataset.columns)] * len(dataset.columns)
-                if len(dataset.columns) >= 10
-                else None
-            ),
+            colWidths=[document.width / len(dataset.columns)] * len(dataset.columns),
         )
         table.setStyle(
             TableStyle(

@@ -1,11 +1,31 @@
 ---
 status: active
 owner: project
-updated: 2026-10-20
+updated: 2026-10-21
 tags: [status, architecture]
 ---
 
 # Status
+
+## Committed locally: owner decision reports
+
+The owner accepts the report recommendations in order: monthly business
+statement, interest ageing, ordinary-loan cash daybook, collateral coverage,
+borrower concentration, upcoming maturities and owner exception review. These
+extend existing Reports and exports with scoped filters and source links.
+Canonical recorded/collection readers and guarded saved assessments retain their
+separate meanings; no financial write, schema change or risk refresh is added.
+All 59 final functional cases pass, including genuine receipt restatement,
+approval evidence, supported auction cash, isolated reads and separate export
+permission. Seven localhost pages and 21 downloads pass; all seven PDF layouts
+are rendered/reviewed with printable widths and Tamil/Latin font support. The
+10,000-import monthly statement passes in 15.245 seconds/110 queries after a
+99.774-second first probe prompted narrower source reads. This is local capacity
+evidence, not a production SLA. Ageing exports cap at 1,000 loans; wider exports
+are recorded in FW-029. Committed locally at the owner's request on 21 October;
+not pushed or deployed. See the
+[report decision](adr/2026-10-20-owner-operational-reports.md) and
+[implementation/verification](implementation/owner-operational-reports-20261020.md).
 
 ## Committed locally: reporting and monitoring improvements
 
