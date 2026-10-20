@@ -25,7 +25,8 @@ grid/nudges, seven sample cases and a series impact summary are included.
 Repeated imports preserve existing names and assignments. All 228 focused tests
 also pass on the integration branch in 56.731 seconds. Dependency/style checks,
 1,312-file app-boundary checks, documentation/archive/hygiene checks and 16 CI
-guard tests pass. Remote full CI acceptance is pending.
+guard tests pass. Full remote CI and review are tracked on
+[PR #5](https://github.com/rajeshr188/rokkad/pull/5).
 
 The [operator guide](flows/document-printing-workflows.md) and
 [system review](implementation/document-printing-system-review-20261020.md)

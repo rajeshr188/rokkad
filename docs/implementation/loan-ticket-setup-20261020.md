@@ -222,8 +222,8 @@ Earlier WhatsApp commits and unrelated dirty root work are excluded. The only
 cherry-pick conflict is STATUS; its printing section is retained over current
 main without importing unrelated local reconciliation status. The dated printing
 review is included because the new guide and ADR cite it. Application changes
-apply cleanly. Integrated checks and remote CI results are recorded below when
-complete. Merge, deployment and physical printer acceptance remain separate.
+apply cleanly. Integrated checks are recorded below. Merge, deployment and
+physical printer acceptance remain separate.
 
 The integrated branch passes the same 228 focused tests in 56.731 seconds using
 the isolated local test database, with no Django system-check issues. All 14
@@ -231,5 +231,11 @@ changed Python files pass serial Black checks; maintained Ruff/dependency pins,
 1,312-file app boundaries, 2,781 local documentation links in 798 files, 22
 preserved originals, repository hygiene, 16 CI guards and Git whitespace checks
 pass. The original clean printing checkpoint, 20 unrelated dirty root files,
-shared-status tail and empty root index remain exactly preserved. Full remote
-CI is required after opening the PR.
+shared-status tail and empty root index remain exactly preserved.
+
+The validated printing-only branch is pushed and
+[PR #5](https://github.com/rajeshr188/rokkad/pull/5) is open against `main`.
+Its checks track full remote CI for the current PR head, including all three
+Loans shards and the boundary, billing, rates, portability and foundation suites.
+The PR has no merge conflicts at creation. No merge or deployment occurs in this
+phase; hardware acceptance remains open.
