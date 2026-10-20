@@ -129,8 +129,8 @@ class LoanEntryPreferenceForm(LendingScopeForm):
     purpose = forms.ChoiceField(
         choices=(
             ("INHERIT", "Follow broader default"),
-            ("DIRECT", "New direct loan"),
-            ("PAPER", "Record existing paper loan"),
+            ("DIRECT", "Payout not yet made"),
+            ("PAPER", "Payout already completed"),
         ),
         label="Default New loan screen",
     )

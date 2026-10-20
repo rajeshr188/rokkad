@@ -1,6 +1,6 @@
 {% if form.routine %}
-    <details class="border rounded p-3 mb-3" id="paper-activity" {% if rows.total_error_count or form.final_state.value == 'CLOSED' %}open{% endif %}>
-      <summary>This loan already has payments or is closed</summary>
+    <details class="border rounded p-3 mb-3" id="paper-activity" {% if rows.total_error_count or paper_has_activity or form.final_state.value == 'CLOSED' %}open{% endif %}>
+      <summary>Add existing payments or closure</summary>
       <label class="form-label mt-3" for="{{ form.final_state.id_for_label }}">{{ form.final_state.label }}</label>{{ form.final_state }}{{ form.final_state.errors }}
     {% endif %}
     <section class="mb-3" aria-labelledby="timeline-title"><h2 class="h5" id="timeline-title">Transactions after the payout</h2>
@@ -15,9 +15,5 @@
       <button class="btn btn-outline-secondary" name="action" value="add" formnovalidate>Add another transaction</button>
     </section>
     {% if form.routine %}</details>
-    <details class="border rounded p-3 mb-3" {% if form.confirmed_history.value %}open{% endif %}>
-      <summary>Optional paper-book verification</summary>
-      <p class="small mt-2">Recording a transaction does not certify that every paper transaction has been entered. Verification is available for reconciliation, reminders and recovery actions.</p>
-      <div class="form-check">{{ form.confirmed_history }}<label class="form-check-label" for="{{ form.confirmed_history.id_for_label }}">{{ form.confirmed_history.label }}</label></div>{{ form.confirmed_history.errors }}
-      <label class="form-label" for="{{ form.complete_through.id_for_label }}">{{ form.complete_through.label }}</label>{{ form.complete_through }}{{ form.complete_through.errors }}
-    </details>{% endif %}
+    {% if form.confirmed_history.errors or form.complete_through.errors %}<div class="alert alert-warning">The retained book check needs attention. Correct its date or leave it unconfirmed; book reconciliation is also available from the loan details.<div class="form-check mt-2">{{ form.confirmed_history }}<label class="form-check-label" for="{{ form.confirmed_history.id_for_label }}">{{ form.confirmed_history.label }}</label></div>{{ form.confirmed_history.errors }}{% include "components/forms/accessible.html#field" with field=form.complete_through %}</div>{% else %}{{ form.confirmed_history.as_hidden }}{{ form.complete_through.as_hidden }}{% endif %}
+    {% endif %}

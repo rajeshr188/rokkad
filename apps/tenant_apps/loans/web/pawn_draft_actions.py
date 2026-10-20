@@ -328,7 +328,7 @@ def pawn_loan_create(request):
             "economics_preview": economics_preview,
             "submission_token": token,
             "photos_required": collateral_photos_required(request.loans_workspace.pk),
-            "can_review_payout": _can_review_payout(request),
+            "can_review_loan": True,
             "submission_reference_error": token_error,
             **_pawn_number_preview_context(form),
             **routine_entry_context(request, form, purpose="direct"),
@@ -339,11 +339,7 @@ def pawn_loan_create(request):
 
 
 def _draft_submission_redirect(request, loan, *, created):
-    if (
-        request.POST.get("action") == "review"
-        and loan.state == "DRAFT"
-        and _can_review_payout(request, loan)
-    ):
+    if request.POST.get("action") == "review" and loan.state == "DRAFT":
         if created:
             messages.info(
                 request,
@@ -379,8 +375,11 @@ def _draft_submission_redirect(request, loan, *, created):
 
 
 def _can_review_payout(request, loan=None):
+    from apps.subscriptions.access_policy import workspace_activity
+
     return (
-        request.loans_workspace.loan_workflow == "SIMPLE"
+        workspace_activity(request.loans_workspace).can_write
+        and request.loans_workspace.loan_workflow == "SIMPLE"
         and all(
             request.loans_workspace_access.can(action)
             for action in ("workspace.transfer", "loan.approve", "loan.disburse")
@@ -407,6 +406,11 @@ def pawn_loan_update(request, pk):
             pk=loan.pk,
             workspace_slug=request.workspace.slug,
         )
+    if loan.recording_preparation:
+        from .recorded_history import paper_history_entry
+
+        request.loan_entry_presentation = {"entry_selection": "paper"}
+        return paper_history_entry(request, draft=loan)
     form = PawnDraftForm(
         request.POST or None,
         workspace=request.loans_workspace,
@@ -460,7 +464,9 @@ def pawn_loan_update(request, pk):
         and form.is_valid()
         and formset.is_valid()
     ):
-        command = _update_command(form, formset)
+        command = _update_command(
+            form, formset, revision=request.POST.get("draft_revision", "")
+        )
         try:
             if request.POST.get("action") == "preview":
                 economics_preview = resolve_pawn_draft_economics(
@@ -484,9 +490,7 @@ def pawn_loan_update(request, pk):
         else:
             if request.POST.get("action") != "preview":
                 messages.success(request, f"{loan.display_reference} updated.")
-                if request.POST.get("action") == "review" and _can_review_payout(
-                    request, loan
-                ):
+                if request.POST.get("action") == "review":
                     return redirect(
                         "workspace_loans:pawn_loan_review_disburse",
                         pk=loan.pk,
@@ -505,8 +509,9 @@ def pawn_loan_update(request, pk):
             "formset": formset,
             "loan": loan,
             "entry_purpose": "direct",
+            "draft_revision": _editor_revision(request, loan),
             "direct_new_entry": True,
-            "can_review_payout": _can_review_payout(request, loan),
+            "can_review_loan": True,
             "economics_preview": economics_preview,
             "photos_required": collateral_photos_required(request.loans_workspace.pk),
             "can_add_customer": any(
@@ -810,6 +815,7 @@ def _attach_existing_collateral(formset, items):
 def _create_command(workspace_id, form, formset):
     data = form.cleaned_data
     return CreatePawnDraftCommand(
+        defer_approval_checks=True,
         workspace_id=workspace_id,
         borrower_id=data["borrower"].pk,
         license_id=data["series"].license_id,
@@ -825,9 +831,22 @@ def _create_command(workspace_id, form, formset):
     )
 
 
-def _update_command(form, formset):
+def _editor_revision(request, loan):
+    from apps.tenant_apps.loans.services.draft_preparation import draft_revision
+
+    # Retain an old browser's revision after errors; never silently refresh it.
+    return (
+        request.POST.get("draft_revision", "")
+        if request.method == "POST"
+        else draft_revision(loan)
+    )
+
+
+def _update_command(form, formset, *, revision=None):
     data = form.cleaned_data
     return UpdatePawnDraftCommand(
+        defer_approval_checks=True,
+        expected_revision=revision,
         borrower_id=data["borrower"].pk,
         principal_amount=Decimal("0.01"),
         monthly_interest_rate=Decimal("0"),

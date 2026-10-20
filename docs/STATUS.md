@@ -7,6 +7,84 @@ tags: [status, architecture]
 
 # Status
 
+## Committed locally: unified loan preparation and entry
+
+The owner reviewed the local preview and requests a local commit of the shared
+preparation, canonical draft/review and focused entry presentation changes on
+work/payout-timing-20261020. Separate WhatsApp work stays in its own checkout.
+New loan now groups customer/loan, collateral, agreed terms and amounts, with a
+compact factual payout status. Routine monitoring/setup-reference blocks are
+removed; original terms/payout/source exceptions and existing transactions are
+contextual. Book assurance moves to existing loan-detail reconciliation, while
+retained claims/cutoffs survive draft edits. Completed amounts gain stale-response
+protection and a retry. All 219 distinct targeted regressions pass across final
+whole-class reruns, plus 32 browser interactions, seven repository guard tests,
+38-file Python quality and 2,801 current documentation links. Authenticated local
+entry/edit/review and desktop/phone browser checks pass. Existing financial
+commands, numbering, permissions and production remain unchanged. This is a
+local commit only, without a push, merge or deployment. See the
+[implementation record](implementation/unified-loan-entry-ui-20261020.md).
+
+## Verified locally: canonical origination preparation and clearer review
+
+The owner accepts the simplicity review and its implementation order. Local work
+now removes duplicate editable common facts from completed-preparation metadata,
+shares ordinary collateral persistence, adds browser stale-edit checks, separates
+draft saving from approval valuation, and permits read-only agreement review
+without granting financial authority. Preparers can review actual original terms
+without simulating or confirming historical postings. Effective terms disclose
+recording/correction support, fee limits and incompatible standard tenure.
+All 595 distinct regression identities pass across final whole-class reruns;
+30 Node interactions, 35-file Python quality, import/hygiene guards, model drift
+and authenticated localhost checks pass. The test-only recovery fixture takes
+existing archive locks before DML to prevent a confirmed autovacuum deadlock;
+production locking/autovacuum and all assertions are preserved. FW-025/FW-026,
+production, role grants, push and deployment stay outside this
+implementation. See the
+[delivery record](implementation/loan-preparation-simplicity-20261020.md) and
+[decision](adr/2026-10-20-canonical-loan-preparation-and-review.md).
+
+## Reviewed: remaining origination simplification
+
+The owner's request for a complete origination review confirms that the latest
+local draft/payout-timing change completes a useful slice, not all preparation
+consolidation. At review time common facts had duplicate preparation storage and
+writers; validation timing, stale-edit protection and review/permission routing
+differed. The verified local refinement above addresses these routine gaps.
+The proposed order is common preparation/concurrency, draft readiness and edited
+proceeds, coherent review/handoffs, then setup compatibility. FW-025/FW-026 remain
+separately shelved proposals, not prerequisites for those simplifications.
+The shared lifecycle, number-at-approval, distinct actual-fact admission,
+immutable correction boundaries and independent monitoring should remain.
+This is source review and documentation only: no new application/data changes,
+tests, production checks, commit, push or deployment. See the
+[architecture review](architecture/loan-origination-simplicity-review-20261020.md).
+Current documentation validation passes: 2,792 local links across 799 files;
+the working diff has no whitespace errors.
+
+## Verified locally: shared loan preparation and payout timing
+
+The owner accepted removing unnecessary paper/direct workflow distinctions.
+New loan describes payout timing; an already completed payout can save and edit
+the ordinary draft before a signed review/confirmation of the actual agreement.
+One additive field retains pending input; financial confirmation reuses existing
+recorded admission, numbering and immutable evidence. Current repayment defaults
+are independent of origination preferences. Retained approvals, opening imports,
+contract support, role permissions and monitoring policies remain explicit.
+All 589 distinct targeted/regression cases pass across the final reruns, including
+26 new preparation/recovery cases. Twenty-nine Node interactions, 20 CI/hygiene
+guards, import boundaries and documentation checks pass. Owner-only empty-schema
+upgrade/reverse/upgrade, populated migration preservation, pending-input downgrade
+refusal and restricted-role confirmation/startup pass in fictional databases. No
+production data, policy mutation, push or deployment is included. See the
+[implementation record](implementation/loan-preparation-payout-timing-20261020.md).
+
+At the owner's request, a localhost-only review is running on port 8020 from this
+isolated checkout. The fictional Payout timing review Workspace has a real local
+trial through 19 November, three demo borrowers and one unconfirmed draft for each
+payout choice. Authenticated entry/edit/review and current source assets return
+200. Production and existing local Workspace data remain untouched.
+
 ## Delivered: measured CI speed improvements
 
 The owner-approved CI improvements are on remote `main` at `6c928884` after

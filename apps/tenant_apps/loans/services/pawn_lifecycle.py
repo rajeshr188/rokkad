@@ -65,6 +65,10 @@ def approve_pawn_loan(
     Company.all_objects.select_for_update(no_key=True).get(pk=workspace_id)
     loan = _locked_loan(loan_id)
     require_loan_action(loan, actor, "loan.approve")
+    if loan.recording_preparation:
+        raise PawnLifecycleError(
+            "This draft records a completed payout. Review and record those facts instead of approving a new advance."
+        )
     if loan.ltv_override_ratio is not None:
         require_loan_action(loan, actor, "loan.ltv.override")
     _require_transition(loan, PawnLoanState.APPROVED)

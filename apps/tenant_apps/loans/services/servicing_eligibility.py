@@ -151,7 +151,7 @@ def servicing_eligibility(
         if not reviewed_checkpoint:
             block(
                 "PAPER_CONTRACT",
-                "Completed paper entry needs a supported saved monthly contract. Review the frozen contract before recording this transaction.",
+                "Recording an earlier payment or renewal needs a supported saved full-month contract. Review the frozen agreement; the loan's entry method does not change this requirement.",
             )
     if operation == "FULL_RELEASE":
         items = tuple(loan.collateral_items.all())
