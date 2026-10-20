@@ -1,11 +1,47 @@
 ---
 status: accepted-design
 owner: project
-updated: 2026-10-19
+updated: 2026-10-20
 tags: [loans, paper-entry, workflow, historical-evidence, risk]
 ---
 
 # Record business when it happens or enter it afterward
+
+The local [unified entry presentation](../implementation/unified-loan-entry-ui-20261020.md)
+groups Customer and loan, Collateral and principal, Agreed terms and Loan amounts.
+Payout status is a compact factual control; dates never establish payment.
+Existing payments/closure are contextual. Monitoring and compatibility references
+stay outside routine entry. Optional book assurance is completed from loan details;
+previous claims and cutoff dates survive preparation edits and review.
+
+The [preparation refinement](../implementation/loan-preparation-simplicity-20261020.md)
+keeps one authoritative set of editable loan/item facts and rejects stale browser
+edits. Save an otherwise valid current draft while gathering appraisal, price or
+photo evidence; Review shows what needs attention and approval remains strict.
+Recalculate remains advisory and can require prices; missing prices do not block
+Save draft or saving before Review. Required agreement fields still apply.
+
+Preparers can review the proposed or actual agreement without payout authority.
+For an already completed payout, agreement-only review shows the saved terms and
+proceeds, not a simulated balance or confirmation permission. An authorized
+recorder reviews the complete recording impact before confirmation. Create-only
+staff land on the loan detail page and hand off to an editor. When principal,
+interest or deductions change, calculated proceeds are compared with recorded
+original cash; a mismatch can remain in the draft but cannot be confirmed.
+
+The local [20 October preparation change](../implementation/loan-preparation-payout-timing-20261020.md)
+adds Save draft for an already completed payout. New loan asks whether payout
+has happened. Both choices save an ordinary unnumbered draft; correct borrower,
+date, number, principal and collateral through Edit draft before confirmation.
+Review saves first and opens the same draft's review, preserving photographs.
+For a completed payout, confirm the actual agreement and money already paid;
+this claims its original number and records the existing financial evidence
+without a new approval or another payment. The saved pending input is removed
+only by successful recorded confirmation. Retained approvals and opening imports
+keep their evidence boundaries described below. Repayment defaults to a current
+receipt independently of this New loan preference, and earlier receipts remain
+an explicit action choice. This local change supersedes the no-saved-draft routine
+paper experience in the earlier checkpoints below.
 
 The released [approval numbering change](../implementation/approval-numbering-20261017.md)
 supersedes the early-numbering behavior described in the released checkpoints
@@ -25,17 +61,17 @@ Original paper numbers and historical reservations keep their existing rules.
 
 The local [18 October UX consolidation](../implementation/origination-ux-20261018.md)
 uses the same routine layout for New loan and Edit draft. Edit changes the same
-draft and retains item/photo identities. Authorized combined-workflow users can
-Save and review; other editors Save changes for a colleague to approve. Automatic
+draft and retains item/photo identities. Editors can save and review the agreement; approval and payout remain available
+only to their authorized actors. Automatic
 Loan amounts and Recalculate use the existing server calculator and do not save. An earlier draft date prompts date review, without assuming
 money was handed over. Record completed payout remains available under Was the
 money already paid? with its existing permissions and source checks.
 
-Paper entry groups Original loan date, Original loan number and source reference
-under Original paper record. Check all three against the source; today's date and
+Completed recording groups original loan date and number with customer/register;
+the source reference can be changed beside the number. Check all three against the source; today's date and
 next-number suggestions are editable starting values. Final confirmation checks
 the original date as well as the agreement, numbers, amounts and closing facts.
-Monitoring details are secondary and do not change the original agreement.
+Monitoring details remain on loan details and setup and do not change the original agreement.
 Missing agreement/reference evidence remains visible and requires resolution.
 
 The released [counter improvements](../plans/everyday-counter-improvements-20261016.md)

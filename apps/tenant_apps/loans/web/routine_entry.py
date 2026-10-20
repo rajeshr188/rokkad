@@ -101,12 +101,15 @@ def entry_monitoring_context(form):
 
 
 def _paper_agreement_context(form):
+    products = list(form.fields["product_version_id"].queryset[:2])
+    product = products[0] if len(products) == 1 else None
     defaults = (form.terms or {}).get("values", {})
     monitoring_names = ("monitoring_method", "monitoring_ltv", "monitoring_reason")
     # No selected/valid series means setup has not been resolved yet, rather
     # than a missing policy. Only ask for setup after checking that scope.
-    missing_monitoring = form.terms is not None and any(
-        defaults.get(name) is None for name in monitoring_names
+    missing_monitoring = any(name in form.errors for name in monitoring_names) or (
+        form.terms is not None
+        and any(defaults.get(name) is None for name in monitoring_names)
     )
     # A retained actual rounding exception must remain visible on redisplay;
     # ordinary entry only carries the standing value as a hidden form field.
@@ -140,15 +143,35 @@ def _paper_agreement_context(form):
         or any(name in form.errors for name in ("cash_paid", "payout_basis"))
     )
     return {
-        "current_monitoring": entry_monitoring_context(form),
+        "paper_product": product,
+        "paper_product_compact": bool(
+            product and str(form["product_version_id"].value()) == str(product.pk)
+        ),
         "paper_term_fields": [form[name] for name in term_names],
         "paper_monitoring_fields": [form[name] for name in monitoring_names],
         "paper_monitoring_missing": missing_monitoring,
         "paper_rounding_needed": rounding_needed,
         "paper_tenure_missing": missing_tenure,
         "paper_agreement_missing": missing_agreement,
-        "paper_terms_open": terms_open,
-        "paper_payout_open": payout_open,
+        "paper_terms_open": terms_open
+        and not (
+            hasattr(form, "preparation_note")
+            and not form.errors
+            and not missing_agreement
+        ),
+        "paper_license_open": bool(form["license_revision_id"].errors)
+        or bool(form["source_license_from_setup"].errors)
+        or (
+            form.is_bound
+            and not hasattr(form, "preparation_note")
+            and "source_license_from_setup" in form.data
+            and not form["source_license_from_setup"].value()
+        ),
+        "paper_payout_open": payout_open
+        and (
+            not hasattr(form, "preparation_note")
+            or any(name in form.errors for name in ("cash_paid", "payout_basis"))
+        ),
         "paper_additional_open": terms_open
         or payout_open
         or missing_monitoring

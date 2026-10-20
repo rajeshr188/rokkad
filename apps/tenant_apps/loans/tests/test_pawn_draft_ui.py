@@ -1126,6 +1126,9 @@ class PawnDraftUiTests(WorkspaceTestCase):
         error = SSLError(
             endpoint_url="https://private-storage.invalid/key", error="unexpected EOF"
         )
+        payload["draft_revision"] = self.client.get(
+            reverse("loans:pawn_loan_update", args=[loan.pk])
+        ).context["draft_revision"]
         with patch.object(
             PawnCollateralPhoto._meta.get_field("file").storage,
             "save",
@@ -1201,6 +1204,9 @@ class PawnDraftUiTests(WorkspaceTestCase):
             del payload[field]
         payload["collateral-0-collateral_item_id"] = item.pk
         payload["collateral-0-net_weight"] = "invalid"
+        payload["draft_revision"] = self.client.get(
+            reverse("loans:pawn_loan_update", args=[loan.pk])
+        ).context["draft_revision"]
         response = self.client.post(
             reverse("loans:pawn_loan_update", args=[loan.pk]), payload
         )
@@ -1308,7 +1314,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertContains(detail, "data-loan-dates")
         self.assertContains(detail, "Draft created")
         self.assertContains(detail, loan.loan_date.strftime("%d/%m/%Y"))
-        self.assertContains(detail, "Approve loan")
+        self.assertContains(detail, "Review loan")
         self.assertContains(detail, "Capture collateral photograph")
         self.assertContains(detail, 'capture="environment"')
         self.assertContains(detail, f"{photo_url}?inline=1")
@@ -1342,6 +1348,9 @@ class PawnDraftUiTests(WorkspaceTestCase):
         payload["collateral-0-allocated_principal"] = "12500.00"
         payload["collateral-0-description"] = "Corrected gold chain"
         payload["collateral-0-collateral_item_id"] = str(loan.collateral_items.get().pk)
+        payload["draft_revision"] = self.client.get(
+            reverse("loans:pawn_loan_update", args=[loan.pk])
+        ).context["draft_revision"]
         response = self.client.post(
             reverse("loans:pawn_loan_update", args=[loan.pk]), payload
         )
@@ -1391,6 +1400,9 @@ class PawnDraftUiTests(WorkspaceTestCase):
             }
         )
 
+        payload["draft_revision"] = self.client.get(
+            reverse("loans:pawn_loan_update", args=[loan.pk])
+        ).context["draft_revision"]
         response = self.client.post(
             reverse("loans:pawn_loan_update", args=[loan.pk]), payload
         )
@@ -1410,6 +1422,9 @@ class PawnDraftUiTests(WorkspaceTestCase):
         removed_photo = added.photos.get()
         removal_payload = self._payload(license, series)
         removal_payload["collateral-0-collateral_item_id"] = str(existing.pk)
+        removal_payload["draft_revision"] = self.client.get(
+            reverse("loans:pawn_loan_update", args=[loan.pk])
+        ).context["draft_revision"]
         removal = self.client.post(
             reverse("loans:pawn_loan_update", args=[loan.pk]), removal_payload
         )
@@ -1918,6 +1933,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
     def test_ltv_failure_is_attached_to_offending_item_principal(self):
         license, series = self._configured_setup()
         payload = self._payload(license, series)
+        payload["action"] = "preview"
         payload["collateral-0-allocated_principal"] = "41000.00"
 
         response = self.client.post(reverse("loans:pawn_loan_create"), payload)
@@ -2217,6 +2233,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
         next_number = sequence.next_number
         payload = self._payload(license, series)
         payload["collateral-0-allocated_principal"] = "45000"
+        payload["action"] = "preview"
         failed = self.client.post(reverse("loans:pawn_loan_create"), payload)
         self.assertEqual(failed.status_code, 200)
         self.assertEqual(PawnLoan.objects.count(), 1)

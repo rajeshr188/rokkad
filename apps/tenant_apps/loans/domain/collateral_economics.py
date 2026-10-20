@@ -6,7 +6,6 @@ from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
 from .policies import ValuationMethod
 from .vocabulary import CollateralMetal, StringEnum
 
-
 ZERO = Decimal("0")
 
 
@@ -44,8 +43,8 @@ class CollateralTrancheResult:
     monthly_interest_rate: Decimal
     calculated_metal_value: Decimal | None
     latest_appraised_value: Decimal | None
-    selected_value: Decimal
-    maximum_principal: Decimal
+    selected_value: Decimal | None
+    maximum_principal: Decimal | None
     monthly_interest: Decimal
     advance_interest: Decimal
 
@@ -89,6 +88,7 @@ def calculate_pawn_disbursal_economics(
     fees=(),
     currency_quantum=Decimal("0.01"),
     interest_policy_version=1,
+    validate_valuation=True,
 ):
     """Validate item LTV and derive exact gross, deduction, and net totals."""
 
@@ -98,9 +98,13 @@ def calculate_pawn_disbursal_economics(
         quantum = Decimal(str(currency_quantum)).normalize()
         periods = int(advance_interest_periods)
     except (TypeError, ValueError) as exc:
-        raise CollateralEconomicsError("Collateral economic policy is invalid.") from exc
+        raise CollateralEconomicsError(
+            "Collateral economic policy is invalid."
+        ) from exc
     if not ZERO < ltv <= Decimal("1"):
-        raise CollateralEconomicsError("Maximum LTV must be above zero and at most one.")
+        raise CollateralEconomicsError(
+            "Maximum LTV must be above zero and at most one."
+        )
     if not 0 <= periods <= 12:
         raise CollateralEconomicsError(
             "Advance-interest periods must be between zero and twelve."
@@ -117,6 +121,7 @@ def calculate_pawn_disbursal_economics(
             advance_interest_periods=periods,
             quantum=quantum,
             amount_quantum=amount_quantum,
+            validate_valuation=validate_valuation,
         )
         for item in tranches
     )
@@ -127,12 +132,12 @@ def calculate_pawn_disbursal_economics(
     )
     if gross <= ZERO:
         raise CollateralEconomicsError("Gross principal must be positive.")
-    monthly_interest = sum(
-        (item.monthly_interest for item in results), ZERO
-    ).quantize(quantum)
-    advance_interest = sum(
-        (item.advance_interest for item in results), ZERO
-    ).quantize(quantum)
+    monthly_interest = sum((item.monthly_interest for item in results), ZERO).quantize(
+        quantum
+    )
+    advance_interest = sum((item.advance_interest for item in results), ZERO).quantize(
+        quantum
+    )
     fee_results = tuple(_calculate_fee(item, gross, amount_quantum) for item in fees)
     deducted_fees = sum(
         (item.amount for item in fee_results if item.deducted_at_disbursal), ZERO
@@ -142,9 +147,9 @@ def calculate_pawn_disbursal_economics(
         raise CollateralEconomicsError(
             "Advance interest and deducted fees must leave a positive net disbursal."
         )
-    effective_rate = (
-        monthly_interest / gross * Decimal("100")
-    ).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+    effective_rate = (monthly_interest / gross * Decimal("100")).quantize(
+        Decimal("0.000001"), rounding=ROUND_HALF_UP
+    )
     return PawnDisbursalEconomics(
         tranches=results,
         fees=fee_results,
@@ -158,7 +163,16 @@ def calculate_pawn_disbursal_economics(
     )
 
 
-def _calculate_tranche(item, *, method, maximum_ltv_ratio, advance_interest_periods, quantum, amount_quantum):
+def _calculate_tranche(
+    item,
+    *,
+    method,
+    maximum_ltv_ratio,
+    advance_interest_periods,
+    quantum,
+    amount_quantum,
+    validate_valuation=True,
+):
     try:
         metal = CollateralMetal(item.metal)
         net_weight = Decimal(str(item.net_weight))
@@ -192,21 +206,28 @@ def _calculate_tranche(item, *, method, maximum_ltv_ratio, advance_interest_peri
         if metal_rate <= ZERO:
             raise CollateralEconomicsError(
                 f"Collateral {item.reference} metal value rate must be positive.",
-                reference=item.reference, field="metal",
+                reference=item.reference,
+                field="metal",
             )
-        calculated = (
-            metal_rate * net_weight * purity / Decimal("100")
-        ).quantize(amount_quantum, rounding=ROUND_DOWN)
-    selected = _selected_value(
-        item.reference,
-        method=method,
-        calculated=calculated,
-        appraisal=appraisal,
+        calculated = (metal_rate * net_weight * purity / Decimal("100")).quantize(
+            amount_quantum, rounding=ROUND_DOWN
+        )
+    selected = (
+        _selected_value(
+            item.reference,
+            method=method,
+            calculated=calculated,
+            appraisal=appraisal,
+        )
+        if validate_valuation
+        else None
     )
-    maximum = (selected * maximum_ltv_ratio).quantize(
-        amount_quantum, rounding=ROUND_DOWN
+    maximum = (
+        (selected * maximum_ltv_ratio).quantize(amount_quantum, rounding=ROUND_DOWN)
+        if selected is not None
+        else None
     )
-    if principal > maximum:
+    if maximum is not None and principal > maximum:
         raise CollateralEconomicsError(
             f"Collateral {item.reference} allocation {principal} exceeds its maximum {maximum} at the configured LTV.",
             reference=item.reference,
@@ -234,15 +255,23 @@ def _calculate_tranche(item, *, method, maximum_ltv_ratio, advance_interest_peri
 
 def _selected_value(reference, *, method, calculated, appraisal):
     required = []
-    if method != ValuationMethod.LATEST_APPRAISAL and (calculated is None or calculated <= ZERO):
+    if method != ValuationMethod.LATEST_APPRAISAL and (
+        calculated is None or calculated <= ZERO
+    ):
         required.append("a usable metal valuation rate")
-    if method != ValuationMethod.CALCULATED_METAL_VALUE and (appraisal is None or appraisal <= ZERO):
+    if method != ValuationMethod.CALCULATED_METAL_VALUE and (
+        appraisal is None or appraisal <= ZERO
+    ):
         required.append("a staff appraisal")
     if required:
         raise CollateralEconomicsError(
             f"Collateral {reference} requires {' and '.join(required)} for the configured valuation method.",
             reference=reference,
-            field="metal" if required[0] == "a usable metal valuation rate" else "latest_appraised_value",
+            field=(
+                "metal"
+                if required[0] == "a usable metal valuation rate"
+                else "latest_appraised_value"
+            ),
         )
     if method == ValuationMethod.CALCULATED_METAL_VALUE:
         return calculated
@@ -257,9 +286,17 @@ def _calculate_fee(item, gross, quantum):
         value = Decimal(str(item.value))
     except (TypeError, ValueError) as exc:
         raise CollateralEconomicsError(f"Fee {item.code} is invalid.") from exc
-    if not str(item.code or "").strip() or not str(item.name or "").strip() or value < ZERO:
-        raise CollateralEconomicsError("Fee code, name, and non-negative value are required.")
-    amount = value if kind == FeeCalculationType.FIXED else gross * value / Decimal("100")
+    if (
+        not str(item.code or "").strip()
+        or not str(item.name or "").strip()
+        or value < ZERO
+    ):
+        raise CollateralEconomicsError(
+            "Fee code, name, and non-negative value are required."
+        )
+    amount = (
+        value if kind == FeeCalculationType.FIXED else gross * value / Decimal("100")
+    )
     return DisbursalFeeResult(
         code=str(item.code),
         name=str(item.name),

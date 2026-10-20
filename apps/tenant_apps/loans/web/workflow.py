@@ -5,6 +5,7 @@ from apps.onboarding.navigation import setup_saved_redirect
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
@@ -66,7 +67,7 @@ def loan_workflow_settings(request):
     return render(request, "loans/setup/workflow.html", {"form": form})
 
 
-@loans_owner_required
+@loans_workspace_required
 @never_cache
 @preserve_counter_return
 def pawn_loan_review_disburse(request, pk):
@@ -79,6 +80,15 @@ def pawn_loan_review_disburse(request, pk):
         request.POST if request.method == "POST" else None,
         initial={"effective_date": timezone.localdate()},
     )
+    from .pawn_draft_actions import _can_review_payout
+
+    can_confirm = _can_review_payout(request, loan)
+    from apps.subscriptions.access_policy import workspace_activity
+
+    can_write = workspace_activity(request.loans_workspace).can_write
+    if request.method == "POST":
+        # Review is read-only for staff; combined completion remains owner-only.
+        request.loans_workspace_access.require("workspace.transfer")
     if request.method == "POST" and form.is_valid():
         try:
             review_and_disburse(
@@ -100,19 +110,28 @@ def pawn_loan_review_disburse(request, pk):
             )
     economics = None
     review_error = None
-    available = (
-        loan.state == "DRAFT" and request.loans_workspace.loan_workflow == "SIMPLE"
-    )
+    preparation_attention = None
+    available = loan.state == "DRAFT" and not loan.recording_preparation
     try:
         if available:
             economics, token = make_review(
                 loan, actor=request.user, effective_date=form.initial["effective_date"]
             )
+            from apps.tenant_apps.loans.services.origination_settings import (
+                collateral_photos_required,
+            )
+
+            if collateral_photos_required(loan.workspace_id) and any(
+                not any(not photo.is_blank_legacy_image for photo in item.photos.all())
+                for item in loan.collateral_items.all()
+            ):
+                available = False
+                preparation_attention = "Add a photograph for each collateral item before approval. Your draft is saved."
             if request.method != "POST":
                 form.initial["review_token"] = token
         else:
             raise ValueError(
-                "Use this action for a draft in the owner review-and-disburse workflow."
+                "Review an unpaid draft here. Use the loan's current action for a completed payout or approved loan."
             )
     except (ValueError, ValidationError) as exc:
         available = False
@@ -136,7 +155,15 @@ def pawn_loan_review_disburse(request, pk):
             "form": form,
             "economics": economics,
             "available": available,
+            "can_confirm": can_confirm,
+            "can_approve": can_write
+            and request.loans_workspace_access.can("loan.approve")
+            and (
+                loan.ltv_override_ratio is None
+                or request.loans_workspace_access.can("loan.ltv.override")
+            ),
             "review_error": review_error,
+            "preparation_attention": preparation_attention,
             "can_edit_loan": request.loans_workspace_access.can("data.edit"),
             "agreement": agreement,
             "review_changes": changes,
@@ -262,6 +289,14 @@ def pawn_loan_record_completed_payout(request, pk):
         pk=pk,
         workspace=request.loans_workspace,
     )
+    if loan.recording_preparation:
+        return redirect(
+            reverse(
+                "workspace_loans:pawn_loan_update",
+                kwargs={"workspace_slug": request.workspace.slug, "pk": loan.pk},
+            )
+            + "?review=1"
+        )
     adapter = completed_payout_adapter(loan)
     # Native POST retries/stale reviews must reach the native command, including
     # after it has activated the loan. A recorded intent always keeps its adapter.

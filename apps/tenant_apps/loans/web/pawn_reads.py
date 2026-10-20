@@ -382,6 +382,11 @@ def pawn_loan_detail(request, pk):
         if adapter == "RETAINED_NATIVE"
         else ("data.create", "data.edit", "loan.disburse")
     )
+    if loan.recording_preparation:
+        from apps.tenant_apps.loans.services.draft_preparation import recording_data
+        from apps.tenant_apps.loans.services.recorded_history import recording_actions
+
+        actions = ("data.edit", *recording_actions(recording_data(loan)))
     context["can_record_completed_payout"] = adapter is not None and all(
         request.loans_workspace_access.can(action) for action in actions
     )
@@ -467,7 +472,19 @@ def pawn_loan_detail(request, pk):
     context["can_print_schedule"] = loan.repayment_schedules.exists()
     if loan.state in {"DRAFT", "APPROVED"}:
         try:
-            if loan.state == "DRAFT":
+            if loan.recording_preparation:
+                from apps.tenant_apps.loans.services.origination_summary import (
+                    recorded_origination_summary,
+                )
+
+                context["agreement"] = recorded_origination_summary(
+                    recording_data(loan),
+                    customer=loan.borrower,
+                    series=loan.series,
+                )
+                context["economics"] = context["agreement"]["economics"]
+                context["is_earlier_payout_review"] = True
+            elif loan.state == "DRAFT":
                 if not (
                     context["can_record_completed_payout"]
                     and loan.loan_date < context["today"]
@@ -617,9 +634,11 @@ def pawn_loan_detail(request, pk):
         )
     context["can_send_notice"] = request.loans_workspace_access.can("data.edit")
     context["can_edit_loan"] = request.loans_workspace_access.can("data.edit")
-    context["can_split_draft"] = context[
-        "can_edit_loan"
-    ] and request.loans_workspace_access.can("data.create")
+    context["can_split_draft"] = (
+        context["can_edit_loan"]
+        and request.loans_workspace_access.can("data.create")
+        and not loan.recording_preparation
+    )
     from apps.tenant_apps.loans.selectors.correction_guidance import (
         draft_replacement_link,
     )
@@ -635,6 +654,8 @@ def pawn_loan_detail(request, pk):
 
         context["photos_required"] = collateral_photos_required(loan.workspace_id)
     context["can_approve"] = request.loans_workspace_access.can("loan.approve")
+    if loan.recording_preparation:
+        context["can_approve"] = False
     context["ltv_exception_authority_missing"] = (
         loan.ltv_override_ratio is not None
         and not request.loans_workspace_access.can("loan.ltv.override")
@@ -797,10 +818,10 @@ def pawn_loan_detail(request, pk):
                 context["collection_quote"] = preview_pawn_loan_full_release(loan.pk)
             except (ObjectDoesNotExist, ValidationError, ValueError) as exc:
                 context["collection_error"] = str(exc)
+    from .pawn_draft_actions import _can_review_payout
+
     context["simple_owner"] = (
-        request.loans_workspace.loan_workflow == "SIMPLE"
-        and request.loans_workspace_access.can("workspace.transfer")
-        and not (loan.state == "DRAFT" and context["ltv_exception_authority_missing"])
+        _can_review_payout(request, loan) and not loan.recording_preparation
     )
     if not workspace_activity(request.loans_workspace).can_write:
         for key in tuple(context):
@@ -831,6 +852,19 @@ def pawn_loan_detail(request, pk):
 
 def _primary_action(loan, context):
     if loan.state == PawnLoanState.DRAFT.value:
+        if loan.recording_preparation:
+            if not context.get("can_edit_loan"):
+                return None
+            can_record = context.get("can_record_completed_payout", False)
+            return {
+                "label": "Review completed payout" if can_record else "Review loan",
+                "url": reverse(
+                    "workspace_loans:pawn_loan_update",
+                    args=[loan.workspace.slug, loan.pk],
+                )
+                + "?review=1",
+                "message": "These are unconfirmed facts about a payout already made. Review and record them without paying again.",
+            }
         if context.get("can_edit_loan") and loan.loan_date < context["today"]:
             return {
                 "label": "Review draft date",
@@ -849,16 +883,14 @@ def _primary_action(loan, context):
                 ),
                 "message": "Review the summary and confirm payment in one action.",
             }
-        if not context.get("can_approve", False):
-            return None
         return {
-            "label": "Approve loan",
+            "label": "Review loan",
             "url": reverse(
-                "workspace_loans:pawn_loan_approve", args=[loan.workspace.slug, loan.pk]
+                "workspace_loans:pawn_loan_review_disburse",
+                args=[loan.workspace.slug, loan.pk],
             ),
-            "method": "post",
             "message": _(
-                "Check the customer, collateral photos and amounts below. Approval saves the terms; payment is recorded separately."
+                "Review the saved agreement. An authorized approver can approve it; payout is recorded separately."
             ),
         }
     if loan.state == PawnLoanState.APPROVED.value:

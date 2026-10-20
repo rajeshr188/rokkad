@@ -56,6 +56,7 @@ def resolve_pawn_draft_economics(
     historical_context=None,
     ltv_override_ratio=None,
     ltv_override_reason="",
+    for_preparation=False,
 ) -> ResolvedPawnDraftEconomics:
     collateral = tuple(collateral)
     if historical_context is not None:
@@ -209,6 +210,7 @@ def resolve_pawn_draft_economics(
         fees=fee_inputs,
         currency_quantum=policy.currency_quantum,
         interest_policy_version=2,
+        validate_valuation=not for_preparation,
     )
     return ResolvedPawnDraftEconomics(
         economics=economics,

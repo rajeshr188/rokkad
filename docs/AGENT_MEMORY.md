@@ -43,6 +43,32 @@ accounting safeguards. See [constitution](constitution.md), [ADRs](adr/),
 
 ## Origination, corrections and source evidence
 
+Routine entry exposes customer/loan, collateral, agreement and amounts. Keep
+payout status explicit and compact; a date is never evidence of payment. Current
+monitoring and compatibility reference disclosures belong in details/setup.
+Existing transactions remain available contextually; optional book checks use
+the existing post-entry reconciliation, preserving retained claims/cutoffs.
+See the [presentation record](implementation/unified-loan-entry-ui-20261020.md).
+
+The owner accepted one ordinary preparation with an explicit payout boundary.
+Completed-payout drafts keep unconfirmed actual facts in PawnLoan's versioned
+recording_preparation input and ordinary collateral/photo rows. Save and review
+must not claim numbers, freeze prospective terms or post money. Confirmation uses
+the existing recorded admission and clears pending input only with recorded
+disbursal evidence. Servicing purpose is independent of New loan defaults. Keep
+old signed/profile contracts and genuine retained approvals. See the
+[decision](adr/2026-10-20-loan-preparation-and-payout-timing.md).
+
+The accepted preparation refinement keeps common editable facts in ordinary rows;
+`loan-rows/1` metadata stores additional original-record input, while retained full
+payloads remain readable. Browser edit revisions include items/photos. Saving may
+defer valuation readiness or preserve a disclosed original-cash discrepancy;
+confirmation stays strict. Preparers may review an agreement without posting or
+running historical admission simulation. Full completed-history preview and all
+confirmation commands retain their operation grants; combined completion stays
+owner-only. See the
+[refinement decision](adr/2026-10-20-canonical-loan-preparation-and-review.md).
+
 Closing mode must be explicit and independent of loan entry defaults. Current and
 completed full release use the ordinary saved-contract/date-aware settlement
 calculator; the monthly-only completed receipt/renewal gate must not restrict full

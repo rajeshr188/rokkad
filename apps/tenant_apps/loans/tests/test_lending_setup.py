@@ -88,6 +88,48 @@ class LendingSetupTests(WorkspaceTestCase):
             values=dict(effective_from=date(2026, 10, 17), **changes),
         )
 
+    def test_effective_terms_show_recording_and_correction_limits_before_entry(self):
+        from apps.tenant_apps.loans.services.product_catalog import (
+            _seed_default_loan_products,
+        )
+        from apps.tenant_apps.loans.domain.origination_capabilities import (
+            setup_capabilities,
+        )
+
+        product = _seed_default_loan_products()[0]
+        m.LoanProductVersion.objects.filter(pk=product.pk).update(status="ACTIVE")
+        page = self.client.get(
+            reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug]),
+            {"series": self.series.pk},
+        )
+        self.assertContains(page, "Agreement and workflow support")
+        self.assertContains(page, "Supported monthly terms")
+        self.assertContains(page, "Monthly contract supported; history checks apply")
+        policy = self.original.economic_policy
+        policy.advance_interest_periods = 2
+        support = setup_capabilities(policy, [product])[0]
+        self.assertFalse(support["completed_recording"])
+        self.assertTrue(support["financial_correction"])
+        policy.partial_month_method = "STARTED_WEEKS"
+        support = setup_capabilities(policy, [product])[0]
+        self.assertFalse(support["completed_recording"])
+        self.assertFalse(support["financial_correction"])
+        policy.partial_month_method = "FULL_MONTH"
+        policy.advance_interest_periods = 1
+        from types import SimpleNamespace
+
+        support = setup_capabilities(
+            policy,
+            [product],
+            fees=[SimpleNamespace(code="OTHER", deducted_at_disbursal=True)],
+        )[0]
+        self.assertFalse(support["completed_recording"])
+        policy.default_tenure_months = product.maximum_tenor_months + 1
+        self.assertFalse(
+            setup_capabilities(policy, [product])[0]["standard_tenure_matches"]
+        )
+        self.assertFalse(m.PawnLoan.objects.exists())
+
     def save(self, args):
         review, token = preview_economic_change(**args)
         result = confirm_economic_change(**args, token=token, acknowledged=True)

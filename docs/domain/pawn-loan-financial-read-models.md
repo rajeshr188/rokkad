@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-18
+updated: 2026-10-20
 tags: [loans, pawn-loan, balance, obligations, exposure, risk]
 related:
   - ../adr/2026-08-11-loans-product-obligation-and-risk-architecture.md
@@ -9,6 +9,23 @@ related:
 ---
 
 # PawnLoan Financial Read Models
+
+Common draft header and item facts are authoritative in ordinary rows. Additional
+unconfirmed original-record input is not a second agreement or balance system.
+An agreement-only preparation review uses the existing summary calculator and
+does not run historical admission or assert a replayed financial position.
+Saving missing approval evidence or unreconciled original cash cannot create
+exposure or weaken final approval/recording checks. See the
+[preparation refinement](../adr/2026-10-20-canonical-loan-preparation-and-review.md).
+
+A completed-payout preparation remains an ordinary unnumbered draft until its
+actual facts are confirmed. Its saved agreement/history input and photographs
+are editable preparation evidence, never principal, interest, cash movement or
+portfolio exposure. The existing recorded admission produces the financial
+contract/events once, preserving the actual agreement date separately from the
+recording timestamp. Subsequent servicing and risk continue from the same saved
+contract and canonical position, independently of the New loan screen preference.
+See the [preparation decision](../adr/2026-10-20-loan-preparation-and-payout-timing.md).
 
 The local [origination UX consolidation](../implementation/origination-ux-20261018.md)
 uses this same active collection position for the borrower debt widget, including
