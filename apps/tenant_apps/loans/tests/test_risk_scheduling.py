@@ -1,0 +1,335 @@
+"""Scheduling hints never change balances, currentness or tenant authority."""
+
+from datetime import timedelta
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+from unittest.mock import patch
+
+from django.db import connection, connections, transaction
+from django.db.migrations.executor import MigrationExecutor
+from django.forms.models import model_to_dict
+from django.test import TransactionTestCase
+from django.utils import timezone
+
+from apps.tenancy.context import workspace_context
+from apps.tenant_apps.loans.models import LoanRiskSnapshot, LoanRiskAlert
+from apps.tenant_apps.loans.selectors.monitoring_readiness import (
+    get_monitoring_readiness,
+)
+from apps.tenant_apps.loans.services import risk_snapshots
+from apps.tenant_apps.loans.services.risk_jobs import reassess_pawn_loans_pass
+from apps.tenant_apps.loans.services.risk_scheduling import (
+    invalidate_risk_snapshots,
+    next_midnight,
+    reconcile_risk_schedule,
+    scheduled_loan_ids,
+)
+from apps.tenant_apps.rates.models import Rate
+from . import test_monitoring_operations as fixtures
+from . import test_collateral_reappraisal as collateral
+
+INPUTS = "apps.tenant_apps.loans.services.risk_snapshots.get_pawn_loan_financial_inputs"
+
+
+class RiskSchedulingTests(TransactionTestCase):
+    setUp = fixtures.MonitoringOperationsTests.setUp
+    drop_role = fixtures.MonitoringOperationsTests.drop_role
+    restrict = fixtures.MonitoringOperationsTests.restrict
+    add_invalidation_rows = fixtures.MonitoringOperationsTests.add_invalidation_rows
+
+    def snapshot(self):
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            return LoanRiskSnapshot.objects.get(loan=self.loan)
+
+    def run_pass(self, **kwargs):
+        with connection.cursor() as cursor:
+            cursor.execute(f"SET ROLE {self.role}")
+        try:
+            return reassess_pawn_loans_pass(
+                workspace_id=self.tenant.pk,
+                as_of_date=timezone.localdate(),
+                batch_size=10,
+                **kwargs,
+            )
+        finally:
+            with connection.cursor() as cursor:
+                cursor.execute("RESET ROLE")
+
+    def test_success_waits_until_midnight_and_changes_make_it_due_now(self):
+        self.assertEqual(self.run_pass()["current"], 1)
+        snapshot = self.snapshot()
+        self.assertEqual(snapshot.failure_count, 0)
+        self.assertEqual(snapshot.refresh_due_at, next_midnight(self.today))
+        self.assertEqual(self.run_pass()["selected"], 0)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            item = self.loan.collateral_items.first()
+            item.description = "New fictional collateral detail"
+            item.save(update_fields=("description", "updated_at"))
+        self.assertLessEqual(self.snapshot().refresh_due_at, timezone.now())
+        self.assertEqual(self.run_pass()["current"], 1)
+        tomorrow = next_midnight(self.today) + timedelta(seconds=1)
+        with patch("django.utils.timezone.now", return_value=tomorrow):
+            self.assertEqual(self.run_pass()["current"], 1)
+            self.assertEqual(self.snapshot().as_of_date, self.today + timedelta(days=1))
+
+    def test_scheduled_evidence_is_due_before_midnight(self):
+        instant = timezone.now()
+        future = instant + timedelta(minutes=1)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            with patch("django.utils.timezone.now", return_value=future):
+                collateral.CollateralReappraisalTests.reassess(self)
+        with patch("django.utils.timezone.now", return_value=instant):
+            self.assertEqual(self.run_pass()["current"], 1)
+            self.assertEqual(
+                self.snapshot().refresh_due_at, min(future, next_midnight(self.today))
+            )
+            self.assertEqual(self.run_pass(reconcile=False)["selected"], 0)
+        with patch("django.utils.timezone.now", return_value=future):
+            self.assertEqual(self.run_pass()["current"], 1)
+
+    def test_error_backoff_persists_without_hiding_failure(self):
+        instant = timezone.now()
+        with patch(
+            INPUTS, side_effect=ValueError("Fictional unsupported evidence")
+        ) as inputs:
+            for failures, minutes in ((1, 5), (2, 15), (3, 60), (3, 60)):
+                with patch("django.utils.timezone.now", return_value=instant):
+                    result = self.run_pass()
+                    self.assertEqual(len(result["errors"]), 1)
+                    snapshot = self.snapshot()
+                    self.assertEqual(snapshot.status, "ERROR")
+                    self.assertIsNone(snapshot.exposure)
+                    self.assertEqual(snapshot.failure_count, failures)
+                    expected = min(
+                        instant + timedelta(minutes=minutes),
+                        next_midnight(timezone.localdate()),
+                    )
+                    self.assertEqual(snapshot.refresh_due_at, expected)
+                    calls = inputs.call_count
+                    self.assertEqual(self.run_pass()["selected"], 0)
+                    self.assertEqual(inputs.call_count, calls)
+                    with workspace_context(self.tenant.pk):
+                        self.restrict()
+                        self.assertTrue(
+                            LoanRiskAlert.objects.filter(
+                                loan=self.loan,
+                                status="OPEN",
+                                alert_kind="ASSESSMENT_FAILURE",
+                            ).exists()
+                        )
+                        readiness = get_monitoring_readiness(workspace=self.tenant)
+                        self.assertEqual(readiness["pending_count"], 1)
+                        self.assertEqual(readiness["deferred_errors"], 1)
+                        self.assertEqual(readiness["eligible_now"], 0)
+                instant = snapshot.refresh_due_at
+
+    def test_source_change_resets_error_delay_and_manual_retry_still_works(self):
+        with patch(INPUTS, side_effect=ValueError("Fictional blocker")):
+            self.run_pass()
+        error = self.snapshot().error_message
+        self.assertEqual(self.run_pass()["selected"], 0)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3400, selling_rate=3500
+            )
+        snapshot = self.snapshot()
+        self.assertEqual(
+            (snapshot.status, snapshot.failure_count, snapshot.error_message),
+            ("ERROR", 0, error),
+        )
+        self.assertLessEqual(snapshot.refresh_due_at, timezone.now())
+        self.assertEqual(self.run_pass()["current"], 1)
+        with patch(INPUTS, side_effect=ValueError("Fictional blocker")):
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                with self.assertRaises(risk_snapshots.RiskSnapshotRefreshError):
+                    risk_snapshots.refresh_loan_risk_snapshot(
+                        self.loan.pk, as_of_date=self.today
+                    )
+        self.assertEqual(self.run_pass()["selected"], 0)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            self.assertEqual(
+                risk_snapshots.reassess_pawn_loans_batch(
+                    workspace_id=self.tenant.pk,
+                    as_of_date=self.today,
+                    loan_ids=(self.loan.pk,),
+                )["current"],
+                1,
+            )
+        self.assertEqual(self.snapshot().failure_count, 0)
+
+    def test_late_error_cannot_delay_new_source_evidence(self):
+        self.run_pass()
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            invalidate_risk_snapshots(
+                LoanRiskSnapshot.objects.filter(loan=self.loan),
+                message="Test source change",
+            )
+
+        def changed_then_failed(*args, **kwargs):
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3400, selling_rate=3500
+            )
+            raise ValueError("Failure on the old inputs")
+
+        with patch(INPUTS, side_effect=changed_then_failed):
+            self.assertEqual(len(self.run_pass()["errors"]), 1)
+        snapshot = self.snapshot()
+        self.assertEqual(snapshot.failure_count, 0)
+        self.assertLessEqual(snapshot.refresh_due_at, timezone.now())
+        self.assertEqual(self.run_pass()["current"], 1)
+
+    def test_reconciliation_repairs_missed_hint_and_preserves_error_backoff(self):
+        self.run_pass()
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            LoanRiskSnapshot.objects.filter(loan=self.loan).update(status="STALE")
+        self.assertEqual(self.run_pass(reconcile=False)["selected"], 0)
+        self.assertEqual(self.run_pass(reconcile=True)["current"], 1)
+        with patch(INPUTS, side_effect=ValueError("Fictional failure")):
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                with self.assertRaises(risk_snapshots.RiskSnapshotRefreshError):
+                    risk_snapshots.refresh_loan_risk_snapshot(
+                        self.loan.pk, as_of_date=self.today
+                    )
+        before = self.snapshot()
+        self.assertEqual(self.run_pass(reconcile=True)["selected"], 0)
+        after = self.snapshot()
+        self.assertEqual(
+            (after.refresh_due_at, after.failure_count),
+            (before.refresh_due_at, before.failure_count),
+        )
+
+    def test_invalidation_rollback_keeps_error_backoff_and_diagnostic(self):
+        with patch(INPUTS, side_effect=ValueError("Original failure")):
+            self.run_pass()
+        original = model_to_dict(self.snapshot())
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            with self.assertRaisesMessage(ValueError, "rollback"):
+                with transaction.atomic():
+                    invalidate_risk_snapshots(
+                        LoanRiskSnapshot.objects.all(), message="Tentative evidence"
+                    )
+                    raise ValueError("rollback")
+        self.assertEqual(model_to_dict(self.snapshot()), original)
+
+    def test_repeated_invalidations_keep_the_earliest_due_time(self):
+        self.run_pass()
+        instant = timezone.now()
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            for at in (instant, instant + timedelta(seconds=30)):
+                with patch("django.utils.timezone.now", return_value=at):
+                    invalidate_risk_snapshots(
+                        LoanRiskSnapshot.objects.filter(loan=self.loan),
+                        message="Repeated source change",
+                    )
+            self.assertEqual(
+                LoanRiskSnapshot.objects.get(loan=self.loan).refresh_due_at, instant
+            )
+
+    def test_reconciliation_skips_a_locked_error_writer_without_clearing_backoff(self):
+        self.run_pass()
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            LoanRiskSnapshot.objects.filter(loan=self.loan).update(status="STALE")
+        locked, release = Event(), Event()
+
+        def fail_refresh():
+            try:
+                with workspace_context(self.tenant.pk):
+                    self.restrict()
+
+                    def observe(execute, sql, params, many, context):
+                        result = execute(sql, params, many, context)
+                        if (
+                            'FROM "loans_loanrisksnapshot"' in sql
+                            and "FOR UPDATE" in sql
+                        ):
+                            locked.set()
+                            if not release.wait(15):
+                                raise AssertionError("Error writer was not released")
+                        return result
+
+                    with (
+                        patch(INPUTS, side_effect=ValueError("Concurrent failure")),
+                        connection.execute_wrapper(observe),
+                    ):
+                        with self.assertRaises(risk_snapshots.RiskSnapshotRefreshError):
+                            risk_snapshots.refresh_loan_risk_snapshot(
+                                self.loan.pk, as_of_date=self.today
+                            )
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(fail_refresh)
+            try:
+                self.assertTrue(locked.wait(15))
+                with workspace_context(self.tenant.pk):
+                    self.restrict()
+                    self.assertEqual(
+                        reconcile_risk_schedule(
+                            workspace_id=self.tenant.pk,
+                            as_of_date=self.today,
+                            batch_size=10,
+                        ),
+                        0,
+                    )
+            finally:
+                release.set()
+            future.result(timeout=15)
+        snapshot = self.snapshot()
+        self.assertEqual((snapshot.status, snapshot.failure_count), ("ERROR", 1))
+        self.assertGreater(snapshot.refresh_due_at, timezone.now())
+
+    def test_due_selection_and_reconciliation_are_bounded_and_context_scoped(self):
+        with self.assertRaises(ValueError):
+            scheduled_loan_ids(
+                workspace_id=self.tenant.pk, as_of_date=self.today, batch_size=1
+            )
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            self.add_invalidation_rows(3)
+            LoanRiskSnapshot.objects.update(
+                status="STALE", refresh_due_at=timezone.now() + timedelta(hours=1)
+            )
+            self.assertEqual(
+                reconcile_risk_schedule(
+                    workspace_id=self.tenant.pk, as_of_date=self.today, batch_size=2
+                ),
+                2,
+            )
+            self.assertEqual(
+                len(
+                    scheduled_loan_ids(
+                        workspace_id=self.tenant.pk, as_of_date=self.today, batch_size=2
+                    )
+                ),
+                2,
+            )
+
+    def test_additive_migration_reverse_upgrade_preserves_assessment_and_rls(self):
+        self.run_pass()
+        before = model_to_dict(self.snapshot())
+        for name in ("refresh_due_at", "failure_count"):
+            before.pop(name)
+        try:
+            executor = MigrationExecutor(connection)
+            executor.migrate([("loans", "0098_recording_preparation")])
+        finally:
+            executor = MigrationExecutor(connection)
+            executor.migrate([("loans", "0099_risk_refresh_schedule")])
+        after = model_to_dict(self.snapshot())
+        self.assertIsNone(after.pop("refresh_due_at"))
+        self.assertEqual(after.pop("failure_count"), 0)
+        self.assertEqual(after, before)
+        self.assertEqual(self.run_pass()["selected"], 0)

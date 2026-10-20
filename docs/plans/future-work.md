@@ -33,7 +33,7 @@ separate; the original audit is retained as before-change evidence.
 | FW-001 | Optional owner-configurable license scope | Shelved; review and owner approval required | Owner chooses to revisit staff access across licenses | Direction documented; no license assignments or restrictions implemented |
 | FW-002 | Razorpay setup and provider test-mode acceptance | Active preparation under FW-019; required before paid onboarding | Prepare isolated rehearsal runtime and provider workflow acceptance | Monthly/annual capture, webhooks, replay/recovery, refunds and one paid-test-receipt delivery pass; remaining methods and recurring acceptance open |
 | FW-003 | Formal lender-specific NPA classification | Unscheduled design review; no implementation approval | Intended lender type needs regulatory NPA reporting | Existing per-loan operational DPD and collateral-risk classifications documented |
-| FW-004 | Launch-scale loan monitoring capacity | Diagnostics locally verified; scheduling/reuse/pool improvements deferred | Owner selects a bounded optimization after baseline and acceptance targets; large capacity programme needs separate explicit resumption | Read-only readiness/assignment diagnostics and bounded measurements delivered; follow-up actions and correctness gates recorded below; production capacity remains unproven |
+| FW-004 | Launch-scale loan monitoring capacity | Claim/read and due-work/retry slices verified locally; cross-day reuse/pool deferred | Review/release the verified slices; large capacity programme needs separate explicit resumption | Indexed due hints, bounded retries and source/reset recovery pass; production capacity remains unproven |
 | FW-005 | Broader historical loan admission and quote-age policy | Partial scope implemented; remaining work unscheduled | Missing historical evidence or a guided import contract is needed | Native earlier payouts and explicit daily confirmations are implemented; wider exceptions remain deferred |
 | FW-006 | Party bundle history progress filter | Shelved at owner request; optional usability | Operators need to find unfinished attempts in a larger history | Saved history and cancellation work; filtering not implemented |
 | FW-007 | Guided customer-facing legacy migration and ordinary paper recording | Supported paper workflow released; PC-01 through PC-06 restore/adapters/operator exchange/package/continuation verified locally within bounds | Controlled release and real source acceptance remain separate | Scope/order: plans/data-portability-completion-20261010.md; broader vendor/calculation profiles and unsupported Khata/physical-verification graphs remain pending |
@@ -1901,6 +1901,37 @@ reversal history. Do not silently change the operational thresholds or restore
 retired general-ledger accounting. See [the current explanation](../flows/loan-health-monitoring.md#payment-performance-and-the-npa-distinction).
 
 ## FW-004: Launch-scale loan monitoring capacity
+
+### 20 October: due-work and delayed-retry implementation selected
+
+The owner accepts the next recommendation: indexed due hints on the existing
+snapshot, capped failed-assessment retry waits, atomic source-change reset and
+bounded reconciliation. Daily currentness, financial calculations and worker
+assignments remain unchanged. Verification passes locally across 253 distinct
+regression/probe cases and final affected-class reruns; this is local work,
+not production deployment or resumption of the large capacity programme. See the
+[decision](../adr/2026-10-20-monitoring-due-work-and-retries.md) and
+[verification record](../implementation/monitoring-scheduling-20261020.md).
+The measured due query uses its index and skips deferred errors; unassessed
+discovery and periodic reconciliation still have portfolio costs. Profile those,
+foreground latency and real backlog/freshness before selecting further changes.
+Cross-day component reuse, worker-pool sizing and the full capacity gate remain
+open; FW-004 as a whole is not complete.
+
+### 20 October: bounded claim/read efficiency resumed
+
+The owner asks to make the monitoring worker more efficient. The selected slice
+scopes explicit-ID currentness rechecks to those same loan IDs and removes duplicate
+loan-header loads from source fingerprints, with unchanged risk arithmetic,
+currentness, per-loan claims/commits and source guards. Baselines, acceptance,
+rollback and verification are in the
+[implementation record](../implementation/monitoring-worker-efficiency-20261020.md).
+This supersedes the earlier deferred status for that narrow slice only. Durable
+dirty/due scheduling, delayed retries, component reuse and pool sizing remain
+separate follow-ups. The large capacity programme remains paused.
+The local candidate passes 75 targeted regressions and exact before/after result
+comparisons; paired worker measurements save four queries per pass. No deployment
+or one-hour capacity claim is part of this delivery.
 
 ### Hardening findings and follow-up actions (owner request, 16 October)
 
