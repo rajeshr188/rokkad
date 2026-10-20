@@ -38,6 +38,19 @@ Production preflight confirms all three readers on `17df4ee2`, Loans through 009
 no restarts and 6.156 GiB available. No production write has occurred at this stage.
 Integration, CI, recovery and deployment results will be recorded after completion.
 
+The first full CI run finds one failure in the 1,010-case second Loans shard:
+an older screen test assumes every report accepts 18 July. Current collateral
+coverage intentionally rejects historical dates. Its screen regression now checks
+today's supported view and explicitly rejects yesterday, preserving the report's
+boundary. The third shard finds four older UI expectations: two previous labels
+and two draft-edit submissions without the required revision token. These tests
+now follow the current editor while retaining number/identity, stale-review and
+special-authority assertions. No application calculation, concurrency, permission
+or currentness rule is relaxed. All 155 complete affected screen/report/export,
+draft-submission, LTV and older-register cases pass locally. The first CI run
+finishes with exactly these five failures; its other suites pass. A fresh full
+final-revision CI run precedes release.
+
 See [report verification](owner-operational-reports-20261020.md),
 [origination](unified-loan-entry-ui-20261020.md),
 [monitoring](monitoring-scheduling-20261020.md) and the

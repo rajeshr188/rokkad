@@ -1,6 +1,6 @@
 from apps.tenancy.testing import workspace_role_permissions
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
 from apps.tenancy.testing import WorkspaceTestCase
 
@@ -2576,11 +2577,26 @@ class PawnDraftUiTests(WorkspaceTestCase):
         )
         url = reverse("loans:pawn_loan_reports")
         for key, label in REPORT_SECTIONS:
-            response = self.client.get(url, {"section": key, "as_of": "2026-07-18"})
+            as_of = (
+                timezone.localdate().isoformat()
+                if key == "collateral_exposure"
+                else "2026-07-18"
+            )
+            response = self.client.get(url, {"section": key, "as_of": as_of})
             self.assertEqual(response.status_code, 200, key)
             self.assertContains(response, f'data-report-section="{key}"')
             self.assertEqual(response.context["section"], key)
             self.assertNotContains(response, "Principal outstanding</div>")
+        self.assertEqual(
+            self.client.get(
+                url,
+                {
+                    "section": "collateral_exposure",
+                    "as_of": (timezone.localdate() - timedelta(days=1)).isoformat(),
+                },
+            ).status_code,
+            400,
+        )
         response = self.client.get(url)
         self.assertContains(response, "Download full reports")
         for section in (
