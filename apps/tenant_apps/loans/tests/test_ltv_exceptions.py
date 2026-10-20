@@ -140,9 +140,9 @@ class LoanLtvExceptionTests(fixtures.OriginationReviewTests):
                 "collateral-0-allocated_principal": "9000",
             },
         )
-        result = self.client.post(
-            reverse("loans:pawn_loan_update", args=[loan.pk]), data
-        )
+        update_url = reverse("loans:pawn_loan_update", args=[loan.pk])
+        data["draft_revision"] = self.client.get(update_url).context["draft_revision"]
+        result = self.client.post(update_url, data)
         self.assertEqual(result.status_code, 302)
         loan.refresh_from_db()
         self.assertEqual(loan.ltv_override_ratio, Decimal(".90"))
@@ -159,12 +159,9 @@ class LoanLtvExceptionTests(fixtures.OriginationReviewTests):
             ltv_override_reason="Revised exposure decision",
             **{"collateral-0-collateral_item_id": str(loan.collateral_items.get().pk)},
         )
-        self.assertEqual(
-            self.client.post(
-                reverse("loans:pawn_loan_update", args=[loan.pk]), data
-            ).status_code,
-            302,
-        )
+        update_url = reverse("loans:pawn_loan_update", args=[loan.pk])
+        data["draft_revision"] = self.client.get(update_url).context["draft_revision"]
+        self.assertEqual(self.client.post(update_url, data).status_code, 302)
         response = self.confirm(path, review)
         self.assertEqual(response.status_code, 200)
         loan.refresh_from_db()

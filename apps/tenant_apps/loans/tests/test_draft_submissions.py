@@ -313,7 +313,7 @@ class DraftSubmissionTests(WorkspaceTestCase):
             self.assertEqual(edit.context["loan"].pk, loan.pk)
             self.assertContains(edit, f'action="{update_url}"')
             self.assertContains(edit, "Save changes")
-            self.assertContains(edit, "Update this same draft")
+            self.assertContains(edit, 'name="draft_revision"')
             self.assertNotContains(edit, "Saving creates")
         for amount in ("11000", "12000"):
             payload = self._payload(self.license, self.series)
