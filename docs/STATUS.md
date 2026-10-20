@@ -7,6 +7,15 @@ tags: [status, architecture]
 
 # Status
 
+## In release verification: owner reports and loan workflows
+
+The owner authorizes integration, push and safe production release. A clean
+checkout based on current main integrates the three approved Loans commits,
+preserving unrelated WhatsApp work and all deferred future-work entries. Full CI,
+combined report/entry checks and the coordinated Loans 0098/0099 rehearsal remain
+release gates. Production still runs the 19 October image; no deployment is yet
+claimed. See the [release record](implementation/owner-reports-release-20261021.md).
+
 ## Committed locally: owner decision reports
 
 The owner accepts the report recommendations in order: monthly business
