@@ -23,6 +23,16 @@ from apps.tenant_apps.loans.web.appraisal import collateral_appraisal_suggestion
 from apps.tenant_apps.loans.web.rate_readiness import pawn_valuation_readiness
 from apps.tenant_apps.loans.web.reappraisal import collateral_reappraisal
 from apps.tenant_apps.loans.web.ticket_template_activation import ticket_template_use
+from apps.tenant_apps.loans.web.ticket_workflows import (
+    ticket_alignment,
+    ticket_workflow_export,
+    ticket_workflow_import,
+)
+from apps.tenant_apps.loans.web.ticket_setup import (
+    ticket_setup,
+    ticket_setup_sample,
+    ticket_setup_customize,
+)
 from apps.tenant_apps.loans.web.borrower_search import loan_borrower_autocomplete
 from apps.tenant_apps.loans.web.valuation_review import review_updated_valuation
 from apps.tenant_apps.loans.web.origination import (
@@ -726,6 +736,17 @@ urlpatterns = [
         name="funding_loan_read_detail",
     ),
     path("setup/documents/", views.document_layout_list, name="document_layout_list"),
+    path("setup/documents/ticket/", ticket_setup, name="ticket_setup"),
+    path(
+        "setup/documents/ticket/<int:revision_pk>/customize/",
+        ticket_setup_customize,
+        name="ticket_setup_customize",
+    ),
+    path(
+        "setup/documents/ticket/sample.pdf",
+        ticket_setup_sample,
+        name="ticket_setup_sample",
+    ),
     path(
         "setup/documents/guide/",
         views.document_layout_guide,
@@ -740,6 +761,21 @@ urlpatterns = [
         "setup/documents/import/",
         views.document_layout_import,
         name="document_layout_import",
+    ),
+    path(
+        "setup/documents/ticket/alignment.pdf",
+        ticket_alignment,
+        name="ticket_alignment",
+    ),
+    path(
+        "setup/documents/ticket/workflow/import/",
+        ticket_workflow_import,
+        name="ticket_workflow_import",
+    ),
+    path(
+        "setup/documents/ticket/<int:revision_pk>/workflow.zip",
+        ticket_workflow_export,
+        name="ticket_workflow_export",
     ),
     path(
         "setup/documents/diagnostics/",

@@ -16,12 +16,13 @@
   {% if revision.state == 'DRAFT' %}<form method="post" action="{% url 'workspace_loans:document_layout_publish' request.workspace.slug revision.pk %}">{% csrf_token %}<button class="btn btn-success">Publish and freeze</button></form>{% endif %}
   {% if revision.state == 'PUBLISHED' %}<form method="post" action="{% url 'workspace_loans:document_layout_retire' request.workspace.slug revision.pk %}">{% csrf_token %}<button class="btn btn-outline-danger">Retire revision</button></form>{% endif %}
 </div>
-{% if not sample_loan %}<div class="alert alert-warning">Create and approve a PawnLoan to enable preview and test print.</div>{% endif %}
+{% if revision.layout.document_type == 'loan_ticket' %}<p><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?sample=1">{% translate "Preview with fictional sample data" %}</a> <span class="small text-muted">{% translate "No loan or official document is created." %}</span></p>{% elif not sample_loan %}<div class="alert alert-warning">Create an eligible source document to preview this layout.</div>{% endif %}
+{% if revision.state == 'DRAFT' %}<p class="text-muted">{% translate "Use the visual editor to change this ticket, then review paper settings with Use this template. Advanced editing is available below." %}</p>{% endif %}
 <div class="row g-4">
-  <div class="col-lg-8"><div class="card"><div class="card-header">Structured layout definition</div><div class="card-body">
+  <div class="col-lg-8"><details class="card"><summary class="card-header">{% translate "Advanced: structured layout definition" %}</summary><div class="card-body">
     {% if revision.state == 'DRAFT' %}<form method="post" action="{% url 'workspace_loans:document_layout_update' request.workspace.slug revision.pk %}">{% csrf_token %}{{ definition_form.as_p }}<button class="btn btn-primary">Validate and save draft</button></form>
     {% else %}<pre class="small bg-light p-3 rounded overflow-auto">{{ revision.definition }}</pre>{% endif %}
-  </div></div></div>
+  </div></details></div>
   <div class="col-lg-4">
     <div class="card mb-3"><div class="card-header">Assets</div><div class="card-body">
       <p class="small"><a href="{% url 'workspace_loans:document_layout_guide' request.workspace.slug %}#backgrounds">How to upload and select a background or logo</a></p>

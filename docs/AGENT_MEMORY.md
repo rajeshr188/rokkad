@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-20
+updated: 2026-10-21
 tags: [agents, context, architecture]
 ---
 
@@ -200,6 +200,18 @@ without resumption. See [FW-004](plans/future-work.md#fw-004-launch-scale-loan-m
 and [worker architecture](architecture/monitoring-worker-lifecycle-and-scaling.md).
 
 ## Khata and physical evidence
+
+Ticket setup samples are explicitly fictional and setup-administration-only;
+they never create a real loan, approval or official issue. Fictional photo media
+works only as preview placeholders, never authorized official image evidence.
+Real-source previews independently require data-view authority. Samples do not
+enable printing of real draft loans. Reviewed paper presets reuse the atomic paired
+publication/assignment service and preserve issued PDF bytes. Physical printer
+acceptance stays separate. See the [setup-sample decision](adr/2026-10-20-ticket-setup-samples-and-paper-presets.md).
+Complete workflow packs carry layout/assets and paper definitions into inactive
+destination-owned drafts, with distinct local names on collision. They transfer
+no active assignments or evidence of physical stationery acceptance. See the
+[workflow-pack decision](adr/2026-10-20-ticket-workflow-packs-and-alignment.md).
 
 The owner retained both Form E workflows on 19 October and authorized
 [compact current reports](adr/2026-10-19-compact-current-form-e-reports.md).

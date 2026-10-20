@@ -1,12 +1,39 @@
 {% extends "base_tenant.html" %}
-{% block title %}Loan document layouts{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Documents & printing" %}{% endblock %}
 {% block workspace_content %}
 {% include "loans/setup/_navigation.html" %}
-<div class="d-flex justify-content-between align-items-start mb-4">
-  <div><h1 class="h3 mb-1">Loan document layouts</h1><p class="text-muted mb-0">Published revisions are immutable. Fixed PDFs remain available as recovery output.</p></div>
-  <div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_issue_list' request.workspace.slug %}">Issued documents</a><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_print_profile_list' request.workspace.slug %}">Print profiles</a><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_layout_guide' request.workspace.slug %}">Starter guide</a><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_layout_diagnostics' request.workspace.slug %}">Integrity diagnostics</a><a class="btn btn-primary" href="{% url 'workspace_loans:document_layout_create' request.workspace.slug %}">Create starter layout</a></div>
+<h1 class="h3">{% translate "Documents & printing" %}</h1>
+<p>{% translate "A built-in loan ticket is available after approval. Customizing it is optional." %}</p>
+<div class="card card-body mb-4 border-primary">
+  <h2 class="h5">{% translate "Print your first loan ticket" %}</h2>
+  <p>{% translate "Choose a printing workflow, select paper and copies, then test with fictional data before activating. You do not need a loan to try the setup." %}</p>
+  {% include "loans/setup/documents/_workflow_choices.html" %}
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}">{% translate "Set up loan-ticket printing" %}</a>
+    <a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_setup_sample' request.workspace.slug %}">{% translate "See ready-made ticket sample" %}</a>
+    <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_issue_list' request.workspace.slug %}">{% translate "Issued documents & reprints" %}</a>
+  </div>
+  <p class="small text-muted mt-3 mb-0">{% translate "For an approved loan, open its detail page and choose Print loan ticket. Draft loans cannot print tickets. Existing issued tickets keep their saved PDFs when settings change." %}</p>
 </div>
+<section class="card card-body mb-4" aria-labelledby="current-ticket-settings">
+  <h2 class="h5" id="current-ticket-settings">{% translate "Current ticket settings" %}</h2>
+  <form method="get" class="mb-3">{{ scope_form.as_p }}<button class="btn btn-outline-secondary btn-sm">{% translate "Show effective settings" %}</button></form>
+  {% if not scope_form.errors %}
+  <dl class="row mb-0">
+    <dt class="col-sm-3">{% translate "Template" %}</dt><dd class="col-sm-9">{% if active_layout %}<a href="{% url 'workspace_loans:document_layout_detail' request.workspace.slug active_layout.pk %}">{{ active_layout.layout.name }}</a> · {% translate "Revision" %} {{ active_layout.version }}{% else %}{% translate "Built-in loan ticket" %}{% endif %}</dd>
+    <dt class="col-sm-3">{% translate "Paper and copies" %}</dt><dd class="col-sm-9">{% if active_layout %}{% if active_profile.revision %}{{ active_profile.revision.profile.name }} · {% translate "Revision" %} {{ active_profile.revision.version }}{% elif active_profile.source_scope == "LEGACY_LAYOUT" %}{% translate "Paper and copies saved with this layout" %}{% else %}{% translate "Built-in A5 Original + Duplicate" %}{% endif %} · {{ active_profile.definition.paper_size }} · {% if active_profile.definition.orientation == 'LANDSCAPE' %}{% translate "Landscape" %}{% else %}{% translate "Portrait" %}{% endif %} · {% if active_profile.definition.duplex == 'DUPLEX' %}{% translate "Double-sided" %}{% else %}{% translate "One-sided" %}{% endif %}{% else %}{% translate "Built-in ticket packaging; custom paper profiles apply with configurable templates." %}{% endif %}</dd>
+  </dl>
+  {% endif %}
+  <p class="small text-muted mt-2 mb-0">{% translate "A Workspace default does not replace existing licence or series overrides. Select a series to see what its new tickets will use." %}</p>
+</section>
+<h2 class="h5">{% translate "Your saved layouts" %}</h2>
+<p><a class="btn btn-outline-primary" href="{% url 'workspace_loans:ticket_workflow_import' request.workspace.slug %}">{% translate "Reuse a complete printing workflow" %}</a></p>
+<div class="d-flex flex-wrap gap-2 mb-3"><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_layout_create' request.workspace.slug %}">{% translate "Create a custom layout" %}</a><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_print_profile_list' request.workspace.slug %}">{% translate "Manage paper settings" %}</a><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_layout_guide' request.workspace.slug %}">{% translate "Starter guide" %}</a></div>
+<details class="mb-4"><summary>{% translate "Advanced: layout packs and diagnostics" %}</summary>
+<p class="mt-2"><a href="{% url 'workspace_loans:document_layout_diagnostics' request.workspace.slug %}">{% translate "Integrity diagnostics" %}</a></p>
 <div class="card card-body mb-4"><h2 class="h6">Import sanitized layout pack</h2><p class="small text-muted">Imports always create an unpublished draft. Review and test before publishing.</p><form method="post" enctype="multipart/form-data" action="{% url 'workspace_loans:document_layout_import' request.workspace.slug %}" class="row g-2 align-items-end">{% csrf_token %}<div class="col-md-4">{{ pack_form.name.label_tag }}{{ pack_form.name }}</div><div class="col-md-5">{{ pack_form.pack.label_tag }}{{ pack_form.pack }}</div><div class="col-md-3"><button class="btn btn-outline-primary">Import draft</button></div></form></div>
+</details>
 {% for layout in layouts %}
 <div class="card mb-3"><div class="card-header"><strong>{{ layout.name }}</strong> <span class="badge text-bg-light">{{ layout.get_document_type_display }}</span></div>
   <div class="list-group list-group-flush">

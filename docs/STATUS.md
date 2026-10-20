@@ -1,11 +1,37 @@
 ---
 status: active
 owner: project
-updated: 2026-10-20
+updated: 2026-10-21
 tags: [status, architecture]
 ---
 
 # Status
+
+## In review: guided loan-ticket printing (21 October)
+
+The owner authorizes preparing a printing-only PR and running CI. The local
+checkpoint `a07d96e0` is applied to current main in isolated branch
+`work/ticket-printing-pr-20261021`; earlier WhatsApp commits and unrelated root
+changes are excluded. The [implementation record](implementation/loan-ticket-setup-20261020.md)
+retains the original local review and records integration acceptance.
+
+The first screen offers ready-made tickets, own forms on blank paper (JCL-style)
+and preprinted stationery (JSK-style), with artwork guidance, actual-size presets
+and reviewed atomic activation. Fictional samples work without business records;
+real-source previews independently require data-view authority. The schema-3
+selected-paper mismatch is repaired. Saved official PDFs retain exact bytes.
+Alignment PDFs, complete workflow packs importing two inactive drafts, editor
+grid/nudges, seven sample cases and a series impact summary are included.
+Repeated imports preserve existing names and assignments. All 228 focused tests
+also pass on the integration branch in 56.731 seconds. Dependency/style checks,
+1,312-file app-boundary checks, documentation/archive/hygiene checks and 16 CI
+guard tests pass. Remote full CI acceptance is pending.
+
+The [operator guide](flows/document-printing-workflows.md) and
+[system review](implementation/document-printing-system-review-20261020.md)
+cover supported workflows and remaining improvements. Physical printer alignment
+and driver acceptance remain open. This PR preparation does not merge or deploy
+the changes or alter production configuration or business data.
 
 ## Delivered: measured CI speed improvements
 
@@ -430,6 +456,10 @@ is now complete without branch pruning or history rewriting.
 
 ## Open business and acceptance work
 
+- **Loan-ticket printing:** guided setup and reusable workflows are in PR review,
+  as recorded above. Physical alignment and printer-driver acceptance remain
+  operator work; the [dated initial review](implementation/loan-ticket-setup-review-20261019.md)
+  retains its historical findings separately from the current implementation.
 - **Monitoring capacity:** normal bounded catch-up is deployed. Scheduling and
   scale optimization remain measurement-gated [FW-004](plans/future-work.md#fw-004-launch-scale-loan-monitoring-capacity).
   No one-hour launch-scale claim; large local runs remain paused by the owner.

@@ -1,0 +1,38 @@
+{% extends "base_tenant.html" %}
+{% load i18n %}
+{% block title %}{% translate "Set up loan-ticket printing" %}{% endblock %}
+{% block workspace_content %}
+{% include "loans/setup/_navigation.html" %}
+<h1 class="h3">{% translate "Set up loan-ticket printing" %}</h1>
+<p class="text-muted">{% translate "Choose a ticket → Paper and copies → Test print → Activate" %}</p>
+{% include "loans/setup/documents/_workflow_choices.html" %}
+<p><a href="{% url 'workspace_loans:document_layout_guide' request.workspace.slug %}">{% translate "Detailed guide to every supported printing workflow" %}</a></p>
+<div class="row g-4">
+  <section class="col-lg-6" aria-labelledby="ticket-choice">
+    <div class="card card-body h-100">
+      <h2 class="h5" id="ticket-choice">{% if workflow == 'ready_made' %}{% translate "1. Start with a ready-made ticket" %}{% elif workflow == 'own_form' %}{% translate "1. Prepare your own blank-paper form" %}{% else %}{% translate "1. Prepare your preprinted stationery" %}{% endif %}</h2>
+      <p>{% if workflow == 'ready_made' %}{% translate "A plain-paper loan ticket with customer and loan details, collateral and signature spaces. No background upload or code is needed." %}{% elif workflow == 'own_form' %}{% translate "The next page lets you upload your own blank artwork for each copy, then position fields in the visual editor. Your form and values print together." %}{% else %}{% translate "The next page lets you upload an optional stationery scan, then align fields for each copy. Confirm what is already printed on the paper before removing duplicate headings or signature frames." %}{% endif %}</p>
+      <p>{% translate "The preview contains fictional data. Your approved loan supplies the actual details when you print an official ticket." %}</p>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-outline-primary" name="action" value="preview">{% translate "Update sample selection" %}</button>
+        <button class="btn btn-primary" name="action" value="prepare">{% if workflow == 'ready_made' %}{% translate "Continue to test print and activation" %}{% else %}{% translate "Continue to artwork and field alignment" %}{% endif %}</button>
+      </form>
+      <p class="small text-muted mt-3 mb-0">{% translate "Continue saves an editable draft. Printing settings change only after you review and activate it on the next page." %}</p>
+    </div>
+  </section>
+  <section class="col-lg-6" aria-labelledby="ticket-sample">
+    <div class="card card-body h-100">
+      <h2 class="h5" id="ticket-sample">{% translate "2. See your paper and copies" %}</h2>
+      <p>{% if preset == 'A5_BOTH_SIMPLEX' %}{% translate "Two A5 portrait pages: Original, then Duplicate. Print one-sided." %}{% else %}{% translate "One A4 landscape page: Original and Duplicate side by side. Print one-sided." %}{% endif %}</p>
+      {% if workflow != 'ready_made' %}<p class="small text-muted">{% translate "This is a neutral starting layout, before your artwork or stationery alignment. Photo frames show fictional placeholders." %}</p>{% endif %}
+      <p><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_setup_sample' request.workspace.slug %}?preset={{ preset }}&workflow={{ workflow }}">{% translate "Open fictional sample PDF" %}</a></p>
+      <p><a target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_alignment' request.workspace.slug %}?preset={{ preset }}">{% translate "Printer alignment ruler and grid" %}</a></p>
+      <p>{% translate "Use the matching paper size and Actual size / 100% in your PDF viewer. Check both copies, readability and clipping on your intended printer." %}</p>
+      <p class="small text-muted">{% translate "Rokkad creates the PDF. You choose the printer and its paper, scale and duplex settings in the viewer or printer driver." %}</p>
+    </div>
+  </section>
+</div>
+<p class="mt-4"><a href="{% url 'workspace_loans:document_layout_list' request.workspace.slug %}">{% translate "Back to documents and existing templates" %}</a> · <a href="{% url 'workspace_loans:document_layout_create' request.workspace.slug %}">{% translate "Customize a layout or use preprinted paper" %}</a></p>
+{% endblock %}
