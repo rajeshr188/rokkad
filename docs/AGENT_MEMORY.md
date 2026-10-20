@@ -7,6 +7,12 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+Portfolio summary uses the canonical recorded-balance fold in batches, preserving
+all ordinary loans, selected dates and unavailable-history warnings. Keep its
+separate paged integrity audit; do not restore a full evidence-quality/report
+bundle merely to populate summary cards. See the
+[timeout correction](implementation/portfolio-summary-timeout-20261020.md).
+
 Large compact current Form E selections require the measured background fallback:
 one temporary Loans-owned/RLS-isolated report request, an independent restricted
 report command and a private actor-bound download. This is separate from saved
@@ -219,8 +225,18 @@ See [monitoring architecture](architecture/post-origination-loan-monitoring.md)
 and [calculated default](implementation/calculated-monitoring-default-20261016.md).
 
 Workers require explicit Workspace context, bounded transactions and preserved
-refresh/recovery contracts. Scheduling/pooling/reuse optimizations require
-measurement; the one-hour large-scale freshness target remains unproven. The
+refresh/recovery contracts. The 20 October bounded efficiency slice scopes both
+sides of explicit-ID currentness selection and removes duplicate source-fingerprint
+loan loads without changing scheduling or saved results. See its
+[verification record](implementation/monitoring-worker-efficiency-20261020.md).
+The subsequent accepted due/retry slice adds only derivative snapshot hints:
+refresh by local midnight/relevant evidence, capped 5/15/60-minute error retries,
+atomic source reset and bounded reconciliation. Use the shared invalidation helper
+for every new source writer; setting STALE alone can leave a future scheduling
+hint. ERROR diagnostics and canonical daily currentness remain authoritative.
+See the [decision](adr/2026-10-20-monitoring-due-work-and-retries.md).
+Wider pooling/cross-day reuse optimizations require measurement; the one-hour
+large-scale freshness target remains unproven. The
 owner paused large local load runs until better hardware; do not resume them
 without resumption. See [FW-004](plans/future-work.md#fw-004-launch-scale-loan-monitoring-capacity)
 and [worker architecture](architecture/monitoring-worker-lifecycle-and-scaling.md).

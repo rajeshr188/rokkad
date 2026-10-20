@@ -10,6 +10,20 @@ related:
 
 # PawnLoan Financial Read Models
 
+Risk refresh timing/retry metadata cannot establish a balance or make an
+assessment current. Canonical date/evidence/source validation remains unchanged;
+ERROR stays unusable during a delayed retry. Source invalidation resets scheduling
+atomically without changing loan amounts. See the
+[scheduling decision](../adr/2026-10-20-monitoring-due-work-and-retries.md).
+
+Portfolio summary is a bounded aggregate over the ordinary recorded balance
+reader, not an independent balance system. Preserve all-loan scope, current state
+counts and selected-date balances; unavailable history leaves totals explicitly
+incomplete. Full integrity/evidence analysis belongs on its separate paged report.
+Joined immutable source rows may reuse per-read ORM relation caches only while
+preserving document/hash/identity validation. See the
+[summary correction](../implementation/portfolio-summary-timeout-20261020.md).
+
 Common draft header and item facts are authoritative in ordinary rows. Additional
 unconfirmed original-record input is not a second agreement or balance system.
 An agreement-only preparation review uses the existing summary calculator and

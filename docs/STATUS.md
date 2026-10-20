@@ -7,6 +7,68 @@ tags: [status, architecture]
 
 # Status
 
+## Committed locally: reporting and monitoring improvements
+
+The owner requests a local commit of the verified Portfolio summary fix,
+bounded monitoring query improvements, due-work scheduling and failed-assessment
+retries on work/payout-timing-20261020. The validation and remaining measurement
+limits are recorded below. Separate WhatsApp work remains in its own checkout.
+This checkpoint includes the additive Loans 0099 migration; it has not been
+pushed or deployed to production.
+
+## Verified locally: monitoring due work and failed-assessment retries
+
+The owner accepts indexed due-work selection and bounded retries under FW-004.
+The additive Loans 0099 candidate stores hints on existing risk snapshots,
+retains daily/evidence-boundary expiry and schedules repeated errors after
+5/15/60 minutes. Atomic source invalidation resets waits while preserving ERROR
+diagnostics; bounded startup/periodic reconciliation repairs missed hints without
+clearing competing failures. Existing manual refresh can retry sooner. The 253
+distinct regression/probe cases pass across complete affected-class reruns,
+including clock/recovery, concurrent errors, healthy-loan progress, isolation and
+financial/correction parity. A 1,000-snapshot selection probe uses two queries,
+finds only the genuine due loan and skips ten deferred errors, with local median
+6.259 ms; unassessed discovery remains a separate portfolio read. Python quality,
+boundaries, hygiene, documentation, owner-only migration/model drift and
+authenticated localhost checks pass. Preview source rows remain unchanged by
+upgrade. These changes are included in the local commit; no production change
+is made. See the
+[decision](adr/2026-10-20-monitoring-due-work-and-retries.md) and
+[implementation](implementation/monitoring-scheduling-20261020.md).
+
+## Verified locally: bounded monitoring-worker efficiency
+
+The owner resumes a focused FW-004 improvement, preserving the paused large
+capacity programme. Baseline probes confirm that one-loan claim rechecks scan
+unrelated current snapshots and source fingerprints load the same loan repeatedly.
+The candidate scopes both sides of explicit-ID selection and consolidates those
+source reads: single-loan query count is 114 rather than 118, and the 1,000-row
+metadata probe eliminates the unrelated snapshot scan. Five final alternating
+same-fixture pairs save four queries each, with local medians 182.911/154.608 ms
+and identical snapshots. All 75 targeted regressions, before/after source and
+result comparisons, Python quality, boundaries, hygiene and 2,813 documentation
+links pass. No financial formula, snapshot version,
+cadence, durable scheduler, pool, migration or production change is made. See the
+[bounded implementation](implementation/monitoring-worker-efficiency-20261020.md).
+
+## Fixed locally: Portfolio summary request timeout
+
+A scoped read-only production log check confirms a Gunicorn worker timeout on
+the summary report in revision 17df4ee2, while repeatedly validating historical
+closed-position evidence through the complete report bundle. The four summary
+cards previously loaded and analyzed the entire portfolio, including reconciliation
+and evidence work belonging to other reports. Summary now batches the canonical
+balance fold, reuses joined immutable closed-source records with full validation,
+and links to the separate paged integrity report. All-loan scope, selected-date
+balances, Workspace isolation and unavailable-balance warnings are preserved.
+A 10,000-loan fictional imported-history summary returned HTTP 200 in 8.38 seconds.
+All 261 targeted regression executions pass, including restricted reads, source
+validation and report/export routes. Authenticated localhost summary and existing
+entry/review pages, Python quality, app boundaries, repository hygiene and 2,808
+current documentation links pass. No migration, financial write, worker setting,
+push or production deployment is made. See the
+[fix and measurements](implementation/portfolio-summary-timeout-20261020.md).
+
 ## Committed locally: unified loan preparation and entry
 
 The owner reviewed the local preview and requests a local commit of the shared
