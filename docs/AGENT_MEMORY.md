@@ -7,6 +7,14 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+Owner decision reports extend existing Reports and downloads, not the financial
+model. Monthly principal movements include non-cash renewals/checkpoints;
+cash, upfront deductions, interest concessions and profit are distinct. Historical
+restatements do not create new cash and ordinary reversals do not prove refunds.
+Ageing reuses the existing monthly-coverage reader with page-only screen totals;
+current collateral reports use guarded saved assessments without refreshing risk.
+See the [report contract](adr/2026-10-20-owner-operational-reports.md).
+
 Portfolio summary uses the canonical recorded-balance fold in batches, preserving
 all ordinary loans, selected dates and unavailable-history warnings. Keep its
 separate paged integrity audit; do not restore a full evidence-quality/report

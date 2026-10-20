@@ -6,21 +6,31 @@
 <div class="mb-4"><a class="small text-decoration-none" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}">&larr; {% translate "Loans" %}</a><h1 class="h3 mt-2">{% translate "Operational reports" %}</h1><p class="text-body-secondary">{% translate "Choose a report, review its records, then open the loan or document for details." %}</p></div>
 <p class="small text-body-secondary">These reports cover ordinary pawn loans. <a href="{% url 'workspace_loans:khata_reports' request.workspace.slug %}">Khata cash &amp; custody reports</a> and the <a href="{% url 'workspace_loans:khata_list' request.workspace.slug %}">khata register</a> cover khata operations separately.</p>
 <form method="get" class="card card-body mb-4">
+ {% if owner_form.errors %}<div class="alert alert-danger" role="alert">Please review the report filters. {{ owner_form.non_field_errors }}{% for field in owner_form %}{% for error in field.errors %}<div>{{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}</div>{% endif %}
  <div class="row g-3 align-items-end">
   <div class="col-md-5"><label class="form-label" for="report-section">{% translate "Report" %}</label><select class="form-select" name="section" id="report-section">{% for key,label in report_sections %}<option value="{{ key }}" {% if section == key %}selected{% endif %}>{% translate label %}</option>{% endfor %}</select></div>
   <div class="col-md-4"><label class="form-label" for="report-date">{% translate "Report date" %}</label><input class="form-control" type="date" name="as_of" id="report-date" value="{{ as_of_date|date:'Y-m-d' }}" required></div>
   <div class="col-md-3"><button class="btn btn-primary" type="submit">{% translate "View report" %}</button></div>
   {% if section == 'statements' %}<div class="col-12"><label class="form-label" for="statement-search">{% translate "Find a borrower by name, code or phone" %}</label><input class="form-control" type="search" name="q" id="statement-search" value="{{ query }}"></div>{% endif %}
+  {% if owner_form %}
+  {% if section == 'monthly_business' %}<div class="col-12 small text-body-secondary">Choose any date in the month. The statement compares that calendar month with the previous month; the current month runs through today.</div>{% endif %}
+  {% if section == 'cash_daybook' or section == 'owner_exceptions' %}<div class="col-md-4"><label class="form-label" for="{{ owner_form.from_date.id_for_label }}">From date</label>{{ owner_form.from_date }}<div class="form-text">Defaults to the first day of the report month.</div></div>{% endif %}
+  {% if section == 'upcoming_maturities' %}<div class="col-md-4"><label class="form-label" for="{{ owner_form.horizon.id_for_label }}">Maturity horizon</label>{{ owner_form.horizon }}</div>{% endif %}
+  <div class="col-md-4"><label class="form-label" for="{{ owner_form.license.id_for_label }}">Licence</label>{{ owner_form.license }}</div>
+  <div class="col-md-4"><label class="form-label" for="{{ owner_form.series.id_for_label }}">Series</label>{{ owner_form.series }}</div>
+  <div class="col-md-4"><label class="form-label" for="{{ owner_form.q.id_for_label }}">Loan or borrower</label>{{ owner_form.q }}</div>
+  {% endif %}
  </div>
 </form>
-{% if can_export %}
+{% if can_export and not owner_form %}
 <details class="card mb-4"><summary class="card-header fw-semibold">{% translate "Download full reports" %}</summary><div class="card-body">
  <p class="small text-body-secondary">{% translate "Downloads include the complete named report for this Workspace, not just the displayed page or borrower search. Balances and daily activity use the selected report date; release history and stock retain their recorded-history and current-stock scope." %}</p>
  <div class="table-responsive"><table class="table table-sm"><thead><tr><th>{% translate "Report" %}</th><th>{% translate "Download" %}</th></tr></thead><tbody>{% for key,label in report_export_sections %}<tr><th scope="row">{{ label }}</th><td><div class="d-flex flex-wrap gap-2">{% for extension,format_label in report_export_formats %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_report_export' request.workspace.slug key extension %}?as_of={{ as_of_date|date:'Y-m-d' }}">{{ format_label }}<span class="visually-hidden"> &mdash; {{ label }}</span></a>{% endfor %}</div></td></tr>{% endfor %}</tbody></table></div>
 </div></details>
 {% endif %}
 <div class="d-flex flex-wrap gap-3 mb-3"><a href="?section=issues&amp;as_of={{ as_of_date|date:'Y-m-d' }}">{% translate "Review integrity findings" %}</a><a href="?section=statements&amp;as_of={{ as_of_date|date:'Y-m-d' }}">{% translate "Find a borrower statement" %}</a><a href="{% url 'workspace_loans:license_register_pdf' request.workspace.slug %}">{% translate "License register PDF" %}</a></div>
-{% if analysis %}<p class="small text-body-secondary">{{ analysis.scope }}</p>
+{% if owner_form %}
+{% elif analysis %}<p class="small text-body-secondary">{{ analysis.scope }}</p>
 {% elif section == 'summary' %}<p class="small text-body-secondary">Totals cover ordinary pawn loans in this Workspace. Balances use {{ as_of_date }}; loan status is current.</p>
 {% elif section == 'portfolio' %}<p class="small text-body-secondary">Recorded balances as of {{ as_of_date }}. Loan status is current. Open a loan for its collection quote, or a borrower for their statement.</p>
 {% elif section == 'issues' %}<div class="alert alert-info" role="status">Checking loans {{ page_obj.start_index }}&ndash;{{ page_obj.end_index }} of {{ page_obj.paginator.count }}. Findings apply only to these loans; review every page for a complete check. Balance checks use {{ as_of_date }}; lifecycle and custody checks use current records.</div>
@@ -30,7 +40,11 @@
 {% elif section == 'statements' %}<p class="small text-body-secondary">Choose a borrower to open their statement as of {{ as_of_date }}.</p>
 {% else %}<p class="small text-body-secondary">All recorded history, including later records and retained corrections. The report date does not filter this list.</p>{% endif %}
 <div data-report-section="{{ section }}">
-{% if analysis %}
+{% if owner_report %}
+{% include "loans/pawn/_owner_report.html" %}
+{% elif owner_form %}
+<p class="text-body-secondary">Choose valid filters to load this report.</p>
+{% elif analysis %}
 {% include "loans/pawn/_analysis.html" %}
 {% elif section == "summary" %}
 <h2 class="h5">Portfolio summary</h2>

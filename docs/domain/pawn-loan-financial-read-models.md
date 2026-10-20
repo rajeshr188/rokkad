@@ -10,6 +10,17 @@ related:
 
 # PawnLoan Financial Read Models
 
+Owner decision reports reuse these readers. Monthly principal movements are
+canonical component differences, including non-cash renewal openings/settlements,
+checkpoints, capitalization and reversals. Cash is a separate source-backed read:
+current corrected knowledge on original dates, unknown physical cash resolution
+where only a financial reversal exists, no pre-cutover cash invented from opening
+debt, and no invented receipt allocation from net renewals. Complete totals are
+withheld where evidence is missing. Interest ageing retains the existing monthly
+charge-coverage convention, independently of DPD. Coverage reports consume only
+usable current saved assessments and cannot make them current. See the
+[owner report decision](../adr/2026-10-20-owner-operational-reports.md).
+
 Risk refresh timing/retry metadata cannot establish a balance or make an
 assessment current. Canonical date/evidence/source validation remains unchanged;
 ERROR stays unusable during a delayed retry. Source invalidation resets scheduling

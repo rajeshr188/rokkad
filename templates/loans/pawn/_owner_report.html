@@ -1,0 +1,13 @@
+{% load loans_display %}
+<h2 class="h5">{{ owner_report.title }}</h2>
+<p class="small text-body-secondary">{{ owner_report.scope }}</p>
+{% for warning in owner_report.warnings %}<div class="alert alert-warning" role="status">{{ warning }}</div>{% endfor %}
+{% if can_export %}<div class="d-flex flex-wrap gap-2 mb-3">{% for label,url in owner_downloads %}<a class="btn btn-sm btn-outline-primary" href="{{ url }}">Download {{ label }}</a>{% endfor %}</div><p class="small text-body-secondary">Downloads use these filters and include all matching rows. Interest ageing downloads support up to 1,000 loans; other detailed downloads support up to 10,000 rows. Narrow filters for larger selections.</p>{% endif %}
+{% if section == 'monthly_business' %}<p class="small"><a href="{{ owner_source_cash_url }}">Review source cash movements</a> &middot; <a href="?section=portfolio&amp;as_of={{ as_of_date|date:'Y-m-d' }}">Review all recorded loan balances</a></p>{% endif %}
+{% if owner_report.details %}<details class="mb-3"><summary>{% if section == 'interest_ageing' %}Ageing counts for these rows{% else %}Known subtotals and missing evidence{% endif %}</summary><dl class="row mt-2">{% for label,value,missing in owner_report.details %}<dt class="col-sm-7">{{ label }}</dt><dd class="col-sm-5">{{ value|report_value }}{% if missing %} ({{ missing }} unavailable source amount{{ missing|pluralize }}){% endif %}</dd>{% endfor %}</dl></details>{% endif %}
+<div class="card mb-4"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+<caption class="px-3">{% if page_obj %}Rows {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}.{% else %}{{ owner_report.title }}.{% endif %} Unavailable means the required evidence cannot establish this figure.</caption>
+<thead><tr>{% for column in owner_report.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in owner_report.rows %}<tr>{% for cell in row.cells %}<td>{% if forloop.first and row.url %}<a href="{{ row.url }}">{{ cell|report_value }}</a>{% elif cell == None %}<span class="text-body-secondary">Unavailable</span>{% else %}{{ cell|report_value }}{% endif %}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="{{ owner_report.columns|length }}" class="text-center py-4 text-body-secondary">No records match these filters.</td></tr>{% endfor %}</tbody>
+{% if owner_report.totals %}<tfoot><tr class="fw-semibold">{% for cell in owner_report.totals %}<td>{% if cell == None %}Unavailable{% else %}{{ cell|report_value }}{% endif %}</td>{% endfor %}</tr></tfoot>{% endif %}
+</table></div></div>
