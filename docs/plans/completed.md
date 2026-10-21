@@ -1,12 +1,41 @@
 ---
 status: active
 owner: project
-updated: 2026-10-18
+updated: 2026-10-21
 tags: [plans, completed]
 related: [../STATUS.md, ../archive/]
 ---
 
 # Completed Work
+
+## FW-023 read-only backup health diagnostic (2026-10-21)
+
+The selected local diagnostic is complete: safe metadata/service/image checks,
+existing disk/staging/freshness/recovery boundaries, explicit warning/critical
+exit codes and CI coverage. All 17 new cases pass on Windows/Linux; the Linux
+backup suite passes 44 with one existing missing-age integration skip. The exact
+source returns OK in one read-only production observation. No producer, retention,
+app data or unattended schedule changes. Wider capacity and alert/schedule adoption
+remain FW-023 follow-ups. See [acceptance](../implementation/backup-health-20261021.md).
+
+## Owner reports, preparation and monitoring release (2026-10-21)
+
+Unified temporary preparation/payout timing, bounded worker reads, indexed due work
+and delayed retries plus seven owner reports are deployed as `c1ae606e` from
+maintained `main`. Large monthly/summary selections use private background jobs.
+All eleven exact-source CI jobs, 3,043 Loans tests, compatible reader/schema/recovery
+checks and encrypted pre/post backups pass. Wider capacity and detailed-export
+bounds remain FW-004/FW-029, not completed by this release. See the
+[release record](../implementation/owner-reports-release-20261021.md).
+
+## Historical handover correction (2026-10-21)
+
+Owner-authorized handovers for 665 releases / 667 items are appended in production
+without changing original financial/cash evidence. Independent verification covers
+all 833 original closed releases with no collateral still held, and encrypted
+pre/post backup checks pass. The associated closing-picker/default UI remains
+local commit `1dd4c014`, pending release. See the
+[correction record](../implementation/closing-picker-handover-20261021.md).
 
 ## Lending setup, approval numbering and searchable closing (2026-10-18)
 
@@ -44,8 +73,10 @@ translation overrides. Both dirty trees and unmerged histories remain intact.
 See [cleanup](../implementation/repository-hygiene-20261017.md),
 [retention](../implementation/repository-retention-20261017.md) and
 [successful CI](https://github.com/rajeshr188/rokkad/actions/runs/38978549791).
-Routine mixed-artifact retention and a reviewed canonical-main transition are
-separate maintenance. No production/default-branch change is part of completion.
+At that cleanup checkpoint, mixed-artifact retention and the canonical-main
+transition were separate maintenance. The main transition subsequently completed;
+see the [current review](future-work.md#fw-024-repository-hygiene-and-reproducible-development-artifacts).
+Routine mixed-artifact review remains scoped maintenance.
 
 ## Counter workflows and consolidated monitoring release (2026-10-17)
 

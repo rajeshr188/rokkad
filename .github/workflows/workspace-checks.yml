@@ -100,6 +100,8 @@ jobs:
             CHANGE_BASE=HEAD^
           fi
           python scripts/check_python_quality.py --base "$CHANGE_BASE"
+      - name: Check read-only backup health boundaries
+        run: python -m unittest discover -s scripts/tests -p test_backup_health.py
   foundation:
     name: ${{ matrix.suite == 'loans' && format('loans ({0}/3)', matrix.shard) || matrix.suite }}
     needs: changes
