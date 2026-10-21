@@ -1,11 +1,18 @@
 ---
 status: active
 owner: project
-updated: 2026-10-08
+updated: 2026-10-21
 tags: [loans, staff-guide, release]
 ---
 
 # Close loans now or record completed closures
+
+The current shared closing picker searches active loan numbers only. Results and
+selected options show the borrower and saved loan amount; the settlement due is
+calculated separately during review. New completed-settlement reviews default to
+cash received and collateral returned. Check the actual payer/recipient and switch
+to unspecified cash/handover whenever the source does not establish those facts.
+The default does not post or confirm anything, or reinterpret earlier releases.
 
 Open an active loan and choose **Close / release loan**. Choose **Collect payment
 and return collateral now** for business happening now, or **Record a settlement
