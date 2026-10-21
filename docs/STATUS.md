@@ -24,6 +24,15 @@ hashed static assets and native fragments with networking disabled. Production
 startup, recovery and switching remain subsequent gates; no deployment occurs. See the
 [integration record](implementation/dashboard-release-20261021.md).
 
+The combined 203-case Django run passes, including 21 offline browser states;
+its exact fictional database is removed and absence verified. Broader CI catches
+older all-panels-at-once journey assertions and a missing Today template fixture.
+The test-only follow-up retains financial/lifecycle and access checks while
+verifying selected views. Two live-browser journeys and four counter unit cases
+pass; final operator-module and full-CI acceptance are tracked on PR #8. The
+application rules remain unchanged; rebuild the source image for the final test
+checkpoint because test files are included in the runtime source allowlist.
+
 ## Locally verified: task-focused dashboards (21 October)
 
 The owner approves Today, Business overview and Loan health with existing-role
