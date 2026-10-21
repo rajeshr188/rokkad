@@ -122,7 +122,8 @@ class DashboardRiskWorkTests(TestCase):
                 "Missing source"
             ]
             invalid.save(update_fields=["source_provenance"])
-            summary = get_dashboard_health_summary(workspace=self.workspace)
+            with self.assertNumQueries(1):
+                summary = get_dashboard_health_summary(workspace=self.workspace)
             for work, field in (
                 ("dpd1", "dpd_1_29"),
                 ("dpd30", "dpd_30_59"),

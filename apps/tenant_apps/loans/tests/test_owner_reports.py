@@ -504,7 +504,14 @@ class OwnerReportTests(WorkspaceTestCase):
         ):
             self.prepare_position()
         self.admit_position()
-        report = self.report("monthly_business", query="P-0010")
+        from apps.tenant_apps.loans.services.closed_position import read_closed_evidence
+
+        with patch(
+            "apps.tenant_apps.loans.services.closed_position.read_closed_evidence",
+            wraps=read_closed_evidence,
+        ) as validate:
+            report = self.report("monthly_business", query="P-0010")
+        self.assertEqual(validate.call_count, 1)
         self.assertIsNone(report["rows"][0]["cells"][1])
         self.assertTrue(report["warnings"])
         cash = self.report("cash_daybook", query="P-0010")

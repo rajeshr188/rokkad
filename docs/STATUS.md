@@ -38,6 +38,26 @@ browser case. See the [fragment convention](implementation/htmx-template-fragmen
 This is a maintenance refinement; the separate measured read-performance candidate
 remains independent and no query reduction is attributed to this change.
 
+## Committed locally: measured dashboard and report reads
+
+The owner approves the measurement-first read-performance recommendations.
+Implementation is isolated on `work/read-performance-20261021` from maintained
+main; unrelated local work is preserved. A fresh restricted read-only production
+probe identifies an overview opening-correction N+1. The first exact-output
+comparison reduces overview queries from 2,396/2,193/2,103 to 19/14/17 across
+JCL/JSK/Lakshmi. Monthly opening validation reuse, saved-health grouping and
+tranche ORM construction refinements preserve exact output in three-Workspace
+read-only comparisons. All 293 broader servicing/report-worker tests and 85 final
+focused tests pass (296 distinct cases across these runs). Six final runtime
+source hashes match the measured restricted reader. Final overview medians are
+2.952/1.873/1.986 seconds; JCL's two-second investigation target and concurrent
+request capacity remain unproven. Full monthly timings still vary and large
+reports retain background preparation. FW-030 records remaining queue paging,
+request/concurrency measurements and the conditional source-versioned projection
+contract; no permanent projection is introduced. The owner authorizes the local
+commit; no push, deployment, financial posting or migration occurs. See the
+[implementation record](implementation/loan-read-performance-20261021.md).
+
 ## Deployed: owner reports, loan preparation and monitoring
 
 Production runs `c1ae606e` from maintained main, following PR #7 and all eleven
