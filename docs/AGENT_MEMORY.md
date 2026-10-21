@@ -15,6 +15,12 @@ Ageing reuses the existing monthly-coverage reader with page-only screen totals;
 current collateral reports use guarded saved assessments without refreshing risk.
 See the [report contract](adr/2026-10-20-owner-operational-reports.md).
 
+Large monthly statements and portfolio summaries use the existing report worker,
+with private expiring LoanReportJob results, explicit preparation, frozen monthly
+cutoffs and a repeatable-read/read-only source snapshot. Prepared values are
+temporary output, never balance authority; view and export grants remain separate.
+See the [delivery boundary](adr/2026-10-21-background-owner-summaries.md).
+
 Portfolio summary uses the canonical recorded-balance fold in batches, preserving
 all ordinary loans, selected dates and unavailable-history warnings. Keep its
 separate paged integrity audit; do not restore a full evidence-quality/report

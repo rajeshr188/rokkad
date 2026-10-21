@@ -211,3 +211,7 @@ from .pledge_book_report import PledgeBookReportJob
 
 __all__.append("PaperBacklogCheckpoint")
 __all__.append("PledgeBookReportJob")
+
+from .loan_report import LoanReportJob
+
+__all__.append("LoanReportJob")

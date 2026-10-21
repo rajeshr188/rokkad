@@ -458,10 +458,20 @@ class OwnerReportTests(WorkspaceTestCase):
             self.assertTrue(content)
 
     def test_preceding_month_principal_is_carried_without_another_payout(self):
+        from apps.tenant_apps.loans.selectors.owner_reports import _balance
+
         previous_end = self.today.replace(day=1) - timedelta(days=1)
         self.data["date"] = previous_end.replace(day=1).isoformat()
-        self.admit()
-        report = self.report("monthly_business")
+        loan, _, _ = self.admit()
+        with patch(
+            "apps.tenant_apps.loans.selectors.owner_reports._balance", wraps=_balance
+        ) as reader:
+            report = self.report("monthly_business")
+        dates = [
+            call.args[1] for call in reader.call_args_list if call.args[0].pk == loan.pk
+        ]
+        self.assertEqual(len(dates), 3)
+        self.assertEqual(len(set(dates)), 3)
         metrics = {r["cells"][0]: r["cells"][1:] for r in report["rows"]}
         self.assertEqual(metrics["Principal outstanding at start"], (10000, 0))
         self.assertEqual(metrics["Principal outstanding at end"], (10000, 10000))

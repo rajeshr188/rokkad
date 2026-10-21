@@ -120,7 +120,7 @@ MAX_BYTES = 256 * 1024 * 1024
 MAX_ROWS = 50000
 # Temporary export requests/artifacts can be regenerated. They are not ordinary
 # loan evidence and must not replay queued work through a native loan archive.
-TRANSIENT_MODEL_NAMES = ("PledgeBookReportJob",)
+TRANSIENT_MODEL_NAMES = ("PledgeBookReportJob", "LoanReportJob")
 
 
 class _PreviewRollback(Exception):

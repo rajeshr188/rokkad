@@ -38,6 +38,46 @@ Production preflight confirms all three readers on `17df4ee2`, Loans through 009
 no restarts and 6.156 GiB available. No production write has occurred at this stage.
 Integration, CI, recovery and deployment results will be recorded after completion.
 
+## Production acceptance held; background delivery authorized
+
+The final 95cffc41 source passes all eleven selected CI jobs, including 3,026 Loans
+tests, and PR #6 merges it into main. Exact-image recovery, schema-only migration
+rehearsal and local HTTP checks pass. Two guarded switch attempts return to the
+previous application: the first catches an unstaged backup helper before migration;
+the second applies additive 0098/0099 and passes canonical financial hashes,
+fifteen financial/policy/access samples and thirty existing-screen checks, but
+rejects the full monthly statement's latency before reopening public traffic.
+The backup helper is now a pre-maintenance existence/compile check. All three
+readers and six timers return to the previous 17df4ee2 application; the compatible
+additive schema remains applied. No financial data is restored or corrected.
+
+JCL has 29,477 ordinary loans. Its monthly statement takes 35.666 seconds in the
+bounded acceptance container and 37.778 seconds at actual uncapped web CPU
+settings, exceeding the existing 30-second limit. Profiling identifies repeated
+canonical source validation/materialization, not merely SQL time. A single-pass
+month-window optimization shares the previous-month-end/current-month-opening
+calculation. Its full result, details and warnings match the baseline exactly for
+all three production Workspaces in one read-only repeatable-read snapshot.
+Timings vary and remain above the web limit; this does not establish synchronous
+capacity. JCL's all-loan summary also takes 71.468 seconds in a later read-only
+check. Its broad cash-daybook scope correctly refuses more than 10,000 source
+events; that acceptance case must verify the disclosed limit and narrower filters.
+
+The owner chooses background full monthly preparation. Large monthly statements
+and the measured slow summary now target the existing report worker with private,
+expiring temporary results, a frozen monthly cutoff and a read-only consistent
+source transaction. New Loans 0100 adds only the RLS-isolated request/result table.
+All 73 targeted report/worker/recovery cases pass. They cover canonical output,
+numeric/date serialization, private actor binding, separate export grants, current
+access rechecks before publication/download, frozen cutoff, expiry, corrupted
+results, idempotency, interrupted/live claims, read-only subscriptions, CSRF,
+restricted-role DML and retained-request downgrade protection. Native loan
+recovery excludes both temporary report models while keeping its unknown-model
+guard. Python quality, boundaries, hygiene and 2,818 current documentation links
+pass. The extension still needs exact-image migration/HTTP/worker-resource and
+complete CI acceptance before another cutover; no new production release is
+claimed.
+
 The first full CI run finds one failure in the 1,010-case second Loans shard:
 an older screen test assumes every report accepts 18 July. Current collateral
 coverage intentionally rejects historical dates. Its screen regression now checks

@@ -7,14 +7,25 @@ tags: [status, architecture]
 
 # Status
 
-## In release verification: owner reports and loan workflows
+## Release held for verified background owner reports
 
-The owner authorizes integration, push and safe production release. A clean
-checkout based on current main integrates the three approved Loans commits,
-preserving unrelated WhatsApp work and all deferred future-work entries. Full CI,
-combined report/entry checks and the coordinated Loans 0098/0099 rehearsal remain
-release gates. Production still runs the 19 October image; no deployment is yet
-claimed. See the [release record](implementation/owner-reports-release-20261021.md).
+The approved Loans integration is merged into main at 95cffc41, with all eleven
+selected CI jobs passing, including 3,026 Loans cases. Production acceptance found
+JCL's full monthly statement and portfolio summary exceed the 30-second web limit.
+Automatic application rollback restored the 19 October image and all readers/
+timers; additive Loans 0098/0099 remain applied. Financial/source hashes and fifteen
+sampled financial/policy/access positions across three Workspaces matched; no
+database restore or customer correction occurred. The application release remains
+held. The owner now authorizes background full monthly preparation using the
+existing report worker. The same measured boundary covers large portfolio
+summaries. All 73 targeted report/worker/recovery cases pass, including canonical
+result parity, Decimal/date preservation, frozen cutoff, current-access rechecks,
+expiry, interrupted claims, read-only subscription routes and restricted-role RLS.
+Python quality, app boundaries, repository hygiene and all current documentation
+links pass. The new Loans 0100 migration, exact-image acceptance and full CI
+remain gates before another cutover. See the
+[delivery decision](adr/2026-10-21-background-owner-summaries.md) and
+[release record](implementation/owner-reports-release-20261021.md).
 
 ## Committed locally: owner decision reports
 

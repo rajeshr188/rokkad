@@ -8,6 +8,11 @@ related: [2026-08-09-loans-pilot-report-and-document-boundary.md, ../domain/pawn
 
 # Owner operational reports
 
+The [21 October delivery extension](2026-10-21-background-owner-summaries.md)
+supersedes synchronous delivery for large monthly statements and portfolio
+summaries after measured production timeouts. It adds temporary report state,
+without changing the financial semantics below.
+
 The owner accepts monthly business statements, interest ageing, ordinary-loan
 cash daybooks, collateral exposure, borrower concentration, upcoming maturities
 and an exception-review report, in that implementation order.

@@ -137,6 +137,7 @@ def get_owner_report(
     horizon=30,
     page=1,
     export=False,
+    monthly_cutoff=None,
 ):
     workspace_id = current_tenant_workspace_id()
     today = timezone.localdate()
@@ -166,7 +167,12 @@ def get_owner_report(
         )
     loans = _loans(workspace_id, license_id, series_id, query)
     if section == "monthly_business":
-        return _monthly(loans, as_of_date)
+        cutoff = monthly_cutoff or _month_end(as_of_date)
+        if type(cutoff) is not date or not as_of_date.replace(
+            day=1
+        ) <= cutoff <= _month_end(as_of_date):
+            raise ValueError("Choose a valid monthly statement cutoff.")
+        return _monthly(loans, as_of_date, cutoff=cutoff)
     if section == "cash_daybook":
         return _daybook(loans, start, as_of_date, page, export)
     if section == "interest_ageing":
@@ -221,19 +227,21 @@ def _month_end(on):
     return min(on.replace(day=monthrange(on.year, on.month)[1]), timezone.localdate())
 
 
-def _month_metrics(loans, start, end):
-    balances = dict(
-        opening=ZERO,
-        closing=ZERO,
-        opened=ZERO,
-        settled=ZERO,
-        adjusted=ZERO,
-        conceded=ZERO,
-    )
-    unavailable = 0
-    missing_balances = dict(opening=0, closing=0)
+def _monthly_balances(loans, windows):
+    positions = [
+        dict(
+            balances=dict.fromkeys(
+                ("opening", "closing", "opened", "settled", "adjusted", "conceded"),
+                ZERO,
+            ),
+            unavailable=0,
+            missing=dict(opening=0, closing=0),
+        )
+        for _ in windows
+    ]
     # Later original loans cannot affect an earlier month. Unknown-date closed
     # positions stay included and conservatively disclose unavailable history.
+    end = max(end for _, end in windows)
     cohort = loans.filter(Q(loan_date__lte=end) | Q(loan_date__isnull=True))
     opening_date = PawnLoanEvent.objects.filter(
         workspace_id=current_tenant_workspace_id(),
@@ -243,31 +251,57 @@ def _month_metrics(loans, start, end):
     cohort = cohort.annotate(report_history_from=Subquery(opening_date))
     # Pre-cutover positions are unknown, without loading their retained JSON.
     # This never establishes an available balance or bypasses its validation.
-    future_openings = cohort.filter(report_history_from__gt=end).count()
-    unavailable += future_openings
-    missing_balances = dict.fromkeys(("opening", "closing"), future_openings)
+    for position, (_, window_end) in zip(positions, windows):
+        future_openings = cohort.filter(
+            Q(loan_date__lte=window_end) | Q(loan_date__isnull=True),
+            report_history_from__gt=window_end,
+        ).count()
+        position["unavailable"] = future_openings
+        position["missing"] = dict.fromkeys(("opening", "closing"), future_openings)
     readable = cohort.filter(
         Q(report_history_from__lte=end) | Q(report_history_from__isnull=True)
     )
     for loan in readable.iterator(chunk_size=BATCH_SIZE):
-        before, after = _balance(loan, start - timedelta(days=1)), _balance(loan, end)
-        for key, balance in (("opening", before), ("closing", after)):
-            if balance is None:
-                missing_balances[key] += 1
-            else:
-                balances[key] += balance.principal_outstanding
-        if before is None or after is None:
-            unavailable += 1
-            continue
-        balances["opened"] += after.principal_disbursed - before.principal_disbursed
-        balances["settled"] += after.principal_paid - before.principal_paid
-        balances["adjusted"] += (
-            after.opening_principal
-            + after.principal_capitalized
-            - before.opening_principal
-            - before.principal_capitalized
-        )
-        balances["conceded"] += after.interest_conceded - before.interest_conceded
+        # This loan's immutable input is shared by adjacent month endpoints.
+        # Keep only its three dated canonical results, then release them with
+        # the batch. No portfolio cache or new balance authority is introduced.
+        dated = {}
+        for position, (start, window_end) in zip(positions, windows):
+            if loan.loan_date and loan.loan_date > window_end:
+                continue
+            if loan.report_history_from and loan.report_history_from > window_end:
+                continue  # Already counted as unavailable without decoding JSON.
+            dates = (start - timedelta(days=1), window_end)
+            for on in dates:
+                if on not in dated:
+                    dated[on] = _balance(loan, on)
+            before, after = (dated[on] for on in dates)
+            balances, missing = position["balances"], position["missing"]
+            for key, balance in (("opening", before), ("closing", after)):
+                if balance is None:
+                    missing[key] += 1
+                else:
+                    balances[key] += balance.principal_outstanding
+            if before is None or after is None:
+                position["unavailable"] += 1
+                continue
+            balances["opened"] += after.principal_disbursed - before.principal_disbursed
+            balances["settled"] += after.principal_paid - before.principal_paid
+            balances["adjusted"] += (
+                after.opening_principal
+                + after.principal_capitalized
+                - before.opening_principal
+                - before.principal_capitalized
+            )
+            balances["conceded"] += after.interest_conceded - before.interest_conceded
+    return positions
+
+
+def _month_metrics(loans, start, end, *, position=None):
+    if position is None:
+        position = _monthly_balances(loans, ((start, end),))[0]
+    balances = position["balances"]
+    unavailable, missing_balances = position["unavailable"], position["missing"]
     events = _events(loans, start, end)
     totals, missing, counts = _cash_totals(
         events.filter(event_kind__in=(*CASH_KINDS, "REVERSAL")).iterator(
@@ -292,12 +326,15 @@ def _month_metrics(loans, start, end):
     return metrics, unavailable, missing, balances, missing_balances
 
 
-def _monthly(loans, on):
-    start, end = on.replace(day=1), _month_end(on)
+def _monthly(loans, on, *, cutoff=None):
+    start, end = on.replace(day=1), cutoff or _month_end(on)
     previous_end = start - timedelta(days=1)
     previous_start = previous_end.replace(day=1)
+    current_position, previous_position = _monthly_balances(
+        loans, ((start, end), (previous_start, previous_end))
+    )
     current, unavailable, missing, current_known, current_balance_errors = (
-        _month_metrics(loans, start, end)
+        _month_metrics(loans, start, end, position=current_position)
     )
     (
         previous,
@@ -305,7 +342,7 @@ def _monthly(loans, on):
         previous_missing,
         previous_known,
         previous_balance_errors,
-    ) = _month_metrics(loans, previous_start, previous_end)
+    ) = _month_metrics(loans, previous_start, previous_end, position=previous_position)
     fields = (
         ("opening", "Principal outstanding at start"),
         ("opened", "Principal opened, including renewals (net of reversals)"),
