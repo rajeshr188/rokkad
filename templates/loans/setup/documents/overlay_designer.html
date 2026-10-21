@@ -3,6 +3,7 @@
 {% block title %}Visual overlay editor · {{ revision.layout.name }}{% endblock %}
 {% block workspace_content %}
 {% include "loans/setup/_navigation.html" %}
+{% if revision.layout.document_type == 'loan_ticket' %}<p><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?sample=1">{% translate "Preview with fictional sample data" %}</a> <span class="small text-muted">{% translate "Save your changes before previewing. Choose Use this template to test a specific paper preset." %}</span></p>{% endif %}
 {% if revision.layout.document_type == 'loan_ticket' and revision.definition.schema_version >= 3 and revision.state != 'RETIRED' %}<p><a class="btn btn-success" href="{% url 'workspace_loans:ticket_template_use' request.workspace.slug revision.pk %}">{% translate "Use this template" %}</a> <span class="small text-muted">{% translate "Save your edits and check the print preview first." %}</span></p>{% endif %}
 <p><a href="{% url 'workspace_loans:document_layout_guide' request.workspace.slug %}#overlay">Overlay guide: page size, field positions, and copy backgrounds</a></p>
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
@@ -13,15 +14,18 @@
 {% if precision_overlay %}<p class="small text-muted">The canvas shows uploaded backgrounds for alignment. Choose Preprinted stationery in the print profile to omit them from print output. Design preview includes guides; Print preview and Test print follow the selected profile.</p>{% endif %}
 {% if precision_overlay %}<p class="small text-muted">Internal IDs, fingerprints and verification text are optional on paper. The full audit record remains available under <a href="{% url 'workspace_loans:document_issue_list' request.workspace.slug %}">Issued documents → Evidence</a>. Each copy still needs business and customer identity, loan terms, collateral details and signature space.</p>{% endif %}
 <div class="alert alert-info">Drag a rectangle to update its X/Y inputs, then select <strong>Save block</strong>. Use the numeric fields for exact size and typography. Always confirm with a PDF test print at 100% scale.</div>
+<div class="d-flex flex-wrap gap-3 mb-2 align-items-center"><label><input id="overlay-grid-toggle" type="checkbox" class="form-check-input"> {% translate "Show 10 mm alignment grid" %}</label><label for="overlay-nudge-step">{% translate "Move by" %}</label><select id="overlay-nudge-step" class="form-select w-auto">{% if precision_overlay %}<option value="0.1">0.1 mm</option><option value="0.5">0.5 mm</option>{% endif %}<option value="1" selected>1 mm</option><option value="5">5 mm</option></select></div>
+<p id="overlay-edit-status" class="small text-muted" aria-live="polite">{% translate "Focus a frame and use arrow keys, or use its move buttons. Moving updates the inputs only; Save block commits the change. Both-copy frames move on both copies." %}</p>
 
 <div class="row g-4">
   <div class="col-xl-8">
     {% if precision_overlay %}<nav class="d-flex gap-2 mb-3" aria-label="Ticket copy"><a class="btn {% if selected_copy == 'ORIGINAL' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?copy=ORIGINAL">Original</a><a class="btn {% if selected_copy == 'DUPLICATE' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?copy=DUPLICATE">Duplicate</a></nav><p class="small text-muted">Save frame changes before switching copies. Frames set to Both copies move on both.</p>{% endif %}
     <div id="overlay-page" class="position-relative bg-white shadow-sm mx-auto overflow-hidden" data-page-width="{{ page_width_mm|unlocalize }}" data-page-height="{{ page_height_mm|unlocalize }}" data-step="{{ geometry_step }}" style="aspect-ratio: {{ page_width_mm|unlocalize }} / {{ page_height_mm|unlocalize }}; max-width: 760px; border: 1px solid #94a3b8; touch-action: none;">
       {% if has_background %}<img src="{% url 'workspace_loans:document_layout_overlay_background' request.workspace.slug revision.pk %}?copy={{ selected_copy }}" alt="{{ selected_copy|title }} background preview" class="position-absolute top-0 start-0 w-100 h-100" style="object-fit: fill; pointer-events:none;">{% endif %}
+      <div id="overlay-grid" hidden class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events:none;z-index:1;background-image:linear-gradient(to right,#64748b66 1px,transparent 1px),linear-gradient(to bottom,#64748b66 1px,transparent 1px);"></div>
       {% for block in layout.blocks %}
       <div class="overlay-block position-absolute border border-primary bg-primary bg-opacity-10 small overflow-hidden" {% if precision_overlay and block.copy_scope != 'BOTH' and block.copy_scope != selected_copy %}hidden{% endif %} data-index="{{ forloop.counter0 }}" data-x="{{ block.x_mm|unlocalize }}" data-y="{{ block.y_mm|unlocalize }}" data-width="{{ block.width_mm|unlocalize }}" data-height="{{ block.height_mm|unlocalize }}" style="left: {% widthratio block.x_mm page_width_mm 100 %}%; top: {% widthratio block.y_mm page_height_mm 100 %}%; width: {% widthratio block.width_mm page_width_mm 100 %}%; height: {% widthratio block.height_mm page_height_mm 100 %}%; cursor: move; z-index:2;">
-        <span class="badge text-bg-primary">{{ forloop.counter }} {{ block.type }}</span>{% if block.binding %} {{ block.binding }}{% elif block.text %} {{ block.text }}{% endif %}
+        <span class="badge text-bg-primary">{{ forloop.counter }} {{ block.type }} · {{ block.copy_scope|title }}</span>{% if block.binding %} {{ block.binding }}{% elif block.text %} {{ block.text }}{% endif %}
       </div>
       {% endfor %}
     </div>
@@ -31,6 +35,7 @@
       <div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#block-{{ forloop.counter0 }}">{{ forloop.counter }}. {{ block.type|title }}{% if block.binding %} · {{ block.binding }}{% endif %}</button></h2>
         <div id="block-{{ forloop.counter0 }}" class="accordion-collapse collapse" data-bs-parent="#overlay-blocks"><div class="accordion-body">
           <form method="post" id="block-form-{{ forloop.counter0 }}" class="row g-2">{% csrf_token %}<input type="hidden" name="operation" value="save_block"><input type="hidden" name="index" value="{{ forloop.counter0 }}">
+            <div class="col-12"><span class="badge text-bg-light">{{ block.copy_scope|title }}</span> <span class="small">{% translate "Moving a Both frame changes both copies after saving." %}</span><div class="btn-group ms-2" role="group" aria-label="Move frame {{ forloop.counter }}"> <button type="button" class="btn btn-sm btn-outline-secondary overlay-nudge" data-index="{{ forloop.counter0 }}" data-dx="-1" data-dy="0" aria-label="Move frame {{ forloop.counter }} left">←</button><button type="button" class="btn btn-sm btn-outline-secondary overlay-nudge" data-index="{{ forloop.counter0 }}" data-dx="1" data-dy="0" aria-label="Move frame {{ forloop.counter }} right">→</button><button type="button" class="btn btn-sm btn-outline-secondary overlay-nudge" data-index="{{ forloop.counter0 }}" data-dx="0" data-dy="-1" aria-label="Move frame {{ forloop.counter }} up">↑</button><button type="button" class="btn btn-sm btn-outline-secondary overlay-nudge" data-index="{{ forloop.counter0 }}" data-dx="0" data-dy="1" aria-label="Move frame {{ forloop.counter }} down">↓</button></div></div>
             <div class="col-md-3"><label class="form-label">Type</label><select name="block_type" class="form-select"><option value="field"{% if block.type == 'field' %} selected{% endif %}>Field</option><option value="title"{% if block.type == 'title' %} selected{% endif %}>Title</option><option value="image"{% if block.type == 'image' %} selected{% endif %}>Image</option><option value="qr"{% if block.type == 'qr' %} selected{% endif %}>QR</option><option value="verification"{% if block.type == 'verification' %} selected{% endif %}>Verification</option><option value="signature"{% if block.type == 'signature' %} selected{% endif %}>Signature</option><option value="table"{% if block.type == 'table' %} selected{% endif %}>Table</option></select></div>
             <div class="col-md-5"><label class="form-label">Binding</label><select class="form-select" name="binding">{% for value, label in add_form.fields.binding.choices %}<option value="{{ value }}"{% if value == block.binding %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
             <div class="col-md-4"><label class="form-label">Image asset key</label><input class="form-control" name="asset_key" value="{{ block.asset_key }}"></div>
@@ -77,7 +82,35 @@
   const pageHeight = Number(page.dataset.pageHeight);
   const step = Number(page.dataset.step);
   const snap = (value) => Math.round(value / step) * step;
+  const status = document.getElementById('overlay-edit-status');
+  const nudgeStep = document.getElementById('overlay-nudge-step');
+  const grid = document.getElementById('overlay-grid');
+  grid.style.backgroundSize = `${1000 / pageWidth}% ${1000 / pageHeight}%`;
+  document.getElementById('overlay-grid-toggle').addEventListener('change', (event) => { grid.hidden = !event.target.checked; });
+  const place = (box, x, y) => {
+    x = Math.max(0, Math.min(snap(x), Math.floor((pageWidth - Number(box.dataset.width)) / step + 1e-8) * step));
+    y = Math.max(0, Math.min(snap(y), Math.floor((pageHeight - Number(box.dataset.height)) / step + 1e-8) * step));
+    box.style.left = `${x / pageWidth * 100}%`; box.style.top = `${y / pageHeight * 100}%`;
+    const form = document.getElementById(`block-form-${box.dataset.index}`);
+    form.querySelector('.geometry-x').value = Number(x.toFixed(1));
+    form.querySelector('.geometry-y').value = Number(y.toFixed(1));
+    status.textContent = `Frame ${Number(box.dataset.index) + 1}: X ${x.toFixed(1)} mm, Y ${y.toFixed(1)} mm. Save block to keep this change. Check its copy scope before saving.`;
+  };
+  document.querySelectorAll('.overlay-nudge').forEach((button) => button.addEventListener('click', () => {
+    const box = page.querySelector(`[data-index="${button.dataset.index}"]`);
+    const form = document.getElementById(`block-form-${button.dataset.index}`);
+    place(box, Number(form.querySelector('.geometry-x').value) + Number(button.dataset.dx)*Number(nudgeStep.value), Number(form.querySelector('.geometry-y').value) + Number(button.dataset.dy)*Number(nudgeStep.value));
+  }));
   page.querySelectorAll('.overlay-block').forEach((box) => {
+    box.tabIndex = 0;
+    box.setAttribute('role', 'button');
+    box.setAttribute('aria-label', `Select frame ${Number(box.dataset.index)+1}: ${box.textContent.trim()}`);
+    box.addEventListener('keydown', (event) => {
+      const direction = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[event.key];
+      if (!direction) return;
+      event.preventDefault();
+      place(box, parseFloat(box.style.left)*pageWidth/100 + direction[0]*Number(nudgeStep.value), parseFloat(box.style.top)*pageHeight/100 + direction[1]*Number(nudgeStep.value));
+    });
     box.style.left = `${Number(box.dataset.x) / pageWidth * 100}%`;
     box.style.top = `${Number(box.dataset.y) / pageHeight * 100}%`;
     box.style.width = `${Number(box.dataset.width) / pageWidth * 100}%`;
@@ -92,12 +125,7 @@
         const widthPercent = parseFloat(box.style.width), heightPercent = parseFloat(box.style.height);
         const left = Math.max(0, Math.min(100 - widthPercent, initialLeft + (current.clientX - startX) / rect.width * 100));
         const top = Math.max(0, Math.min(100 - heightPercent, initialTop + (current.clientY - startY) / rect.height * 100));
-        const x = Math.min(snap(left * pageWidth / 100), Math.floor((pageWidth - Number(box.dataset.width)) / step + 1e-8) * step);
-        const y = Math.min(snap(top * pageHeight / 100), Math.floor((pageHeight - Number(box.dataset.height)) / step + 1e-8) * step);
-        box.style.left = `${x / pageWidth * 100}%`; box.style.top = `${y / pageHeight * 100}%`;
-        const form = document.getElementById(`block-form-${box.dataset.index}`);
-        form.querySelector('.geometry-x').value = Number(x.toFixed(1));
-        form.querySelector('.geometry-y').value = Number(y.toFixed(1));
+        place(box, left * pageWidth / 100, top * pageHeight / 100);
       };
       box.addEventListener('pointermove', move);
       box.addEventListener('lostpointercapture', () => box.removeEventListener('pointermove', move), {once: true});

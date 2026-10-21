@@ -4,6 +4,7 @@ from copy import deepcopy
 import fitz
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db.models import Prefetch
 from django.http import (
     HttpResponse,
     HttpResponseGone,
@@ -14,7 +15,7 @@ from django.shortcuts import (
     render,
 )
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods
 
 from apps.tenant_apps.loans.access import loans_setup_required
 from apps.tenant_apps.loans.domain import TransactionKind
@@ -37,6 +38,7 @@ from apps.tenant_apps.loans.documents import (
     PawnLoanDocumentProjectionBuilder,
     PrintProfileValidator,
     built_in_print_profile,
+    legacy_print_profile,
     starter_layout,
 )
 from apps.tenant_apps.loans.documents.integrity import get_document_integrity_findings
@@ -47,6 +49,7 @@ from apps.tenant_apps.loans.documents.packs import (
 )
 from apps.tenant_apps.loans.models import (
     LoanDocumentLayout,
+    LoanDocumentLayoutAssignment,
     LoanDocumentLayoutRevision,
     LoanDocumentPrintProfileRevision,
     PawnLoan,
@@ -63,11 +66,24 @@ from apps.tenant_apps.loans.web.document_assets import _revision_assets
 from apps.tenant_apps.loans.services.ticket_documents import prepare_ticket_document
 from apps.tenant_apps.party.document_selectors import DocumentAddressSelectionRequired
 from .document_selection import address_selection_response
-from apps.tenant_apps.loans.services.print_profiles import LoanDocumentPrintProfileService
-
+from apps.tenant_apps.loans.services.print_profiles import (
+    LoanDocumentPrintProfileService,
+    ResolvedPrintProfile,
+)
+from apps.tenant_apps.loans.documents.ticket_setup import (
+    sample_ticket_payload,
+    ticket_paper_preset,
+)
+from apps.tenant_apps.loans.web.ticket_template_activation import TicketScopeForm
+from .document_revision_management import review_revision_action
+from apps.tenant_apps.loans.services.document_revision_management import (
+    describe_revision_usage,
+)
 
 _OVERLAY_PAGE_DIMENSIONS_MM = {
-    "A4": (210, 297), "A5": (148, 210), "LETTER": (216, 279),
+    "A4": (210, 297),
+    "A5": (148, 210),
+    "LETTER": (216, 279),
 }
 
 
@@ -80,7 +96,10 @@ def _fit_overlay_geometry(definition, target_page_size):
     target_width, target_height = _OVERLAY_PAGE_DIMENSIONS_MM[target_page_size]
     width_ratio = target_width / source_width
     height_ratio = target_height / source_height
-    for page_blocks in (definition.get("blocks", []), definition.get("back_blocks", [])):
+    for page_blocks in (
+        definition.get("blocks", []),
+        definition.get("back_blocks", []),
+    ):
         for block in page_blocks:
             width = max(5, round(float(block["width_mm"]) * width_ratio))
             # Preserve useful text/table height while fitting its top-left
@@ -102,17 +121,56 @@ def _fit_overlay_geometry(definition, target_page_size):
 
 @loans_setup_required
 def document_layout_list(request):
-    layouts = LoanDocumentLayout.objects.filter(workspace=request.loans_workspace).prefetch_related("revisions")
-    assignments = {
-        assignment.revision_id: assignment
-        for layout in layouts
-        for revision in layout.revisions.all()
-        for assignment in revision.assignments.filter(is_active=True).select_related("license", "series")
-    }
-    return render(request, "loans/setup/documents/list.html", {
-        "layouts": layouts, "assignments": assignments,
-        "pack_form": LoanDocumentLayoutPackImportForm(),
-    })
+    layouts = LoanDocumentLayout.objects.filter(
+        workspace=request.loans_workspace
+    ).prefetch_related(
+        "revisions",
+        Prefetch(
+            "revisions__assignments",
+            queryset=LoanDocumentLayoutAssignment.objects.select_related(
+                "license", "series__license"
+            ),
+        ),
+    )
+    for layout in layouts:
+        for revision in layout.revisions.all():
+            describe_revision_usage(revision)
+    scope_form = TicketScopeForm(request.GET or None, workspace=request.loans_workspace)
+    series = (
+        scope_form.cleaned_data.get("series")
+        if scope_form.is_bound and scope_form.is_valid()
+        else None
+    )
+    active_layout = LoanDocumentLayoutService.resolve(
+        workspace=request.loans_workspace,
+        document_type="loan_ticket",
+        series=series,
+        license=series.license if series else None,
+    )
+    active_profile = LoanDocumentPrintProfileService.resolve(
+        workspace=request.loans_workspace,
+        document_type="loan_ticket",
+        series=series,
+    )
+    if active_layout and active_layout.definition.get("schema_version", 1) < 3:
+        active_profile = ResolvedPrintProfile(
+            source_scope="LEGACY_LAYOUT",
+            definition=legacy_print_profile(
+                DocumentLayoutValidator.load(active_layout.definition)
+            ),
+        )
+    return render(
+        request,
+        "loans/setup/documents/list.html",
+        {
+            "layouts": layouts,
+            "scope_form": scope_form,
+            "series": series,
+            "active_layout": active_layout,
+            "active_profile": active_profile,
+            "pack_form": LoanDocumentLayoutPackImportForm(),
+        },
+    )
 
 
 @loans_setup_required
@@ -127,38 +185,73 @@ def document_layout_create(request):
         try:
             document_type = form.cleaned_data["document_type"]
             revision = LoanDocumentLayoutService.create_layout(
-                workspace=request.loans_workspace, document_type=document_type,
-                name=form.cleaned_data["name"], definition=starter_layout(
-                    document_type, schema_version=4 if form.cleaned_data["precision_overlay"] else 3,
+                workspace=request.loans_workspace,
+                document_type=document_type,
+                name=form.cleaned_data["name"],
+                definition=starter_layout(
+                    document_type,
+                    schema_version=4 if form.cleaned_data["precision_overlay"] else 3,
                     layout_mode=form.cleaned_data["layout_mode"] or "FLOW",
                 ).canonical_dict(),
-                actor=request.user, request=request,
+                actor=request.user,
+                request=request,
             )
         except (DocumentLayoutServiceError, ValidationError, ValueError) as exc:
             form.add_error(None, str(exc))
         else:
             messages.success(request, "Starter document layout created as a draft.")
-            return redirect('workspace_loans:document_layout_detail', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+            destination = (
+                "document_layout_overlay_designer"
+                if revision.definition.get("layout_mode") == "ABSOLUTE_OVERLAY"
+                else "document_layout_designer"
+            )
+            return redirect(
+                f"workspace_loans:{destination}",
+                revision_pk=revision.pk,
+                workspace_slug=request.workspace.slug,
+            )
     return render(request, "loans/setup/documents/create.html", {"form": form})
 
 
 def _document_revision(request, revision_pk):
     return get_object_or_404(
-        LoanDocumentLayoutRevision.objects.select_related("layout", "layout__workspace").prefetch_related("assets", "assignments__license", "assignments__series"),
-        pk=revision_pk, layout__workspace=request.loans_workspace,
+        LoanDocumentLayoutRevision.objects.select_related(
+            "layout", "layout__workspace"
+        ).prefetch_related(
+            "assets", "assignments__license", "assignments__series__license"
+        ),
+        pk=revision_pk,
+        layout__workspace=request.loans_workspace,
     )
 
 
 @loans_setup_required
 def document_layout_detail(request, revision_pk):
     revision = _document_revision(request, revision_pk)
-    return render(request, "loans/setup/documents/detail.html", {
-        "revision": revision,
-        "definition_form": LoanDocumentLayoutDefinitionForm(initial={"definition": revision.definition}),
-        "asset_form": LoanDocumentAssetUploadForm(),
-        "assignment_form": LoanDocumentAssignmentForm(workspace=request.loans_workspace),
-        "sample_loan": PawnLoan.objects.filter(workspace=request.loans_workspace, approval_snapshots__isnull=False).order_by("-pk").first(),
-    })
+    describe_revision_usage(revision)
+    return render(
+        request,
+        "loans/setup/documents/detail.html",
+        {
+            "revision": revision,
+            "definition_form": LoanDocumentLayoutDefinitionForm(
+                initial={"definition": revision.definition}
+            ),
+            "asset_form": LoanDocumentAssetUploadForm(),
+            "assignment_form": LoanDocumentAssignmentForm(
+                workspace=request.loans_workspace
+            ),
+            "sample_loan": (
+                PawnLoan.objects.filter(
+                    workspace=request.loans_workspace, approval_snapshots__isnull=False
+                )
+                .order_by("-pk")
+                .first()
+                if request.loans_workspace_access.can("data.view")
+                else None
+            ),
+        },
+    )
 
 
 @loans_setup_required
@@ -168,14 +261,31 @@ def document_layout_designer(request, revision_pk):
         layout = DocumentLayoutValidator.load(revision.definition)
     except ValueError as exc:
         messages.error(request, str(exc))
-        return redirect('workspace_loans:document_layout_detail', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+        return redirect(
+            "workspace_loans:document_layout_detail",
+            revision_pk=revision.pk,
+            workspace_slug=request.workspace.slug,
+        )
     if layout.schema_version < 2 or layout.layout_mode != "FLOW":
-        messages.error(request, "The visual editor supports Flow schema-v2+ drafts only.")
-        return redirect('workspace_loans:document_layout_detail', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+        messages.error(
+            request, "The visual editor supports Flow schema-v2+ drafts only."
+        )
+        return redirect(
+            "workspace_loans:document_layout_detail",
+            revision_pk=revision.pk,
+            workspace_slug=request.workspace.slug,
+        )
     if request.method == "POST":
         if revision.state != revision.State.DRAFT:
-            messages.error(request, "Published revisions are immutable. Clone this revision before editing.")
-            return redirect('workspace_loans:document_layout_detail', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+            messages.error(
+                request,
+                "Published revisions are immutable. Clone this revision before editing.",
+            )
+            return redirect(
+                "workspace_loans:document_layout_detail",
+                revision_pk=revision.pk,
+                workspace_slug=request.workspace.slug,
+            )
         definition = deepcopy(revision.definition)
         operation = request.POST.get("operation")
         try:
@@ -186,9 +296,13 @@ def document_layout_designer(request, revision_pk):
                 definition["page_size"] = form.cleaned_data["page_size"]
                 definition["page"] = {"margin_mm": form.cleaned_data["margin_mm"]}
                 definition["theme"] = {
-                    key: form.cleaned_data[key] for key in (
-                        "primary_color", "border_color", "font_family",
-                        "body_font_size_pt", "heading_font_size_pt",
+                    key: form.cleaned_data[key]
+                    for key in (
+                        "primary_color",
+                        "border_color",
+                        "font_family",
+                        "body_font_size_pt",
+                        "heading_font_size_pt",
                     )
                 }
             elif operation == "add_block":
@@ -205,30 +319,58 @@ def document_layout_designer(request, revision_pk):
                 else:
                     target = index - 1 if operation == "move_up" else index + 1
                     if 0 <= target < len(definition["blocks"]):
-                        definition["blocks"][index], definition["blocks"][target] = definition["blocks"][target], definition["blocks"][index]
+                        definition["blocks"][index], definition["blocks"][target] = (
+                            definition["blocks"][target],
+                            definition["blocks"][index],
+                        )
             else:
                 raise ValueError("Unknown visual editor operation.")
             revision = LoanDocumentLayoutService.update_draft(
-                revision=revision, definition=definition, actor=request.user, request=request,
+                revision=revision,
+                definition=definition,
+                actor=request.user,
+                request=request,
             )
         except (DocumentLayoutServiceError, ValidationError, ValueError) as exc:
             messages.error(request, str(exc))
         else:
             messages.success(request, "Flow draft updated and validated.")
-        return redirect('workspace_loans:document_layout_designer', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
-    settings_form = LoanDocumentFlowSettingsForm(initial={
-        "page_size": layout.page_size, "margin_mm": layout.margin_mm,
-        "primary_color": layout.primary_color, "border_color": layout.border_color,
-        "font_family": layout.font_family, "body_font_size_pt": layout.body_font_size_pt,
-        "heading_font_size_pt": layout.heading_font_size_pt,
-    })
-    return render(request, "loans/setup/documents/designer.html", {
-        "revision": revision, "layout": layout, "settings_form": settings_form,
-        "block_form": LoanDocumentFlowBlockForm(),
-        "sample_loan": PawnLoan.objects.filter(
-            workspace=request.loans_workspace, approval_snapshots__isnull=False,
-        ).order_by("-pk").first(),
-    })
+        return redirect(
+            "workspace_loans:document_layout_designer",
+            revision_pk=revision.pk,
+            workspace_slug=request.workspace.slug,
+        )
+    settings_form = LoanDocumentFlowSettingsForm(
+        initial={
+            "page_size": layout.page_size,
+            "margin_mm": layout.margin_mm,
+            "primary_color": layout.primary_color,
+            "border_color": layout.border_color,
+            "font_family": layout.font_family,
+            "body_font_size_pt": layout.body_font_size_pt,
+            "heading_font_size_pt": layout.heading_font_size_pt,
+        }
+    )
+    return render(
+        request,
+        "loans/setup/documents/designer.html",
+        {
+            "revision": revision,
+            "layout": layout,
+            "settings_form": settings_form,
+            "block_form": LoanDocumentFlowBlockForm(),
+            "sample_loan": (
+                PawnLoan.objects.filter(
+                    workspace=request.loans_workspace,
+                    approval_snapshots__isnull=False,
+                )
+                .order_by("-pk")
+                .first()
+                if request.loans_workspace_access.can("data.view")
+                else None
+            ),
+        },
+    )
 
 
 @loans_setup_required
@@ -257,41 +399,83 @@ def document_layout_overlay_background(request, revision_pk):
 
 @loans_setup_required
 def document_layout_overlay_designer(request, revision_pk):
-    selected_copy = "DUPLICATE" if request.GET.get("copy") == "DUPLICATE" else "ORIGINAL"
+    selected_copy = (
+        "DUPLICATE" if request.GET.get("copy") == "DUPLICATE" else "ORIGINAL"
+    )
     revision = _document_revision(request, revision_pk)
     try:
         layout = DocumentLayoutValidator.load(revision.definition)
     except ValueError as exc:
         messages.error(request, str(exc))
-        return redirect('workspace_loans:document_layout_detail', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+        return redirect(
+            "workspace_loans:document_layout_detail",
+            revision_pk=revision.pk,
+            workspace_slug=request.workspace.slug,
+        )
     if layout.schema_version < 2 or layout.layout_mode != "ABSOLUTE_OVERLAY":
-        messages.error(request, "The overlay editor supports absolute-overlay schema-v2+ drafts only.")
-        return redirect('workspace_loans:document_layout_detail', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
-    background_keys = tuple(revision.assets.filter(kind="BACKGROUND").values_list("key", flat=True))
-    image_keys = tuple(revision.assets.filter(kind="IMAGE").values_list("key", flat=True))
-    if request.method == "POST" and request.POST.get("operation") == "save_signature_areas":
+        messages.error(
+            request,
+            "The overlay editor supports absolute-overlay schema-v2+ drafts only.",
+        )
+        return redirect(
+            "workspace_loans:document_layout_detail",
+            revision_pk=revision.pk,
+            workspace_slug=request.workspace.slug,
+        )
+    background_keys = tuple(
+        revision.assets.filter(kind="BACKGROUND").values_list("key", flat=True)
+    )
+    image_keys = tuple(
+        revision.assets.filter(kind="IMAGE").values_list("key", flat=True)
+    )
+    if (
+        request.method == "POST"
+        and request.POST.get("operation") == "save_signature_areas"
+    ):
         form = LoanDocumentSignatureAreasForm(request.POST)
         try:
             if not form.is_valid():
                 raise ValueError("Choose a signature-area source for each copy.")
             LoanDocumentLayoutService.configure_ticket_signatures(
                 revision=revision,
-                sources={scope: form.cleaned_data[f"{scope.lower()}_source"] for scope in ("ORIGINAL", "DUPLICATE")},
-                confirmed={scope: form.cleaned_data[f"{scope.lower()}_confirmed"] for scope in ("ORIGINAL", "DUPLICATE")},
-                require_interest_rate=form.cleaned_data["require_interest_rate"], actor=request.user, request=request,
+                sources={
+                    scope: form.cleaned_data[f"{scope.lower()}_source"]
+                    for scope in ("ORIGINAL", "DUPLICATE")
+                },
+                confirmed={
+                    scope: form.cleaned_data[f"{scope.lower()}_confirmed"]
+                    for scope in ("ORIGINAL", "DUPLICATE")
+                },
+                require_interest_rate=form.cleaned_data["require_interest_rate"],
+                actor=request.user,
+                request=request,
                 business_name_preprinted=form.cleaned_data["business_name_preprinted"],
             )
         except (DocumentLayoutServiceError, ValidationError, ValueError) as exc:
             messages.error(request, str(exc))
         else:
-            messages.success(request, "Signature choices saved. Move any added frames, then check the PDF preview.")
+            messages.success(
+                request,
+                "Signature choices saved. Move any added frames, then check the PDF preview.",
+            )
         if selected_copy == "DUPLICATE":
             return redirect(f"{request.path}?copy=DUPLICATE")
-        return redirect('workspace_loans:document_layout_overlay_designer', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+        return redirect(
+            "workspace_loans:document_layout_overlay_designer",
+            revision_pk=revision.pk,
+            workspace_slug=request.workspace.slug,
+        )
     if request.method == "POST":
         if revision.state != revision.State.DRAFT:
-            messages.error(request, "Published revisions are immutable. Clone this revision before editing.")
-            return redirect('workspace_loans:document_layout_detail', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+            messages.error(
+                request,
+                "Published revisions are immutable. Clone this revision before editing.",
+            )
+            return redirect(
+                "workspace_loans:document_layout_detail",
+                revision_pk=revision.pk,
+                workspace_slug=request.workspace.slug,
+            )
         definition = deepcopy(revision.definition)
         operation = request.POST.get("operation")
         try:
@@ -305,7 +489,8 @@ def document_layout_overlay_designer(request, revision_pk):
                     )
                 else:
                     form = LoanDocumentOverlaySettingsForm(
-                        request.POST, background_keys=background_keys,
+                        request.POST,
+                        background_keys=background_keys,
                         sheet_composition_enabled=layout.document_type == "loan_ticket",
                     )
                 if not form.is_valid():
@@ -336,7 +521,12 @@ def document_layout_overlay_designer(request, revision_pk):
                         # Compact A5 ticket fields should reduce type before
                         # rejecting realistic values that wrap by one line.
                         for block in definition.get("blocks", []):
-                            if block.get("type") in {"title", "field", "verification", "signature"}:
+                            if block.get("type") in {
+                                "title",
+                                "field",
+                                "verification",
+                                "signature",
+                            }:
                                 block["overflow_policy"] = "SHRINK"
                     definition["copy_mode"] = form.cleaned_data["copy_mode"]
                     if composition:
@@ -345,19 +535,36 @@ def document_layout_overlay_designer(request, revision_pk):
                             "composition": composition,
                             "backgrounds": {
                                 surface: form.cleaned_data[surface]
-                                for surface in ("original_front", "duplicate_front", "original_back", "duplicate_back")
+                                for surface in (
+                                    "original_front",
+                                    "duplicate_front",
+                                    "original_back",
+                                    "duplicate_back",
+                                )
                             },
                         }
                     else:
                         definition["sheet"] = None
-                        definition["background_asset_key"] = form.cleaned_data["background_asset_key"]
+                        definition["background_asset_key"] = form.cleaned_data[
+                            "background_asset_key"
+                        ]
             elif operation in {"add_block", "save_block"}:
-                form = LoanDocumentOverlayBlockForm(request.POST, asset_keys=image_keys, schema_version=layout.schema_version)
+                form = LoanDocumentOverlayBlockForm(
+                    request.POST,
+                    asset_keys=image_keys,
+                    schema_version=layout.schema_version,
+                )
                 if not form.is_valid():
                     raise ValueError("Overlay block settings are invalid.")
                 block = form.block_definition()
                 if operation == "add_block":
-                    if layout.schema_version >= 4 and block["type"] in {"title", "field", "table", "signature", "verification"}:
+                    if layout.schema_version >= 4 and block["type"] in {
+                        "title",
+                        "field",
+                        "table",
+                        "signature",
+                        "verification",
+                    }:
                         block["overflow_policy"] = "SHRINK"
                     definition["blocks"].append(block)
                 else:
@@ -365,7 +572,15 @@ def document_layout_overlay_designer(request, revision_pk):
                     if not 0 <= index < len(definition["blocks"]):
                         raise ValueError("Selected overlay block no longer exists.")
                     existing = definition["blocks"][index]
-                    for key in ("value_format", "overflow_policy", "max_characters", "visible_when", "table_columns", "repeat_header", "style_variant"):
+                    for key in (
+                        "value_format",
+                        "overflow_policy",
+                        "max_characters",
+                        "visible_when",
+                        "table_columns",
+                        "repeat_header",
+                        "style_variant",
+                    ):
                         if key in existing and key not in block:
                             block[key] = existing[key]
                     definition["blocks"][index] = block
@@ -377,7 +592,10 @@ def document_layout_overlay_designer(request, revision_pk):
             else:
                 raise ValueError("Unknown overlay editor operation.")
             revision = LoanDocumentLayoutService.update_draft(
-                revision=revision, definition=definition, actor=request.user, request=request,
+                revision=revision,
+                definition=definition,
+                actor=request.user,
+                request=request,
             )
         except (DocumentLayoutServiceError, ValidationError, ValueError) as exc:
             messages.error(request, str(exc))
@@ -385,7 +603,11 @@ def document_layout_overlay_designer(request, revision_pk):
             messages.success(request, "Overlay draft updated and validated.")
         if selected_copy == "DUPLICATE":
             return redirect(f"{request.path}?copy=DUPLICATE")
-        return redirect('workspace_loans:document_layout_overlay_designer', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+        return redirect(
+            "workspace_loans:document_layout_overlay_designer",
+            revision_pk=revision.pk,
+            workspace_slug=request.workspace.slug,
+        )
     page_width_mm, page_height_mm = _OVERLAY_PAGE_DIMENSIONS_MM[layout.page_size]
     if layout.schema_version >= 4 and layout.page_size == "LETTER":
         page_width_mm, page_height_mm = 215.9, 279.4
@@ -397,51 +619,110 @@ def document_layout_overlay_designer(request, revision_pk):
             initial={
                 "page_size": layout.page_size,
                 "background_asset_key": layout.background_asset_key,
-                **({surface: layout.surfaces.background(surface) for surface in (
-                    "original_front", "duplicate_front", "original_back", "duplicate_back",
-                )} if layout.surfaces else {}),
+                **(
+                    {
+                        surface: layout.surfaces.background(surface)
+                        for surface in (
+                            "original_front",
+                            "duplicate_front",
+                            "original_back",
+                            "duplicate_back",
+                        )
+                    }
+                    if layout.surfaces
+                    else {}
+                ),
             },
         )
     else:
         settings_form = LoanDocumentOverlaySettingsForm(
             background_keys=background_keys,
             sheet_composition_enabled=layout.document_type == "loan_ticket",
-            initial={"page_size": layout.page_size, "copy_mode": layout.copy_mode,
-                     "background_asset_key": layout.background_asset_key,
-                     "sheet_composition": layout.sheet.composition if layout.sheet else "",
-                     **({surface: layout.sheet.background(surface) for surface in (
-                         "original_front", "duplicate_front", "original_back", "duplicate_back",
-                     )} if layout.sheet else {})},
+            initial={
+                "page_size": layout.page_size,
+                "copy_mode": layout.copy_mode,
+                "background_asset_key": layout.background_asset_key,
+                "sheet_composition": layout.sheet.composition if layout.sheet else "",
+                **(
+                    {
+                        surface: layout.sheet.background(surface)
+                        for surface in (
+                            "original_front",
+                            "duplicate_front",
+                            "original_back",
+                            "duplicate_back",
+                        )
+                    }
+                    if layout.sheet
+                    else {}
+                ),
+            },
         )
     signature_warning = ""
     try:
-        layout.validate_signature_backgrounds({asset.key: asset for asset in revision.assets.all()})
+        layout.validate_signature_backgrounds(
+            {asset.key: asset for asset in revision.assets.all()}
+        )
     except ValueError as exc:
         signature_warning = str(exc)
-    return render(request, "loans/setup/documents/overlay_designer.html", {
-        "revision": revision, "layout": layout, "settings_form": settings_form,
-        "add_form": LoanDocumentOverlayBlockForm(asset_keys=image_keys, schema_version=layout.schema_version),
-        "precision_overlay": layout.schema_version >= 4,
-        "signature_warning": signature_warning,
-        "selected_copy": selected_copy,
-        "signature_form": LoanDocumentSignatureAreasForm(initial={
-            "original_source": layout.signature_area("ORIGINAL")[1] if layout.signature_area("ORIGINAL") else "FRAMES",
-            "duplicate_source": layout.signature_area("DUPLICATE")[1] if layout.signature_area("DUPLICATE") else "FRAMES",
-            "require_interest_rate": layout.require_interest_rate,
-            "business_name_preprinted": layout.business_name_preprinted,
-        }),
-        "preview_profiles": LoanDocumentPrintProfileRevision.objects.filter(profile__workspace=request.loans_workspace, state__in=["DRAFT", "PUBLISHED"]).select_related("profile"),
-        "geometry_step": "0.1" if layout.schema_version >= 4 else "1",
-        "can_preview": set(layout.background_asset_keys()).issubset(background_keys),
-        "image_keys": image_keys, "page_width_mm": page_width_mm,
-        "page_height_mm": page_height_mm,
-        "legacy_composition_controls": layout.schema_version <= 2,
-        "preview_background_key": layout.surface_background(f"{selected_copy}_FRONT"),
-        "has_background": layout.surface_background(f"{selected_copy}_FRONT") in background_keys,
-        "sample_loan": PawnLoan.objects.filter(
-            workspace=request.loans_workspace, approval_snapshots__isnull=False,
-        ).order_by("-pk").first(),
-    })
+    return render(
+        request,
+        "loans/setup/documents/overlay_designer.html",
+        {
+            "revision": revision,
+            "layout": layout,
+            "settings_form": settings_form,
+            "add_form": LoanDocumentOverlayBlockForm(
+                asset_keys=image_keys, schema_version=layout.schema_version
+            ),
+            "precision_overlay": layout.schema_version >= 4,
+            "signature_warning": signature_warning,
+            "selected_copy": selected_copy,
+            "signature_form": LoanDocumentSignatureAreasForm(
+                initial={
+                    "original_source": (
+                        layout.signature_area("ORIGINAL")[1]
+                        if layout.signature_area("ORIGINAL")
+                        else "FRAMES"
+                    ),
+                    "duplicate_source": (
+                        layout.signature_area("DUPLICATE")[1]
+                        if layout.signature_area("DUPLICATE")
+                        else "FRAMES"
+                    ),
+                    "require_interest_rate": layout.require_interest_rate,
+                    "business_name_preprinted": layout.business_name_preprinted,
+                }
+            ),
+            "preview_profiles": LoanDocumentPrintProfileRevision.objects.filter(
+                profile__workspace=request.loans_workspace,
+                state__in=["DRAFT", "PUBLISHED"],
+            ).select_related("profile"),
+            "geometry_step": "0.1" if layout.schema_version >= 4 else "1",
+            "can_preview": set(layout.background_asset_keys()).issubset(
+                background_keys
+            ),
+            "image_keys": image_keys,
+            "page_width_mm": page_width_mm,
+            "page_height_mm": page_height_mm,
+            "legacy_composition_controls": layout.schema_version <= 2,
+            "preview_background_key": layout.surface_background(
+                f"{selected_copy}_FRONT"
+            ),
+            "has_background": layout.surface_background(f"{selected_copy}_FRONT")
+            in background_keys,
+            "sample_loan": (
+                PawnLoan.objects.filter(
+                    workspace=request.loans_workspace,
+                    approval_snapshots__isnull=False,
+                )
+                .order_by("-pk")
+                .first()
+                if request.loans_workspace_access.can("data.view")
+                else None
+            ),
+        },
+    )
 
 
 @loans_setup_required
@@ -451,14 +732,23 @@ def document_layout_update(request, revision_pk):
     form = LoanDocumentLayoutDefinitionForm(request.POST)
     if form.is_valid():
         try:
-            LoanDocumentLayoutService.update_draft(revision=revision, definition=form.cleaned_data["definition"], actor=request.user, request=request)
+            LoanDocumentLayoutService.update_draft(
+                revision=revision,
+                definition=form.cleaned_data["definition"],
+                actor=request.user,
+                request=request,
+            )
         except (DocumentLayoutServiceError, ValidationError, ValueError) as exc:
             messages.error(request, str(exc))
         else:
             messages.success(request, "Draft layout validated and saved.")
     else:
         messages.error(request, "Layout JSON is invalid.")
-    return redirect('workspace_loans:document_layout_detail', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+    return redirect(
+        "workspace_loans:document_layout_detail",
+        revision_pk=revision.pk,
+        workspace_slug=request.workspace.slug,
+    )
 
 
 @loans_setup_required
@@ -470,8 +760,12 @@ def document_layout_asset_add(request, revision_pk):
         upload = form.cleaned_data["file"]
         try:
             LoanDocumentLayoutService.add_asset(
-                revision=revision, key=form.cleaned_data["key"], kind=form.cleaned_data["kind"],
-                content=upload.read(), filename=upload.name, actor=request.user,
+                revision=revision,
+                key=form.cleaned_data["key"],
+                kind=form.cleaned_data["kind"],
+                content=upload.read(),
+                filename=upload.name,
+                actor=request.user,
             )
         except (DocumentLayoutServiceError, ValidationError, ValueError) as exc:
             messages.error(request, str(exc))
@@ -479,16 +773,26 @@ def document_layout_asset_add(request, revision_pk):
             messages.success(request, "Validated document asset added.")
     else:
         messages.error(request, "Asset upload is invalid.")
-    return redirect('workspace_loans:document_layout_detail', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+    return redirect(
+        "workspace_loans:document_layout_detail",
+        revision_pk=revision.pk,
+        workspace_slug=request.workspace.slug,
+    )
 
 
 @loans_setup_required
 @require_POST
 def document_layout_clone(request, revision_pk):
     revision = _document_revision(request, revision_pk)
-    clone = LoanDocumentLayoutService.clone_revision(revision=revision, actor=request.user, request=request)
+    clone = LoanDocumentLayoutService.clone_revision(
+        revision=revision, actor=request.user, request=request
+    )
     messages.success(request, f"Created draft revision {clone.version}.")
-    return redirect('workspace_loans:document_layout_detail', revision_pk=clone.pk, workspace_slug=request.workspace.slug)
+    return redirect(
+        "workspace_loans:document_layout_detail",
+        revision_pk=clone.pk,
+        workspace_slug=request.workspace.slug,
+    )
 
 
 @loans_setup_required
@@ -496,12 +800,18 @@ def document_layout_clone(request, revision_pk):
 def document_layout_publish(request, revision_pk):
     revision = _document_revision(request, revision_pk)
     try:
-        LoanDocumentLayoutService.publish(revision=revision, actor=request.user, request=request)
+        LoanDocumentLayoutService.publish(
+            revision=revision, actor=request.user, request=request
+        )
     except (DocumentLayoutServiceError, ValidationError, ValueError) as exc:
         messages.error(request, str(exc))
     else:
         messages.success(request, "Layout revision published and frozen.")
-    return redirect('workspace_loans:document_layout_detail', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+    return redirect(
+        "workspace_loans:document_layout_detail",
+        revision_pk=revision.pk,
+        workspace_slug=request.workspace.slug,
+    )
 
 
 @loans_setup_required
@@ -512,9 +822,12 @@ def document_layout_assign(request, revision_pk):
     if form.is_valid():
         try:
             LoanDocumentLayoutService.assign(
-                revision=revision, workspace=request.loans_workspace,
-                license=form.cleaned_data["license"], series=form.cleaned_data["series"],
-                actor=request.user, request=request,
+                revision=revision,
+                workspace=request.loans_workspace,
+                license=form.cleaned_data["license"],
+                series=form.cleaned_data["series"],
+                actor=request.user,
+                request=request,
             )
         except (DocumentLayoutServiceError, ValidationError, ValueError) as exc:
             messages.error(request, str(exc))
@@ -522,20 +835,31 @@ def document_layout_assign(request, revision_pk):
             messages.success(request, "Published layout assigned.")
     else:
         messages.error(request, "Assignment scope is invalid.")
-    return redirect('workspace_loans:document_layout_detail', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+    return redirect(
+        "workspace_loans:document_layout_detail",
+        revision_pk=revision.pk,
+        workspace_slug=request.workspace.slug,
+    )
 
 
 @loans_setup_required
-@require_POST
+@never_cache
+@require_http_methods(["GET", "POST"])
 def document_layout_retire(request, revision_pk):
     revision = _document_revision(request, revision_pk)
-    try:
-        LoanDocumentLayoutService.retire(revision=revision, actor=request.user, request=request)
-    except (DocumentLayoutServiceError, ValidationError) as exc:
-        messages.error(request, str(exc))
-    else:
-        messages.success(request, "Published revision retired; its active assignments were disabled.")
-    return redirect('workspace_loans:document_layout_detail', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+    return review_revision_action(
+        request, revision=revision, kind="layout", action="retire"
+    )
+
+
+@loans_setup_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+def document_layout_delete_draft(request, revision_pk):
+    revision = _document_revision(request, revision_pk)
+    return review_revision_action(
+        request, revision=revision, kind="layout", action="delete"
+    )
 
 
 @loans_setup_required
@@ -543,26 +867,86 @@ def document_layout_retire(request, revision_pk):
 def document_layout_preview(request, revision_pk):
     revision = _document_revision(request, revision_pk)
     try:
-        payload = _preview_document_payload(request, revision)
+        sample = request.GET.get("sample") == "1"
+        if not sample:
+            request.loans_workspace_access.require("data.view")
+        if sample and (
+            revision.layout.document_type != "loan_ticket" or request.GET.get("loan")
+        ):
+            return HttpResponse(
+                "Choose either a fictional ticket sample or an eligible source loan.",
+                status=400,
+                content_type="text/plain",
+            )
+        payload = (
+            sample_ticket_payload(
+                workspace_id=request.loans_workspace.pk,
+                case=request.GET.get("sample_case", "standard"),
+            )
+            if sample
+            else _preview_document_payload(request, revision)
+        )
         if payload is None:
-            return HttpResponse("Create an eligible source document before previewing this layout.", status=409, content_type="text/plain")
+            return HttpResponse(
+                "Create an eligible source document before previewing this layout.",
+                status=409,
+                content_type="text/plain",
+            )
         layout = DocumentLayoutValidator.load(revision.definition)
         assets = _revision_assets(revision)
         if layout.schema_version >= 3 and payload.document_type == "loan_ticket":
             profile = built_in_print_profile()
-            if layout.schema_version >= 4:
-                loan_key = next(field.value for field in payload.fields if field.key == "loan.source_id")
-                loan = get_object_or_404(PawnLoan, pk=str(loan_key).split(":")[-1], workspace=request.loans_workspace)
-                prepared = prepare_ticket_document(loan=loan, layout=layout, actor=request.user, address_id=request.GET.get("address"), preview=True)
+            loan = None
+            if not sample:
+                loan_key = next(
+                    field.value
+                    for field in payload.fields
+                    if field.key == "loan.source_id"
+                )
+                loan = get_object_or_404(
+                    PawnLoan,
+                    pk=str(loan_key).split(":")[-1],
+                    workspace=request.loans_workspace,
+                )
+            if layout.schema_version >= 4 and not sample:
+                prepared = prepare_ticket_document(
+                    loan=loan,
+                    layout=layout,
+                    actor=request.user,
+                    address_id=request.GET.get("address"),
+                    preview=True,
+                )
                 payload, assets = prepared.payload, assets + prepared.assets
-                if request.GET.get("profile"):
-                    selected = get_object_or_404(LoanDocumentPrintProfileRevision, pk=request.GET["profile"], profile__workspace=request.loans_workspace, state__in=["DRAFT", "PUBLISHED"])
-                    profile = PrintProfileValidator.load(selected.definition)
-                else:
-                    profile = LoanDocumentPrintProfileService.resolve(workspace=request.loans_workspace, document_type="loan_ticket", series=loan.series).definition
+            if request.GET.get("profile") and request.GET.get("preset"):
+                return HttpResponse(
+                    "Choose one paper profile or preset.",
+                    status=400,
+                    content_type="text/plain",
+                )
+            if request.GET.get("profile"):
+                selected = get_object_or_404(
+                    LoanDocumentPrintProfileRevision,
+                    pk=request.GET["profile"],
+                    workspace=request.loans_workspace,
+                    profile__document_type="loan_ticket",
+                    state__in=["DRAFT", "PUBLISHED"],
+                )
+                profile = PrintProfileValidator.load(selected.definition)
+            elif request.GET.get("preset"):
+                profile = ticket_paper_preset(request.GET["preset"])
+            elif loan is not None or sample:
+                profile = LoanDocumentPrintProfileService.resolve(
+                    workspace=request.loans_workspace,
+                    document_type="loan_ticket",
+                    series=loan.series if loan is not None else None,
+                ).definition
             result = ConfigurableDocumentRenderer.render_with_print_profile(
-                payload, layout, profile, preview=True,
-                design_preview=layout.schema_version >= 4 and request.GET.get("mode") == "design",
+                payload,
+                layout,
+                profile,
+                preview=True,
+                design_preview=layout.schema_version >= 4
+                and request.GET.get("mode") == "design",
                 assets=assets,
             )
         else:
@@ -575,9 +959,17 @@ def document_layout_preview(request, revision_pk):
         return HttpResponse(str(exc), status=409, content_type="text/plain")
     response = HttpResponse(result.pdf, content_type="application/pdf")
     disposition = "attachment" if request.GET.get("download") == "1" else "inline"
-    response["Content-Disposition"] = f'{disposition}; filename="preview-{payload.file_name}"'
+    response["Content-Disposition"] = (
+        f'{disposition}; filename="preview-{payload.file_name}"'
+    )
     response["X-Rokkad-Preview"] = "true"
-    response["X-Rokkad-Preview-Mode"] = "design" if layout.schema_version >= 4 and request.GET.get("mode") == "design" else "print"
+    if sample:
+        response["X-Rokkad-Sample"] = "true"
+    response["X-Rokkad-Preview-Mode"] = (
+        "design"
+        if layout.schema_version >= 4 and request.GET.get("mode") == "design"
+        else "print"
+    )
     return response
 
 
@@ -589,7 +981,9 @@ def document_layout_export(request, revision_pk):
     except (LayoutPackError, OSError, ValueError) as exc:
         return HttpResponse(str(exc), status=409, content_type="text/plain")
     response = HttpResponse(content, content_type="application/zip")
-    response["Content-Disposition"] = f'attachment; filename="loan-layout-{revision.layout_id}-v{revision.version}.zip"'
+    response["Content-Disposition"] = (
+        f'attachment; filename="loan-layout-{revision.layout_id}-v{revision.version}.zip"'
+    )
     return response
 
 
@@ -599,41 +993,121 @@ def document_layout_import(request):
     form = LoanDocumentLayoutPackImportForm(request.POST, request.FILES)
     if not form.is_valid():
         messages.error(request, "Layout pack upload is invalid.")
-        return redirect('workspace_loans:document_layout_list', workspace_slug=request.workspace.slug)
+        return redirect(
+            "workspace_loans:document_layout_list",
+            workspace_slug=request.workspace.slug,
+        )
     upload = form.cleaned_data["pack"]
     try:
         revision = import_layout_pack(
-            workspace=request.loans_workspace, content=upload.read(),
-            actor=request.user, request=request, name=form.cleaned_data["name"] or None,
+            workspace=request.loans_workspace,
+            content=upload.read(),
+            actor=request.user,
+            request=request,
+            name=form.cleaned_data["name"] or None,
         )
-    except (LayoutPackError, DocumentLayoutServiceError, ValidationError, ValueError) as exc:
+    except (
+        LayoutPackError,
+        DocumentLayoutServiceError,
+        ValidationError,
+        ValueError,
+    ) as exc:
         messages.error(request, str(exc))
-        return redirect('workspace_loans:document_layout_list', workspace_slug=request.workspace.slug)
-    messages.success(request, "Layout pack imported as an unpublished draft for review.")
-    return redirect('workspace_loans:document_layout_detail', revision_pk=revision.pk, workspace_slug=request.workspace.slug)
+        return redirect(
+            "workspace_loans:document_layout_list",
+            workspace_slug=request.workspace.slug,
+        )
+    messages.success(
+        request, "Layout pack imported as an unpublished draft for review."
+    )
+    return redirect(
+        "workspace_loans:document_layout_detail",
+        revision_pk=revision.pk,
+        workspace_slug=request.workspace.slug,
+    )
 
 
 @loans_setup_required
 def document_layout_diagnostics(request):
     findings = get_document_integrity_findings()
-    return render(request, "loans/setup/documents/diagnostics.html", {"findings": findings})
+    return render(
+        request, "loans/setup/documents/diagnostics.html", {"findings": findings}
+    )
 
 
 def _preview_document_payload(request, revision):
     workspace = request.loans_workspace
     kind = revision.layout.document_type
     if kind == "loan_ticket":
-        source = get_object_or_404(PawnLoan, pk=request.GET.get("loan"), workspace=workspace) if request.GET.get("loan") else PawnLoan.objects.filter(workspace=workspace, approval_snapshots__isnull=False).order_by("-pk").first()
+        source = (
+            get_object_or_404(PawnLoan, pk=request.GET.get("loan"), workspace=workspace)
+            if request.GET.get("loan")
+            else PawnLoan.objects.filter(
+                workspace=workspace, approval_snapshots__isnull=False
+            )
+            .order_by("-pk")
+            .first()
+        )
         return PawnLoanDocumentProjectionBuilder.loan_ticket(source) if source else None
     if kind == "repayment_receipt":
-        source = PawnLoanEvent.objects.filter(loan__workspace=workspace, event_kind=TransactionKind.REPAYMENT.value).select_related("loan__workspace", "loan__license", "loan__borrower").order_by("-pk").first()
-        return PawnLoanDocumentProjectionBuilder.repayment_receipt(source) if source else None
+        source = (
+            PawnLoanEvent.objects.filter(
+                loan__workspace=workspace, event_kind=TransactionKind.REPAYMENT.value
+            )
+            .select_related("loan__workspace", "loan__license", "loan__borrower")
+            .order_by("-pk")
+            .first()
+        )
+        return (
+            PawnLoanDocumentProjectionBuilder.repayment_receipt(source)
+            if source
+            else None
+        )
     if kind == "release_memo":
-        source = PawnLoanRelease.objects.filter(workspace=workspace).select_related("loan__workspace", "loan__license", "loan__borrower", "loan_event").prefetch_related("items__collateral_item").order_by("-pk").first()
-        return PawnLoanDocumentProjectionBuilder.release_memo(source) if source else None
+        source = (
+            PawnLoanRelease.objects.filter(workspace=workspace)
+            .select_related(
+                "loan__workspace", "loan__license", "loan__borrower", "loan_event"
+            )
+            .prefetch_related("items__collateral_item")
+            .order_by("-pk")
+            .first()
+        )
+        return (
+            PawnLoanDocumentProjectionBuilder.release_memo(source) if source else None
+        )
     if kind in {"auction_notice", "auction_recovery"}:
-        source = PawnLoanAuction.objects.filter(workspace=workspace).select_related("loan__workspace", "loan__license", "loan__borrower", "loan_event", "notice").prefetch_related("items__collateral_item").order_by("-pk").first()
-        if not source: return None
-        return PawnLoanDocumentProjectionBuilder.auction_notice(source) if kind == "auction_notice" else PawnLoanDocumentProjectionBuilder.auction_recovery_memo(source)
-    source = PawnLoanRenewal.objects.filter(workspace=workspace).select_related("source_loan__workspace", "source_loan__license", "source_loan__borrower", "successor_loan", "settlement_event", "opening_event").order_by("-pk").first()
+        source = (
+            PawnLoanAuction.objects.filter(workspace=workspace)
+            .select_related(
+                "loan__workspace",
+                "loan__license",
+                "loan__borrower",
+                "loan_event",
+                "notice",
+            )
+            .prefetch_related("items__collateral_item")
+            .order_by("-pk")
+            .first()
+        )
+        if not source:
+            return None
+        return (
+            PawnLoanDocumentProjectionBuilder.auction_notice(source)
+            if kind == "auction_notice"
+            else PawnLoanDocumentProjectionBuilder.auction_recovery_memo(source)
+        )
+    source = (
+        PawnLoanRenewal.objects.filter(workspace=workspace)
+        .select_related(
+            "source_loan__workspace",
+            "source_loan__license",
+            "source_loan__borrower",
+            "successor_loan",
+            "settlement_event",
+            "opening_event",
+        )
+        .order_by("-pk")
+        .first()
+    )
     return PawnLoanDocumentProjectionBuilder.renewal_memo(source) if source else None

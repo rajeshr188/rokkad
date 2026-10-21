@@ -1,0 +1,8 @@
+{% load i18n %}
+<form method="get" target="_blank" action="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}" class="mb-3">
+  <input type="hidden" name="sample" value="1"><input type="hidden" name="mode" value="print">
+  {% if preset %}<input type="hidden" name="preset" value="{{ preset }}">{% else %}<input type="hidden" name="profile" value="{{ profile_revision.pk }}">{% endif %}
+  <label for="ticket-sample-case" class="form-label">{% translate "Test representative content" %}</label>
+  <div class="d-flex flex-wrap gap-2"><select name="sample_case" id="ticket-sample-case" class="form-select w-auto">{% for value, label in sample_cases %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select><button class="btn btn-outline-secondary">{% translate "Preview this case" %}</button></div>
+  <p class="small text-muted mt-2">{% translate "Save editor changes first. Some cases expose overflow in small frames; enlarge or rearrange the frames instead of removing facts. Address cases need address/contact fields in the layout. Regional text needs visual font and shaping checks." %}</p>
+</form>
