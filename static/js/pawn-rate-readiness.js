@@ -134,6 +134,10 @@ function initPawnRateReadiness() {
   new MutationObserver(() => check()).observe(rows, {childList: true});
   form.addEventListener('submit', async event => {
     if (form.dataset.draftSubmitting === 'true') { event.preventDefault(); return; }
+    // Preparation may be saved before approval evidence is ready. Recalculate
+    // remains a strict check; server approval still enforces prices and LTV.
+    if (form.dataset.preparationSave === 'true' &&
+        (!event.submitter || ['save', 'review'].includes(event.submitter.value))) return;
     if (allowSubmit) { allowSubmit = false; return; }
     event.preventDefault();
     if (submitting) return;

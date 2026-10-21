@@ -11,7 +11,7 @@ from apps.tenant_apps.loans.models import (
 
 
 def default_entry_purpose(*, workspace, series_id=None, license_id=None):
-    """Retained policy reader for existing servicing form defaults."""
+    """Compatibility reader; current servicing must choose its own action purpose."""
     return _entry_purpose(
         workspace=workspace,
         series_id=series_id,

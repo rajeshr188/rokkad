@@ -313,7 +313,7 @@ class DraftSubmissionTests(WorkspaceTestCase):
             self.assertEqual(edit.context["loan"].pk, loan.pk)
             self.assertContains(edit, f'action="{update_url}"')
             self.assertContains(edit, "Save changes")
-            self.assertContains(edit, "Update this same draft")
+            self.assertContains(edit, 'name="draft_revision"')
             self.assertNotContains(edit, "Saving creates")
         for amount in ("11000", "12000"):
             payload = self._payload(self.license, self.series)
@@ -321,6 +321,9 @@ class DraftSubmissionTests(WorkspaceTestCase):
             payload.pop("collateral-0-photograph")
             payload["collateral-0-collateral_item_id"] = loan.collateral_items.get().pk
             payload["collateral-0-allocated_principal"] = amount
+            payload["draft_revision"] = self.client.get(update_url).context[
+                "draft_revision"
+            ]
             response = self.client.post(
                 reverse("loans:pawn_loan_update", args=[loan.pk]), payload
             )

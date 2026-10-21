@@ -329,7 +329,7 @@ class OldPaperSeriesTests(WorkspaceTestCase):
         set_series_active(self.series, is_active=False, actor=self.actor)
         ordinary = client.get(path + "?entry=paper")
         self.assertFalse(ordinary.context["form"].fields["series_id"].queryset.exists())
-        self.assertContains(ordinary, "No running series are available")
+        self.assertContains(ordinary, "No current register is available.")
         page = client.get(path + "?entry=paper&include_old_series=1")
         self.assertContains(page, "Stopped for new loans")
         self.assertTrue(page.context["form"]["include_old_series"].value())

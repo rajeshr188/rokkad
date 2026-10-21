@@ -9,8 +9,12 @@ class LoanRiskSnapshot(models.Model):
         STALE = "STALE", "Stale"
         ERROR = "ERROR", "Error"
 
-    workspace = models.ForeignKey("orgs.Company", on_delete=models.CASCADE, related_name="loan_risk_snapshots")
-    loan = models.OneToOneField("loans.PawnLoan", on_delete=models.CASCADE, related_name="risk_snapshot")
+    workspace = models.ForeignKey(
+        "orgs.Company", on_delete=models.CASCADE, related_name="loan_risk_snapshots"
+    )
+    loan = models.OneToOneField(
+        "loans.PawnLoan", on_delete=models.CASCADE, related_name="risk_snapshot"
+    )
     as_of_date = models.DateField()
     exposure = models.DecimalField(max_digits=18, decimal_places=4, null=True)
     due = models.DecimalField(max_digits=18, decimal_places=4, null=True)
@@ -28,27 +32,56 @@ class LoanRiskSnapshot(models.Model):
     source_provenance = models.JSONField(default=dict)
     assessment_fingerprint = models.CharField(max_length=64, blank=True)
     input_fingerprint = models.CharField(max_length=64, blank=True)
-    status = models.CharField(max_length=12, choices=Status.choices, default=Status.STALE, db_index=True)
+    status = models.CharField(
+        max_length=12, choices=Status.choices, default=Status.STALE, db_index=True
+    )
     error_message = models.TextField(blank=True)
     assessed_at = models.DateTimeField(null=True)
     updated_at = models.DateTimeField(auto_now=True)
+    refresh_due_at = models.DateTimeField(null=True, blank=True)
+    failure_count = models.PositiveSmallIntegerField(default=0, db_default=0)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=("workspace", "loan", "id"), name="loans_risk_snapshot_identity_uniq"),
-            models.UniqueConstraint(fields=("workspace", "loan"), name="loans_risk_snapshot_workspace_loan_uniq"),
-            models.CheckConstraint(condition=Q(status="ERROR") | ~Q(assessment_fingerprint=""), name="loans_risk_current_has_assessment"),
+            models.UniqueConstraint(
+                fields=("workspace", "loan", "id"),
+                name="loans_risk_snapshot_identity_uniq",
+            ),
+            models.UniqueConstraint(
+                fields=("workspace", "loan"),
+                name="loans_risk_snapshot_workspace_loan_uniq",
+            ),
+            models.CheckConstraint(
+                condition=Q(status="ERROR") | ~Q(assessment_fingerprint=""),
+                name="loans_risk_current_has_assessment",
+            ),
         ]
         indexes = [
-            models.Index(fields=("workspace", "status", "severity"), name="loans_risk_portfolio_idx"),
-            models.Index(fields=("workspace", "days_past_due", "ltv_ratio"), name="loans_risk_metrics_idx"),
+            models.Index(
+                fields=("workspace", "refresh_due_at", "loan"),
+                name="loans_risk_due_idx",
+            ),
+            models.Index(
+                fields=("workspace", "status", "severity"),
+                name="loans_risk_portfolio_idx",
+            ),
+            models.Index(
+                fields=("workspace", "days_past_due", "ltv_ratio"),
+                name="loans_risk_metrics_idx",
+            ),
         ]
 
 
 class LoanRiskEvent(models.Model):
-    workspace = models.ForeignKey("orgs.Company", on_delete=models.PROTECT, related_name="loan_risk_events")
-    loan = models.ForeignKey("loans.PawnLoan", on_delete=models.PROTECT, related_name="risk_events")
-    snapshot = models.ForeignKey(LoanRiskSnapshot, on_delete=models.PROTECT, related_name="transition_events")
+    workspace = models.ForeignKey(
+        "orgs.Company", on_delete=models.PROTECT, related_name="loan_risk_events"
+    )
+    loan = models.ForeignKey(
+        "loans.PawnLoan", on_delete=models.PROTECT, related_name="risk_events"
+    )
+    snapshot = models.ForeignKey(
+        LoanRiskSnapshot, on_delete=models.PROTECT, related_name="transition_events"
+    )
     event_type = models.CharField(max_length=40)
     occurred_at = models.DateTimeField(auto_now_add=True)
     as_of_date = models.DateField()
@@ -63,10 +96,21 @@ class LoanRiskEvent(models.Model):
     class Meta:
         ordering = ("occurred_at", "pk")
         constraints = [
-            models.UniqueConstraint(fields=("workspace", "loan", "id"), name="loans_risk_event_identity_uniq"),
-            models.UniqueConstraint(fields=("workspace", "loan", "trigger_key"), name="loans_risk_event_trigger_uniq"),
+            models.UniqueConstraint(
+                fields=("workspace", "loan", "id"),
+                name="loans_risk_event_identity_uniq",
+            ),
+            models.UniqueConstraint(
+                fields=("workspace", "loan", "trigger_key"),
+                name="loans_risk_event_trigger_uniq",
+            ),
         ]
-        indexes = [models.Index(fields=("workspace", "as_of_date", "event_type"), name="loans_risk_event_portfolio_idx")]
+        indexes = [
+            models.Index(
+                fields=("workspace", "as_of_date", "event_type"),
+                name="loans_risk_event_portfolio_idx",
+            )
+        ]
 
     def save(self, *args, **kwargs):
         if self.pk and type(self).objects.filter(pk=self.pk).exists():
@@ -98,7 +142,10 @@ class LoanRiskAlert(models.Model):
         LoanRiskEvent, on_delete=models.PROTECT, related_name="operational_alerts"
     )
     resolved_by_event = models.ForeignKey(
-        LoanRiskEvent, null=True, blank=True, on_delete=models.PROTECT,
+        LoanRiskEvent,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
         related_name="resolved_operational_alerts",
     )
     alert_kind = models.CharField(max_length=24, choices=Kind.choices)
@@ -115,7 +162,8 @@ class LoanRiskAlert(models.Model):
         ordering = ("-created_at", "-pk")
         constraints = [
             models.UniqueConstraint(
-                fields=("workspace", "loan", "id", "source_event"), name="loans_risk_alert_identity_uniq",
+                fields=("workspace", "loan", "id", "source_event"),
+                name="loans_risk_alert_identity_uniq",
             ),
             models.UniqueConstraint(
                 fields=("source_event", "alert_kind"),

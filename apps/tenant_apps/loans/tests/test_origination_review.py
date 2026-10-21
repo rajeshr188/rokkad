@@ -312,32 +312,31 @@ class OriginationReviewTests(WorkspaceTestCase):
         self.assertEqual(loan.approval_snapshots.count(), 0)
         self.assertEqual(loan.loan_events.count(), 0)
 
-    def test_extended_and_staff_do_not_gain_combined_authority(self):
+    def test_extended_and_staff_can_review_without_combined_authority(self):
         set_loan_workflow(actor=self.owner, mode="EXTENDED")
         entry = reverse("loans:pawn_loan_create")
-        self.assertNotContains(self.client.get(entry), 'value="review"')
+        self.assertContains(self.client.get(entry), 'value="review"')
         response = self.client.post(
             entry, dict(self._payload(self.license, self.series), action="review")
         )
         loan = m.PawnLoan.objects.get()
-        self.assertEqual(
-            response.url,
-            reverse(
-                "workspace_loans:pawn_loan_detail", args=[self.tenant.slug, loan.pk]
-            ),
+        path = reverse(
+            "workspace_loans:pawn_loan_review_disburse",
+            args=[self.tenant.slug, loan.pk],
         )
+        self.assertEqual(response.url, path)
+        self.assertContains(self.client.get(path), "Approve loan")
+        self.assertNotContains(self.client.get(path), "Confirm payout")
         set_loan_workflow(actor=self.owner, mode="SIMPLE")
         staff = get_user_model().objects.create_user(username="lo03-staff")
         role, _ = Role.objects.get_or_create(name="Member")
         Membership.objects.create(user=staff, company=self.tenant, role=role)
         self.client.force_login(staff)
-        self.assertNotContains(self.client.get(entry), 'value="review"')
-        self.assertEqual(
-            self.client.get(
-                reverse("loans:pawn_loan_review_disburse", args=[loan.pk])
-            ).status_code,
-            403,
-        )
+        self.assertContains(self.client.get(entry), 'value="review"')
+        page = self.client.get(path)
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, "Confirm payout")
+        self.assertEqual(self.confirm(path, page).status_code, 403)
         self.assertEqual(loan.loan_events.count(), 0)
 
     def test_issued_v1_review_remains_accepted_without_new_binding_fields(self):

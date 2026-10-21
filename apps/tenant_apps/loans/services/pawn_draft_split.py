@@ -89,6 +89,10 @@ def preview_pawn_draft_split(
         raise PawnDraftSplitError("PawnLoan draft was not found.") from exc
     if source.state != PawnLoanState.DRAFT.value:
         raise PawnDraftSplitError("Only a draft PawnLoan can be split.")
+    if source.recording_preparation:
+        raise PawnDraftSplitError(
+            "Keep the original completed agreement together; edit its saved collateral in the draft."
+        )
     try:
         series = LoanSeries.objects.select_related("license").get(
             pk=series.pk,

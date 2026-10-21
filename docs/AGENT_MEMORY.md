@@ -7,6 +7,26 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+Owner decision reports extend existing Reports and downloads, not the financial
+model. Monthly principal movements include non-cash renewals/checkpoints;
+cash, upfront deductions, interest concessions and profit are distinct. Historical
+restatements do not create new cash and ordinary reversals do not prove refunds.
+Ageing reuses the existing monthly-coverage reader with page-only screen totals;
+current collateral reports use guarded saved assessments without refreshing risk.
+See the [report contract](adr/2026-10-20-owner-operational-reports.md).
+
+Large monthly statements and portfolio summaries use the existing report worker,
+with private expiring LoanReportJob results, explicit preparation, frozen monthly
+cutoffs and a repeatable-read/read-only source snapshot. Prepared values are
+temporary output, never balance authority; view and export grants remain separate.
+See the [delivery boundary](adr/2026-10-21-background-owner-summaries.md).
+
+Portfolio summary uses the canonical recorded-balance fold in batches, preserving
+all ordinary loans, selected dates and unavailable-history warnings. Keep its
+separate paged integrity audit; do not restore a full evidence-quality/report
+bundle merely to populate summary cards. See the
+[timeout correction](implementation/portfolio-summary-timeout-20261020.md).
+
 Large compact current Form E selections require the measured background fallback:
 one temporary Loans-owned/RLS-isolated report request, an independent restricted
 report command and a private actor-bound download. This is separate from saved
@@ -29,6 +49,11 @@ Loans, Rates and Notify v2. Retired DEA/accounting, Girvi, Contact, Product and
 legacy Notify must not return as dependencies. Historical migrations, explicit
 compatibility routes and Party contact permission aliases are intentional.
 
+Adding Workspace-owned models also requires updating the exact registry test
+inventory. Broad journey checks need migration-seeded role templates; after
+transaction-test flushes, use a fresh test database when retained seeds are absent
+instead of treating a reused database as equivalent to fresh CI.
+
 Workspace-owned rows require direct non-null ownership, forced PostgreSQL RLS,
 registry coverage and restricted-role isolation tests. Workspace resolution,
 membership, ownership, lifecycle, billing, authorization and entitlements remain
@@ -42,6 +67,32 @@ accounting safeguards. See [constitution](constitution.md), [ADRs](adr/),
 [domain guides](domain/) and [dependency policy](implementation/dependency-policy.md).
 
 ## Origination, corrections and source evidence
+
+Routine entry exposes customer/loan, collateral, agreement and amounts. Keep
+payout status explicit and compact; a date is never evidence of payment. Current
+monitoring and compatibility reference disclosures belong in details/setup.
+Existing transactions remain available contextually; optional book checks use
+the existing post-entry reconciliation, preserving retained claims/cutoffs.
+See the [presentation record](implementation/unified-loan-entry-ui-20261020.md).
+
+The owner accepted one ordinary preparation with an explicit payout boundary.
+Completed-payout drafts keep unconfirmed actual facts in PawnLoan's versioned
+recording_preparation input and ordinary collateral/photo rows. Save and review
+must not claim numbers, freeze prospective terms or post money. Confirmation uses
+the existing recorded admission and clears pending input only with recorded
+disbursal evidence. Servicing purpose is independent of New loan defaults. Keep
+old signed/profile contracts and genuine retained approvals. See the
+[decision](adr/2026-10-20-loan-preparation-and-payout-timing.md).
+
+The accepted preparation refinement keeps common editable facts in ordinary rows;
+`loan-rows/1` metadata stores additional original-record input, while retained full
+payloads remain readable. Browser edit revisions include items/photos. Saving may
+defer valuation readiness or preserve a disclosed original-cash discrepancy;
+confirmation stays strict. Preparers may review an agreement without posting or
+running historical admission simulation. Full completed-history preview and all
+confirmation commands retain their operation grants; combined completion stays
+owner-only. See the
+[refinement decision](adr/2026-10-20-canonical-loan-preparation-and-review.md).
 
 Closing mode must be explicit and independent of loan entry defaults. Current and
 completed full release use the ordinary saved-contract/date-aware settlement
@@ -193,8 +244,18 @@ See [monitoring architecture](architecture/post-origination-loan-monitoring.md)
 and [calculated default](implementation/calculated-monitoring-default-20261016.md).
 
 Workers require explicit Workspace context, bounded transactions and preserved
-refresh/recovery contracts. Scheduling/pooling/reuse optimizations require
-measurement; the one-hour large-scale freshness target remains unproven. The
+refresh/recovery contracts. The 20 October bounded efficiency slice scopes both
+sides of explicit-ID currentness selection and removes duplicate source-fingerprint
+loan loads without changing scheduling or saved results. See its
+[verification record](implementation/monitoring-worker-efficiency-20261020.md).
+The subsequent accepted due/retry slice adds only derivative snapshot hints:
+refresh by local midnight/relevant evidence, capped 5/15/60-minute error retries,
+atomic source reset and bounded reconciliation. Use the shared invalidation helper
+for every new source writer; setting STALE alone can leave a future scheduling
+hint. ERROR diagnostics and canonical daily currentness remain authoritative.
+See the [decision](adr/2026-10-20-monitoring-due-work-and-retries.md).
+Wider pooling/cross-day reuse optimizations require measurement; the one-hour
+large-scale freshness target remains unproven. The
 owner paused large local load runs until better hardware; do not resume them
 without resumption. See [FW-004](plans/future-work.md#fw-004-launch-scale-loan-monitoring-capacity)
 and [worker architecture](architecture/monitoring-worker-lifecycle-and-scaling.md).

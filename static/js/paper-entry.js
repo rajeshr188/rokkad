@@ -5,12 +5,17 @@ function initPaperEntry() {
   let revision = 0;
   let pending;
   let previousNumber = form.elements.namedItem('number')?.value || '';
-  const relevant = name => ['series_id', 'date', 'metal', 'principal', 'exceptions', 'source_license_from_setup'].includes(name)
+  const relevant = name => ['series_id', 'date', 'metal', 'principal', 'exceptions', 'source_license_from_setup',
+    'tenure', 'rate', 'advance_months', 'document_charge', 'currency_quantum', 'cash_paid', 'payout_basis'].includes(name)
     || /^collateral-\d+-(description|metal|allocated_principal|interest_rate_override|DELETE)$/.test(name);
   const invalidate = () => {
     revision += 1;
     form.querySelector('#history-review-title')?.closest('section')?.remove();
     form.querySelector('[name=review_token]')?.remove();
+  };
+  const amountStatus = text => {
+    const node = form.querySelector('[data-completed-amounts-content]');
+    if (node) node.textContent = text;
   };
   const total = () => {
     const rows = [...form.querySelectorAll('[data-collateral-form]')];
@@ -29,27 +34,32 @@ function initPaperEntry() {
   const load = async () => {
     // Reviewed facts must remain untouched until staff choose Edit details.
     if (form.querySelector('#history-review-title')) return;
-    if (!form.elements.namedItem('series_id')?.value || !form.elements.namedItem('date')?.value) return;
+    if (!form.elements.namedItem('series_id')?.value || !form.elements.namedItem('date')?.value) {
+      amountStatus('Choose a register and loan date to calculate amounts.');
+      return;
+    }
     const current = revision;
     const data = new FormData(form);
     form.querySelectorAll('input[type=file]').forEach(input => data.delete(input.name));
     data.set('action', 'terms');
+    amountStatus('Calculating amounts…');
     try {
       const response = await fetch(form.getAttribute('action'), {method: 'POST', body: data, credentials: 'same-origin'});
-      if (!response.ok || current !== revision) return;
+      if (current !== revision) return;
+      if (!response.ok) throw new Error('unavailable');
       const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
       if (current !== revision) return;
       const terms = doc.querySelector('#standing-terms');
-      if (!terms) return;
+      if (!terms) throw new Error('unavailable');
       // Refresh calculations without closing the optional details being edited.
-      for (const selector of ['[data-paper-additional-details]', '[data-paper-payout-details]', '[data-paper-term-exceptions]', '[data-paper-license-details]']) {
+      for (const selector of ['[data-paper-payout-details]', '[data-paper-term-exceptions]', '[data-paper-license-details]']) {
         const before = form.querySelector(selector), after = terms.querySelector(selector);
         if (before && after) after.open = before.open || after.open;
       }
       form.querySelector('#standing-terms')?.replaceWith(terms);
       const activity = form.querySelector('#paper-activity');
       const updated = doc.querySelector('#paper-activity');
-      if (activity && updated) { updated.open = activity.open; activity.replaceWith(updated); }
+      if (activity && updated) { updated.open = activity.open || updated.open; activity.replaceWith(updated); }
       for (const input of form.querySelectorAll('[name$="-interest_rate_override"]')) {
         const source = doc.getElementsByName(input.name)[0];
         if (source) input.value = source.value;
@@ -75,7 +85,7 @@ function initPaperEntry() {
       if (guidance && updatedGuidance) guidance.replaceWith(updatedGuidance);
       form.dispatchEvent(new Event('loan-terms:loaded'));
     } catch (_) {
-      // The ordinary terms submit remains available without JavaScript.
+      if (current === revision) amountStatus('Amounts could not be calculated. Select Recalculate to retry; your entered details are retained.');
     }
   };
   form.addEventListener('input', event => {
@@ -86,6 +96,7 @@ function initPaperEntry() {
       previousNumber = event.target.value;
     }
     invalidate();
+    if (relevant(event.target.name)) amountStatus('Details changed. Amounts will update when you finish the field.');
     if (event.target.name?.endsWith('-allocated_principal')) total();
   });
   form.addEventListener('change', event => {
@@ -105,12 +116,16 @@ function initPaperEntry() {
     pending = setTimeout(load, 150);
   });
   form.addEventListener('click', event => {
+    if (event.target.closest('[data-recalculate-completed]')) {
+      event.preventDefault();
+      clearTimeout(pending);
+      total();
+      load();
+    }
     if (event.target.closest('[data-paper-edit-terms]')) {
       event.preventDefault();
       const details = form.querySelector('[data-paper-term-exceptions]');
       if (details) details.open = true;
-      const additional = form.querySelector('[data-paper-additional-details]');
-      if (additional) additional.open = true;
       const choice = form.elements.namedItem('exceptions');
       choice.checked = true;
       choice.dispatchEvent(new Event('change', {bubbles: true}));

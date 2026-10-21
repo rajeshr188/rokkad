@@ -71,6 +71,7 @@ class CreatePawnDraftCommand:
     collateral: tuple[CollateralDraftInput, ...]
     ltv_override_ratio: Decimal | None = None
     ltv_override_reason: str = ""
+    defer_approval_checks: bool = False
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,8 @@ class UpdatePawnDraftCommand:
     product_version_id: int | None = None
     ltv_override_ratio: Decimal | None = None
     ltv_override_reason: str = ""
+    expected_revision: str | None = None
+    defer_approval_checks: bool = False
 
 
 @dataclass(frozen=True)
@@ -225,6 +228,7 @@ def _create_pawn_draft(
         collateral=command.collateral,
         ltv_override_ratio=command.ltv_override_ratio,
         ltv_override_reason=command.ltv_override_reason,
+        for_preparation=command.defer_approval_checks,
     )
     principal_amount, monthly_interest_rate = _aggregate_terms(command, resolved)
     loan = PawnLoan(
@@ -285,8 +289,16 @@ def update_pawn_draft(
             "PawnLoan draft was not found in the active workspace."
         ) from exc
     require_loan_action(loan, actor, "data.edit")
+    if command.expected_revision is not None:
+        from .draft_preparation import require_draft_revision
+
+        require_draft_revision(loan, command.expected_revision)
     if loan.state != PawnLoanState.DRAFT.value:
         raise PawnDraftError("Only a draft PawnLoan can be edited.")
+    if loan.recording_preparation:
+        raise PawnDraftError(
+            "Edit this completed-payout preparation through its saved agreement form."
+        )
 
     series_id = command.series_id if command.series_id is not None else loan.series_id
     product_id = (
@@ -343,6 +355,7 @@ def update_pawn_draft(
         collateral=command.collateral,
         ltv_override_ratio=command.ltv_override_ratio,
         ltv_override_reason=command.ltv_override_reason,
+        for_preparation=command.defer_approval_checks,
     )
     principal_amount, monthly_interest_rate = _aggregate_terms(command, resolved)
     candidate = PawnLoan(
@@ -393,6 +406,21 @@ def update_pawn_draft(
             "ltv_override_reason",
         ]
     )
+    persisted = _persist_draft_collateral(loan, collateral)
+    after = _draft_snapshot(loan, tuple(persisted))
+    LoanChangeLog.objects.create(
+        loan=loan,
+        event_kind=PawnLoanEventKind.DRAFT_UPDATED.value,
+        from_state=PawnLoanState.DRAFT.value,
+        to_state=PawnLoanState.DRAFT.value,
+        actor=actor,
+        metadata={"before": before, "after": after},
+    )
+    return loan
+
+
+def _persist_draft_collateral(loan, collateral):
+    """Write validated ordinary draft rows while preserving item/photo identity."""
     existing = {
         item.pk: item
         for item in PawnCollateralItem.objects.select_for_update().filter(loan=loan)
@@ -434,16 +462,7 @@ def update_pawn_draft(
         target.full_clean()
         target.save(update_fields=(*editable_fields, "updated_at"))
         persisted.append(target)
-    after = _draft_snapshot(loan, tuple(persisted))
-    LoanChangeLog.objects.create(
-        loan=loan,
-        event_kind=PawnLoanEventKind.DRAFT_UPDATED.value,
-        from_state=PawnLoanState.DRAFT.value,
-        to_state=PawnLoanState.DRAFT.value,
-        actor=actor,
-        metadata={"before": before, "after": after},
-    )
-    return loan
+    return persisted
 
 
 def _require_unconnected_preparation(loan):
@@ -596,6 +615,7 @@ def _resolve_new_economics(
     collateral,
     ltv_override_ratio=None,
     ltv_override_reason="",
+    for_preparation=False,
 ):
     allocations = [item.allocated_principal for item in collateral]
     if not any(value is not None for value in allocations):
@@ -618,6 +638,7 @@ def _resolve_new_economics(
         collateral=collateral,
         ltv_override_ratio=ltv_override_ratio,
         ltv_override_reason=ltv_override_reason,
+        for_preparation=for_preparation,
     )
 
 

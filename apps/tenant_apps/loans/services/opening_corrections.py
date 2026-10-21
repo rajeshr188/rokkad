@@ -468,7 +468,10 @@ def record_opening_correction(loan_id, *, actor, data, review_token, confirmed=F
     )
     loan.updated_by = actor
     loan.save(update_fields=["updated_by", "updated_at"])
-    m.LoanRiskSnapshot.objects.filter(loan=loan).exclude(status="ERROR").update(
-        status="STALE", error_message="Checkpoint corrected; reassessment required."
+    from .risk_scheduling import invalidate_risk_snapshots
+
+    invalidate_risk_snapshots(
+        m.LoanRiskSnapshot.objects.filter(loan=loan),
+        message="Checkpoint corrected; reassessment required.",
     )
     return log, True

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-19
+updated: 2026-10-20
 tags: [plans, future-work, ideas]
 related: [active.md, completed.md, ../ROADMAP.md, ../STATUS.md]
 ---
@@ -33,7 +33,7 @@ separate; the original audit is retained as before-change evidence.
 | FW-001 | Optional owner-configurable license scope | Shelved; review and owner approval required | Owner chooses to revisit staff access across licenses | Direction documented; no license assignments or restrictions implemented |
 | FW-002 | Razorpay setup and provider test-mode acceptance | Active preparation under FW-019; required before paid onboarding | Prepare isolated rehearsal runtime and provider workflow acceptance | Monthly/annual capture, webhooks, replay/recovery, refunds and one paid-test-receipt delivery pass; remaining methods and recurring acceptance open |
 | FW-003 | Formal lender-specific NPA classification | Unscheduled design review; no implementation approval | Intended lender type needs regulatory NPA reporting | Existing per-loan operational DPD and collateral-risk classifications documented |
-| FW-004 | Launch-scale loan monitoring capacity | Diagnostics locally verified; scheduling/reuse/pool improvements deferred | Owner selects a bounded optimization after baseline and acceptance targets; large capacity programme needs separate explicit resumption | Read-only readiness/assignment diagnostics and bounded measurements delivered; follow-up actions and correctness gates recorded below; production capacity remains unproven |
+| FW-004 | Launch-scale loan monitoring capacity | Claim/read and due-work/retry slices verified locally; cross-day reuse/pool deferred | Review/release the verified slices; large capacity programme needs separate explicit resumption | Indexed due hints, bounded retries and source/reset recovery pass; production capacity remains unproven |
 | FW-005 | Broader historical loan admission and quote-age policy | Partial scope implemented; remaining work unscheduled | Missing historical evidence or a guided import contract is needed | Native earlier payouts and explicit daily confirmations are implemented; wider exceptions remain deferred |
 | FW-006 | Party bundle history progress filter | Shelved at owner request; optional usability | Operators need to find unfinished attempts in a larger history | Saved history and cancellation work; filtering not implemented |
 | FW-007 | Guided customer-facing legacy migration and ordinary paper recording | Supported paper workflow released; PC-01 through PC-06 restore/adapters/operator exchange/package/continuation verified locally within bounds | Controlled release and real source acceptance remain separate | Scope/order: plans/data-portability-completion-20261010.md; broader vendor/calculation profiles and unsupported Khata/physical-verification graphs remain pending |
@@ -56,6 +56,36 @@ separate; the original audit is retained as before-change evidence.
 | FW-024 | Repository hygiene and reproducible development artifacts | Completed, 17 October; exact cleanup revision passes all six CI groups | Routine retention and a separately reviewed canonical-main transition | Full document preservation and verified Git/source recovery; no production or remote-default changes |
 | FW-025 | Owner-managed named Workspace staff roles | Shelved at owner request; unscheduled | Owner resumes staff authorization improvements | Existing per-Workspace role grants and member assignment work; creation of named Preparer/Approver/Cashier roles is not implemented |
 | FW-026 | Combined approval and payout for authorized staff | Shelved at owner request; unscheduled | Owner resumes after reviewing role assignment and authority | Atomic combined flow exists for owners; staff delegation and clearer handoffs remain proposed |
+| FW-027 | Adopt and enforce a common development and agent workflow | Deferred at owner request, 19 October; proposal retained | Owner selects workflow adoption and enforcement | Draft covers task isolation, acceptance, PR/CI integration, dependency updates, releases and hotfix/data-repair boundaries; broader policy and GitHub protections remain unadopted |
+| FW-028 | Evaluate Codex Cloud for Rokkad development and PR review | Recorded at owner request, 19 October; unscheduled | Owner selects a bounded cloud-development pilot | Benefits and initial setup captured; no repository connection, environment, review automation or cloud task configured |
+| FW-029 | Larger owner-report exports | Monthly/summary background delivered on 21 October; wider detailed exports unscheduled | Production latency triggers the approved background monthly/summary boundary | JCL's full statements exceed the web limit; ageing retains 1,000-loan and other detailed downloads 10,000-row bounds |
+
+## FW-029: Larger owner-report exports
+
+**State:** Monthly/summary background delivered on 21 October; larger ageing/detail
+exports remain unscheduled. **Captured / last reviewed:** 2026-10-21.
+The [owner reports](../implementation/owner-operational-reports-20261020.md) use
+bounded synchronous downloads: interest ageing supports 1,000 active loans and
+other detailed downloads 10,000 rows. Screens page expensive collection reads at
+50 loans. A 10,000-import monthly statement passed the local request gate after
+query refinement, but this is not a production throughput guarantee or validation
+of every 1,000-loan collection history. Production acceptance finds JCL's full
+monthly statement and portfolio summary exceed the web limit. The owner approves
+background full monthly preparation on 21 October; the existing worker also
+covers the measured slow summary, under the
+[delivery decision](../adr/2026-10-21-background-owner-summaries.md). This narrower
+activation is now deployed and verified under the
+[release record](../implementation/owner-reports-release-20261021.md). It does not
+authorize a new worker or wider ageing/detail exports.
+
+If owners need larger ageing exports, measure representative complete/opening/
+corrected histories and PDF memory first. Reuse the established private report
+job/download patterns where background execution is justified, with its own
+report identity, scoped source/permission/lifecycle rechecks, safe retries and
+retention. Preserve exact selection and explicit unavailable coverage. Do not
+silently truncate, post charges, reuse stale assessment values, increase timeouts
+without evidence, or create another balance system. The remaining larger-export
+follow-up does not authorize production activation or a new report worker.
 
 ## FW-025: Owner-managed named Workspace staff roles
 
@@ -157,6 +187,74 @@ References: [workflow guide](../flows/loan-workflow-choice.md),
 `apps/tenant_apps/loans/services/loan_workflow.py` and
 `apps/tenant_apps/loans/web/workflow.py`.
 **Outcome:** recorded only; no active delivery or staff authority changes.
+
+## FW-027: Adopt and enforce a common development and agent workflow
+
+**Recorded:** 19 October 2026, at the owner's request to shelve adoption after
+reviewing inconsistent feature, bug-fix, branching and release practices.
+The [proposed guide](../implementation/development-workflow.md) is retained so this
+can resume without reconstructing the conversation. Recording this entry does not
+adopt the proposal or activate new merge, release or production-data permissions.
+
+**Intended result:** one practical agent/person workflow from a bounded request
+through an isolated task branch, proportionate local validation, exact-revision
+PR/CI review, a frozen release artifact, rehearsal and verified production promotion.
+Cover dependency upgrade acceptance, urgent hotfix reconciliation and separately
+authorized data repairs. Preserve existing domain/RLS/accounting/recovery rules.
+
+**Where it stopped:** the guide is proposed. The dependency/tooling increment is
+already reviewed and released, and canonical integration/default has separately
+transitioned to `main`; those completed steps do not imply broader workflow adoption.
+No new branch protection, reviewer policy or release approval process is selected
+by this future-work entry. Repository privacy is a separate owner-requested setting.
+
+**Resume trigger:** owner selects this work and confirms the intended review and
+release responsibilities. Revalidate the current branch/release/CI state first.
+
+**Acceptance when resumed:** review and adopt the guide; reference the accepted
+requirements from AGENTS.md/Contributing; add an appropriately small PR template;
+inspect/configure and verify actual GitHub checks/review/protection where supported;
+exercise a representative change through the process and record remaining limits.
+Track available dependency upgrades with concrete consumer checks and an outcome
+or defer reason, rather than an indefinite "pending compatibility testing" label.
+
+## FW-028: Evaluate Codex Cloud for Rokkad development and PR review
+
+**Recorded:** 19 October 2026, after explaining Codex Cloud and its possible use
+with Rokkad's private GitHub repository. The owner requests future-work tracking,
+not setup or activation. Related process work remains under
+[FW-027](#fw-027-adopt-and-enforce-a-common-development-and-agent-workflow).
+
+**Intended benefit:** evaluate remote background bug fixes, isolated dependency
+upgrade trials, reusable development environments and an additional PR review pass.
+Use repository instructions and return reviewable code/test evidence. Cloud tasks
+would support the selected workflow; they do not replace CI, domain safeguards,
+review or existing production/data authority.
+
+**Suggested first pilot:** connect only the authorized private Rokkad repository,
+prepare and verify a reusable environment, then evaluate one small bug fix and
+a PR review. Scope later dependency trials separately. Recheck current product
+availability, account permissions, usage limits and costs before setup; this entry
+is not approval for spending, repository access grants or automated actions.
+
+**Environment requirements:** Python 3.14, pinned runtime/development dependencies,
+project tools and a disposable PostgreSQL 16 test database with separate owner and
+restricted-runtime roles. Verify migrations, Workspace context/RLS and applicable
+tests rather than assuming generic Django setup suffices. Keep task databases and
+working state isolated. Use synthetic data and test-only settings; production
+credentials, customer dumps and recovery keys are outside the initial pilot.
+Local uncommitted files/configuration must not be assumed present in a cloud task.
+
+**Acceptance when resumed:** demonstrate reproducible setup and relevant test
+execution; review a bounded fix and useful PR findings; verify applicable AGENTS.md
+guidance, repository access scope, data/network boundaries and observable usage;
+record limitations and a keep/defer decision. Merge/deployment and automatic reviews
+remain separately selected actions. No speed/capacity or production-readiness claim
+is established by cloud availability alone.
+
+**References:** [Codex Cloud overview](https://learn.chatgpt.com/docs/cloud),
+[cloud environment setup](https://learn.chatgpt.com/docs/environments/cloud-environments)
+and [GitHub reviews](https://learn.chatgpt.com/docs/third-party/github).
 
 ## FW-024: Repository hygiene and reproducible development artifacts
 
@@ -1901,6 +1999,37 @@ reversal history. Do not silently change the operational thresholds or restore
 retired general-ledger accounting. See [the current explanation](../flows/loan-health-monitoring.md#payment-performance-and-the-npa-distinction).
 
 ## FW-004: Launch-scale loan monitoring capacity
+
+### 20 October: due-work and delayed-retry implementation selected
+
+The owner accepts the next recommendation: indexed due hints on the existing
+snapshot, capped failed-assessment retry waits, atomic source-change reset and
+bounded reconciliation. Daily currentness, financial calculations and worker
+assignments remain unchanged. Verification passes locally across 253 distinct
+regression/probe cases and final affected-class reruns; this is local work,
+not production deployment or resumption of the large capacity programme. See the
+[decision](../adr/2026-10-20-monitoring-due-work-and-retries.md) and
+[verification record](../implementation/monitoring-scheduling-20261020.md).
+The measured due query uses its index and skips deferred errors; unassessed
+discovery and periodic reconciliation still have portfolio costs. Profile those,
+foreground latency and real backlog/freshness before selecting further changes.
+Cross-day component reuse, worker-pool sizing and the full capacity gate remain
+open; FW-004 as a whole is not complete.
+
+### 20 October: bounded claim/read efficiency resumed
+
+The owner asks to make the monitoring worker more efficient. The selected slice
+scopes explicit-ID currentness rechecks to those same loan IDs and removes duplicate
+loan-header loads from source fingerprints, with unchanged risk arithmetic,
+currentness, per-loan claims/commits and source guards. Baselines, acceptance,
+rollback and verification are in the
+[implementation record](../implementation/monitoring-worker-efficiency-20261020.md).
+This supersedes the earlier deferred status for that narrow slice only. Durable
+dirty/due scheduling, delayed retries, component reuse and pool sizing remain
+separate follow-ups. The large capacity programme remains paused.
+The local candidate passes 75 targeted regressions and exact before/after result
+comparisons; paired worker measurements save four queries per pass. No deployment
+or one-hour capacity claim is part of this delivery.
 
 ### Hardening findings and follow-up actions (owner request, 16 October)
 

@@ -5,10 +5,13 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import close_old_connections
 from apps.orgs.models import Company
 from apps.tenant_apps.loans.services.pledge_book_reports import process_report_pass
+from apps.tenant_apps.loans.services.loan_report_jobs import (
+    process_report_pass as process_summary_pass,
+)
 
 
 class Command(BaseCommand):
-    help = "Prepare one current Form E PDF per explicitly selected Workspace; optionally repeat."
+    help = "Prepare current Form E PDFs and portfolio summaries per explicitly selected Workspace; optionally repeat."
 
     def add_arguments(self, parser):
         scope = parser.add_mutually_exclusive_group(required=True)
@@ -48,6 +51,10 @@ class Command(BaseCommand):
                         if completed:
                             self.stdout.write(
                                 f"workspace={workspace_id} report_processed=1"
+                            )
+                        if process_summary_pass(workspace_id=workspace_id):
+                            self.stdout.write(
+                                f"workspace={workspace_id} summary_processed=1"
                             )
                     finally:
                         close_old_connections()

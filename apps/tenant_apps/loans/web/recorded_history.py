@@ -21,6 +21,7 @@ DAY = {"type": "date"}
 
 
 class PaperCollateralForm(forms.Form):
+    collateral_item_id = forms.IntegerField(required=False, widget=forms.HiddenInput)
     description = forms.CharField(max_length=255, label="Item description")
     quantity = forms.IntegerField(min_value=1, max_value=10000, initial=1)
     metal = forms.ChoiceField(
@@ -59,7 +60,7 @@ class PaperCollateralForm(forms.Form):
         min_value=0,
         max_value=100,
         label="Agreed monthly interest (%)",
-        help_text="Supplied from dated setup. Use Different paper terms to record an actual exception.",
+        help_text="Suggested from lending terms. Use Change agreed terms for the actual agreement.",
     )
     photograph = forms.FileField(
         required=False,
@@ -279,9 +280,15 @@ class PaperHistoryForm(forms.Form):
         itemized_archive=False,
         auto_source_license=False,
         filter_series=False,
+        saved_preparation=False,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
+        if saved_preparation:
+            self.initial["exceptions"] = True
+            if self.is_bound:
+                self.data = self.data.copy()
+                self.data["exceptions"] = "on"
         self.routine = routine and (
             not self.is_bound
             or self.data.get("routine_entry") in ("on", "true", "True", "1")
@@ -488,7 +495,7 @@ class PaperHistoryForm(forms.Form):
                         data["document_charge"] = str(
                             self.terms["values"].get("document_charge", "")
                         )
-                    elif self.itemized:
+                    elif self.itemized and not saved_preparation:
                         # An actual agreement exception does not replace current
                         # monitoring setup. Legacy non-itemized submissions retain
                         # their original explicit review shape.
@@ -642,7 +649,7 @@ class PaperHistoryForm(forms.Form):
                 "Enter the tenure actually agreed on paper."
                 if self["exceptions"].value()
                 else (
-                    "Supplied from the selected series and original loan date. Use Enter actual agreed terms to record a different agreement."
+                    "Supplied from the selected series and original loan date. Use Change agreed terms for a different agreement."
                     if tenure.value()
                     else "Choose the series and original date. If setup has no tenure for that date, update standing setup or use Enter actual agreed terms."
                 )
@@ -685,6 +692,21 @@ class PaperHistoryForm(forms.Form):
                 "Choose a valid series, original date, metal and principal to resolve standing terms.",
             )
         return data
+
+    @property
+    def proceeds_mismatch(self):
+        from decimal import InvalidOperation
+
+        breakdown = self.deductions
+        actual = self["cash_paid"].value()
+        try:
+            return (
+                breakdown is not None
+                and actual not in (None, "")
+                and Decimal(str(actual)) != breakdown["proceeds"]
+            )
+        except InvalidOperation, TypeError, ValueError:
+            return False
 
     @property
     def deductions(self):
@@ -851,6 +873,35 @@ def _style(form):
         )
 
 
+def _preparation_revision(post, draft):
+    from apps.tenant_apps.loans.services.draft_preparation import draft_revision
+
+    if post is not None and "preparation_revision" in post:
+        return post["preparation_revision"]
+    return draft_revision(draft)
+
+
+def _can_confirm_completed(request, draft, rows):
+    from apps.tenant_apps.loans.services.recorded_history import recording_actions
+    from apps.tenant_apps.loans.services.draft_preparation import recording_data
+
+    data = (
+        recording_data(draft)
+        if draft and draft.recording_preparation
+        else {
+            "events": [
+                {"kind": row["kind"].value()}
+                for row in rows
+                if row["kind"].value() and not row["DELETE"].value()
+            ]
+        }
+    )
+    return all(
+        request.loans_workspace_access.can(action)
+        for action in ("data.edit", *recording_actions(data))
+    )
+
+
 Transactions = forms.formset_factory(
     PaperTransactionForm,
     extra=1,
@@ -909,7 +960,7 @@ def _data(form, rows, collateral=None):
     if form.routine:
         value["recording_mode"] = "TRANSACTION_ENTRY"
         value["confirmed_rule"] = True
-        if not value["confirmed_history"]:
+        if not value["confirmed_history"] and not hasattr(form, "preparation_note"):
             value["complete_through"] = timezone.localdate()
         sources = "; ".join((form.terms or {}).get("sources", []))
         value["entry_note"] = (
@@ -917,6 +968,8 @@ def _data(form, rows, collateral=None):
             if exceptions
             else ("Standing terms: " + sources)
         )[:255]
+        if getattr(form, "preparation_reason", None) == reason:
+            value["entry_note"] = form.preparation_note
     if collateral is not None:
         value["collateral"] = [
             dict(
@@ -958,7 +1011,20 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
     archive, initial, initial_rows, snapshots = None, {}, [], []
     initial_collateral = []
     draft_items = []
-    if draft:
+    from apps.tenant_apps.loans.services.recording_preparations import (
+        is_recording_preparation,
+    )
+
+    prepared = bool(draft and is_recording_preparation(draft))
+    if prepared:
+        from .recording_preparations import preparation_initial, preparation_review_post
+
+        initial, initial_collateral, initial_rows, draft_items = preparation_initial(
+            draft
+        )
+        if request.method == "GET" and request.GET.get("review") == "1":
+            post = preparation_review_post(initial, initial_collateral, initial_rows)
+    if draft and not prepared:
         initial = dict(
             borrower_id=draft.borrower_id,
             series_id=draft.series_id,
@@ -1058,6 +1124,9 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
         actor=actor,
         draft_id=draft.pk if draft else None,
         correction=origination_correction,
+        for_preparation=not archive
+        and not origination_correction
+        and (not draft or prepared),
     )
     if post is not None and post.get("action") == "add":
         try:
@@ -1080,18 +1149,31 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
         routine=not archive,
         auto_source_license=not archive and not draft,
         filter_series=bool(presentation) and not archive and not draft,
+        saved_preparation=prepared,
         itemized_archive=bool(
             archive and len(archive.document["facts"]["collateral"] or []) > 1
         ),
     )
-    form.saved_draft = draft is not None
+    form.saved_draft = draft is not None and not prepared
+    if prepared:
+        form.fields["exception_reason"].label = "Agreement or source note"
+        form.preparation_reason = initial["exception_reason"]
+        form.preparation_note = draft.recording_preparation["data"].get(
+            "entry_note", ""
+        )
+        form.fields["product_version_id"].queryset = (
+            form.fields["product_version_id"].queryset
+            | m.LoanProductVersion.objects.filter(
+                workspace=workspace, pk=draft.product_version_id
+            )
+        ).distinct()
     if origination_correction:
         form.fields["correction_reason"] = forms.CharField(
             max_length=500,
             label="Why are these the actual paper facts rather than the reversed digital payout?",
             widget=forms.Textarea(attrs={"class": "form-control", "rows": 3}),
         )
-    if draft:
+    if draft and not prepared:
         form.fields["borrower_id"].queryset = Party.objects.filter(
             workspace=workspace, pk=draft.borrower_id
         )
@@ -1109,7 +1191,9 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
             "license_revision_id",
         ):
             form.fields[name].disabled = True
-    routine_editor = form.routine and form.itemized and not archive and not draft
+    routine_editor = (
+        form.routine and form.itemized and not archive and (not draft or prepared)
+    )
     if routine_editor:
         from .routine_entry import prepare_paper_number_defaults
 
@@ -1134,8 +1218,15 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
         else None
     )
     if draft and collateral is not None:
-        for row, item in zip(collateral, draft_items):
-            row.existing_collateral_item = item
+        if prepared:
+            by_id = {str(item.pk): item for item in draft_items}
+            for row in collateral:
+                row.existing_collateral_item = by_id.get(
+                    str(row["collateral_item_id"].value())
+                )
+        else:
+            for row, item in zip(collateral, draft_items):
+                row.existing_collateral_item = item
     if archive:
         form.fields["final_state"].choices = (
             ("CLOSED", "All debt settled; state the known handover facts below"),
@@ -1204,6 +1295,7 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
             ):
                 row.fields[name].widget = forms.HiddenInput()
     review, token, agreement = None, "", None
+    agreement_only_review = False
     if (
         post is not None
         and post.get("action")
@@ -1223,6 +1315,67 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
             data = _data(form, rows, collateral)
             correction_reason = data.pop("correction_reason", None)
             reconciliation = data.pop("reconciliation", "")
+            if (
+                routine_editor
+                and post.get("action") in ("save_draft", "preview")
+                and (
+                    post.get("prepare_completed") == "1"
+                    or post.get("action") == "save_draft"
+                )
+            ):
+                if post.get("action") == "preview":
+                    request.loans_workspace_access.require("data.edit")
+                from apps.tenant_apps.loans.services.recording_preparations import (
+                    save_recording_preparation,
+                )
+
+                actual = [
+                    row
+                    for row in collateral
+                    if row.cleaned_data and not row.cleaned_data.get("DELETE")
+                ]
+                saved = save_recording_preparation(
+                    workspace=workspace,
+                    actor=actor,
+                    data=data,
+                    intent_token=intent,
+                    draft_id=draft.pk if prepared else None,
+                    expected_revision=post.get("preparation_revision"),
+                    item_ids=tuple(
+                        row.cleaned_data.get("collateral_item_id") for row in actual
+                    ),
+                    photos=tuple(
+                        (index, row.cleaned_data["photograph"])
+                        for index, row in enumerate(actual, 1)
+                        if row.cleaned_data.get("photograph")
+                    ),
+                )
+                messages.success(
+                    request,
+                    "Draft saved. The completed payout has not been recorded or paid again.",
+                )
+                if not request.loans_workspace_access.can("data.edit"):
+                    messages.info(
+                        request,
+                        "An editor can continue this draft. Your role can create loans but cannot edit saved loans.",
+                    )
+                target = reverse(
+                    (
+                        "workspace_loans:pawn_loan_update"
+                        if request.loans_workspace_access.can("data.edit")
+                        else "workspace_loans:pawn_loan_detail"
+                    ),
+                    kwargs={"workspace_slug": workspace.slug, "pk": saved.pk},
+                )
+                return redirect(
+                    target
+                    + (
+                        "?review=1"
+                        if post.get("action") == "preview"
+                        and request.loans_workspace_access.can("data.edit")
+                        else ""
+                    )
+                )
             if archive:
                 from apps.tenant_apps.loans.services.archive_admission import (
                     preview_archive_admission,
@@ -1236,7 +1389,7 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
             else:
                 preview, admit = preview_recorded_history, admit_recorded_history
                 extra = dict(draft_id=draft.pk) if draft else {}
-                if routine_editor and collateral is not None:
+                if routine_editor and collateral is not None and not prepared:
                     from apps.tenant_apps.loans.services.recorded_entry_photos import (
                         preview_recorded_entry,
                         admit_recorded_entry,
@@ -1256,6 +1409,10 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
                 if origination_correction:
                     extra["correction_reason"] = correction_reason
             if post.get("action") == "confirm":
+                if prepared and request.FILES:
+                    raise ValueError(
+                        "Save and review changed photographs before confirming this payout."
+                    )
                 loan, created = admit(
                     workspace=workspace,
                     actor=actor,
@@ -1278,13 +1435,17 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
                     workspace_slug=workspace.slug,
                     pk=loan.pk,
                 )
-            review, token = preview(
-                workspace=workspace,
-                actor=actor,
-                data=data,
-                intent_token=intent,
-                **extra,
+            agreement_only_review = prepared and not _can_confirm_completed(
+                request, draft, rows
             )
+            if not agreement_only_review:
+                review, token = preview(
+                    workspace=workspace,
+                    actor=actor,
+                    data=data,
+                    intent_token=intent,
+                    **extra,
+                )
             from apps.tenant_apps.loans.services.origination_summary import (
                 recorded_origination_summary,
             )
@@ -1382,6 +1543,7 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
         dict(
             form=form,
             rows=rows,
+            paper_has_activity=any(row["date"].value() for row in rows),
             review=review,
             formset=collateral,
             entry_purpose="paper",
@@ -1393,6 +1555,14 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
             completed_draft=draft,
             origination_correction=origination_correction,
             loan=draft,
+            recording_preparation=prepared,
+            preparation_revision=(
+                _preparation_revision(post, draft) if prepared else ""
+            ),
+            can_review_completed=request.loans_workspace_access.can("data.edit"),
+            agreement_only_review=agreement_only_review and agreement is not None,
+            reviewing_preparation=bool(review)
+            or (agreement_only_review and agreement is not None),
             form_action=request.path if draft else None,
             sections=[
                 (title, [form[name] for name in names]) for title, names in sections

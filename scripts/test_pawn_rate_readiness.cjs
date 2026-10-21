@@ -170,3 +170,18 @@ test('appraisal-only hides prices and shows appraisal basis; price methods resto
   assert.equal(h.appraisal.dataset.policyRequired, 'false');
   assert.equal(h.details.classList.values.has('show'), false);
 });
+
+test('ordinary Save draft and Review preserve work while approval prices are missing', async () => {
+  const h = harness();
+  h.form.dataset.preparationSave = 'true';
+  await h.complete(h.pending.shift(), false);
+  const files = h.photograph.files;
+  for (const value of ['save', 'review', null]) {
+    const event = {submitter: value ? {value} : undefined, prevented: false,
+      preventDefault() { this.prevented = true; }};
+    await h.form.events.submit(event);
+    assert.equal(event.prevented, false);
+    assert.equal(h.pending.length, 0);
+    assert.equal(h.photograph.files, files);
+  }
+});
