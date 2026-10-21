@@ -51,4 +51,20 @@ sample on the actual printer using Actual size / 100%, one PDF page per sheet.
 Record paper/printer, horizontal and vertical 100 mm ruler measurements, both-copy
 placement and stationery alignment. Test intended feed/flip settings for any
 duplex variant separately. A browser/PDF review does not establish these results.
-No printer result has been supplied at this checkpoint.
+The owner reports: "both 100 mm rulers measure correctly". Record this as a
+successful physical scale check only. The printer/paper, copy placement and
+stationery alignment were not specified and remain unconfirmed.
+
+## Follow-up checkpoint and main reconciliation
+
+The 35 reviewed follow-up paths are committed as `c64a49af`. The merge with fetched
+main `5b9d5ac6` preserves its released preparation/report/monitoring changes. The
+sole textual conflict is Status: retain both the printing and delivered-main
+sections. The Loans URL additions merge automatically. Integrated checks and
+fresh PR CI follow this merge.
+
+An operator encounters `NoReverseMatch` for `ticket_starter_library` on local
+Documents & printing. Port 8133 was still running an older no-reload Python URL
+configuration against newer template files. Restart only that identified printing
+review process. The documents page and starter-library link now resolve in the
+browser; no configuration or business records are changed to repair it.

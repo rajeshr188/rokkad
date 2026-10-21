@@ -41,6 +41,75 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
         data.update(request_key="17", **changes)
         return self.client.post(reverse("loans:pawn_draft_amounts"), data)
 
+    def test_save_missing_appraisal_or_price_or_excess_ltv_then_approval_stays_blocked(
+        self,
+    ):
+        from apps.tenant_apps.loans.services.pawn_lifecycle import approve_pawn_loan
+
+        for changes in (
+            {"collateral-0-latest_appraised_value": ""},
+            {"collateral-0-allocated_principal": "999999"},
+        ):
+            facts = self._payload(self.license, self.series)
+            facts.update(changes, action="save")
+            result = self.client.post(reverse("loans:pawn_loan_create"), facts)
+            self.assertEqual(result.status_code, 302)
+            loan = m.PawnLoan.objects.latest("pk")
+            self.assertEqual(loan.state, "DRAFT")
+            self.assertIsNone(loan.loan_number)
+            with self.assertRaises(ValueError):
+                approve_pawn_loan(loan.pk, actor=self.owner)
+            self.assertFalse(loan.approval_snapshots.exists())
+            self.assertFalse(loan.loan_events.exists())
+        m.PawnLoanEconomicPolicy.objects.update(
+            valuation_method="CALCULATED_METAL_VALUE"
+        )
+        result = self.client.post(
+            reverse("loans:pawn_loan_create"),
+            dict(self._payload(self.license, self.series), action="save"),
+        )
+        self.assertEqual(result.status_code, 302)
+        with self.assertRaises(ValueError):
+            approve_pawn_loan(m.PawnLoan.objects.latest("pk").pk, actor=self.owner)
+
+    def test_current_editor_rejects_missing_and_stale_revisions_without_overwrite(self):
+        loan, _, _, _ = self.start_review()
+        item = loan.collateral_items.get()
+        path = reverse("loans:pawn_loan_update", args=[loan.pk])
+        page = self.client.get(path)
+        revision = page.context["draft_revision"]
+        values = self._payload(self.license, self.series)
+        values.pop("collateral-0-photograph")
+        values.update(
+            action="save", **{"collateral-0-collateral_item_id": str(item.pk)}
+        )
+        self.assertContains(self.client.post(path, values), "draft changed")
+        values["draft_revision"] = revision
+        values["collateral-0-description"] = "Newer saved description"
+        self.assertEqual(self.client.post(path, values).status_code, 302)
+        values["collateral-0-description"] = "Older browser description"
+        self.assertContains(self.client.post(path, values), "draft changed")
+        item.refresh_from_db()
+        self.assertEqual(item.description, "Newer saved description")
+
+    def test_viewer_can_review_but_cannot_approve_or_confirm_a_payout(self):
+        loan, path, _, _ = self.start_review()
+        viewer = get_user_model().objects.create_user(username="review-only-viewer")
+        role, _ = Role.objects.get_or_create(name="Viewer")
+        Membership.objects.create(user=viewer, company=self.tenant, role=role)
+        self.client.force_login(viewer)
+        page = self.client.get(path)
+        self.assertContains(page, "An authorized approver")
+        self.assertNotContains(page, "Confirm payout")
+        self.assertEqual(self.confirm(path, page).status_code, 403)
+        self.assertEqual(
+            self.client.post(
+                reverse("loans:pawn_loan_approve", args=[loan.pk])
+            ).status_code,
+            403,
+        )
+        self.assertFalse(loan.loan_events.exists())
+
     def test_live_amounts_match_existing_preview_without_saving_or_allocating(self):
         before = list(m.LoanNumberSequence.objects.values())
         page = self.amounts()
@@ -222,6 +291,7 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
                 "collateral-0-allocated_principal": "11500.00",
             },
         )
+        data["draft_revision"] = self.client.get(path).context["draft_revision"]
         result = self.client.post(path, data)
         self.assertEqual(result.status_code, 302)
         self.assertEqual(result.url, review_path)
@@ -294,7 +364,7 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
         path = reverse("loans:pawn_loan_update", args=[loan.pk])
         page = self.client.get(path)
         self.assertEqual(page.status_code, 200)
-        self.assertNotContains(page, 'value="review"')
+        self.assertContains(page, 'value="review"')
         self.assertNotContains(page, "Use a different item interest rate")
         data = self._payload(self.license, self.series)
         data.pop("collateral-0-photograph")
@@ -305,12 +375,14 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
                 "collateral-0-description": "Staff corrected description",
             },
         )
+        data["draft_revision"] = self.client.get(path).context["draft_revision"]
         result = self.client.post(path, data)
         self.assertEqual(result.status_code, 302)
         self.assertEqual(
             result.url,
             reverse(
-                "workspace_loans:pawn_loan_detail", args=[self.tenant.slug, loan.pk]
+                "workspace_loans:pawn_loan_review_disburse",
+                args=[self.tenant.slug, loan.pk],
             ),
         )
         loan.refresh_from_db()

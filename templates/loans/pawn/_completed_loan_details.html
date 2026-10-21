@@ -1,0 +1,18 @@
+<div class="row g-3">
+  <div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.borrower_id %}{% if can_add_customer %}<a class="small" href="{% url 'workspace_slug_party_create' workspace_slug=request.workspace.slug %}" target="_blank" rel="noopener">+ Add customer</a>{% endif %}</div>
+  <div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.series_id %}
+    {% if form.include_old_series.is_hidden %}{{ form.include_old_series }}{% else %}<div class="form-check small mb-2">{{ form.include_old_series }}<label class="form-check-label" for="{{ form.include_old_series.id_for_label }}">Include earlier registers</label>{{ form.include_old_series.errors }}</div>{% endif %}
+    <noscript><button class="btn btn-sm btn-outline-secondary" name="action" value="entry_change" formnovalidate>Apply register</button></noscript>
+    {% if not form.fields.series_id.queryset.exists %}<p class="small text-warning">No current register is available. Include earlier registers to find this loan's original register.</p>{% endif %}
+  </div>
+  <div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.date %}</div>
+  <div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.number %}
+    <div class="small text-body-secondary" id="paper-number-guidance" role="status" aria-live="polite">Use the original loan number. Check it against the paper record; no number is reserved until confirmation.
+      <details class="mt-2"><summary>Number format</summary>{% if paper_number_hint.width %}<p class="mb-1">{{ paper_number_hint.prefix }} followed by {{ paper_number_hint.width }} digits.</p>{% endif %}{% if paper_number_hint.value %}<p class="mb-0">Next available number: <span class="font-monospace" data-paper-next-number>{{ paper_number_hint.value }}</span>. Use the original number for an existing loan.</p>{% elif paper_number_hint.error %}<p class="mb-0">{{ paper_number_hint.error }}</p>{% endif %}</details>
+    </div>
+    <details class="small mt-2" {% if form.source_reference.errors %}open{% endif %}><summary>Book or page reference &middot; Change</summary><div class="mt-2">{% include "components/forms/accessible.html#field" with field=form.source_reference %}<p class="small mb-0">Uses the loan number unless you enter another source reference.</p></div></details>
+    <input type="hidden" name="paper_number_suggestion" value="{{ paper_number_suggestion }}">
+  </div>
+  <div class="col-md-6">{% if paper_product_compact and not form.product_version_id.errors %}<details><summary class="small">Product: <strong>{{ paper_product.product.name }}</strong> &middot; Change</summary><div class="mt-2">{% include "components/forms/accessible.html#field" with field=form.product_version_id %}</div></details>{% else %}{% include "components/forms/accessible.html#field" with field=form.product_version_id %}{% endif %}</div>
+</div>
+{{ form.principal.as_hidden }}

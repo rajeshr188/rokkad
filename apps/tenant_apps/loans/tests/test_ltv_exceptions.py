@@ -21,6 +21,34 @@ from . import test_origination_review as fixtures
 
 
 class LoanLtvExceptionTests(fixtures.OriginationReviewTests):
+    def test_owner_exception_report_reads_genuine_frozen_approval(self):
+        from django.utils import timezone
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+
+        loan, path, _, review = self.exceptional()
+        self.assertEqual(self.confirm(path, review).status_code, 302)
+        approval = loan.approval_snapshots.get()
+        # The parent fixture backdates the business date to July. Exceptions
+        # deliberately use the actual recording date, not that business date.
+        recorded_day = timezone.localtime(approval.approved_at).date()
+        from unittest.mock import patch
+
+        with patch("django.utils.timezone.localdate", return_value=recorded_day):
+            report = get_owner_report(
+                section="owner_exceptions", as_of_date=recorded_day
+            )
+        rows = [
+            row
+            for row in report["rows"]
+            if row["loan_id"] == loan.pk and row["cells"][3] == "Approved LTV exception"
+        ]
+        self.assertEqual(len(rows), 1)
+        self.assertIn(f"Approval #{approval.pk}", rows[0]["cells"][-1])
+        self.assertIn("0.9", rows[0]["cells"][-1])
+        self.assertEqual(
+            rows[0]["cells"][5], "Owner accepts the documented extra exposure"
+        )
+
     @classmethod
     def get_test_schema_name(cls):
         return "loan-ltv-exception"
@@ -112,9 +140,9 @@ class LoanLtvExceptionTests(fixtures.OriginationReviewTests):
                 "collateral-0-allocated_principal": "9000",
             },
         )
-        result = self.client.post(
-            reverse("loans:pawn_loan_update", args=[loan.pk]), data
-        )
+        update_url = reverse("loans:pawn_loan_update", args=[loan.pk])
+        data["draft_revision"] = self.client.get(update_url).context["draft_revision"]
+        result = self.client.post(update_url, data)
         self.assertEqual(result.status_code, 302)
         loan.refresh_from_db()
         self.assertEqual(loan.ltv_override_ratio, Decimal(".90"))
@@ -131,12 +159,9 @@ class LoanLtvExceptionTests(fixtures.OriginationReviewTests):
             ltv_override_reason="Revised exposure decision",
             **{"collateral-0-collateral_item_id": str(loan.collateral_items.get().pk)},
         )
-        self.assertEqual(
-            self.client.post(
-                reverse("loans:pawn_loan_update", args=[loan.pk]), data
-            ).status_code,
-            302,
-        )
+        update_url = reverse("loans:pawn_loan_update", args=[loan.pk])
+        data["draft_revision"] = self.client.get(update_url).context["draft_revision"]
+        self.assertEqual(self.client.post(update_url, data).status_code, 302)
         response = self.confirm(path, review)
         self.assertEqual(response.status_code, 200)
         loan.refresh_from_db()

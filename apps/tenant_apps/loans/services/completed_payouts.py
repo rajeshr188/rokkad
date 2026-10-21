@@ -154,6 +154,8 @@ def source_evidence(loan):
             .values_list("pk", "source_fingerprint")
         ),
     )
+    if loan.recording_preparation:
+        material["recording_preparation"] = loan.recording_preparation
     quotes = retained_approval_evidence(loan)
     if quotes:
         material["approval_evidence"] = quotes
@@ -296,6 +298,10 @@ def _completed_input(workspace, actor, loan_id, values):
     )
     Company.all_objects.select_for_update().get(pk=workspace.pk)
     loan = draft_source(workspace, actor, loan_id)
+    if loan.recording_preparation:
+        raise ValueError(
+            "Open the saved draft and review its complete original agreement and payment history."
+        )
     blockers = completed_payout_profile_blockers(loan)
     if blockers:
         raise ValueError(" ".join(blockers))
@@ -597,7 +603,16 @@ def apply_actual_contract(loan, data, *, actor, correction=False):
         item.save(update_fields=[*values, "updated_at"])
     for name, value in actual.items():
         setattr(loan, name, value)
+    loan.recording_preparation = {}
     loan.updated_by = actor
     loan.full_clean()
-    loan.save(update_fields=[*actual, "loan_number", "updated_by", "updated_at"])
+    loan.save(
+        update_fields=[
+            *actual,
+            "loan_number",
+            "recording_preparation",
+            "updated_by",
+            "updated_at",
+        ]
+    )
     return items

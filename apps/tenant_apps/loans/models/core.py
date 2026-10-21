@@ -636,6 +636,8 @@ class LoanNumberSequence(WorkspaceOwnedModel):
 class PawnLoan(models.Model):
     is_imported_closed_position = models.BooleanField(default=False, editable=False)
     creation_submission_id = models.UUIDField(null=True, blank=True, editable=False)
+    # Unconfirmed entry facts only. Confirmation moves them into immutable events.
+    recording_preparation = models.JSONField(default=dict, db_default={}, blank=True)
     # Current operational evidence; earlier attempts remain on the history FKs.
     policy_snapshot = models.ForeignKey(
         "loans.LoanPolicySnapshot",

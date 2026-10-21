@@ -51,6 +51,7 @@ from apps.tenant_apps.loans.web import statutory_notices
 from apps.tenant_apps.loans.web.loan_collateral_label import loan_collateral_label
 from apps.tenant_apps.loans.web import pledge_book
 from apps.tenant_apps.loans.web import pledge_books
+from apps.tenant_apps.loans.web import loan_report_jobs
 from apps.tenant_apps.loans.web import auctioneer_handover
 from apps.tenant_apps.loans.web.interest_help import interest_policy_help
 
@@ -323,6 +324,21 @@ urlpatterns = [
     ),
     path("internal/", views.pawn_loan_list, name="pawn_loan_list"),
     path("internal/reports/", views.pawn_loan_reports, name="pawn_loan_reports"),
+    path(
+        "internal/reports/prepare/",
+        loan_report_jobs.prepare,
+        name="loan_report_prepare",
+    ),
+    path(
+        "internal/reports/prepared/<uuid:public_id>/",
+        loan_report_jobs.status,
+        name="loan_report_status",
+    ),
+    path(
+        "internal/reports/prepared/<uuid:public_id>/<str:export_format>/",
+        loan_report_jobs.download,
+        name="loan_report_download",
+    ),
     path(
         "internal/reports/export/<str:section>.<str:export_format>",
         views.pawn_loan_report_export,

@@ -3,7 +3,7 @@
 {% if agreement.ltv_exception %}<div class="alert alert-warning" data-review-ltv-exception><span class="small">Normal policy: {{ agreement.ltv_exception.normal }}.</span> <strong>LTV exception: {{ agreement.ltv_exception.ratio|ratio_percent }}% for this loan.</strong><p class="mb-1">{{ agreement.ltv_exception.reason }}</p><p class="small mb-0">Approval accepts this saved lending limit, including later retained-collateral checks. Current risk-warning thresholds remain separate.</p></div>{% endif %}
 <dl class="row">
  <dt class="col-sm-4">{% translate "Customer" %}</dt><dd class="col-sm-8">{{ agreement.customer.display_name }} &middot; {{ agreement.customer.party_code }}</dd>
- <dt class="col-sm-4">{% if loan and not loan.loan_number %}Series / draft reference{% else %}Series / number{% endif %}</dt><dd class="col-sm-8">{{ agreement.series }} &middot; {{ agreement.number }}</dd>
+ <dt class="col-sm-4">{% if agreement.recorded %}Register / original number{% elif loan and not loan.loan_number %}Series / draft reference{% else %}Series / number{% endif %}</dt><dd class="col-sm-8">{{ agreement.series }} &middot; {{ agreement.number }}</dd>
  {% if agreement.product %}<dt class="col-sm-4">Loan product</dt><dd class="col-sm-8">{{ agreement.product }}</dd>{% endif %}
  <dt class="col-sm-4">{% translate "Loan date" %}</dt><dd class="col-sm-8">{{ agreement.date|date:"d/m/Y"|default:agreement.date }}</dd>
  <dt class="col-sm-4">{% translate "Tenure" %}</dt><dd class="col-sm-8">{{ agreement.tenure }} {% translate "months" %}</dd>

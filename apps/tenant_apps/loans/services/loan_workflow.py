@@ -56,6 +56,10 @@ def set_loan_workflow(*, actor, mode):
 
 def _review_values(loan, *, historical_context=None):
     """Fingerprint persisted input and newly resolved economics; no writes."""
+    if loan.recording_preparation:
+        raise ValueError(
+            "Review this draft's completed payout instead of preparing a new advance."
+        )
     items = tuple(loan.collateral_items.order_by("pk"))
     resolved = _validate_collateral_economics(
         loan, items, historical_context=historical_context
@@ -63,6 +67,9 @@ def _review_values(loan, *, historical_context=None):
     economics = resolved.economics if resolved else None
     quotes = approval_quote_evidence(loan, items, resolved)
     loan_values = PawnLoan.objects.filter(pk=loan.pk).values().get()
+    if not loan.recording_preparation:
+        # Additive preparation storage must not invalidate ordinary issued reviews.
+        loan_values.pop("recording_preparation", None)
     if loan.ltv_override_ratio is None:
         # Retain issued normal-loan review digests across the additive migration.
         loan_values.pop("ltv_override_ratio", None)

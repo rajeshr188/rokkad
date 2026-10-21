@@ -101,4 +101,11 @@ def effective_lending_terms(*, workspace, license=None, series=None, day):
         .select_related("product")
         .order_by("product__name")[:25]
     )
+    from apps.tenant_apps.loans.domain.origination_capabilities import (
+        setup_capabilities,
+    )
+
+    result["capabilities"] = setup_capabilities(
+        result.get("policy"), result["products"], fees=result["fees"]
+    )
     return result

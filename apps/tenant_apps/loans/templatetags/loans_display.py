@@ -5,6 +5,12 @@ register = template.Library()
 
 
 @register.filter
+def report_value(value):
+    """Format numeric report cells without interpreting textual loan numbers."""
+    return indian_money(value) if isinstance(value, Decimal) else value
+
+
+@register.filter
 def ratio_percent(value):
     """Format an already-resolved ratio, without selecting any lending policy."""
     if value is None or value == "":

@@ -1,0 +1,16 @@
+{% extends "base_tenant.html" %}
+{% block title %}{{ section_title }}{% endblock %}
+{% block workspace_content %}
+<a class="btn btn-outline-primary mb-3" href="{{ report_url }}">Back to report filters</a>
+<h1 class="h3">{{ section_title }}</h1>
+{% if pending %}
+ <div class="alert alert-info" role="status">{% if job.status == 'QUEUED' %}Your report is waiting to be prepared.{% else %}Your report is being prepared.{% endif %} You can continue using Rokkad and return to this page.</div>
+ <a class="btn btn-primary" href="">Check status</a>
+{% elif expired %}<div class="alert alert-warning" role="status">This report has expired. Return to the filters to prepare a new report.</div>
+{% elif result_error %}<div class="alert alert-warning" role="status">{{ result_error }}</div>
+{% elif job.status == 'FAILED' %}<div class="alert alert-warning" role="status">{{ job.message }}</div>
+{% else %}
+ <p class="small text-body-secondary">Records at {{ job.generated_at|date:'j M Y, H:i T' }}. Available until {{ job.expires_at|date:'j M Y, H:i T' }}. Later activity is included when you prepare a new report.</p>
+ {% if owner_report %}{% include "loans/pawn/_owner_report.html" %}{% elif report_summary %}<p>Ordinary loans in this Workspace. Balances use {{ as_of_date }}; loan status is current at preparation time.</p>{% include "loans/pawn/_portfolio_summary.html" %}{% endif %}
+{% endif %}
+{% endblock %}

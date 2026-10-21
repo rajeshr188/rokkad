@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-10-16
+updated: 2026-10-20
 tags: [monitoring, worker, operations, scalability, reference]
 related: [post-origination-loan-monitoring.md, ../adr/2026-09-11-monitoring-worker-turns.md, ../implementation/jcl-monitoring-coverage-review-20261016.md]
 ---
@@ -12,6 +12,30 @@ Owner and developer reference for the implemented worker, documented at the
 owner's request after the combined Loans release. Current behaviour and possible
 improvements are deliberately identified separately. This review authorizes no
 new scheduler, production policy change or resumption of the shelved capacity test.
+
+## 20 October bounded local efficiency refinement
+
+At the owner's request, a local candidate narrows the current-snapshot subquery
+when rechecking explicitly selected loan IDs and consolidates duplicate loan reads
+inside each source fingerprint. The full Workspace advisory selection, candidate
+order, per-loan claims/commits, access checks, source checks, daily currentness and
+snapshot V13 remain unchanged. No durable scheduling metadata, worker pool or
+calculation reuse across passes is introduced. See the
+[measurement and verification record](../implementation/monitoring-worker-efficiency-20261020.md).
+This resumes one bounded FW-004 slice; the wider capacity programme below remains
+paused. Production metadata in the following sections is the dated 16 October
+observation, not a new deployment check.
+
+The owner subsequently accepts a second local slice: indexed next-refresh hints,
+5/15/60-minute failed-assessment waits, atomic source-change reset and bounded
+reconciliation. It preserves canonical daily/evidence currentness, calculations,
+explicit assignments and polling intervals. New source invalidators must reset
+the hint through the common helper while preserving ERROR diagnostics and row-lock
+fences. See the [decision](../adr/2026-10-20-monitoring-due-work-and-retries.md)
+and [verification](../implementation/monitoring-scheduling-20261020.md).
+Cross-day component reuse, pool sizing and large capacity acceptance remain
+separate. The dated deployment observations and older proposals below retain
+their historical meanings; neither local slice is a production deployment.
 
 ## What runs today
 

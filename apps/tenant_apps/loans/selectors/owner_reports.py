@@ -1,0 +1,913 @@
+"""Owner decision reports over canonical Loans evidence, without financial writes."""
+
+from calendar import monthrange
+from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
+
+from django.core.paginator import Paginator
+from django.db.models import Q, OuterRef, Subquery
+from django.utils import timezone
+
+from apps.tenant_apps.loans.models import (
+    PawnLoan,
+    PawnLoanEvent,
+    LoanChangeLog,
+    PawnLoanApprovalSnapshot,
+    current_tenant_workspace_id,
+)
+from .balances import calculate_pawn_loan_balance, _optional_policy_snapshot
+from .loan_cash import event_cash, CASH_KINDS
+from .loan_summary import get_loan_summary, MONTHS_BASIS
+from .assessment_evidence import snapshot_coverage_usable
+from .risk_portfolio import snapshot_is_current
+
+ZERO = Decimal("0")
+BATCH_SIZE = 100
+AGEING_EXPORT_LIMIT = 1000
+DETAIL_EXPORT_LIMIT = 10000
+OWNER_REPORT_SECTIONS = (
+    ("monthly_business", "Monthly business statement"),
+    ("interest_ageing", "Interest collection and ageing"),
+    ("cash_daybook", "Loan cash daybook"),
+    ("collateral_exposure", "Collateral coverage and exposure"),
+    ("borrower_concentration", "Borrower concentration"),
+    ("upcoming_maturities", "Upcoming maturities"),
+    ("owner_exceptions", "Exceptions for owner review"),
+)
+CASH_FIELDS = (
+    "received",
+    "paid",
+    "principal",
+    "interest",
+    "fees",
+    "withheld_interest",
+    "withheld_fees",
+)
+
+
+def _result(
+    section, columns, rows, *, scope, totals=(), warnings=(), page_obj=None, details=()
+):
+    return dict(
+        title=dict(OWNER_REPORT_SECTIONS)[section],
+        columns=columns,
+        rows=rows,
+        totals=totals,
+        scope=scope,
+        warnings=tuple(warnings),
+        page_obj=page_obj,
+        details=details,
+    )
+
+
+def _row(cells, loan=None, *, party_id=None):
+    return dict(
+        cells=tuple(cells), loan_id=loan.pk if loan else None, party_id=party_id
+    )
+
+
+def _loans(workspace_id, license_id, series_id, query):
+    loans = PawnLoan.objects.filter(workspace_id=workspace_id)
+    if license_id:
+        loans = loans.filter(license_id=license_id)
+    if series_id:
+        loans = loans.filter(series_id=series_id)
+    if query:
+        loans = loans.filter(
+            Q(loan_number__icontains=query)
+            | Q(borrower__display_name__icontains=query)
+            | Q(borrower__party_code__icontains=query)
+        )
+    return (
+        loans.select_related(
+            "borrower", "policy_snapshot", "historical_import__archive_evidence"
+        )
+        .prefetch_related("loan_events")
+        .order_by("pk")
+    )
+
+
+def _events(loans, start, end):
+    return (
+        PawnLoanEvent.objects.filter(
+            workspace_id=current_tenant_workspace_id(),
+            loan_id__in=loans.values("pk"),
+            effective_date__range=(start, end),
+        )
+        .select_related("loan__borrower", "created_by")
+        .prefetch_related("reversed_by_event")
+        .order_by("effective_date", "pk")
+    )
+
+
+def _balance(loan, on):
+    try:
+        events = tuple(loan.loan_events.all())
+        # An opening cannot establish a pre-cutover position. Returning unknown
+        # early asserts no money and avoids repeatedly decoding unavailable
+        # imported history. Available positions still run the full reader.
+        if any(
+            event.event_kind == "MIGRATION_OPENING" and event.effective_date > on
+            for event in events
+        ):
+            return None
+        value = calculate_pawn_loan_balance(
+            loan,
+            events=events,
+            collateral_items=(),
+            policy_snapshot=_optional_policy_snapshot(loan),
+            as_of_date=on,
+            pending_delivery_blocks=False,
+        )
+        if not value.principal_outstanding.is_finite():
+            raise ValueError("Non-finite principal")
+        return value
+    except ValueError, InvalidOperation, TypeError, KeyError:
+        return None
+
+
+def get_owner_report(
+    *,
+    section,
+    as_of_date,
+    start_date=None,
+    license_id=None,
+    series_id=None,
+    query="",
+    horizon=30,
+    page=1,
+    export=False,
+    monthly_cutoff=None,
+):
+    workspace_id = current_tenant_workspace_id()
+    today = timezone.localdate()
+    if (
+        workspace_id is None
+        or type(as_of_date) is not date
+        or as_of_date > today
+        or as_of_date.year < 2
+    ):
+        raise ValueError(
+            "Owner reports require an active Workspace and a report date through today."
+        )
+    if section not in dict(OWNER_REPORT_SECTIONS):
+        raise ValueError("Unknown owner report.")
+    if type(horizon) is not int or horizon not in (7, 30, 60):
+        raise ValueError("Choose a maturity horizon of 7, 30 or 60 days.")
+    start = start_date or as_of_date.replace(day=1)
+    if (
+        type(start) is not date
+        or not start <= as_of_date
+        or (as_of_date - start).days > 365
+    ):
+        raise ValueError("Choose a valid date range of at most 366 days.")
+    if section == "collateral_exposure" and as_of_date != today:
+        raise ValueError(
+            "Collateral exposure uses today's saved assessments; historical snapshots are unavailable."
+        )
+    loans = _loans(workspace_id, license_id, series_id, query)
+    if section == "monthly_business":
+        cutoff = monthly_cutoff or _month_end(as_of_date)
+        if type(cutoff) is not date or not as_of_date.replace(
+            day=1
+        ) <= cutoff <= _month_end(as_of_date):
+            raise ValueError("Choose a valid monthly statement cutoff.")
+        return _monthly(loans, as_of_date, cutoff=cutoff)
+    if section == "cash_daybook":
+        return _daybook(loans, start, as_of_date, page, export)
+    if section == "interest_ageing":
+        return _ageing(loans, as_of_date, page, export)
+    if section == "collateral_exposure":
+        return _coverage(loans, as_of_date, page, export)
+    if section == "owner_exceptions":
+        return _exceptions(loans, start, as_of_date, page, export)
+    return _principal_reports(loans, section, as_of_date, horizon, page, export)
+
+
+def _paged(values, page, export, limit=DETAIL_EXPORT_LIMIT):
+    if export:
+        count = len(values) if isinstance(values, list) else values.count()
+        if count > limit:
+            raise ValueError(
+                f"This download exceeds {limit:,} rows. Narrow the licence, series, search or date range."
+            )
+        return values, None
+    result = Paginator(values, 50).get_page(page)
+    return result.object_list, result
+
+
+def _cash_totals(events):
+    totals = dict.fromkeys(CASH_FIELDS, ZERO)
+    missing = dict.fromkeys(CASH_FIELDS, 0)
+    counts = dict(new_loans=0, closures=0, renewals=0, openings=0)
+    for event in events:
+        cash = event_cash(event)
+        for field in CASH_FIELDS:
+            amount = getattr(cash, field)
+            if amount is None:
+                missing[field] += 1
+            else:
+                totals[field] += amount
+        if not getattr(event, "reversed_by_event", None):
+            key = {
+                "DISBURSAL": "new_loans",
+                "RELEASE_RECEIPT": "closures",
+                "RENEWAL_SETTLEMENT": "renewals",
+                "MIGRATION_OPENING": "openings",
+            }.get(event.event_kind)
+            if key and (
+                key != "closures"
+                or event.payload.get("release", {}).get("is_full_release")
+            ):
+                counts[key] += 1
+    return totals, missing, counts
+
+
+def _month_end(on):
+    return min(on.replace(day=monthrange(on.year, on.month)[1]), timezone.localdate())
+
+
+def _monthly_balances(loans, windows):
+    positions = [
+        dict(
+            balances=dict.fromkeys(
+                ("opening", "closing", "opened", "settled", "adjusted", "conceded"),
+                ZERO,
+            ),
+            unavailable=0,
+            missing=dict(opening=0, closing=0),
+        )
+        for _ in windows
+    ]
+    # Later original loans cannot affect an earlier month. Unknown-date closed
+    # positions stay included and conservatively disclose unavailable history.
+    end = max(end for _, end in windows)
+    cohort = loans.filter(Q(loan_date__lte=end) | Q(loan_date__isnull=True))
+    opening_date = PawnLoanEvent.objects.filter(
+        workspace_id=current_tenant_workspace_id(),
+        loan_id=OuterRef("pk"),
+        event_kind="MIGRATION_OPENING",
+    ).values("effective_date")[:1]
+    cohort = cohort.annotate(report_history_from=Subquery(opening_date))
+    # Pre-cutover positions are unknown, without loading their retained JSON.
+    # This never establishes an available balance or bypasses its validation.
+    for position, (_, window_end) in zip(positions, windows):
+        future_openings = cohort.filter(
+            Q(loan_date__lte=window_end) | Q(loan_date__isnull=True),
+            report_history_from__gt=window_end,
+        ).count()
+        position["unavailable"] = future_openings
+        position["missing"] = dict.fromkeys(("opening", "closing"), future_openings)
+    readable = cohort.filter(
+        Q(report_history_from__lte=end) | Q(report_history_from__isnull=True)
+    )
+    for loan in readable.iterator(chunk_size=BATCH_SIZE):
+        # This loan's immutable input is shared by adjacent month endpoints.
+        # Keep only its three dated canonical results, then release them with
+        # the batch. No portfolio cache or new balance authority is introduced.
+        dated = {}
+        for position, (start, window_end) in zip(positions, windows):
+            if loan.loan_date and loan.loan_date > window_end:
+                continue
+            if loan.report_history_from and loan.report_history_from > window_end:
+                continue  # Already counted as unavailable without decoding JSON.
+            dates = (start - timedelta(days=1), window_end)
+            for on in dates:
+                if on not in dated:
+                    dated[on] = _balance(loan, on)
+            before, after = (dated[on] for on in dates)
+            balances, missing = position["balances"], position["missing"]
+            for key, balance in (("opening", before), ("closing", after)):
+                if balance is None:
+                    missing[key] += 1
+                else:
+                    balances[key] += balance.principal_outstanding
+            if before is None or after is None:
+                position["unavailable"] += 1
+                continue
+            balances["opened"] += after.principal_disbursed - before.principal_disbursed
+            balances["settled"] += after.principal_paid - before.principal_paid
+            balances["adjusted"] += (
+                after.opening_principal
+                + after.principal_capitalized
+                - before.opening_principal
+                - before.principal_capitalized
+            )
+            balances["conceded"] += after.interest_conceded - before.interest_conceded
+    return positions
+
+
+def _month_metrics(loans, start, end, *, position=None):
+    if position is None:
+        position = _monthly_balances(loans, ((start, end),))[0]
+    balances = position["balances"]
+    unavailable, missing_balances = position["unavailable"], position["missing"]
+    events = _events(loans, start, end)
+    totals, missing, counts = _cash_totals(
+        events.filter(event_kind__in=(*CASH_KINDS, "REVERSAL")).iterator(
+            chunk_size=BATCH_SIZE
+        )
+    )
+    counts["openings"] = events.filter(event_kind="MIGRATION_OPENING").count()
+    # No complete rollforward is claimed for a loan with unavailable endpoints.
+    metrics = {
+        key: value if not missing_balances.get(key, unavailable) else None
+        for key, value in balances.items()
+    }
+    metrics.update(
+        {key: value if not missing[key] else None for key, value in totals.items()}
+    )
+    metrics.update(counts)
+    metrics["net_cash"] = (
+        totals["received"] - totals["paid"]
+        if not missing["received"] and not missing["paid"]
+        else None
+    )
+    return metrics, unavailable, missing, balances, missing_balances
+
+
+def _monthly(loans, on, *, cutoff=None):
+    start, end = on.replace(day=1), cutoff or _month_end(on)
+    previous_end = start - timedelta(days=1)
+    previous_start = previous_end.replace(day=1)
+    current_position, previous_position = _monthly_balances(
+        loans, ((start, end), (previous_start, previous_end))
+    )
+    current, unavailable, missing, current_known, current_balance_errors = (
+        _month_metrics(loans, start, end, position=current_position)
+    )
+    (
+        previous,
+        previous_unavailable,
+        previous_missing,
+        previous_known,
+        previous_balance_errors,
+    ) = _month_metrics(loans, previous_start, previous_end, position=previous_position)
+    fields = (
+        ("opening", "Principal outstanding at start"),
+        ("opened", "Principal opened, including renewals (net of reversals)"),
+        ("settled", "Principal settled, including renewals (net of reversals)"),
+        ("adjusted", "Opening checkpoints and capitalization (non-cash)"),
+        ("closing", "Principal outstanding at end"),
+        ("received", "Actual cash received"),
+        ("paid", "Actual cash paid"),
+        ("net_cash", "Net recorded cash movement"),
+        ("principal", "Principal component of cash receipts"),
+        ("interest", "Interest component of cash receipts"),
+        ("fees", "Fee component of cash receipts"),
+        ("withheld_interest", "Interest withheld at payout"),
+        ("withheld_fees", "Fees withheld at payout"),
+        ("conceded", "Interest concessions (net of reversals)"),
+        ("new_loans", "New loan payouts recorded"),
+        ("closures", "Full closures recorded"),
+        ("renewals", "Renewals recorded"),
+        ("openings", "Imported opening positions recorded (not cash)"),
+    )
+    warnings = []
+    if unavailable or previous_unavailable:
+        warnings.append(
+            f"Unavailable paired balance histories: selected month {unavailable}; previous month {previous_unavailable}. Complete principal movement and concession totals are withheld."
+        )
+    if any(missing.values()) or any(previous_missing.values()):
+        warnings.append(
+            "Some cash amounts or receipt allocations are unconfirmed. Affected totals are unavailable; review the cash daybook for sources. Net renewal cash does not establish a principal/interest cash split."
+        )
+    if current["openings"] or previous["openings"]:
+        warnings.append(
+            "Opening checkpoints establish debt, not earlier cash. Cash totals cover recorded sources only; earlier activity is unavailable."
+        )
+    return _result(
+        "monthly_business",
+        ("Measure", f"{start} to {end}", f"{previous_start} to {previous_end}"),
+        [_row((label, current[key], previous[key])) for key, label in fields],
+        scope="Ordinary loans only. Current corrected knowledge on original business dates; selected calendar month (through today if current) versus the full previous month. Principal openings/settlements include non-cash renewals and reversals. Cash, withheld deductions and concessions are separate. This is not profit or a till/bank balance. Amounts are INR; the final four measures are counts.",
+        warnings=warnings,
+        details=(
+            [
+                (
+                    f"Selected month: known {key} principal subtotal (INR)",
+                    current_known[key],
+                    current_balance_errors[key],
+                )
+                for key in ("opening", "closing")
+            ]
+            + [
+                (
+                    f"Previous month: known {key} principal subtotal (INR)",
+                    previous_known[key],
+                    previous_balance_errors[key],
+                )
+                for key in ("opening", "closing")
+            ]
+            if unavailable or previous_unavailable
+            else []
+        ),
+    )
+
+
+def _daybook(loans, start, end, page, export):
+    events = _events(loans, start, end).filter(
+        event_kind__in=(
+            "DISBURSAL",
+            "REPAYMENT",
+            "RELEASE_RECEIPT",
+            "RENEWAL_SETTLEMENT",
+            "AUCTION_RECOVERY",
+            "REVERSAL",
+            "MIGRATION_OPENING",
+            "OPENING_CORRECTION",
+        )
+    )
+    if events.count() > DETAIL_EXPORT_LIMIT:
+        raise ValueError(
+            "This cash daybook exceeds 10,000 source events. Narrow the filters or date range."
+        )
+    totals, missing, counts = _cash_totals(events.iterator(chunk_size=BATCH_SIZE))
+    selected, page_obj = _paged(events, page, export)
+    rows = []
+    for event in selected:
+        cash = event_cash(event)
+        rows.append(
+            _row(
+                (
+                    event.loan.loan_number,
+                    event.effective_date,
+                    event.loan.borrower.display_name,
+                    f"{event.get_event_kind_display()} #{event.pk}",
+                    cash.received,
+                    cash.paid,
+                    cash.principal,
+                    cash.interest,
+                    cash.fees,
+                    cash.withheld_interest,
+                    cash.withheld_fees,
+                    cash.note,
+                ),
+                event.loan,
+            )
+        )
+    warnings = []
+    if any(missing.values()):
+        warnings.append(
+            "Unavailable cells are excluded from known subtotals. These are incomplete wherever cash or component allocations are unresolved. A financial reversal alone does not prove a refund."
+        )
+    if counts["openings"]:
+        warnings.append(
+            "Imported openings do not provide earlier payout/receipt history. No cash is inferred from their outstanding balances."
+        )
+    complete = lambda field: totals[field] if not missing[field] else None
+    return _result(
+        "cash_daybook",
+        (
+            "Loan",
+            "Business date",
+            "Borrower",
+            "Source event",
+            "Cash in (INR)",
+            "Cash out (INR)",
+            "Principal received (INR)",
+            "Interest received (INR)",
+            "Fees received (INR)",
+            "Interest withheld (INR)",
+            "Fees withheld (INR)",
+            "Evidence",
+        ),
+        rows,
+        scope=f"{start} to {end}, inclusive. Knowledge date {timezone.localdate()}. Corrected historical facts restate their original date; superseded sources remain visible without duplicate cash. Upfront deductions are not cash inflows. Ordinary loans only; excludes Khata, business expenses and funding accounts. No opening/closing cash balance is asserted.",
+        totals=(
+            "Complete totals",
+            "",
+            "",
+            "",
+            *(complete(key) for key in CASH_FIELDS),
+            "All matching records",
+        ),
+        warnings=warnings,
+        page_obj=page_obj,
+        details=(
+            [
+                (
+                    f"Known {key.replace('_', ' ')} subtotal (INR)",
+                    totals[key],
+                    missing[key],
+                )
+                for key in CASH_FIELDS
+            ]
+            if any(missing.values())
+            else []
+        ),
+    )
+
+
+def _ageing(loans, on, page, export):
+    selected, page_obj = _paged(
+        loans.filter(state="ACTIVE"), page, export, AGEING_EXPORT_LIMIT
+    )
+    rows, unknown, known = [], 0, [ZERO, ZERO, ZERO]
+    bands = dict.fromkeys(
+        (
+            "No unpaid interest",
+            "1 month",
+            "2–3 months",
+            "4–6 months",
+            "Over 6 months",
+            "Monthly attribution unavailable",
+        ),
+        0,
+    )
+    for loan in selected:
+        summary = get_loan_summary(loan, as_of_date=on)
+        balance, months = summary.balance, summary.unpaid_interest_months
+        band = (
+            "Monthly attribution unavailable"
+            if months is None
+            else (
+                "No unpaid interest"
+                if months == 0
+                else (
+                    "1 month"
+                    if months == 1
+                    else (
+                        "2–3 months"
+                        if months <= 3
+                        else "4–6 months" if months <= 6 else "Over 6 months"
+                    )
+                )
+            )
+        )
+        bands[band] += 1
+        events = tuple(loan.loan_events.all())
+        reversed_ids = {
+            e.reversal_of_id
+            for e in events
+            if e.effective_date <= on and e.reversal_of_id
+        }
+        payments = []
+        for event in events:
+            if (
+                event.effective_date <= on
+                and event.pk not in reversed_ids
+                and event.event_kind in {"REPAYMENT", "RELEASE_RECEIPT"}
+            ):
+                cash = event_cash(event)
+                if cash.interest is not None and cash.interest > ZERO:
+                    payments.append(event.effective_date)
+        amounts = (
+            (
+                balance.principal_outstanding,
+                balance.interest_outstanding,
+                balance.total_due,
+            )
+            if balance
+            else (None,) * 3
+        )
+        if balance:
+            known = [a + b for a, b in zip(known, amounts)]
+        else:
+            unknown += 1
+        rows.append(
+            _row(
+                (
+                    loan.loan_number,
+                    loan.borrower.display_name,
+                    *amounts,
+                    summary.age_months,
+                    months,
+                    band,
+                    max(payments) if payments else "No later interest receipt recorded",
+                    summary.balance_basis,
+                    summary.months_basis,
+                ),
+                loan,
+            )
+        )
+    scope = (
+        f"Currently active ordinary loans; collection amounts as of {on}, including supported eligible unposted interest. "
+        + (
+            "All matching loans in this download. "
+            if export
+            else "Amounts and ageing-band counts cover this page of up to 50 loans only. "
+        )
+        + MONTHS_BASIS
+        + " This is monthly charge coverage, not contractual instalment DPD. Opening balances may have unknown monthly attribution or earlier receipt dates. Amounts are INR."
+    )
+    warnings = (
+        [
+            "Some balances are unavailable; the displayed amounts are known subtotals only."
+        ]
+        if unknown
+        else []
+    )
+    return _result(
+        "interest_ageing",
+        (
+            "Loan",
+            "Borrower",
+            "Principal (INR)",
+            "Interest pending (INR)",
+            "Total outstanding (INR)",
+            "Loan age months",
+            "Unpaid interest months",
+            "Ageing band",
+            "Last recorded interest receipt",
+            "Balance basis",
+            "Month basis",
+        ),
+        rows,
+        scope=scope,
+        totals=("Known amounts for these rows", "", *known, "", "", "", "", "", ""),
+        warnings=warnings,
+        page_obj=page_obj,
+        details=[(name, count, 0) for name, count in bands.items()],
+    )
+
+
+def _coverage(loans, on, page, export):
+    selected, page_obj = _paged(
+        loans.filter(state="ACTIVE").select_related("risk_snapshot"), page, export
+    )
+    rows = []
+    for loan in selected:
+        snapshot = getattr(loan, "risk_snapshot", None)
+        try:
+            current = snapshot_is_current(snapshot, on)
+            usable = current and snapshot_coverage_usable(snapshot)
+        except ValueError, TypeError, AttributeError, InvalidOperation:
+            current = usable = False
+        coverage = snapshot.source_provenance.get("coverage", {}) if current else {}
+        transactions = (
+            snapshot.source_provenance.get("transactions", {}) if current else {}
+        )
+        rows.append(
+            _row(
+                (
+                    loan.loan_number,
+                    loan.borrower.display_name,
+                    snapshot.exposure if usable else None,
+                    snapshot.collateral_value if usable else None,
+                    snapshot.ltv_ratio * 100 if usable else None,
+                    Decimal(coverage["shortfall"]) if usable else None,
+                    (
+                        coverage.get("status", "Unavailable")
+                        .replace("_", " ")
+                        .capitalize()
+                        if usable
+                        else (
+                            "Coverage unavailable"
+                            if current
+                            else (
+                                "Assessment error"
+                                if snapshot and snapshot.status == "ERROR"
+                                else "Assessment stale" if snapshot else "Unassessed"
+                            )
+                        )
+                    ),
+                    snapshot.assessed_at if snapshot else None,
+                    (
+                        ", ".join(
+                            flag.replace("_", " ").capitalize()
+                            for flag in snapshot.flags
+                        )
+                        if current
+                        else ""
+                    ),
+                    (
+                        "Complete represented position"
+                        if transactions.get("complete") is True
+                        else "Provisional / unknown activity"
+                    ),
+                    (
+                        "Valuation: "
+                        + snapshot.source_provenance.get("valuation", {}).get(
+                            "method_label", "Not recorded"
+                        )
+                        + "; "
+                        + ", ".join(coverage.get("blockers", []))
+                        if current
+                        else "A current supported assessment is required"
+                    ),
+                ),
+                loan,
+            )
+        )
+    return _result(
+        "collateral_exposure",
+        (
+            "Loan",
+            "Borrower",
+            "Debt exposure (INR)",
+            "Eligible collateral value (INR)",
+            "Current LTV (%)",
+            "Policy shortfall (INR)",
+            "Coverage status",
+            "Assessed at",
+            "Monitoring flags",
+            "Position coverage",
+            "Evidence notes",
+        ),
+        rows,
+        scope=f"Currently active ordinary loans, {on}. Uses existing saved monitoring assessments; opening this report does not refresh risk. Stale, failed or unsupported coverage amounts are unavailable. Policy shortfall is the monitoring result, not a new charge. Original lending approval and current monitoring limits remain independent.",
+        page_obj=page_obj,
+    )
+
+
+def _principal_reports(loans, section, on, horizon, page, export):
+    rows, groups, unavailable = [], {}, 0
+    limit = on + timedelta(days=horizon)
+    for loan in loans.filter(state="ACTIVE").iterator(chunk_size=BATCH_SIZE):
+        balance = _balance(loan, on)
+        if section == "upcoming_maturities":
+            if balance is None or balance.due_date is None:
+                unavailable += 1
+            elif on <= balance.due_date <= limit:
+                rows.append(
+                    _row(
+                        (
+                            loan.loan_number,
+                            loan.borrower.display_name,
+                            balance.due_date,
+                            (balance.due_date - on).days,
+                            balance.principal_outstanding,
+                            balance.interest_outstanding,
+                            balance.total_due,
+                        ),
+                        loan,
+                    )
+                )
+        else:
+            group = groups.setdefault(
+                loan.borrower_id, [loan.borrower.display_name, 0, ZERO, ZERO, 0]
+            )
+            group[1] += 1
+            if balance is None:
+                group[4] += 1
+                unavailable += 1
+            else:
+                group[2] += balance.principal_outstanding
+                group[3] += balance.interest_outstanding
+    if section == "borrower_concentration":
+        total = sum((g[2] for g in groups.values()), ZERO)
+        for party_id, group in sorted(
+            groups.items(), key=lambda entry: (-entry[1][2], entry[0])
+        ):
+            name, count, principal, interest, errors = group
+            share = (
+                principal / total * 100
+                if total and not unavailable
+                else ZERO if not total and not unavailable else None
+            )
+            rows.append(
+                _row(
+                    (
+                        name,
+                        count,
+                        principal if not errors else None,
+                        interest if not errors else None,
+                        share,
+                        errors,
+                    ),
+                    party_id=party_id,
+                )
+            )
+        columns = (
+            "Borrower",
+            "Active loans",
+            "Principal (INR)",
+            "Recorded interest (INR)",
+            "Share of principal (%)",
+            "Unavailable balances",
+        )
+        scope = f"Currently active ordinary loans; recorded balances as of {on}. Ranked by known principal. Shares are withheld if any required balance is unavailable. Borrowers are grouped by Party identity; relationships do not imply a common household or legal borrower. Pending unposted interest is excluded."
+    else:
+        rows.sort(key=lambda row: (row["cells"][2], row["loan_id"]))
+        columns = (
+            "Loan",
+            "Borrower",
+            "Maturity",
+            "Days remaining",
+            "Principal (INR)",
+            "Recorded interest (INR)",
+            "Recorded outstanding (INR)",
+        )
+        scope = f"Currently active ordinary loans maturing from {on} through {limit}, inclusive. Balances are recorded amounts as of {on}, not future repayment promises or settlement quotes. Unposted eligible interest is excluded. Open the loan for a collection quote and contact details."
+    selected, page_obj = _paged(rows, page, export)
+    warnings = (
+        [
+            f"{unavailable} active loan balance(s) or maturity dates are unavailable. Totals, rankings or maturity coverage may be incomplete."
+        ]
+        if unavailable
+        else []
+    )
+    return _result(
+        section, columns, selected, scope=scope, warnings=warnings, page_obj=page_obj
+    )
+
+
+def _exceptions(loans, start, end, page, export):
+    changes = (
+        LoanChangeLog.objects.filter(
+            workspace_id=current_tenant_workspace_id(),
+            loan_id__in=loans.values("pk"),
+            created_at__date__range=(start, end),
+        )
+        .filter(
+            Q(
+                event_kind__in=(
+                    "BORROWER_CORRECTED",
+                    "COLLATERAL_CORRECTED",
+                    "REVERSAL_RECORDED",
+                )
+            )
+            | ~Q(reason="")
+            | Q(metadata__agreement_correction__isnull=False)
+            | Q(metadata__history_correction__isnull=False)
+        )
+        .select_related("loan__borrower", "actor")
+        .order_by("-created_at", "-pk")
+    )
+    # Bound source gathering before materializing the merged review list.
+    approvals = PawnLoanApprovalSnapshot.objects.filter(
+        workspace_id=current_tenant_workspace_id(),
+        loan_id__in=loans.values("pk"),
+        approved_at__date__range=(start, end),
+        payload__collateral_economics__ltv_exception__isnull=False,
+    ).select_related("loan__borrower", "approved_by")
+    concessions = _events(loans, date.min, timezone.localdate()).filter(
+        event_kind="RELEASE_RECEIPT",
+        created_at__date__range=(start, end),
+        payload__values__interest_concession__isnull=False,
+    )
+    if changes.count() + approvals.count() + concessions.count() > DETAIL_EXPORT_LIMIT:
+        raise ValueError(
+            "This exception review exceeds 10,000 sources. Narrow the filters."
+        )
+    rows = [
+        _row(
+            (
+                change.loan.loan_number,
+                change.loan.borrower.display_name,
+                change.created_at,
+                change.get_event_kind_display(),
+                str(change.actor) if change.actor else "Not recorded",
+                change.reason or "See source history",
+                f"Change #{change.pk}",
+            ),
+            change.loan,
+        )
+        for change in changes
+    ]
+    for approval in approvals:
+        evidence = approval.payload["collateral_economics"]["ltv_exception"]
+        rows.append(
+            _row(
+                (
+                    approval.loan.loan_number,
+                    approval.loan.borrower.display_name,
+                    approval.approved_at,
+                    "Approved LTV exception",
+                    (
+                        str(approval.approved_by)
+                        if approval.approved_by
+                        else "Not recorded"
+                    ),
+                    evidence.get("reason", "Not recorded"),
+                    f"Approval #{approval.pk}: {evidence.get('normal_ltv_ratio')} to {evidence.get('approved_ltv_ratio')}",
+                ),
+                approval.loan,
+            )
+        )
+    for event in concessions:
+        cash = event.payload.get("values", {}).get("interest_concession")
+        rows.append(
+            _row(
+                (
+                    event.loan.loan_number,
+                    event.loan.borrower.display_name,
+                    event.created_at,
+                    "Interest concession (retained source)",
+                    str(event.created_by) if event.created_by else "Not recorded",
+                    event.payload.get("release", {}).get(
+                        "interest_concession_reason", "Not recorded"
+                    ),
+                    f"Event #{event.pk}: INR {cash}; review any reversal in source history",
+                ),
+                event.loan,
+            )
+        )
+    rows.sort(key=lambda row: row["cells"][2], reverse=True)
+    rows, page_obj = _paged(rows, page, export)
+    return _result(
+        "owner_exceptions",
+        (
+            "Loan",
+            "Borrower",
+            "Recorded at",
+            "Action",
+            "Recorded by",
+            "Reason",
+            "Source",
+        ),
+        rows,
+        scope=f"Changes recorded {start} to {end}, inclusive (recording date, not backdated business date). Includes corrections, reversals and reason-bearing lifecycle actions. This is a review aid, not a complete authorization audit. Open the loan's immutable history for source amounts and approval evidence.",
+        page_obj=page_obj,
+    )

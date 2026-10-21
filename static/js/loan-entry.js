@@ -104,7 +104,7 @@
       event.preventDefault(); event.stopImmediatePropagation(); status('Wait for loan entry to finish updating.');
     } else if (event.target.dataset.paperReviewPending === 'true') {
       event.preventDefault(); event.stopImmediatePropagation(); status('Wait for the loan review to finish loading.');
-    } else if (event.target.matches('[data-paper-entry]') && root()?.matches('[data-routine-loan-editor]') && event.submitter?.value === 'preview') {
+    } else if (event.target.matches('[data-paper-entry]') && root()?.matches('[data-routine-loan-editor]') && event.submitter?.value === 'preview' && !event.target.querySelector('[name="prepare_completed"][value="1"]')) {
       event.preventDefault(); event.stopImmediatePropagation(); reviewPaper(event.submitter);
     }
   }, true);

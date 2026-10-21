@@ -653,7 +653,7 @@ class PawnRepaymentForm(forms.Form):
         required=False,
         choices=(
             ("CURRENT", _("Receive and record now")),
-            ("PAPER", _("Record a paper receipt")),
+            ("PAPER", _("Record a payment already received")),
         ),
         initial="CURRENT",
     )

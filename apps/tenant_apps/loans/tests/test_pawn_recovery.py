@@ -57,8 +57,17 @@ class PawnRecoveryTests(WorkspaceTestCase):
             storage_key=f"loans/reports/workspace-{self.tenant.pk}/form-e-{public_id}.pdf",
             expires_at=timezone.now() + timedelta(days=1),
         )
+        summary = m.LoanReportJob.objects.create(
+            workspace=self.tenant,
+            requested_by=self.actor,
+            request_key=uuid4(),
+            section="summary",
+            parameters={},
+            expires_at=timezone.now() + timedelta(days=1),
+        )
         manifest = self.export()
         self.assertNotIn(job._meta.label, manifest["tables"])
+        self.assertNotIn(summary._meta.label, manifest["tables"])
         self.assertTrue(manifest["tables"]["loans.PawnLoan"])
         job.refresh_from_db()
         self.assertEqual(job.status, "QUEUED")

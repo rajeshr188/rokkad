@@ -14,7 +14,8 @@ current main and updating PR #5 with fresh CI. All 34 pending printing paths hav
 an ignored byte/hash checkpoint; original review and unrelated root work are
 preserved. The fetched main baseline is `5b9d5ac6`. Existing 259 focused tests and
 repository checks pass before integration. Updated-source verification and CI
-are pending; physical printer results have been requested separately. No PR merge
+are pending. The owner confirms both physical 100 mm rulers measure correctly;
+copy placement and stationery alignment remain unconfirmed. No PR merge
 or production deployment is included. See the
 [integration record](implementation/printing-pr-update-20261021.md).
 
@@ -99,6 +100,199 @@ The [operator guide](flows/document-printing-workflows.md) and
 cover supported workflows and remaining improvements. Physical printer alignment
 and driver acceptance remain open. This PR preparation does not merge or deploy
 the changes or alter production configuration or business data.
+## Deployed: owner reports, loan preparation and monitoring
+
+Production runs `c1ae606e` from maintained main, following PR #7 and all eleven
+successful selected CI jobs, including 3,043 Loans tests. The release includes
+unified ordinary preparation and concise entry/review, bounded monitoring reads,
+due-work scheduling/retries and seven owner decision reports. Loans 0098/0099/0100
+are applied, with no pending migrations.
+
+Monthly statements and portfolio summaries above 1,000 selected ordinary loans
+use the existing independent report worker. Explicit preparation produces a
+private, expiring result from a consistent read-only snapshot, preserving frozen
+monthly cutoffs, numeric amounts and separate view/export authority. Small
+selections stay immediate. JCL's full statement completes through the live worker
+in 106.243 seconds with private CSV/XLSX/PDF downloads; earlier full-source probes
+across all three Workspaces use 293.3 MiB peak RSS within the existing 0.5 CPU /
+512 MiB worker limits. These are measurements, not a latency SLA.
+
+All 73 targeted report/worker/recovery and 371 fresh-database boundary cases pass.
+Exact-image recovery, schema-only upgrade/reverse/upgrade, authenticated local
+entry/report/background checks and six desktop/mobile layouts pass. Production
+checks cover thirty existing screens, twenty-four report pages and sixty-three
+filtered downloads across three Workspaces. Three live readers and four scheduled
+readers use matching source; six timers are restored, public HTTPS/static assets
+pass and startup logs are clean. Canonical source/grant hashes and fifteen
+financial/policy/access samples match across the paused migration. Only four
+expected unassigned Django permission definitions are added; no operator financial
+posts, customer corrections or database restore occur. Existing encrypted pre/post
+backups pass remote-download and retention verification. WhatsApp stays receive-only.
+See the [delivery decision](adr/2026-10-21-background-owner-summaries.md) and
+[release evidence](implementation/owner-reports-release-20261021.md).
+
+For this delivered scope, the production entry above supersedes the deployment
+status in the earlier implementation checkpoints retained below.
+
+## Committed locally: owner decision reports
+
+The owner accepts the report recommendations in order: monthly business
+statement, interest ageing, ordinary-loan cash daybook, collateral coverage,
+borrower concentration, upcoming maturities and owner exception review. These
+extend existing Reports and exports with scoped filters and source links.
+Canonical recorded/collection readers and guarded saved assessments retain their
+separate meanings; no financial write, schema change or risk refresh is added.
+All 59 final functional cases pass, including genuine receipt restatement,
+approval evidence, supported auction cash, isolated reads and separate export
+permission. Seven localhost pages and 21 downloads pass; all seven PDF layouts
+are rendered/reviewed with printable widths and Tamil/Latin font support. The
+10,000-import monthly statement passes in 15.245 seconds/110 queries after a
+99.774-second first probe prompted narrower source reads. This is local capacity
+evidence, not a production SLA. Ageing exports cap at 1,000 loans; wider exports
+are recorded in FW-029. Committed locally at the owner's request on 21 October;
+not pushed or deployed. See the
+[report decision](adr/2026-10-20-owner-operational-reports.md) and
+[implementation/verification](implementation/owner-operational-reports-20261020.md).
+
+## Committed locally: reporting and monitoring improvements
+
+The owner requests a local commit of the verified Portfolio summary fix,
+bounded monitoring query improvements, due-work scheduling and failed-assessment
+retries on work/payout-timing-20261020. The validation and remaining measurement
+limits are recorded below. Separate WhatsApp work remains in its own checkout.
+This checkpoint includes the additive Loans 0099 migration; it has not been
+pushed or deployed to production.
+
+## Verified locally: monitoring due work and failed-assessment retries
+
+The owner accepts indexed due-work selection and bounded retries under FW-004.
+The additive Loans 0099 candidate stores hints on existing risk snapshots,
+retains daily/evidence-boundary expiry and schedules repeated errors after
+5/15/60 minutes. Atomic source invalidation resets waits while preserving ERROR
+diagnostics; bounded startup/periodic reconciliation repairs missed hints without
+clearing competing failures. Existing manual refresh can retry sooner. The 253
+distinct regression/probe cases pass across complete affected-class reruns,
+including clock/recovery, concurrent errors, healthy-loan progress, isolation and
+financial/correction parity. A 1,000-snapshot selection probe uses two queries,
+finds only the genuine due loan and skips ten deferred errors, with local median
+6.259 ms; unassessed discovery remains a separate portfolio read. Python quality,
+boundaries, hygiene, documentation, owner-only migration/model drift and
+authenticated localhost checks pass. Preview source rows remain unchanged by
+upgrade. These changes are included in the local commit; no production change
+is made. See the
+[decision](adr/2026-10-20-monitoring-due-work-and-retries.md) and
+[implementation](implementation/monitoring-scheduling-20261020.md).
+
+## Verified locally: bounded monitoring-worker efficiency
+
+The owner resumes a focused FW-004 improvement, preserving the paused large
+capacity programme. Baseline probes confirm that one-loan claim rechecks scan
+unrelated current snapshots and source fingerprints load the same loan repeatedly.
+The candidate scopes both sides of explicit-ID selection and consolidates those
+source reads: single-loan query count is 114 rather than 118, and the 1,000-row
+metadata probe eliminates the unrelated snapshot scan. Five final alternating
+same-fixture pairs save four queries each, with local medians 182.911/154.608 ms
+and identical snapshots. All 75 targeted regressions, before/after source and
+result comparisons, Python quality, boundaries, hygiene and 2,813 documentation
+links pass. No financial formula, snapshot version,
+cadence, durable scheduler, pool, migration or production change is made. See the
+[bounded implementation](implementation/monitoring-worker-efficiency-20261020.md).
+
+## Fixed locally: Portfolio summary request timeout
+
+A scoped read-only production log check confirms a Gunicorn worker timeout on
+the summary report in revision 17df4ee2, while repeatedly validating historical
+closed-position evidence through the complete report bundle. The four summary
+cards previously loaded and analyzed the entire portfolio, including reconciliation
+and evidence work belonging to other reports. Summary now batches the canonical
+balance fold, reuses joined immutable closed-source records with full validation,
+and links to the separate paged integrity report. All-loan scope, selected-date
+balances, Workspace isolation and unavailable-balance warnings are preserved.
+A 10,000-loan fictional imported-history summary returned HTTP 200 in 8.38 seconds.
+All 261 targeted regression executions pass, including restricted reads, source
+validation and report/export routes. Authenticated localhost summary and existing
+entry/review pages, Python quality, app boundaries, repository hygiene and 2,808
+current documentation links pass. No migration, financial write, worker setting,
+push or production deployment is made. See the
+[fix and measurements](implementation/portfolio-summary-timeout-20261020.md).
+
+## Committed locally: unified loan preparation and entry
+
+The owner reviewed the local preview and requests a local commit of the shared
+preparation, canonical draft/review and focused entry presentation changes on
+work/payout-timing-20261020. Separate WhatsApp work stays in its own checkout.
+New loan now groups customer/loan, collateral, agreed terms and amounts, with a
+compact factual payout status. Routine monitoring/setup-reference blocks are
+removed; original terms/payout/source exceptions and existing transactions are
+contextual. Book assurance moves to existing loan-detail reconciliation, while
+retained claims/cutoffs survive draft edits. Completed amounts gain stale-response
+protection and a retry. All 219 distinct targeted regressions pass across final
+whole-class reruns, plus 32 browser interactions, seven repository guard tests,
+38-file Python quality and 2,801 current documentation links. Authenticated local
+entry/edit/review and desktop/phone browser checks pass. Existing financial
+commands, numbering, permissions and production remain unchanged. This is a
+local commit only, without a push, merge or deployment. See the
+[implementation record](implementation/unified-loan-entry-ui-20261020.md).
+
+## Verified locally: canonical origination preparation and clearer review
+
+The owner accepts the simplicity review and its implementation order. Local work
+now removes duplicate editable common facts from completed-preparation metadata,
+shares ordinary collateral persistence, adds browser stale-edit checks, separates
+draft saving from approval valuation, and permits read-only agreement review
+without granting financial authority. Preparers can review actual original terms
+without simulating or confirming historical postings. Effective terms disclose
+recording/correction support, fee limits and incompatible standard tenure.
+All 595 distinct regression identities pass across final whole-class reruns;
+30 Node interactions, 35-file Python quality, import/hygiene guards, model drift
+and authenticated localhost checks pass. The test-only recovery fixture takes
+existing archive locks before DML to prevent a confirmed autovacuum deadlock;
+production locking/autovacuum and all assertions are preserved. FW-025/FW-026,
+production, role grants, push and deployment stay outside this
+implementation. See the
+[delivery record](implementation/loan-preparation-simplicity-20261020.md) and
+[decision](adr/2026-10-20-canonical-loan-preparation-and-review.md).
+
+## Reviewed: remaining origination simplification
+
+The owner's request for a complete origination review confirms that the latest
+local draft/payout-timing change completes a useful slice, not all preparation
+consolidation. At review time common facts had duplicate preparation storage and
+writers; validation timing, stale-edit protection and review/permission routing
+differed. The verified local refinement above addresses these routine gaps.
+The proposed order is common preparation/concurrency, draft readiness and edited
+proceeds, coherent review/handoffs, then setup compatibility. FW-025/FW-026 remain
+separately shelved proposals, not prerequisites for those simplifications.
+The shared lifecycle, number-at-approval, distinct actual-fact admission,
+immutable correction boundaries and independent monitoring should remain.
+This is source review and documentation only: no new application/data changes,
+tests, production checks, commit, push or deployment. See the
+[architecture review](architecture/loan-origination-simplicity-review-20261020.md).
+Current documentation validation passes: 2,792 local links across 799 files;
+the working diff has no whitespace errors.
+
+## Verified locally: shared loan preparation and payout timing
+
+The owner accepted removing unnecessary paper/direct workflow distinctions.
+New loan describes payout timing; an already completed payout can save and edit
+the ordinary draft before a signed review/confirmation of the actual agreement.
+One additive field retains pending input; financial confirmation reuses existing
+recorded admission, numbering and immutable evidence. Current repayment defaults
+are independent of origination preferences. Retained approvals, opening imports,
+contract support, role permissions and monitoring policies remain explicit.
+All 589 distinct targeted/regression cases pass across the final reruns, including
+26 new preparation/recovery cases. Twenty-nine Node interactions, 20 CI/hygiene
+guards, import boundaries and documentation checks pass. Owner-only empty-schema
+upgrade/reverse/upgrade, populated migration preservation, pending-input downgrade
+refusal and restricted-role confirmation/startup pass in fictional databases. No
+production data, policy mutation, push or deployment is included. See the
+[implementation record](implementation/loan-preparation-payout-timing-20261020.md).
+
+At the owner's request, a localhost-only review is running on port 8020 from this
+isolated checkout. The fictional Payout timing review Workspace has a real local
+trial through 19 November, three demo borrowers and one unconfirmed draft for each
+payout choice. Authenticated entry/edit/review and current source assets return
+200. Production and existing local Workspace data remain untouched.
 
 ## Delivered: measured CI speed improvements
 

@@ -1,14 +1,15 @@
-<details class="small mt-2" data-entry-override {% if entry_selection != 'auto' or entry_change_error %}open{% endif %}>
-  <summary>Use a different entry purpose for this loan</summary>
+{% if loan %}<p class="small mb-3" data-payout-status>Payout: <strong>{% if recording_preparation %}Already completed{% else %}Pending{% endif %}</strong></p>{% else %}
+<details class="small mb-3" data-entry-override {% if entry_change_error %}open{% endif %}>
+  <summary>Payout: <strong data-entry-label>{% if entry_purpose == 'paper' %}Already completed{% else %}Pending{% endif %}</strong> &middot; Change</summary>
   <div class="border rounded p-2 mt-2">
-    <p class="small text-body-secondary">Optional. This changes only this loan's entry; it does not update the series default. Choose Use series setup to return to automatic selection.</p>
-    <label for="entry-selection" class="form-label">Entry purpose for this loan</label>
+    <p class="small text-body-secondary">Choose what actually happened. The loan date alone does not confirm payment.</p>
+    <label for="entry-selection" class="form-label">Has the money already been paid?</label>
     <select name="entry_selection" id="entry-selection" class="form-select form-select-sm" form="new-loan-form">
-      <option value="auto" {% if entry_selection == 'auto' %}selected{% endif %}>Use series setup</option>
-      <option value="direct" {% if entry_selection == 'direct' %}selected{% endif %}>New direct loan</option>
-      <option value="paper" {% if entry_selection == 'paper' %}selected{% endif %}>Record existing paper loan</option>
+      <option value="{% if entry_selection == 'auto' and entry_purpose == 'direct' %}auto{% else %}direct{% endif %}" {% if entry_purpose == 'direct' %}selected{% endif %}>No — payout pending</option>
+      <option value="{% if entry_selection == 'auto' and entry_purpose == 'paper' %}auto{% else %}paper{% endif %}" {% if entry_purpose == 'paper' %}selected{% endif %}>Yes — payout already completed</option>
     </select>
-    <button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-apply-entry>Apply entry choice</button>
-    <noscript><button type="submit" class="btn btn-sm btn-outline-secondary mt-2" name="action" value="entry_change" form="new-loan-form" formnovalidate>Apply entry choice</button></noscript>
+    <button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-apply-entry>Update payout status</button>
+    <noscript><button type="submit" class="btn btn-sm btn-outline-secondary mt-2" name="action" value="entry_change" form="new-loan-form" formnovalidate>Update payout status</button></noscript>
   </div>
 </details>
+{% endif %}

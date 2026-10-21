@@ -1,66 +1,27 @@
-<div class="mb-3" id="standing-terms">
-  <noscript><button class="btn btn-outline-secondary mb-2" type="submit" name="action" value="terms" formnovalidate>Load standing terms / apply changes</button></noscript>
-  {% if form.terms %}
-    {% if paper_agreement_missing and not form.exceptions.value %}
-      <div class="alert alert-warning" data-paper-agreement-attention{% if paper_tenure_missing %} data-paper-tenure-missing{% endif %}>
-        <p class="mb-1">{% if paper_tenure_missing %}No standing tenure is configured for this series and original loan date. Update standing setup, or use Enter actual agreed terms to enter the paper tenure.{% else %}Standing agreement setup is incomplete for this series and original date.{% endif %}</p>
-        {% for message in form.terms.messages %}<p class="small mb-1">{{ message }}</p>{% endfor %}
-        {% if can_manage_loan_setup %}<a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}" target="_blank" rel="noopener">Open agreement setup</a>{% endif %}
-      </div>
-    {% endif %}
-  {% else %}<p class="text-body-secondary">Choose the series and original date to load the standing agreement.</p>{% endif %}
-
-  {% include "loans/pawn/_entry_monitoring.html" %}
-  {% if form.terms.reference %}<details class="small mb-3" data-paper-reference-summary>
-    <summary>Saved setup reference</summary>
-    <p class="mt-2 mb-0">{{ form.terms.reference.basis }} for {{ form.terms.reference.reference_date|date:"d/m/Y" }} is retained for compatibility. This is not proof of the original lending approval or appraisal. Current monitoring uses its separate policy above; no risk setting needs to be chosen for this entry.</p>
-  </details>{% endif %}
-  {% if paper_monitoring_missing %}<p class="alert alert-warning" data-paper-monitoring-attention>Saved valuation/reference evidence needs attention. {% if can_manage_loan_setup %}<a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}#calculation-policy" target="_blank" rel="noopener">Review reference setup</a>{% endif %}</p>{% endif %}
-  <details class="border rounded p-3" data-paper-additional-details {% if paper_additional_open %}open{% endif %}>
-    <summary>Additional details</summary>
-    <p class="small text-body-secondary mt-2">Standing terms are supplied by setup and shown in review. Use these options only for an actual exception or additional source facts.</p>
-  <details class="mt-3" id="paper-term-exceptions" data-paper-term-exceptions {% if paper_terms_open %}open{% endif %}>
-    <summary>Record different agreed terms</summary>
-    <div class="form-check my-3">{{ form.exceptions }}<label class="form-check-label" for="{{ form.exceptions.id_for_label }}">{{ form.exceptions.label }}</label></div>
-    <p class="small">Use only when the actual agreement differs or dated setup is unavailable. If all loans in this series use different terms, update standing setup once.</p>
-    <div data-paper-term-fields {% if not form.exceptions.value %}hidden{% endif %}>
-      <p class="small">Change the tenure above and each item's agreed rate where needed.</p>
-      <div class="row g-3">{% for field in paper_term_fields %}{% if field.is_hidden %}{{ field }}{% else %}<div class="col-12 col-md-6">{% include "components/forms/accessible.html#field" %}</div>{% endif %}{% endfor %}</div>
-    </div>
-    <noscript><button class="btn btn-outline-secondary mb-2" name="action" value="terms" formnovalidate>Apply agreement choice</button></noscript>
-  </details>
-
-  {% if paper_rounding_needed %}
-    <details class="mt-3" data-paper-calculation-attention {% if form.currency_quantum.errors %}open{% endif %}>
-      <summary>Check agreement rounding</summary>
-      <p class="small">The dated setup is unavailable or this entry retains different rounding. Complete the applicable setup, or identify the actual supported rule under different agreed terms.</p>
-      {% include "components/forms/accessible.html#field" with field=form.currency_quantum %}
+{% load loans_display %}
+<div id="standing-terms">
+  <section class="card mb-4" aria-labelledby="agreed-terms-title"><div class="card-body">
+    <h2 class="h5" id="agreed-terms-title">Agreed terms</h2>
+    {% if form.terms %}
+      {% if paper_agreement_missing and not form.exceptions.value %}<div class="alert alert-warning" data-paper-agreement-attention{% if paper_tenure_missing %} data-paper-tenure-missing{% endif %}><p class="mb-1">{% if paper_tenure_missing %}No standing tenure is configured for this series and original loan date. Enter the actual agreed terms below.{% else %}The original agreement needs attention. Enter its actual terms below.{% endif %}</p>{% for message in form.terms.messages %}<p class="small mb-1">{{ message }}</p>{% endfor %}{% if can_manage_loan_setup %}<a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}" target="_blank" rel="noopener">Review lending terms</a>{% endif %}</div>{% endif %}
+      <p class="small">Monthly rates are shown against each collateral item. Interest deducted upfront: <strong>{{ form.advance_months.value|default_if_none:"—" }} month(s)</strong> &middot; Document charge: <strong>{{ form.document_charge.value|indian_money }}</strong>.</p>
+    {% else %}<p class="small text-body-secondary">Choose the series and original date to load the agreed terms.</p>{% endif %}
+    <div class="row"><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.tenure %}<a class="small" href="#paper-term-exceptions" data-paper-edit-terms>Change agreed terms</a></div></div>
+    <details class="mt-3" id="paper-term-exceptions" data-paper-term-exceptions {% if paper_terms_open or paper_rounding_needed %}open{% endif %}>
+      <summary>{% if recording_preparation %}Edit saved original terms{% else %}Change agreed terms{% endif %}</summary>
+      {% if recording_preparation %}{{ form.exceptions.as_hidden }}<p class="small mt-2">These are the saved original terms. Today's defaults do not replace them.</p>{% else %}<div class="form-check my-3">{{ form.exceptions }}<label class="form-check-label" for="{{ form.exceptions.id_for_label }}">Use the actual agreement when it differs from the suggested terms</label></div>{% endif %}
+      <div data-paper-term-fields {% if not form.exceptions.value %}hidden{% endif %}><p class="small">Change tenure above and monthly rates against each collateral item.</p><div class="row g-3">{% for field in paper_term_fields %}{% if field.is_hidden %}{{ field }}{% else %}<div class="col-md-6">{% include "components/forms/accessible.html#field" %}</div>{% endif %}{% endfor %}</div></div>
+      {% if paper_rounding_needed %}<div class="mt-3" data-paper-calculation-attention><p class="small">Confirm the original interest rounding; the suggested rule is missing or differs.</p>{% include "components/forms/accessible.html#field" with field=form.currency_quantum %}</div>{% else %}{{ form.currency_quantum.as_hidden }}{% endif %}
+      <noscript><button class="btn btn-sm btn-outline-secondary mt-2" name="action" value="terms" formnovalidate>Update agreed terms</button></noscript>
     </details>
-  {% else %}{{ form.currency_quantum.as_hidden }}{% endif %}
-
-  {% if paper_monitoring_missing %}
-    <div class="mt-3">
-      <h3 class="h6">Saved valuation/reference evidence</h3>
-      <p class="small">This entry format retains a valuation fallback and reference limit. Record a supported, explained reference when setup is unavailable. These fields do not configure current monitoring or establish historical lending approval.</p>
-      <details class="mt-2" open><summary>Record supported reference evidence</summary><div class="row g-3 mt-2">{% for field in paper_monitoring_fields %}<div class="col-12 col-md-6">{% include "components/forms/accessible.html#field" %}</div>{% endfor %}</div></details>
-    </div>
-  {% else %}{% for field in paper_monitoring_fields %}{{ field.as_hidden }}{% endfor %}{% endif %}
-
-  <details class="mt-3" data-paper-payout-details {% if paper_payout_open %}open{% endif %}>
-    <summary>Additional payout details (optional)</summary>
-    <p class="small">The proceeds are calculated from the agreement. Leave the amount blank to use that calculation. Confirm cash only if the full proceeds were actually paid to the customer; proceeds used to settle another loan are not confirmed cash.</p>
-    <div class="row g-3"><div class="col-12 col-md-6">{% include "components/forms/accessible.html#field" with field=form.payout_basis %}</div><div class="col-12 col-md-6">{% include "components/forms/accessible.html#field" with field=form.cash_paid %}</div></div>
-  </details>
-
-  <details class="mt-3" data-paper-license-details {% if form.license_revision_id.errors or not form.source_license_from_setup.value %}open{% endif %}>
-    <summary>Licence evidence</summary>
-    <input type="hidden" name="source_license_from_setup" value="false">
-    <div class="form-check my-2">{{ form.source_license_from_setup }}<label class="form-check-label" for="{{ form.source_license_from_setup.id_for_label }}">{{ form.source_license_from_setup.label }}</label></div>
-    {% if form.source_license_from_setup.value %}
-      {{ form.license_revision_id.as_hidden }}
-      <p class="small">{% if form.source_license_resolved %}Dated licence evidence selected from the series setup.{% else %}No single dated revision matches. Leave the evidence unspecified, or turn off automatic selection to identify retained source evidence.{% endif %}</p>
-    {% else %}{% include "components/forms/accessible.html#field" with field=form.license_revision_id %}{% endif %}
-    <noscript><button class="btn btn-outline-secondary" type="submit" name="action" value="terms" formnovalidate>Apply licence evidence choice</button></noscript>
-  </details>
-  </details>
+    {% if paper_monitoring_missing %}<div class="alert alert-warning mt-3" data-paper-monitoring-attention><strong>Original record reference needs attention.</strong><p class="small">Retain a supported valuation reference when dated setup is unavailable. This does not establish an original lending approval or change monitoring.</p>{% if can_manage_loan_setup %}<a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}#calculation-policy" target="_blank" rel="noopener">Review reference setup</a>{% endif %}<div class="row g-3 mt-2">{% for field in paper_monitoring_fields %}<div class="col-md-6">{% include "components/forms/accessible.html#field" %}</div>{% endfor %}</div></div>{% else %}{% for field in paper_monitoring_fields %}{{ field.as_hidden }}{% endfor %}{% endif %}
+    <details class="small mt-3" data-paper-license-details {% if paper_license_open %}open{% endif %}><summary>Source licence evidence &middot; Change</summary><input type="hidden" name="source_license_from_setup" value="false"><div class="form-check my-2">{{ form.source_license_from_setup }}<label class="form-check-label" for="{{ form.source_license_from_setup.id_for_label }}">{{ form.source_license_from_setup.label }}</label></div>{% if form.source_license_from_setup.value %}{{ form.license_revision_id.as_hidden }}<p class="mb-0">{% if form.source_license_resolved %}Licence evidence is selected for the original date.{% else %}No single dated revision matches. Leave unspecified if unknown.{% endif %}</p>{% else %}{% include "components/forms/accessible.html#field" with field=form.license_revision_id %}{% endif %}<noscript><button class="btn btn-sm btn-outline-secondary" type="submit" name="action" value="terms" formnovalidate>Update licence evidence</button></noscript></details>
+  </div></section>
+  <section class="card mb-4" aria-labelledby="loan-amounts-heading" data-completed-amounts><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center gap-2"><h2 class="h5" id="loan-amounts-heading">Loan amounts</h2><button type="submit" name="action" value="terms" formnovalidate class="btn btn-sm btn-link" data-recalculate-completed>Recalculate</button></div>
+    <div aria-live="polite" data-completed-amounts-content>{% if form.deductions %}<dl class="row mb-0"><dt class="col-7">Principal</dt><dd class="col-5 text-end">{{ form.principal.value|indian_money }}</dd><dt class="col-7">Upfront interest</dt><dd class="col-5 text-end">{{ form.deductions.advance|indian_money }}</dd><dt class="col-7">Document charge</dt><dd class="col-5 text-end">{{ form.document_charge.value|indian_money }}</dd><dt class="col-7 border-top pt-2">{% if form.payout_basis.value == "CASH" %}Net amount already paid{% else %}Original proceeds{% endif %}</dt><dd class="col-5 text-end border-top pt-2 fw-bold">{{ form.deductions.proceeds|indian_money }}</dd></dl>{% else %}<p class="small">Enter collateral, principal and agreed terms to calculate the original proceeds.</p>{% endif %}</div>
+    {% if form.proceeds_mismatch %}<div class="alert alert-warning mt-3" role="status" data-original-proceeds-mismatch><strong>Check the original payout amount.</strong> Calculated proceeds: {{ form.deductions.proceeds|indian_money }}. Recorded original cash/proceeds: {{ form.cash_paid.value|indian_money }}. A draft can retain the discrepancy while you check; confirmation requires reconciliation.</div>{% endif %}
+    <details class="small mt-3" data-paper-payout-details {% if paper_payout_open or form.proceeds_mismatch %}open{% endif %}><summary>{% if form.payout_basis.value == "CASH" %}Confirmed cash payout{% else %}Original payout evidence{% endif %} &middot; Change</summary><p class="mt-2">Leave the amount blank to use the calculated proceeds. Confirm physical cash only when supported by the original record; proceeds used to settle another loan are not another cash payout.</p><div class="row g-3"><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.payout_basis %}</div><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.cash_paid %}</div></div></details>
+    <p class="small text-body-secondary mt-3 mb-0">Review checks these amounts before recording the completed payout.</p>
+  </div></section>
 </div>

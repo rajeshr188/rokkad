@@ -1,0 +1,10 @@
+<div class="card card-body mb-4">
+ <h2 class="h5">Prepare {{ section_title|lower }}</h2>
+ <p>This selection is large. Prepare it in the background, then review the complete results here. You can continue using Rokkad while it is preparing.</p>
+ <form method="post" action="{% url 'workspace_loans:loan_report_prepare' request.workspace.slug %}">
+  {% csrf_token %}<input type="hidden" name="section" value="{{ section }}"><input type="hidden" name="as_of" value="{{ as_of_date|date:'Y-m-d' }}"><input type="hidden" name="request_key" value="{{ report_request_key }}">
+  {% if owner_form %}<input type="hidden" name="license" value="{{ owner_form.license.value|default:'' }}"><input type="hidden" name="series" value="{{ owner_form.series.value|default:'' }}"><input type="hidden" name="q" value="{{ owner_form.q.value|default:'' }}">{% endif %}
+  <button type="submit" class="btn btn-primary">Prepare report</button>
+ </form>
+ <p class="small text-body-secondary mt-2 mb-0">The report uses records at preparation time and is available to you for 24 hours. Preparing a report does not change loan balances.</p>
+</div>

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-18
+updated: 2026-10-20
 tags: [loans, pawn-loan, balance, obligations, exposure, risk]
 related:
   - ../adr/2026-08-11-loans-product-obligation-and-risk-architecture.md
@@ -9,6 +9,54 @@ related:
 ---
 
 # PawnLoan Financial Read Models
+
+Prepared monthly statements and portfolio summaries are expiring private report
+output from a consistent read-only source snapshot. They never supply balances,
+agreement facts, posting inputs or risk currentness. Later activity requires a
+fresh preparation. See the
+[delivery boundary](../adr/2026-10-21-background-owner-summaries.md).
+
+Owner decision reports reuse these readers. Monthly principal movements are
+canonical component differences, including non-cash renewal openings/settlements,
+checkpoints, capitalization and reversals. Cash is a separate source-backed read:
+current corrected knowledge on original dates, unknown physical cash resolution
+where only a financial reversal exists, no pre-cutover cash invented from opening
+debt, and no invented receipt allocation from net renewals. Complete totals are
+withheld where evidence is missing. Interest ageing retains the existing monthly
+charge-coverage convention, independently of DPD. Coverage reports consume only
+usable current saved assessments and cannot make them current. See the
+[owner report decision](../adr/2026-10-20-owner-operational-reports.md).
+
+Risk refresh timing/retry metadata cannot establish a balance or make an
+assessment current. Canonical date/evidence/source validation remains unchanged;
+ERROR stays unusable during a delayed retry. Source invalidation resets scheduling
+atomically without changing loan amounts. See the
+[scheduling decision](../adr/2026-10-20-monitoring-due-work-and-retries.md).
+
+Portfolio summary is a bounded aggregate over the ordinary recorded balance
+reader, not an independent balance system. Preserve all-loan scope, current state
+counts and selected-date balances; unavailable history leaves totals explicitly
+incomplete. Full integrity/evidence analysis belongs on its separate paged report.
+Joined immutable source rows may reuse per-read ORM relation caches only while
+preserving document/hash/identity validation. See the
+[summary correction](../implementation/portfolio-summary-timeout-20261020.md).
+
+Common draft header and item facts are authoritative in ordinary rows. Additional
+unconfirmed original-record input is not a second agreement or balance system.
+An agreement-only preparation review uses the existing summary calculator and
+does not run historical admission or assert a replayed financial position.
+Saving missing approval evidence or unreconciled original cash cannot create
+exposure or weaken final approval/recording checks. See the
+[preparation refinement](../adr/2026-10-20-canonical-loan-preparation-and-review.md).
+
+A completed-payout preparation remains an ordinary unnumbered draft until its
+actual facts are confirmed. Its saved agreement/history input and photographs
+are editable preparation evidence, never principal, interest, cash movement or
+portfolio exposure. The existing recorded admission produces the financial
+contract/events once, preserving the actual agreement date separately from the
+recording timestamp. Subsequent servicing and risk continue from the same saved
+contract and canonical position, independently of the New loan screen preference.
+See the [preparation decision](../adr/2026-10-20-loan-preparation-and-payout-timing.md).
 
 The local [origination UX consolidation](../implementation/origination-ux-20261018.md)
 uses this same active collection position for the borrower debt widget, including
