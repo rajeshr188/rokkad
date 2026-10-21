@@ -1,6 +1,7 @@
 """Read-only PawnLoan reporting and export HTTP endpoints."""
 
 from calendar import monthrange
+from uuid import uuid4
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
@@ -37,6 +38,7 @@ from apps.tenant_apps.loans.selectors.owner_reports import (
     get_owner_report,
 )
 from .owner_report_forms import OwnerReportForm
+from apps.tenant_apps.loans.services.loan_report_jobs import needs_preparation
 
 REPORT_EXPORT_SECTIONS = (
     ("active", "Active loans"),
@@ -86,14 +88,19 @@ def pawn_loan_reports(request):
         context = {"owner_form": form, "as_of_date": as_of_date}
         if form.is_valid():
             try:
-                report = get_owner_report(
-                    section=section,
-                    page=request.GET.get("page"),
-                    **form.report_arguments(),
-                )
-                _owner_scope(request, form, report)
-                _owner_row_links(request, report, as_of_date)
-                context.update(owner_report=report, page_obj=report["page_obj"])
+                if section == "monthly_business" and needs_preparation(
+                    section=section, **form.report_arguments()
+                ):
+                    context.update(prepare_report=True, report_request_key=uuid4())
+                else:
+                    report = get_owner_report(
+                        section=section,
+                        page=request.GET.get("page"),
+                        **form.report_arguments(),
+                    )
+                    _owner_scope(request, form, report)
+                    _owner_row_links(request, report, as_of_date)
+                    context.update(owner_report=report, page_obj=report["page_obj"])
             except ValueError as exc:
                 form.add_error(None, str(exc))
                 status = 400
@@ -115,6 +122,10 @@ def pawn_loan_reports(request):
             column.replace("INR", "\u20b9") for column in analysis["columns"]
         )
         context = {"analysis": analysis, "as_of_date": as_of_date}
+    elif section == "summary" and needs_preparation(section=section):
+        context = dict(
+            as_of_date=as_of_date, prepare_report=True, report_request_key=uuid4()
+        )
     else:
         context = get_pawn_report_page(
             section=section,
@@ -184,6 +195,19 @@ def pawn_loan_report_export(request, section, export_format):
                     status=400,
                 )
             try:
+                if section == "monthly_business" and needs_preparation(
+                    section=section, **form.report_arguments()
+                ):
+                    from django.shortcuts import redirect
+
+                    return redirect(
+                        reverse(
+                            "workspace_loans:pawn_loan_reports",
+                            args=[request.workspace.slug],
+                        )
+                        + "?section=monthly_business&"
+                        + _owner_query(request, as_of_date)
+                    )
                 report = get_owner_report(
                     section=section, export=True, **form.report_arguments()
                 )

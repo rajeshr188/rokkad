@@ -10,6 +10,12 @@ related:
 
 # PawnLoan Financial Read Models
 
+Prepared monthly statements and portfolio summaries are expiring private report
+output from a consistent read-only source snapshot. They never supply balances,
+agreement facts, posting inputs or risk currentness. Later activity requires a
+fresh preparation. See the
+[delivery boundary](../adr/2026-10-21-background-owner-summaries.md).
+
 Owner decision reports reuse these readers. Monthly principal movements are
 canonical component differences, including non-cash renewal openings/settlements,
 checkpoints, capitalization and reversals. Cash is a separate source-backed read:

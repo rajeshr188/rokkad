@@ -58,17 +58,23 @@ separate; the original audit is retained as before-change evidence.
 | FW-026 | Combined approval and payout for authorized staff | Shelved at owner request; unscheduled | Owner resumes after reviewing role assignment and authority | Atomic combined flow exists for owners; staff delegation and clearer handoffs remain proposed |
 | FW-027 | Adopt and enforce a common development and agent workflow | Deferred at owner request, 19 October; proposal retained | Owner selects workflow adoption and enforcement | Draft covers task isolation, acceptance, PR/CI integration, dependency updates, releases and hotfix/data-repair boundaries; broader policy and GitHub protections remain unadopted |
 | FW-028 | Evaluate Codex Cloud for Rokkad development and PR review | Recorded at owner request, 19 October; unscheduled | Owner selects a bounded cloud-development pilot | Benefits and initial setup captured; no repository connection, environment, review automation or cloud task configured |
-| FW-029 | Larger owner-report exports | Follow-up after the local owner reports; unscheduled | Owner needs wider ageing exports or representative latency exceeds request limits | Ageing exports cap at 1,000 loans; detailed exports at 10,000 rows; monthly 10,000-import probe passes locally in 15.245 seconds |
+| FW-029 | Larger owner-report exports | Monthly/summary background delivery resumed; wider detailed exports unscheduled | Production latency triggers the approved background monthly/summary boundary | JCL's full statements exceed the web limit; ageing retains 1,000-loan and other detailed downloads 10,000-row bounds |
 
 ## FW-029: Larger owner-report exports
 
-**State:** Unscheduled follow-up. **Captured / last reviewed:** 2026-10-20.
+**State:** Monthly/summary background delivery resumed; larger ageing/detail
+exports remain unscheduled. **Captured / last reviewed:** 2026-10-21.
 The [owner reports](../implementation/owner-operational-reports-20261020.md) use
 bounded synchronous downloads: interest ageing supports 1,000 active loans and
 other detailed downloads 10,000 rows. Screens page expensive collection reads at
 50 loans. A 10,000-import monthly statement passed the local request gate after
 query refinement, but this is not a production throughput guarantee or validation
-of every 1,000-loan collection history.
+of every 1,000-loan collection history. Production acceptance finds JCL's full
+monthly statement and portfolio summary exceed the web limit. The owner approves
+background full monthly preparation on 21 October; the existing worker also
+covers the measured slow summary, under the
+[delivery decision](../adr/2026-10-21-background-owner-summaries.md). This narrower
+activation does not authorize a new worker or wider ageing/detail exports.
 
 If owners need larger ageing exports, measure representative complete/opening/
 corrected histories and PDF memory first. Reuse the established private report
@@ -76,8 +82,8 @@ job/download patterns where background execution is justified, with its own
 report identity, scoped source/permission/lifecycle rechecks, safe retries and
 retention. Preserve exact selection and explicit unavailable coverage. Do not
 silently truncate, post charges, reuse stale assessment values, increase timeouts
-without evidence, or create another balance system. This follow-up does not
-authorize production activation or a new report worker.
+without evidence, or create another balance system. The remaining larger-export
+follow-up does not authorize production activation or a new report worker.
 
 ## FW-025: Owner-managed named Workspace staff roles
 
