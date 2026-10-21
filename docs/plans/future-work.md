@@ -58,11 +58,11 @@ separate; the original audit is retained as before-change evidence.
 | FW-026 | Combined approval and payout for authorized staff | Shelved at owner request; unscheduled | Owner resumes after reviewing role assignment and authority | Atomic combined flow exists for owners; staff delegation and clearer handoffs remain proposed |
 | FW-027 | Adopt and enforce a common development and agent workflow | Deferred at owner request, 19 October; proposal retained | Owner selects workflow adoption and enforcement | Draft covers task isolation, acceptance, PR/CI integration, dependency updates, releases and hotfix/data-repair boundaries; broader policy and GitHub protections remain unadopted |
 | FW-028 | Evaluate Codex Cloud for Rokkad development and PR review | Recorded at owner request, 19 October; unscheduled | Owner selects a bounded cloud-development pilot | Benefits and initial setup captured; no repository connection, environment, review automation or cloud task configured |
-| FW-029 | Larger owner-report exports | Monthly/summary background delivery resumed; wider detailed exports unscheduled | Production latency triggers the approved background monthly/summary boundary | JCL's full statements exceed the web limit; ageing retains 1,000-loan and other detailed downloads 10,000-row bounds |
+| FW-029 | Larger owner-report exports | Monthly/summary background delivered on 21 October; wider detailed exports unscheduled | Production latency triggers the approved background monthly/summary boundary | JCL's full statements exceed the web limit; ageing retains 1,000-loan and other detailed downloads 10,000-row bounds |
 
 ## FW-029: Larger owner-report exports
 
-**State:** Monthly/summary background delivery resumed; larger ageing/detail
+**State:** Monthly/summary background delivered on 21 October; larger ageing/detail
 exports remain unscheduled. **Captured / last reviewed:** 2026-10-21.
 The [owner reports](../implementation/owner-operational-reports-20261020.md) use
 bounded synchronous downloads: interest ageing supports 1,000 active loans and
@@ -74,7 +74,9 @@ monthly statement and portfolio summary exceed the web limit. The owner approves
 background full monthly preparation on 21 October; the existing worker also
 covers the measured slow summary, under the
 [delivery decision](../adr/2026-10-21-background-owner-summaries.md). This narrower
-activation does not authorize a new worker or wider ageing/detail exports.
+activation is now deployed and verified under the
+[release record](../implementation/owner-reports-release-20261021.md). It does not
+authorize a new worker or wider ageing/detail exports.
 
 If owners need larger ageing exports, measure representative complete/opening/
 corrected histories and PDF memory first. Reuse the established private report

@@ -7,29 +7,39 @@ tags: [status, architecture]
 
 # Status
 
-## Release held for verified background owner reports
+## Deployed: owner reports, loan preparation and monitoring
 
-The approved Loans integration is merged into main at 95cffc41, with all eleven
-selected CI jobs passing, including 3,026 Loans cases. Production acceptance found
-JCL's full monthly statement and portfolio summary exceed the 30-second web limit.
-Automatic application rollback restored the 19 October image and all readers/
-timers; additive Loans 0098/0099 remain applied. Financial/source hashes and fifteen
-sampled financial/policy/access positions across three Workspaces matched; no
-database restore or customer correction occurred. The application release remains
-held. The owner now authorizes background full monthly preparation using the
-existing report worker. The same measured boundary covers large portfolio
-summaries. All 73 targeted report/worker/recovery cases pass, including canonical
-result parity, Decimal/date preservation, frozen cutoff, current-access rechecks,
-expiry, interrupted claims, read-only subscription routes and restricted-role RLS.
-Python quality, app boundaries, repository hygiene and all current documentation
-links pass. Exact-image recovery, schema-only 0100 upgrade/reverse/upgrade and
-authenticated localhost/background/mobile checks pass. All three full monthly
-statements and summaries complete in read-only production probes at 0.5 CPU /
-512 MiB, with 293.3 MiB peak RSS. Full CI finds two outdated model-count assertions;
-the corrected five registry cases pass, preserving all isolation checks. A fresh
-complete CI run and actual worker acceptance remain gates before cutover. See the
-[delivery decision](adr/2026-10-21-background-owner-summaries.md) and
-[release record](implementation/owner-reports-release-20261021.md).
+Production runs `c1ae606e` from maintained main, following PR #7 and all eleven
+successful selected CI jobs, including 3,043 Loans tests. The release includes
+unified ordinary preparation and concise entry/review, bounded monitoring reads,
+due-work scheduling/retries and seven owner decision reports. Loans 0098/0099/0100
+are applied, with no pending migrations.
+
+Monthly statements and portfolio summaries above 1,000 selected ordinary loans
+use the existing independent report worker. Explicit preparation produces a
+private, expiring result from a consistent read-only snapshot, preserving frozen
+monthly cutoffs, numeric amounts and separate view/export authority. Small
+selections stay immediate. JCL's full statement completes through the live worker
+in 106.243 seconds with private CSV/XLSX/PDF downloads; earlier full-source probes
+across all three Workspaces use 293.3 MiB peak RSS within the existing 0.5 CPU /
+512 MiB worker limits. These are measurements, not a latency SLA.
+
+All 73 targeted report/worker/recovery and 371 fresh-database boundary cases pass.
+Exact-image recovery, schema-only upgrade/reverse/upgrade, authenticated local
+entry/report/background checks and six desktop/mobile layouts pass. Production
+checks cover thirty existing screens, twenty-four report pages and sixty-three
+filtered downloads across three Workspaces. Three live readers and four scheduled
+readers use matching source; six timers are restored, public HTTPS/static assets
+pass and startup logs are clean. Canonical source/grant hashes and fifteen
+financial/policy/access samples match across the paused migration. Only four
+expected unassigned Django permission definitions are added; no operator financial
+posts, customer corrections or database restore occur. Existing encrypted pre/post
+backups pass remote-download and retention verification. WhatsApp stays receive-only.
+See the [delivery decision](adr/2026-10-21-background-owner-summaries.md) and
+[release evidence](implementation/owner-reports-release-20261021.md).
+
+For this delivered scope, the production entry above supersedes the deployment
+status in the earlier implementation checkpoints retained below.
 
 ## Committed locally: owner decision reports
 
