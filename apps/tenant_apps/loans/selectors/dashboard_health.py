@@ -1,8 +1,8 @@
 """One aggregate over current saved assessments; never refresh during a GET."""
 
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
-from django.db.models import Count, Min, Q, Sum
+from django.db.models import BooleanField, Case, Count, Min, Q, Sum, Value, When
 from django.utils import timezone
 
 from apps.tenant_apps.loans.models import current_tenant_workspace_id
@@ -19,70 +19,136 @@ def get_dashboard_health_summary(*, workspace):
         raise ValueError("Dashboard health requires the matching Workspace context.")
     today = timezone.localdate()
     rows = with_assessment_amounts(_active_portfolio(today))
-    current = Q(assessment_status="CURRENT")
     financial = usable_financial_assessment()
     coverage = usable_coverage_assessment()
-    totals = rows.aggregate(
-        loan_count=Count("pk"),
-        current_count=Count("pk", filter=current),
-        transaction_count=Count(
-            "pk",
-            filter=current
-            & Q(risk_snapshot__source_provenance__transactions__complete=True),
-        ),
-        book_reviewed_count=Count(
-            "pk",
-            filter=current
-            & Q(
-                risk_snapshot__source_provenance__transactions__book_review__complete=True,
-                risk_snapshot__source_provenance__transactions__book_review__status__in=(
-                    "CONFIRMED",
-                    "ROKKAD_ONLY",
-                ),
+    flags = dict(
+        transaction=Q(risk_snapshot__source_provenance__transactions__complete=True),
+        book_reviewed=Q(
+            risk_snapshot__source_provenance__transactions__book_review__complete=True,
+            risk_snapshot__source_provenance__transactions__book_review__status__in=(
+                "CONFIRMED",
+                "ROKKAD_ONLY",
             ),
         ),
-        provisional_count=Count(
-            "pk",
-            filter=current
-            & Q(risk_snapshot__source_provenance__transactions__complete=False),
+        provisional=Q(risk_snapshot__source_provenance__transactions__complete=False),
+        assumed_capture=(
+            Q(
+                risk_snapshot__source_provenance__transactions__capture_basis="SYSTEM_CAPTURE_ASSUMPTION"
+            )
+            | Q(
+                risk_snapshot__source_provenance__transactions__book_review__capture_basis="SYSTEM_CAPTURE_ASSUMPTION"
+            )
         ),
-        assumed_capture_count=Count(
-            "pk",
-            filter=current
-            & (
-                Q(
-                    risk_snapshot__source_provenance__transactions__capture_basis="SYSTEM_CAPTURE_ASSUMPTION"
-                )
-                | Q(
-                    risk_snapshot__source_provenance__transactions__book_review__capture_basis="SYSTEM_CAPTURE_ASSUMPTION"
-                )
-            ),
-        ),
-        stale_count=Count("pk", filter=Q(assessment_status="STALE")),
-        error_count=Count("pk", filter=Q(assessment_status="ERROR")),
-        unassessed_count=Count("pk", filter=Q(assessment_status="UNASSESSED")),
-        financial_count=Count("pk", filter=financial),
-        coverage_count=Count("pk", filter=coverage),
-        unknown_coverage_count=Count("pk", filter=current & ~coverage),
-        undercovered_count=Count("pk", filter=coverage & Q(shortfall__gt=0)),
-        dpd_1_29=Count(
-            "pk", filter=financial & Q(risk_snapshot__days_past_due__range=(1, 29))
-        ),
-        dpd_30_59=Count(
-            "pk", filter=financial & Q(risk_snapshot__days_past_due__range=(30, 59))
-        ),
-        dpd_60_89=Count(
-            "pk", filter=financial & Q(risk_snapshot__days_past_due__range=(60, 89))
-        ),
-        dpd_90_plus=Count(
-            "pk", filter=financial & Q(risk_snapshot__days_past_due__gte=90)
-        ),
-        projected_interest=Sum("projected", filter=financial),
-        economic_exposure=Sum("risk_snapshot__exposure", filter=financial),
-        collateral_value=Sum("risk_snapshot__collateral_value", filter=coverage),
-        full_shortfall=Sum("shortfall", filter=coverage),
-        oldest_assessed_at=Min("risk_snapshot__assessed_at", filter=current),
+        financial=financial,
+        coverage=coverage,
     )
+    # GROUP BY evaluates the shared eligibility predicates once per group key,
+    # instead of repeating their JSON/amount checks in every aggregate FILTER.
+    # One SQL statement retains a consistent source snapshot. Four statuses and
+    # six Boolean keys bound the result to 256 groups, independent of loan count.
+    groups = (
+        rows.order_by()
+        .annotate(
+            **{
+                key: Case(
+                    When(condition, then=Value(True)),
+                    default=Value(False),
+                    output_field=BooleanField(),
+                )
+                for key, condition in flags.items()
+            }
+        )
+        .values("assessment_status", *flags)
+        .annotate(
+            loan_count=Count("pk"),
+            unknown_coverage_count=Count(
+                "pk", filter=Q(assessment_status="CURRENT") & ~coverage
+            ),
+            undercovered_count=Count("pk", filter=Q(shortfall__gt=0)),
+            dpd_1_29=Count("pk", filter=Q(risk_snapshot__days_past_due__range=(1, 29))),
+            dpd_30_59=Count(
+                "pk", filter=Q(risk_snapshot__days_past_due__range=(30, 59))
+            ),
+            dpd_60_89=Count(
+                "pk", filter=Q(risk_snapshot__days_past_due__range=(60, 89))
+            ),
+            dpd_90_plus=Count("pk", filter=Q(risk_snapshot__days_past_due__gte=90)),
+            projected_interest=Sum("projected"),
+            economic_exposure=Sum("risk_snapshot__exposure"),
+            collateral_value=Sum("risk_snapshot__collateral_value"),
+            full_shortfall=Sum("shortfall"),
+            oldest_assessed_at=Min("risk_snapshot__assessed_at"),
+        )
+    )
+    counts = (
+        "loan",
+        "current",
+        "transaction",
+        "book_reviewed",
+        "provisional",
+        "assumed_capture",
+        "stale",
+        "error",
+        "unassessed",
+        "financial",
+        "coverage",
+        "undercovered",
+        "unknown_coverage",
+    )
+    totals = {key + "_count": 0 for key in counts}
+    dpd_fields = ("dpd_1_29", "dpd_30_59", "dpd_60_89", "dpd_90_plus")
+    totals.update(dict.fromkeys(dpd_fields, 0))
+    amounts = (
+        "projected_interest",
+        "economic_exposure",
+        "collateral_value",
+        "full_shortfall",
+    )
+    totals.update(dict.fromkeys(amounts))
+    totals["oldest_assessed_at"] = None
+    # PostgreSQL sums are exact. Preserve that precision when combining the
+    # bounded groups, including values beyond Decimal's default 28 digits.
+    with localcontext() as context:
+        context.prec = max(context.prec, 64)
+        for group in groups:
+            count = group["loan_count"]
+            totals["loan_count"] += count
+            totals["unknown_coverage_count"] += group["unknown_coverage_count"]
+            status = group["assessment_status"].lower()
+            totals[status + "_count"] += count
+            if status == "current":
+                for key in (
+                    "transaction",
+                    "book_reviewed",
+                    "provisional",
+                    "assumed_capture",
+                ):
+                    if group[key]:
+                        totals[key + "_count"] += count
+                assessed_at = group["oldest_assessed_at"]
+                if assessed_at is not None and (
+                    totals["oldest_assessed_at"] is None
+                    or assessed_at < totals["oldest_assessed_at"]
+                ):
+                    totals["oldest_assessed_at"] = assessed_at
+            for eligible, fields in (
+                ("financial", amounts[:2]),
+                ("coverage", amounts[2:]),
+            ):
+                if group[eligible]:
+                    totals[eligible + "_count"] += count
+                    for field in fields:
+                        if group[field] is not None:
+                            totals[field] = (totals[field] or Decimal("0")) + group[
+                                field
+                            ]
+            # DPD counts use the same usable-financial population as the worklist;
+            # aggregation stays within the existing single-query bounded groups.
+            if group["financial"]:
+                for field in dpd_fields:
+                    totals[field] += group[field]
+            if group["coverage"]:
+                totals["undercovered_count"] += group["undercovered_count"]
     totals["freshness_complete"] = totals["current_count"] == totals["loan_count"]
     totals["calculation_complete"] = totals["financial_count"] == totals["loan_count"]
     totals["valuation_complete"] = totals["coverage_count"] == totals["loan_count"]

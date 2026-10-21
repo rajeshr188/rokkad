@@ -13,7 +13,6 @@ from apps.tenant_apps.loans.domain import (
 )
 from apps.tenant_apps.loans.models import PawnLoan, current_tenant_workspace_id
 
-
 ZERO = Decimal("0")
 DEFAULT_QUANTUM = Decimal("0.01")
 
@@ -62,7 +61,9 @@ def get_pawn_loan_balance(loan_or_id, *, as_of_date: date) -> PawnLoanBalance:
     """Load tenant-scoped source events once and derive every financial status."""
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
-        raise PawnLoanBalanceSelectorError("PawnLoan balances require an active tenant schema.")
+        raise PawnLoanBalanceSelectorError(
+            "PawnLoan balances require an active tenant schema."
+        )
     loan_id = getattr(loan_or_id, "pk", loan_or_id)
     try:
         loan = (
@@ -95,28 +96,135 @@ def calculate_pawn_loan_balance(
 ) -> PawnLoanBalance:
     """Pure event-fold used by repayment, release, reporting, and tests."""
     events = tuple(events)
-    openings = [event for event in events if event.event_kind == TransactionKind.MIGRATION_OPENING.value]
-    opening = None
+    opening, origin = _read_balance_opening(loan, events, as_of_date=as_of_date)
+    return _calculate_pawn_loan_balance(
+        loan,
+        events=events,
+        collateral_items=collateral_items,
+        policy_snapshot=policy_snapshot,
+        as_of_date=as_of_date,
+        pending_delivery_blocks=pending_delivery_blocks,
+        opening=opening,
+        origin=origin,
+    )
+
+
+@dataclass(frozen=True)
+class PawnLoanBalanceInputs:
+    """One read's validated inputs; never save or reuse across source reads."""
+
+    loan: object
+    events: tuple
+    collateral_items: tuple
+    policy_snapshot: object
+    _opening: object
+    _origin: object
+    _workspace_id: int
+    _loan_id: int
+
+    def balance(self, *, as_of_date):
+        if (
+            current_tenant_workspace_id() != self._workspace_id
+            or self.loan.workspace_id != self._workspace_id
+            or self.loan.pk != self._loan_id
+        ):
+            raise PawnLoanBalanceSelectorError(
+                "Balance inputs require their matching Workspace."
+            )
+        return _calculate_pawn_loan_balance(
+            self.loan,
+            events=self.events,
+            collateral_items=self.collateral_items,
+            policy_snapshot=self.policy_snapshot,
+            as_of_date=as_of_date,
+            pending_delivery_blocks=False,
+            opening=self._opening,
+            origin=self._origin,
+        )
+
+
+def prepare_pawn_balance_inputs(loan, *, events, collateral_items, policy_snapshot):
+    """Validate immutable opening evidence once for adjacent dated report reads."""
+    if (
+        current_tenant_workspace_id() is None
+        or current_tenant_workspace_id() != loan.workspace_id
+    ):
+        raise PawnLoanBalanceSelectorError(
+            "Balance inputs require their matching Workspace."
+        )
+    events = tuple(events)
+    opening, origin = _read_balance_opening(loan, events)
+    return PawnLoanBalanceInputs(
+        loan,
+        events,
+        tuple(collateral_items),
+        policy_snapshot,
+        opening,
+        origin,
+        loan.workspace_id,
+        loan.pk,
+    )
+
+
+def _read_balance_opening(loan, events, *, as_of_date=None):
+    openings = [
+        event
+        for event in events
+        if event.event_kind == TransactionKind.MIGRATION_OPENING.value
+    ]
+    opening = origin = None
     if openings:
-        from apps.tenant_apps.loans.services.opening_evidence import read_opening_evidence, OpeningEvidenceError
-        if len(openings) != 1 or any(event.event_kind in {"DISBURSAL", "RENEWAL_OPENING"} or
-                (event.payload.get("reversal") or {}).get("original_event_kind") == "MIGRATION_OPENING"
-                for event in events):
-            raise PawnLoanBalanceSelectorError("Migration opening requires one origin and cannot use an ordinary reversal.")
+        from apps.tenant_apps.loans.services.opening_evidence import (
+            read_opening_evidence,
+            OpeningEvidenceError,
+        )
+
+        if len(openings) != 1 or any(
+            event.event_kind in {"DISBURSAL", "RENEWAL_OPENING"}
+            or (event.payload.get("reversal") or {}).get("original_event_kind")
+            == "MIGRATION_OPENING"
+            for event in events
+        ):
+            raise PawnLoanBalanceSelectorError(
+                "Migration opening requires one origin and cannot use an ordinary reversal."
+            )
         origin = openings[0]
         try:
             opening = read_opening_evidence(loan, origin)
         except OpeningEvidenceError as exc:
             raise PawnLoanBalanceSelectorError(str(exc)) from exc
-        if as_of_date < origin.effective_date:
-            raise PawnLoanBalanceSelectorError("Financial history before the migration cutover is unavailable.")
-        from apps.tenant_apps.loans.services.opening_precision import validate_event_order
+        if as_of_date is not None and as_of_date < origin.effective_date:
+            raise PawnLoanBalanceSelectorError(
+                "Financial history before the migration cutover is unavailable."
+            )
+        from apps.tenant_apps.loans.services.opening_precision import (
+            validate_event_order,
+        )
+
         for event in events:
             if event is not origin and event.event_kind != "OPENING_CORRECTION":
                 try:
                     validate_event_order(opening["review"], event)
                 except ValueError as exc:
                     raise PawnLoanBalanceSelectorError(str(exc)) from exc
+    return opening, origin
+
+
+def _calculate_pawn_loan_balance(
+    loan,
+    *,
+    events,
+    collateral_items,
+    policy_snapshot,
+    as_of_date,
+    pending_delivery_blocks,
+    opening,
+    origin,
+):
+    if opening and as_of_date < origin.effective_date:
+        raise PawnLoanBalanceSelectorError(
+            "Financial history before the migration cutover is unavailable."
+        )
     totals = {
         "opening_principal": ZERO,
         "opening_interest": ZERO,
@@ -138,7 +246,9 @@ def calculate_pawn_loan_balance(
             continue
         _apply_event(totals, event)
 
-    quantum = Decimal(str(getattr(policy_snapshot, "currency_quantum", DEFAULT_QUANTUM)))
+    quantum = Decimal(
+        str(getattr(policy_snapshot, "currency_quantum", DEFAULT_QUANTUM))
+    )
     _validate_nonnegative_totals(totals)
     principal_outstanding = (
         totals["principal_disbursed"]
@@ -147,11 +257,12 @@ def calculate_pawn_loan_balance(
         - totals["principal_paid"]
     )
     original_principal_outstanding = (
-        totals["principal_disbursed"] + totals["opening_principal"] - totals["original_principal_paid"]
+        totals["principal_disbursed"]
+        + totals["opening_principal"]
+        - totals["original_principal_paid"]
     )
     capitalized_interest_principal_outstanding = (
-        totals["principal_capitalized"]
-        - totals["capitalized_interest_principal_paid"]
+        totals["principal_capitalized"] - totals["capitalized_interest_principal_paid"]
     )
     interest_outstanding = (
         totals["interest_accrued"]
@@ -160,7 +271,9 @@ def calculate_pawn_loan_balance(
         - totals["interest_paid"]
         - totals["interest_conceded"]
     )
-    fees_outstanding = totals["fees_assessed"] + totals["opening_fees"] - totals["fees_paid"]
+    fees_outstanding = (
+        totals["fees_assessed"] + totals["opening_fees"] - totals["fees_paid"]
+    )
     for label, value in (
         ("principal", principal_outstanding),
         ("interest", interest_outstanding),
@@ -173,9 +286,15 @@ def calculate_pawn_loan_balance(
     total_due = principal_outstanding + interest_outstanding + fees_outstanding
     has_disbursal = totals["principal_disbursed"] + totals["opening_principal"] > ZERO
     financially_settled = has_disbursal and total_due == ZERO
-    if opening and opening["profile"] in {"loan-terminal-evidence/1", "loan-closed-position-evidence/1", "loan-closed-position-evidence/2"}:
+    if opening and opening["profile"] in {
+        "loan-terminal-evidence/1",
+        "loan-closed-position-evidence/1",
+        "loan-closed-position-evidence/2",
+    }:
         if len(events) != 1:
-            raise PawnLoanBalanceSelectorError("A terminal checkpoint cannot invent subsequent financial history.")
+            raise PawnLoanBalanceSelectorError(
+                "A terminal checkpoint cannot invent subsequent financial history."
+            )
         financially_settled = total_due == ZERO
     collateral_items = tuple(collateral_items)
     resolved_custody_states = {
@@ -186,19 +305,31 @@ def calculate_pawn_loan_balance(
     returned_item_count = sum(
         item.custody_state in resolved_custody_states for item in collateral_items
     )
-    collateral_partially_returned = (
-        0 < returned_item_count < len(collateral_items)
-    )
+    collateral_partially_returned = 0 < returned_item_count < len(collateral_items)
     collateral_return_complete = bool(collateral_items) and all(
-        item.custody_state in resolved_custody_states
-        for item in collateral_items
+        item.custody_state in resolved_custody_states for item in collateral_items
     )
-    minimal = opening and opening["profile"] in {"loan-closed-position-evidence/1", "loan-closed-position-evidence/2"}
+    minimal = opening and opening["profile"] in {
+        "loan-closed-position-evidence/1",
+        "loan-closed-position-evidence/2",
+    }
     if minimal:
-        collateral_return_complete = opening["review"]["position"]["position"]["custody"] == "RETURNED_TO_BORROWER"
-    due_date = (None if minimal else date.fromisoformat(opening["review"]["terms"]["maturity_date"]) if opening
-                else _add_months(loan.loan_date, loan.tenure_months))
-    overdue_interest = interest_outstanding if due_date and as_of_date > due_date else ZERO
+        collateral_return_complete = (
+            opening["review"]["position"]["position"]["custody"]
+            == "RETURNED_TO_BORROWER"
+        )
+    due_date = (
+        None
+        if minimal
+        else (
+            date.fromisoformat(opening["review"]["terms"]["maturity_date"])
+            if opening
+            else _add_months(loan.loan_date, loan.tenure_months)
+        )
+    )
+    overdue_interest = (
+        interest_outstanding if due_date and as_of_date > due_date else ZERO
+    )
     current_interest = interest_outstanding - overdue_interest
     return PawnLoanBalance(
         loan_id=loan.pk,
@@ -212,9 +343,7 @@ def calculate_pawn_loan_balance(
             totals["capitalized_interest_principal_paid"], quantum
         ),
         principal_outstanding=_money(principal_outstanding, quantum),
-        original_principal_outstanding=_money(
-            original_principal_outstanding, quantum
-        ),
+        original_principal_outstanding=_money(original_principal_outstanding, quantum),
         capitalized_interest_principal_outstanding=_money(
             capitalized_interest_principal_outstanding, quantum
         ),
@@ -262,7 +391,9 @@ def _apply_event(totals, event):
     fees_assessed = _amount(values, "fees_assessed") * multiplier
     concession = _amount(values, "interest_concession") * multiplier
     if concession and kind != TransactionKind.RELEASE_RECEIPT:
-        raise PawnLoanBalanceSelectorError("Interest concessions require a full-release receipt.")
+        raise PawnLoanBalanceSelectorError(
+            "Interest concessions require a full-release receipt."
+        )
     if kind == TransactionKind.MIGRATION_OPENING:
         totals["opening_principal"] += principal
         totals["opening_interest"] += interest
@@ -270,16 +401,18 @@ def _apply_event(totals, event):
     elif kind == TransactionKind.OPENING_CORRECTION:
         before = event.payload.get("agreement_correction", {}).get("before_values", {})
         if set(before) != {"principal", "interest", "fees"}:
-            raise PawnLoanBalanceSelectorError("Opening correction requires its previous checkpoint values.")
+            raise PawnLoanBalanceSelectorError(
+                "Opening correction requires its previous checkpoint values."
+            )
         for key in ("principal", "interest", "fees"):
             totals["opening_" + key] += _amount(values, key) - _amount(before, key)
     elif kind == TransactionKind.DISBURSAL:
         totals["principal_disbursed"] += principal
         totals["fees_assessed"] += fees_assessed
     elif kind == TransactionKind.RENEWAL_OPENING:
-        capitalized_component = _amount(
-            values, "capitalized_interest_principal"
-        ) * multiplier
+        capitalized_component = (
+            _amount(values, "capitalized_interest_principal") * multiplier
+        )
         if multiplier > 0 and capitalized_component > principal:
             raise PawnLoanBalanceSelectorError(
                 "Renewal opening capitalized principal exceeds total principal."
@@ -329,7 +462,9 @@ def _amount(values, key):
     except (InvalidOperation, TypeError, ValueError) as exc:
         raise PawnLoanBalanceSelectorError(f"Invalid {key} economic value.") from exc
     if not amount.is_finite() or amount < ZERO:
-        raise PawnLoanBalanceSelectorError(f"{key} economic value must be finite and nonnegative.")
+        raise PawnLoanBalanceSelectorError(
+            f"{key} economic value must be finite and nonnegative."
+        )
     return amount
 
 
@@ -339,14 +474,14 @@ def _validate_nonnegative_totals(totals):
             raise PawnLoanBalanceSelectorError(
                 f"PawnLoan event history makes {label} negative."
             )
-    if totals["original_principal_paid"] > totals["principal_disbursed"] + totals["opening_principal"]:
+    if (
+        totals["original_principal_paid"]
+        > totals["principal_disbursed"] + totals["opening_principal"]
+    ):
         raise PawnLoanBalanceSelectorError(
             "PawnLoan event history over-settles principal (original component)."
         )
-    if (
-        totals["capitalized_interest_principal_paid"]
-        > totals["principal_capitalized"]
-    ):
+    if totals["capitalized_interest_principal_paid"] > totals["principal_capitalized"]:
         raise PawnLoanBalanceSelectorError(
             "PawnLoan event history over-settles principal "
             "(capitalized-interest component)."

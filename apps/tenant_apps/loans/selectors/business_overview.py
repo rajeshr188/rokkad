@@ -70,9 +70,7 @@ def get_business_overview(*, workspace, activity_start=None, activity_end=None):
 
     principal = interest = ZERO
     unavailable = 0
-    events = PawnLoanEvent.objects.filter(
-        workspace_id=workspace.pk, effective_date__lte=today
-    )
+    events = PawnLoanEvent.objects.filter(workspace_id=workspace.pk)
     # Share the repayment/reversal fold, batch database reads, and bound retained
     # models to one batch. No schedule, appraisal, price or health calculation.
     rows = (
@@ -81,16 +79,29 @@ def get_business_overview(*, workspace, activity_start=None, activity_end=None):
             Prefetch(
                 "loan_events",
                 queryset=events.only(
-                    "pk", "loan_id", "event_kind", "effective_date", "payload"
+                    "pk",
+                    "workspace_id",
+                    "loan_id",
+                    "event_kind",
+                    "effective_date",
+                    "payload",
+                    "created_by_id",
                 ),
-                to_attr="dashboard_events",
             )
         )
         .order_by("pk")
     )
     for loan in rows.iterator(chunk_size=BALANCE_BATCH_SIZE):
         try:
-            for event in loan.dashboard_events:
+            # Opening corrections consult this same relation cache. Retain all
+            # source events there, but fold/check only today's financial rows.
+            # A separate to_attr caused one correction query per imported loan.
+            dated_events = tuple(
+                event
+                for event in loan.loan_events.all()
+                if event.effective_date <= today
+            )
+            for event in dated_events:
                 if not isinstance(event.payload, dict) or not isinstance(
                     event.payload.get("values", {}), dict
                 ):
@@ -101,7 +112,7 @@ def get_business_overview(*, workspace, activity_start=None, activity_end=None):
                     raise PawnLoanBalanceSelectorError("Malformed reversal evidence.")
             balance = calculate_pawn_loan_balance(
                 loan,
-                events=loan.dashboard_events,
+                events=dated_events,
                 collateral_items=(),
                 policy_snapshot=_optional_policy_snapshot(loan),
                 as_of_date=today,

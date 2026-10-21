@@ -7,6 +7,14 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+Monthly report reads may reuse validated balance inputs only within one source
+read, bound to the original loan and Workspace. New requests validate fresh
+evidence; financial writers keep the independent canonical reader. Dashboard
+aggregates must preserve existing eligibility predicates, SQL missing-value
+semantics and a single source snapshot. A persistent balance/queue projection
+needs measured justification plus explicit invalidation/rebuild contracts. See
+the [read-reuse decision](adr/2026-10-21-bounded-financial-read-reuse.md).
+
 Owner decision reports extend existing Reports and downloads, not the financial
 model. Monthly principal movements include non-cash renewals/checkpoints;
 cash, upfront deductions, interest concessions and profit are distinct. Historical
