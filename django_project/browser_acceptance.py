@@ -24,7 +24,9 @@ from django_project.test_mvp_operator_journey import MVPOperatorJourneyTests
     ALLOWED_HOSTS=["testserver", "localhost"],
     STORAGES={
         "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
     },
 )
 class BrowserAcceptanceTests(StaticLiveServerTestCase):
@@ -55,18 +57,42 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         from playwright.sync_api import sync_playwright, expect
         from apps.tenancy.context import workspace_context
         from apps.tenant_apps.rates.models import Rate, RateSource
+
         MVPOperatorJourneyTests._party(self)
         with workspace_context(self.workspace.pk):
-            source = RateSource.objects.create(name="Appraisal reference", location="Local")
-            Rate.objects.create(rate_source=source, metal="Gold", currency="INR", purity="24k", buying_rate="7000", selling_rate="7100")
+            source = RateSource.objects.create(
+                name="Appraisal reference", location="Local"
+            )
+            Rate.objects.create(
+                rate_source=source,
+                metal="Gold",
+                currency="INR",
+                purity="24k",
+                buying_rate="7000",
+                selling_rate="7100",
+            )
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
                 context = browser.new_context(viewport={"width": 390, "height": 844})
-                context.add_cookies([{"name": "sessionid", "value": self.client.cookies["sessionid"].value, "url": self.live_server_url}])
+                context.add_cookies(
+                    [
+                        {
+                            "name": "sessionid",
+                            "value": self.client.cookies["sessionid"].value,
+                            "url": self.live_server_url,
+                        }
+                    ]
+                )
                 page = context.new_page()
-                page.goto(self.live_server_url + reverse("workspace_slug_loan_create", kwargs={"workspace_slug": self.workspace.slug}))
-                first = page.locator('[data-collateral-form]').first
+                page.goto(
+                    self.live_server_url
+                    + reverse(
+                        "workspace_slug_loan_create",
+                        kwargs={"workspace_slug": self.workspace.slug},
+                    )
+                )
+                first = page.locator("[data-collateral-form]").first
                 first.locator('[name$="-gross_weight"]').fill("10")
                 first.locator('[name$="-net_weight"]').fill("9")
                 first.locator('[name$="-purity_percentage"]').fill("90")
@@ -74,22 +100,32 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(appraisal).to_have_value("56700.00")
                 appraisal.fill("50000")
                 first.locator('[name$="-net_weight"]').fill("8")
-                expect(first.locator('[data-appraisal-result]')).to_have_attribute('data-value', '50400.00')
+                expect(first.locator("[data-appraisal-result]")).to_have_attribute(
+                    "data-value", "50400.00"
+                )
                 expect(appraisal).to_have_value("50000")
-                first.get_by_role('button', name='Use suggestion').click()
+                first.get_by_role("button", name="Use suggestion").click()
                 expect(appraisal).to_have_value("50400.00")
-                page.locator('#add-collateral').click()
-                second = page.locator('[data-collateral-form]').nth(1)
+                page.locator("#add-collateral").click()
+                second = page.locator("[data-collateral-form]").nth(1)
                 second.locator('[name$="-gross_weight"]').fill("20")
                 second.locator('[name$="-net_weight"]').fill("18")
                 second.locator('[name$="-purity_percentage"]').fill("50")
-                expect(second.locator('[name$="-latest_appraised_value"]')).to_have_value("63000.00")
+                expect(
+                    second.locator('[name$="-latest_appraised_value"]')
+                ).to_have_value("63000.00")
                 second.locator('[name$="-metal"]').select_option("SILVER")
-                expect(second.locator('[data-appraisal-result]')).to_contain_text("No usable INR")
-                expect(second.locator('[name$="-latest_appraised_value"]')).to_have_value("")
+                expect(second.locator("[data-appraisal-result]")).to_contain_text(
+                    "No usable INR"
+                )
+                expect(
+                    second.locator('[name$="-latest_appraised_value"]')
+                ).to_have_value("")
                 expect(appraisal).to_have_value("50400.00")
                 first.locator('[name$="-net_weight"]').fill("11")
-                expect(first.locator('[data-appraisal-result]')).to_contain_text("Enter valid")
+                expect(first.locator("[data-appraisal-result]")).to_contain_text(
+                    "Enter valid"
+                )
                 expect(appraisal).to_have_value("")
                 context.close()
             finally:
@@ -107,13 +143,28 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     page = browser.new_page(viewport={"width": width, "height": 900})
                     response = page.goto(self.live_server_url + reverse("home"))
                     self.assertEqual(response.status, 200)
-                    expect(page.get_by_role("heading", name="Manage pawn loans from application to repayment and release.")).to_be_visible()
+                    expect(
+                        page.get_by_role(
+                            "heading",
+                            name="Manage pawn loans from application to repayment and release.",
+                        )
+                    ).to_be_visible()
                     for app in ("PawnLoans", "Parties", "Rates", "Notify"):
-                        expect(page.get_by_role("heading", name=app, exact=True)).to_be_visible()
-                    self.assertNotIn("Accounting core", page.locator("body").inner_text())
-                    self.assertNotIn("Inventory purchase", page.locator("body").inner_text())
-                    page.screenshot(path=str(artifacts / f"{width}-landing.png"), full_page=True)
-                    self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width + 1)
+                        expect(
+                            page.get_by_role("heading", name=app, exact=True)
+                        ).to_be_visible()
+                    self.assertNotIn(
+                        "Accounting core", page.locator("body").inner_text()
+                    )
+                    self.assertNotIn(
+                        "Inventory purchase", page.locator("body").inner_text()
+                    )
+                    page.screenshot(
+                        path=str(artifacts / f"{width}-landing.png"), full_page=True
+                    )
+                    self.assertLessEqual(
+                        page.evaluate("document.documentElement.scrollWidth"), width + 1
+                    )
                     page.close()
             finally:
                 browser.close()
@@ -127,11 +178,17 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         with workspace_context(self.workspace.pk):
             for index in range(23):
                 PawnLoan.objects.create(
-                    workspace=self.workspace, product_version=self.product,
-                    license_id=self.series.license_id, series=self.series, borrower=party,
-                    loan_number=f"BROWSER-WORK-{index:03d}", state="DRAFT",
-                    principal_amount=1000, monthly_interest_rate=2,
-                    loan_date=self.today, created_by=self.owner,
+                    workspace=self.workspace,
+                    product_version=self.product,
+                    license_id=self.series.license_id,
+                    series=self.series,
+                    borrower=party,
+                    loan_number=f"BROWSER-WORK-{index:03d}",
+                    state="DRAFT",
+                    principal_amount=1000,
+                    monthly_interest_rate=2,
+                    loan_date=self.today,
+                    created_by=self.owner,
                 )
         artifacts = Path(gettempdir()) / "rokkad-counter-dashboard"
         artifacts.mkdir(exist_ok=True)
@@ -139,26 +196,61 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             browser = playwright.chromium.launch()
             try:
                 for width in (1440, 390):
-                    context = browser.new_context(viewport={"width": width, "height": 1000})
-                    context.add_cookies([{"name": "sessionid", "value": self.client.cookies["sessionid"].value, "url": self.live_server_url}])
+                    context = browser.new_context(
+                        viewport={"width": width, "height": 1000}
+                    )
+                    context.add_cookies(
+                        [
+                            {
+                                "name": "sessionid",
+                                "value": self.client.cookies["sessionid"].value,
+                                "url": self.live_server_url,
+                            }
+                        ]
+                    )
                     page = context.new_page()
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
-                    url = self.live_server_url + reverse("workspace_slug_dashboard", kwargs={"workspace_slug": self.workspace.slug})
+                    url = self.live_server_url + reverse(
+                        "workspace_slug_dashboard",
+                        kwargs={"workspace_slug": self.workspace.slug},
+                    )
                     page.goto(url)
-                    expect(page.locator("#queue-title")).to_have_text("Drafts to review")
-                    expect(page.get_by_role("link", name="BROWSER-WORK-000", exact=True)).to_be_visible()
+                    expect(page.locator("#queue-title")).to_have_text(
+                        "Drafts to review"
+                    )
+                    expect(
+                        page.get_by_role("link", name="BROWSER-WORK-000", exact=True)
+                    ).to_be_visible()
                     page.get_by_role("link", name="Next", exact=True).click()
-                    expect(page.get_by_role("link", name="BROWSER-WORK-022", exact=True)).to_be_visible()
-                    page.screenshot(path=str(artifacts / f"{width}-drafts.png"), full_page=True)
-                    self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width + 1)
-                    page.get_by_role("link", name="Payments due today 0", exact=True).click()
-                    expect(page.locator("#queue-title")).to_have_text("Payments due today")
-                    expect(page.get_by_text("No items in this queue.", exact=True)).to_be_visible()
+                    expect(
+                        page.get_by_role("link", name="BROWSER-WORK-022", exact=True)
+                    ).to_be_visible()
+                    page.screenshot(
+                        path=str(artifacts / f"{width}-drafts.png"), full_page=True
+                    )
+                    self.assertLessEqual(
+                        page.evaluate("document.documentElement.scrollWidth"), width + 1
+                    )
+                    page.get_by_role(
+                        "link", name="Payments due today 0", exact=True
+                    ).click()
+                    expect(page.locator("#queue-title")).to_have_text(
+                        "Payments due today"
+                    )
+                    expect(
+                        page.get_by_text("No items in this queue.", exact=True)
+                    ).to_be_visible()
                     page.locator("#counter-search").fill("BROWSER-WORK-022")
-                    page.get_by_role("button", name="Find loan / repayment", exact=True).click()
-                    expect(page.locator("#loan-results")).to_contain_text("BROWSER-WORK-022")
-                    expect(page.locator("#loan-results")).not_to_contain_text("BROWSER-WORK-021")
+                    page.get_by_role(
+                        "button", name="Find loan / repayment", exact=True
+                    ).click()
+                    expect(page.locator("#loan-results")).to_contain_text(
+                        "BROWSER-WORK-022"
+                    )
+                    expect(page.locator("#loan-results")).not_to_contain_text(
+                        "BROWSER-WORK-021"
+                    )
                     self.assertEqual(errors, [])
                     context.close()
             finally:
@@ -174,48 +266,113 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             browser = playwright.chromium.launch()
             try:
                 context = browser.new_context(viewport={"width": 1440, "height": 1000})
-                context.add_cookies([{"name": "sessionid", "value": self.client.cookies["sessionid"].value, "url": self.live_server_url}])
+                context.add_cookies(
+                    [
+                        {
+                            "name": "sessionid",
+                            "value": self.client.cookies["sessionid"].value,
+                            "url": self.live_server_url,
+                        }
+                    ]
+                )
                 page = context.new_page()
                 tab = context.new_page()
-                first_url = self.live_server_url + reverse("workspace_slug_dashboard", kwargs={"workspace_slug": self.workspace.slug})
-                second_url = self.live_server_url + reverse("workspace_slug_dashboard", kwargs={"workspace_slug": other.slug})
+                first_url = self.live_server_url + reverse(
+                    "workspace_slug_dashboard",
+                    kwargs={"workspace_slug": self.workspace.slug},
+                )
+                second_url = self.live_server_url + reverse(
+                    "workspace_slug_dashboard", kwargs={"workspace_slug": other.slug}
+                )
                 page.goto(first_url)
                 tab.goto(second_url)
-                expect(page.locator("#workspaceDropdown")).to_contain_text(self.workspace.name)
+                expect(page.locator("#workspaceDropdown")).to_contain_text(
+                    self.workspace.name
+                )
                 expect(tab.locator("#workspaceDropdown")).to_contain_text(other.name)
                 page.reload()
-                expect(page.locator("#workspaceDropdown")).to_contain_text(self.workspace.name)
-                page.goto(self.live_server_url + reverse("workspace_slug_settings_team", kwargs={"workspace_slug": self.workspace.slug}))
-                expect(page.get_by_role("navigation", name="Workspace navigation").first.get_by_role("link", name="PawnLoans", exact=True)).to_be_visible()
-                page.screenshot(path=str(artifacts / "team-desktop.png"), full_page=True)
+                expect(page.locator("#workspaceDropdown")).to_contain_text(
+                    self.workspace.name
+                )
+                page.goto(
+                    self.live_server_url
+                    + reverse(
+                        "workspace_slug_settings_team",
+                        kwargs={"workspace_slug": self.workspace.slug},
+                    )
+                )
+                expect(
+                    page.get_by_role(
+                        "navigation", name="Workspace navigation"
+                    ).first.get_by_role("link", name="PawnLoans", exact=True)
+                ).to_be_visible()
+                page.screenshot(
+                    path=str(artifacts / "team-desktop.png"), full_page=True
+                )
                 page.goto(self.live_server_url + reverse("account_settings"))
                 expect(page.locator("#workspaceDropdown")).to_have_text("Workspaces")
-                page.goto(self.live_server_url + reverse("workspace_slug_party_create", kwargs={"workspace_slug": self.workspace.slug}))
+                page.goto(
+                    self.live_server_url
+                    + reverse(
+                        "workspace_slug_party_create",
+                        kwargs={"workspace_slug": self.workspace.slug},
+                    )
+                )
                 page.locator('[name="display_name"]').fill("Unsaved navigation check")
                 dialogs = []
+
                 def cancel_switch(dialog):
                     dialogs.append(dialog.message)
                     dialog.dismiss()
+
                 page.on("dialog", cancel_switch)
                 page.locator("#workspaceDropdown").click()
-                page.locator('[data-workspace-switch]').filter(has_text=other.name).get_by_role("button").click()
+                page.locator("[data-workspace-switch]").filter(
+                    has_text=other.name
+                ).get_by_role("button").click()
                 self.assertEqual(len(dialogs), 1)
-                expect(page.locator('[name="display_name"]')).to_have_value("Unsaved navigation check")
-                expect(page.locator("#workspaceDropdown")).to_contain_text(self.workspace.name)
+                expect(page.locator('[name="display_name"]')).to_have_value(
+                    "Unsaved navigation check"
+                )
+                expect(page.locator("#workspaceDropdown")).to_contain_text(
+                    self.workspace.name
+                )
                 page.remove_listener("dialog", cancel_switch)
                 page.on("dialog", lambda dialog: dialog.accept())
-                if not page.locator('[data-workspace-switch]').filter(has_text=other.name).is_visible():
+                if (
+                    not page.locator("[data-workspace-switch]")
+                    .filter(has_text=other.name)
+                    .is_visible()
+                ):
                     page.locator("#workspaceDropdown").click()
-                page.locator('[data-workspace-switch]').filter(has_text=other.name).get_by_role("button").click()
+                page.locator("[data-workspace-switch]").filter(
+                    has_text=other.name
+                ).get_by_role("button").click()
                 expect(page).to_have_url(second_url)
                 page.wait_for_load_state("networkidle")
                 page.set_viewport_size({"width": 390, "height": 1000})
-                page.goto(self.live_server_url + reverse("workspace_slug_settings_team", kwargs={"workspace_slug": other.slug}))
+                page.goto(
+                    self.live_server_url
+                    + reverse(
+                        "workspace_slug_settings_team",
+                        kwargs={"workspace_slug": other.slug},
+                    )
+                )
                 page.get_by_role("button", name="Navigation", exact=True).click()
-                expect(page.locator("#mgmtOffcanvas").get_by_role("link", name="PawnLoans", exact=True)).to_be_visible()
-                page.wait_for_function("document.querySelector('#mgmtOffcanvas').classList.contains('show')")
-                page.screenshot(path=str(artifacts / "team-mobile-menu.png"), full_page=True)
-                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 391)
+                expect(
+                    page.locator("#mgmtOffcanvas").get_by_role(
+                        "link", name="PawnLoans", exact=True
+                    )
+                ).to_be_visible()
+                page.wait_for_function(
+                    "document.querySelector('#mgmtOffcanvas').classList.contains('show')"
+                )
+                page.screenshot(
+                    path=str(artifacts / "team-mobile-menu.png"), full_page=True
+                )
+                self.assertLessEqual(
+                    page.evaluate("document.documentElement.scrollWidth"), 391
+                )
                 page.wait_for_load_state("networkidle")
                 context.close()
             finally:
@@ -237,40 +394,93 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             ("workspace_slug_settings_security", True),
             ("workspace_subscriptions:dashboard", True),
             ("workspace_subscriptions:plan-list", True),
-            ("profile", False), ("account_settings", False),
+            ("profile", False),
+            ("account_settings", False),
             ("app_workspaces", False),
         ]
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
                 for width in (1440, 390):
-                    context = browser.new_context(viewport={"width": width, "height": 1000})
-                    context.add_cookies([{"name": "sessionid", "value": self.client.cookies["sessionid"].value, "url": self.live_server_url}])
+                    context = browser.new_context(
+                        viewport={"width": width, "height": 1000}
+                    )
+                    context.add_cookies(
+                        [
+                            {
+                                "name": "sessionid",
+                                "value": self.client.cookies["sessionid"].value,
+                                "url": self.live_server_url,
+                            }
+                        ]
+                    )
                     try:
                         page = context.new_page()
                         errors = []
                         page.on("pageerror", lambda error: errors.append(str(error)))
                         for route, scoped in routes:
-                            path = reverse(route, kwargs={"workspace_slug": self.workspace.slug} if scoped else {})
+                            path = reverse(
+                                route,
+                                kwargs=(
+                                    {"workspace_slug": self.workspace.slug}
+                                    if scoped
+                                    else {}
+                                ),
+                            )
                             if route == "app_workspaces":
                                 path += "?show_all=1"
                             response = page.goto(self.live_server_url + path)
                             self.assertEqual(response.status, 200, route)
                             page.wait_for_load_state("networkidle")
-                            page.screenshot(path=str(artifacts / f"{width}-{route.replace(':', '-')}.png"), full_page=True)
-                            self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width + 1, route)
+                            page.screenshot(
+                                path=str(
+                                    artifacts / f"{width}-{route.replace(':', '-')}.png"
+                                ),
+                                full_page=True,
+                            )
+                            self.assertLessEqual(
+                                page.evaluate("document.documentElement.scrollWidth"),
+                                width + 1,
+                                route,
+                            )
                         if width == 390:
-                            page.get_by_role("button", name="Navigation", exact=True).click()
+                            page.get_by_role(
+                                "button", name="Navigation", exact=True
+                            ).click()
                             expect(page.locator("#mgmtOffcanvas")).to_be_visible()
-                            expect(page.locator("#mgmtOffcanvas").get_by_role("link", name="Account Settings")).to_be_visible()
+                            expect(
+                                page.locator("#mgmtOffcanvas").get_by_role(
+                                    "link", name="Account Settings"
+                                )
+                            ).to_be_visible()
                         for suffix in ("setup/", "setup/economics/", "setup/products/"):
-                            path = reverse("workspace_slug_loans_dispatch", kwargs={"workspace_slug": self.workspace.slug, "loans_path": suffix})
+                            path = reverse(
+                                "workspace_slug_loans_dispatch",
+                                kwargs={
+                                    "workspace_slug": self.workspace.slug,
+                                    "loans_path": suffix,
+                                },
+                            )
                             response = page.goto(self.live_server_url + path)
                             self.assertEqual(response.status, 200, suffix)
                             page.wait_for_load_state("networkidle")
-                            expect(page.get_by_role("navigation", name="PawnLoan setup", exact=True)).to_be_visible()
-                            page.screenshot(path=str(artifacts / f"{width}-{suffix.replace('/', '-')}.png"), full_page=True)
-                            self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width + 1, suffix)
+                            expect(
+                                page.get_by_role(
+                                    "navigation", name="PawnLoan setup", exact=True
+                                )
+                            ).to_be_visible()
+                            page.screenshot(
+                                path=str(
+                                    artifacts
+                                    / f"{width}-{suffix.replace('/', '-')}.png"
+                                ),
+                                full_page=True,
+                            )
+                            self.assertLessEqual(
+                                page.evaluate("document.documentElement.scrollWidth"),
+                                width + 1,
+                                suffix,
+                            )
                         self.assertEqual(errors, [])
                     finally:
                         context.close()
@@ -280,65 +490,110 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
     def test_party_rates_notify_screens(self):
         from playwright.sync_api import sync_playwright, expect
         from apps.tenancy.context import workspace_context
-        from apps.tenant_apps.notify_v2.models import NotificationBatch, NotificationEventType
+        from apps.tenant_apps.notify_v2.models import (
+            NotificationBatch,
+            NotificationEventType,
+        )
 
         with workspace_context(self.workspace.pk):
             event = NotificationEventType.objects.create(
-                workspace=self.workspace, key="ux_demo", name="Acceptance reminder",
+                workspace=self.workspace,
+                key="ux_demo",
+                name="Acceptance reminder",
             )
-            batch = NotificationBatch.objects.create(event_type=event, name="Acceptance batch")
+            batch = NotificationBatch.objects.create(
+                event_type=event, name="Acceptance batch"
+            )
         artifacts = Path(gettempdir()) / "rokkad-apps-ux"
         artifacts.mkdir(exist_ok=True)
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
                 for width in (1440, 390):
-                    context = browser.new_context(viewport={"width": width, "height": 1000})
-                    context.add_cookies([{
-                        "name": "sessionid", "value": self.client.cookies["sessionid"].value,
-                        "url": self.live_server_url,
-                    }])
+                    context = browser.new_context(
+                        viewport={"width": width, "height": 1000}
+                    )
+                    context.add_cookies(
+                        [
+                            {
+                                "name": "sessionid",
+                                "value": self.client.cookies["sessionid"].value,
+                                "url": self.live_server_url,
+                            }
+                        ]
+                    )
                     try:
                         page = context.new_page()
                         errors = []
                         page.on("pageerror", lambda error: errors.append(str(error)))
 
                         def visit(name, **kwargs):
-                            path = reverse(name, kwargs={"workspace_slug": self.workspace.slug, **kwargs})
+                            path = reverse(
+                                name,
+                                kwargs={
+                                    "workspace_slug": self.workspace.slug,
+                                    **kwargs,
+                                },
+                            )
                             response = page.goto(self.live_server_url + path)
                             self.assertEqual(response.status, 200, path)
                             page.wait_for_load_state("networkidle")
 
                         def capture(name):
-                            page.screenshot(path=str(artifacts / f"{width}-{name}.png"), full_page=True)
-                            self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width + 1, name)
+                            page.screenshot(
+                                path=str(artifacts / f"{width}-{name}.png"),
+                                full_page=True,
+                            )
+                            self.assertLessEqual(
+                                page.evaluate("document.documentElement.scrollWidth"),
+                                width + 1,
+                                name,
+                            )
 
                         visit("workspace_slug_party_create")
-                        page.locator('[name="display_name"]').fill(f"UX Borrower {width}")
-                        expect(page.locator('[data-entry-field="display_name"]')).to_have_text(f"UX Borrower {width}")
+                        page.locator('[name="display_name"]').fill(
+                            f"UX Borrower {width}"
+                        )
+                        expect(
+                            page.locator('[data-entry-field="display_name"]')
+                        ).to_have_text(f"UX Borrower {width}")
                         capture("party-entry")
                         page.locator('button[type="submit"]').last.click()
-                        expect(page.locator("h1")).to_contain_text(f"UX Borrower {width}")
-                        expect(page.locator("#party-photo-editor")).not_to_have_attribute("open", "")
+                        expect(page.locator("h1")).to_contain_text(
+                            f"UX Borrower {width}"
+                        )
+                        expect(
+                            page.locator("#party-photo-editor")
+                        ).not_to_have_attribute("open", "")
                         page.locator('[data-bs-target="#loans"]').click()
                         expect(page.locator("#loans")).to_be_visible()
-                        expect(page.locator("#loans")).to_have_class("tab-pane fade active show")
+                        expect(page.locator("#loans")).to_have_class(
+                            "tab-pane fade active show"
+                        )
                         expect(page.locator("#loans")).to_have_css("opacity", "1")
                         page.locator('[data-bs-target="#kyc"]').click()
                         expect(page.locator("#kyc")).to_be_visible()
-                        expect(page.locator("#kyc")).to_have_class("tab-pane fade active show")
+                        expect(page.locator("#kyc")).to_have_class(
+                            "tab-pane fade active show"
+                        )
                         expect(page.locator("#kyc")).to_have_css("opacity", "1")
                         capture("party-kyc")
                         visit("workspace_rates:ratesource_create")
                         page.locator('[name="name"]').fill(f"UX Source {width}")
                         page.locator('[name="location"]').fill("Chennai")
-                        page.get_by_role("button", name="Save Source", exact=True).click()
+                        page.get_by_role(
+                            "button", name="Save Source", exact=True
+                        ).click()
                         page.wait_for_load_state("networkidle")
                         visit("workspace_rates:rate_create")
-                        page.locator('[name="rate_source"]').select_option(label=f"UX Source {width}")
+                        page.locator('[name="rate_source"]').select_option(
+                            label=f"UX Source {width}"
+                        )
                         page.locator('[name="buying_rate"]').fill("7000")
                         page.locator('[name="selling_rate"]').fill("7100")
-                        expect(page.locator('[data-entry-field="buying_rate"]')).to_have_text("7000")
+                        expect(
+                            page.locator('[data-entry-field="buying_rate"]')
+                        ).to_have_text("7000")
                         capture("rate-entry")
                         page.get_by_role("button", name="Save Rate", exact=True).click()
                         expect(page.locator("h1")).to_contain_text("Gold")
@@ -370,58 +625,112 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             browser = playwright.chromium.launch()
             try:
                 for width in (1440, 390):
-                    context = browser.new_context(viewport={"width": width, "height": 1000})
-                    context.add_cookies([{
-                        "name": "sessionid", "value": self.client.cookies["sessionid"].value,
-                        "url": self.live_server_url,
-                    }])
+                    context = browser.new_context(
+                        viewport={"width": width, "height": 1000}
+                    )
+                    context.add_cookies(
+                        [
+                            {
+                                "name": "sessionid",
+                                "value": self.client.cookies["sessionid"].value,
+                                "url": self.live_server_url,
+                            }
+                        ]
+                    )
                     try:
                         page = context.new_page()
                         errors = []
                         page.on("pageerror", lambda error: errors.append(str(error)))
-                        page.goto(self.live_server_url + self._loan_url("pawn_loan_create"))
-                        page.locator('#select2-id_borrower-container').click()
-                        page.locator('.select2-search__field').last.fill('MVP Borrower')
-                        page.get_by_role('option').filter(has_text='MVP Borrower').click()
-                        page.locator('#select2-id_series-container').click()
-                        page.get_by_role('option').filter(has_text='MVP-001/A').click()
-                        borrower = page.locator('#id_borrower').input_value()
-                        page.locator('[name="product_version"]').select_option(str(self.product.pk))
-                        page.locator('#add-collateral').click()
-                        page.locator('[data-remove-collateral]').last.click()
+                        page.goto(
+                            self.live_server_url + self._loan_url("pawn_loan_create")
+                        )
+                        page.locator("#select2-id_borrower-container").click()
+                        page.locator(".select2-search__field").last.fill("MVP Borrower")
+                        page.get_by_role("option").filter(
+                            has_text="MVP Borrower"
+                        ).click()
+                        page.locator("#select2-id_series-container").click()
+                        page.get_by_role("option").filter(has_text="MVP-001/A").click()
+                        borrower = page.locator("#id_borrower").input_value()
+                        page.locator('[name="product_version"]').select_option(
+                            str(self.product.pk)
+                        )
+                        page.locator("#add-collateral").click()
+                        page.locator("[data-remove-collateral]").last.click()
                         for name, value in {
-                            'description': 'Recovery chain', 'gross_weight': '10',
-                            'net_weight': '9', 'purity_percentage': '91.6',
-                            'latest_appraised_value': '50000', 'allocated_principal': '10000',
+                            "description": "Recovery chain",
+                            "gross_weight": "10",
+                            "net_weight": "9",
+                            "purity_percentage": "91.6",
+                            "latest_appraised_value": "50000",
+                            "allocated_principal": "10000",
                         }.items():
                             page.locator(f'[name="collateral-0-{name}"]').fill(value)
-                        page.locator('[name="collateral-0-metal"]').select_option('GOLD')
-                        page.get_by_role('button', name='Save draft', exact=True).click()
-                        expect(page.locator('[data-pawn-draft-error-summary]')).to_be_visible()
-                        expect(page.locator('#id_borrower')).to_have_value(borrower)
-                        expect(page.locator('#id_series')).to_have_value(str(self.series.pk))
-                        expect(page.locator('#select2-id_borrower-container')).to_contain_text('MVP Borrower')
-                        expect(page.locator('#select2-id_series-container')).to_contain_text('MVP-001/A')
-                        expect(page.locator('[data-collateral-form]').last).to_be_hidden()
-                        page.locator('[name="collateral-0-photograph"]').set_input_files({
-                            'name': 'chain.jpg', 'mimeType': 'image/jpeg', 'buffer': photograph.getvalue(),
-                        })
-                        expect(page.locator('[data-summary-count]')).to_have_text('1 collateral item')
-                        expect(page.locator('[data-summary-principal]')).to_have_text('10,000.00')
-                        page.get_by_role('button', name='Preview economics', exact=True).click()
-                        expect(page.locator('[data-validated-summary]')).to_be_visible()
-                        page.locator('[name="collateral-0-gross_weight"]').fill('10.1')
-                        expect(page.locator('[data-validated-summary]')).to_be_hidden()
-                        expect(page.locator('[data-economic-preview]')).to_be_hidden()
-                        expect(page.locator('#economic-preview-stale')).to_be_visible()
-                        page.locator('[name="collateral-0-photograph"]').set_input_files({
-                            'name': 'chain.jpg', 'mimeType': 'image/jpeg', 'buffer': photograph.getvalue(),
-                        })
-                        page.get_by_role('button', name='Save draft', exact=True).click()
-                        expect(page.locator('[data-pawn-draft-error-summary]')).to_have_count(0)
-                        expect(page.get_by_role('button', name='Approve loan', exact=True)).to_be_visible()
-                        page.wait_for_load_state('networkidle')
-                        self.assertNotIn('/create/', page.url)
+                        page.locator('[name="collateral-0-metal"]').select_option(
+                            "GOLD"
+                        )
+                        page.get_by_role(
+                            "button", name="Save draft", exact=True
+                        ).click()
+                        expect(
+                            page.locator("[data-pawn-draft-error-summary]")
+                        ).to_be_visible()
+                        expect(page.locator("#id_borrower")).to_have_value(borrower)
+                        expect(page.locator("#id_series")).to_have_value(
+                            str(self.series.pk)
+                        )
+                        expect(
+                            page.locator("#select2-id_borrower-container")
+                        ).to_contain_text("MVP Borrower")
+                        expect(
+                            page.locator("#select2-id_series-container")
+                        ).to_contain_text("MVP-001/A")
+                        expect(
+                            page.locator("[data-collateral-form]").last
+                        ).to_be_hidden()
+                        page.locator(
+                            '[name="collateral-0-photograph"]'
+                        ).set_input_files(
+                            {
+                                "name": "chain.jpg",
+                                "mimeType": "image/jpeg",
+                                "buffer": photograph.getvalue(),
+                            }
+                        )
+                        expect(page.locator("[data-summary-count]")).to_have_text(
+                            "1 collateral item"
+                        )
+                        expect(page.locator("[data-summary-principal]")).to_have_text(
+                            "10,000.00"
+                        )
+                        page.get_by_role(
+                            "button", name="Preview economics", exact=True
+                        ).click()
+                        expect(page.locator("[data-validated-summary]")).to_be_visible()
+                        page.locator('[name="collateral-0-gross_weight"]').fill("10.1")
+                        expect(page.locator("[data-validated-summary]")).to_be_hidden()
+                        expect(page.locator("[data-economic-preview]")).to_be_hidden()
+                        expect(page.locator("#economic-preview-stale")).to_be_visible()
+                        page.locator(
+                            '[name="collateral-0-photograph"]'
+                        ).set_input_files(
+                            {
+                                "name": "chain.jpg",
+                                "mimeType": "image/jpeg",
+                                "buffer": photograph.getvalue(),
+                            }
+                        )
+                        page.get_by_role(
+                            "button", name="Save draft", exact=True
+                        ).click()
+                        expect(
+                            page.locator("[data-pawn-draft-error-summary]")
+                        ).to_have_count(0)
+                        expect(
+                            page.get_by_role("button", name="Approve loan", exact=True)
+                        ).to_be_visible()
+                        page.wait_for_load_state("networkidle")
+                        self.assertNotIn("/create/", page.url)
                         self.assertFalse(errors, errors)
                     finally:
                         context.close()
@@ -431,9 +740,20 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
     def test_desktop_and_mobile_lending(self):
         from playwright.sync_api import sync_playwright, expect
 
-        artifacts = Path(os.environ.get("ROKKAD_BROWSER_ARTIFACTS", Path(gettempdir()) / "rokkad-browser-acceptance"))
+        artifacts = Path(
+            os.environ.get(
+                "ROKKAD_BROWSER_ARTIFACTS",
+                Path(gettempdir()) / "rokkad-browser-acceptance",
+            )
+        )
         artifacts.mkdir(parents=True, exist_ok=True)
-        report = {"viewports": [], "page_errors": [], "failed_requests": [], "documents": [], "camera": []}
+        report = {
+            "viewports": [],
+            "page_errors": [],
+            "failed_requests": [],
+            "documents": [],
+            "camera": [],
+        }
         photograph = BytesIO()
         Image.new("RGB", (640, 480), "gold").save(photograph, format="JPEG")
         downloaded_urls = set()
@@ -443,18 +763,33 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             report["browser"] = browser.version
             try:
                 for width, height in ((1440, 1000), (390, 844)):
-                    context = browser.new_context(viewport={"width": width, "height": height})
-                    context.add_cookies([{
-                        "name": "sessionid", "value": self.client.cookies["sessionid"].value,
-                        "url": self.live_server_url,
-                    }])
+                    context = browser.new_context(
+                        viewport={"width": width, "height": height}
+                    )
+                    context.add_cookies(
+                        [
+                            {
+                                "name": "sessionid",
+                                "value": self.client.cookies["sessionid"].value,
+                                "url": self.live_server_url,
+                            }
+                        ]
+                    )
                     context.add_init_script("""if (navigator.mediaDevices) {
                         navigator.mediaDevices.getUserMedia = () => Promise.reject(
                             new DOMException('Acceptance permission denial', 'NotAllowedError'));
                     }""")
                     page = context.new_page()
-                    page.on("pageerror", lambda error: report["page_errors"].append(str(error)))
-                    page.on("requestfailed", lambda request: report["failed_requests"].append({"url": request.url, "error": request.failure}))
+                    page.on(
+                        "pageerror",
+                        lambda error: report["page_errors"].append(str(error)),
+                    )
+                    page.on(
+                        "requestfailed",
+                        lambda request: report["failed_requests"].append(
+                            {"url": request.url, "error": request.failure}
+                        ),
+                    )
                     page.set_default_timeout(15000)
 
                     def visit(path):
@@ -462,156 +797,325 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         self.assertEqual(response.status, 200, path)
 
                     def capture(name):
-                        page.screenshot(path=str(artifacts / f"{width}-{name}.png"), full_page=True)
-                        dimensions = page.evaluate("({width: innerWidth, scroll: document.documentElement.scrollWidth})")
-                        report["viewports"].append({"width": width, "page": name, **dimensions})
-                        self.assertLessEqual(dimensions["scroll"], width + 1, f"Overflow: {name} at {width}px")
+                        page.screenshot(
+                            path=str(artifacts / f"{width}-{name}.png"), full_page=True
+                        )
+                        dimensions = page.evaluate(
+                            "({width: innerWidth, scroll: document.documentElement.scrollWidth})"
+                        )
+                        report["viewports"].append(
+                            {"width": width, "page": name, **dimensions}
+                        )
+                        self.assertLessEqual(
+                            dimensions["scroll"],
+                            width + 1,
+                            f"Overflow: {name} at {width}px",
+                        )
 
                     try:
-                        visit(reverse("workspace_slug_party_create", kwargs={"workspace_slug": slug}))
-                        page.locator('[name="display_name"]').fill(f"Browser Borrower {width}")
+                        visit(
+                            reverse(
+                                "workspace_slug_party_create",
+                                kwargs={"workspace_slug": slug},
+                            )
+                        )
+                        page.locator('[name="display_name"]').fill(
+                            f"Browser Borrower {width}"
+                        )
                         if width == 1440:
-                            page.locator('[name="profile_photo"]').set_input_files({
-                                "name": "borrower.jpg", "mimeType": "image/jpeg", "buffer": photograph.getvalue(),
-                            })
+                            page.locator('[name="profile_photo"]').set_input_files(
+                                {
+                                    "name": "borrower.jpg",
+                                    "mimeType": "image/jpeg",
+                                    "buffer": photograph.getvalue(),
+                                }
+                            )
                         page.locator('button[type="submit"]').last.click()
-                        expect(page.locator("h1")).to_contain_text(f"Browser Borrower {width}")
+                        expect(page.locator("h1")).to_contain_text(
+                            f"Browser Borrower {width}"
+                        )
                         capture("party")
                         visit(self._loan_url("pawn_loan_create"))
                         capture("draft-empty")
-                        page.get_by_role("button", name="Save draft", exact=True).click()
-                        expect(page.locator("[data-pawn-draft-error-summary]")).to_be_visible()
+                        page.get_by_role(
+                            "button", name="Save draft", exact=True
+                        ).click()
+                        expect(
+                            page.locator("[data-pawn-draft-error-summary]")
+                        ).to_be_visible()
                         page.locator("#select2-id_borrower-container").click()
-                        page.locator(".select2-search__field").last.fill(f"Browser Borrower {width}")
-                        page.get_by_role("option").filter(has_text=f"Browser Borrower {width}").click()
+                        page.locator(".select2-search__field").last.fill(
+                            f"Browser Borrower {width}"
+                        )
+                        page.get_by_role("option").filter(
+                            has_text=f"Browser Borrower {width}"
+                        ).click()
                         page.locator("#select2-id_series-container").click()
                         page.get_by_role("option").filter(has_text="MVP-001/A").click()
-                        page.locator('[name="product_version"]').select_option(str(self.product.pk))
+                        page.locator('[name="product_version"]').select_option(
+                            str(self.product.pk)
+                        )
                         page.locator('[name="loan_date"]').fill(self.today.isoformat())
                         page.locator('[name="tenure_months"]').fill("3")
                         initial_rows = page.locator("[data-collateral-form]").count()
                         page.locator("#add-collateral").click()
-                        expect(page.locator("[data-collateral-form]")).to_have_count(initial_rows + 1)
+                        expect(page.locator("[data-collateral-form]")).to_have_count(
+                            initial_rows + 1
+                        )
                         page.locator("[data-remove-collateral]").last.click()
                         for name, value in {
-                            "description": "Browser gold chain", "gross_weight": "10",
-                            "net_weight": "9", "purity_percentage": "91.6",
-                            "latest_appraised_value": "50000", "allocated_principal": "10000",
+                            "description": "Browser gold chain",
+                            "gross_weight": "10",
+                            "net_weight": "9",
+                            "purity_percentage": "91.6",
+                            "latest_appraised_value": "50000",
+                            "allocated_principal": "10000",
                         }.items():
                             page.locator(f'[name="collateral-0-{name}"]').fill(value)
-                        page.locator('[name="collateral-0-metal"]').select_option("GOLD")
-                        expect(page.locator('[data-summary-principal]')).to_have_text('10,000.00')
-                        expect(page.locator('[data-summary-borrower]')).to_contain_text(f'Browser Borrower {width}')
-                        expect(page.locator('[data-summary-items]')).to_contain_text('Net 9 g')
-                        expect(page.locator('[data-summary-items]')).to_contain_text('Photo needed')
-                        selected_borrower = page.locator('#id_borrower').input_value()
-                        selected_series = page.locator('#id_series').input_value()
-                        page.get_by_role("button", name="Save draft", exact=True).click()
-                        expect(page.locator("[data-pawn-draft-error-summary]")).to_be_visible()
-                        expect(page.locator('#id_borrower')).to_have_value(selected_borrower)
-                        expect(page.locator('#id_series')).to_have_value(selected_series)
-                        expect(page.locator('#select2-id_borrower-container')).to_contain_text(f"Browser Borrower {width}")
-                        expect(page.locator('#select2-id_series-container')).to_contain_text('MVP-001/A')
-                        expect(page.locator('[name="collateral-0-description"]')).to_have_value('Browser gold chain')
-                        capture('draft-missing-photo')
+                        page.locator('[name="collateral-0-metal"]').select_option(
+                            "GOLD"
+                        )
+                        expect(page.locator("[data-summary-principal]")).to_have_text(
+                            "10,000.00"
+                        )
+                        expect(page.locator("[data-summary-borrower]")).to_contain_text(
+                            f"Browser Borrower {width}"
+                        )
+                        expect(page.locator("[data-summary-items]")).to_contain_text(
+                            "Net 9 g"
+                        )
+                        expect(page.locator("[data-summary-items]")).to_contain_text(
+                            "Photo needed"
+                        )
+                        selected_borrower = page.locator("#id_borrower").input_value()
+                        selected_series = page.locator("#id_series").input_value()
+                        page.get_by_role(
+                            "button", name="Save draft", exact=True
+                        ).click()
+                        expect(
+                            page.locator("[data-pawn-draft-error-summary]")
+                        ).to_be_visible()
+                        expect(page.locator("#id_borrower")).to_have_value(
+                            selected_borrower
+                        )
+                        expect(page.locator("#id_series")).to_have_value(
+                            selected_series
+                        )
+                        expect(
+                            page.locator("#select2-id_borrower-container")
+                        ).to_contain_text(f"Browser Borrower {width}")
+                        expect(
+                            page.locator("#select2-id_series-container")
+                        ).to_contain_text("MVP-001/A")
+                        expect(
+                            page.locator('[name="collateral-0-description"]')
+                        ).to_have_value("Browser gold chain")
+                        capture("draft-missing-photo")
                         with page.expect_file_chooser() as chooser:
                             page.locator(".js-collateral-camera").first.click()
-                        chooser.value.set_files({
-                            "name": "chain.jpg", "mimeType": "image/jpeg", "buffer": photograph.getvalue(),
-                        })
-                        report["camera"].append({"width": width, "simulated_denial_upload_fallback": True,
-                            "physical_capture": "not exercised"})
+                        chooser.value.set_files(
+                            {
+                                "name": "chain.jpg",
+                                "mimeType": "image/jpeg",
+                                "buffer": photograph.getvalue(),
+                            }
+                        )
+                        report["camera"].append(
+                            {
+                                "width": width,
+                                "simulated_denial_upload_fallback": True,
+                                "physical_capture": "not exercised",
+                            }
+                        )
                         capture("draft-filled")
-                        expect(page.locator('[data-summary-items]')).to_contain_text('Photo selected')
-                        page.get_by_role("button", name="Save draft", exact=True).click()
-                        expect(page.locator("[data-pawn-draft-error-summary]")).to_have_count(0)
+                        expect(page.locator("[data-summary-items]")).to_contain_text(
+                            "Photo selected"
+                        )
+                        page.get_by_role(
+                            "button", name="Save draft", exact=True
+                        ).click()
+                        expect(
+                            page.locator("[data-pawn-draft-error-summary]")
+                        ).to_have_count(0)
                         capture("draft-saved")
                         if width == 1440:
                             page.once("dialog", lambda dialog: dialog.accept())
-                            page.get_by_role("button", name="Delete photo", exact=True).click()
-                            expect(page.get_by_role("button", name="Delete photo", exact=True)).to_have_count(0)
-                            expect(page.get_by_text("Required before approval.", exact=True)).to_be_visible()
-                            page.locator('.js-collateral-photo-input').set_input_files({
-                                "name": "replacement.jpg", "mimeType": "image/jpeg", "buffer": photograph.getvalue(),
-                            })
-                            page.get_by_role("button", name="Save photo", exact=True).click()
-                            expect(page.get_by_role("button", name="Delete photo", exact=True)).to_have_count(1)
+                            page.get_by_role(
+                                "button", name="Delete photo", exact=True
+                            ).click()
+                            expect(
+                                page.get_by_role(
+                                    "button", name="Delete photo", exact=True
+                                )
+                            ).to_have_count(0)
+                            expect(
+                                page.get_by_text(
+                                    "Required before approval.", exact=True
+                                )
+                            ).to_be_visible()
+                            page.locator(".js-collateral-photo-input").set_input_files(
+                                {
+                                    "name": "replacement.jpg",
+                                    "mimeType": "image/jpeg",
+                                    "buffer": photograph.getvalue(),
+                                }
+                            )
+                            page.get_by_role(
+                                "button", name="Save photo", exact=True
+                            ).click()
+                            expect(
+                                page.get_by_role(
+                                    "button", name="Delete photo", exact=True
+                                )
+                            ).to_have_count(1)
                             capture("draft-photo-replaced")
                         if width == 390:
                             detail_url = page.url
                             visit(f"/w/{slug}/loans/setup/workflow/")
                             page.locator('input[value="SIMPLE"]').check()
-                            page.get_by_role("button", name="Save workflow", exact=True).click()
+                            page.get_by_role(
+                                "button", name="Save workflow", exact=True
+                            ).click()
                             page.goto(detail_url)
-                            page.get_by_role("link", name="Review and disburse", exact=True).click()
+                            page.get_by_role(
+                                "link", name="Review and disburse", exact=True
+                            ).click()
                             capture("review-disburse")
-                            page.get_by_label("I have reviewed the terms and paid the borrower the amount shown.").check()
-                            page.get_by_role("button", name="Confirm disbursal", exact=True).click()
+                            page.get_by_label(
+                                "I have reviewed the terms and paid the borrower the amount shown."
+                            ).check()
+                            page.get_by_role(
+                                "button", name="Confirm disbursal", exact=True
+                            ).click()
                         else:
-                            page.get_by_role("button", name="Approve loan", exact=True).click()
+                            page.get_by_role(
+                                "button", name="Approve loan", exact=True
+                            ).click()
                             capture("approved")
-                            page.get_by_role("link", name="Disburse loan", exact=True).click()
+                            page.get_by_role(
+                                "link", name="Disburse loan", exact=True
+                            ).click()
                             page.locator('button[type="submit"]').last.click()
                         capture("active")
                         page.get_by_role("link", name="Repayment", exact=True).click()
                         page.locator('[name="amount"]').fill("1000")
                         page.locator('button[type="submit"]').last.click()
-                        page.get_by_role("link", name="Full release", exact=True).click()
+                        page.get_by_role(
+                            "link", name="Full release", exact=True
+                        ).click()
                         capture("release")
                         page.locator('[name="confirm_collateral_handoff"]').check()
                         page.locator('button[type="submit"]').last.click()
-                        expect(page.get_by_role("link", name="Full release", exact=True)).to_have_count(0)
-                        expect(page.get_by_role("link", name="Review event history", exact=True)).to_be_visible()
+                        expect(
+                            page.get_by_role("link", name="Full release", exact=True)
+                        ).to_have_count(0)
+                        expect(
+                            page.get_by_role(
+                                "link", name="Review event history", exact=True
+                            )
+                        ).to_be_visible()
                         capture("closed")
-                        for label, name in (("Loan ticket PDF", "ticket"), ("Receipt PDF", "receipt"), ("Release memo PDF", "release-memo")):
+                        for label, name in (
+                            ("Loan ticket PDF", "ticket"),
+                            ("Receipt PDF", "receipt"),
+                            ("Release memo PDF", "release-memo"),
+                        ):
                             copies = []
                             for copy in range(2):
                                 with page.expect_download() as pending:
-                                    page.get_by_role("link", name=label, exact=True).first.click()
+                                    page.get_by_role(
+                                        "link", name=label, exact=True
+                                    ).first.click()
                                 destination = artifacts / f"{width}-{name}-{copy}.pdf"
                                 pending.value.save_as(destination)
                                 downloaded_urls.add(pending.value.url)
                                 copies.append(destination.read_bytes())
                             self.assertTrue(copies[0].startswith(b"%PDF"))
                             self.assertEqual(copies[0], copies[1])
-                            report["documents"].append({"width": width, "type": name, "bytes": len(copies[0]), "identical_reprint": True})
-                        visit(self._loan_url("pawn_loan_list") + f"?q=Browser+Borrower+{width}")
+                            report["documents"].append(
+                                {
+                                    "width": width,
+                                    "type": name,
+                                    "bytes": len(copies[0]),
+                                    "identical_reprint": True,
+                                }
+                            )
+                        visit(
+                            self._loan_url("pawn_loan_list")
+                            + f"?q=Browser+Borrower+{width}"
+                        )
                         if width == 1440:
-                            expect(page.locator('tbody img.loan-list-photo')).to_have_count(1)
-                            page.locator('tbody img.loan-list-photo').scroll_into_view_if_needed()
-                            page.wait_for_function("document.querySelector('tbody img.loan-list-photo').naturalWidth > 0")
+                            expect(
+                                page.locator("tbody img.loan-list-photo")
+                            ).to_have_count(1)
+                            page.locator(
+                                "tbody img.loan-list-photo"
+                            ).scroll_into_view_if_needed()
+                            page.wait_for_function(
+                                "document.querySelector('tbody img.loan-list-photo').naturalWidth > 0"
+                            )
                         else:
-                            expect(page.locator('tbody [aria-label="No borrower photo"]')).to_have_count(1)
+                            expect(
+                                page.locator('tbody [aria-label="No borrower photo"]')
+                            ).to_have_count(1)
                         capture("loan-list-photos")
                         visit(self._loan_url("pawn_collateral_list"))
                         page.locator('[name="q"]').fill(f"Browser Borrower {width}")
                         page.get_by_role("button", name="Search", exact=True).click()
-                        expect(page.locator('#browse-content [role="status"]')).to_have_text("1 matching record")
+                        expect(
+                            page.locator('#browse-content [role="status"]')
+                        ).to_have_text("1 matching record")
                         expect(page).to_have_url(re.compile(r"q=Browser"))
                         page.get_by_role("link", name="Net weight", exact=True).click()
                         expect(page).to_have_url(re.compile(r"sort=net_weight"))
-                        expect(page.locator('tbody img.loan-list-photo')).to_have_count(1)
-                        expect(page.locator('tbody img.loan-list-photo')).to_be_visible()
-                        page.locator('tbody img.loan-list-photo').scroll_into_view_if_needed()
-                        page.wait_for_function("document.querySelector('tbody img.loan-list-photo').naturalWidth > 0")
+                        expect(page.locator("tbody img.loan-list-photo")).to_have_count(
+                            1
+                        )
+                        expect(
+                            page.locator("tbody img.loan-list-photo")
+                        ).to_be_visible()
+                        page.locator(
+                            "tbody img.loan-list-photo"
+                        ).scroll_into_view_if_needed()
+                        page.wait_for_function(
+                            "document.querySelector('tbody img.loan-list-photo').naturalWidth > 0"
+                        )
                         capture("collateral-list")
-                        page.get_by_role("link", name="Browser gold chain", exact=True).click()
-                        expect(page.get_by_role("link", name="Review event history", exact=True)).to_be_visible()
+                        page.get_by_role(
+                            "link", name="Browser gold chain", exact=True
+                        ).click()
+                        expect(
+                            page.get_by_role(
+                                "link", name="Review event history", exact=True
+                            )
+                        ).to_be_visible()
                         visit(self._loan_url("pawn_release_list"))
                         page.locator('[name="q"]').fill(f"Browser Borrower {width}")
                         page.get_by_role("button", name="Search", exact=True).click()
-                        expect(page.locator('#browse-content [role="status"]')).to_have_text("1 matching record")
+                        expect(
+                            page.locator('#browse-content [role="status"]')
+                        ).to_have_text("1 matching record")
                         capture("release-list")
-                        page.locator('tbody tr td a').first.click()
-                        expect(page.get_by_role("heading", name="Settlement details")).to_be_visible()
+                        page.locator("tbody tr td a").first.click()
+                        expect(
+                            page.get_by_role("heading", name="Settlement details")
+                        ).to_be_visible()
                         capture("release-detail")
                         page.go_back()
-                        expect(page.get_by_role("heading", name="Releases", exact=True)).to_be_visible()
+                        expect(
+                            page.get_by_role("heading", name="Releases", exact=True)
+                        ).to_be_visible()
                     except Exception:
                         report["failure"] = traceback.format_exc()
                         try:
-                            (artifacts / f"{width}-failure.html").write_text(page.content(), encoding="utf-8")
-                            page.screenshot(path=str(artifacts / f"{width}-failure.png"), full_page=True, timeout=5000)
+                            (artifacts / f"{width}-failure.html").write_text(
+                                page.content(), encoding="utf-8"
+                            )
+                            page.screenshot(
+                                path=str(artifacts / f"{width}-failure.png"),
+                                full_page=True,
+                                timeout=5000,
+                            )
                         except Exception:
                             pass
                         raise
@@ -620,9 +1124,17 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             finally:
                 browser.close()
                 # Chromium reports navigation handed to a successful download as aborted.
-                report["failed_requests"] = [failure for failure in report["failed_requests"]
-                    if not (failure["error"] == "net::ERR_ABORTED" and failure["url"] in downloaded_urls)]
-                (artifacts / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+                report["failed_requests"] = [
+                    failure
+                    for failure in report["failed_requests"]
+                    if not (
+                        failure["error"] == "net::ERR_ABORTED"
+                        and failure["url"] in downloaded_urls
+                    )
+                ]
+                (artifacts / "report.json").write_text(
+                    json.dumps(report, indent=2), encoding="utf-8"
+                )
         self.assertEqual(report["page_errors"], [])
         self.assertEqual(report["failed_requests"], [])
 
@@ -630,63 +1142,130 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         from playwright.sync_api import sync_playwright, expect
         from apps.tenancy.context import workspace_context
         from apps.tenant_apps.loans.models import PawnLoan
+
         party = MVPOperatorJourneyTests._party(self)
         with workspace_context(self.workspace.pk):
             for index in range(23):
-                PawnLoan.objects.create(workspace=self.workspace, product_version=self.product,
-                    license_id=self.series.license_id, series=self.series, borrower=party,
-                    loan_number=f"ASYNC-{index:03d}", state="DRAFT", principal_amount=1000,
-                    monthly_interest_rate=2, loan_date=self.today, created_by=self.owner)
+                PawnLoan.objects.create(
+                    workspace=self.workspace,
+                    product_version=self.product,
+                    license_id=self.series.license_id,
+                    series=self.series,
+                    borrower=party,
+                    loan_number=f"ASYNC-{index:03d}",
+                    state="DRAFT",
+                    principal_amount=1000,
+                    monthly_interest_rate=2,
+                    loan_date=self.today,
+                    created_by=self.owner,
+                )
         artifacts = Path.cwd() / ".tmp/dashboard-sections-20261012/browser"
         artifacts.mkdir(parents=True, exist_ok=True)
-        url = self.live_server_url + reverse("workspace_slug_dashboard", args=[self.workspace.slug])
+        url = (
+            self.live_server_url
+            + reverse("workspace_slug_dashboard", args=[self.workspace.slug])
+            + "?view=today"
+        )
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
                 context = browser.new_context(viewport={"width": 1440, "height": 800})
-                context.add_cookies([{"name": "sessionid", "value": self.client.cookies["sessionid"].value, "url": self.live_server_url}])
+                context.add_cookies(
+                    [
+                        {
+                            "name": "sessionid",
+                            "value": self.client.cookies["sessionid"].value,
+                            "url": self.live_server_url,
+                        }
+                    ]
+                )
                 page = context.new_page()
                 pending, requests, errors = [], [], []
                 page.on("request", lambda request: requests.append(request.url))
                 page.on("pageerror", lambda error: errors.append(str(error)))
+
                 def hold_queues(route):
                     if not pending:
                         pending.append(route)
                     else:
                         route.continue_()
+
                 page.route("**/*section=queues*", hold_queues)
                 page.goto(url, wait_until="domcontentloaded")
-                expect(page.get_by_role("button", name="Find loan / repayment", exact=True)).to_be_visible()
-                expect(page.get_by_role("link", name="New loan", exact=True).first).to_be_visible()
-                expect(page.locator("#dashboard-queues")).to_have_attribute("aria-busy", "true")
+                expect(
+                    page.get_by_role("button", name="Find loan / repayment", exact=True)
+                ).to_be_visible()
+                expect(
+                    page.get_by_role("link", name="New loan", exact=True).first
+                ).to_be_visible()
+                expect(page.locator("#dashboard-queues")).to_have_attribute(
+                    "aria-busy", "true"
+                )
                 page.locator("#counter-search").fill("Search remains usable")
-                page.screenshot(path=str(artifacts / "navigation-ready.png"), full_page=True)
+                page.screenshot(
+                    path=str(artifacts / "navigation-ready.png"), full_page=True
+                )
                 page.wait_for_timeout(100)
                 self.assertEqual(len(pending), 1)
                 pending[0].continue_()
-                expect(page.get_by_role("link", name="ASYNC-000", exact=True)).to_be_visible()
-                expect(page.locator("#dashboard-queues")).to_have_attribute("aria-busy", "false")
+                expect(
+                    page.get_by_role("link", name="ASYNC-000", exact=True)
+                ).to_be_visible()
+                expect(page.locator("#dashboard-queues")).to_have_attribute(
+                    "aria-busy", "false"
+                )
                 page.wait_for_timeout(200)
-                self.assertFalse(any("section=overview" in request for request in requests))
+                self.assertFalse(
+                    any("section=overview" in request for request in requests)
+                )
                 page.get_by_role("link", name="Business overview", exact=True).click()
-                expect(page.get_by_text("Recorded interest outstanding", exact=True)).to_be_visible()
+                expect(
+                    page.get_by_text("Recorded interest outstanding", exact=True)
+                ).to_be_visible()
                 page.get_by_label("Period", exact=True).select_option("today")
-                page.get_by_role("button", name="Apply", exact=True).click()
+                page.locator("form:has(#id_period)").get_by_role(
+                    "button", name="Apply", exact=True
+                ).click()
+                expect(page.locator("#lending-activity-title")).to_be_visible()
+                expect(page.locator("#queue-title")).to_have_count(0)
+                page.get_by_role("link", name="Today", exact=True).click()
                 expect(page.locator("#queue-title")).to_have_text("Drafts to review")
                 page.get_by_role("link", name="Business overview", exact=True).click()
                 expect(page.locator("#lending-activity-title")).to_be_visible()
                 self.assertIn("period=today", page.url)
-                page.screenshot(path=str(artifacts / "overview-loaded.png"), full_page=True)
+                page.screenshot(
+                    path=str(artifacts / "overview-loaded.png"), full_page=True
+                )
                 self.assertEqual(errors, [])
                 context.close()
                 context = browser.new_context(java_script_enabled=False)
-                context.add_cookies([{"name": "sessionid", "value": self.client.cookies["sessionid"].value, "url": self.live_server_url}])
+                context.add_cookies(
+                    [
+                        {
+                            "name": "sessionid",
+                            "value": self.client.cookies["sessionid"].value,
+                            "url": self.live_server_url,
+                        }
+                    ]
+                )
                 page = context.new_page()
                 page.goto(url)
-                page.get_by_role("link", name="Open complete dashboard", exact=True).click()
-                expect(page.get_by_text("Recorded interest outstanding", exact=True)).to_be_visible()
+                page.get_by_role(
+                    "link", name="Open this view without deferred loading", exact=True
+                ).click()
+                expect(page.locator("#queue-title")).to_have_text("Drafts to review")
+                expect(
+                    page.get_by_text("Recorded interest outstanding", exact=True)
+                ).to_have_count(0)
                 page.get_by_role("link", name="Next", exact=True).click()
-                expect(page.get_by_role("link", name="ASYNC-022", exact=True)).to_be_visible()
+                expect(
+                    page.get_by_role("link", name="ASYNC-022", exact=True)
+                ).to_be_visible()
+                self.assertIn("section=full", page.url)
+                page.get_by_role("link", name="Business overview", exact=True).click()
+                expect(
+                    page.get_by_text("Recorded interest outstanding", exact=True)
+                ).to_be_visible()
                 self.assertIn("section=full", page.url)
                 context.close()
             finally:
@@ -694,49 +1273,93 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
 
     def test_dashboard_section_failures_retry_and_expired_login(self):
         from playwright.sync_api import sync_playwright, expect
-        url = self.live_server_url + reverse("workspace_slug_dashboard", args=[self.workspace.slug])
+
+        url = (
+            self.live_server_url
+            + reverse("workspace_slug_dashboard", args=[self.workspace.slug])
+            + "?view=today"
+        )
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             try:
                 context = browser.new_context(viewport={"width": 390, "height": 844})
-                context.add_cookies([{"name": "sessionid", "value": self.client.cookies["sessionid"].value, "url": self.live_server_url}])
+                context.add_cookies(
+                    [
+                        {
+                            "name": "sessionid",
+                            "value": self.client.cookies["sessionid"].value,
+                            "url": self.live_server_url,
+                        }
+                    ]
+                )
                 page = context.new_page()
                 failures = {"queues": 0, "overview": 0}
+
                 def fail_once(route):
-                    key = "queues" if "section=queues" in route.request.url else "overview"
+                    key = (
+                        "queues"
+                        if "section=queues" in route.request.url
+                        else "overview"
+                    )
                     failures[key] += 1
                     if failures[key] == 1:
                         route.fulfill(status=503, body="Temporary test failure")
                     else:
                         route.continue_()
+
                 page.route("**/*section=queues*", fail_once)
                 page.route("**/*section=overview*", fail_once)
                 page.goto(url)
                 expect(page.locator("#dashboard-queues-error")).to_be_visible()
+                page.locator("#dashboard-queues-error").get_by_role(
+                    "button", name="Retry"
+                ).click()
+                expect(page.locator("#dashboard-queues-error")).to_be_hidden()
+                expect(
+                    page.get_by_text("No items in this queue.", exact=True)
+                ).to_be_visible()
                 page.get_by_role("link", name="Business overview", exact=True).click()
                 expect(page.locator("#dashboard-overview-error")).to_be_visible()
-                page.locator("#dashboard-queues-error").get_by_role("button", name="Retry").click()
-                expect(page.locator("#dashboard-queues-error")).to_be_hidden()
-                expect(page.get_by_text("No items in this queue.", exact=True)).to_be_visible()
-                page.locator("#dashboard-overview-error").get_by_role("button", name="Retry").click()
+                page.locator("#dashboard-overview-error").get_by_role(
+                    "button", name="Retry"
+                ).click()
                 expect(page.locator("#dashboard-overview-error")).to_be_hidden()
-                expect(page.get_by_text("Recorded interest outstanding", exact=True)).to_be_visible()
-                self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 391)
+                expect(
+                    page.get_by_text("Recorded interest outstanding", exact=True)
+                ).to_be_visible()
+                self.assertLessEqual(
+                    page.evaluate("document.documentElement.scrollWidth"), 391
+                )
                 page.unroute("**/*section=queues*", fail_once)
                 page.unroute("**/*section=overview*", fail_once)
-                page.route("**/*section=queues*", lambda route: route.fulfill(status=200, content_type="text/html", body="<h1>Wrong fragment sentinel</h1>"))
+                page.route(
+                    "**/*section=queues*",
+                    lambda route: route.fulfill(
+                        status=200,
+                        content_type="text/html",
+                        body="<h1>Wrong fragment sentinel</h1>",
+                    ),
+                )
                 page.goto(url)
                 expect(page.locator("#dashboard-queues-error")).to_be_visible()
-                expect(page.get_by_text("Wrong fragment sentinel", exact=True)).to_have_count(0)
+                expect(
+                    page.get_by_text("Wrong fragment sentinel", exact=True)
+                ).to_have_count(0)
                 page.unroute("**/*section=queues*")
                 pending = []
                 page.route("**/*section=queues*", lambda route: pending.append(route))
                 page.goto(url, wait_until="domcontentloaded")
-                expect(page.locator("#dashboard-queues")).to_have_attribute("aria-busy", "true")
+                expect(page.locator("#dashboard-queues")).to_have_attribute(
+                    "aria-busy", "true"
+                )
                 page.wait_for_timeout(100)
                 self.assertEqual(len(pending), 1)
                 context.clear_cookies()
-                headers = {key: value for key, value in pending[0].request.headers.items() if key.lower() != "cookie"}
+                headers = {
+                    key: value
+                    for key, value in pending[0].request.headers.items()
+                    if key.lower() != "cookie"
+                }
                 pending[0].continue_(headers=headers)
                 page.wait_for_url("**/accounts/login/**")
                 self.assertNotIn("section%3Dqueues", page.url)

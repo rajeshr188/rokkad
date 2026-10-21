@@ -40,8 +40,10 @@ current financial readers and saved risk assessment meanings remain intact.
 
 Combined database and offline browser acceptance uses a 203-case selection against
 the exact isolated fictional database `test_rokkad_dashboard_release_20261021`.
-At initial publication that run is in progress; its final result and the latest
-exact-source CI are tracked on [PR #8](https://github.com/rajeshr188/rokkad/pull/8).
+All 203 cases pass in 474.191 seconds, including the offline 21-state browser case.
+The exact dedicated database is removed after checking connections, with absence
+verified. The latest exact-source CI and follow-up acceptance are tracked on
+[PR #8](https://github.com/rajeshr188/rokkad/pull/8).
 Production data is neither copied nor queried for this integration.
 
 The current-main Node selection passes all 45 cases. Ruff/Black pass for all 19
@@ -49,15 +51,37 @@ changed Python files; supported-app boundaries pass for 1,329 tracked Python fil
 and all 17 boundary/CI selection cases pass. Documentation, protected-output
 hygiene and whitespace checks pass before this record is added.
 
-The application image from runtime checkpoint `2bc051f7` is
+The first application image from runtime checkpoint `2bc051f7` is
 `sha256:d0b5e7ba0956eda181cde7b13cc3626b42f7bb1e30d39fb7806b632ff73e0559`.
 All 2,036 runtime files match the candidate checkout; the non-root `app` user,
 production static collection and three native fragment templates pass. The hashed
 dashboard asset is `js/workspace-dashboard.39191222fb3b.js`. Verification containers
 have networking disabled and use fictional settings, without database access.
-Later documentation-only commits do not change this runtime manifest or image
-revision; recheck manifest equality before release. Image acceptance is distinct
+Documentation-only checkpoint `b3ece110` retains that manifest. Subsequent journey
+fixture updates also enter the image's source allowlist, so rebuild and verify a
+new candidate for the final review head; its acceptance is recorded on PR #8.
+Image acceptance is distinct
 from production restricted-role startup and recovery, which remain release gates.
+
+## Full-CI journey follow-up
+
+The first broader CI run catches older operator-journey expectations that assume
+every dashboard region is rendered together, plus one isolated counter-template
+fixture without explicit task context. Update these fixtures for selected views;
+retain all financial/lifecycle, pagination, Workspace and authorization checks.
+Read-only members can still inspect Loan health without gaining administration.
+
+The two updated live-browser cases pass in 33.667 seconds, exercising selected
+views, period preservation, delayed loading, no-JavaScript paging, retry, rejected
+HTML fragments and expired-login navigation. All four counter unit cases pass.
+The intermediate 17-case operator run passes 16 cases; the remaining case uses
+the old pagination-string assertion loaded before its correction. A fresh full
+operator-module rerun and final full CI validate that correction. These follow-ups
+change tests only, with no new application or financial behavior. Formatting of
+the touched older browser/unit files is mechanical beyond these fixture changes.
+The browser-only database is removed and absence verified; the dedicated Docker
+database `test_rokkad_dashboard_boundary_20261021` is retained only through checks
+and must be removed with absence verification before concluding preparation.
 
 The original same-snapshot timing/output comparisons remain evidence for the
 performance checkpoint, not fresh production measurements of this integrated
