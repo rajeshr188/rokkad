@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-17
+updated: 2026-10-21
 tags: [plans, active]
 ---
 
@@ -17,14 +17,26 @@ recorded in [Status](../STATUS.md).
 
 ## Current sequence
 
-The selected dependency/tooling integration and separately authorized JSK WH
-original-rate release are complete; [Status](../STATUS.md) records exact deployed
-identities. Their proposed development workflow is not adopted GitHub policy.
-The current [origination simplification](origination-simplification-20261017.md)
-is locally implemented and verified in its isolated worktree. The owner confirms
-all paper agreements use full monthly interest. Integrate the separately prepared
-closing work before release; keep WhatsApp acceptance separate. Current local work
-does not authorize further production corrections, messages or deployment.
+The [21 October future-work review](future-work.md#current-review-21-october-2026)
+supersedes the older origination integration sequence. Production `c1ae606e`
+includes unified preparation/closing, indexed monitoring due work/retries and
+owner reports with large monthly/summary background preparation. Maintained
+`main` is the default; repository cleanup/main transition are complete.
+
+The selected task, FW-023's read-only backup health check, is complete locally following the
+space-related backup interruption and separately approved recovery. Its bounded
+local implementation/tests and read-only host acceptance are recorded in
+[the implementation](../implementation/backup-health-20261021.md). Wider storage
+growth, operator installation/scheduling/alert routing and protected old restore
+points remain operational follow-up. No unattended service is activated.
+
+The closing picker/default is committed at `1dd4c014`, with the historical
+handover correction already complete in production. Dashboard/performance
+[PR #8](https://github.com/rajeshr188/rokkad/pull/8) and guided printing
+[PR #5](https://github.com/rajeshr188/rokkad/pull/5) remain separate integration
+and acceptance work. The printing physical gate, local WhatsApp privacy work,
+provider acceptance and FW-025/FW-026 are not resumed by selecting the backup
+check. [Status](../STATUS.md) owns subsequent source/release updates.
 
 ## Work that remains separate
 

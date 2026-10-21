@@ -1,11 +1,74 @@
 ---
 status: active
 owner: project
-updated: 2026-10-21
+updated: 2026-10-22
 tags: [status, architecture]
 ---
 
 # Status
+
+## Authorized release preparation: closing picker and backup health
+
+The owner authorizes commit/push/CI/main integration and safe release. The
+future-work/health checkpoint is committed at `7640915a`, following closing
+`1dd4c014`. Main now includes printing merge `005cb6e5`; production remains
+`c1ae606e`. Preserve printing in main while preparing the approved closing-only
+production candidate. Dashboard/WhatsApp work and printing promotion remain
+separate. No migration or repeat handover correction is planned.
+
+The earlier GitHub billing/spending block is cleared: exact candidate
+`08f558b5` is pushed and [full CI](https://github.com/rajeshr188/rokkad/actions/runs/39653537891)
+is running, with quality/selection already passing. Main reconciliation preserves
+both printing and closing histories; application source remains separated for
+this production promotion. CI/recovery/switch acceptance is still pending. See the
+[release plan](implementation/closing-release-20261022.md).
+
+## Future-work review and selected backup health check (21 October)
+
+The [future-work register](plans/future-work.md#current-review-21-october-2026)
+and [active sequence](plans/active.md) now distinguish current production,
+committed local work, open PRs and deferred acceptance. Production remains
+`c1ae606e`; main/default is `5b9d5ac6`. Draft dashboard/performance PR #8 is at
+`b3ece110`, printing PR #5 at `7fc4da8a`, and closing UI at local `1dd4c014`.
+These candidate features are not described as deployed. Original dated evidence
+and explicit staff-role, Khata, provider and monitoring-load holds are preserved.
+
+FW-023's selected slice is a read-only stdlib host health command for disk/staging
+headroom, job state, fresh completed publication and current-runtime recovery
+acceptance, including a backup after the current application restart. All 17 new
+cases pass on Windows/Linux; the 45-case Linux backup suite passes 44 with one
+existing missing-age integration skip. All 16 CI/hygiene
+guards and quality/document preservation checks pass. The exact reviewed script
+returns OK in a one-off read-only production observation at 22:43 IST, with
+about 9.72 GiB free and fresh local/remote evidence. The selected diagnostic
+slice is complete locally; installation/scheduling/alert routing and wider
+capacity work remain separate. It adds no sends, retention changes or automatic
+cleanup. See the
+[implementation record](implementation/backup-health-20261021.md).
+
+## Committed locally: closing picker; production handovers corrected
+
+The owner requests number-only active-loan search with saved principal displayed,
+confirmed collection/return as the new completed-settlement default, and correction
+of historical production handovers. The isolated branch is
+`work/closing-handover-20261021`, preserving the unreleased performance and printing
+work. Existing unspecified input, financial/permission/date/quote safeguards and
+immutable evidence remain supported. A restricted READ ONLY inventory/proposal
+finds 665 eligible unconfirmed releases and 667 items across JCL/JSK/Lakshmi, with
+no blocked rows; imported closed positions already record return. The production
+correction committed all 665 confirmations / 667 custody events atomically, using
+owner-confirmed recorded settlement dates and explicitly unknown missing
+recipients. Independent restricted READ ONLY verification confirms original
+financial evidence and cash basis are unchanged; all 665 retry checks passed.
+All 106 regressions and fictional desktop/mobile checks passed for the local form
+changes, which are not yet deployed. The verified encrypted pre-backup followed
+owner-approved removal of 15 unused September build images, restoring 4.5 GiB;
+current/rollback images, recovery archives, files and backups were preserved.
+The post-correction encrypted backup also passed recovery/retention verification.
+A final all-workspace read-only check found no collateral still held against any
+of the 833 original unreversed closed releases. See the
+[implementation record](implementation/closing-picker-handover-20261021.md).
+
 
 ## In PR review: completed printing follow-ups (21 October)
 

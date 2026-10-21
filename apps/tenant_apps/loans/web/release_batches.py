@@ -4,7 +4,7 @@ from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Q, Exists, OuterRef
+from django.db.models import Exists, OuterRef
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -16,6 +16,7 @@ from apps.tenant_apps.loans.access import (
     loans_workspace_required,
 )
 from apps.tenant_apps.loans.models import PawnCollateralItem, PawnLoan, PawnReleaseBatch
+from apps.tenant_apps.loans.documents.display import display_money
 from apps.tenant_apps.loans.services.release_batches import (
     MAX_BATCH_LOANS,
     complete_release_batch,
@@ -25,9 +26,7 @@ from apps.tenant_apps.loans.services.release_batches import (
 
 
 class SelectionForm(forms.Form):
-    loans = forms.MultipleChoiceField(
-        choices=(), label="Search loan numbers, borrowers or phone numbers"
-    )
+    loans = forms.MultipleChoiceField(choices=(), label="Search loan numbers")
 
 
 class ConfirmationForm(forms.Form):
@@ -92,6 +91,15 @@ def _style(form):
     return form
 
 
+def _loan_choice_label(loan):
+    amount = (
+        "₹" + display_money(loan.principal_amount, grouping=True)
+        if loan.principal_amount is not None
+        else "not recorded"
+    )
+    return f"{loan.loan_number} — {loan.borrower.display_name} — Loan amount {amount}"
+
+
 @loans_action_required("loan.release")
 @require_GET
 @never_cache
@@ -110,19 +118,15 @@ def search(request):
         .order_by("loan_number", "pk")
     )
     if query:
-        loans = loans.filter(
-            Q(loan_number__icontains=query)
-            | Q(borrower__display_name__icontains=query)
-            | Q(borrower__primary_phone__icontains=query)
-            | Q(borrower__party_code__icontains=query)
-        )
+        loans = loans.filter(loan_number__icontains=query)
     page = Paginator(loans, 20).get_page(request.GET.get("page", 1))
     return JsonResponse(
         {
             "results": [
                 {
                     "id": loan.pk,
-                    "text": f"{loan.loan_number} — {loan.borrower.display_name} — {loan.license.license_number} / {loan.series.pawn_display_name}",
+                    "text": _loan_choice_label(loan)
+                    + f" — {loan.license.license_number} / {loan.series.pawn_display_name}",
                 }
                 for loan in page
             ],
@@ -238,7 +242,7 @@ def create(request, *, closing_context=None):
     selection.fields["loans"].choices = [
         (
             row["loan"].pk,
-            f'{row["loan"].loan_number} — {row["loan"].borrower.display_name}',
+            _loan_choice_label(row["loan"]),
         )
         for row in selected
     ]
