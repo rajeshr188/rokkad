@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-21
+updated: 2026-10-22
 tags: [plans, active]
 ---
 
@@ -23,20 +23,17 @@ includes unified preparation/closing, indexed monitoring due work/retries and
 owner reports with large monthly/summary background preparation. Maintained
 `main` is the default; repository cleanup/main transition are complete.
 
-The selected task, FW-023's read-only backup health check, is complete locally following the
-space-related backup interruption and separately approved recovery. Its bounded
-local implementation/tests and read-only host acceptance are recorded in
-[the implementation](../implementation/backup-health-20261021.md). Wider storage
-growth, operator installation/scheduling/alert routing and protected old restore
-points remain operational follow-up. No unattended service is activated.
+The selected FW-023 diagnostic and closing-picker/default are released at
+`08f558b5`; [PR #9](https://github.com/rajeshr188/rokkad/pull/9) is merged.
+The manual diagnostic returns OK after the verified encrypted post-release
+backup. No unattended service or alert route is activated. Wider storage growth,
+scheduling/alerts and protected old restore points remain operational follow-up.
 
-The closing picker/default is committed at `1dd4c014`, with the historical
-handover correction already complete in production. Dashboard/performance
-[PR #8](https://github.com/rajeshr188/rokkad/pull/8) and guided printing
-[PR #5](https://github.com/rajeshr188/rokkad/pull/5) remain separate integration
-and acceptance work. The printing physical gate, local WhatsApp privacy work,
-provider acceptance and FW-025/FW-026 are not resumed by selecting the backup
-check. [Status](../STATUS.md) owns subsequent source/release updates.
+Printing PR #5 is merged into main but its physical acceptance/production
+promotion remains separate. Dashboard/performance PR #8 and local WhatsApp
+privacy work are also outside this release. Provider acceptance and FW-025/FW-026
+remain deferred. [Status](../STATUS.md) and the
+[release record](../implementation/closing-release-20261022.md) own delivery details.
 
 ## Work that remains separate
 

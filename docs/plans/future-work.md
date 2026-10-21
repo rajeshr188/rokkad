@@ -25,13 +25,14 @@ This review reconciles maintained main, production and separate local/PR work.
 Dated checkpoints below remain evidence, rather than instructions to redo work.
 An implemented slice does not complete its wider capacity or provider acceptance.
 The 22 October release update records printing PR #5 merged into main, while its
-runtime remains outside the bounded closing promotion. Production is still
-`c1ae606e` until that promotion's gates actually pass.
+runtime remains outside the bounded closing promotion. The bounded closing/health
+promotion is now complete at `08f558b5`; see the
+[22 October release record](../implementation/closing-release-20261022.md).
 
 | Work | Verified delivery state | Next boundary |
 | --- | --- | --- |
-| Ordinary origination, closing, monitoring scheduling and owner reports | Production `c1ae606e`; maintained/default `main` includes printing at `005cb6e5` | Further features follow their own acceptance; the main transition is complete |
-| Closing picker and confirmed completed-settlement default | Local commit `1dd4c014`, 106 tests and desktop/mobile acceptance | Integrate and release; general Loans-list search is unchanged |
+| Ordinary origination, closing, monitoring scheduling and owner reports | Production `08f558b5`; maintained/default `main` includes printing and closing PR #9 | Further features follow their own acceptance; the main transition is complete |
+| Closing picker and confirmed completed-settlement default | Deployed at `08f558b5`; PR #9 merged; exact-source CI and desktop/mobile acceptance pass | Complete; general Loans-list search is unchanged |
 | Historical handovers and immediate backup recovery | 665 confirmations / 667 items corrected in production; 833 original closed releases have no remaining held items; verified pre/post backups | Correction is complete; ongoing backup headroom remains FW-023 |
 | Task dashboards and measured financial reads | [Draft PR #8](https://github.com/rajeshr188/rokkad/pull/8), head `b3ece110`; separate checkpoints `afa1a1b6` / `f822ad5f` retained | Combined CI/recovery/release gates; not deployed; residual performance stays FW-030 |
 | Guided ticket printing and starter library | [PR #5](https://github.com/rajeshr188/rokkad/pull/5) merged as `005cb6e5`; head `7fc4da8a` has green exact-source CI | Physical copy placement/stationery acceptance and production release remain separate |
@@ -41,11 +42,19 @@ runtime remains outside the bounded closing promotion. Production is still
 owner's request to review this register and complete a useful task. It reports
 the existing low-space and freshness/recovery gates; it does not change retention,
 delete artifacts, install a schedule or send alerts. All 17 new tests and the
-read-only production observation pass; this completes the diagnostic slice,
+read-only production observation pass. The manual command is installed and returns OK
+after the 22 October release/post-backup; this completes the diagnostic slice,
 not ongoing storage/capacity acceptance. See its
 [implementation record](../implementation/backup-health-20261021.md).
 FW-025/FW-026, broader workflow adoption, Khata enhancements, regulatory/identity
 work and the large monitoring load programme remain deferred as previously agreed.
+
+**Operational follow-up found during release:** the platform-mail watchdog has a
+pre-existing `unacknowledged_worker_failure` latch (19:01 UTC, before the closing
+switch). Review the original failure evidence and current worker recovery before
+acknowledging it. The alert, external heartbeat gating and sending configuration
+are preserved; no test messages are sent. See the
+[release observation](../implementation/closing-release-20261022.md).
 
 ## Register
 
@@ -80,7 +89,7 @@ separate; the original audit is retained as before-change evidence.
 | FW-020 | Company registration and GST-ready seller transition | Recorded at owner request; unscheduled | Owner decides to register, or professional review identifies an earlier obligation | Current individual/PAN merchant setup retained; registered-seller invoicing and provider migration need a reviewed transition |
 | FW-021 | Khata agreements with staged withdrawals and collateral exchange | Implemented locally; remaining development deferred at owner request, 3 October | Owner resumes a specified enhancement or selects pilot/release acceptance | Nine ordered local checkpoints delivered; broader exceptions/reminders and physical/hosted acceptance remain recorded; no production activation |
 | FW-022 | Main Loans-list search performance | Deployed and verified through IP-05 | Further measurement if staff report residual slowness | Complete queries, generated metadata and fragment readiness reduction; broad timing variability remains |
-| FW-023 | Database backup capacity and evidence storage | Backups live; incident recovered; health-check slice verified locally and read-only on production | Operator installation/scheduling/alert routing and growth/old-coverage review remain separate | 17 new tests and live OK result; no automatic deletion, sends or retention change |
+| FW-023 | Database backup capacity and evidence storage | Backups live; incident recovered; manual health command installed and verified OK after the 22 October release | Scheduling/alert routing and growth/old-coverage review remain separate | 17 new tests and live OK result; no automatic deletion, sends or retention change |
 | FW-024 | Repository hygiene and reproducible development artifacts | Cleanup complete 17 October; canonical main transition also complete | Individually reviewed routine artifact retention when needed | Original documents/Git recovery retained; main is the maintained default, not a pending migration |
 | FW-025 | Owner-managed named Workspace staff roles | Shelved at owner request; unscheduled | Owner resumes staff authorization improvements | Existing per-Workspace role grants and member assignment work; creation of named Preparer/Approver/Cashier roles is not implemented |
 | FW-026 | Combined approval and payout for authorized staff | Shelved at owner request; unscheduled | Owner resumes after reviewing role assignment and authority | Atomic combined flow exists for owners; staff delegation and clearer handoffs remain proposed |
