@@ -8,7 +8,7 @@
   <div><h1 class="h3 mb-1">Visual Flow editor</h1><p class="text-muted mb-0">{{ revision.layout.name }} · revision {{ revision.version }} · draft</p></div>
   <div class="d-flex gap-2">{% if sample_loan %}<a class="btn btn-outline-primary" target="_blank" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?loan={{ sample_loan.pk }}">Preview PDF</a><a class="btn btn-outline-primary" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?loan={{ sample_loan.pk }}&download=1">Test print</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_layout_detail' request.workspace.slug revision.pk %}">Advanced JSON and publishing</a></div>
 </div>
-{% if not sample_loan %}<div class="alert alert-warning">Create and approve a PawnLoan to enable PDF preview and test print.</div>{% endif %}
+{% if revision.layout.document_type == 'loan_ticket' %}<p><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?sample=1">{% translate "Preview with fictional sample data" %}</a> <span class="small text-muted">{% translate "Save your changes before previewing. No loan or official document is created." %}</span></p>{% elif not sample_loan %}<div class="alert alert-warning">Create an eligible source document to preview this layout.</div>{% endif %}
 <div class="alert alert-info">This editor changes the same validated layout JSON shown on the revision page. It does not create a separate template format.</div>
 <div class="row g-4">
   <div class="col-lg-8">

@@ -1,0 +1,49 @@
+{% extends "base_tenant.html" %}
+{% load i18n %}
+{% block title %}{% translate "Customize loan-ticket printing" %}{% endblock %}
+{% block workspace_content %}
+{% include "loans/setup/_navigation.html" %}
+<h1 class="h3">{% if workflow == 'preprinted' %}{% translate "Fill my preprinted stationery — like JSK" %}{% else %}{% translate "Print my own form on blank paper — like JCL" %}{% endif %}</h1>
+<p>{{ revision.layout.name }} · {% translate "Revision" %} {{ revision.version }} · {{ revision.get_state_display }}</p>
+<p><a href="{% url 'workspace_loans:document_layout_guide' request.workspace.slug %}#{% if workflow == 'preprinted' %}workflow-preprinted{% else %}workflow-own-form{% endif %}">{% translate "Open the detailed workflow guide" %}</a></p>
+<div class="alert alert-info">{% translate "Keep this setup page open. The visual editor opens in a separate tab; save your changes there, then return here for preview and activation. Starting positions are examples and must be aligned to your form." %}</div>
+<div class="row g-4">
+<div class="col-lg-6">
+  <section class="card card-body mb-3">
+    <h2 class="h5">{% if workflow == 'preprinted' %}{% translate "1. Optional: attach an alignment guide" %}{% else %}{% translate "1. Attach your form artwork" %}{% endif %}</h2>
+    <p>{% if workflow == 'preprinted' %}{% translate "Use a blank scan/PDF of your stationery at its actual dimensions. It appears in Design preview only. Print preview and the print PDF omit the guide." %}{% else %}{% translate "Use a blank Original and Duplicate form, with your own business wording. Both artwork and loan values will print. One file can serve both copies if their artwork is identical." %}{% endif %}</p>
+    <p>{% translate "Prepare one A5 page per copy for these presets. Split multi-page forms first; pages are not automatically assigned to different copies. Do not upload completed customer tickets." %}</p>
+    <ul><li>{% translate "Original artwork/guide:" %} {% if original_artwork %}{% translate "Selected" %}{% else %}{% translate "Not attached" %}{% endif %}</li><li>{% translate "Duplicate artwork/guide:" %} {% if duplicate_artwork %}{% translate "Selected" %}{% else %}{% translate "Not attached" %}{% endif %}</li></ul>
+    {% if revision.state == 'DRAFT' %}<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button class="btn btn-outline-primary">{% translate "Upload and select artwork" %}</button></form>{% else %}{{ form.non_field_errors }}<p>{% translate "This layout is published. Clone it from its revision page before changing artwork or fields." %}</p>{% endif %}
+  </section>
+  <section class="card card-body">
+    <h2 class="h5">{% translate "2. Position fields and review printed content" %}</h2>
+    <p>{% translate "Use the Original and Duplicate tabs. Each frame can apply to one copy or both; moving a Both frame affects both copies. Save each change. The canvas is an editing aid; verify exact output in the PDF." %}</p>
+    <p>{% translate "Add or remove registered fields, photographs, a loan-number QR, principal in words and collateral details as needed. For a JSK-style Duplicate summary, add Loan summary label and apply it to Duplicate only." %}</p>
+    <p>{% translate "Review signature areas for each copy: editable frames, already in background artwork, or already on preprinted paper. Confirm both signing areas only when they actually exist. Business name already on stationery is a separate confirmation. Remove unwanted extra frames after reviewing these choices." %}</p>
+    <p>{% translate "The printed interest-rate field is optional only through the explicit editor setting; the agreed rate remains in the loan evidence. Do not replace it with an unverified rate printed in artwork." %}</p>
+    <p><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_overlay_designer' request.workspace.slug revision.pk %}">{% translate "Open visual editor in a new tab" %}</a></p>
+  </section>
+</div>
+<div class="col-lg-6"><section class="card card-body mb-3">
+  <h2 class="h5">{% translate "3. Check the selected paper and test output" %}</h2>
+  <p>{% if paper == 'A5_BOTH_SIMPLEX' %}{% translate "Two A5 portrait sheets, one-sided: Original first, Duplicate second." %}{% else %}{% translate "One A4 landscape sheet, one-sided: Original left, Duplicate right." %}{% endif %} {% translate "These custom-form presets use actual-size A5 logical copies." %}</p>
+  <p>{% if workflow == 'preprinted' %}<strong>{% translate "Preprinted stock: guides must not appear in the print PDF." %}</strong>{% else %}{% translate "Plain stock: form artwork and values print together." %}{% endif %}</p>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?sample=1&preset={{ preset }}&mode=design">{% translate "Design preview with guides" %}</a>
+    <a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?sample=1&preset={{ preset }}&mode=print">{% translate "Print preview — fictional sample" %}</a>
+    <a class="btn btn-outline-secondary" target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?sample=1&sample_case=long&preset={{ preset }}&mode=print">{% translate "Long-text sample" %}</a>
+  </div>
+  <p class="mt-3">{% translate "Use 100% / Actual size in the PDF viewer, one PDF page per physical sheet. Disable Fit to page, booklet and extra pages-per-sheet settings. Check feed orientation, margins, photos, QR, long text and signature space on the actual printer." %}</p>
+  <p><a target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_alignment' request.workspace.slug %}?preset={{ preset }}">{% translate "Printer alignment ruler and grid" %}</a> — {% translate "Print on blank test paper. Measure the 100 mm ruler, mark the feed edge and check both copies. Save printer and stock notes in your paper profile's printer guidance." %}</p>
+  {% include "loans/setup/documents/_sample_cases.html" %}
+  <p class="small text-muted">{% translate "Photos marked sample are fictional placeholders. Real printing uses authorized photos; unavailable required files still block official output. PDF checks cannot verify physical alignment." %}</p>
+</section>
+<section class="card card-body"><h2 class="h5">{% translate "4. Review and activate together" %}</h2>
+  <p>{% translate "After checking both copies, review paper settings and choose the Workspace default or intended series. Existing overrides remain. Previously issued PDFs do not change." %}</p>
+  <a class="btn btn-primary" href="{% url 'workspace_loans:ticket_template_use' request.workspace.slug revision.pk %}?profile=preset:{{ preset }}">{% translate "Continue to paper and activation review" %}</a>
+  <p class="small text-muted mt-3 mb-0">{% translate "After approval, staff use Print loan ticket on the loan page. Custom setup does not approve a loan or confirm legal compliance." %}</p>
+</section></div>
+</div>
+<p class="mt-4"><a href="{% url 'workspace_loans:document_layout_detail' request.workspace.slug revision.pk %}">{% translate "Layout revision, clone and advanced settings" %}</a></p>
+{% endblock %}

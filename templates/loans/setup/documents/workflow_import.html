@@ -1,0 +1,11 @@
+{% extends "base_tenant.html" %}
+{% load i18n %}
+{% block title %}{% translate "Reuse a printing workflow" %}{% endblock %}
+{% block workspace_content %}
+{% include "loans/setup/_navigation.html" %}
+<h1 class="h3">{% translate "Reuse a printing workflow" %}</h1>
+<p>{% translate "Upload a Rokkad workflow ZIP containing a ticket design, artwork and matching paper settings. Both are imported as inactive drafts; existing printing settings stay in effect." %}</p>
+<div class="alert alert-info">{% translate "Review every copy before use. Replace business branding and static wording for this Workspace. Confirm that signature spaces and preprinted business headings actually exist on your paper. A pack does not confirm printer alignment or transfer customer records." %}</div>
+<form method="post" enctype="multipart/form-data" class="card card-body">{% csrf_token %}{{ form.as_p }}<p class="small text-muted">{% translate "Workflow ZIP up to 20 MB. Existing layout-only packs use the separate advanced import." %}</p><button class="btn btn-primary">{% translate "Import inactive drafts" %}</button></form>
+<p class="mt-3"><a href="{% url 'workspace_loans:document_layout_list' request.workspace.slug %}">{% translate "Back to documents and printing" %}</a></p>
+{% endblock %}

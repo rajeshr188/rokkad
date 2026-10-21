@@ -1,0 +1,35 @@
+{% extends "base_tenant.html" %}
+{% load i18n %}
+{% block title %}{% translate "Start from a printing example" %}{% endblock %}
+{% block workspace_content %}
+{% include "loans/setup/_navigation.html" %}
+<h1 class="h3">{% translate "Start from a printing example" %}</h1>
+<p>{% translate "Preview a complete form and its matching paper settings, then make your own editable copy. No loan or customer is needed." %}</p>
+<p class="text-muted">{% translate "These neutral examples follow the supported JCL-style and JSK-style workflows. They contain no business branding, customer records or copies of another Workspace's private forms. Check your own wording and physical paper before use." %}</p>
+{% if form.errors %}<div class="alert alert-danger" role="alert">{{ form.errors }}</div>{% endif %}
+<div class="row g-4">
+{% for starter in starters %}
+  <section class="col-lg-6" id="{{ starter.key }}" aria-labelledby="title-{{ starter.key }}"><div class="card card-body h-100">
+    <h2 class="h5" id="title-{{ starter.key }}">{{ starter.name }}</h2>
+    <p>{{ starter.description }}</p><p><strong>{{ starter.paper }}</strong></p>
+    <p><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_starter_sample' request.workspace.slug starter.key %}?mode=design">{% translate "See form with fictional values" %}</a></p>
+    <p><a target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_starter_sample' request.workspace.slug starter.key %}?mode=print">{% translate "See what Rokkad prints" %}</a> &middot; <a target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_alignment' request.workspace.slug %}?preset={{ starter.preset }}">{% translate "Printer alignment ruler" %}</a></p>
+    <details class="mb-3"><summary>{% translate "Try longer text and other sample cases" %}</summary><ul class="mt-2">{% for key,label in sample_cases %}<li><a target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_starter_sample' request.workspace.slug starter.key %}?mode=design&amp;sample_case={{ key }}">{{ label }}</a></li>{% endfor %}</ul></details>
+    {% if starter.workflow == 'preprinted' %}<p>{% translate "Print preview intentionally omits the stationery guides. For a practice run, print these blank A5 forms first, then feed the matching sheets through with the values-only sample at 100%. Existing stationery needs its own field alignment." %}</p>{% else %}<p>{% translate "The neutral artwork is included. You can keep it or replace it with your own blank form and realign fields in the existing editor." %}</p>{% endif %}
+    <p>{% translate "Blank A5 artwork:" %} <a target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_starter_sample' request.workspace.slug starter.key %}?mode=artwork&amp;copy=ORIGINAL">{% translate "Original" %}</a> &middot; <a target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_starter_sample' request.workspace.slug starter.key %}?mode=artwork&amp;copy=DUPLICATE">{% translate "Duplicate" %}</a></p>
+    <form method="post" class="mt-auto">
+      {% csrf_token %}<input type="hidden" name="starter" value="{{ starter.key }}">
+      <label class="form-label" for="name-{{ starter.key }}">{% translate "Name your copy" %}</label>
+      <input class="form-control mb-2" id="name-{{ starter.key }}" name="name" maxlength="100" value="{{ starter.name }}">
+      <button class="btn btn-primary">{% translate "Make my editable copy" %}</button>
+    </form>
+    <p class="small text-muted mt-2">{% translate "Creates two inactive drafts. Your current printing settings change only after you review and activate the pair." %}</p>
+    <p class="small mb-0"><a href="{% url 'workspace_loans:ticket_starter_download' request.workspace.slug starter.key %}">{% translate "Download complete workflow ZIP" %}</a> &middot; {% blocktranslate with version=starter.version %}Example version {{ version }}{% endblocktranslate %}</p>
+  </div></section>
+{% endfor %}
+</div>
+<section class="card card-body mt-4"><h2 class="h5">{% translate "After making your copy" %}</h2>
+<ol class="mb-0"><li>{% translate "Open the visual editor from the review page. Business and customer fields use your actual loan details; review both copies, artwork, interest wording and signing spaces. Save edits before previewing." %}</li><li>{% translate "Test the fictional PDF on your intended paper at Actual size / 100%. Check long text, photos and both copies." %}</li><li>{% translate "Return to the review page, check the selected paper and scope, then choose Use this template. Both drafts are published and assigned together." %}</li></ol>
+<p class="small text-muted mt-2 mb-0">{% translate "These examples omit the printed interest-rate field, matching the described workflows. The recorded loan rate is unchanged. Add that field in the editor if your form needs it. Signing spaces remain editable; no preprinted signature or business-name declaration is assumed." %}</p></section>
+<p class="mt-4"><a href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}">{% translate "Classic A4 and Compact A5 ready-made tickets" %}</a> &middot; <a href="{% url 'workspace_loans:ticket_workflow_import' request.workspace.slug %}">{% translate "Import an existing workflow ZIP" %}</a> &middot; <a href="{% url 'workspace_loans:document_layout_list' request.workspace.slug %}">{% translate "Back to documents and printing" %}</a></p>
+{% endblock %}
