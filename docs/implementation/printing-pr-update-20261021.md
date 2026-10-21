@@ -113,3 +113,26 @@ activation/issuance coverage. Black covers 22 PR Python paths; Ruff, dependency,
 boundaries, documentation/archive/hygiene and 16 CI guard checks also pass. After
 refreshing the no-reload servers, repeat the authenticated GET checks against the
 same preserved fictional review configuration. No additional migration is needed.
+
+## Retention correction during final review
+
+An executed-callback probe also reproduces global `django-cleanup` bypassing the
+draft service's storage guards: deleting a legacy draft asset that shares a
+published storage name unlinks that published artwork. Clear file names on the
+doomed draft asset rows inside the existing transaction before collecting their
+deletions. The existing vetted exact/unshared after-commit callbacks then remain
+the only removals, and rollback restores the names. Do not disconnect global
+signals or change ordinary asset replacement behavior.
+
+Two added tests execute real callbacks and retain (1) artwork in the deleted
+draft's own namespace referenced by a published clone, and (2) unshared artwork
+outside the deleted revision's namespace. Strengthen rollback coverage to check
+restored database file names as well as rows/audit/files. The four targeted
+retention/rollback/ordinary-cleanup checks pass. Earlier candidates are superseded;
+current source and fresh full CI remain tracked on PR #5.
+
+The final retention-corrected source passes all 264 focused tests in 78.407
+seconds. Black on 22 PR Python paths, Ruff, dependency pins, boundaries,
+documentation/archive/hygiene and all 16 CI guards pass. No global cleanup setting,
+dependency or migration changes. Earlier runs remain historical; PR #5 links the
+fresh exact-source acceptance for the complete correction.

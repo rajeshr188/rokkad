@@ -4909,6 +4909,51 @@ class LoansSetupUiTests(WorkspaceTestCase):
             )
             self.assertEqual(clone.assets.count(), 1)
 
+    def test_discard_preserves_own_artwork_shared_by_a_published_revision(self):
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            draft, _profile, _content = self._workflow_pack_fixture()
+            clone = LoanDocumentLayoutService.clone_revision(
+                revision=draft, actor=self.owner
+            )
+            artwork = draft.assets.get()
+            # Legacy/recovered rows can share a storage name even though ordinary
+            # cloning writes separate files. The deletion contract protects both.
+            clone.assets.update(file=artwork.file.name)
+            clone = LoanDocumentLayoutService.publish(revision=clone, actor=self.owner)
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual(
+                    self._management_submit(draft, "delete_draft").status_code, 302
+                )
+            self.assertTrue(artwork.file.storage.exists(artwork.file.name))
+            clone.refresh_from_db()
+            self.assertEqual(clone.state, "PUBLISHED")
+            self.assertEqual(clone.assets.get().file.name, artwork.file.name)
+            self.assertEqual(clone.assets.get().sha256, artwork.sha256)
+
+    def test_discard_preserves_unshared_artwork_outside_its_upload_namespace(self):
+        from django.core.files.base import ContentFile
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            draft, _profile, _content = self._workflow_pack_fixture()
+            artwork = draft.assets.get()
+            with artwork.file.storage.open(artwork.file.name, "rb") as file:
+                content = file.read()
+            legacy_name = artwork.file.storage.save(
+                f"loans/documents/workspace-{self.tenant.pk}/legacy-{uuid.uuid4().hex}.pdf",
+                ContentFile(content),
+            )
+            draft.assets.update(file=legacy_name)
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual(
+                    self._management_submit(draft, "delete_draft").status_code, 302
+                )
+            self.assertTrue(artwork.file.storage.exists(legacy_name))
+            with artwork.file.storage.open(legacy_name, "rb") as file:
+                self.assertEqual(file.read(), content)
+
     def test_draft_deletion_rolls_back_rows_audit_and_file_cleanup(self):
         from apps.orgs.audit import AuditLog
         from apps.tenant_apps.loans.services.document_revision_management import (
@@ -4921,6 +4966,7 @@ class LoansSetupUiTests(WorkspaceTestCase):
         with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
             draft, _profile, _content = self._workflow_pack_fixture()
             draft_id, asset = draft.pk, draft.assets.get()
+            original_name = asset.file.name
             token = revision_action_review(
                 revision=draft, action="delete", actor=self.owner
             )["review_token"]
@@ -4940,6 +4986,8 @@ class LoansSetupUiTests(WorkspaceTestCase):
                 LoanDocumentLayoutRevision.objects.filter(pk=draft_id).exists()
             )
             self.assertTrue(asset.file.storage.exists(asset.file.name))
+            asset.refresh_from_db()
+            self.assertEqual(asset.file.name, original_name)
             self.assertEqual(AuditLog.objects.count(), audits)
 
     def test_stale_draft_review_cannot_delete_new_edits_or_artwork(self):
