@@ -1,5 +1,5 @@
 ---
-status: in-verification
+status: released
 owner: project
 updated: 2026-10-22
 tags: [dashboard, integration, release, performance]
@@ -7,6 +7,43 @@ related: [dashboard-task-views-20261021.md, loan-read-performance-20261021.md]
 ---
 
 # Dashboard and financial-read integration
+
+## Completed production release, 22 October
+
+[PR #8](https://github.com/rajeshr188/rokkad/pull/8) is merged into main at
+`bc6d74b3`; its tree exactly matches tested source `cdd39842e86e230904ad4ba990ad014dfd20a8cb`.
+That application source is live as `rokkad:dashboard-production-20261022-cdd39842e86e`, image
+`sha256:10c3f0ce56595a4d7ae598258ce3214bc5d34d409f901fcb248497bf62fb0433`. It includes Today, Business overview and Loan health,
+native page-owned fragments and bounded risk worklists, plus the measured
+financial-read improvements. The deployed closing fixes and merged printing
+feature are retained; existing printing assignments are unchanged. Physical
+stationery alignment remains a separate staff check. Unmerged root WhatsApp
+privacy work is excluded.
+
+[Exact-source CI](https://github.com/rajeshr188/rokkad/actions/runs/39692093838)
+passes all eleven selected jobs, including 3,137 Loans tests.
+All 2,059 runtime files match on web, monitoring and the independent report worker;
+four scheduled readers use the matching image and all six timers are active.
+Restricted startup, empty migration plan, encrypted exact-image recovery, nine
+fictional desktop/tablet/mobile dashboard browser states, the closing journey,
+three-Workspace read-only full/fragment/worklist checks, HTTPS and four hashed
+assets pass. No startup errors are found.
+
+Encrypted pre/post backups pass remote-download and existing retention checks;
+the exact deployed image is encrypted and verified in private off-server storage
+outside ordinary hourly expiry. Manual backup health returns OK. The maintenance
+pause is 409.262 seconds. Canonical financial, custody,
+policy, numbering and printing rows remain unchanged during the pause; all
+15 financial/policy/grace samples match.
+No migration, customer correction, financial post, test settlement or operator
+message occurs. The predecessor remains available; no production database is
+restored. Source-image, switch, recovery and aggregate acceptance proofs remain
+in the matching private local/server release directories.
+
+The earlier dated checkpoints below are preserved as history. Residual request/
+concurrency work remains FW-030; JCL's two-second target and launch-scale worker
+capacity are not established by this release. Large reports retain background
+preparation. The following sections retain the original integration and acceptance history.
 
 ## Authorized merge and deployment, 22 October
 
