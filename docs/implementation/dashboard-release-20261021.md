@@ -1,5 +1,5 @@
 ---
-status: in-verification
+status: in-review
 owner: project
 updated: 2026-10-21
 tags: [dashboard, integration, release, performance]
@@ -38,14 +38,26 @@ current financial readers and saved risk assessment meanings remain intact.
 
 ## Verification
 
-Combined database and offline browser regression checks are in progress against
+Combined database and offline browser acceptance uses a 203-case selection against
 the exact isolated fictional database `test_rokkad_dashboard_release_20261021`.
+At initial publication that run is in progress; its final result and the latest
+exact-source CI are tracked on [PR #8](https://github.com/rajeshr188/rokkad/pull/8).
 Production data is neither copied nor queried for this integration.
 
 The current-main Node selection passes all 45 cases. Ruff/Black pass for all 19
 changed Python files; supported-app boundaries pass for 1,329 tracked Python files,
 and all 17 boundary/CI selection cases pass. Documentation, protected-output
 hygiene and whitespace checks pass before this record is added.
+
+The application image from runtime checkpoint `2bc051f7` is
+`sha256:d0b5e7ba0956eda181cde7b13cc3626b42f7bb1e30d39fb7806b632ff73e0559`.
+All 2,036 runtime files match the candidate checkout; the non-root `app` user,
+production static collection and three native fragment templates pass. The hashed
+dashboard asset is `js/workspace-dashboard.39191222fb3b.js`. Verification containers
+have networking disabled and use fictional settings, without database access.
+Later documentation-only commits do not change this runtime manifest or image
+revision; recheck manifest equality before release. Image acceptance is distinct
+from production restricted-role startup and recovery, which remain release gates.
 
 The original same-snapshot timing/output comparisons remain evidence for the
 performance checkpoint, not fresh production measurements of this integrated
@@ -54,9 +66,12 @@ unproven. Full statement timings vary; large reports keep background delivery.
 
 ## Coordinated release preparation
 
-Publish the verified combined branch for full CI against main. Record the exact
-head and checks before considering integration. Do not infer that green CI deploys
-production or establishes physical/staff acceptance.
+The combined branch is published as draft PR #8 for full CI against main. Verify
+the latest head and checks there before considering integration. The initial CI
+run is [39638471189](https://github.com/rajeshr188/rokkad/actions/runs/39638471189);
+later pushes supersede it. Do not infer that green CI deploys production or
+establishes physical/staff acceptance. The final PR description records local
+regression, image and test-database cleanup results without changing runtime code.
 
 The runtime changes span the application, report readers and saved-health
 consumer; deploy one matching application image to all existing web/scheduled

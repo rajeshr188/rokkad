@@ -7,7 +7,7 @@ tags: [status, architecture]
 
 # Status
 
-## In verification: combined dashboard and read-performance candidate
+## In PR review: combined dashboard and read-performance candidate
 
 The owner authorizes dashboard commit, current-main performance integration,
 combined regression checks, CI and coordinated release preparation. The dashboard
@@ -16,8 +16,12 @@ integration is isolated on `work/dashboard-release-20261021` from main `5b9d5ac6
 Current-main return navigation, period receipts and single-query health groups
 are retained together, with DPD/worklist parity checks. No schema, financial write,
 policy, permission or worker change is added. Printing and WhatsApp are excluded.
-Combined database tests are running; 45 Node cases, 17 boundary/CI cases and Python
-quality checks pass. No production deployment occurs. See the
+The candidate is published as draft [PR #8](https://github.com/rajeshr188/rokkad/pull/8);
+its latest checks and description track combined regression/CI acceptance. All 45
+Node cases, 17 boundary/CI cases, Python quality, system checks and model drift pass.
+The local application image verifies all 2,036 runtime files, non-root execution,
+hashed static assets and native fragments with networking disabled. Production
+startup, recovery and switching remain subsequent gates; no deployment occurs. See the
 [integration record](implementation/dashboard-release-20261021.md).
 
 ## Locally verified: task-focused dashboards (21 October)
