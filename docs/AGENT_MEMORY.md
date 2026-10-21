@@ -7,6 +7,15 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+The backup health operator reads small local completion/acceptance metadata,
+service state and file sizes, without reading dumps or credentials. Its health
+result is recorded evidence, not a new remote download, restore or deletion
+authority. Preserve the existing 8 GiB warning, 5 GiB stop, staging reserve,
+runtime acceptance and retention gates. See the
+[operator check](implementation/backup-health-20261021.md). Future-work review must
+distinguish deployed, PR/local and owner-deferred work; dated checkpoints are not
+new implementation or production authority.
+
 The owner requests number-only search in the closing loan picker, displaying the
 saved principal alongside the borrower. New completed-settlement reviews default
 to confirmed collection/return; this is an editable proposal, never authority to
