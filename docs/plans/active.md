@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-17
+updated: 2026-10-22
 tags: [plans, active]
 ---
 
@@ -17,14 +17,23 @@ recorded in [Status](../STATUS.md).
 
 ## Current sequence
 
-The selected dependency/tooling integration and separately authorized JSK WH
-original-rate release are complete; [Status](../STATUS.md) records exact deployed
-identities. Their proposed development workflow is not adopted GitHub policy.
-The current [origination simplification](origination-simplification-20261017.md)
-is locally implemented and verified in its isolated worktree. The owner confirms
-all paper agreements use full monthly interest. Integrate the separately prepared
-closing work before release; keep WhatsApp acceptance separate. Current local work
-does not authorize further production corrections, messages or deployment.
+The [21 October future-work review](future-work.md#current-review-21-october-2026)
+supersedes the older origination integration sequence. Production `c1ae606e`
+includes unified preparation/closing, indexed monitoring due work/retries and
+owner reports with large monthly/summary background preparation. Maintained
+`main` is the default; repository cleanup/main transition are complete.
+
+The selected FW-023 diagnostic and closing-picker/default are released at
+`08f558b5`; [PR #9](https://github.com/rajeshr188/rokkad/pull/9) is merged.
+The manual diagnostic returns OK after the verified encrypted post-release
+backup. No unattended service or alert route is activated. Wider storage growth,
+scheduling/alerts and protected old restore points remain operational follow-up.
+
+Printing PR #5 is merged into main but its physical acceptance/production
+promotion remains separate. Dashboard/performance PR #8 and local WhatsApp
+privacy work are also outside this release. Provider acceptance and FW-025/FW-026
+remain deferred. [Status](../STATUS.md) and the
+[release record](../implementation/closing-release-20261022.md) own delivery details.
 
 ## Work that remains separate
 
