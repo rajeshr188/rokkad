@@ -1,5 +1,5 @@
 ---
-status: in-review
+status: awaiting-hosted-ci
 owner: project
 updated: 2026-10-21
 tags: [dashboard, integration, release, performance]
@@ -80,8 +80,35 @@ operator-module rerun and final full CI validate that correction. These follow-u
 change tests only, with no new application or financial behavior. Formatting of
 the touched older browser/unit files is mechanical beyond these fixture changes.
 The browser-only database is removed and absence verified; the dedicated Docker
-database `test_rokkad_dashboard_boundary_20261021` is retained only through checks
-and must be removed with absence verification before concluding preparation.
+database `test_rokkad_dashboard_boundary_20261021` is removed after the final checks,
+with no active connections and absence verified.
+
+The final full operator module passes **all 17 tests in 124.372 seconds**. Its
+Windows wrapper cannot initially print a security-alert emoji after the successful
+container run; the retained unittest log is verified and the display wrapper is
+corrected without a test/product change. The earlier compiled pagination assertion
+is superseded by this complete rerun. Both native dedicated databases and the exact
+Docker test database are removed with absence verified.
+
+The rebuilt runtime checkpoint is `c146c6d12ce7f9b3259b1b011455cd3cca4fce2d`, image
+`sha256:d77bec75f979798efee894f447ae3f5d08f5028db5adca5f8f99f53fdccc3b7d`.
+All 2,036 runtime files match, with the same non-root, offline static and native
+partial checks passing. The documentation-only acceptance follow-up does not
+alter this manifest. Final application deployment must still follow integration,
+source-image binding, restricted startup and recovery gates.
+
+## Hosted CI account blocker
+
+GitHub refuses to start the corrected-head jobs in
+[run 39642656407](https://github.com/rajeshr188/rokkad/actions/runs/39642656407):
+account payments have failed or the spending limit needs attention in Billing &
+plans. This is an account-level runner block, not a completed test result. Do not
+treat the local acceptance or superseded hosted runs as full final-head CI.
+
+The owner is asked to resolve the account issue. The PR remains a draft; after
+resolution rerun full CI on its latest head, inspect every selected job and only
+then continue review/integration. No billing setting is changed and no production
+deployment, migration or financial action is performed by this preparation.
 
 The original same-snapshot timing/output comparisons remain evidence for the
 performance checkpoint, not fresh production measurements of this integrated
