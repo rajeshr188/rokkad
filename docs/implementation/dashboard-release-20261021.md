@@ -1,12 +1,26 @@
 ---
 status: in-verification
 owner: project
-updated: 2026-10-21
+updated: 2026-10-22
 tags: [dashboard, integration, release, performance]
 related: [dashboard-task-views-20261021.md, loan-read-performance-20261021.md]
 ---
 
 # Dashboard and financial-read integration
+
+## Authorized merge and deployment, 22 October
+
+The owner authorizes PR #8 integration and production deployment after full CI
+passes at `44973447` (3,135 Loans tests and all eleven selected jobs). Main has
+subsequently advanced to `811b6ed5`, including the now-deployed closing fixes.
+Preserve those fixes and reconcile the three documentation-only conflicts
+additively. No application merge conflict occurs. Repeat full combined-source CI
+and build/source/static verification before promotion; retain a pinned rollback
+image and encrypted recovery acceptance. Promote all existing readers together,
+with restricted read-only dashboard/fragment/report acceptance across Workspaces.
+No customer correction, financial post, printing-assignment change or outbound
+message is authorized by this release. Physical printing alignment remains a
+separate staff check; no unmerged WhatsApp/privacy code enters the candidate.
 
 ## Budget resolution and current-main reconciliation
 

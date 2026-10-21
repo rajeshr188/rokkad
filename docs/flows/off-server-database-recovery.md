@@ -1,7 +1,7 @@
 ---
 status: active
 owner: operations
-updated: 2026-10-10
+updated: 2026-10-21
 tags: [backups, recovery, r2]
 ---
 
@@ -143,3 +143,28 @@ capacity when the guarded free-space headroom is insufficient.
 
 Current scope uses full dumps. It does not provide continuous WAL/PITR, automated
 database failover or a managed database. Evaluate those separately where needed.
+
+## Read-only operator health check
+
+Run a reviewed repository copy on the backup host as the authorized operator:
+`python3 scripts/check_backup_health.py`. The command is available locally for
+review; it is not installed as a production schedule or alert sender.
+
+Its JSON result and exit status are **0 OK**, **1 WARNING**, **2 CRITICAL**.
+It warns below the existing 8 GiB threshold, and reports critical at/below the
+5 GiB dump cutoff or below the existing publisher's staging reserve. It also
+checks the backup unit's result, 120-minute completion freshness, matching latest
+local/published identities, a backup after the current application restart and
+recorded recovery acceptance for the running image.
+A new local point waiting for publication is warning-only for up to 15 minutes
+while the unit is activating and the previous remote point is still fresh.
+Missing/invalid evidence and incompatible recovery acceptance are critical.
+Concurrent evidence changes require another read rather than a healthy result.
+
+This reads only small metadata files and file sizes. It neither rehashes database
+dumps nor contacts R2 or decrypts/restores anything; OK means the existing recorded
+checks are current, not that recovery was independently re-proven just now.
+Investigate the unit journal and established completion/recovery workflow when
+critical. Low space calls for a reviewed capacity/artifact plan, never broad prune
+or expiry of uncovered old points. External alert routing and scheduling remain
+separate. See [verification and issue codes](../implementation/backup-health-20261021.md).
