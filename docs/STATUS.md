@@ -7,6 +7,30 @@ tags: [status, architecture]
 
 # Status
 
+## Committed locally: closing picker; production handovers corrected
+
+The owner requests number-only active-loan search with saved principal displayed,
+confirmed collection/return as the new completed-settlement default, and correction
+of historical production handovers. The isolated branch is
+`work/closing-handover-20261021`, preserving the unreleased performance and printing
+work. Existing unspecified input, financial/permission/date/quote safeguards and
+immutable evidence remain supported. A restricted READ ONLY inventory/proposal
+finds 665 eligible unconfirmed releases and 667 items across JCL/JSK/Lakshmi, with
+no blocked rows; imported closed positions already record return. The production
+correction committed all 665 confirmations / 667 custody events atomically, using
+owner-confirmed recorded settlement dates and explicitly unknown missing
+recipients. Independent restricted READ ONLY verification confirms original
+financial evidence and cash basis are unchanged; all 665 retry checks passed.
+All 106 regressions and fictional desktop/mobile checks passed for the local form
+changes, which are not yet deployed. The verified encrypted pre-backup followed
+owner-approved removal of 15 unused September build images, restoring 4.5 GiB;
+current/rollback images, recovery archives, files and backups were preserved.
+The post-correction encrypted backup also passed recovery/retention verification.
+A final all-workspace read-only check found no collateral still held against any
+of the 833 original unreversed closed releases. See the
+[implementation record](implementation/closing-picker-handover-20261021.md).
+
+
 ## In PR review: completed printing follow-ups (21 October)
 
 The owner approves committing the completed printing follow-ups, reconciling

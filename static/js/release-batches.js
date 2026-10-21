@@ -4,7 +4,7 @@
   if (loans && window.jQuery?.fn.select2) {
     window.jQuery(loans).select2({
       width: '100%', maximumSelectionLength: 20,
-      placeholder: 'Search loan number, borrower or phone',
+      placeholder: 'Search loan numbers',
       ajax: {url: loans.dataset.searchUrl, dataType: 'json', delay: 250,
         data: params => ({q: params.term || '', page: params.page || 1})}
     }).on('change', () => selection.dispatchEvent(new Event('selection-changed', {bubbles: true})));

@@ -301,7 +301,7 @@ class ReleaseBatchTests(WorkspaceTestCase):
             self.assertContains(page, 'data-search-url="' + search_url + '"')
             self.assertContains(page, "<html")
             self.assertNotContains(page, 'href="/loans/')
-        response = self.client.get(search_url, {"q": "Borrower"})
+        response = self.client.get(search_url)
         self.assertEqual(len(response.json()["results"]), 2)
         page = self.client.post(
             url,
