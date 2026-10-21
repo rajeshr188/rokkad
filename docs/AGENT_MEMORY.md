@@ -7,6 +7,15 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+The owner requests number-only search in the closing loan picker, displaying the
+saved principal alongside the borrower. New completed-settlement reviews default
+to confirmed collection/return; this is an editable proposal, never authority to
+post without confirmation or to reinterpret existing records. Retain explicit
+unspecified cash/handover and old bound submissions. Historical handover correction
+uses the existing append-only confirmation service, preserving financial evidence
+and explicitly unrecorded recipients. See the
+[implementation record](implementation/closing-picker-handover-20261021.md).
+
 Owner decision reports extend existing Reports and downloads, not the financial
 model. Monthly principal movements include non-cash renewals/checkpoints;
 cash, upfront deductions, interest concessions and profit are distinct. Historical

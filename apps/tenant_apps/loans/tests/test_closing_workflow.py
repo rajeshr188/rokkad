@@ -563,27 +563,34 @@ class ClosingWorkflowTests(batch_fixtures.ReleaseBatchTests):
         self.assertEqual([row.pk for row in grouped.context["page"]], [batch.pk])
         self.assertContains(grouped, "Standalone releases are in All releases")
 
-    def test_loan_picker_searches_active_loans_by_number_borrower_code_and_phone(self):
+    def test_loan_picker_searches_active_loan_numbers_only_and_displays_principal(self):
         from apps.tenant_apps.party.models import Party
         from apps.orgs.models import Company
         from apps.tenancy.context import without_workspace_context, workspace_context
 
         loan = self.loans[0]
-        Party.objects.filter(pk=loan.borrower_id).update(primary_phone="+919876543210")
+        Party.objects.filter(pk=loan.borrower_id).update(
+            primary_phone="+919876543210", party_code="PARTY-ONLY-ABC"
+        )
         loan.borrower.refresh_from_db()
         search = reverse(
             "workspace_loans:release_batch_search", args=[self.tenant.slug]
         )
-        for term in (
-            loan.loan_number,
-            loan.borrower.display_name,
-            loan.borrower.party_code,
-            "987654",
-        ):
-            response = self.client.get(search, {"q": term})
-            self.assertEqual(
-                [row["id"] for row in response.json()["results"]], [loan.pk]
-            )
+        response = self.client.get(search, {"q": loan.loan_number})
+        results = response.json()["results"]
+        self.assertEqual([row["id"] for row in results], [loan.pk])
+        from apps.tenant_apps.loans.documents.display import display_money
+
+        self.assertIn(loan.borrower.display_name, results[0]["text"])
+        self.assertIn(
+            "Loan amount ₹" + display_money(loan.principal_amount, grouping=True),
+            results[0]["text"],
+        )
+        for term in (loan.borrower.display_name, loan.borrower.party_code, "987654"):
+            with self.subTest(term=term):
+                self.assertEqual(
+                    self.client.get(search, {"q": term}).json()["results"], []
+                )
         other = Company.objects.create(
             name="Search foreign", owner=self.owner, creator=self.owner
         )
@@ -595,6 +602,41 @@ class ClosingWorkflowTests(batch_fixtures.ReleaseBatchTests):
         self.release_first_for_navigation()
         remaining = self.client.get(search).json()["results"]
         self.assertEqual([row["id"] for row in remaining], [self.loans[1].pk])
+
+    def test_completed_review_defaults_to_collection_and_handover_but_keeps_explicit_choice(
+        self,
+    ):
+        entry = reverse("workspace_loans:loan_closing_create", args=[self.tenant.slug])
+        payload = dict(
+            purpose="PAPER",
+            loans=[loan.pk for loan in self.loans],
+            action="review",
+            request_key=str(uuid4()),
+            closure_date="2026-07-18",
+        )
+        response = self.client.post(entry, payload)
+        self.assertNotIn("error", response.context)
+        self.assertEqual(len(response.context["rows"]), 2)
+        for row in response.context["rows"]:
+            self.assertEqual(row["form"]["basis"].value(), "RETURNED")
+            self.assertEqual(
+                row["form"]["paid_by"].value(), row["loan"].borrower.display_name
+            )
+            self.assertEqual(
+                row["form"]["collector_name"].value(), row["loan"].borrower.display_name
+            )
+        self.assertFalse(PawnLoanRelease.objects.exists())
+        row = response.context["rows"][0]
+        pk = row["loan"].pk
+        payload.update(
+            {
+                f"row_{pk}-basis": "PAPER_SETTLEMENT",
+                f"row_{pk}-amount": str(row["amount"]),
+            }
+        )
+        reviewed = self.client.post(entry, payload)
+        forms = {row["loan"].pk: row["form"] for row in reviewed.context["rows"]}
+        self.assertEqual(forms[pk]["basis"].value(), "PAPER_SETTLEMENT")
 
     def release_first_for_navigation(self):
         from apps.tenant_apps.loans.services.pawn_release import (

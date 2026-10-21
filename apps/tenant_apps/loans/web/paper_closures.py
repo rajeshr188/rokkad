@@ -54,6 +54,7 @@ class RowForm(forms.Form):
     )
     basis = forms.ChoiceField(
         required=False,
+        initial="RETURNED",
         label="What the record confirms",
         choices=(
             ("PAPER_SETTLEMENT", "Settled; cash and handover unspecified"),
@@ -268,7 +269,7 @@ def create(request, *, closing_context=None):
                                     "paid_by": loan.borrower.display_name,
                                     "collector_is_borrower": "yes",
                                     "collector_name": loan.borrower.display_name,
-                                    "basis": "PAPER_SETTLEMENT",
+                                    "basis": "RETURNED",
                                     "concession": 0,
                                 },
                             )
