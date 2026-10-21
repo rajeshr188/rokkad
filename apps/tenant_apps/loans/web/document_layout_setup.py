@@ -4,6 +4,7 @@ from copy import deepcopy
 import fitz
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db.models import Prefetch
 from django.http import (
     HttpResponse,
     HttpResponseGone,
@@ -14,7 +15,7 @@ from django.shortcuts import (
     render,
 )
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods
 
 from apps.tenant_apps.loans.access import loans_setup_required
 from apps.tenant_apps.loans.domain import TransactionKind
@@ -48,6 +49,7 @@ from apps.tenant_apps.loans.documents.packs import (
 )
 from apps.tenant_apps.loans.models import (
     LoanDocumentLayout,
+    LoanDocumentLayoutAssignment,
     LoanDocumentLayoutRevision,
     LoanDocumentPrintProfileRevision,
     PawnLoan,
@@ -73,6 +75,10 @@ from apps.tenant_apps.loans.documents.ticket_setup import (
     ticket_paper_preset,
 )
 from apps.tenant_apps.loans.web.ticket_template_activation import TicketScopeForm
+from .document_revision_management import review_revision_action
+from apps.tenant_apps.loans.services.document_revision_management import (
+    describe_revision_usage,
+)
 
 _OVERLAY_PAGE_DIMENSIONS_MM = {
     "A4": (210, 297),
@@ -117,7 +123,18 @@ def _fit_overlay_geometry(definition, target_page_size):
 def document_layout_list(request):
     layouts = LoanDocumentLayout.objects.filter(
         workspace=request.loans_workspace
-    ).prefetch_related("revisions")
+    ).prefetch_related(
+        "revisions",
+        Prefetch(
+            "revisions__assignments",
+            queryset=LoanDocumentLayoutAssignment.objects.select_related(
+                "license", "series__license"
+            ),
+        ),
+    )
+    for layout in layouts:
+        for revision in layout.revisions.all():
+            describe_revision_usage(revision)
     scope_form = TicketScopeForm(request.GET or None, workspace=request.loans_workspace)
     series = (
         scope_form.cleaned_data.get("series")
@@ -200,7 +217,9 @@ def _document_revision(request, revision_pk):
     return get_object_or_404(
         LoanDocumentLayoutRevision.objects.select_related(
             "layout", "layout__workspace"
-        ).prefetch_related("assets", "assignments__license", "assignments__series"),
+        ).prefetch_related(
+            "assets", "assignments__license", "assignments__series__license"
+        ),
         pk=revision_pk,
         layout__workspace=request.loans_workspace,
     )
@@ -209,6 +228,7 @@ def _document_revision(request, revision_pk):
 @loans_setup_required
 def document_layout_detail(request, revision_pk):
     revision = _document_revision(request, revision_pk)
+    describe_revision_usage(revision)
     return render(
         request,
         "loans/setup/documents/detail.html",
@@ -823,23 +843,22 @@ def document_layout_assign(request, revision_pk):
 
 
 @loans_setup_required
-@require_POST
+@never_cache
+@require_http_methods(["GET", "POST"])
 def document_layout_retire(request, revision_pk):
     revision = _document_revision(request, revision_pk)
-    try:
-        LoanDocumentLayoutService.retire(
-            revision=revision, actor=request.user, request=request
-        )
-    except (DocumentLayoutServiceError, ValidationError) as exc:
-        messages.error(request, str(exc))
-    else:
-        messages.success(
-            request, "Published revision retired; its active assignments were disabled."
-        )
-    return redirect(
-        "workspace_loans:document_layout_detail",
-        revision_pk=revision.pk,
-        workspace_slug=request.workspace.slug,
+    return review_revision_action(
+        request, revision=revision, kind="layout", action="retire"
+    )
+
+
+@loans_setup_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+def document_layout_delete_draft(request, revision_pk):
+    revision = _document_revision(request, revision_pk)
+    return review_revision_action(
+        request, revision=revision, kind="layout", action="delete"
     )
 
 

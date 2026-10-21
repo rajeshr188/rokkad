@@ -239,3 +239,90 @@ Its checks track full remote CI for the current PR head, including all three
 Loans shards and the boundary, billing, rates, portability and foundation suites.
 The PR has no merge conflicts at creation. No merge or deployment occurs in this
 phase; hardware acceptance remains open.
+
+## Revision management follow-up, 21 October
+
+The owner next authorizes safe unused-draft deletion, clearer current-assignment
+labels and retirement impact review. Both layout and paper revisions use ordinary
+setup-authorized GET review and explicit CSRF-protected POST confirmation. A
+signed fifteen-minute review binds actor, Workspace, model, action, revision,
+definition/assets and assignment state. Final actions lock parent/revision and
+assignments and reject stale or changed reviews. Deletion rejects every prior
+publication, assignment history or issue reference, retains an audit and removes
+an empty parent only after its last unused revision. Exact unshared artwork under
+the deleted draft's namespace is removed after commit; storage errors are logged
+without undoing the committed response. Retirement delegates to existing audited
+services and keeps published assets, assignment history and saved PDFs.
+
+Lists/details show active Workspace/licence/series scopes or explicitly unassigned
+publication without per-revision assignment queries. The effective-ticket reader
+continues to resolve actual per-series settings. No migration is required. The
+[decision](../adr/2026-10-21-document-revision-cleanup-and-usage.md) and operator
+guide document the lifecycle.
+
+The final focused suite passes all 242 tests, including fourteen new cases for
+confirmation, audit, asset ownership/cleanup, rollback, expired/stale/model-bound
+reviews, history/issue-reference denial, published/retired protection, active
+scope labels, zero per-revision assignment queries, retirement impact, CSRF,
+unsupported HTTP methods, cross-Workspace IDs/direct commands and retained exact
+issued bytes. Black checks all 17 printing-branch Python changes (including the
+two new modules), maintained Ruff/dependency checks, app boundaries, 2,784 local
+links in 799 documentation files, 22 preserved originals, hygiene and sixteen CI
+selection guards pass. New Python boundary checks are included separately because
+the original guard reads tracked files.
+
+Restricted runtime is neither SUPERUSER nor BYPASSRLS. It creates and deletes only
+disposable task-owned layout/paper drafts, cleans the exact new asset after commit,
+and preserves zero loan/Party/issue counts and existing active revisions 80/63.
+Browser review on port 8133 confirms layout/paper assignment labels, draft delete
+entry points and the affected-scope retirement review. Browser review uses GETs
+only and submits no deletion or retirement of existing review configuration.
+The earlier port-8131 review and unrelated root work remain intact.
+
+These follow-up edits remain local, uncommitted and unpushed. PR #5's earlier full
+CI applies to `53e5d6f2`. Remote main has since advanced through the separate owner
+reports release (`5b9d5ac6`); integrate with current main and run fresh CI before
+publishing/releasing this follow-up. No production change or physical acceptance
+is claimed.
+
+## Preserve both ready-made samples, 21 October
+
+The owner confirms the production design means the fixed built-in fallback,
+not the configurable Flow starter or JCL's custom layout. Ready-made setup now
+offers `classic_a4` (Classic A4 — original built-in ticket) and `compact_a5`
+(Compact A5 — editable ticket). Both offer explicitly fictional previews before
+the first loan. Classic delegates to the unchanged `PawnLoanDocumentService`
+renderer using the native nineteen identity/agreement field labels/order and
+collateral columns. A preview-only footer marks every page; no source projection
+or official issue service is called. Its original fonts remain, with the Tamil
+sample explicitly directed to the compact regional-font design.
+
+Classic uses its existing A4 portrait Original/Duplicate pagination; it is not
+silently converted into a different configurable layout. An unconfigured Workspace
+can keep this existing built-in output without writing a draft, profile or
+assignment. Any active published custom ticket at any scope blocks a misleading
+switch confirmation; existing assignments remain untouched and normal reviewed
+retirement is offered through current settings. Compact's default selection,
+definition and existing editable-draft/paired-activation flow stay intact.
+
+All 248 focused printing tests pass in 35.785 seconds. Six added tests check both
+choices/no-write previews, native Classic text geometry with only an added sample
+footer, native fields/fonts/copy/page dimensions, new-Workspace keep-default
+behavior, existing Workspace/series assignment preservation, conflicting
+paper/source/design selectors, CSRF and setup authority. The existing 242 checks
+retain draft-management, issuance, exact-history, imported-source and autofit
+coverage. Ruff, serial Black, dependency pins, 1,312 tracked plus two new Python
+boundary checks, current documentation, archive/hygiene and sixteen CI safeguards
+pass. No migration is needed.
+
+QA verifies the compact starter function is AST-identical to the committed
+original and the production fixed-renderer file has no source diff. Generating
+both designs performs zero business queries. The standard Classic sample has two
+A4 portrait pages; compact has one A4 landscape page or two A5 portrait pages.
+All five page images are visually inspected without clipping/overlap. The ignored
+QA artifacts live under `outputs/ticket-setup-20261020/ready-made-samples/`.
+Browser review confirms the two named samples and distinct Classic controls on
+the restricted loopback server at port 8133. Only read-only production layout
+pages are inspected; no live loan printing, issue creation or configuration write
+occurs. Follow-up source remains local/uncommitted/unpushed, with fresh integration
+and CI still required before release.

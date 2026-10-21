@@ -94,16 +94,18 @@ content overflow or historical artifact integrity.
 
 ## Improvements to do next, in order
 
-The first five follow-up improvements are now implemented locally. Remaining
+The six follow-up improvements below are now implemented locally. Remaining
 rows describe future work and acceptance criteria, not delivered features.
 
 | Priority | Improvement | Why and acceptance criterion |
 | --- | --- | --- |
+| Implemented locally | Complete neutral starter library | JCL-style plain A4 and JSK-style preprinted A5 examples include generic artwork, positioned fields and matching paper. Preview without source records; copy through the existing workflow importer into two inactive drafts, then customize and review activation. Classic/Compact remain preserved separately. |
 | Implemented locally | Printer alignment aid | Selected-paper/copy/duplex PDF, horizontal/vertical 100 mm scales and 10 mm paper grid; feed/flip guidance and existing profile notes. Physical printer acceptance remains open. |
 | Implemented locally | Complete workflow packs | Versioned bounded envelope around the unchanged layout pack plus canonical paper definition; validate before writes, import two inactive destination-owned drafts, resolve local name collisions, then explicitly review/activate. Layout-only packs remain supported separately. |
 | Implemented locally | Better field-editing assistance | Optional logical grid, 0.1/0.5/1/5 mm nudges and arrow keys, visible copy badges, page-edge clamping and unsaved-change guidance. Existing Save block and server validation remain authoritative. |
 | Implemented locally | More useful sample cases | Seven fictional cases cover standard/long, address/contact, large amount/words, Tamil, absent-photo placeholders and dense collateral. Complete content and deliberate overflow rejection are tested. Arbitrary content/font acceptance remains separate. |
 | Implemented locally | More explicit effective scope | Configuration-only series impact preview shows retained overrides and proposed settings, bounded to 100 rows with totals. Activation still rechecks all series and exact saved reprints remain historical. |
+| Implemented locally | Draft cleanup and revision usage | Review/delete never-published unreferenced layout/paper drafts, retain audit and clean only their own unshared artwork after commit. Assignment scopes distinguish publication from current selection; retirement reviews and rechecks affected assignments. All 242 focused printing cases pass. |
 | Later | Broader real-source preview usability | Improve searchable source selection beyond the latest 20 approved loans and make address/photo choice states clearer. Reuse authorized selectors and existing address evidence; keep actual data an explicit separate choice. |
 | Later | Consistent non-ticket onboarding | Add genuinely fictional payloads for receipt/release/renewal/auction previews with document-specific rules. Current non-ticket previews require eligible real events. Avoid creating financial events merely to demonstrate printing. |
 | Later | Clearer issue versus reprint history | Surface saved issue identity, source date, layout/profile revision and integrity state in one operator explanation. Keep exact reprint separate from a newly justified issue or imported reconstruction. Test changed source and unavailable storage. |

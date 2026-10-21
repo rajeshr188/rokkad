@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: project
-updated: 2026-10-20
+updated: 2026-10-21
 tags: [adr, loans, documents, onboarding]
 related: [2026-09-22-ticket-template-authoring-experiment.md, 2026-10-17-loan-number-at-approval.md, ../implementation/loan-ticket-setup-20261020.md]
 ---
@@ -57,3 +57,42 @@ Existing issued artifacts and official loan calculations are untouched. Renderer
 and browser acceptance establish software behavior, not physical alignment,
 printer-driver configuration or statutory acceptance. No print confirmation is
 fabricated or imposed as a lending-readiness gate.
+
+## Preserve both ready-made designs, 21 October
+
+The owner confirms that the production design to retain is the fixed built-in
+ticket used without a custom assignment. Offer two named samples: Classic A4
+(the existing fixed renderer) and Compact A5 (the existing local editable starter).
+Preserve the fixed renderer's source and compact definition unchanged. Classic
+fictional previews use the native field order and renderer with an additional
+sample-only footer on every page; no loan/source projection or official issue is
+created. The original fonts remain; a Tamil-specific sample directs users to the
+regional-font compact starter rather than silently replacing missing glyphs.
+
+Classic remains the existing fallback, with A4 portrait Original/Duplicate output
+and normal content-driven pagination. It does not acquire a fictional editable
+revision or paper profile. A fresh Workspace can explicitly keep that built-in
+workflow without saving configuration. If any active published custom ticket is
+assigned at Workspace, licence or series scope, explain its presence and require
+ordinary review/retirement instead of disabling it through the sample choice.
+Compact retains its existing editable-draft and paired-activation path, including
+A4 side-by-side and A5 sequential presets. Existing saved PDFs and assignments
+remain unchanged. The distinction between a built-in design and editable starter
+is explicit in the guide and setup UI.
+
+## Reusable neutral workflow examples, 21 October
+
+Offer versioned first-party examples of plain-form A4 side-by-side and preprinted
+A5 sequential printing. Author their generic artwork and registered-field recipes
+in source; do not inspect/export customer Workspaces to populate a public library.
+They demonstrate the retained JCL/JSK workflow patterns without claiming exact
+client-layout or physical acceptance. Preserve Classic and Compact independently.
+
+Use the established v1 layout pack inside the established v1 workflow envelope.
+The same complete-workflow importer creates two inactive Workspace-owned drafts;
+existing scope, audit, asset validation and paired activation remain authoritative.
+GET samples/downloads use fixed fictional payloads without projecting any real
+loan. Blank per-copy artwork is available for stationery rehearsal. No sample
+declares that business headings or signature spaces are already on physical stock.
+Future design changes use a new recipe version rather than mutating a published
+Workspace revision or its issued artifacts. No model/migration is introduced.

@@ -201,6 +201,16 @@ and [worker architecture](architecture/monitoring-worker-lifecycle-and-scaling.m
 
 ## Khata and physical evidence
 
+Ready-made samples retain both Classic A4 (the original fixed built-in renderer)
+and Compact A5 (the local editable starter). Classic selection never replaces
+custom assignments or creates a fake editable revision. The [sample decision](adr/2026-10-20-ticket-setup-samples-and-paper-presets.md)
+records their distinct output and setup contracts.
+
+Unused layout/paper drafts may be deleted only through reviewed, audited setup
+actions; any publication, assignment history or issued reference blocks deletion.
+Publication and current assignment are distinct. Retirement reviews exact active
+scopes and preserves issued PDFs. See the [revision-management decision](adr/2026-10-21-document-revision-cleanup-and-usage.md).
+
 Ticket setup samples are explicitly fictional and setup-administration-only;
 they never create a real loan, approval or official issue. Fictional photo media
 works only as preview placeholders, never authorized official image evidence.
@@ -256,6 +266,14 @@ See [private media](implementation/private-media-access.md) and
 [cleanup preservation record](implementation/repository-hygiene-20261017.md).
 
 ## Development and repository conventions
+
+First-party printing examples are neutral, versioned recipes, not customer
+Workspace exports. Reuse the complete workflow-pack importer for destination-owned
+inactive design/paper drafts and the ordinary reviewed paired activation. Never
+infer preprinted business/signature declarations or physical printer acceptance
+from a starter. Classic A4 remains the unchanged built-in renderer; Compact A5
+remains its separate editable sample. See the
+[printing guide](flows/document-printing-workflows.md).
 
 Loan CI uses complete classes from actual Django discovery across independent
 PostgreSQL jobs. Preserve exact test-ID occurrence coverage; timing data only

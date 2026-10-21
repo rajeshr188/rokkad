@@ -134,6 +134,15 @@ def export_ticket_workflow_pack(*, revision, profile, actor):
         raise LayoutPackError("Choose a current ticket layout for workflow export.")
     ConfigurableDocumentRenderer.assert_print_profile_compatible(layout, profile)
     layout_content = export_layout_pack(revision)
+    return build_ticket_workflow_pack(
+        layout_content=layout_content,
+        profile=profile,
+        workspace_id=revision.workspace_id,
+    )
+
+
+def build_ticket_workflow_pack(*, layout_content, profile, workspace_id):
+    """Use the same bounded envelope for exports and first-party examples."""
     manifest = {
         "workflow_pack_version": 1,
         "layout_sha256": hashlib.sha256(layout_content).hexdigest(),
@@ -148,7 +157,7 @@ def export_ticket_workflow_pack(*, revision, profile, actor):
             "manifest.json", json.dumps(manifest, sort_keys=True, separators=(",", ":"))
         )
     content = buffer.getvalue()
-    read_ticket_workflow_pack(content, workspace_id=revision.workspace_id)
+    read_ticket_workflow_pack(content, workspace_id=workspace_id)
     return content
 
 
