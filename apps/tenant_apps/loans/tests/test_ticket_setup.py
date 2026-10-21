@@ -23,6 +23,70 @@ from apps.tenant_apps.loans.web import document_layout_setup as views
 
 
 class TicketSetupPreviewTests(SimpleTestCase):
+    def test_classic_sample_reuses_fixed_renderer_geometry_with_preview_footer_only(
+        self,
+    ):
+        from apps.tenant_apps.loans.documents.ticket_setup import (
+            classic_ticket_sample_payload,
+        )
+        from apps.tenant_apps.loans.services.documents import PawnLoanDocumentService
+        from apps.tenant_apps.loans.services.ticket_setup import (
+            render_classic_ticket_sample,
+        )
+
+        payload = classic_ticket_sample_payload(workspace_id=7)
+        native = PawnLoanDocumentService.render_payload(payload)
+        preview = render_classic_ticket_sample(workspace_id=7)
+        with (
+            fitz.open(stream=native.pdf, filetype="pdf") as original,
+            fitz.open(stream=preview, filetype="pdf") as sample,
+        ):
+            self.assertEqual(len(original), len(sample))
+            self.assertGreaterEqual(len(sample), 2)
+            for actual, expected in zip(sample, original):
+                self.assertAlmostEqual(actual.rect.width * 25.4 / 72, 210, places=1)
+                self.assertAlmostEqual(actual.rect.height * 25.4 / 72, 297, places=1)
+                self.assertIn(
+                    "FICTIONAL SAMPLE - NOT AN OFFICIAL DOCUMENT", actual.get_text()
+                )
+                for block in expected.get_text("blocks"):
+                    self.assertIn(block, actual.get_text("blocks"))
+            text = "\n".join(page.get_text() for page in sample)
+            for expected in (
+                "Original copy",
+                "Duplicate copy",
+                "Verification ID",
+                "Workspace source ID",
+                "Borrower / customer signature",
+                "Authorized pawnbroker signature",
+                "SAMPLE-00001",
+            ):
+                self.assertIn(expected, text)
+            self.assertNotIn("Workspace:7", text)
+
+    def test_classic_sample_has_original_field_order_and_explicit_font_limit(self):
+        from apps.tenant_apps.loans.documents.ticket_setup import (
+            classic_ticket_sample_payload,
+        )
+
+        payload = classic_ticket_sample_payload(workspace_id=7)
+        self.assertEqual(
+            [field.label for field in payload.fields[:6]],
+            [
+                "Workspace",
+                "Workspace source ID",
+                "Regulatory license",
+                "License source ID",
+                "License authority",
+                "License validity",
+            ],
+        )
+        self.assertEqual(payload.fields[-1].label, "Approval fingerprint")
+        self.assertEqual(payload.sections[0].rows[0][-1], "Custody")
+        self.assertEqual(payload.media, ())
+        with self.assertRaisesMessage(ValueError, "original fonts"):
+            classic_ticket_sample_payload(workspace_id=7, case="tamil")
+
     def test_alignment_pdf_retains_physical_ruler_and_duplex_page_identity(self):
         from apps.tenant_apps.loans.documents.ticket_alignment import (
             ticket_alignment_pdf,

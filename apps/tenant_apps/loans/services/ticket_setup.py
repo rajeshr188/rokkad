@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from uuid import uuid4
+import fitz
 
 from django.db import transaction
 
@@ -12,6 +13,23 @@ from apps.tenant_apps.loans.documents import (
 from apps.tenant_apps.loans.models import LoanDocumentLayoutRevision
 from .action_access import require_setup_administration
 from .document_layouts import DocumentLayoutServiceError, LoanDocumentLayoutService
+from .documents import PawnLoanDocumentService
+from apps.tenant_apps.loans.documents.ticket_setup import classic_ticket_sample_payload
+
+
+def render_classic_ticket_sample(*, workspace_id, case="standard"):
+    """Reuse the production fixed renderer unchanged, adding preview-only footers."""
+    payload = classic_ticket_sample_payload(workspace_id=workspace_id, case=case)
+    rendered = PawnLoanDocumentService.render_payload(payload)
+    with fitz.open(stream=rendered.pdf, filetype="pdf") as pdf:
+        for page in pdf:
+            page.insert_text(
+                (14 * 72 / 25.4, page.rect.height - 7 * 72 / 25.4),
+                "FICTIONAL SAMPLE - NOT AN OFFICIAL DOCUMENT",
+                fontsize=9,
+                color=(0.6, 0.1, 0.1),
+            )
+        return pdf.tobytes(garbage=4, deflate=True)
 
 
 @transaction.atomic

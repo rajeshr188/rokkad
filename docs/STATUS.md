@@ -7,6 +7,72 @@ tags: [status, architecture]
 
 # Status
 
+## Preparing PR update: completed printing follow-ups (21 October)
+
+The owner approves committing the completed printing follow-ups, reconciling
+current main and updating PR #5 with fresh CI. All 34 pending printing paths have
+an ignored byte/hash checkpoint; original review and unrelated root work are
+preserved. The fetched main baseline is `5b9d5ac6`. Existing 259 focused tests and
+repository checks pass before integration. Updated-source verification and CI
+are pending; physical printer results have been requested separately. No PR merge
+or production deployment is included. See the
+[integration record](implementation/printing-pr-update-20261021.md).
+
+## Implemented locally: reusable ticket workflow examples (21 October)
+
+The owner approves the next printing recommendation. Documents & printing and
+both custom paths now expose complete neutral JCL-style plain-paper and JSK-style
+preprinted examples, with per-copy artwork, positioned fields and matching paper.
+All seven fictional cases work before business records exist. Users can compare
+guide/print PDFs, rehearse on blank artwork, download an ordinary workflow ZIP or
+copy through the existing importer into two inactive destination-owned drafts.
+Repeated copies preserve current assignments; the paired review links directly
+to the existing editor and artwork controls. Classic A4 and Compact A5 remain intact.
+
+All 259 focused tests pass (250 printing/setup/concurrency plus nine Khata document
+navigation cases). Style, dependency, app boundaries, documentation/archive/hygiene
+and 16 CI guard checks pass. Sample PDFs and the gallery are reviewed locally;
+preview/pack generation performs zero business queries. The isolated local review
+is available on port 8134 at
+`/w/ticket-setup-review/loans/setup/documents/ticket/examples/`.
+The follow-ups remain uncommitted/unpushed; integration with newer main and fresh
+remote CI remain release work. No production configuration or physical printer
+acceptance is claimed. See the
+[implementation record](implementation/ticket-starter-library-20261021.md).
+
+## Implemented locally: both ready-made ticket samples (21 October)
+
+The owner identifies the original production fallback as the second ready-made
+design to preserve. Setup now presents Classic A4 (the unchanged fixed renderer)
+and Compact A5 (the unchanged local editable starter), with fictional previews.
+Fresh Workspaces can keep Classic without creating configuration; any active
+published custom assignment prevents that choice from silently replacing it.
+Compact retains its existing draft/paired-activation flow. All 248 focused printing
+tests pass in 35.785 seconds, including native Classic geometry, copy ordering,
+sample-only headers, unchanged assignments and setup/source boundaries. All five
+QA sample pages are visually reviewed; both designs render with zero business
+queries. Browser review confirms both choices and the distinct Classic setup.
+Repository checks pass. All follow-up changes remain local, uncommitted and
+unpushed; earlier PR CI does not cover them. No production settings change.
+
+## Implemented locally: document draft cleanup and revision usage (21 October)
+
+The owner authorizes safe unused-draft deletion, explicit assignment labels and
+retirement-impact confirmation as follow-up printing improvements. Implementation
+uses the existing isolated PR branch, covers both layout and paper drafts and
+preserves published/issued history. Signed review is rechecked under locks;
+exact unshared draft artwork is cleaned only after commit. List/detail pages
+show actual assignment scopes separately from publication status. All 242 focused
+printing tests pass, including fourteen new lifecycle/security cases. Restricted
+runtime checks delete only task-created disposable drafts and retain all existing
+assignments and zero loan/Party/issue counts. Style, dependency, documentation,
+archive/hygiene and CI-selection safeguards pass. The follow-up remains uncommitted
+and unpushed; earlier PR CI covers `53e5d6f2`, not these local changes. Integration
+with newer main and fresh remote CI remain release work. No production records,
+merge or deployment are part of this change. The loopback review is available at
+`http://127.0.0.1:8133/w/ticket-setup-review/loans/setup/documents/`.
+See the [decision](adr/2026-10-21-document-revision-cleanup-and-usage.md).
+
 ## In review: guided loan-ticket printing (21 October)
 
 The owner authorizes preparing a printing-only PR and running CI. The local

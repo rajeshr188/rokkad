@@ -20,6 +20,9 @@
 </section>
 <section class="card card-body mb-3" id="workflow-ready-made">
   <h2 class="h5">1. Use Rokkad's ready-made ticket</h2>
+  <p>Compare both fictional samples: <strong>Classic A4</strong> preserves the original detailed built-in ticket; <strong>Compact A5</strong> preserves the editable compact design. Classic prints A4 portrait, Original then Duplicate, and longer content can add pages.</p>
+  <p>Select Classic and choose <strong>Keep Classic A4 built-in ticket</strong> for a Workspace without custom ticket assignments. No layout or paper profile is created. Existing custom assignments are kept and must be reviewed separately. To customize fields and positions, use Compact or a custom layout.</p>
+  <p>For <strong>Compact A5</strong>, follow these steps:</p>
   <ol>
     <li><a href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?workflow=ready_made">Start the ready-made workflow</a>. Give the ticket a recognizable name.</li>
     <li>Choose one A4 landscape sheet with Original left/Duplicate right, or two A5 portrait sheets: Original first, Duplicate second. Both default to one-sided printing.</li>
@@ -114,6 +117,12 @@
   </tbody></table></div>
   <p>Flow layouts suit flexible document content; precision ticket overlays suit stationery. Non-ticket previews require their eligible source events; fictional setup samples here are for tickets.</p>
   <p>Imported previews stay reconstructed/unofficial. <strong>Print imported loan copy</strong> carries <strong>Reprinted from imported records</strong>. It is not an exact original reproduction or a newly approved loan.</p>
+</section>
+<section class="card card-body mb-3" id="revision-cleanup">
+  <h2 class="h5">Which revision is used, and how to clean up drafts</h2>
+  <p><strong>Published</strong> means available for assignment. Layout and paper lists show <strong>Workspace default</strong>, licence/series assignments, or <strong>Published — unassigned</strong>. Select a series under <strong>Current ticket settings</strong> to see its actual template and paper; narrower overrides take precedence.</p>
+  <p>Open an unwanted layout or paper draft and choose <strong>Delete unused draft</strong>. Review the revision and artwork, then confirm. Only never-published drafts without assignment history or issued-document references can be deleted. Other revisions and current assignments remain unchanged.</p>
+  <p>For a published revision, choose <strong>Review retirement</strong> to inspect affected assignments before confirming. Retirement stops those assignments for future documents and retains the revision, artwork and exact saved issued PDFs. Layout and paper retirement are separate actions.</p>
 </section>
 <section class="card card-body mb-3" id="troubleshooting">
   <h2 class="h5">Troubleshooting and recovery</h2>

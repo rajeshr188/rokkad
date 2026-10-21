@@ -1,0 +1,7 @@
+{% load i18n %}
+{% if revision.state == 'PUBLISHED' %}
+  {% if revision.usage_scopes %}
+    <span class="d-block small mt-1">{% translate "Assigned:" %} {{ revision.usage_scopes|join:'; ' }}</span>
+  {% else %}<span class="d-block small text-muted mt-1">{% translate "Published — unassigned" %}</span>{% endif %}
+{% elif revision.state == 'DRAFT' %}<span class="d-block small text-muted mt-1">{% translate "Draft — not used for new documents" %}</span>
+{% else %}<span class="d-block small text-muted mt-1">{% translate "Retired — historical revision" %}</span>{% endif %}

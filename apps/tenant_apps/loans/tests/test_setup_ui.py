@@ -2651,9 +2651,7 @@ class LoansSetupUiTests(WorkspaceTestCase):
         self.assertTrue(
             revision.layout.revisions.filter(version=2, state="DRAFT").exists()
         )
-        retire_response = self.tenant_post(
-            reverse("loans:document_layout_retire", args=[revision.pk])
-        )
+        retire_response = self._management_submit(revision, "retire")
         self.assertEqual(retire_response.status_code, 302)
         revision.refresh_from_db()
         self.assertEqual(revision.state, "RETIRED")
@@ -2839,9 +2837,7 @@ class LoansSetupUiTests(WorkspaceTestCase):
         )
         self.assertEqual(cloned_revision.state, "DRAFT")
 
-        self.tenant_post(
-            reverse("loans:document_print_profile_retire", args=[profile_revision.pk])
-        )
+        self._management_submit(profile_revision, "retire")
         profile_revision.refresh_from_db()
         self.assertEqual(profile_revision.state, "RETIRED")
         self.assertFalse(profile_revision.assignments.filter(is_active=True).exists())
@@ -4813,6 +4809,860 @@ class LoansSetupUiTests(WorkspaceTestCase):
         )
         self.assertFalse(result["rows"][0]["keep_layout"])
         self.assertFalse(result["rows"][0]["keep_paper"])
+
+    def _management_drafts(self):
+        from apps.tenant_apps.loans.documents.ticket_setup import (
+            setup_ticket_layout,
+            ticket_paper_preset,
+        )
+
+        layout = LoanDocumentLayoutService.create_layout(
+            workspace=self.tenant,
+            document_type="loan_ticket",
+            name=f"Managed ticket {uuid.uuid4().hex[:8]}",
+            definition=setup_ticket_layout().canonical_dict(),
+            actor=self.owner,
+        )
+        profile = ticket_paper_preset("A4_SIDE_BY_SIDE")
+        paper_definition = profile.canonical_dict()
+        paper_definition["name"] = f"Managed paper {uuid.uuid4().hex[:8]}"
+        paper = LoanDocumentPrintProfileService.create_profile(
+            workspace=self.tenant,
+            document_type="loan_ticket",
+            name=paper_definition["name"],
+            definition=paper_definition,
+            actor=self.owner,
+        )
+        return layout, paper
+
+    def _management_url(self, revision, action):
+        kind = (
+            "document_layout"
+            if isinstance(revision, LoanDocumentLayoutRevision)
+            else "document_print_profile"
+        )
+        return reverse(f"loans:{kind}_{action}", args=[revision.pk])
+
+    def _management_submit(self, revision, action, **changes):
+        url = self._management_url(revision, action)
+        review = self.tenant_get(url)
+        self.assertEqual(review.status_code, 200)
+        payload = {
+            "confirm": "yes",
+            "review_token": review.context["review"]["review_token"],
+        }
+        payload.update(changes)
+        return self.tenant_post(url, payload)
+
+    def test_unused_layout_and_paper_drafts_require_confirmation_and_are_audited(self):
+        from apps.orgs.audit import AuditLog
+
+        for revision in self._management_drafts():
+            revision_id = revision.pk
+            url = self._management_url(revision, "delete_draft")
+            page = self.tenant_get(url)
+            self.assertContains(page, "Delete unused draft")
+            self.assertContains(page, "Cancel and return to revision")
+            self.assertTrue(type(revision).objects.filter(pk=revision_id).exists())
+            self.assertEqual(self.tenant_post(url).status_code, 400)
+            self.assertEqual(self.tenant_post(url, {"confirm": "yes"}).status_code, 409)
+            self.assertEqual(
+                self._management_submit(revision, "delete_draft").status_code, 302
+            )
+            self.assertFalse(type(revision).objects.filter(pk=revision_id).exists())
+            self.assertTrue(
+                AuditLog.objects.filter(
+                    company=self.tenant,
+                    data__event="draft_deleted",
+                    data__revision_id=revision_id,
+                ).exists()
+            )
+        self.assertFalse(LoanDocumentLayout.objects.exists())
+        self.assertFalse(LoanDocumentPrintProfile.objects.exists())
+        self.assertFalse(LoanDocumentIssue.objects.exists())
+
+    def test_discard_removes_only_own_draft_artwork_after_commit_and_preserves_clone(
+        self,
+    ):
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            draft, _profile, _content = self._workflow_pack_fixture()
+            clone = LoanDocumentLayoutService.clone_revision(
+                revision=draft, actor=self.owner
+            )
+            original_file = draft.assets.get().file
+            clone_file = clone.assets.get().file
+            draft_id = draft.pk
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual(
+                    self._management_submit(draft, "delete_draft").status_code, 302
+                )
+                self.assertTrue(original_file.storage.exists(original_file.name))
+            self.assertFalse(original_file.storage.exists(original_file.name))
+            self.assertTrue(clone_file.storage.exists(clone_file.name))
+            self.assertFalse(
+                LoanDocumentLayoutRevision.objects.filter(pk=draft_id).exists()
+            )
+            self.assertTrue(
+                LoanDocumentLayout.objects.filter(pk=clone.layout_id).exists()
+            )
+            self.assertEqual(clone.assets.count(), 1)
+
+    def test_draft_deletion_rolls_back_rows_audit_and_file_cleanup(self):
+        from apps.orgs.audit import AuditLog
+        from apps.tenant_apps.loans.services.document_revision_management import (
+            apply_revision_action,
+            revision_action_review,
+        )
+        from django.db import transaction
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            draft, _profile, _content = self._workflow_pack_fixture()
+            draft_id, asset = draft.pk, draft.assets.get()
+            token = revision_action_review(
+                revision=draft, action="delete", actor=self.owner
+            )["review_token"]
+            audits = AuditLog.objects.count()
+            with self.captureOnCommitCallbacks(execute=True) as callbacks:
+                with self.assertRaisesMessage(ValueError, "rollback"):
+                    with transaction.atomic():
+                        apply_revision_action(
+                            revision=draft,
+                            action="delete",
+                            review_token=token,
+                            actor=self.owner,
+                        )
+                        raise ValueError("rollback")
+            self.assertEqual(callbacks, [])
+            self.assertTrue(
+                LoanDocumentLayoutRevision.objects.filter(pk=draft_id).exists()
+            )
+            self.assertTrue(asset.file.storage.exists(asset.file.name))
+            self.assertEqual(AuditLog.objects.count(), audits)
+
+    def test_stale_draft_review_cannot_delete_new_edits_or_artwork(self):
+        for revision in self._management_drafts():
+            url = self._management_url(revision, "delete_draft")
+            review = self.tenant_get(url)
+            service = (
+                LoanDocumentLayoutService
+                if isinstance(revision, LoanDocumentLayoutRevision)
+                else LoanDocumentPrintProfileService
+            )
+            definition = dict(revision.definition)
+            if service is LoanDocumentLayoutService:
+                definition["blocks"][0]["text"] = "CHANGED AFTER REVIEW"
+            else:
+                definition["printer_guidance"] = "Changed tray after review"
+            service.update_draft(
+                revision=revision, definition=definition, actor=self.owner
+            )
+            result = self.tenant_post(
+                url,
+                {
+                    "confirm": "yes",
+                    "review_token": review.context["review"]["review_token"],
+                },
+            )
+            self.assertContains(
+                result, "changed. Review this action again", status_code=409
+            )
+            self.assertTrue(type(revision).objects.filter(pk=revision.pk).exists())
+
+    def test_published_and_retired_revisions_cannot_be_deleted(self):
+        for revision in self._management_drafts():
+            service = (
+                LoanDocumentLayoutService
+                if isinstance(revision, LoanDocumentLayoutRevision)
+                else LoanDocumentPrintProfileService
+            )
+            service.publish(revision=revision, actor=self.owner)
+            for state in ("PUBLISHED", "RETIRED"):
+                if state == "RETIRED":
+                    service.retire(revision=revision, actor=self.owner)
+                revision.refresh_from_db()
+                page = self.tenant_get(self._management_url(revision, "delete_draft"))
+                self.assertContains(page, "Only a never-published draft")
+                self.assertEqual(
+                    self._management_submit(revision, "delete_draft").status_code, 409
+                )
+                self.assertTrue(type(revision).objects.filter(pk=revision.pk).exists())
+
+    def test_draft_references_block_deletion_even_with_no_active_assignment(self):
+        from apps.tenant_apps.loans.models import LoanDocumentLayoutAssignment
+
+        layout, paper = self._management_drafts()
+        LoanDocumentLayoutService.publish(revision=layout, actor=self.owner)
+        assignment = LoanDocumentLayoutService.assign(
+            revision=layout, workspace=self.tenant, actor=self.owner
+        )
+        LoanDocumentLayoutAssignment.objects.filter(pk=assignment.pk).update(
+            is_active=False
+        )
+        # Adversarial legacy/corrupt state: a draft must retain historical links.
+        LoanDocumentLayoutRevision.objects.filter(pk=layout.pk).update(
+            state="DRAFT", published_at=None
+        )
+        layout.refresh_from_db()
+        page = self.tenant_get(self._management_url(layout, "delete_draft"))
+        self.assertContains(page, "assignment history or issued-document references")
+        self.assertEqual(
+            self._management_submit(layout, "delete_draft").status_code, 409
+        )
+        issue = LoanDocumentIssue.objects.create(
+            workspace=self.tenant,
+            document_type="loan_ticket",
+            source_type="TEST",
+            source_id="draft-reference",
+            source_fingerprint="draft-reference",
+            payload_schema_version=1,
+            payload_hash="a" * 64,
+            pdf_hash="b" * 64,
+            artifact="retained-test-evidence.pdf",
+            issued_by=self.owner,
+            print_profile_revision=paper,
+            print_profile_name=paper.profile.name,
+            print_profile_version=paper.version,
+            print_profile_hash=paper.content_hash,
+            print_profile_source_scope="WORKSPACE",
+        )
+        page = self.tenant_get(self._management_url(paper, "delete_draft"))
+        self.assertContains(page, "assignment history or issued-document references")
+        self.assertEqual(
+            self._management_submit(paper, "delete_draft").status_code, 409
+        )
+        self.assertTrue(LoanDocumentIssue.objects.filter(pk=issue.pk).exists())
+
+    def test_usage_labels_distinguish_defaults_overrides_and_unassigned_publication(
+        self,
+    ):
+        license, series = self._configured_setup()
+        workspace_layout, paper = self._management_drafts()
+        licence_layout, _unused_paper = self._management_drafts()
+        series_layout, _other_paper = self._management_drafts()
+        unassigned, _draft_paper = self._management_drafts()
+        for revision in (workspace_layout, licence_layout, series_layout, unassigned):
+            LoanDocumentLayoutService.publish(revision=revision, actor=self.owner)
+        LoanDocumentLayoutService.assign(
+            revision=workspace_layout, workspace=self.tenant, actor=self.owner
+        )
+        LoanDocumentLayoutService.assign(
+            revision=licence_layout,
+            workspace=self.tenant,
+            license=license,
+            actor=self.owner,
+        )
+        LoanDocumentLayoutService.assign(
+            revision=series_layout,
+            workspace=self.tenant,
+            series=series,
+            actor=self.owner,
+        )
+        LoanDocumentPrintProfileService.publish(revision=paper, actor=self.owner)
+        LoanDocumentPrintProfileService.assign(
+            revision=paper, workspace=self.tenant, actor=self.owner
+        )
+        page = self.tenant_get(reverse("loans:document_layout_list"))
+        self.assertContains(page, "Published — unassigned")
+        self.assertContains(page, "Workspace default")
+        self.assertContains(page, f"Licence {license.license_number} default")
+        self.assertContains(page, f"Series {series.code} · {license.license_number}")
+        self.assertEqual(
+            self.tenant_get(
+                reverse("loans:document_layout_list") + f"?series={series.pk}"
+            )
+            .context["active_layout"]
+            .pk,
+            series_layout.pk,
+        )
+        paper_page = self.tenant_get(reverse("loans:document_print_profile_list"))
+        self.assertContains(paper_page, "Workspace default")
+        from apps.tenant_apps.loans.services.document_revision_management import (
+            describe_revision_usage,
+        )
+
+        with self.assertNumQueries(0):
+            for layout in page.context["layouts"]:
+                for revision in layout.revisions.all():
+                    describe_revision_usage(revision)
+
+    def test_retirement_review_shows_scopes_and_preserves_historical_revision(self):
+        license, series = self._configured_setup()
+        for revision in self._management_drafts():
+            service = (
+                LoanDocumentLayoutService
+                if isinstance(revision, LoanDocumentLayoutRevision)
+                else LoanDocumentPrintProfileService
+            )
+            service.publish(revision=revision, actor=self.owner)
+            service.assign(revision=revision, workspace=self.tenant, actor=self.owner)
+            service.assign(
+                revision=revision,
+                workspace=self.tenant,
+                series=series,
+                actor=self.owner,
+            )
+            url = self._management_url(revision, "retire")
+            review = self.tenant_get(url)
+            self.assertContains(review, "Workspace default")
+            self.assertContains(
+                review, f"Series {series.code} · {license.license_number}"
+            )
+            self.assertContains(review, "exact saved PDFs")
+            revision.refresh_from_db()
+            self.assertEqual(revision.state, "PUBLISHED")
+            self.assertEqual(self.tenant_post(url).status_code, 400)
+            self.assertEqual(
+                self._management_submit(revision, "retire").status_code, 302
+            )
+            revision.refresh_from_db()
+            self.assertEqual(revision.state, "RETIRED")
+            self.assertFalse(revision.assignments.filter(is_active=True).exists())
+            self.assertEqual(revision.assignments.count(), 2)
+
+    def test_retirement_stale_assignment_review_is_rejected(self):
+        _license, series = self._configured_setup()
+        for revision in self._management_drafts():
+            service = (
+                LoanDocumentLayoutService
+                if isinstance(revision, LoanDocumentLayoutRevision)
+                else LoanDocumentPrintProfileService
+            )
+            service.publish(revision=revision, actor=self.owner)
+            service.assign(revision=revision, workspace=self.tenant, actor=self.owner)
+            url = self._management_url(revision, "retire")
+            review = self.tenant_get(url)
+            service.assign(
+                revision=revision,
+                workspace=self.tenant,
+                series=series,
+                actor=self.owner,
+            )
+            result = self.tenant_post(
+                url,
+                {
+                    "confirm": "yes",
+                    "review_token": review.context["review"]["review_token"],
+                },
+            )
+            self.assertContains(result, "assignments changed", status_code=409)
+            revision.refresh_from_db()
+            self.assertEqual(revision.state, "PUBLISHED")
+            self.assertEqual(revision.assignments.filter(is_active=True).count(), 2)
+
+    def test_revision_actions_require_setup_permission_csrf_and_matching_review(self):
+        drafts = self._management_drafts()
+        csrf_client = WorkspaceClient(self.tenant, enforce_csrf_checks=True)
+        csrf_client.force_login(self.owner)
+        for revision in drafts:
+            for action in ("delete_draft", "retire"):
+                url = self._management_url(revision, action)
+                self.assertEqual(
+                    csrf_client.post(url, {"confirm": "yes"}).status_code, 403
+                )
+                self.assertEqual(self.client.put(url).status_code, 405)
+        token = self.tenant_get(
+            self._management_url(drafts[0], "delete_draft")
+        ).context["review"]["review_token"]
+        self.assertEqual(
+            self.tenant_post(
+                self._management_url(drafts[1], "delete_draft"),
+                {"confirm": "yes", "review_token": token},
+            ).status_code,
+            409,
+        )
+        viewer = get_user_model().objects.create_user(username=uuid.uuid4().hex)
+        role, _ = Role.objects.get_or_create(name="Viewer")
+        Membership.objects.create(user=viewer, company=self.tenant, role=role)
+        self.client.force_login(viewer)
+        for revision in drafts:
+            for action in ("delete_draft", "retire"):
+                url = self._management_url(revision, action)
+                self.assertEqual(self.tenant_get(url).status_code, 403)
+                self.assertEqual(self.tenant_post(url).status_code, 403)
+
+    def test_revision_management_denies_cross_workspace_ids_and_direct_commands(self):
+        from apps.orgs.models import Company
+        from apps.tenancy.context import workspace_context, without_workspace_context
+        from apps.tenant_apps.loans.services.document_revision_management import (
+            apply_revision_action,
+        )
+
+        other = Company.objects.create(
+            name="Other printing workspace",
+            schema_name="other-printing-management",
+            owner=self.owner,
+            creator=self.owner,
+        )
+        with without_workspace_context(), workspace_context(other.pk):
+            Membership.objects.create(
+                user=self.owner, company=other, role=Role.objects.get(name="Owner")
+            )
+            layout = LoanDocumentLayoutService.create_layout(
+                workspace=other,
+                document_type="loan_ticket",
+                name="Foreign",
+                definition=starter_layout("loan_ticket").canonical_dict(),
+                actor=self.owner,
+            )
+            paper = LoanDocumentPrintProfileService.create_profile(
+                workspace=other,
+                document_type="loan_ticket",
+                name="Foreign",
+                definition={
+                    **built_in_print_profile().canonical_dict(),
+                    "name": "Foreign",
+                },
+                actor=self.owner,
+            )
+        for revision in (layout, paper):
+            for action in ("delete_draft", "retire"):
+                url = self._management_url(revision, action)
+                self.assertEqual(self.tenant_get(url).status_code, 404)
+                self.assertEqual(
+                    self.tenant_post(url, {"confirm": "yes"}).status_code, 404
+                )
+            with self.assertRaisesMessage(ValueError, "another workspace"):
+                apply_revision_action(
+                    revision=revision,
+                    action="delete",
+                    review_token="",
+                    actor=self.owner,
+                )
+
+    def test_retirement_keeps_exact_saved_issue_bytes_and_historical_links(self):
+        import hashlib
+        from tempfile import TemporaryDirectory
+        from django.core.files.base import ContentFile
+
+        layout, paper = self._management_drafts()
+        for service, revision in (
+            (LoanDocumentLayoutService, layout),
+            (LoanDocumentPrintProfileService, paper),
+        ):
+            service.publish(revision=revision, actor=self.owner)
+            service.assign(revision=revision, workspace=self.tenant, actor=self.owner)
+        content = b"retained-issued-pdf-fixture"
+        with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            issue = LoanDocumentIssue.objects.create(
+                workspace=self.tenant,
+                document_type="loan_ticket",
+                source_type="TEST",
+                source_id="retirement-evidence",
+                source_fingerprint="retirement-evidence",
+                payload_schema_version=1,
+                payload_hash="a" * 64,
+                pdf_hash=hashlib.sha256(content).hexdigest(),
+                artifact=ContentFile(content, name="retained.pdf"),
+                issued_by=self.owner,
+                revision=layout,
+                layout_hash=layout.content_hash,
+                print_profile_revision=paper,
+                print_profile_name=paper.profile.name,
+                print_profile_version=paper.version,
+                print_profile_hash=paper.content_hash,
+                print_profile_source_scope="WORKSPACE",
+            )
+            for revision in (layout, paper):
+                self.assertEqual(
+                    self._management_submit(revision, "retire").status_code, 302
+                )
+            issue.refresh_from_db()
+            self.assertEqual(
+                (issue.revision_id, issue.print_profile_revision_id),
+                (layout.pk, paper.pk),
+            )
+            self.assertEqual(
+                LoanDocumentLayoutService.read_verified_artifact(issue), content
+            )
+
+    def test_expired_review_and_added_artwork_require_fresh_confirmation(self):
+        import time
+
+        draft, _profile, _content = self._workflow_pack_fixture()
+        url = self._management_url(draft, "delete_draft")
+        review = self.tenant_get(url)
+        payload = {
+            "confirm": "yes",
+            "review_token": review.context["review"]["review_token"],
+        }
+        future = time.time() + 901
+        with patch("django.core.signing.time.time", return_value=future):
+            expired = self.tenant_post(url, payload)
+        self.assertContains(expired, "review expired or is invalid", status_code=409)
+        with fitz.open() as pdf:
+            pdf.new_page(width=148, height=210)
+            LoanDocumentLayoutService.add_asset(
+                revision=draft,
+                key="new.after.review",
+                kind="BACKGROUND",
+                content=pdf.tobytes(),
+                filename="new.pdf",
+                actor=self.owner,
+            )
+        changed = self.tenant_post(url, payload)
+        self.assertContains(
+            changed, "changed. Review this action again", status_code=409
+        )
+        self.assertTrue(LoanDocumentLayoutRevision.objects.filter(pk=draft.pk).exists())
+
+    def test_discard_cleanup_failure_does_not_turn_commit_into_failed_request(self):
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            draft, _profile, _content = self._workflow_pack_fixture()
+            asset = draft.assets.get()
+            draft_id = draft.pk
+            with patch.object(
+                asset.file.storage, "delete", side_effect=OSError("storage offline")
+            ):
+                with patch(
+                    "apps.tenant_apps.loans.services.document_revision_management.logger.exception"
+                ) as logged:
+                    with self.captureOnCommitCallbacks(execute=True):
+                        response = self._management_submit(draft, "delete_draft")
+                logged.assert_called_once()
+            self.assertEqual(response.status_code, 302)
+            self.assertFalse(
+                LoanDocumentLayoutRevision.objects.filter(pk=draft_id).exists()
+            )
+            self.assertTrue(asset.file.storage.exists(asset.file.name))
+
+    def test_ready_made_catalog_exposes_both_preserved_designs_without_writes(self):
+        before = (
+            LoanDocumentLayoutRevision.objects.count(),
+            LoanDocumentPrintProfileRevision.objects.count(),
+            LoanDocumentIssue.objects.count(),
+            PawnLoan.objects.count(),
+            Party.objects.count(),
+        )
+        page = self.tenant_get(reverse("loans:ticket_setup"))
+        self.assertContains(page, "Classic A4 — original built-in ticket")
+        self.assertContains(page, "Compact A5 — editable ticket")
+        self.assertContains(page, "Preview Classic A4 sample")
+        self.assertContains(page, "Preview Compact A5 sample")
+        classic_page = self.tenant_get(
+            reverse("loans:ticket_setup") + "?ready_made_design=classic_a4"
+        )
+        self.assertContains(classic_page, "Keep Classic A4 built-in ticket")
+        self.assertContains(classic_page, "A4: portrait pages")
+        self.assertNotContains(classic_page, "One A4 landscape page")
+        for design, expected_width in (("classic_a4", 210), ("compact_a5", 297)):
+            sample = self.tenant_get(
+                reverse("loans:ticket_setup_sample") + f"?ready_made_design={design}"
+            )
+            self.assertEqual(sample.status_code, 200)
+            self.assertEqual(sample["X-Rokkad-Ticket-Design"], design)
+            self.assertEqual(sample["X-Rokkad-Sample"], "true")
+            self.assertIn("no-store", sample["Cache-Control"])
+            with fitz.open(stream=sample.content, filetype="pdf") as pdf:
+                self.assertAlmostEqual(
+                    pdf[0].rect.width * 25.4 / 72, expected_width, places=0
+                )
+                self.assertNotIn(
+                    self.tenant.name, "\n".join(page.get_text() for page in pdf)
+                )
+        self.assertEqual(
+            (
+                LoanDocumentLayoutRevision.objects.count(),
+                LoanDocumentPrintProfileRevision.objects.count(),
+                LoanDocumentIssue.objects.count(),
+                PawnLoan.objects.count(),
+                Party.objects.count(),
+            ),
+            before,
+        )
+
+    def test_new_workspace_can_keep_classic_without_creating_layout_or_paper(self):
+        result = self.tenant_post(
+            reverse("loans:ticket_setup"),
+            {
+                "workflow": "ready_made",
+                "ready_made_design": "classic_a4",
+                "action": "prepare",
+            },
+        )
+        self.assertRedirects(
+            result, reverse("loans:document_layout_list"), fetch_redirect_response=False
+        )
+        self.assertFalse(LoanDocumentLayoutRevision.objects.exists())
+        self.assertFalse(LoanDocumentPrintProfileRevision.objects.exists())
+        self.assertFalse(LoanDocumentIssue.objects.exists())
+
+    def test_classic_choice_preserves_workspace_and_series_custom_assignments(self):
+        _license, series = self._configured_setup()
+        layout, paper = self._management_drafts()
+        for service, revision in (
+            (LoanDocumentLayoutService, layout),
+            (LoanDocumentPrintProfileService, paper),
+        ):
+            service.publish(revision=revision, actor=self.owner)
+            service.assign(revision=revision, workspace=self.tenant, actor=self.owner)
+            service.assign(
+                revision=revision,
+                workspace=self.tenant,
+                series=series,
+                actor=self.owner,
+            )
+        before = (
+            LoanDocumentLayoutRevision.objects.count(),
+            LoanDocumentPrintProfileRevision.objects.count(),
+        )
+        response = self.tenant_post(
+            reverse("loans:ticket_setup"),
+            {
+                "workflow": "ready_made",
+                "ready_made_design": "classic_a4",
+                "action": "prepare",
+            },
+        )
+        self.assertContains(response, "has not replaced your assignments")
+        self.assertTrue(
+            layout.assignments.filter(series=series, is_active=True).exists()
+        )
+        self.assertTrue(
+            paper.assignments.filter(series=series, is_active=True).exists()
+        )
+        self.assertEqual(
+            (
+                LoanDocumentLayoutRevision.objects.count(),
+                LoanDocumentPrintProfileRevision.objects.count(),
+            ),
+            before,
+        )
+
+    def test_classic_sample_rejects_conflicting_sources_paper_unknown_design_and_missing_authority(
+        self,
+    ):
+        sample = reverse("loans:ticket_setup_sample")
+        for query in (
+            "ready_made_design=unknown",
+            "ready_made_design=classic_a4&preset=A4_SIDE_BY_SIDE",
+            "ready_made_design=classic_a4&profile=1",
+            "ready_made_design=classic_a4&loan=1",
+            "ready_made_design=classic_a4&workflow=own_form",
+            "ready_made_design=classic_a4&sample_case=tamil",
+        ):
+            self.assertEqual(self.tenant_get(sample + "?" + query).status_code, 400)
+        csrf = WorkspaceClient(self.tenant, enforce_csrf_checks=True)
+        csrf.force_login(self.owner)
+        self.assertEqual(
+            csrf.post(
+                reverse("loans:ticket_setup"), {"ready_made_design": "classic_a4"}
+            ).status_code,
+            403,
+        )
+        viewer = get_user_model().objects.create_user(username=uuid.uuid4().hex)
+        role, _ = Role.objects.get_or_create(name="Viewer")
+        Membership.objects.create(user=viewer, company=self.tenant, role=role)
+        self.client.force_login(viewer)
+        self.assertEqual(
+            self.tenant_get(sample + "?ready_made_design=classic_a4").status_code, 403
+        )
+
+    def test_printing_example_library_gets_and_downloads_do_not_save_configuration(
+        self,
+    ):
+        from apps.tenant_apps.loans.documents.ticket_starters import TICKET_STARTERS
+        from apps.tenant_apps.loans.services.ticket_workflow_packs import (
+            read_ticket_workflow_pack,
+        )
+
+        library = reverse("loans:ticket_starter_library")
+        page = self.tenant_get(library)
+        self.assertContains(page, "Make my editable copy", count=2)
+        self.assertContains(
+            self.tenant_get(reverse("loans:document_layout_list")), library
+        )
+        for starter in TICKET_STARTERS:
+            for mode in ("design", "print", "artwork"):
+                preview = self.tenant_get(
+                    reverse("loans:ticket_starter_sample", args=[starter.key])
+                    + f"?mode={mode}"
+                )
+                self.assertEqual(preview.status_code, 200)
+                self.assertEqual(preview["X-Rokkad-Sample"], "true")
+                self.assertIn("no-store", preview["Cache-Control"])
+            pack = self.tenant_get(
+                reverse("loans:ticket_starter_download", args=[starter.key])
+            )
+            self.assertEqual(pack.status_code, 200)
+            read_ticket_workflow_pack(pack.content, workspace_id=self.tenant.pk)
+        for model in (
+            LoanDocumentLayoutRevision,
+            LoanDocumentPrintProfileRevision,
+            PawnLoan,
+            Party,
+            LoanDocumentIssue,
+        ):
+            self.assertFalse(model.objects.exists())
+
+    def test_copy_printing_examples_preserves_active_settings_and_uses_fresh_names(
+        self,
+    ):
+        from apps.tenant_apps.loans.documents import PrintProfileValidator
+        from apps.tenant_apps.loans.documents.ticket_starters import TICKET_STARTERS
+        from apps.tenant_apps.loans.models import (
+            LoanDocumentLayoutAssignment,
+            LoanDocumentPrintProfileAssignment,
+        )
+
+        _source, _profile, _pack = self._workflow_pack_fixture()
+        source = LoanDocumentLayoutRevision.objects.get(pk=_source.pk)
+        source = LoanDocumentLayoutService.publish(revision=source, actor=self.owner)
+        LoanDocumentLayoutService.assign(
+            revision=source, workspace=self.tenant, actor=self.owner
+        )
+        before = list(
+            LoanDocumentLayoutAssignment.objects.values_list(
+                "pk", "revision_id", "is_active"
+            )
+        )
+        for starter in TICKET_STARTERS:
+            for _repeat in range(2):
+                result = self.tenant_post(
+                    reverse("loans:ticket_starter_library"),
+                    {"starter": starter.key, "name": starter.name},
+                )
+                self.assertEqual(result.status_code, 302)
+                review = self.client.get(result.url)
+                self.assertContains(review, "Open visual editor")
+                revision = review.context["revision"]
+                paper = review.context["profile_revision"]
+                self.assertEqual((revision.state, paper.state), ("DRAFT", "DRAFT"))
+                self.assertEqual(
+                    PrintProfileValidator.load(paper.definition).stock_mode,
+                    "PREPRINTED" if starter.workflow == "preprinted" else "PLAIN",
+                )
+                self.assertEqual(paper.definition["scaling_policy"], "ACTUAL_SIZE")
+                self.assertEqual(revision.assets.count(), 2)
+                for asset in revision.assets.all():
+                    self.assertEqual(asset.workspace_id, self.tenant.pk)
+                    self.assertIn(
+                        f"workspace-{self.tenant.pk}/layout-{revision.layout_id}/revision-{revision.pk}/",
+                        asset.file.name,
+                    )
+        self.assertEqual(
+            list(
+                LoanDocumentLayoutAssignment.objects.values_list(
+                    "pk", "revision_id", "is_active"
+                )
+            ),
+            before,
+        )
+        self.assertFalse(LoanDocumentPrintProfileAssignment.objects.exists())
+        self.assertEqual(LoanDocumentPrintProfileRevision.objects.count(), 4)
+        self.assertEqual(
+            len(
+                set(
+                    LoanDocumentPrintProfileRevision.objects.values_list(
+                        "profile__name", flat=True
+                    )
+                )
+            ),
+            4,
+        )
+        for model in (PawnLoan, Party, LoanDocumentIssue):
+            self.assertFalse(model.objects.exists())
+
+    def test_printing_example_can_be_imported_from_download_and_activated_as_a_pair(
+        self,
+    ):
+        from apps.tenant_apps.loans.models import (
+            LoanDocumentLayoutAssignment,
+            LoanDocumentPrintProfileAssignment,
+        )
+
+        pack = self.tenant_get(
+            reverse("loans:ticket_starter_download", args=["stationery_v1"])
+        )
+        result = self.tenant_post(
+            reverse("loans:ticket_workflow_import"),
+            {
+                "name": "Imported example",
+                "pack": SimpleUploadedFile("example.zip", pack.content),
+            },
+        )
+        self.assertEqual(result.status_code, 302)
+        review = self.client.get(result.url)
+        revision, paper = review.context["revision"], review.context["profile_revision"]
+        self.assertFalse(LoanDocumentLayoutAssignment.objects.exists())
+        response = self.client.post(
+            result.url,
+            {
+                "profile": str(paper.pk),
+                "series": "",
+                "layout_hash": revision.content_hash,
+                "profile_hash": paper.content_hash,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        revision.refresh_from_db()
+        paper.refresh_from_db()
+        self.assertEqual((revision.state, paper.state), ("PUBLISHED", "PUBLISHED"))
+        self.assertEqual(
+            LoanDocumentLayoutAssignment.objects.get(is_active=True).revision_id,
+            revision.pk,
+        )
+        self.assertEqual(
+            LoanDocumentPrintProfileAssignment.objects.get(is_active=True).revision_id,
+            paper.pk,
+        )
+        self.assertFalse(LoanDocumentIssue.objects.exists())
+        self.assertFalse(PawnLoan.objects.exists())
+
+    def test_printing_example_inputs_and_permissions_fail_before_drafts(self):
+        from apps.tenant_apps.loans.services.ticket_starters import (
+            create_ticket_from_starter,
+        )
+
+        library = reverse("loans:ticket_starter_library")
+        for payload in (
+            {"starter": "not-an-example"},
+            {"starter": "plain_form_v1", "name": "x" * 101},
+        ):
+            self.assertContains(self.tenant_post(library, payload), "alert-danger")
+        sample = reverse("loans:ticket_starter_sample", args=["stationery_v1"])
+        for query in (
+            "mode=unknown",
+            "mode=artwork&copy=BOTH",
+            "sample_case=unknown",
+            "loan=1",
+            "profile=1",
+            "preset=A4_SIDE_BY_SIDE",
+        ):
+            self.assertEqual(self.tenant_get(sample + "?" + query).status_code, 400)
+        csrf = WorkspaceClient(self.tenant, enforce_csrf_checks=True)
+        csrf.force_login(self.owner)
+        self.assertEqual(
+            csrf.workspace_post(library, {"starter": "plain_form_v1"}).status_code, 403
+        )
+        viewer = get_user_model().objects.create_user(username=uuid.uuid4().hex)
+        role, _ = Role.objects.get_or_create(name="Viewer")
+        Membership.objects.create(user=viewer, company=self.tenant, role=role)
+        self.client.force_login(viewer)
+        for url in (
+            library,
+            sample,
+            reverse("loans:ticket_starter_download", args=["plain_form_v1"]),
+        ):
+            self.assertEqual(self.tenant_get(url).status_code, 403)
+        self.assertEqual(
+            self.tenant_post(library, {"starter": "plain_form_v1"}).status_code, 403
+        )
+        with self.assertRaises(PermissionDenied):
+            create_ticket_from_starter(
+                workspace=self.tenant, key="plain_form_v1", actor=viewer
+            )
+        for model in (
+            LoanDocumentLayoutRevision,
+            LoanDocumentPrintProfileRevision,
+            PawnLoan,
+            LoanDocumentIssue,
+        ):
+            self.assertFalse(model.objects.exists())
 
     def _configured_setup(self):
         license = LoanLicense.objects.create(

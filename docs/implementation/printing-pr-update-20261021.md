@@ -1,0 +1,54 @@
+---
+status: active
+owner: project
+updated: 2026-10-21
+tags: [loans, printing, integration, ci]
+related: [loan-ticket-setup-20261020.md, ticket-starter-library-20261021.md, ../flows/document-printing-workflows.md]
+---
+
+# Printing PR follow-up integration
+
+The owner approves preparing the completed printing changes for release: review
+locally, commit the follow-ups, reconcile current main, update PR #5 and run fresh
+CI. Physical printer acceptance requires an operator and remains distinct from
+software checks. This scope does not merge the PR or deploy production.
+
+## Candidate contents
+
+The existing guided setup/preview/profile fix, complete workflow reuse, alignment
+PDFs, seven fictional cases and editor nudges remain. The follow-ups add:
+
+- safe reviewed deletion of never-published unused layout/paper drafts, active
+  assignment labels and signed retirement-impact confirmation;
+- preserved Classic A4 fixed-renderer and Compact A5 editable ready-made samples;
+- complete neutral JCL-style plain-form and JSK-style preprinted examples, copied
+  through the existing pack importer into two inactive destination-owned drafts.
+
+Existing source approval, data-view permission, tenant scope, evidence checks,
+paired activation and saved exact-PDF reprints remain authoritative. No migration,
+dependency, production setting, client layout or business-record change is included.
+
+## Preservation and starting evidence
+
+The original `a07d96e0` printing checkpoint and review port 8131 remain intact.
+The PR branch starts this update at `53e5d6f2`, with 34 follow-up paths saved in an
+ignored byte-copy/hash checkpoint before Git changes. The fetched main baseline is
+`5b9d5ac6`. The dirty root checkout and its unrelated WhatsApp work remain separate.
+Local ports 8133/8134 use a restricted role against fictional review data; the
+latest read-only check retains active assignments 57→80 and 39→63 and zero loans,
+Parties and official issues. No existing review draft is discarded.
+
+Before integration, 259 focused printing/setup/concurrency/navigation cases pass,
+as do Ruff, changed-file Black, dependency pins, application boundaries, current
+documentation/archive/hygiene checks and 16 CI guards. Earlier PR CI at `53e5d6f2`
+does not cover the follow-ups. Integration checks and the new remote run are
+recorded below when complete.
+
+## Physical acceptance
+
+The operator is asked to print the selected A4/A5 alignment aid and fictional
+sample on the actual printer using Actual size / 100%, one PDF page per sheet.
+Record paper/printer, horizontal and vertical 100 mm ruler measurements, both-copy
+placement and stationery alignment. Test intended feed/flip settings for any
+duplex variant separately. A browser/PDF review does not establish these results.
+No printer result has been supplied at this checkpoint.

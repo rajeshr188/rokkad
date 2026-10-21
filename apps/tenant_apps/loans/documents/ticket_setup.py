@@ -1,5 +1,7 @@
 """Small print-setup presets and fictional data; never read business records."""
 
+from dataclasses import replace
+
 from .layouts import DocumentLayoutValidator, starter_layout
 from .payloads import (
     DocumentField,
@@ -16,6 +18,11 @@ TICKET_WORKFLOWS = (
     ("ready_made", "Use Rokkad's ready-made ticket"),
     ("own_form", "Print my own form on blank paper — like JCL"),
     ("preprinted", "Fill my preprinted stationery — like JSK"),
+)
+
+TICKET_READY_MADE_DESIGNS = (
+    ("compact_a5", "Compact A5 — editable ticket"),
+    ("classic_a4", "Classic A4 — original built-in ticket"),
 )
 
 TICKET_SAMPLE_CASES = (
@@ -313,4 +320,70 @@ def sample_ticket_payload(*, workspace_id, case="standard"):
             )
             for binding in TICKET_MEDIA_KEYS.values()
         ),
+    )
+
+
+def classic_ticket_sample_payload(*, workspace_id, case="standard"):
+    """Match the native built-in ticket's field order using fictional facts only."""
+    if case == "tamil":
+        raise ValueError(
+            "The Classic A4 built-in uses its original fonts. Choose Compact A5 to test the Tamil sample."
+        )
+    payload = sample_ticket_payload(workspace_id=workspace_id, case=case)
+    values = {field.key: field.value for field in payload.fields}
+    labels = (
+        "Workspace",
+        "Workspace source ID",
+        "Regulatory license",
+        "License source ID",
+        "License authority",
+        "License validity",
+        "Document",
+        "Loan source ID",
+        "Approval source ID",
+        "Approval version",
+        "Official loan number",
+        "Loan date",
+        "Lifecycle state",
+        "Principal",
+        "Monthly interest rate",
+        "Tenure",
+        "Borrower",
+        "Borrower source ID",
+        "Approval fingerprint",
+    )
+    values.update(
+        {
+            "workspace.source_id": "Workspace:0 (fictional)",
+            "license.authority": "Sample authority - not valid",
+            "license.validity": "2026-01-01 to 2026-12-31 (fictional)",
+            "document.name": "Pawn loan ticket (fictional)",
+            "approval.version": "1 (fictional)",
+            "loan.lifecycle_state": "Approved (fictional)",
+        }
+    )
+    section = payload.sections[0]
+    return replace(
+        payload,
+        title="Pawn Loan Ticket",
+        file_name="classic-a4-fictional-ticket.pdf",
+        fields=tuple(
+            DocumentField(
+                PawnLoanDocumentProjectionBuilder.FIELD_KEYS[label],
+                label,
+                values[PawnLoanDocumentProjectionBuilder.FIELD_KEYS[label]],
+            )
+            for label in labels
+        ),
+        sections=(
+            DocumentSection(
+                section.key,
+                "Collateral",
+                tuple(
+                    tuple(row) + ("Custody" if index == 0 else "Sample only",)
+                    for index, row in enumerate(section.rows)
+                ),
+            ),
+        ),
+        media=(),
     )

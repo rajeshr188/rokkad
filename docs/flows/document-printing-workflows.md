@@ -34,7 +34,7 @@ do not ask the printer driver to put two PDF pages onto it again.
 **Layout** means content, positions, fonts, backgrounds and copy-specific fields.
 **Paper settings/print profile** means paper size, copies, page order, one-/two-
 sided packaging, stock and scaling. Setup activates the compatible pair together.
-Each guided copy uses a logical A5 page (148 × 210 mm); two copies fit side by
+Compact/custom guided copies use a logical A5 page (148 × 210 mm); two copies fit side by
 side on A4 landscape (297 × 210 mm).
 
 ### Check printer scale and feed before alignment
@@ -58,6 +58,21 @@ duplex backs; the initial setup link uses its A4/A5 paper choice.
 
 ## 2. Ready-made ticket: quickest first print
 
+The ready-made screen preserves two different designs:
+
+| Design | Preview/output | How to start |
+| --- | --- | --- |
+| Classic A4 — original built-in ticket | The production fixed renderer: detailed identity/source rows, collateral, verification and signature spaces; A4 portrait, Original then Duplicate, with extra pages when content needs them | Preview the fictional sample, select Classic A4 and choose **Keep Classic A4 built-in ticket**. An unconfigured Workspace already uses this design; no draft/profile is created. Existing custom assignments are not replaced. |
+| Compact A5 — editable ticket | The original local compact design; A4 landscape with both copies or two A5 portrait sheets | Name the draft, choose paper, preview, customize if needed and explicitly activate the compatible pair. |
+
+Both samples are available before the first loan. Classic preserves its original
+renderer and fonts; the compact design supports the existing regional-font sample
+coverage. Classic is a built-in workflow rather than an editable/exportable layout
+revision. For configurable fields/positions, start Compact or a custom layout.
+Review the current effective settings before changing an existing Workspace.
+
+For **Compact A5**:
+
 1. Choose **Use Rokkad's ready-made ticket**, give it a recognizable name and select
    A4 landscape (one sheet, Original left and Duplicate right) or A5 portrait
    (two sheets, Original first and Duplicate second). Both defaults are one-sided.
@@ -72,6 +87,49 @@ duplex backs; the initial setup link uses its A4/A5 paper choice.
 
 The standard preset can proportionally fit a logical page. Custom stationery
 uses the stricter actual-size choices described below.
+
+## Start from a complete printing example
+
+Open **Documents & printing → Browse printing examples**. Both custom-workflow
+setup pages also link to the matching example. Ready-made Classic A4 and Compact
+A5 remain separate, preserved starting choices.
+
+| Example | Included design | Matching paper |
+| --- | --- | --- |
+| Blank-paper form - JCL-style, version 1 | Neutral Original/Duplicate artwork, business/licence and customer fields, principal/words/tenure, collateral, photos, loan-number QR and editable signing spaces | Plain A4 landscape, both A5 fronts side by side, simplex, ACTUAL_SIZE |
+| Preprinted stationery - JSK-style, version 1 | Neutral per-copy stationery guides and positioned values; Duplicate uses the registered loan summary field; signing spaces remain editable | Preprinted A5 portrait, Original then Duplicate, simplex, ACTUAL_SIZE |
+
+These examples reproduce the documented workflow and packaging patterns, not
+the clients' private artwork or exact accepted field positions. They are authored
+from neutral labels without reading either Workspace. Both omit the visible
+interest-rate field; the approved loan rate remains in internal evidence. Review
+your wording and add the registered field if needed by your own form.
+
+1. Compare **See form with fictional values** with **See what Rokkad prints**.
+   Try the long-text, address, amount, Tamil, absent-photo and dense-collateral
+   cases. Previewing and downloading save no configuration or business records.
+2. For a preprinted practice run, open the separate blank A5 Original and Duplicate
+   artwork. Print the guides first, then print the values-only sample onto matching
+   sheets at 100%. These guides are examples; existing stationery needs alignment
+   to its actual artwork. Check viewer/driver scale and feed on real hardware.
+3. Name your copy and choose **Make my editable copy**. The existing complete
+   workflow importer creates two destination-owned inactive drafts, including both
+   artwork files. Repeated copies get separate names and preserve current settings.
+4. On the paired review, **Open visual editor** opens a separate tab. Review both
+   copies, business fields, contact/address choice, photo needs, artwork and signing
+   spaces. **Manage artwork and template** opens the existing asset controls.
+   Replacing artwork requires realigning the values and checking required fields.
+   No preprinted business-name or signature confirmation is supplied by an example.
+5. Save edits, return to the review and reload it. Retain the matching saved paper
+   draft, test the PDF on your printer, review scope, then **Use this template**.
+   This uses the ordinary atomic publish/assign action. Merely copying an example
+   does not change active assignments or historical issued PDFs.
+
+**Download complete workflow ZIP** provides the same established format as normal
+workflow export. It can be imported through **Reuse a complete printing workflow**;
+no separate import system is required. Customized drafts can be exported through
+their ordinary paired review. Static wording/artwork in user exports still needs
+review; sanitized packs do not automatically anonymize uploaded branding.
 
 ## 3. Your form on blank paper: JCL-style
 
@@ -280,6 +338,28 @@ reprint of a missing original or a new native issue/approval. Follow its source
 eligibility and missing-evidence limits.
 
 ## 9. Reprint, recover and troubleshoot
+
+To clean up a rehearsal or imported configuration you will not use, open its
+layout revision or paper-settings revision and choose **Delete unused draft**.
+The review shows the revision and artwork count. Confirm only after checking it:
+the draft is permanently removed and a deletion audit remains. Only never-published
+drafts with no assignment history or issued-document references qualify. Other
+revisions, cloned artwork and active settings remain unchanged. Both halves of
+an unused complete-workflow import can be removed through their own review pages.
+
+**Published** means a revision is available, not necessarily in use. Saved-layout
+and paper lists/details show **Workspace default**, **Licence … default** (layouts
+only), **Series …** or **Published — unassigned**. A Workspace default may be
+overridden for a particular series: use **Current ticket settings**, select that
+series and choose **Show effective settings** to see its actual layout and paper.
+An unassigned published revision may still be referenced by historical issues.
+
+To stop using a published revision, choose **Review retirement**, inspect its
+active assignments and confirm. Those assignments are disabled; narrower
+overrides remain. Review affected series afterward because their future tickets
+resolve the next available default or built-in output. Layout and paper retirement
+are independent. A changed revision or assignment invalidates the review and must
+be reviewed again. Retirement retains the revision, artwork and issued PDFs.
 
 Normal reprinting returns the saved official PDF bytes, with their historical
 layout, paper and captured source evidence. Changing a customer, licence or current

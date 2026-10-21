@@ -1,4 +1,6 @@
 from django.urls import path
+from .web.document_layout_setup import document_layout_delete_draft
+from .web.print_profile_setup import document_print_profile_delete_draft
 
 from apps.tenant_apps.loans import views, browse
 from apps.tenant_apps.loans.web import (
@@ -32,6 +34,11 @@ from apps.tenant_apps.loans.web.ticket_setup import (
     ticket_setup,
     ticket_setup_sample,
     ticket_setup_customize,
+)
+from apps.tenant_apps.loans.web.ticket_starters import (
+    ticket_starter_library,
+    ticket_starter_sample,
+    ticket_starter_download,
 )
 from apps.tenant_apps.loans.web.borrower_search import loan_borrower_autocomplete
 from apps.tenant_apps.loans.web.valuation_review import review_updated_valuation
@@ -738,6 +745,21 @@ urlpatterns = [
     path("setup/documents/", views.document_layout_list, name="document_layout_list"),
     path("setup/documents/ticket/", ticket_setup, name="ticket_setup"),
     path(
+        "setup/documents/ticket/examples/",
+        ticket_starter_library,
+        name="ticket_starter_library",
+    ),
+    path(
+        "setup/documents/ticket/examples/<slug:starter_key>/sample.pdf",
+        ticket_starter_sample,
+        name="ticket_starter_sample",
+    ),
+    path(
+        "setup/documents/ticket/examples/<slug:starter_key>/workflow.zip",
+        ticket_starter_download,
+        name="ticket_starter_download",
+    ),
+    path(
         "setup/documents/ticket/<int:revision_pk>/customize/",
         ticket_setup_customize,
         name="ticket_setup_customize",
@@ -831,6 +853,11 @@ urlpatterns = [
         name="document_print_profile_assign",
     ),
     path(
+        "setup/documents/print-profiles/revisions/<int:revision_pk>/delete-draft/",
+        document_print_profile_delete_draft,
+        name="document_print_profile_delete_draft",
+    ),
+    path(
         "setup/documents/print-profiles/revisions/<int:revision_pk>/retire/",
         views.document_print_profile_retire,
         name="document_print_profile_retire",
@@ -884,6 +911,11 @@ urlpatterns = [
         "setup/documents/revisions/<int:revision_pk>/assign/",
         views.document_layout_assign,
         name="document_layout_assign",
+    ),
+    path(
+        "setup/documents/revisions/<int:revision_pk>/delete-draft/",
+        document_layout_delete_draft,
+        name="document_layout_delete_draft",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/retire/",
