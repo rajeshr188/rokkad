@@ -1,11 +1,39 @@
 ---
 status: implemented
 owner: loans
-updated: 2026-10-17
+updated: 2026-10-21
 tags: [dashboard, metrics, loans]
 ---
 
 # Business dashboard
+
+## Choose the task
+
+The dashboard now has three views under the existing loan-read permission.
+Owners, administrators and platform overrides start at **Business overview**;
+other loan viewers start at **Today**. Choose another view within your existing
+permissions. Selection stays in the URL and does not grant rights or change roles.
+
+| View | Contents |
+| --- | --- |
+| Today | Borrower/loan search, today's actual-date recorded activity and draft/payout/payment/schedule queues. |
+| Business overview | Current portfolio, period lending and repayment/release receipts, and major known exceptions. |
+| Loan health | Saved-assessment DPD bands, financial/valuation/position coverage, product exposure and paginated worklists. |
+
+Only the selected view loads. Use its loading/retry control or **Open this view
+without deferred loading** for the server-rendered fallback. Tabs keep activity
+dates; pagination and loan return links preserve the task. Existing queue links
+open Today, and old overview fragment URLs remain supported. Administrative
+refresh, setup and communication actions retain their existing permissions.
+
+Risk cards open matching worklists for shortfalls, freshness/recovery, valuation
+gaps, represented positions or disjoint DPD bands. Review a loan before using its
+permitted actions. DPD/product counts use usable current financial assessments
+and disclose excluded stale/failed/unusable observations; unknown value is not
+healthy coverage. Current counts are not historical migration or regulatory NPL.
+Paper/direct entry is recording practice, not an acquisition channel. Margin,
+targets and conversion need further reliable data. See the
+[decision](../adr/2026-10-21-task-focused-workspace-dashboards.md).
 
 The released [counter improvements](../plans/everyday-counter-improvements-20261016.md)
 add today's ordinary-loan issuance/proceeds and repayment/release receipt amounts
@@ -17,17 +45,14 @@ block. Scheduled payments remain separate. Dashboard shows up to five overdue
 loans with a link to the complete work page. Default deferred loading is retained.
 See the [17 October production release](../implementation/counter-release-20261016.md).
 
-Open the Workspace **Dashboard**. Search and daily work precede Business overview,
-Financial health and Lending activity. Loan sections require the existing
+Open the Workspace **Dashboard** and choose the relevant view. Loan sections require the existing
 `data.view` permission. These are operational lending figures, not general-ledger accounts.
 Every query uses the current Workspace and its RLS context.
 
-Search, New loan and navigation appear first. Payment queues load independently;
-Business overview, Financial health and Lending activity load after the queues
-settle and their section becomes visible. Sections show loading/retry states;
-loading values are not presented as zero. Open **Open complete dashboard** for a
-fully rendered page, including when JavaScript is disabled. Its queue pagination
-and activity forms preserve that mode. Each section rechecks current permissions.
+Navigation appears first; only the selected view's data then loads. Loading
+values are not zero. Full-page mode also loads only the selected view, including
+when JavaScript is disabled. Queue/worklist pagination and activity forms preserve
+that mode. Each section rechecks current permissions.
 See [implementation and measured limits](../implementation/dashboard-section-loading-20261012.md).
 
 ## Current portfolio
@@ -54,6 +79,9 @@ count. A partial sum is never labelled a complete portfolio total. An empty
 portfolio shows zero. Counts remain available when financial evidence needs review.
 
 ## Financial health
+
+The detailed section is now in **Loan health**. Business overview keeps a concise
+exception summary linking to the same risk worklists.
 
 These cards use saved assessments for today's active loans. They are separate
 from the recorded balances above, which are calculated from current loan events.
@@ -106,6 +134,12 @@ activity filter. Portfolio cards continue to show today.
 - **Renewals completed:** valid renewal opening events in the period, counted
   separately. A renewal never counts as a fresh ordinary loan or repeats the
   carried principal in the new-loan cash card.
+- **Repayment / release receipts:** recorded principal, interest and fees received
+  in the selected actual-date period, with effective reversals excluded using
+  today's corrected evidence. Includes entered paper receipts; excludes upfront
+  interest deductions, renewal offsets, auction recoveries and Khata. The interest
+  component is not total income or profit. Unknown components make the whole
+  receipt total unavailable. Accepted opening balances never count as receipts.
 
 Loans subsequently closed still count as historical issues. Issues reversed by
 today are excluded even if their reversal occurred outside the selected period;
@@ -124,7 +158,7 @@ new tables or migrations. The recorded-balance and activity cards need no worker
 `selectors/dashboard_health.py` adds one aggregate over saved assessments and
 does not recalculate health on GET. The existing projection now also preserves
 the canonical interest breakdown and integrity findings (introduced under V3;
-current assessment contract V6); see the
+current assessment contract V13); see the
 [decision](../adr/2026-09-12-dashboard-assessment-financial-evidence.md).
 
 Database reads are batched, but calculation time still grows with active loans and

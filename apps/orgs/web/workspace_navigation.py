@@ -47,7 +47,8 @@ def workspace_selector(request):
 
     # Get pending invitations
     pending_invitations = (
-        CompanyInvitation.pending_queryset().filter(
+        CompanyInvitation.pending_queryset()
+        .filter(
             email=user.email,
         )
         .select_related("company", "role")
@@ -130,18 +131,25 @@ def workspace_select(request, workspace_id):
 def workspace_dashboard(request, workspace_id):
     """Render navigation first; load authorized financial sections independently."""
     section = request.GET.get("section", "")
-    if section not in ("", "queues", "overview", "full"):
+    if section not in ("", "queues", "overview", "health", "full"):
         return HttpResponseBadRequest("Unknown dashboard section.")
-    fragment = section in ("queues", "overview")
+    fragment = section in ("queues", "overview", "health")
     workspace = get_object_or_404(Company, id=workspace_id)
     try:
-        access_context = _assert_workspace_access(request, workspace, allow_platform_admin=True)
+        access_context = _assert_workspace_access(
+            request, workspace, allow_platform_admin=True
+        )
         if fragment:
             from apps.tenancy.context import current_workspace_id
-            if (getattr(request, "workspace", None) is None
-                    or request.workspace.pk != workspace.pk
-                    or current_workspace_id() != workspace.pk):
-                raise PermissionDenied("Dashboard requires its matching Workspace context.")
+
+            if (
+                getattr(request, "workspace", None) is None
+                or request.workspace.pk != workspace.pk
+                or current_workspace_id() != workspace.pk
+            ):
+                raise PermissionDenied(
+                    "Dashboard requires its matching Workspace context."
+                )
             access_context["access"].require("data.view")
     except PermissionDenied:
         if fragment:
@@ -157,24 +165,40 @@ def workspace_dashboard(request, workspace_id):
         return redirect("dashboard")
 
     from urllib.parse import urlencode
+
     access = access_context["access"]
-    if not fragment and access.can("data.view") and request.GET.get("queue") == "overdue":
-        query = urlencode({key: request.GET[key]
-            for key in ("period", "start", "end", "page") if key in request.GET})
+    from apps.orgs.services.dashboard_views import dashboard_presentation
+
+    try:
+        presentation = dashboard_presentation(
+            request.GET, role_name=access_context["role_name"]
+        )
+    except ValueError as exc:
+        return HttpResponseBadRequest(str(exc))
+    if (
+        not fragment
+        and access.can("data.view")
+        and presentation["dashboard_view"] == "today"
+        and request.GET.get("queue") == "overdue"
+    ):
+        query = urlencode(
+            {
+                key: request.GET[key]
+                for key in ("period", "start", "end", "page")
+                if key in request.GET
+            }
+        )
         destination = reverse("workspace_loans:overdue_payments", args=[workspace.slug])
         return redirect(destination + ("?" + query if query else ""))
     role_name = access_context["role_name"]
     activity_data = request.GET.copy()
     if "period" not in activity_data:
         activity_data["period"] = "month"
-    dashboard_query = urlencode({key: activity_data[key]
-        for key in ("period", "start", "end") if key in activity_data})
-    if section == "full":
-        dashboard_query = "section=full&" + dashboard_query
     context = {
         "request": request,
         "workspace": workspace,
-        "membership": access_context["membership"] or SimpleNamespace(role=SimpleNamespace(name=role_name)),
+        "membership": access_context["membership"]
+        or SimpleNamespace(role=SimpleNamespace(name=role_name)),
         "role": role_name,
         "can_view": role_name in ("Owner", "Admin", "Superuser"),
         "can_use_counter": access.can("data.view"),
@@ -182,37 +206,83 @@ def workspace_dashboard(request, workspace_id):
         "can_manage_health": access.can("workspace.settings.manage"),
         "user_permissions": access_context["effective_permissions"],
         "dashboard_url": reverse("workspace_slug_dashboard", args=[workspace.slug]),
-        "dashboard_query": dashboard_query,
-        "dashboard_full": section == "full",
+        **presentation,
     }
-    if context["can_use_counter"] and section in ("overview", "full"):
-        from apps.tenant_apps.loans.selectors.business_overview import get_business_overview
+    for tab in context["dashboard_tabs"]:
+        context["dashboard_" + tab["key"] + "_url"] = (
+            context["dashboard_url"] + "?" + tab["query"]
+        )
+    load_view = context["can_use_counter"] and (
+        fragment or presentation["dashboard_full"]
+    )
+    if load_view and presentation["dashboard_view"] == "business":
+        from apps.tenant_apps.loans.selectors.business_overview import (
+            get_business_overview,
+        )
         from apps.tenant_apps.loans.web.dashboard_forms import DashboardActivityForm
+
         activity_form = DashboardActivityForm(activity_data)
         activity_dates = {}
         if activity_form.is_valid():
-            activity_dates = {"activity_start": activity_form.cleaned_data["start"],
-                              "activity_end": activity_form.cleaned_data["end"]}
+            activity_dates = {
+                "activity_start": activity_form.cleaned_data["start"],
+                "activity_end": activity_form.cleaned_data["end"],
+            }
         context["activity_form"] = activity_form
-        context["business_overview"] = get_business_overview(workspace=workspace, **activity_dates)
-    if context["can_use_counter"] and section in ("queues", "full"):
+        context["business_overview"] = get_business_overview(
+            workspace=workspace, **activity_dates
+        )
+    if load_view and presentation["dashboard_view"] == "today":
         from django.core.paginator import Paginator
-        from apps.tenant_apps.loans.selectors.counter_work import get_workspace_counter_work
+        from apps.tenant_apps.loans.selectors.counter_work import (
+            get_workspace_counter_work,
+        )
+
         work = get_workspace_counter_work(workspace=workspace)
-        default_queue = next((key for key in ("overdue", "due", "approved", "draft", "review")
-                              if work["queues"][key]["count"]), "draft")
-        selected = work["queues"].get(request.GET.get("queue"), work["queues"][default_queue])
-        context.update(counter_work=work, work_queues=work["queues"].values(),
-                       selected_queue=selected,
-                       work_page=Paginator(selected["rows"], 20).get_page(request.GET.get("page")))
-        from apps.tenant_apps.loans.selectors.business_overview import get_daily_counter_activity
-        context['daily_activity'] = get_daily_counter_activity(workspace=workspace)
-        context['overdue_preview'] = selected['key'] == 'overdue'
-        if context['overdue_preview']:
-            context['work_page'] = Paginator(selected['rows'][:5], 5).get_page(1)
+        default_queue = next(
+            (
+                key
+                for key in ("overdue", "due", "approved", "draft", "review")
+                if work["queues"][key]["count"]
+            ),
+            "draft",
+        )
+        selected = work["queues"].get(
+            request.GET.get("queue"), work["queues"][default_queue]
+        )
+        context.update(
+            counter_work=work,
+            work_queues=work["queues"].values(),
+            selected_queue=selected,
+            work_page=Paginator(selected["rows"], 20).get_page(request.GET.get("page")),
+        )
+        from apps.tenant_apps.loans.selectors.business_overview import (
+            get_daily_counter_activity,
+        )
+
+        context["daily_activity"] = get_daily_counter_activity(workspace=workspace)
+        context["overdue_preview"] = selected["key"] == "overdue"
+        if context["overdue_preview"]:
+            context["work_page"] = Paginator(selected["rows"][:5], 5).get_page(1)
+    if load_view and presentation["dashboard_view"] == "risk":
+        from apps.tenant_apps.loans.selectors.dashboard_health import (
+            get_dashboard_risk_context,
+        )
+
+        try:
+            context.update(
+                get_dashboard_risk_context(
+                    workspace=workspace,
+                    work=request.GET.get("work", "measured"),
+                    page=request.GET.get("page", 1),
+                )
+            )
+        except ValueError as exc:
+            return HttpResponseBadRequest(str(exc))
     if fragment:
-        # Partials need the checked request/permissions, not global shell processors.
-        template = "company/_dashboard_queues.html" if section == "queues" else "company/_business_overview.html"
+        # The allowlisted section names the same partial used by the full page.
+        # Retain the checked context without evaluating global shell processors.
+        template = f"company/workspace_dashboard.html#{section}"
         response = HttpResponse(render_to_string(template, context))
         response["X-Rokkad-Fragment"] = "dashboard-" + section
         return response
@@ -220,5 +290,6 @@ def workspace_dashboard(request, workspace_id):
     context.update(get_workspace_dashboard_context(workspace=workspace, access=access))
     if context.get("setup_checklist") is not None:
         context["setup_state"] = build_workspace_setup_display_state(
-            user=request.user, workspace=workspace, checklist=context["setup_checklist"])
+            user=request.user, workspace=workspace, checklist=context["setup_checklist"]
+        )
     return render(request, "company/workspace_dashboard.html", context)
