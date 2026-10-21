@@ -67,4 +67,25 @@ An operator encounters `NoReverseMatch` for `ticket_starter_library` on local
 Documents & printing. Port 8133 was still running an older no-reload Python URL
 configuration against newer template files. Restart only that identified printing
 review process. The documents page and starter-library link now resolve in the
-browser; no configuration or business records are changed to repair it.
+browser; no printing configuration or business records are changed to repair it.
+
+## Integrated acceptance
+
+Merge `a3524625` incorporates main `5b9d5ac6`. All 259 focused printing/setup,
+issuance/history, imported-source, autofit, concurrency and Khata navigation tests
+pass on this combined source in 74.085 seconds using the isolated test database.
+Serial Black on 21 PR Python paths, Ruff, dependency pins, app boundaries, current
+documentation/archive/hygiene checks and all 16 CI guard tests pass. The PR diff
+contains no migration, dependency, CI policy or WhatsApp path. Exact-source fresh
+remote checks are tracked on [PR #5](https://github.com/rajeshr188/rokkad/pull/5);
+the earlier `53e5d6f2` CI result remains historical.
+
+Before further browser review, take a verified custom-format backup of the named
+fictional loopback database. Apply main's existing Loans 0098/0099/0100 through
+`django_project.settings.migration`; preserve every existing revision/asset hash,
+assignment and the zero loan/Party/issue counts. The web role remains restricted.
+This updates the rehearsal schema to match the integrated source; it adds no
+migration to this printing PR and does not touch any development/production
+business database. Reloading an already-open pre-migration detail error now shows
+the ordinary revision page. Both review ports retain their existing session and
+local artwork storage; original port 8131/source checkpoint remains independent.

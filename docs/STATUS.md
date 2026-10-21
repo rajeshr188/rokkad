@@ -7,16 +7,25 @@ tags: [status, architecture]
 
 # Status
 
-## Preparing PR update: completed printing follow-ups (21 October)
+## In PR review: completed printing follow-ups (21 October)
 
 The owner approves committing the completed printing follow-ups, reconciling
-current main and updating PR #5 with fresh CI. All 34 pending printing paths have
-an ignored byte/hash checkpoint; original review and unrelated root work are
-preserved. The fetched main baseline is `5b9d5ac6`. Existing 259 focused tests and
-repository checks pass before integration. Updated-source verification and CI
-are pending. The owner confirms both physical 100 mm rulers measure correctly;
-copy placement and stationery alignment remain unconfirmed. No PR merge
-or production deployment is included. See the
+current main and updating PR #5 with fresh CI. Follow-ups are committed at
+`c64a49af`; merge `a3524625` incorporates main `5b9d5ac6`, retaining its released
+preparation/report/monitoring work. All 259 focused tests pass on the combined
+source in 74.085 seconds; repository checks pass, including Black on 21 changed
+Python files and 16 CI guards. [PR #5](https://github.com/rajeshr188/rokkad/pull/5)
+tracks the combined candidate and fresh CI results. This section supersedes the
+earlier local/uncommitted checkpoints retained below.
+
+An ignored file checkpoint and isolated-database backup preserve the review.
+Only the fictional review database receives main's three existing migrations;
+draft/asset hashes, assignments and zero business-record counts are unchanged.
+The stale no-reload server causing the local starter-library NoReverseMatch is
+refreshed; document/detail pages resolve against the matching schema. The owner
+confirms both physical 100 mm rulers measure correctly; copy placement and
+stationery alignment remain unconfirmed. No PR merge or production deployment
+is included. See the
 [integration record](implementation/printing-pr-update-20261021.md).
 
 ## Implemented locally: reusable ticket workflow examples (21 October)
