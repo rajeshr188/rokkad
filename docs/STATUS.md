@@ -7,7 +7,7 @@ tags: [status, architecture]
 
 # Status
 
-## In PR review: combined dashboard and read-performance candidate
+## Awaiting hosted CI: combined dashboard and read-performance candidate
 
 The owner authorizes dashboard commit, current-main performance integration,
 combined regression checks, CI and coordinated release preparation. The dashboard
@@ -32,6 +32,17 @@ verifying selected views. Two live-browser journeys and four counter unit cases
 pass; final operator-module and full-CI acceptance are tracked on PR #8. The
 application rules remain unchanged; rebuild the source image for the final test
 checkpoint because test files are included in the runtime source allowlist.
+
+Final local acceptance adds all 17 operator journeys (124.372 seconds), two live
+browser journeys and four counter unit cases. All dedicated QA databases are
+removed with absence verified. Rebuilt runtime checkpoint `c146c6d1`, image
+`sha256:d77bec75f979798efee894f447ae3f5d08f5028db5adca5f8f99f53fdccc3b7d`,
+verifies all 2,036 source files and the same offline asset/partial checks.
+GitHub blocks corrected-head [CI](https://github.com/rajeshr188/rokkad/actions/runs/39642656407)
+before jobs start because account payments or the Actions spending limit need
+attention. The owner is asked to resolve Billing & plans. Full latest-head CI
+remains required; the PR stays draft and production is unchanged. No billing
+setting is modified by the agent.
 
 ## Locally verified: task-focused dashboards (21 October)
 
