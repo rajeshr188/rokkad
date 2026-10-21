@@ -1,13 +1,21 @@
 """Check current documentation links without network or Django; archives are frozen."""
+
 import argparse
 import re
 import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = (
+    "docs/implementation/dashboard-release-20261021.md",
+    "docs/implementation/loan-read-performance-20261021.md",
+    "docs/adr/2026-10-21-bounded-financial-read-reuse.md",
+    "docs/adr/2026-10-21-task-focused-workspace-dashboards.md",
+    "docs/implementation/dashboard-task-views-20261021.md",
+    "docs/implementation/htmx-template-fragments.md",
+    "docs/plans/dashboard-task-views-20261021.md",
+    "docs/flows/business-dashboard.md",
     "CONTRIBUTING.md",
     "docs/implementation/repository-hygiene-20261017.md",
     "docs/implementation/repository-retention-20261017.md",
@@ -29,11 +37,11 @@ SOURCES = (
     "docs/adr/2026-10-15-shared-loan-fact-corrections.md",
     "docs/contracts/loan-servicing-bundle-v6.md",
     "docs/implementation/shared-loan-corrections-20261015.md",
-    'docs/plans/loan-origination-consolidation-20261014.md',
-    'docs/implementation/loan-origination-consolidation-20261014.md',
-    'docs/architecture/loan-origination-review-20261014.md',
-    'docs/adr/2026-10-14-origination-consolidation.md',
-    'docs/contracts/loan-servicing-bundle-v5.md',
+    "docs/plans/loan-origination-consolidation-20261014.md",
+    "docs/implementation/loan-origination-consolidation-20261014.md",
+    "docs/architecture/loan-origination-review-20261014.md",
+    "docs/adr/2026-10-14-origination-consolidation.md",
+    "docs/contracts/loan-servicing-bundle-v5.md",
     "docs/plans/bronze-monitoring-20261014.md",
     "docs/implementation/bronze-monitoring-20261014.md",
     "docs/adr/2026-10-14-bronze-reference-price-valuation.md",
@@ -46,11 +54,20 @@ SOURCES = (
     "docs/plans/platform-owner-whatsapp-phase1-20261014.md",
     "docs/adr/2026-10-14-platform-whatsapp-delivery-boundary.md",
     "docs/architecture/control-plane-contracts.md",
-    "README.md", "docs/architecture/post-origination-loan-monitoring.md",
-    "docs/README.md", "docs/AGENT_MEMORY.md", "docs/STATUS.md", "docs/ROADMAP.md",
-    "docs/plans/active.md", "docs/plans/project-hardening.md", "docs/plans/future-work.md",
-    "docs/implementation/dependency-policy.md", "docs/implementation/testing-and-migrations.md",
-    "docs/domain/party.md", "docs/domain/notifications.md", "docs/archive/context/README.md",
+    "README.md",
+    "docs/architecture/post-origination-loan-monitoring.md",
+    "docs/README.md",
+    "docs/AGENT_MEMORY.md",
+    "docs/STATUS.md",
+    "docs/ROADMAP.md",
+    "docs/plans/active.md",
+    "docs/plans/project-hardening.md",
+    "docs/plans/future-work.md",
+    "docs/implementation/dependency-policy.md",
+    "docs/implementation/testing-and-migrations.md",
+    "docs/domain/party.md",
+    "docs/domain/notifications.md",
+    "docs/archive/context/README.md",
     "docs/flows/loan-journey.md",
     "docs/implementation/new-user-journey-audit-20261014.md",
     "docs/implementation/new-user-journey-refinement-20261014.md",
@@ -63,7 +80,9 @@ SOURCES = (
 
 def anchors(path):
     used, result = {}, set()
-    for heading in re.findall(r"^#{1,6}\s+(.+?)\s*#*\s*$", path.read_text(encoding="utf-8"), re.M):
+    for heading in re.findall(
+        r"^#{1,6}\s+(.+?)\s*#*\s*$", path.read_text(encoding="utf-8"), re.M
+    ):
         slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
         count = used.get(slug, 0)
         used[slug] = count + 1
@@ -73,14 +92,20 @@ def anchors(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--all-current", action="store_true",
-                        help="Also check every Markdown file outside docs/archive.")
+    parser.add_argument(
+        "--all-current",
+        action="store_true",
+        help="Also check every Markdown file outside docs/archive.",
+    )
     args = parser.parse_args()
     sources = list(SOURCES)
     if args.all_current:
         sources.extend(("AGENTS.md",))
-        sources.extend(path.relative_to(ROOT).as_posix() for path in sorted((ROOT / "docs").rglob("*.md"))
-                       if "archive" not in path.relative_to(ROOT / "docs").parts)
+        sources.extend(
+            path.relative_to(ROOT).as_posix()
+            for path in sorted((ROOT / "docs").rglob("*.md"))
+            if "archive" not in path.relative_to(ROOT / "docs").parts
+        )
         sources = list(dict.fromkeys(sources))
     errors, count = [], 0
     for name in sources:
@@ -92,11 +117,17 @@ def main():
             link = urlsplit(raw.strip("<>"))
             if link.scheme or link.netloc:
                 continue
-            target = (source.parent / unquote(link.path)).resolve() if link.path else source
+            target = (
+                (source.parent / unquote(link.path)).resolve() if link.path else source
+            )
             count += 1
             if not target.exists():
                 errors.append(f"{name}: missing target {raw}")
-            elif link.fragment and target.suffix == ".md" and unquote(link.fragment) not in anchors(target):
+            elif (
+                link.fragment
+                and target.suffix == ".md"
+                and unquote(link.fragment) not in anchors(target)
+            ):
                 errors.append(f"{name}: missing heading {raw}")
     if errors:
         print("\n".join(errors))

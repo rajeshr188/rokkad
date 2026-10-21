@@ -124,6 +124,45 @@ explicit rebuild/invalidation. Risk assessments and expiring report files cannot
 become balance authority. Keep large monthly reports asynchronous. This review
 does not select a projection, extra worker or the paused FW-004 load programme.
 
+### Original measured-slice plan
+
+**State:** Active, measurement-first; first slice implemented locally on 21 October.
+The owner authorizes the recommended order: measure current sections, eliminate
+repeated/nonnarrow reads, bound displayed work, consider a maintained read model
+only where residual cost justifies it, and retain asynchronous large statements.
+See the [implementation](../implementation/loan-read-performance-20261021.md) and
+[read-reuse boundary](../adr/2026-10-21-bounded-financial-read-reuse.md).
+
+The local slice removes the imported overview's opening-correction N+1, shares
+immutable opening validation between monthly dates, avoids unused tranche ORM
+construction and groups saved-health predicates in one consistent SQL statement.
+Canonical amounts, unavailable positions, corrections and risk freshness remain
+the authority. Existing large-report jobs remain expiring private output.
+
+Remaining work is explicitly gated by measurements after the narrow slice:
+
+1. Measure real request/middleware/browser latency and simultaneous readers, with
+   representative native, recorded, imported, corrected and long-lived histories.
+   Preserve cold samples and CPU versus SQL/materialization time; do not select
+   only warm favorable timings or treat query counts as a latency guarantee.
+2. Counter queues still derive complete current obligations before slicing the
+   displayed rows. Draft/approved lists can be paged directly, but a bounded
+   due/overdue queue needs a canonical maintained obligation summary or a proven
+   equivalent database selector. Do not limit financial aggregation to a page.
+3. If remaining repeated balance/obligation reconstruction dominates operational
+   targets, design the smallest rebuildable projection with source revisions,
+   calculation/date identity, atomic correction/reversal/backdating invalidation,
+   explicit stale/unavailable states, reconciliation and forced-RLS coverage.
+   Risk snapshots and temporary report results cannot supply its authority.
+4. Historical monthly reports still read the selected source cohort; checkpoints
+   or period summaries require measured benefit and the same source invalidation
+   contract. Do not skip closed-loan validation, silently change report semantics,
+   or raise web timeouts to disguise the cost.
+
+This does not resume FW-004's separate, shelved monitoring-capacity programme or
+change FW-029's detailed-export bounds. No permanent projection, extra worker or
+cache framework is part of the first slice.
+
 ## FW-029: Larger owner-report exports
 
 **State:** Monthly/summary background delivered on 21 October; larger ageing/detail

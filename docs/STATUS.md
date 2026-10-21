@@ -7,6 +7,19 @@ tags: [status, architecture]
 
 # Status
 
+## Authorized release: dashboard and current-main integration (22 October)
+
+The owner authorizes merging PR #8 and deploying to production. The earlier
+combined-head CI at `44973447` passes all eleven selected jobs, including 3,135
+Loans tests. Main subsequently advances to `811b6ed5`, retaining the deployed
+closing fixes at `08f558b5`. Reconcile that baseline before merging: only Agent
+Memory, Status and future-work prose conflict; application changes merge cleanly.
+Fresh combined-source CI, image identity, restricted startup, backup/recovery and
+coordinated reader acceptance remain required before the production switch.
+Existing printing assignments remain unchanged; physical alignment acceptance is
+still separate. Root WhatsApp/privacy work remains excluded. See the
+[integration and release record](implementation/dashboard-release-20261021.md).
+
 ## Deployed: closing picker and manual backup health (22 October)
 
 The closing picker/default and manual backup-health diagnostic are deployed at
@@ -74,7 +87,116 @@ of the 833 original unreversed closed releases. See the
 [implementation record](implementation/closing-picker-handover-20261021.md).
 
 
-## In PR review: completed printing follow-ups (21 October)
+
+
+## Rechecking: dashboard candidate with current main
+
+The owner updates the Actions budget and hosted jobs start successfully on
+`17fa3ab8` (attempt 3); the account blocker recorded below is resolved. During
+that run, printing PR #5 merges into main at `005cb6e5`. PR #8 is reconciled with
+that main revision, preserving the printing implementation and both documentation
+histories. Only Status has a merge conflict; application files merge without
+conflict. The dashboard diff retains its original scope, while the combined
+runtime now includes the approved main printing feature.
+
+Run fresh full CI and rebuild/verify the combined application image before
+completing PR review. Earlier runtime manifests and hosted runs are checkpoints,
+not acceptance of the newly merged source. The PR remains draft and production
+deployment, startup/recovery and physical/staff acceptance remain separate.
+See the [integration record](implementation/dashboard-release-20261021.md).
+
+## Awaiting hosted CI: combined dashboard and read-performance candidate
+
+The owner authorizes dashboard commit, current-main performance integration,
+combined regression checks, CI and coordinated release preparation. The dashboard
+checkpoint `afa1a1b6` and performance checkpoint `f822ad5f` are retained separately;
+integration is isolated on `work/dashboard-release-20261021` from main `5b9d5ac6`.
+Current-main return navigation, period receipts and single-query health groups
+are retained together, with DPD/worklist parity checks. No schema, financial write,
+policy, permission or worker change is added. Printing and WhatsApp are excluded.
+The candidate is published as draft [PR #8](https://github.com/rajeshr188/rokkad/pull/8);
+its latest checks and description track combined regression/CI acceptance. All 45
+Node cases, 17 boundary/CI cases, Python quality, system checks and model drift pass.
+The local application image verifies all 2,036 runtime files, non-root execution,
+hashed static assets and native fragments with networking disabled. Production
+startup, recovery and switching remain subsequent gates; no deployment occurs. See the
+[integration record](implementation/dashboard-release-20261021.md).
+
+The combined 203-case Django run passes, including 21 offline browser states;
+its exact fictional database is removed and absence verified. Broader CI catches
+older all-panels-at-once journey assertions and a missing Today template fixture.
+The test-only follow-up retains financial/lifecycle and access checks while
+verifying selected views. Two live-browser journeys and four counter unit cases
+pass; final operator-module and full-CI acceptance are tracked on PR #8. The
+application rules remain unchanged; rebuild the source image for the final test
+checkpoint because test files are included in the runtime source allowlist.
+
+Final local acceptance adds all 17 operator journeys (124.372 seconds), two live
+browser journeys and four counter unit cases. All dedicated QA databases are
+removed with absence verified. Rebuilt runtime checkpoint `c146c6d1`, image
+`sha256:d77bec75f979798efee894f447ae3f5d08f5028db5adca5f8f99f53fdccc3b7d`,
+verifies all 2,036 source files and the same offline asset/partial checks.
+GitHub blocks corrected-head [CI](https://github.com/rajeshr188/rokkad/actions/runs/39642656407)
+before jobs start because account payments or the Actions spending limit need
+attention. The owner is asked to resolve Billing & plans. Full latest-head CI
+remains required; the PR stays draft and production is unchanged. No billing
+setting is modified by the agent.
+
+## Locally verified: task-focused dashboards (21 October)
+
+The owner approves Today, Business overview and Loan health with existing-role
+defaults and task switching under existing read permissions. Implemented in the
+isolated `work/dashboard-views-20261021` checkout from `2635d642`; unrelated shared
+WhatsApp work is preserved. Only the selected view loads, with matching private
+fragments, retry/full-page fallback and retained navigation. Period receipts share
+existing component/reversal rules. DPD, known shortfall and independent evidence
+queues open bounded worklists over saved assessments; no new worker or financial
+action is introduced. Administration remains separately guarded.
+
+Final 64 affected Django tests, 42 CI Node checks, 17 boundary/CI tests and 21
+desktop/tablet/phone browser states pass. A fixture-only follow-up repeats the same
+browser states with populated current risk. System/model/import/format/link/hygiene
+checks pass; the exact dedicated test database is removed and absence verified.
+See the [acceptance record](implementation/dashboard-task-views-20261021.md) and
+[plan](plans/dashboard-task-views-20261021.md). The owner now authorizes a local
+checkpoint, current-main performance integration, CI and release preparation.
+Production deployment and staff visual acceptance remain separate.
+Profitability, regulatory NPL, historical migration and acquisition metrics remain
+dependent on agreed definitions and reliable data, as discussed with the owner.
+
+The approved native-template follow-up defines the dashboard's `queues`,
+`overview` and `health` partials in their owning page, preserving the substantial
+section includes and explicit context/authorization contracts. Both full-page and
+standalone responses use those definitions. All 29 selected Django tests pass,
+including markup parity, rejected arbitrary fragment names and the 21-state
+browser case. See the [fragment convention](implementation/htmx-template-fragments.md).
+This is a maintenance refinement; the separate measured read-performance candidate
+remains independent and no query reduction is attributed to this change.
+
+## Committed locally: measured dashboard and report reads
+
+The owner approves the measurement-first read-performance recommendations.
+Implementation is isolated on `work/read-performance-20261021` from maintained
+main; unrelated local work is preserved. A fresh restricted read-only production
+probe identifies an overview opening-correction N+1. The first exact-output
+comparison reduces overview queries from 2,396/2,193/2,103 to 19/14/17 across
+JCL/JSK/Lakshmi. Monthly opening validation reuse, saved-health grouping and
+tranche ORM construction refinements preserve exact output in three-Workspace
+read-only comparisons. All 293 broader servicing/report-worker tests and 85 final
+focused tests pass (296 distinct cases across these runs). Six final runtime
+source hashes match the measured restricted reader. Final overview medians are
+2.952/1.873/1.986 seconds; JCL's two-second investigation target and concurrent
+request capacity remain unproven. Full monthly timings still vary and large
+reports retain background preparation. FW-030 records remaining queue paging,
+request/concurrency measurements and the conditional source-versioned projection
+contract; no permanent projection is introduced. The owner authorizes the local
+commit; no push, deployment, financial posting or migration occurs. See the
+[implementation record](implementation/loan-read-performance-20261021.md).
+
+## Merged into main: completed printing follow-ups (21 October)
+
+PR #5 is now merged at `005cb6e5`. The preparation checkpoints below retain their
+original results; the merge does not establish production or physical acceptance.
 
 The owner approves committing the completed printing follow-ups, reconciling
 current main and updating PR #5 with fresh CI. Follow-ups are committed at

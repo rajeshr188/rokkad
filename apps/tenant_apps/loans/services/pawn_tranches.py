@@ -32,26 +32,55 @@ def get_pawn_principal_tranche_balances(
     """Fold active repayment lines over the frozen disbursal allocations."""
     if _evidence is not None:
         _evidence.require_loan(loan)
-    origins = (tuple(event for event in _evidence.events if event.event_kind == "MIGRATION_OPENING")
-        if _evidence is not None else tuple(loan.loan_events.filter(event_kind="MIGRATION_OPENING")))
+    origins = (
+        tuple(
+            event
+            for event in _evidence.events
+            if event.event_kind == "MIGRATION_OPENING"
+        )
+        if _evidence is not None
+        else tuple(loan.loan_events.filter(event_kind="MIGRATION_OPENING"))
+    )
     opening = None
     if origins:
-        from .opening_evidence import read_opening_evidence, opening_tranches, OpeningEvidenceError
-        has_original = (any(event.event_kind in ("DISBURSAL", "RENEWAL_OPENING") for event in _evidence.events)
-            if _evidence is not None else loan.loan_events.filter(event_kind__in=["DISBURSAL", "RENEWAL_OPENING"]).exists())
+        from .opening_evidence import (
+            read_opening_evidence,
+            opening_tranches,
+            OpeningEvidenceError,
+        )
+
+        has_original = (
+            any(
+                event.event_kind in ("DISBURSAL", "RENEWAL_OPENING")
+                for event in _evidence.events
+            )
+            if _evidence is not None
+            else loan.loan_events.filter(
+                event_kind__in=["DISBURSAL", "RENEWAL_OPENING"]
+            ).exists()
+        )
         if len(origins) != 1 or has_original:
-            raise PawnTrancheBalanceError("Migration opening requires exactly one financial origin.")
+            raise PawnTrancheBalanceError(
+                "Migration opening requires exactly one financial origin."
+            )
         if as_of_date is not None and as_of_date < origins[0].effective_date:
-            raise PawnTrancheBalanceError("Item principal before migration cutover is unavailable.")
+            raise PawnTrancheBalanceError(
+                "Item principal before migration cutover is unavailable."
+            )
         try:
             opening = read_opening_evidence(loan, origins[0])
         except OpeningEvidenceError as exc:
             raise PawnTrancheBalanceError(str(exc)) from exc
-    disbursal = (_evidence.disbursal_at(as_of_date) if _evidence is not None
-        else effective_disbursal_snapshot(loan, as_of_date=as_of_date))
+    disbursal = (
+        _evidence.disbursal_at(as_of_date)
+        if _evidence is not None
+        else effective_disbursal_snapshot(loan, as_of_date=as_of_date)
+    )
     if opening is not None:
         if disbursal is not None:
-            raise PawnTrancheBalanceError("Migration opening cannot have fabricated disbursal evidence.")
+            raise PawnTrancheBalanceError(
+                "Migration opening cannot have fabricated disbursal evidence."
+            )
         tranches = opening_tranches(opening)
     elif disbursal is not None:
         tranches = tuple(disbursal.evidence.get("tranches") or ())
@@ -61,10 +90,16 @@ def get_pawn_principal_tranche_balances(
         else:
             active_opening = Q(loan_event__reversed_by_event__isnull=True)
             if as_of_date is not None:
-                active_opening |= Q(loan_event__reversed_by_event__effective_date__gt=as_of_date)
-            opening_query = PawnLoanPrincipalOpeningLine.objects.filter(active_opening, loan_event__loan=loan)
+                active_opening |= Q(
+                    loan_event__reversed_by_event__effective_date__gt=as_of_date
+                )
+            opening_query = PawnLoanPrincipalOpeningLine.objects.filter(
+                active_opening, loan_event__loan=loan
+            )
             if as_of_date is not None:
-                opening_query = opening_query.filter(loan_event__effective_date__lte=as_of_date)
+                opening_query = opening_query.filter(
+                    loan_event__effective_date__lte=as_of_date
+                )
             opening_lines = tuple(opening_query.order_by("allocation_order"))
         if not opening_lines:
             return ()
@@ -80,10 +115,15 @@ def get_pawn_principal_tranche_balances(
         raise PawnTrancheBalanceError(
             "Itemized PawnLoan disbursal is missing frozen tranche evidence."
         )
-    collateral_ids = ({item.pk for item in _evidence.collateral} if _evidence is not None
-        else set(loan.collateral_items.values_list("pk", flat=True)))
+    collateral_ids = (
+        {item.pk for item in _evidence.collateral}
+        if _evidence is not None
+        else set(loan.collateral_items.values_list("pk", flat=True))
+    )
     if opening is not None and collateral_ids != set(opening["item_mapping"].values()):
-        raise PawnTrancheBalanceError("Migration opening item membership differs from the loan.")
+        raise PawnTrancheBalanceError(
+            "Migration opening item membership differs from the loan."
+        )
     ordered_ids = []
     rates = {}
     initial = {}
@@ -110,27 +150,29 @@ def get_pawn_principal_tranche_balances(
         initial[item_id] = principal
         current[item_id] = principal
 
-    active = Q(loan_event__reversed_by_event__isnull=True)
-    if as_of_date is not None:
-        active |= Q(loan_event__reversed_by_event__effective_date__gt=as_of_date)
-    lines = (
-        PawnLoanRepaymentAllocationLine.objects.filter(active, loan_event__loan=loan)
-        .select_related("loan_event")
-        .order_by(
-            "loan_event__effective_date",
-            "loan_event_id",
-            "allocation_order",
-        )
-    )
-    if as_of_date is not None:
-        lines = lines.filter(loan_event__effective_date__lte=as_of_date)
     if _evidence is not None:
         lines = _evidence.active_lines(_evidence.repayment_lines, as_of_date)
-    for _event_id, event_lines_iter in groupby(lines, key=lambda line: line.loan_event_id):
+    else:
+        active = Q(loan_event__reversed_by_event__isnull=True)
+        if as_of_date is not None:
+            active |= Q(loan_event__reversed_by_event__effective_date__gt=as_of_date)
+        lines = (
+            PawnLoanRepaymentAllocationLine.objects.filter(
+                active, loan_event__loan=loan
+            )
+            .select_related("loan_event")
+            .order_by("loan_event__effective_date", "loan_event_id", "allocation_order")
+        )
+        if as_of_date is not None:
+            lines = lines.filter(loan_event__effective_date__lte=as_of_date)
+    for _event_id, event_lines_iter in groupby(
+        lines, key=lambda line: line.loan_event_id
+    ):
         event_lines = tuple(event_lines_iter)
         event = event_lines[0].loan_event
         if opening is not None and event.effective_date <= origins[0].effective_date:
             from .opening_precision import validate_event_order
+
             try:
                 validate_event_order(opening["review"], event)
             except ValueError as exc:
@@ -139,9 +181,10 @@ def get_pawn_principal_tranche_balances(
         expected_principal = Decimal(
             str(values.get("original_principal", values.get("principal", "0")))
         )
-        if sum(
-            (line.principal_applied for line in event_lines), Decimal("0")
-        ) != expected_principal:
+        if (
+            sum((line.principal_applied for line in event_lines), Decimal("0"))
+            != expected_principal
+        ):
             raise PawnTrancheBalanceError(
                 "Repayment allocation lines do not reconcile to event principal."
             )
@@ -152,16 +195,31 @@ def get_pawn_principal_tranche_balances(
         repayment = event.payload.get("repayment", {})
         if repayment.get("item_principal_allocation_order") == "STAFF_SPECIFIED":
             from .paper_repayments import validate_paper_repayment_evidence
+
             evidence = repayment.get("recording")
             try:
-                validate_paper_repayment_evidence(evidence, effective_date=event.effective_date,
-                    amount=Decimal(repayment["amount_received"]))
+                validate_paper_repayment_evidence(
+                    evidence,
+                    effective_date=event.effective_date,
+                    amount=Decimal(repayment["amount_received"]),
+                )
             except (ValueError, KeyError) as exc:
-                raise PawnTrancheBalanceError("Invalid staff-specified paper receipt evidence.") from exc
+                raise PawnTrancheBalanceError(
+                    "Invalid staff-specified paper receipt evidence."
+                ) from exc
             split = evidence.get("item_principal_split")
-            if split is None or set(split) - {str(item_id) for item_id in current} or any(
-                line.principal_applied != Decimal(split.get(str(line.collateral_item_id), "0")) for line in event_lines):
-                raise PawnTrancheBalanceError("Paper allocation lines differ from the retained staff split.")
+            if (
+                split is None
+                or set(split) - {str(item_id) for item_id in current}
+                or any(
+                    line.principal_applied
+                    != Decimal(split.get(str(line.collateral_item_id), "0"))
+                    for line in event_lines
+                )
+            ):
+                raise PawnTrancheBalanceError(
+                    "Paper allocation lines differ from the retained staff split."
+                )
             expected_order = sorted(current)
         if [line.allocation_order for line in event_lines] != list(
             range(1, len(event_lines) + 1)
@@ -190,19 +248,33 @@ def get_pawn_principal_tranche_balances(
             current[item_id] = line.balance_after
 
     if opening is not None:
-        closures = PawnLoanPrincipalClosingLine.objects.filter(active, loan_event__loan=loan)
-        if as_of_date is not None:
-            closures = closures.filter(loan_event__effective_date__lte=as_of_date)
-        closed = (_evidence.active_lines(_evidence.closing_lines, as_of_date) if _evidence is not None
-            else tuple(closures.select_related("loan_event")))
+        if _evidence is not None:
+            closed = _evidence.active_lines(_evidence.closing_lines, as_of_date)
+        else:
+            closures = PawnLoanPrincipalClosingLine.objects.filter(
+                active, loan_event__loan=loan
+            )
+            if as_of_date is not None:
+                closures = closures.filter(loan_event__effective_date__lte=as_of_date)
+            closed = tuple(closures.select_related("loan_event"))
         if closed:
-            if len({line.loan_event_id for line in closed}) != 1 or {line.collateral_item_id for line in closed} != set(current):
-                raise PawnTrancheBalanceError("Opening full-release principal lines must cover every item exactly once.")
+            if len({line.loan_event_id for line in closed}) != 1 or {
+                line.collateral_item_id for line in closed
+            } != set(current):
+                raise PawnTrancheBalanceError(
+                    "Opening full-release principal lines must cover every item exactly once."
+                )
             for line in closed:
-                if (line.loan_event.event_kind != "RELEASE_RECEIPT" or line.balance_before != current[line.collateral_item_id] or
-                        line.principal_settled != line.balance_before or line.balance_after != 0 or
-                        line.monthly_interest_rate != rates[line.collateral_item_id]):
-                    raise PawnTrancheBalanceError("Opening full-release principal lines do not reconcile.")
+                if (
+                    line.loan_event.event_kind != "RELEASE_RECEIPT"
+                    or line.balance_before != current[line.collateral_item_id]
+                    or line.principal_settled != line.balance_before
+                    or line.balance_after != 0
+                    or line.monthly_interest_rate != rates[line.collateral_item_id]
+                ):
+                    raise PawnTrancheBalanceError(
+                        "Opening full-release principal lines do not reconcile."
+                    )
                 current[line.collateral_item_id] = Decimal("0")
     return tuple(
         PawnPrincipalTrancheBalance(

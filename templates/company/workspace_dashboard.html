@@ -6,19 +6,28 @@
 {% include "components/navigation/breadcrumbs.html" with show_home=True workspace_name=workspace.name current_page="Dashboard" %}
 {% endblock %}
 {% block workspace_content %}
+{% partialdef queues %}{% include 'company/_dashboard_queues.html' %}{% endpartialdef queues %}
+{% partialdef overview %}{% include 'company/_business_overview.html' %}{% endpartialdef overview %}
+{% partialdef health %}{% include 'company/_dashboard_health.html' %}{% endpartialdef health %}
 {% navigation_actions as dashboard_actions %}
 <div class="app-heading mb-4">
 <div>
 <h1 class="h3">{{ workspace.name }} Dashboard</h1>
-<p class="text-muted mb-0">Your daily loan activity{% if counter_work %} for {{ counter_work.as_of_date }}{% endif %}.</p>
+<p class="text-muted mb-0">{{ dashboard_description }}</p>
 </div>
 <div class="d-flex flex-wrap gap-2">{% if can_create_loan and workspace_can_write %}<a class="btn btn-primary" href="{% counter_url 'workspace_slug_loan_create' workspace_slug=workspace.slug from_page=True %}">New loan</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'workspace_selector' %}">All Workspaces</a>
 </div>
 </div>
 {% if can_use_counter %}
+<nav class="mb-4" aria-label="Dashboard views">
+<ul class="nav nav-pills gap-2 flex-wrap">
+{% for tab in dashboard_tabs %}<li class="nav-item"><a class="nav-link{% if tab.selected %} active{% endif %}" href="{{ dashboard_url }}?{{ tab.query }}"{% if tab.selected %} aria-current="page"{% endif %}>{{ tab.label }}</a></li>{% endfor %}
+</ul>
+</nav>
+{% if dashboard_view == 'today' %}
 <section class="card mb-4" aria-labelledby="counter-search-title">
 <div class="card-body">
-<div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><h2 class="h5 mb-0" id="counter-search-title">Find a borrower or loan</h2><a class="small" href="#business-overview-title">Business overview</a></div>
+<div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><h2 class="h5 mb-0" id="counter-search-title">Find a borrower or loan</h2></div>
 <form method="get" action="{% url 'workspace_slug_loan_list' workspace_slug=workspace.slug %}" class="d-flex flex-wrap gap-2">
 <label for="counter-search" class="visually-hidden">Borrower name, code, or loan number</label>
 <input id="counter-search" name="q" class="form-control flex-grow-1" style="width:auto;min-width:180px" placeholder="Borrower name, code, or loan number">
@@ -27,30 +36,23 @@
 </form>
 </div>
 </section>
+{% endif %}
 {% if dashboard_full %}
-{% include 'company/_dashboard_queues.html' %}
-{% include 'company/_business_overview.html' %}
+{% if dashboard_view == 'today' %}{% partial queues %}
+{% elif dashboard_view == 'business' %}{% partial overview %}
+{% else %}{% partial health %}{% endif %}
 {% else %}
-<div id="dashboard-queues" aria-busy="true"
-     hx-get="{{ dashboard_url }}?{{ dashboard_query }}&amp;queue={{ request.GET.queue|urlencode }}&amp;page={{ request.GET.page|urlencode }}&amp;section=queues"
+<div id="dashboard-{{ dashboard_fragment }}" data-dashboard-section aria-busy="true"
+     hx-get="{{ dashboard_url }}?{{ dashboard_query }}&amp;queue={{ request.GET.queue|urlencode }}&amp;work={{ request.GET.work|default:'measured'|urlencode }}&amp;page={{ request.GET.page|urlencode }}&amp;section={{ dashboard_fragment }}"
      hx-trigger="load" hx-swap="innerHTML">
-  <section class="card mb-4"><div class="card-body"><h2 class="h5">Loan work queues</h2>
-  <p class="text-muted mb-0" role="status">Loading payment queues…</p></div></section>
+  <section class="card mb-4"><div class="card-body"><h2 class="h5">{{ dashboard_view_label }}</h2>
+  <p class="text-muted mb-0" role="status">Loading {{ dashboard_view_label|lower }}…</p></div></section>
 </div>
-<div class="alert alert-warning" id="dashboard-queues-error" hidden role="alert">
-  Payment queues could not be loaded. <button type="button" class="btn btn-sm btn-outline-primary" data-dashboard-retry="dashboard-queues">Retry</button>
+<div class="alert alert-warning" id="dashboard-{{ dashboard_fragment }}-error" hidden role="alert">
+  {{ dashboard_view_label }} could not be loaded. <button type="button" class="btn btn-sm btn-outline-primary" data-dashboard-retry="dashboard-{{ dashboard_fragment }}">Retry</button>
 </div>
-<div id="dashboard-overview" aria-busy="true"
-     hx-get="{{ dashboard_url }}?{{ dashboard_query }}&amp;queue={{ request.GET.queue|urlencode }}&amp;section=overview"
-     hx-trigger="dashboard-overview-load" hx-swap="innerHTML">
-  <section class="card mb-4"><div class="card-body"><h2 class="h5" id="business-overview-title">Business overview</h2>
-  <p class="text-muted mb-0" role="status">Portfolio totals will load when this section is in view.</p></div></section>
-</div>
-<div class="alert alert-warning" id="dashboard-overview-error" hidden role="alert">
-  Business overview could not be loaded. <button type="button" class="btn btn-sm btn-outline-primary" data-dashboard-retry="dashboard-overview">Retry</button>
-</div>
-<p class="small"><a href="{{ dashboard_url }}?{{ dashboard_query }}&amp;queue={{ request.GET.queue|urlencode }}&amp;page={{ request.GET.page|urlencode }}&amp;section=full">Open complete dashboard</a></p>
-<noscript><p class="text-muted">Open the complete dashboard to view payment queues and portfolio totals.</p></noscript>
+<p class="small"><a href="{{ dashboard_url }}?{{ dashboard_query }}&amp;queue={{ request.GET.queue|urlencode }}&amp;work={{ request.GET.work|default:'measured'|urlencode }}&amp;page={{ request.GET.page|urlencode }}&amp;section=full">Open this view without deferred loading</a></p>
+<noscript><p class="text-muted">Use the link above to view this dashboard without JavaScript.</p></noscript>
 {% endif %}
 {% else %}<div class="alert alert-info">Your role does not include access to loan operations. Use the available Workspace navigation or ask your owner to review your access.</div>{% endif %}
 {% if setup_state.should_show_dashboard_card %}

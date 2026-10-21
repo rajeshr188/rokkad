@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-20
+updated: 2026-10-21
 tags: [loans, pawn-loan, balance, obligations, exposure, risk]
 related:
   - ../adr/2026-08-11-loans-product-obligation-and-risk-architecture.md
@@ -9,6 +9,15 @@ related:
 ---
 
 # PawnLoan Financial Read Models
+
+An operation-local `PawnLoanBalanceInputs` shares validated opening evidence
+between adjacent monthly report dates. It reuses the canonical event fold,
+retains per-date errors and rejects rebinding to a different loan/Workspace.
+It is not stored on a model or consumed by financial writers, and a new read
+validates its source again. Dashboard saved-health grouping reuses the existing
+currentness/eligibility predicates and preserves their SQL missing-value semantics
+in one source statement. See the
+[read-reuse decision](../adr/2026-10-21-bounded-financial-read-reuse.md).
 
 Prepared monthly statements and portfolio summaries are expiring private report
 output from a consistent read-only source snapshot. They never supply balances,

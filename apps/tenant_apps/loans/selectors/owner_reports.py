@@ -15,7 +15,11 @@ from apps.tenant_apps.loans.models import (
     PawnLoanApprovalSnapshot,
     current_tenant_workspace_id,
 )
-from .balances import calculate_pawn_loan_balance, _optional_policy_snapshot
+from .balances import (
+    calculate_pawn_loan_balance,
+    prepare_pawn_balance_inputs,
+    _optional_policy_snapshot,
+)
 from .loan_cash import event_cash, CASH_KINDS
 from .loan_summary import get_loan_summary, MONTHS_BASIS
 from .assessment_evidence import snapshot_coverage_usable
@@ -100,7 +104,7 @@ def _events(loans, start, end):
     )
 
 
-def _balance(loan, on):
+def _balance(loan, on, *, inputs=None):
     try:
         events = tuple(loan.loan_events.all())
         # An opening cannot establish a pre-cutover position. Returning unknown
@@ -111,13 +115,17 @@ def _balance(loan, on):
             for event in events
         ):
             return None
-        value = calculate_pawn_loan_balance(
-            loan,
-            events=events,
-            collateral_items=(),
-            policy_snapshot=_optional_policy_snapshot(loan),
-            as_of_date=on,
-            pending_delivery_blocks=False,
+        value = (
+            inputs.balance(as_of_date=on)
+            if inputs is not None
+            else calculate_pawn_loan_balance(
+                loan,
+                events=events,
+                collateral_items=(),
+                policy_snapshot=_optional_policy_snapshot(loan),
+                as_of_date=on,
+                pending_delivery_blocks=False,
+            )
         )
         if not value.principal_outstanding.is_finite():
             raise ValueError("Non-finite principal")
@@ -266,6 +274,15 @@ def _monthly_balances(loans, windows):
         # Keep only its three dated canonical results, then release them with
         # the batch. No portfolio cache or new balance authority is introduced.
         dated = {}
+        try:
+            inputs = prepare_pawn_balance_inputs(
+                loan,
+                events=loan.loan_events.all(),
+                collateral_items=(),
+                policy_snapshot=_optional_policy_snapshot(loan),
+            )
+        except ValueError, InvalidOperation, TypeError, KeyError:
+            inputs = None
         for position, (start, window_end) in zip(positions, windows):
             if loan.loan_date and loan.loan_date > window_end:
                 continue
@@ -274,7 +291,11 @@ def _monthly_balances(loans, windows):
             dates = (start - timedelta(days=1), window_end)
             for on in dates:
                 if on not in dated:
-                    dated[on] = _balance(loan, on)
+                    dated[on] = (
+                        _balance(loan, on, inputs=inputs)
+                        if inputs is not None
+                        else None
+                    )
             before, after = (dated[on] for on in dates)
             balances, missing = position["balances"], position["missing"]
             for key, balance in (("opening", before), ("closing", after)):
