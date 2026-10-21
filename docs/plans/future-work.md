@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-21
+updated: 2026-10-22
 tags: [plans, future-work, ideas]
 related: [active.md, completed.md, ../ROADMAP.md, ../STATUS.md]
 ---
@@ -24,14 +24,17 @@ plans; shelving an idea must not hide a release blocker.
 This review reconciles maintained main, production and separate local/PR work.
 Dated checkpoints below remain evidence, rather than instructions to redo work.
 An implemented slice does not complete its wider capacity or provider acceptance.
+The 22 October release update records printing PR #5 merged into main, while its
+runtime remains outside the bounded closing promotion. Production is still
+`c1ae606e` until that promotion's gates actually pass.
 
 | Work | Verified delivery state | Next boundary |
 | --- | --- | --- |
-| Ordinary origination, closing, monitoring scheduling and owner reports | Production `c1ae606e`; maintained/default `main` is `5b9d5ac6` | Further features follow their own acceptance; the main transition is complete |
+| Ordinary origination, closing, monitoring scheduling and owner reports | Production `c1ae606e`; maintained/default `main` includes printing at `005cb6e5` | Further features follow their own acceptance; the main transition is complete |
 | Closing picker and confirmed completed-settlement default | Local commit `1dd4c014`, 106 tests and desktop/mobile acceptance | Integrate and release; general Loans-list search is unchanged |
 | Historical handovers and immediate backup recovery | 665 confirmations / 667 items corrected in production; 833 original closed releases have no remaining held items; verified pre/post backups | Correction is complete; ongoing backup headroom remains FW-023 |
 | Task dashboards and measured financial reads | [Draft PR #8](https://github.com/rajeshr188/rokkad/pull/8), head `b3ece110`; separate checkpoints `afa1a1b6` / `f822ad5f` retained | Combined CI/recovery/release gates; not deployed; residual performance stays FW-030 |
-| Guided ticket printing and starter library | [PR #5](https://github.com/rajeshr188/rokkad/pull/5), head `7fc4da8a`, green exact-source CI | Physical copy placement/stationery acceptance and release remain separate |
+| Guided ticket printing and starter library | [PR #5](https://github.com/rajeshr188/rokkad/pull/5) merged as `005cb6e5`; head `7fc4da8a` has green exact-source CI | Physical copy placement/stationery acceptance and production release remain separate |
 | WhatsApp privacy/recovery and pilot controls | Separate local, uncommitted verification and accepted key-copy custody | Production decision-journal/checkpoint recovery, policy and send acceptance remain pending; sending stays off |
 
 **Selected and completed task:** FW-023's small read-only backup health check, following the
@@ -311,7 +314,7 @@ and [GitHub reviews](https://learn.chatgpt.com/docs/third-party/github).
 ## FW-024: Repository hygiene and reproducible development artifacts
 
 **21 October current status:** cleanup remains complete and the canonical-main
-transition is also complete: maintained/default `main` is `5b9d5ac6`. The following
+transition is also complete: maintained/default `main` includes `005cb6e5`. The following
 17 October cleanup account is historical; its then-open main transition is not
 remaining work. Routine mixed-artifact review still requires its own exact scope.
 

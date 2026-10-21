@@ -46,6 +46,13 @@ The owner says they will restore Actions availability and requests continued
 preparation. New exact-source CI must actually pass before promotion; that answer
 alone does not establish that the account is restored.
 
+Actions subsequently starts the candidate's full manual run
+[39653537891](https://github.com/rajeshr188/rokkad/actions/runs/39653537891)
+at exact source `08f558b5`. Quality/selection pass and domain jobs are in progress.
+The health/future-work commit is pushed. Main reconciliation retains all printing
+source and both Status histories; only the independent bounded image is a
+production candidate. Later results supersede the initial availability hold.
+
 Require exact candidate CI plus main-integration checks, affected closing and
 printing regressions, source/static identity, restricted/no-pending-migration
 startup, immutable application recovery and reviewed rollback. Verify existing
