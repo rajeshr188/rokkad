@@ -49,6 +49,11 @@ Loans, Rates and Notify v2. Retired DEA/accounting, Girvi, Contact, Product and
 legacy Notify must not return as dependencies. Historical migrations, explicit
 compatibility routes and Party contact permission aliases are intentional.
 
+Adding Workspace-owned models also requires updating the exact registry test
+inventory. Broad journey checks need migration-seeded role templates; after
+transaction-test flushes, use a fresh test database when retained seeds are absent
+instead of treating a reused database as equivalent to fresh CI.
+
 Workspace-owned rows require direct non-null ownership, forced PostgreSQL RLS,
 registry coverage and restricted-role isolation tests. Workspace resolution,
 membership, ownership, lifecycle, billing, authorization and entitlements remain

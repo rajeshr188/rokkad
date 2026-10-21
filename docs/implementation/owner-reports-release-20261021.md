@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: completed
 owner: project
 updated: 2026-10-21
 tags: [release, loans, reports, monitoring, origination]
@@ -113,6 +113,66 @@ or currentness rule is relaxed. All 155 complete affected screen/report/export,
 draft-submission, LTV and older-register cases pass locally. The first CI run
 finishes with exactly these five failures; its other suites pass. A fresh full
 final-revision CI run precedes release.
+
+## Accepted production promotion
+
+PR #7 is merged by fast-forward into maintained main at `c1ae606e`. The exact
+[full CI run](https://github.com/rajeshr188/rokkad/actions/runs/39526393611) passes
+all eleven selected jobs, including 3,043 Loans cases: 1,058 / 959 / 1,026 across
+its three shards. The corrected registry retains actual forced-RLS metadata
+checks. A complete fresh isolated boundary database passes all 371 cases too.
+An earlier reused test database lacked migration-seeded role templates after
+transaction-test flushes; fresh database verification matches CI without changing
+onboarding or authorization code. One local wrapper's terminal encoding could
+not print an expected security-alert emoji; the retained unittest log confirms
+371 OK and test-database destruction. This is a harness output issue, not a
+product failure.
+
+The final image is
+`sha256:2cad968d9e38955dc27df71d7b2c7c615a2be79bfa33fb8be295a7f20d0d3e10`.
+Every one of its 2,031 runtime files is verified against the immutable manifest.
+Encrypted application-only recovery/reload and the new image's schema-only
+0099-to-0100 upgrade/reverse/upgrade and restricted startup pass. Comparison with
+the measured b6450d16 image confirms application files are identical: the sole
+runtime-file difference is the reviewed registry test. The production capacity
+measurements and six layouts therefore retain their explicit source provenance;
+latest-image authenticated HTTP/private-background/export checks are repeated.
+
+The guarded promotion completes at 01:53 UTC on 21 October (07:23 IST), with a
+511.290-second maintenance window. Before promotion, readonly production
+acceptance passes 24 report pages and 63 filtered downloads; the slowest page
+is JCL borrower concentration at 5.962 seconds. Broad cash-daybook refusal above
+10,000 sources and a narrower supported date scope are both verified. After
+owner-only Loans 0100 migration, all seventeen canonical source/grant table
+hashes and fifteen financial/policy/access samples across three Workspaces match.
+Only the four expected new model permission definitions are admitted; existing
+permissions and Workspace grants remain unchanged. No financial event, customer
+correction, loan number, risk policy or subscription is changed by the operator.
+
+Web, monitoring and report processes promote together, as do the four compatible
+scheduled readers. The actual restricted 0.5-CPU / 512-MiB report worker prepares
+JCL's full statement in 106.243 seconds. Its private page and CSV/XLSX/PDF downloads
+pass before reopening public traffic; canonical business rows still match.
+The preparation request/result is temporary report state, not a financial post.
+All six timers resume. Post-promotion checks verify matching source on all three
+readers, thirty existing screens, all twenty-four report pages, sixty-three
+filtered downloads, public HTTPS, three hashed assets, no pending migrations,
+no startup errors and unchanged protected configuration. Risk remains V13 and
+WhatsApp remains receive-only. The original application image is retained.
+
+Both existing encrypted database/config backup cycles succeed, including latest
+remote-download, selected-retention and accepted-recovery checks. Customer
+records/config/media are not downloaded to this computer; local image recovery
+contains application code only under the owner's existing explicit consent.
+No production database restore occurs. Earlier failed-cutover proofs, source
+checkpoints and verified application recovery copies remain retained. To preserve
+the build disk reserve, only exact duplicate server application ciphertexts and
+two independently verified empty obsolete schema rehearsal databases are removed;
+no customer data, media or important document is removed.
+
+Wider ageing/detail exports remain unscheduled under FW-029. Staff-role management
+and broader combined approval/payout delegation remain deferred; the separate
+printing PR and unrelated dirty root checkout stay outside this release.
 
 See [report verification](owner-operational-reports-20261020.md),
 [origination](unified-loan-entry-ui-20261020.md),
