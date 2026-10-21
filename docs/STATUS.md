@@ -16,9 +16,11 @@ future-work/health checkpoint is committed at `7640915a`, following closing
 production candidate. Dashboard/WhatsApp work and printing promotion remain
 separate. No migration or repeat handover correction is planned.
 
-GitHub jobs are blocked before startup by account billing/spending availability.
-The owner will restore Actions and requests continued preparation; CI remains
-pending until actual successful execution. See the
+The earlier GitHub billing/spending block is cleared: exact candidate
+`08f558b5` is pushed and [full CI](https://github.com/rajeshr188/rokkad/actions/runs/39653537891)
+is running, with quality/selection already passing. Main reconciliation preserves
+both printing and closing histories; application source remains separated for
+this production promotion. CI/recovery/switch acceptance is still pending. See the
 [release plan](implementation/closing-release-20261022.md).
 
 ## Future-work review and selected backup health check (21 October)
