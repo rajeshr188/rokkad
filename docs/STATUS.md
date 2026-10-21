@@ -7,6 +7,22 @@ tags: [status, architecture]
 
 # Status
 
+## Rechecking: dashboard candidate with current main
+
+The owner updates the Actions budget and hosted jobs start successfully on
+`17fa3ab8` (attempt 3); the account blocker recorded below is resolved. During
+that run, printing PR #5 merges into main at `005cb6e5`. PR #8 is reconciled with
+that main revision, preserving the printing implementation and both documentation
+histories. Only Status has a merge conflict; application files merge without
+conflict. The dashboard diff retains its original scope, while the combined
+runtime now includes the approved main printing feature.
+
+Run fresh full CI and rebuild/verify the combined application image before
+completing PR review. Earlier runtime manifests and hosted runs are checkpoints,
+not acceptance of the newly merged source. The PR remains draft and production
+deployment, startup/recovery and physical/staff acceptance remain separate.
+See the [integration record](implementation/dashboard-release-20261021.md).
+
 ## Awaiting hosted CI: combined dashboard and read-performance candidate
 
 The owner authorizes dashboard commit, current-main performance integration,
@@ -95,6 +111,116 @@ contract; no permanent projection is introduced. The owner authorizes the local
 commit; no push, deployment, financial posting or migration occurs. See the
 [implementation record](implementation/loan-read-performance-20261021.md).
 
+## Merged into main: completed printing follow-ups (21 October)
+
+PR #5 is now merged at `005cb6e5`. The preparation checkpoints below retain their
+original results; the merge does not establish production or physical acceptance.
+
+The owner approves committing the completed printing follow-ups, reconciling
+current main and updating PR #5 with fresh CI. Follow-ups are committed at
+`c64a49af`; merge `a3524625` incorporates main `5b9d5ac6`, retaining its released
+preparation/report/monitoring work. Final review reproduces and repairs an audit
+foreign-key deadlock between activation and draft deletion. Workspace serialization
+uses a no-key lock while retaining revision/hash/state safeguards. Automatic file
+cleanup is also prevented from bypassing the shared-artwork/namespace guards.
+All 264 focused tests pass on the corrected combined source in 78.407 seconds,
+including three new two-connection regressions and two retained-artwork cases;
+repository checks pass, including Black on 22 changed
+Python files and 16 CI guards. [PR #5](https://github.com/rajeshr188/rokkad/pull/5)
+tracks the combined candidate and fresh CI results. This section supersedes the
+earlier local/uncommitted checkpoints retained below.
+
+An ignored file checkpoint and isolated-database backup preserve the review.
+Only the fictional review database receives main's three existing migrations;
+draft/asset hashes, assignments and zero business-record counts are unchanged.
+The stale no-reload server causing the local starter-library NoReverseMatch is
+refreshed; document/detail pages resolve against the matching schema. The owner
+confirms both physical 100 mm rulers measure correctly; copy placement and
+stationery alignment remain unconfirmed. No PR merge or production deployment
+is included. See the
+[integration record](implementation/printing-pr-update-20261021.md).
+
+## Implemented locally: reusable ticket workflow examples (21 October)
+
+The owner approves the next printing recommendation. Documents & printing and
+both custom paths now expose complete neutral JCL-style plain-paper and JSK-style
+preprinted examples, with per-copy artwork, positioned fields and matching paper.
+All seven fictional cases work before business records exist. Users can compare
+guide/print PDFs, rehearse on blank artwork, download an ordinary workflow ZIP or
+copy through the existing importer into two inactive destination-owned drafts.
+Repeated copies preserve current assignments; the paired review links directly
+to the existing editor and artwork controls. Classic A4 and Compact A5 remain intact.
+
+All 259 focused tests pass (250 printing/setup/concurrency plus nine Khata document
+navigation cases). Style, dependency, app boundaries, documentation/archive/hygiene
+and 16 CI guard checks pass. Sample PDFs and the gallery are reviewed locally;
+preview/pack generation performs zero business queries. The isolated local review
+is available on port 8134 at
+`/w/ticket-setup-review/loans/setup/documents/ticket/examples/`.
+The follow-ups remain uncommitted/unpushed; integration with newer main and fresh
+remote CI remain release work. No production configuration or physical printer
+acceptance is claimed. See the
+[implementation record](implementation/ticket-starter-library-20261021.md).
+
+## Implemented locally: both ready-made ticket samples (21 October)
+
+The owner identifies the original production fallback as the second ready-made
+design to preserve. Setup now presents Classic A4 (the unchanged fixed renderer)
+and Compact A5 (the unchanged local editable starter), with fictional previews.
+Fresh Workspaces can keep Classic without creating configuration; any active
+published custom assignment prevents that choice from silently replacing it.
+Compact retains its existing draft/paired-activation flow. All 248 focused printing
+tests pass in 35.785 seconds, including native Classic geometry, copy ordering,
+sample-only headers, unchanged assignments and setup/source boundaries. All five
+QA sample pages are visually reviewed; both designs render with zero business
+queries. Browser review confirms both choices and the distinct Classic setup.
+Repository checks pass. All follow-up changes remain local, uncommitted and
+unpushed; earlier PR CI does not cover them. No production settings change.
+
+## Implemented locally: document draft cleanup and revision usage (21 October)
+
+The owner authorizes safe unused-draft deletion, explicit assignment labels and
+retirement-impact confirmation as follow-up printing improvements. Implementation
+uses the existing isolated PR branch, covers both layout and paper drafts and
+preserves published/issued history. Signed review is rechecked under locks;
+exact unshared draft artwork is cleaned only after commit. List/detail pages
+show actual assignment scopes separately from publication status. All 242 focused
+printing tests pass, including fourteen new lifecycle/security cases. Restricted
+runtime checks delete only task-created disposable drafts and retain all existing
+assignments and zero loan/Party/issue counts. Style, dependency, documentation,
+archive/hygiene and CI-selection safeguards pass. The follow-up remains uncommitted
+and unpushed; earlier PR CI covers `53e5d6f2`, not these local changes. Integration
+with newer main and fresh remote CI remain release work. No production records,
+merge or deployment are part of this change. The loopback review is available at
+`http://127.0.0.1:8133/w/ticket-setup-review/loans/setup/documents/`.
+See the [decision](adr/2026-10-21-document-revision-cleanup-and-usage.md).
+
+## In review: guided loan-ticket printing (21 October)
+
+The owner authorizes preparing a printing-only PR and running CI. The local
+checkpoint `a07d96e0` is applied to current main in isolated branch
+`work/ticket-printing-pr-20261021`; earlier WhatsApp commits and unrelated root
+changes are excluded. The [implementation record](implementation/loan-ticket-setup-20261020.md)
+retains the original local review and records integration acceptance.
+
+The first screen offers ready-made tickets, own forms on blank paper (JCL-style)
+and preprinted stationery (JSK-style), with artwork guidance, actual-size presets
+and reviewed atomic activation. Fictional samples work without business records;
+real-source previews independently require data-view authority. The schema-3
+selected-paper mismatch is repaired. Saved official PDFs retain exact bytes.
+Alignment PDFs, complete workflow packs importing two inactive drafts, editor
+grid/nudges, seven sample cases and a series impact summary are included.
+Repeated imports preserve existing names and assignments. All 228 focused tests
+also pass on the integration branch in 56.731 seconds. Dependency/style checks,
+1,312-file app-boundary checks, documentation/archive/hygiene checks and 16 CI
+guard tests pass. Full remote CI and review are tracked on
+[PR #5](https://github.com/rajeshr188/rokkad/pull/5).
+
+The [operator guide](flows/document-printing-workflows.md) and
+[system review](implementation/document-printing-system-review-20261020.md)
+cover supported workflows and remaining improvements. Physical printer alignment
+and driver acceptance remain open. This PR preparation does not merge or deploy
+the changes or alter production configuration or business data.
 ## Deployed: owner reports, loan preparation and monitoring
 
 Production runs `c1ae606e` from maintained main, following PR #7 and all eleven
@@ -712,6 +838,10 @@ is now complete without branch pruning or history rewriting.
 
 ## Open business and acceptance work
 
+- **Loan-ticket printing:** guided setup and reusable workflows are in PR review,
+  as recorded above. Physical alignment and printer-driver acceptance remain
+  operator work; the [dated initial review](implementation/loan-ticket-setup-review-20261019.md)
+  retains its historical findings separately from the current implementation.
 - **Monitoring capacity:** normal bounded catch-up is deployed. Scheduling and
   scale optimization remain measurement-gated [FW-004](plans/future-work.md#fw-004-launch-scale-loan-monitoring-capacity).
   No one-hour launch-scale claim; large local runs remain paused by the owner.

@@ -1,5 +1,5 @@
 ---
-status: awaiting-hosted-ci
+status: in-verification
 owner: project
 updated: 2026-10-21
 tags: [dashboard, integration, release, performance]
@@ -7,6 +7,25 @@ related: [dashboard-task-views-20261021.md, loan-read-performance-20261021.md]
 ---
 
 # Dashboard and financial-read integration
+
+## Budget resolution and current-main reconciliation
+
+The owner updates the Actions budget. Attempt 3 of run 39643459055 starts jobs
+successfully against `17fa3ab8`, clearing the account-level block retained below.
+While it runs, printing PR #5 merges into main at `005cb6e5`. Reconcile that main
+revision before treating the dashboard candidate as ready for integration.
+
+The merge preserves printing and dashboard code without application conflicts;
+Status is resolved additively and Agent Memory combines both stable guides.
+The dashboard diff retains its own scope; its runtime inherits the printing
+feature now present on main. No schema action or customer write is performed by
+this reconciliation. The earlier printing exclusion referred to its then-unmerged
+feature branch and is superseded by this current-main baseline.
+
+Fresh exact-source full CI and source/static image verification are required on
+the combined head. The PR's latest checks and description record those results.
+This does not establish physical printing/staff acceptance or authorize a
+production switch. Retain original branches and image checkpoints for review.
 
 The owner authorizes the recommended sequence: review and commit the task-focused
 dashboard, integrate the separately measured read improvements, run combined
