@@ -21,21 +21,26 @@ plans; shelving an idea must not hide a release blocker.
 
 ## Current review: 21 October 2026
 
+**Deployment update, 22 October:** current runtime is `cdd39842`, including the
+merged dashboard/read-performance and printing work. See the
+[release acceptance](../implementation/dashboard-release-20261021.md). The earlier
+review and source checkpoints below retain their original dates.
+
 This review reconciles maintained main, production and separate local/PR work.
 Dated checkpoints below remain evidence, rather than instructions to redo work.
 An implemented slice does not complete its wider capacity or provider acceptance.
-The 22 October release update records printing PR #5 merged into main, while its
+The earlier closing-release update records printing PR #5 merged into main, while its
 runtime remains outside the bounded closing promotion. The bounded closing/health
 promotion is now complete at `08f558b5`; see the
 [22 October release record](../implementation/closing-release-20261022.md).
 
 | Work | Verified delivery state | Next boundary |
 | --- | --- | --- |
-| Ordinary origination, closing, monitoring scheduling and owner reports | Production `08f558b5`; maintained/default `main` includes printing and closing PR #9 | Further features follow their own acceptance; the main transition is complete |
+| Ordinary origination, closing, monitoring scheduling and owner reports | Current production `cdd39842`; maintained/default `main` includes closing, printing and dashboard PR #8 | Further features follow their own acceptance; the main transition is complete |
 | Closing picker and confirmed completed-settlement default | Deployed at `08f558b5`; PR #9 merged; exact-source CI and desktop/mobile acceptance pass | Complete; general Loans-list search is unchanged |
 | Historical handovers and immediate backup recovery | 665 confirmations / 667 items corrected in production; 833 original closed releases have no remaining held items; verified pre/post backups | Correction is complete; ongoing backup headroom remains FW-023 |
-| Task dashboards and measured financial reads | [Draft PR #8](https://github.com/rajeshr188/rokkad/pull/8), head `b3ece110`; separate checkpoints `afa1a1b6` / `f822ad5f` retained | Combined CI/recovery/release gates; not deployed; residual performance stays FW-030 |
-| Guided ticket printing and starter library | [PR #5](https://github.com/rajeshr188/rokkad/pull/5) merged as `005cb6e5`; head `7fc4da8a` has green exact-source CI | Physical copy placement/stationery acceptance and production release remain separate |
+| Task dashboards and measured financial reads | [PR #8](https://github.com/rajeshr188/rokkad/pull/8) merged; source `cdd39842` deployed on 22 October | First slice released; residual request/concurrency, queue paging and projection decisions remain FW-030 |
+| Guided ticket printing and starter library | [PR #5](https://github.com/rajeshr188/rokkad/pull/5) merged; included in the verified `cdd39842` production image | Existing assignments preserved; physical copy placement/stationery alignment acceptance remains separate |
 | WhatsApp privacy/recovery and pilot controls | Separate local, uncommitted verification and accepted key-copy custody | Production decision-journal/checkpoint recovery, policy and send acceptance remain pending; sending stays off |
 
 **Selected and completed task:** FW-023's small read-only backup health check, following the
@@ -96,9 +101,15 @@ separate; the original audit is retained as before-change evidence.
 | FW-027 | Adopt and enforce a common development and agent workflow | Deferred at owner request, 19 October; proposal retained | Owner selects workflow adoption and enforcement | Draft covers task isolation, acceptance, PR/CI integration, dependency updates, releases and hotfix/data-repair boundaries; broader policy and GitHub protections remain unadopted |
 | FW-028 | Evaluate Codex Cloud for Rokkad development and PR review | Recorded at owner request, 19 October; unscheduled | Owner selects a bounded cloud-development pilot | Benefits and initial setup captured; no repository connection, environment, review automation or cloud task configured |
 | FW-029 | Larger owner-report exports | Monthly/summary background delivered on 21 October; wider detailed exports unscheduled | Production latency triggers the approved background monthly/summary boundary | JCL's full statements exceed the web limit; ageing retains 1,000-loan and other detailed downloads 10,000-row bounds |
-| FW-030 | Dashboard/report read efficiency | First slice committed and integrated in draft PR #8; not deployed | Complete current PR acceptance, then measure request/concurrency and residual source cost | Imported overview N+1 removed in the candidate; persistent projections, full counter-queue paging and extra workers remain unselected |
+| FW-030 | Dashboard/report read efficiency | First measured slice deployed, 22 October | Measure request/concurrency and residual source cost before selecting another slice | Imported overview N+1 removed; no persistent projection, full due-queue paging or extra worker introduced |
 
 ## FW-030: Dashboard/report read efficiency
+
+**Current, 22 October:** the first measured slice and task dashboards are deployed
+at `cdd39842`, with exact-source CI/recovery and protected-record acceptance.
+The [release record](../implementation/dashboard-release-20261021.md) owns that
+result. The remaining measured follow-ups below stay open; prior review text is a
+dated checkpoint, not the current deployment status.
 
 **Reviewed:** 2026-10-21. **State:** first measured slice committed at `f822ad5f`,
 integrated with the task dashboards in [draft PR #8](https://github.com/rajeshr188/rokkad/pull/8)
