@@ -78,6 +78,29 @@ pass. The extension still needs exact-image migration/HTTP/worker-resource and
 complete CI acceptance before another cutover; no new production release is
 claimed.
 
+The b6450d16 application passes exact-image source verification, encrypted local
+application recovery/reload and an empty production-schema 0099-to-0100
+upgrade/reverse/upgrade rehearsal with restricted startup and no model drift.
+Seven authenticated localhost report pages, 21 downloads, six existing entry/
+asset checks, the CSRF-protected background request/private-result/three-download
+flow and six desktop/mobile preparation/status/result layouts pass.
+
+Read-only production source/serialization probes complete all six full monthly/
+summary calculations at the existing report-worker limits (0.5 CPU, 512 MiB).
+Monthly times are JCL 136.529, JSK 20.725 and Lakshmi 51.840 seconds; summary times
+are 117.382, 21.675 and 54.333 seconds respectively. Peak RSS across the process
+is 300,344 KiB (293.3 MiB), with exact typed serialization round trips. These
+measurements justify asynchronous delivery, not a synchronous SLA. No customer
+rows or individual amounts leave the server.
+
+Full CI catches two registry assertions still expecting 157 models. The added
+temporary table correctly makes 158; the tests now also explicitly require its
+registry/RLS membership. All five complete registry cases pass with the actual
+forced-RLS metadata check retained. Application financial/reporting code is
+unchanged by this test correction; complete CI is repeated before promotion.
+Migration parity admits only the new model's four ordinary Django permission
+definitions and preserves all existing permission and Workspace-grant rows.
+
 The first full CI run finds one failure in the 1,010-case second Loans shard:
 an older screen test assumes every report accepts 18 July. Current collateral
 coverage intentionally rejects historical dates. Its screen regression now checks

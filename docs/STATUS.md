@@ -22,8 +22,12 @@ summaries. All 73 targeted report/worker/recovery cases pass, including canonica
 result parity, Decimal/date preservation, frozen cutoff, current-access rechecks,
 expiry, interrupted claims, read-only subscription routes and restricted-role RLS.
 Python quality, app boundaries, repository hygiene and all current documentation
-links pass. The new Loans 0100 migration, exact-image acceptance and full CI
-remain gates before another cutover. See the
+links pass. Exact-image recovery, schema-only 0100 upgrade/reverse/upgrade and
+authenticated localhost/background/mobile checks pass. All three full monthly
+statements and summaries complete in read-only production probes at 0.5 CPU /
+512 MiB, with 293.3 MiB peak RSS. Full CI finds two outdated model-count assertions;
+the corrected five registry cases pass, preserving all isolation checks. A fresh
+complete CI run and actual worker acceptance remain gates before cutover. See the
 [delivery decision](adr/2026-10-21-background-owner-summaries.md) and
 [release record](implementation/owner-reports-release-20261021.md).
 
