@@ -1,126 +1,140 @@
-<div class="alert alert-primary"><strong>Your first setup:</strong> Create draft &rarr; edit content and optional background &rarr; choose paper settings &rarr; print preview &rarr; <strong>Use this template</strong>.</div>
-<nav class="card card-body mb-3" aria-label="Printing guide contents">
-  <strong class="mb-2">Jump to a step</strong>
+{% load i18n %}
+<section class="mb-4" id="printing-workflows">
+  <h2 class="h4">Choose the workflow that matches your paper</h2>
+  <p>These are three supported ways to use the same document editor and printing engine. Each Workspace uses its own business details, artwork and permissions.</p>
+  {% include "loans/setup/documents/_workflow_choices.html" %}
+  <p>A built-in loan ticket is available after approval without custom setup. Real drafts cannot print tickets or draft-loan previews. Fictional setup samples work before a customer or loan exists.</p>
+</section>
+<nav class="card card-body mb-4" aria-label="Printing guide contents">
+  <strong class="mb-2">Follow a workflow or jump to a topic</strong>
   <div class="d-flex flex-wrap gap-3">
-    <a href="#choose-layout">1. Choose a layout</a><a href="#backgrounds">2. Upload a background</a>
-    <a href="#overlay">3. Position fields</a><a href="#copies">4. Copies and backs</a>
-    <a href="#profiles">5. Create a print profile</a><a href="#assign">6. Assign and print</a>
-    <a href="#troubleshooting">Troubleshooting</a>
+    <a href="#workflow-ready-made">Ready-made ticket</a><a href="#workflow-own-form">My form on blank paper</a><a href="#workflow-preprinted">Preprinted stationery</a>
+    <a href="#backgrounds">Artwork preparation</a><a href="#overlay">Fields and photos</a><a href="#copies">Copies and backs</a><a href="#profiles">Paper settings</a><a href="#assign">Activation and reprints</a><a href="#other-documents">Other printing workflows</a><a href="#troubleshooting">Troubleshooting</a>
   </div>
 </nav>
-
 <section class="card card-body mb-3" id="choose-layout">
-  <h2 class="h5">1. Choose a layout and create a draft</h2>
-  <p>In the required Workspace, open <strong>Settings &rarr; Documents &amp; printing &rarr; Document layouts</strong>. Setup is for Owners and Admins. You will need an approved PawnLoan in this Workspace to preview loan tickets. Use a representative existing loan; creating a real loan solely as dummy print data is unnecessary.</p>
-  <p>A <strong>layout</strong> defines what appears on one document: wording, borrower fields, collateral, signatures, and background. A <strong>print profile</strong> arranges loan-ticket copies on physical pages and controls PDF scaling. Profiles currently apply to loan tickets; layouts also support repayment receipts, release memos, auction documents, and renewal agreements.</p>
-  <div class="table-responsive"><table class="table table-sm">
-    <thead><tr><th scope="col">Choose</th><th scope="col">When to use it</th><th scope="col">How you edit it</th></tr></thead>
-    <tbody><tr><th scope="row">Flow document</th><td>A new design whose content should move and paginate as names or tables grow.</td><td>Visual Flow editor: arrange blocks and change page/theme settings. No background PDF is required.</td></tr>
-    <tr><th scope="row">Exact PDF overlay</th><td>An existing blank form with boxes that need values at fixed positions.</td><td>Upload the form as a background, then place field rectangles over it. Rokkad does not automatically detect boxes or import PDF form fields.</td></tr></tbody>
-  </table></div>
-  <ol class="mb-0">
-    <li>Select <a href="{% url 'workspace_loans:document_layout_create' request.workspace.slug %}">Create starter layout</a>.</li>
-    <li>Enter a name such as <em>Main Counter Loan Ticket</em>, choose <strong>Loan ticket</strong>, and choose a layout mode. For precise positioning or preprinted paper, choose <strong>Exact PDF overlay</strong> and <strong>Use precision ticket overlay</strong>. Select <strong>Create draft</strong>.</li>
-    <li>The next screen is the <strong>revision page</strong>: it contains the editor button, Assets upload form, structured definition, and publishing actions. A draft is editable and is not yet the counter default.</li>
-    <li>For Flow, open <strong>Visual Flow editor</strong>, keep the required starter fields, edit and save the design, then preview. Continue at <a href="#profiles">step 5</a>. For an overlay, follow steps 2&ndash;4.</li>
+  <h2 class="h5">Before you start</h2>
+  <p>Open <strong>Settings → Documents &amp; printing</strong> in the intended Workspace. Owners and authorized setup administrators configure printing; staff keep their normal document permissions. Check the business/licence details that will be printed.</p>
+  <p>The <strong>layout</strong> owns content and positions. The <strong>paper settings</strong> own physical paper, copies, stock, scaling and one-/two-sided packaging. The three guided starters use A5-sized logical copies; Original and Duplicate can occupy separate A5 sheets or one A4 landscape sheet.</p>
+  <p>Use your own artwork. Do not upload completed customer tickets or copy another business's branding, licence wording or fixed interest terms. Templates describe printing, not lending approval or legal certification.</p>
+</section>
+<section class="card card-body mb-3" id="workflow-ready-made">
+  <h2 class="h5">1. Use Rokkad's ready-made ticket</h2>
+  <p>Compare both fictional samples: <strong>Classic A4</strong> preserves the original detailed built-in ticket; <strong>Compact A5</strong> preserves the editable compact design. Classic prints A4 portrait, Original then Duplicate, and longer content can add pages.</p>
+  <p>Select Classic and choose <strong>Keep Classic A4 built-in ticket</strong> for a Workspace without custom ticket assignments. No layout or paper profile is created. Existing custom assignments are kept and must be reviewed separately. To customize fields and positions, use Compact or a custom layout.</p>
+  <p>For <strong>Compact A5</strong>, follow these steps:</p>
+  <ol>
+    <li><a href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?workflow=ready_made">Start the ready-made workflow</a>. Give the ticket a recognizable name.</li>
+    <li>Choose one A4 landscape sheet with Original left/Duplicate right, or two A5 portrait sheets: Original first, Duplicate second. Both default to one-sided printing.</li>
+    <li>Use <strong>Update sample selection</strong> after changing paper. Open the fictional sample. No Party, loan or official issue is created.</li>
+    <li>Continue to save a draft and open paper/activation review. Standard presets work even with no saved profiles. Use the visual editor if you want to customize fields.</li>
+    <li>Check the PDF and a physical test print, review the intended scope, then choose <strong>Use this template</strong>. A saved draft alone does not change printing defaults.</li>
   </ol>
 </section>
-
+<section class="card card-body mb-3" id="workflow-own-form">
+  <h2 class="h5">2. Print my own form on blank paper — like JCL</h2>
+  <p>Rokkad prints both the artwork and the loan values. The accepted JCL example uses two A5 logical forms on one A4 landscape sheet, Original left and Duplicate right, plain stock, one-sided, at actual size.</p>
+  <ol>
+    <li><a href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?workflow=own_form">Start the own-form workflow</a>, choose a name and paper, and continue to the guided customization page.</li>
+    <li>Prepare blank Original/Duplicate artwork. In <strong>Upload and select artwork</strong>, choose the copy it belongs to. Choose Both only if the artwork really is identical. No manual asset key is needed.</li>
+    <li>Keep the guide open and open the visual editor in its separate tab. Use Original/Duplicate tabs and each frame's Copy scope. Save every position/size/content change.</li>
+    <li>Select customer/contact fields, number/date, principal/words, tenure, collateral, photos and QR as needed. Remove labels already supplied by artwork and move the starting frames into the correct spaces.</li>
+    <li>Review the business headings and each copy's signature areas. Confirm “already in background” only if both actual signing spaces exist; otherwise keep editable frames. Changed artwork can require renewed confirmation.</li>
+    <li>Return to the guide for Print preview and the long-text sample. Continue to the actual-size paper review, test on blank paper at 100%, then activate the reviewed pair.</li>
+  </ol>
+  <p>JCL's retained Terms and D3 assets do not print with its one-sided front-pair profile. Back content and duplex must be selected and reviewed separately.</p>
+</section>
+<section class="card card-body mb-3" id="workflow-preprinted">
+  <h2 class="h5">3. Fill my preprinted stationery — like JSK</h2>
+  <p>The physical paper already contains the form. Rokkad prints values only. The accepted JSK example uses two A5 portrait pages, Original first and Duplicate second, one-sided, at actual size, with independently positioned fields and a Duplicate-only summary.</p>
+  <ol>
+    <li><a href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?workflow=preprinted">Start the preprinted workflow</a>. Its entry link defaults to A5; select the actual paper you use and continue.</li>
+    <li>Optionally upload a blank scan/PDF for alignment. A guide is not required for data-only output. Use a faithful, correctly sized scan rather than a skewed photograph.</li>
+    <li>In the editor, position Original and Duplicate independently. A frame set to Both moves on both. For a JSK-style Duplicate summary, add <strong>Loan summary label</strong> and set Duplicate-only scope.</li>
+    <li>Explicitly review whether business name and signature spaces already exist on the physical copies. Confirm only what is actually present; remove redundant name/address/contact frames as needed. These are separate choices.</li>
+    <li><strong>Design preview with guides</strong> shows stationery behind values. <strong>Print preview</strong> and the print PDF suppress guide backgrounds. A sparse PDF on a blank screen is expected.</li>
+    <li>Use the preprinted actual-size profile. Load the real stationery and print one PDF page per sheet at 100%, one-sided for the JSK-style setting. Check both copies, adjust and retest, then activate.</li>
+  </ol>
+  <p>Paper stock cannot be detected automatically. Review again when stationery changes, even if the saved guide did not change.</p>
+</section>
 <section class="card card-body mb-3" id="backgrounds">
-  <h2 class="h5">2. Prepare, upload, and select an overlay background</h2>
-  <p><strong>Precision backgrounds are optional.</strong> Leave all background selections empty for data-only output. For plain paper, upload artwork to print with the data. With a Preprinted stationery profile, uploaded artwork is a guide shown only in <strong>Design preview</strong>; <strong>Print preview</strong> and official PDFs omit it.</p>
-  <p>If the business name is already printed on both stationery copies, confirm this under <strong>Preprinted details and signature areas</strong>, save, then remove its field frame. Remove address/contact frames too when already printed. This choice requires a <strong>Preprinted stationery</strong> profile. Keep the licence number and loan details.</p>
-  <p>Prepare a clean blank form containing static headings, lines, and wording. Remove example borrower names, amounts, and signatures: anything baked into the file will appear on every print. Export a PDF at the intended page size; if scanning paper, straighten it and remove unwanted borders. Start with a <strong>single-page PDF for one copy</strong>.</p>
-  <p>The upload supports PDF backgrounds up to <strong>10 MiB and 4 pages</strong>, or PNG/JPEG images up to <strong>5 MiB and 20 million pixels</strong>. A multi-page PDF does not automatically map its pages to Original, Duplicate, Terms, and D3. Separate one-page files are easier to configure and verify.</p>
-  <ol>
-    <li>On the draft revision page, find <strong>Assets</strong>. From the overlay editor, return using <strong>Assets, JSON, and publishing</strong>.</li>
-    <li>Enter <strong>Key</strong> = <code>form.background</code>, <strong>Kind</strong> = <strong>Page background</strong>, and choose your PDF in <strong>File</strong>.</li>
-    <li>Select <strong>Validate and upload</strong>. Confirm the key appears in the Assets list. Assets belong to this revision; uploading to another layout will not make them available here.</li>
-    <li>Open <strong>Visual overlay editor</strong>. In <strong>Logical page and backgrounds</strong>, check <strong>Shared logical background</strong> is <code>form.background</code>, then select <strong>Save settings</strong>.</li>
-  </ol>
-  <p>Older overlay starters reference <code>form.background</code>; precision starters allow no background. Select any uploaded key explicitly in the editor. Uploading a file alone does not change an existing selection. A key is an internal name, not a filename or URL: start with a lowercase letter, then use lowercase letters, digits, dots, underscores, or hyphens (64 characters maximum).</p>
-  <p class="mb-0">For a replacement background, upload under a new key such as <code>form.background.v2</code> and select it; there is no replace-file control. For a logo, upload a PNG/JPEG as <strong>Image / logo</strong> with a key such as <code>brand.logo</code>, then reference that key in an Image block. Uploading a logo does not automatically place it on the page.</p>
+  <h2 class="h5">Artwork and guide preparation</h2>
+  <p>For these guided presets, use one A5 page per logical copy. Split an existing A4 combined form into its two copies first. Uploading a multipage PDF does not assign its pages to copies; the background renderer uses the first page of each selected asset.</p>
+  <p>PDF backgrounds: up to 10 MB and four pages. PNG/JPEG: up to 5 MB and 20 megapixels. The page-count limit is not automatic copy mapping. Keep exact dimensions and verify scale in the PDF.</p>
+  <p>The guided upload automatically selects the front artwork. The advanced editor also lets you upload logos/assets and choose Original, Duplicate and reverse backgrounds individually. For PLAIN stock the backgrounds print; for PREPRINTED stock they are guides only. The source files and any static business wording need your review.</p>
 </section>
-
 <section class="card card-body mb-3" id="overlay">
-  <h2 class="h5">3. Match the page size and position fields</h2>
-  <p><strong>New overlay starters use A4.</strong> Begin with an A4 background to learn the editor without changing the starter geometry. For exact physical alignment in a loan-ticket profile, design an A5 logical page instead: A5 profiles and each half of the A4 landscape profiles use an A5 copy. Do not upload an already combined A4 Original/Duplicate form as one copy.</p>
-  <p>Choose <strong>Logical surface size</strong> to match the background (A4: 210 &times; 297 mm; A5: 148 &times; 210 mm). Changing this setting does not automatically resize existing blocks. When converting the A4 starter to A5, first reduce/reposition <em>all</em> blocks, including tables, verification, and signatures, to fit inside A5, saving each change; then change the page size and save settings. Otherwise validation can reject rectangles outside the page.</p>
-  <p>Coordinates are measured from the <strong>top-left corner of the logical page</strong>. X moves right; Y moves down. Width and Height describe the space reserved for a block. Precision overlays accept <strong>0.1 mm</strong> steps; older layouts use whole millimetres. Font size, padding and line spacing are in points. Choose <strong>Value only</strong> when the label is already on the paper.</p>
-  <div class="table-responsive"><table class="table table-sm">
-    <caption>Example only: a borrower field in a blank box 20 mm from the left and 35 mm from the top.</caption>
-    <thead><tr><th scope="col">X mm</th><th scope="col">Y mm</th><th scope="col">Width mm</th><th scope="col">Height mm</th><th scope="col">Font pt</th><th scope="col">Align</th></tr></thead>
-    <tbody><tr><td>20</td><td>35</td><td>90</td><td>8</td><td>10</td><td>Left</td></tr></tbody>
-  </table></div>
-  <ol>
-    <li>Find the existing field block for the value you want. Its <strong>Binding</strong> identifies the loan data supplied at print time; keep the starter binding unless you know the replacement is registered. Do not enter an actual customer's name as fixed Text.</li>
-    <li>Drag its rectangle near the target box, or enter the measured X/Y/Width/Height values in that block's controls.</li>
-    <li>Select <strong>Save block</strong> for that block. <strong>Dragging only changes the form inputs; it does not save.</strong> Save before editing another block or reloading.</li>
-    <li>Use <strong>Preview PDF</strong> to check real text, wrapping, and tables. The canvas rectangles are positioning aids, not the final printed text.</li>
-    <li>Repeat for the remaining required fields, collateral table, verification, and signatures. Use <strong>Add overlay block</strong> for additional content. Do not remove required evidence merely to make a small form fit.</li>
-  </ol>
-  <p class="mb-0">Check a long name, several collateral rows, regional text, and signature space. Detailed table columns, overflow rules, conditions, and back-page blocks use <strong>Structured layout definition</strong> on the revision page, followed by <strong>Validate and save draft</strong>. The visual editor does not expose every advanced setting.</p>
+  <h2 class="h5">Fields, photographs and realistic previews</h2>
+  <p>{% translate "Use the optional 10 mm editor grid and choose a move increment. Focus a frame and press arrow keys, or use its move buttons. Positions stay inside the page and update inputs only; Save block is still required. Check the copy badge: Both affects both copies." %}</p>
+  <p>{% translate "Test representative content in customization or paired review: long names, address/contact blocks, large amounts and words, Tamil text, absent-photo placeholders and five collateral items. Include the relevant fields and save edits first. Inspect regional fonts visually; if content overflows, enlarge or rearrange frames without deleting facts." %}</p>
+  <p>Choose registered loan/customer fields rather than typing sample values as permanent text. Use value-only frames when labels are already printed. Position in millimetres, save edits before switching copies, and verify the PDF: the canvas is an editing aid.</p>
+  <ul>
+    <li><strong>Fictional sample:</strong> no actual customer or loan is selected. Photo frames display <strong>Photo sample</strong> placeholders. They cannot satisfy official photo requirements.</li>
+    <li><strong>Long-text sample:</strong> tests long customer/contact values and several collateral rows. Inspect the whole output; it cannot prove that every possible record fits.</li>
+    <li><strong>Approved-loan preview:</strong> deliberately choose a source in the review's separate selector (latest 20) or use the loan/editor route. It reads actual details and can ask which address to use. It is still not an official issue.</li>
+  </ul>
+  <p>Actual photos come from authorized source evidence. A genuinely absent optional photo may be blank; a selected file that is corrupt, missing or changed is not silently replaced. Do not attach fake photos to real records to test a layout.</p>
+  <p>Test long names, addresses, regional text, amounts in words, collateral, absent photos and QR scans. Enlarge or reposition frames when text overflows or becomes too small. Do not discard facts to make a form fit. Exact stationery does not promise automatic continuation sheets.</p>
+  <p>Signature space can come from editable frames, digital artwork, or physical stationery, per copy. Confirm both signing areas only when they exist. Printed interest can be omitted only through the explicit setting; approved economics remain in internal evidence. Check fixed rates in artwork separately.</p>
 </section>
-
 <section class="card card-body mb-3" id="copies">
-  <h2 class="h5">4. Configure Original, Duplicate, and back pages</h2>
-  <p>A <strong>surface</strong> means one face of one copy. The four loan-ticket surfaces are Original front, Duplicate front, Original Terms (the Original back), and Duplicate D3 (the Duplicate back).</p>
-  <ol>
-    <li>For identical fronts, keep the shared background. For different forms, upload each as <strong>Page background</strong>, using distinct keys such as <code>form.original</code>, <code>form.duplicate</code>, <code>form.terms</code>, and <code>form.d3</code>.</li>
-    <li>In the overlay editor, select each key in its matching background dropdown and select <strong>Save settings</strong>. A surface-specific selection overrides the shared background; a blank selection falls back to the shared one.</li>
-    <li>Use a front block's <strong>Copy scope</strong> to show it on Both copies, Original only, or Duplicate only. Save each changed block.</li>
-    <li>Start with simplex (fronts only). Before selecting duplex, supply and preview the Terms and D3 surfaces, including any required back-page content. A shared background alone does not establish the required back surfaces: select explicit Terms/D3 backgrounds or supply back-page blocks. Advanced back-page content is configured through <code>back_blocks</code> in the structured definition, not by adding another front block.</li>
-  </ol>
-  <p>Precision overlays have <strong>Original</strong> and <strong>Duplicate</strong> canvas tabs. Save changes before switching. Frames with Copy scope Both appear on both fronts. Inspect Terms and D3 in the PDF preview; a back background is static artwork and does not create dynamic back-page fields.</p>
-  <p class="mb-0">For each copy, choose editable signature frames, areas already in the background, or areas already on preprinted paper. Confirm that existing areas include both signatures. Changing background artwork requires reconfirmation. Turn off <strong>Require interest rate on the printed ticket</strong> to omit its rate frame; the approved rate remains in the loan evidence. Keep the <strong>Generated</strong> timestamp for the original issue time.</p>
+  <h2 class="h5">Original, Duplicate and reverse pages</h2>
+  <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Composition</th><th>Output order</th></tr></thead><tbody>
+    <tr><td>A5 simplex pair</td><td>Original front; Duplicate front</td></tr>
+    <tr><td>A5 duplex pair</td><td>Original front; Terms; Duplicate front; D3</td></tr>
+    <tr><td>A4 landscape simplex pair</td><td>One page: Original left, Duplicate right</td></tr>
+    <tr><td>A4 landscape duplex pair</td><td>Front pair; then Terms left/D3 right on reverse</td></tr>
+  </tbody></table></div>
+  <p>Use Manage paper settings for the advanced duplex choices. Supply and review reverse content and explicit flip guidance, then test both sides on the actual printer. Retained single-copy/legacy modes remain supported through their compatibility paths; they are not all offered by the ordinary profile creator.</p>
 </section>
-
 <section class="card card-body mb-3" id="profiles">
-  <h2 class="h5">5. Choose paper settings and preview the pair</h2>
-  <p>Keep the template as a draft while reviewing it. The precision editor and <strong>Use this template</strong> review page can preview it with a draft or published profile. To change an already published design, use <strong>Clone to new draft</strong>.</p>
-  <ol>
-    <li>Open <a href="{% url 'workspace_loans:document_print_profile_list' request.workspace.slug %}">Print profiles</a> &rarr; <strong>Create print profile</strong>. Give it a useful name such as <em>Counter A5 fronts</em>.</li>
-    <li>Choose <strong>Plain paper</strong> or <strong>Preprinted stationery</strong>, a Composition from the table below, Scaling policy, Flip edge guidance, and optional Printer guidance. Select <strong>Create validated draft</strong>.</li>
-    <li>Return to the precision editor and select this profile, then <strong>Print preview</strong>. Alternatively, select <strong>Use this template</strong>, choose the profile, and <strong>Review selection</strong> to find its Print preview link. Previews use an approved sample loan, are watermarked and do not create official issues.</li>
-    <li>Correct paper settings with <strong>Validate and save draft</strong>. Review the resulting PDF before activation. A physical test is recommended for a new printer or preprinted stock.</li>
-  </ol>
-  <div class="table-responsive"><table class="table table-sm">
-    <thead><tr><th scope="col">Composition</th><th scope="col">PDF arrangement</th></tr></thead>
-    <tbody><tr><th scope="row">A5 Original + Duplicate (simplex)</th><td>Original front, then Duplicate front on separate A5 pages.</td></tr>
-    <tr><th scope="row">A5 Original/Terms + Duplicate/D3 (duplex)</th><td>Original front, Terms, Duplicate front, D3 in that order for front/back printing.</td></tr>
-    <tr><th scope="row">A4 landscape side-by-side (simplex)</th><td>Original on the left, Duplicate on the right of an A4 landscape page.</td></tr>
-    <tr><th scope="row">A4 landscape side-by-side (duplex)</th><td>Front: Original and Duplicate. Back: Terms and D3.</td></tr></tbody>
-  </table></div>
-  <p><strong>Fit proportionally to the profile slot</strong> scales the whole logical page, including background and fields, to fit. This is a practical first example with an A4 starter and blank paper, but it changes physical distances. <strong>Actual size (layout page must match)</strong> requires a matching logical page; use A5 for these profiles. An A4 logical page with Actual size will be rejected.</p>
-  <p class="mb-0"><strong>PDF scaling and printer scaling are separate.</strong> In the PDF viewer/printer dialog, use the output paper size and 100%/actual-size printing to avoid a second fit-to-page adjustment. Set duplex and flip edge in the printer dialog as needed: profile guidance does not control the driver or enable automatic duplex. Plain-paper profiles print backgrounds; preprinted profiles omit them. Complete physical alignment checks later if a printer is unavailable.</p>
+  <h2 class="h5">Paper, stock, scale and printer settings</h2>
+  <p><a href="{% url 'workspace_loans:ticket_alignment' request.workspace.slug %}" target="_blank" rel="noopener">{% translate "Open the default A4 alignment ruler and grid" %}</a>. {% translate "For another paper choice or duplex sequence, use the alignment link in paired review. Print on blank matching test paper at 100%. Measure the horizontal and vertical 100 mm scales; the paper grid is 10 mm. Mark the feed edge and compare both sides by light. The paper grid is a physical reference, not the editor's logical ticket origin. Record printer, tray, stock and flip notes in your saved paper profile's Printer guidance." %}</p>
+  <p>Use PLAIN to print form backgrounds; PREPRINTED suppresses guides in print output. Custom-form presets use ACTUAL_SIZE and compatible A5 logical copies. A fit preset may resize a design and is not a silent remedy for stationery alignment.</p>
+  <p>In the PDF viewer, choose the matching paper size/orientation, 100% / Actual size, and one PDF page per physical sheet. Disable Fit to page, booklet and extra pages-per-sheet settings. An A4 side-by-side PDF already contains both copies. For duplex, set and physically check flip direction.</p>
+  <p>Rokkad does not install drivers, choose a hardware printer or send a print job directly. Profile notes explain settings; they do not control the driver. Software previews do not establish physical calibration or legal compliance.</p>
 </section>
-
 <section class="card card-body mb-3" id="assign">
-  <h2 class="h5">6. Use this template, then use normal Print</h2>
-  <ol>
-    <li>Select <strong>Use this template</strong> from the editor or revision page. Choose <strong>Paper and copies</strong> and leave <strong>Use for</strong> at Workspace default, or select a particular Series. Select <strong>Review selection</strong>.</li>
-    <li>Check the paper stock, size, copy order, scaling and target. Select <strong>Use this template</strong> once to publish any drafts and assign both together. If validation fails, neither assignment is partially changed. Existing licence/series overrides remain in effect.</li>
-    <li>Open an eligible loan and use its normal <strong>Print/PDF</strong> action. Inspect the resulting pages and <a href="{% url 'workspace_loans:document_issue_list' request.workspace.slug %}">Issued documents</a> for the recorded layout and profile revisions.</li>
-  </ol>
-  <p>Separate publish/assign controls remain available for older layouts and advanced licence-only layout overrides. Profiles do not have licence-only scope.</p>
-  <p>A Series-specific layout overrides a License default, which overrides the Workspace layout. A Series-specific profile overrides the Workspace profile. Check both when an unexpected design appears. Assignments are validated against compatible layouts and required surfaces; publication alone does not make an incompatible pair usable.</p>
-  <p class="mb-0"><strong>Existing official PDFs stay unchanged.</strong> Reprinting an already issued document returns its stored PDF, even after changing defaults. Use preview while designing; evaluate new defaults on a document that has not yet been officially issued. For later corrections, clone, edit, preview, publish, and assign the new revision. Never edit stored issue files.</p>
+  <h2 class="h5">Activate, reuse and reprint</h2>
+  <p>{% translate "Expand Which series will use these settings? in paired review. Rows show selected settings and retained narrower overrides, with compatibility problems. The preview shows at most 100 series; activation checks all of them. Saved reprints retain historical PDFs." %}</p>
+  <p><a href="{% url 'workspace_loans:ticket_workflow_import' request.workspace.slug %}">{% translate "Reuse a complete printing workflow" %}</a>: {% translate "Export the selected design and paper together from paired review, then import the workflow ZIP in the destination. Both become inactive drafts. Review business wording, artwork, every copy, stationery and signature declarations; preview, test and activate explicitly. A workflow pack includes configuration artwork and printer guidance, so share only material you can reuse. Repeated imports create fresh drafts. Old layout-only ZIPs use the separate advanced importer." %}</p>
+  <p><strong>Use this template → Review selection → Use this template</strong> publishes and assigns a compatible layout/paper pair together. Review scope and hashes; saving a draft alone changes no defaults.</p>
+  <p>Layouts resolve Series → Licence → Workspace. Paper profiles resolve Series → Workspace → built-in. Existing overrides remain. Use the landing page's series selector to inspect actual effective settings.</p>
+  <p>After approval, staff use <strong>Print loan ticket</strong>. First official issue captures source evidence and the PDF. Normal reprints return the exact stored bytes; later template, customer or business edits do not rewrite old issues.</p>
+  <p>Clone a published revision before editing it. Export/import sanitized layout packs for authorized reuse: imports create drafts and destination-owned assets. Select or recreate paper settings separately; layout packs do not activate a profile or transfer customer records or branding permission.</p>
 </section>
-
-<section class="card card-body mb-4" id="troubleshooting">
-  <h2 class="h5">Troubleshooting your first custom print</h2>
-  <div class="table-responsive"><table class="table table-sm mb-0">
-    <thead><tr><th scope="col">What you see</th><th scope="col">What to check</th></tr></thead>
-    <tbody>
-      <tr><th scope="row">Background missing</th><td>Upload succeeded on this draft; Kind is Page background; selected key matches exactly. Check Original front overrides as well as the shared selection. Save settings.</td></tr>
-      <tr><th scope="row">Dragged field moves back after reload</th><td>Select Save block after each move. Save settings applies page/background settings, not unsaved block positions.</td></tr>
-      <tr><th scope="row">Page-size change rejected</th><td>Fit every rectangle within the new width and height first. The A4 starter's tables and signatures need adjustment before switching to A5.</td></tr>
-      <tr><th scope="row">No preview or empty profile selectors</th><td>Preview needs an approved loan in this Workspace and any selected background assets. Create a draft print profile if there are no paper choices. The precision editor and Use this template review can preview unpublished drafts.</td></tr>
-      <tr><th scope="row">Actual-size mismatch</th><td>Match the logical page to the profile's A5 copy size, or deliberately choose proportional fit when physical dimensions need not be preserved.</td></tr>
-      <tr><th scope="row">Back page missing or assignment rejected</th><td>Verify Terms and D3 are supplied for a duplex profile and review the validation error. The front canvas cannot prove the backs are correct.</td></tr>
-      <tr><th scope="row">Text overlaps or gets cut off</th><td>Preview longer values and more collateral rows. Increase available space or configure supported overflow/table settings; do not hide required fields.</td></tr>
-      <tr><th scope="row">PDF looks right; paper is shifted or reduced</th><td>Check driver paper size, scaling, margins, and duplex orientation. Do not compensate in field coordinates until the printer settings are consistent.</td></tr>
-      <tr><th scope="row">Old design still prints</th><td>Check both assignments and their Series/License overrides, then check whether this is a stored official reprint.</td></tr>
-    </tbody>
-  </table></div>
+<section class="card card-body mb-3" id="other-documents">
+  <h2 class="h5">Other supported document workflows</h2>
+  <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Document</th><th>Where it comes from</th><th>Setup boundary</th></tr></thead><tbody>
+    <tr><td>Native loan ticket</td><td>Eligible approved agreement</td><td>Ticket layout + paper profile; exact official reprint</td></tr>
+    <tr><td>Imported preview / imported copy</td><td>Eligible frozen, reconciled opening records</td><td>Ticket configuration, separately labeled; no invented native approval/original PDF</td></tr>
+    <tr><td>Repayment receipt</td><td>Recorded repayment event</td><td>Configurable document layout</td></tr>
+    <tr><td>Release memo</td><td>Recorded release</td><td>Configurable document layout</td></tr>
+    <tr><td>Renewal and auction documents</td><td>Eligible renewal/notice/auction/recovery source</td><td>Configurable document layouts; statutory actions remain separate</td></tr>
+    <tr><td>Key facts, schedules, recorded-position documents</td><td>Applicable saved source evidence</td><td>Dedicated readers; not all use this designer</td></tr>
+    <tr><td>Collateral/storage labels; Party/Khata statements</td><td>Their label/statement actions</td><td>Separate from ticket paper profiles</td></tr>
+    <tr><td>Statutory forms; Form E reports/books</td><td>Their statutory/report/book workflows</td><td>Current reports differ from retained physical print batches</td></tr>
+  </tbody></table></div>
+  <p>Flow layouts suit flexible document content; precision ticket overlays suit stationery. Non-ticket previews require their eligible source events; fictional setup samples here are for tickets.</p>
+  <p>Imported previews stay reconstructed/unofficial. <strong>Print imported loan copy</strong> carries <strong>Reprinted from imported records</strong>. It is not an exact original reproduction or a newly approved loan.</p>
+</section>
+<section class="card card-body mb-3" id="revision-cleanup">
+  <h2 class="h5">Which revision is used, and how to clean up drafts</h2>
+  <p><strong>Published</strong> means available for assignment. Layout and paper lists show <strong>Workspace default</strong>, licence/series assignments, or <strong>Published — unassigned</strong>. Select a series under <strong>Current ticket settings</strong> to see its actual template and paper; narrower overrides take precedence.</p>
+  <p>Open an unwanted layout or paper draft and choose <strong>Delete unused draft</strong>. Review the revision and artwork, then confirm. Only never-published drafts without assignment history or issued-document references can be deleted. Other revisions and current assignments remain unchanged.</p>
+  <p>For a published revision, choose <strong>Review retirement</strong> to inspect affected assignments before confirming. Retirement stops those assignments for future documents and retains the revision, artwork and exact saved issued PDFs. Layout and paper retirement are separate actions.</p>
+</section>
+<section class="card card-body mb-3" id="troubleshooting">
+  <h2 class="h5">Troubleshooting and recovery</h2>
+  <ul>
+    <li><strong>Shifted/scaled:</strong> check physical stock, page size, orientation, 100% scale, feed direction and extra driver imposition.</li>
+    <li><strong>Double-printed headings:</strong> check PLAIN/PREPRINTED and remove duplicate frames only after reviewing stock confirmations.</li>
+    <li><strong>Missing form on blank paper:</strong> a preprinted profile produces data only; use the intended plain-paper workflow.</li>
+    <li><strong>Wrong copy changed:</strong> check frame copy scope and the selected copy tab; save the edit.</li>
+    <li><strong>New settings ignored:</strong> check narrower overrides and whether you opened an exact historical reprint.</li>
+    <li><strong>Incompatible settings:</strong> correct page size, stock, signature declarations and selected surfaces. Do not force an assignment.</li>
+    <li><strong>Unavailable photo/asset or changed background:</strong> repair source/storage evidence and reconfirm affected signature areas. Do not substitute unrelated files.</li>
+    <li><strong>Stored PDF/hash problem:</strong> use Issued documents/Evidence and Integrity diagnostics. Preserve evidence and follow the audited Owner/Admin recovery path in the advanced reference.</li>
+  </ul>
+  <p>Never overwrite an issued PDF or edit recorded financial facts to make a print look right. Physical print acceptance is still a separate operator check.</p>
 </section>

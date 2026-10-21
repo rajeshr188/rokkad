@@ -1,0 +1,27 @@
+{% extends "base_tenant.html" %}
+{% load i18n %}
+{% block title %}{% if action == 'delete' %}{% translate "Delete unused draft" %}{% else %}{% translate "Review retirement" %}{% endif %}{% endblock %}
+{% block workspace_content %}
+{% include "loans/setup/_navigation.html" %}
+<h1 class="h3">{% if action == 'delete' %}{% translate "Delete unused draft" %}{% else %}{% translate "Review retirement" %}{% endif %}</h1>
+<p>{{ revision_name }} · {% translate "Revision" %} {{ revision.version }} · {{ revision.get_state_display }}</p>
+{% if error %}<div class="alert alert-warning" role="alert">{{ error }}</div>{% endif %}
+{% if review.blocker %}<div class="alert alert-warning">{{ review.blocker }}</div>{% endif %}
+{% if action == 'delete' %}
+  <p>{% translate "This permanently removes this unused draft. Published revisions and saved issued documents cannot be deleted here." %}</p>
+  {% if kind == 'layout' %}<p>{% blocktranslate with count=review.asset_count %}Uploaded artwork belonging to this draft: {{ count }}. Its unshared files will also be removed.{% endblocktranslate %}</p>{% endif %}
+  <p>{% translate "Other revisions and current printing assignments are unchanged. A deletion audit record is retained." %}</p>
+{% else %}
+  <p>{% translate "Retiring this revision disables these active assignments for future documents:" %}</p>
+  {% if review.scopes_truncated %}<p>{% blocktranslate with count=review.scope_count %}Showing the first 100 of {{ count }} active assignments. Confirmation retires all {{ count }} assignments; every assignment is rechecked.{% endblocktranslate %}</p>{% endif %}
+  <ul>{% for scope in review.scopes %}<li>{{ scope }}</li>{% empty %}<li>{% translate "No active assignments." %}</li>{% endfor %}</ul>
+  <p>{% translate "Affected scopes will resolve their next available default or built-in output. More specific overrides remain in effect. Review Current ticket settings for each affected series after retiring." %}</p>
+  <p>{% translate "Existing issued documents retain their exact saved PDFs and historical revision references. Retirement does not delete this revision or its artwork." %}</p>
+{% endif %}
+{% if not review.blocker %}<form method="post" class="mb-3">{% csrf_token %}
+  <input type="hidden" name="review_token" value="{{ review.review_token }}">
+  <div class="form-check mb-3"><input class="form-check-input" id="confirm-revision-action" type="checkbox" name="confirm" value="yes" required><label class="form-check-label" for="confirm-revision-action">{% if action == 'delete' %}{% translate "I understand this unused draft will be permanently deleted." %}{% else %}{% translate "I reviewed the affected assignments and want to retire this revision." %}{% endif %}</label></div>
+  <button class="btn btn-danger">{% if action == 'delete' %}{% translate "Delete unused draft" %}{% else %}{% translate "Retire revision" %}{% endif %}</button>
+</form>{% endif %}
+<a class="btn btn-outline-secondary" href="{{ detail_url }}">{% translate "Cancel and return to revision" %}</a>
+{% endblock %}

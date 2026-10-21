@@ -14,8 +14,10 @@
 <div class="d-flex flex-wrap gap-2 mb-4">
   <form method="post" action="{% url 'workspace_loans:document_print_profile_clone' request.workspace.slug revision.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary">Clone to new draft</button></form>
   {% if revision.state == 'DRAFT' %}<form method="post" action="{% url 'workspace_loans:document_print_profile_publish' request.workspace.slug revision.pk %}">{% csrf_token %}<button class="btn btn-success">Publish and freeze</button></form>{% endif %}
-  {% if revision.state == 'PUBLISHED' %}<form method="post" action="{% url 'workspace_loans:document_print_profile_retire' request.workspace.slug revision.pk %}">{% csrf_token %}<button class="btn btn-outline-danger">Retire revision</button></form>{% endif %}
+  {% if revision.state == 'DRAFT' %}<a class="btn btn-outline-danger" href="{% url 'workspace_loans:document_print_profile_delete_draft' request.workspace.slug revision.pk %}">Delete unused draft</a>{% endif %}
+  {% if revision.state == 'PUBLISHED' %}<a class="btn btn-outline-danger" href="{% url 'workspace_loans:document_print_profile_retire' request.workspace.slug revision.pk %}">Review retirement</a>{% endif %}
 </div>
+<div class="mb-3">{% include "loans/setup/documents/_revision_usage.html" %}</div>
 
 <div class="row g-4">
   <div class="col-lg-7">
@@ -43,7 +45,7 @@
         <div class="col-md-6"><label class="form-label" for="profile-loan">Sample loan</label><select class="form-select" id="profile-loan" name="loan" required>{% for item in sample_loans %}<option value="{{ item.pk }}">{{ item.loan_number }} · {{ item.borrower }}</option>{% endfor %}</select></div>
         <div class="col-12 d-flex gap-2"><button class="btn btn-outline-primary" name="mode" value="print">Print preview</button><button class="btn btn-outline-secondary" name="mode" value="design">Design preview (with guides)</button><button class="btn btn-outline-primary" name="download" value="1">Download test print</button></div>
       </form>
-      {% else %}<div class="alert alert-warning mb-0">Publish a loan-ticket layout and approve a PawnLoan to enable profile preview.</div>{% endif %}
+      {% else %}<div class="alert alert-info mb-0">This source-loan preview needs a published layout and an approved loan. To test without a loan, <a href="{% url 'workspace_loans:document_layout_list' request.workspace.slug %}">open a ticket layout</a>, choose <strong>Use this template</strong> and select these paper settings for a fictional sample.</div>{% endif %}
     </div></div>
   </div>
 
@@ -51,7 +53,7 @@
     {% if revision.state == 'PUBLISHED' %}<div class="card"><div class="card-header">Assign default scope</div><div class="card-body">
       <p class="small text-muted">Leave Series blank for the workspace default. Assignment is rejected if an affected layout cannot supply the selected surfaces.</p>
       <form method="post" action="{% url 'workspace_loans:document_print_profile_assign' request.workspace.slug revision.pk %}">{% csrf_token %}{{ assignment_form.as_p }}<button class="btn btn-primary">Assign print profile</button></form>
-      <hr><ul>{% for assignment in revision.assignments.all %}{% if assignment.is_active %}<li>{% if assignment.series %}Series {{ assignment.series.code }} · {{ assignment.series.license.license_number }}{% else %}Workspace default{% endif %}</li>{% endif %}{% empty %}<li class="text-muted">Not assigned</li>{% endfor %}</ul>
+      <hr><ul>{% for scope in revision.usage_scopes %}<li>{{ scope }}</li>{% empty %}<li class="text-muted">Not assigned</li>{% endfor %}</ul>
     </div></div>{% endif %}
   </div>
 </div>

@@ -1,0 +1,12 @@
+{% load i18n %}
+<div class="row g-3 mb-4" aria-label="Supported ticket printing workflows">
+  <div class="col-lg-4"><a class="card card-body h-100 text-decoration-none {% if workflow == 'ready_made' %}border-primary{% endif %}" href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?workflow=ready_made" {% if workflow == 'ready_made' %}aria-current="step"{% endif %}>
+    <strong>{% translate "Use Rokkad's ready-made ticket" %}</strong><span class="text-muted small mt-2">{% translate "Choose the Classic A4 built-in design or an editable Compact A5 ticket for blank paper." %}</span>
+  </a></div>
+  <div class="col-lg-4"><a class="card card-body h-100 text-decoration-none {% if workflow == 'own_form' %}border-primary{% endif %}" href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?workflow=own_form" {% if workflow == 'own_form' %}aria-current="step"{% endif %}>
+    <strong>{% translate "Print my own form on blank paper — like JCL" %}</strong><span class="text-muted small mt-2">{% translate "Upload your form artwork, align fields and print the complete Original and Duplicate." %}</span>
+  </a></div>
+  <div class="col-lg-4"><a class="card card-body h-100 text-decoration-none {% if workflow == 'preprinted' %}border-primary{% endif %}" href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?workflow=preprinted" {% if workflow == 'preprinted' %}aria-current="step"{% endif %}>
+    <strong>{% translate "Fill my preprinted stationery — like JSK" %}</strong><span class="text-muted small mt-2">{% translate "Print values into existing stationery. An optional scan helps alignment and stays out of the print PDF." %}</span>
+  </a></div>
+</div>
