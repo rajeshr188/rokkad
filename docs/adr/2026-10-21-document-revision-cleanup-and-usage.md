@@ -29,6 +29,15 @@ directories or touch cloned/published assets. A storage failure is logged for
 operator recovery and does not turn the committed deletion into a failed request.
 Database rollback retains its files and removes the scheduled cleanup callback.
 
+Before collecting asset-row deletions, clear their file names inside the same
+transaction. Otherwise global `django-cleanup` post-delete handlers bypass the
+exact-name/shared-reference checks and can unlink published artwork referenced
+by a legacy/recovered draft. Only the service's vetted after-commit removals own
+this action's storage cleanup. Rollback restores the original asset rows and
+names; ordinary asset replacement behavior and global cleanup registration stay
+unchanged. Regression tests execute real cleanup callbacks for shared published
+artwork and unshared files outside the deleted revision's upload namespace.
+
 Publication means available for assignment, not necessarily selected for a new
 document. List/detail pages show active Workspace, licence and series assignment
 scopes separately from Draft/Published/Retired state, using prefetched reads.

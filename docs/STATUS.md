@@ -14,9 +14,11 @@ current main and updating PR #5 with fresh CI. Follow-ups are committed at
 `c64a49af`; merge `a3524625` incorporates main `5b9d5ac6`, retaining its released
 preparation/report/monitoring work. Final review reproduces and repairs an audit
 foreign-key deadlock between activation and draft deletion. Workspace serialization
-uses a no-key lock while retaining revision/hash/state safeguards. All 262 focused
-tests pass on the corrected combined source in 112.515 seconds, including three
-new two-connection regressions; repository checks pass, including Black on 22 changed
+uses a no-key lock while retaining revision/hash/state safeguards. Automatic file
+cleanup is also prevented from bypassing the shared-artwork/namespace guards.
+All 264 focused tests pass on the corrected combined source in 78.407 seconds,
+including three new two-connection regressions and two retained-artwork cases;
+repository checks pass, including Black on 22 changed
 Python files and 16 CI guards. [PR #5](https://github.com/rajeshr188/rokkad/pull/5)
 tracks the combined candidate and fresh CI results. This section supersedes the
 earlier local/uncommitted checkpoints retained below.

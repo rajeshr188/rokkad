@@ -188,6 +188,11 @@ def apply_revision_action(*, revision, action, review_token, actor, request=None
         },
     )
     if snapshot["assets"]:
+        # The exact unshared names above are the only files this action owns.
+        # Clear references on the doomed draft rows before collecting deletions,
+        # so django-cleanup cannot independently unlink shared/historical artwork.
+        # A rollback restores these names along with the deleted rows.
+        revision.assets.update(file="")
         revision.assets.all().delete()
     revision.delete()
     if not owner.revisions.exists():
