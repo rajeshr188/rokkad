@@ -89,3 +89,27 @@ migration to this printing PR and does not touch any development/production
 business database. Reloading an already-open pre-migration detail error now shows
 the ordinary revision page. Both review ports retain their existing session and
 local artwork storage; original port 8131/source checkpoint remains independent.
+
+## Concurrency correction during final review
+
+A new real two-connection probe reproduces a deadlock between draft deletion and
+paired activation: deletion holds the revision and commits an audit FK check,
+while activation holds the Workspace with `FOR UPDATE` and waits for that revision.
+Change only the Workspace serialization lock to `FOR NO KEY UPDATE` in ordinary
+paired activation, preset materialization and complete-workflow import. Competing
+configuration writers remain serialized; audit FK `KEY SHARE` checks can complete.
+Revision/parent locks, authorization, immutable evidence and stale-review checks
+are unchanged. No schema or financial changes are needed.
+
+Add durable two-connection tests for deletion versus saved-pair and preset
+activation, and simultaneous example imports retaining distinct layout/profile
+names and inactive drafts. The existing competing-activation test still verifies
+one complete active pair. The initial CI run at `6b61e61e` is superseded by the
+corrected candidate; current exact-source results are tracked on PR #5.
+
+The corrected combined source passes all 262 focused tests in 112.515 seconds,
+including the three new real-connection regressions and the existing competing
+activation/issuance coverage. Black covers 22 PR Python paths; Ruff, dependency,
+boundaries, documentation/archive/hygiene and 16 CI guard checks also pass. After
+refreshing the no-reload servers, repeat the authenticated GET checks against the
+same preserved fictional review configuration. No additional migration is needed.

@@ -167,7 +167,8 @@ def import_ticket_workflow_pack(*, workspace, content, actor, name=None, request
     layout_content, profile, layout_name = read_ticket_workflow_pack(
         content, workspace_id=workspace.pk
     )
-    Company.objects.select_for_update().get(pk=workspace.pk)
+    # Keep name allocation serialized while allowing concurrent audit FK checks.
+    Company.objects.select_for_update(no_key=True).get(pk=workspace.pk)
     local_profile = profile.canonical_dict()
     local_profile["name"] = _available_name(
         LoanDocumentPrintProfile, workspace, profile.name

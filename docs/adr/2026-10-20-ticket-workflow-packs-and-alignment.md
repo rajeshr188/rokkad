@@ -53,3 +53,12 @@ Database rollback cannot undo all binary-storage failures. Validate before write
 and create the profile before writing imported assets. Existing storage lifecycle
 and recovery limitations remain documented; do not implement broad orphan sweeps
 or delete historical artifacts as part of this change. No migration is required.
+
+Paired activation, preset materialization and workflow name allocation serialize
+on the Workspace with `FOR NO KEY UPDATE`. It still excludes another such writer,
+while permitting the `KEY SHARE` check needed by audit/configuration foreign keys.
+An ordinary `FOR UPDATE` Workspace lock can deadlock with a concurrent draft
+operation holding its revision while committing an audit. Real two-connection
+tests reproduce that failure and cover saved-pair/preset races with deletion,
+plus distinct-name allocation for simultaneous starter copies. Revision, parent
+and assignment locks and final state/hash rechecks remain unchanged.
