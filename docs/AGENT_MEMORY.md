@@ -7,6 +7,14 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+Monthly report reads may reuse validated balance inputs only within one source
+read, bound to the original loan and Workspace. New requests validate fresh
+evidence; financial writers keep the independent canonical reader. Dashboard
+aggregates must preserve existing eligibility predicates, SQL missing-value
+semantics and a single source snapshot. A persistent balance/queue projection
+needs measured justification plus explicit invalidation/rebuild contracts. See
+the [read-reuse decision](adr/2026-10-21-bounded-financial-read-reuse.md).
+
 The backup health operator reads small local completion/acceptance metadata,
 service state and file sizes, without reading dumps or credentials. Its health
 result is recorded evidence, not a new remote download, restore or deletion
@@ -244,6 +252,19 @@ split or replacement loans, or invent retrospective approval for paper history.
 This is local implementation, not authorization to change existing live loans.
 
 ## Monitoring and valuation
+
+The owner approves task-focused dashboard presentation: Today, Business overview
+and Loan health. Existing roles choose a default; URL switching does not grant
+authority or resume deferred role work. Reuse canonical balances/receipts and saved
+assessments, loading only the selected view. DPD/shortfall worklists must match
+their current usable evidence populations and disclose unknowns; do not infer
+profit, regulatory NPL, acquisition channels or unavailable historical trends.
+See the [dashboard decision](adr/2026-10-21-task-focused-workspace-dashboards.md).
+
+Use native owner-page partials for page/fragment parity while retaining substantial
+shared includes. Partial rendering requires explicit context and independent
+Workspace/action checks; it does not execute surrounding template blocks or reduce
+SQL by itself. Follow the [fragment convention](implementation/htmx-template-fragments.md).
 
 Monitoring is a derivative assessment of current debt, DPD, maturity, collateral
 coverage and evidence completeness. It does not post charges, choose recovery or

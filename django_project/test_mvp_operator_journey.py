@@ -322,7 +322,7 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         dashboard_url = reverse(
             "workspace_slug_dashboard", kwargs={"workspace_slug": self.workspace.slug}
         )
-        draft_work = self._get(dashboard_url + "?section=full")
+        draft_work = self._get(dashboard_url + "?view=today&section=full")
         self.assertEqual(
             draft_work.context["counter_work"]["queues"]["draft"]["count"], 1
         )
@@ -359,7 +359,7 @@ class MVPOperatorJourneyTests(TransactionTestCase):
                     "workspace_slug": self.workspace.slug,
                 },
             )
-            + "?section=full"
+            + "?view=today&section=full"
         )
         self.assertEqual(
             dashboard.context["counter_work"]["queues"]["approved"]["count"], 0
@@ -636,15 +636,25 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         )
         page = self._get(url + "?section=full&queue=draft&page=2")
         self.assertContains(page, "Business overview")
-        self.assertContains(page, "Financial health")
-        self.assertContains(page, "Estimated unfinalized interest")
-        self.assertContains(page, "Review Loan health")
-        self.assertContains(page, "Recorded interest outstanding")
-        self.assertEqual(page.context["business_overview"]["active_loans"], 0)
+        self.assertEqual(page.context["dashboard_view"], "today")
+        self.assertNotContains(page, "Financial health")
+        self.assertNotContains(page, "Recorded interest outstanding")
+        self.assertNotIn("business_overview", page.context)
+        business = self._get(url + "?view=business&section=full")
+        self.assertContains(business, "Recorded interest outstanding")
+        self.assertNotIn("counter_work", business.context)
+        self.assertEqual(business.context["business_overview"]["active_loans"], 0)
         self.assertEqual(
-            page.context["business_overview"]["principal_outstanding"], Decimal("0")
+            business.context["business_overview"]["principal_outstanding"], Decimal("0")
         )
-        self.assertContains(page, "period=month&amp;queue=draft&amp;page=1")
+        health = self._get(url + "?view=risk&section=full")
+        self.assertContains(health, "Financial health")
+        self.assertContains(health, "Estimated unfinalized interest")
+        self.assertContains(health, "Monitoring administration")
+        self.assertNotIn("counter_work", health.context)
+        self.assertContains(
+            page, "period=month&amp;section=full&amp;queue=draft&amp;page=1"
+        )
         self.assertEqual(page.context["selected_queue"]["count"], 23)
         self.assertEqual(len(page.context["work_page"]), 3)
         self.assertContains(page, "QUEUE-022")
@@ -652,21 +662,28 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             url
             + f"?section=full&period=custom&start={self.today}&end={self.today}&queue=draft"
         )
+        custom_business = self._get(
+            url
+            + f"?view=business&section=full&period=custom&start={self.today}&end={self.today}"
+        )
         self.assertEqual(
-            custom.context["business_overview"]["activity"]["calendar_days"], 1
+            custom_business.context["business_overview"]["activity"]["calendar_days"], 1
         )
         self.assertContains(
             custom,
-            f"period=custom&amp;start={self.today}&amp;end={self.today}&amp;queue=draft&amp;page=2",
+            f"period=custom&amp;start={self.today}&amp;end={self.today}&amp;section=full&amp;queue=draft&amp;page=2",
         )
-        invalid = self._get(url + "?section=full&period=custom&start=bad&queue=draft")
+        invalid = self._get(url + "?view=business&section=full&period=custom&start=bad")
         self.assertIsNone(invalid.context["business_overview"]["activity"])
         self.assertContains(invalid, "Correct the period")
-        self.assertContains(invalid, "QUEUE-000")
+        today_invalid_period = self._get(
+            url + "?view=today&section=full&period=custom&start=bad&queue=draft"
+        )
+        self.assertContains(today_invalid_period, "QUEUE-000")
         other = self._workspace("Counter Queue Other")
         other_page = self._get(
             reverse("workspace_slug_dashboard", kwargs={"workspace_slug": other.slug})
-            + "?section=full"
+            + "?view=today&section=full"
         )
         self.assertEqual(
             other_page.context["counter_work"]["queues"]["draft"]["count"], 0
@@ -678,8 +695,10 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         self.client.force_login(member)
         member_page = self._get(url + "?section=full")
         self.assertContains(member_page, "QUEUE-000")
-        self.assertContains(member_page, "Financial health")
-        self.assertNotContains(member_page, "Review Loan health")
+        self.assertNotContains(member_page, "Financial health")
+        member_health = self._get(url + "?view=risk&section=full")
+        self.assertContains(member_health, "Financial health")
+        self.assertNotContains(member_health, "Monitoring administration")
         limited_role = Role.objects.create(name="Counter no loan access")
         membership.role = limited_role
         membership.save(update_fields=["role"])
@@ -717,8 +736,8 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         self.assertNotIn("business_overview", page.context)
         self.assertContains(page, "Find a borrower or loan")
         self.assertContains(page, 'id="dashboard-queues"')
-        self.assertContains(page, 'id="dashboard-overview"')
-        self.assertContains(page, "Open complete dashboard")
+        self.assertNotContains(page, 'id="dashboard-overview"')
+        self.assertContains(page, "Open this view without deferred loading")
         self.assertContains(page, "section=full")
         self.assertContains(page, "start=bad")
         self.assertNotContains(page, "Recorded interest outstanding")
@@ -797,7 +816,9 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         self.assertEqual(fragment["X-Rokkad-Fragment"], "dashboard-overview")
         self.assertIn("no-store", fragment["Cache-Control"])
         self.assertContains(fragment, "Recorded interest outstanding")
-        self.assertContains(fragment, "Review Loan health")
+        self.assertContains(fragment, "Portfolio exceptions")
+        self.assertContains(fragment, f"{url}?view=risk")
+        self.assertNotContains(fragment, "Financial health")
         self.assertContains(fragment, f'action="{url}"')
         invalid = self._get(url + "?section=overview&period=custom&start=bad")
         self.assertContains(invalid, "Correct the period")
@@ -819,8 +840,11 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         )
         self.client.force_login(member)
         allowed = self._get(url + "?section=overview")
-        self.assertContains(allowed, "Financial health")
-        self.assertNotContains(allowed, "Review Loan health")
+        self.assertContains(allowed, "Portfolio exceptions")
+        self.assertNotContains(allowed, "Financial health")
+        allowed_health = self._get(url + "?section=health")
+        self.assertContains(allowed_health, "Financial health")
+        self.assertNotContains(allowed_health, "Monitoring administration")
         membership.role = Role.objects.create(name="Section without loan access")
         membership.save(update_fields=["role"])
         with (
@@ -831,7 +855,7 @@ class MVPOperatorJourneyTests(TransactionTestCase):
                 "apps.tenant_apps.loans.selectors.business_overview.get_business_overview"
             ) as overview,
         ):
-            for section in ("queues", "overview"):
+            for section in ("queues", "overview", "health"):
                 self.assertEqual(
                     self.client.get(url + "?section=" + section).status_code, 403
                 )
@@ -894,7 +918,7 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             "apps.tenant_apps.loans.selectors.counter_work.get_workspace_counter_work",
             return_value=work,
         ):
-            dashboard = self._get(dashboard_url + "?section=full&" + query)
+            dashboard = self._get(dashboard_url + "?view=today&section=full&" + query)
         self.assertContains(dashboard, overdue_url)
         self.assertContains(dashboard, "View overdue payments")
         self.assertContains(dashboard, "Business overview")

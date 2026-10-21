@@ -65,7 +65,8 @@ not an instruction to reintroduce it.
 - [Khata collateral usability](implementation/khata-collateral-usability.md): combined receiving/photos, paginated private browsing and searchable exchange groups.
 - [The complete loan journey](flows/loan-journey.md): developer reference, shared PNG and in-app staff handbook.
 - [Set up your business](flows/business-setup.md) and [first-loan setup](flows/first-loan-setup.md).
-- [Understand dashboard customer, portfolio and lending-activity metrics](flows/business-dashboard.md).
+- [Dashboard task views and metric definitions](flows/business-dashboard.md): Today, Business overview and Loan health; [local implementation/acceptance](implementation/dashboard-task-views-20261021.md).
+- [Django native partials and HTMX](implementation/htmx-template-fragments.md): page-owned fragment boundaries, shared includes, context/navigation contracts and measured performance work.
 - [Enter, correct and withdraw metal prices](flows/metal-rate-entry.md).
 - [Reassess collateral and review freshness](flows/collateral-reassessment.md).
 - [Review loan health, amend monitoring limits and enable refresh](flows/loan-health-monitoring.md).

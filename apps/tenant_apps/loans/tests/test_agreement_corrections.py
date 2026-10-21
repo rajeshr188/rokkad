@@ -517,6 +517,30 @@ class AgreementCorrectionTests(AdmissionFixture):
                     loan.pk, actor=self.actor, data=facts | {"request_key": uuid4().hex}
                 )
 
+    def test_dashboard_reuses_corrected_checkpoint_without_deferred_event_queries(self):
+        from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
+        from apps.tenant_apps.loans.selectors.business_overview import (
+            get_business_overview,
+        )
+
+        with self.scoped(), on(self.day):
+            self.correct(self.opening, self.checkpoint_facts())
+            balances = [
+                get_pawn_loan_balance(loan.pk, as_of_date=self.day)
+                for loan in self.loans
+            ]
+            with self.assertNumQueries(6):
+                overview = get_business_overview(workspace=self.a)
+            self.assertEqual(overview["unavailable_balance_count"], 0)
+            self.assertEqual(
+                overview["principal_outstanding"],
+                sum(balance.principal_outstanding for balance in balances),
+            )
+            self.assertEqual(
+                overview["interest_outstanding"],
+                sum(balance.interest_outstanding for balance in balances),
+            )
+
     def test_opening_mismatched_checkpoint_and_changed_source_are_refused(self):
         with self.scoped(), on(self.day):
             facts = self.checkpoint_facts()
