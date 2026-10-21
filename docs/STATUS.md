@@ -7,6 +7,29 @@ tags: [status, architecture]
 
 # Status
 
+## Future-work review and selected backup health check (21 October)
+
+The [future-work register](plans/future-work.md#current-review-21-october-2026)
+and [active sequence](plans/active.md) now distinguish current production,
+committed local work, open PRs and deferred acceptance. Production remains
+`c1ae606e`; main/default is `5b9d5ac6`. Draft dashboard/performance PR #8 is at
+`b3ece110`, printing PR #5 at `7fc4da8a`, and closing UI at local `1dd4c014`.
+These candidate features are not described as deployed. Original dated evidence
+and explicit staff-role, Khata, provider and monitoring-load holds are preserved.
+
+FW-023's selected slice is a read-only stdlib host health command for disk/staging
+headroom, job state, fresh completed publication and current-runtime recovery
+acceptance, including a backup after the current application restart. All 17 new
+cases pass on Windows/Linux; the 45-case Linux backup suite passes 44 with one
+existing missing-age integration skip. All 16 CI/hygiene
+guards and quality/document preservation checks pass. The exact reviewed script
+returns OK in a one-off read-only production observation at 22:43 IST, with
+about 9.72 GiB free and fresh local/remote evidence. The selected diagnostic
+slice is complete locally; installation/scheduling/alert routing and wider
+capacity work remain separate. It adds no sends, retention changes or automatic
+cleanup. See the
+[implementation record](implementation/backup-health-20261021.md).
+
 ## Committed locally: closing picker; production handovers corrected
 
 The owner requests number-only active-loan search with saved principal displayed,
