@@ -19,6 +19,7 @@ WhatsApp work remains outside this change.
 | DV-03 | Actual-date receipts, DPD denominators, coverage and financial labels | Complete locally |
 | DV-04 | Regression, isolation/no-write and desktop/phone checks | 64 Django tests, 42 Node checks, 17 boundary/CI checks and 21 browser states pass |
 | DV-05 | Native owner-page fragments, parity tests and developer convention | Complete locally; 29 selected Django tests including browser acceptance pass |
+| DV-06 | Commit, current-main/performance integration, combined regression and CI | In verification; see the [integration record](../implementation/dashboard-release-20261021.md) |
 
 See the [implementation and acceptance](../implementation/dashboard-task-views-20261021.md).
 The dedicated test database is removed and absence verified. No live data changes.

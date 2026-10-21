@@ -8,6 +8,9 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = (
+    "docs/implementation/dashboard-release-20261021.md",
+    "docs/implementation/loan-read-performance-20261021.md",
+    "docs/adr/2026-10-21-bounded-financial-read-reuse.md",
     "docs/adr/2026-10-21-task-focused-workspace-dashboards.md",
     "docs/implementation/dashboard-task-views-20261021.md",
     "docs/implementation/htmx-template-fragments.md",

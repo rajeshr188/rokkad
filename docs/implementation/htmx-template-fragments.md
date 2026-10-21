@@ -74,6 +74,9 @@ before judging residual bottlenecks. Do not duplicate its changes or claim this
 native-partials refinement delivers its timing results. Further loan-detail lazy
 loading needs current measurements and a worthwhile section boundary.
 
+The subsequent [combined candidate](dashboard-release-20261021.md) integrates both
+checkpoints against current main and records fresh integration checks separately.
+
 References: [Django partials](https://docs.djangoproject.com/en/6.0/ref/templates/language/#template-partials),
 [HTMX history](https://htmx.org/docs/#history),
 [HTMX caching](https://htmx.org/docs/#caching).

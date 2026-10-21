@@ -7,6 +7,19 @@ tags: [status, architecture]
 
 # Status
 
+## In verification: combined dashboard and read-performance candidate
+
+The owner authorizes dashboard commit, current-main performance integration,
+combined regression checks, CI and coordinated release preparation. The dashboard
+checkpoint `afa1a1b6` and performance checkpoint `f822ad5f` are retained separately;
+integration is isolated on `work/dashboard-release-20261021` from main `5b9d5ac6`.
+Current-main return navigation, period receipts and single-query health groups
+are retained together, with DPD/worklist parity checks. No schema, financial write,
+policy, permission or worker change is added. Printing and WhatsApp are excluded.
+Combined database tests are running; 45 Node cases, 17 boundary/CI cases and Python
+quality checks pass. No production deployment occurs. See the
+[integration record](implementation/dashboard-release-20261021.md).
+
 ## Locally verified: task-focused dashboards (21 October)
 
 The owner approves Today, Business overview and Loan health with existing-role
