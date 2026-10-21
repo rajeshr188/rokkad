@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-20
+updated: 2026-10-21
 tags: [agents, context, architecture]
 ---
 
@@ -226,6 +226,19 @@ split or replacement loans, or invent retrospective approval for paper history.
 This is local implementation, not authorization to change existing live loans.
 
 ## Monitoring and valuation
+
+The owner approves task-focused dashboard presentation: Today, Business overview
+and Loan health. Existing roles choose a default; URL switching does not grant
+authority or resume deferred role work. Reuse canonical balances/receipts and saved
+assessments, loading only the selected view. DPD/shortfall worklists must match
+their current usable evidence populations and disclose unknowns; do not infer
+profit, regulatory NPL, acquisition channels or unavailable historical trends.
+See the [dashboard decision](adr/2026-10-21-task-focused-workspace-dashboards.md).
+
+Use native owner-page partials for page/fragment parity while retaining substantial
+shared includes. Partial rendering requires explicit context and independent
+Workspace/action checks; it does not execute surrounding template blocks or reduce
+SQL by itself. Follow the [fragment convention](implementation/htmx-template-fragments.md).
 
 Monitoring is a derivative assessment of current debt, DPD, maturity, collateral
 coverage and evidence completeness. It does not post charges, choose recovery or

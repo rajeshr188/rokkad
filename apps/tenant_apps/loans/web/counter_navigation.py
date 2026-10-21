@@ -22,6 +22,8 @@ FILTERS = {
     "end",
     "section",
     "amounts",
+    "view",
+    "work",
 }
 
 

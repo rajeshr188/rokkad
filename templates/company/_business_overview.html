@@ -12,10 +12,22 @@
   {% if business_overview.unavailable_balance_count %}<div class="alert alert-warning mt-3" role="status">Recorded balances need review for {{ business_overview.unavailable_balance_count }} active loan{{ business_overview.unavailable_balance_count|pluralize }}. Portfolio money totals are unavailable until that evidence is resolved. <a href="{% url 'workspace_slug_loan_list' workspace_slug=workspace.slug %}">Review loans</a>.</div>{% endif %}
 </section>
 {% include 'company/_khata_overview.html' %}
-{% include 'company/_financial_health.html' %}
+<section class="card mb-4" aria-labelledby="business-exceptions-title"><div class="card-body">
+<h2 class="h5" id="business-exceptions-title">Portfolio exceptions</h2>
+{% with health=business_overview.health %}
+<p class="small text-muted">Saved ordinary-loan assessments as of {{ health.as_of_date }}. {% if not health.coverage_complete %}Coverage is incomplete; counts below describe known findings.{% endif %}</p>
+<div class="d-flex flex-wrap gap-3">
+<a href="{{ dashboard_risk_url }}&amp;work=shortfall">{{ health.undercovered_count }} known collateral shortfall{{ health.undercovered_count|pluralize }}</a>
+<a href="{{ dashboard_risk_url }}&amp;work=assessment">Review assessment freshness and failures</a>
+<a href="{{ dashboard_risk_url }}&amp;work=evidence">Review valuation evidence</a>
+</div>
+<p class="small text-muted mt-3 mb-0">Outstanding and projected interest are not profit or net interest margin. Imported opening positions do not supply earlier lending or collection history.</p>
+{% endwith %}
+</div></section>
 <section class="card mb-4" aria-labelledby="lending-activity-title"><div class="card-body">
   <h2 class="h5" id="lending-activity-title">Ordinary-loan lending activity</h2>
   <form method="get" action="{{ dashboard_url }}" class="row g-2 align-items-end mb-3">
+    <input type="hidden" name="view" value="business">
     {% if dashboard_full %}<input type="hidden" name="section" value="full">{% endif %}
     {% if request.GET.queue %}<input type="hidden" name="queue" value="{{ request.GET.queue }}">{% endif %}
     <div class="col-sm-4"><label for="{{ activity_form.period.id_for_label }}" class="form-label">Period</label>{{ activity_form.period }}{{ activity_form.period.errors }}</div>
@@ -33,5 +45,14 @@
     <div class="col-6 col-lg-3"><div class="small text-muted">Renewals completed</div><div class="h3">{{ activity.renewals|intcomma }}</div><p class="small text-muted mb-0">Shown separately from new lending.</p></div>
   </div>
   {% if activity.unavailable_cash_count %}<p class="text-warning mt-2 mb-0" role="status">Cash evidence needs review for {{ activity.unavailable_cash_count }} disbursal{{ activity.unavailable_cash_count|pluralize }}. A partial cash total is not shown.</p>{% endif %}
+  {% with receipts=activity.receipts %}
+  <h3 class="h6 mt-4">Repayment / release receipts in this period</h3>
+  <div class="row g-3">
+    <div class="col-6"><div class="small text-muted">Amount received</div><div class="h3">{% if receipts.total != None %}INR {{ receipts.total|floatformat:2|intcomma }}{% else %}Unavailable{% endif %}</div><p class="small text-muted">{{ receipts.receipts_count|intcomma }} receipt{{ receipts.receipts_count|pluralize }}</p></div>
+    <div class="col-6"><div class="small text-muted">Interest in these receipts</div><div class="h3">{% if receipts.interest != None %}INR {{ receipts.interest|floatformat:2|intcomma }}{% else %}Unavailable{% endif %}</div></div>
+  </div>
+  <p class="small text-muted">Actual transaction dates using current corrected records; reversed receipts are excluded. Includes entered paper repayments and release settlements. Excludes upfront interest deductions, renewal offsets, auction recoveries and Khata. This is recorded receipt activity, not profit or a certification of physical cash.</p>
+  {% if receipts.unavailable_receipts %}<p class="text-warning" role="status">{{ receipts.unavailable_receipts }} receipt{{ receipts.unavailable_receipts|pluralize }} need amount evidence review; incomplete totals are unavailable.</p>{% endif %}
+  {% endwith %}
   {% else %}<p class="text-muted mb-0">Correct the period to view lending activity. Current portfolio metrics remain shown above.</p>{% endif %}{% endwith %}
 </div></section>

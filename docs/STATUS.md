@@ -7,6 +7,37 @@ tags: [status, architecture]
 
 # Status
 
+## Locally verified: task-focused dashboards (21 October)
+
+The owner approves Today, Business overview and Loan health with existing-role
+defaults and task switching under existing read permissions. Implemented in the
+isolated `work/dashboard-views-20261021` checkout from `2635d642`; unrelated shared
+WhatsApp work is preserved. Only the selected view loads, with matching private
+fragments, retry/full-page fallback and retained navigation. Period receipts share
+existing component/reversal rules. DPD, known shortfall and independent evidence
+queues open bounded worklists over saved assessments; no new worker or financial
+action is introduced. Administration remains separately guarded.
+
+Final 64 affected Django tests, 42 CI Node checks, 17 boundary/CI tests and 21
+desktop/tablet/phone browser states pass. A fixture-only follow-up repeats the same
+browser states with populated current risk. System/model/import/format/link/hygiene
+checks pass; the exact dedicated test database is removed and absence verified.
+See the [acceptance record](implementation/dashboard-task-views-20261021.md) and
+[plan](plans/dashboard-task-views-20261021.md). The owner now authorizes a local
+checkpoint, current-main performance integration, CI and release preparation.
+Production deployment and staff visual acceptance remain separate.
+Profitability, regulatory NPL, historical migration and acquisition metrics remain
+dependent on agreed definitions and reliable data, as discussed with the owner.
+
+The approved native-template follow-up defines the dashboard's `queues`,
+`overview` and `health` partials in their owning page, preserving the substantial
+section includes and explicit context/authorization contracts. Both full-page and
+standalone responses use those definitions. All 29 selected Django tests pass,
+including markup parity, rejected arbitrary fragment names and the 21-state
+browser case. See the [fragment convention](implementation/htmx-template-fragments.md).
+This is a maintenance refinement; the separate measured read-performance candidate
+remains independent and no query reduction is attributed to this change.
+
 ## Deployed: owner reports, loan preparation and monitoring
 
 Production runs `c1ae606e` from maintained main, following PR #7 and all eleven

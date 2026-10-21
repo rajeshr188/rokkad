@@ -3,7 +3,7 @@
 <section class="card mb-4" aria-labelledby="financial-health-title"><div class="card-body">
   <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
     <h2 class="h5 mb-0" id="financial-health-title">Financial health</h2>
-    {% if can_manage_health %}<div class="d-flex flex-wrap gap-3"><a href="{% url 'workspace_loans:pawn_risk_portfolio' workspace.slug %}">Review Loan health</a><a href="{% url 'workspace_loans:pawn_risk_guide' workspace.slug %}">Loan monitoring guide</a></div>{% endif %}
+    {% if can_manage_health %}<div class="d-flex flex-wrap gap-3"><a href="{% url 'workspace_loans:pawn_risk_portfolio' workspace.slug %}">Monitoring administration</a><a href="{% url 'workspace_loans:pawn_risk_guide' workspace.slug %}">Loan monitoring guide</a></div>{% endif %}
   </div>
   <p class="small text-muted">Saved ordinary-loan assessments for {{ health.as_of_date }}. Khata cover and overdue policies are shown in the khata register. Viewing this dashboard does not refresh assessments or finalize interest.</p>
   <div class="d-flex flex-wrap gap-3 mb-3" aria-label="Assessment freshness">
