@@ -8,6 +8,17 @@ related: [../STATUS.md, ../archive/]
 
 # Completed Work
 
+## Task dashboards and financial-read release (2026-10-22)
+
+PR #8 is merged; application source `cdd39842` is deployed with current main's
+closing and printing changes retained. All eleven exact-source CI jobs pass,
+including 3,137 Loans tests. Three matching application readers, four scheduled
+readers, six timers, restricted/read-only acceptance, hashed assets, encrypted
+pre/post backups, exact-image recovery and off-server image preservation pass.
+Existing financial and printing rows remain unchanged. Physical alignment and wider
+FW-030 measurements remain separate. See the
+[release acceptance](../implementation/dashboard-release-20261021.md).
+
 ## Closing picker and manual backup health release (2026-10-22)
 
 The closing picker/default and manual backup-health diagnostic are deployed at

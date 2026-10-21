@@ -17,23 +17,24 @@ recorded in [Status](../STATUS.md).
 
 ## Current sequence
 
-The [21 October future-work review](future-work.md#current-review-21-october-2026)
-supersedes the older origination integration sequence. Production `c1ae606e`
-includes unified preparation/closing, indexed monitoring due work/retries and
-owner reports with large monthly/summary background preparation. Maintained
-`main` is the default; repository cleanup/main transition are complete.
+The first task-dashboard/financial-read slice is deployed at `cdd39842` after
+[PR #8](https://github.com/rajeshr188/rokkad/pull/8) integration. Current production
+also retains unified preparation/closing, indexed monitoring due work/retries,
+owner reports/background summaries, the latest closing picker and merged printing
+feature. Main remains the default branch. Exact-source CI, all matching readers,
+restricted acceptance, encrypted backups and exact image recovery/preservation
+pass; see [Status](../STATUS.md) and the
+[release record](../implementation/dashboard-release-20261021.md).
 
-The selected FW-023 diagnostic and closing-picker/default are released at
-`08f558b5`; [PR #9](https://github.com/rajeshr188/rokkad/pull/9) is merged.
-The manual diagnostic returns OK after the verified encrypted post-release
-backup. No unattended service or alert route is activated. Wider storage growth,
-scheduling/alerts and protected old restore points remain operational follow-up.
+Remaining FW-030 work requires request/concurrency measurements before another
+optimization or projection is selected. JCL's two-second target remains unproven;
+large statements remain asynchronous. Physical stationery alignment, unmerged
+WhatsApp privacy work, provider acceptance, FW-025/FW-026 and the owner-paused
+large monitoring runs remain separate.
 
-Printing PR #5 is merged into main but its physical acceptance/production
-promotion remains separate. Dashboard/performance PR #8 and local WhatsApp
-privacy work are also outside this release. Provider acceptance and FW-025/FW-026
-remain deferred. [Status](../STATUS.md) and the
-[release record](../implementation/closing-release-20261022.md) own delivery details.
+FW-023's manual backup-health command is deployed and returns OK. Unattended
+scheduling/alert routes, wider storage growth and protected old restore points
+remain operational follow-up; no retention or timer policy is changed.
 
 ## Work that remains separate
 

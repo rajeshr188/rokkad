@@ -1,12 +1,16 @@
 ---
-status: locally-verified
+status: completed
 owner: project
-updated: 2026-10-21
+updated: 2026-10-22
 tags: [plans, dashboard, operations, risk]
 related: [../adr/2026-10-21-task-focused-workspace-dashboards.md, ../flows/business-dashboard.md]
 ---
 
 # Dashboard task views
+
+Production release is complete at `cdd39842`. The earlier local checkpoints below
+retain their original evidence; physical printing alignment and wider capacity
+measurements remain separate. No financial records are changed by the release.
 
 The owner approves the recommended sequence. Work is isolated in
 `work/dashboard-views-20261021` from committed checkout `2635d642`; unrelated dirty
@@ -19,7 +23,7 @@ WhatsApp work remains outside this change.
 | DV-03 | Actual-date receipts, DPD denominators, coverage and financial labels | Complete locally |
 | DV-04 | Regression, isolation/no-write and desktop/phone checks | 64 Django tests, 42 Node checks, 17 boundary/CI checks and 21 browser states pass |
 | DV-05 | Native owner-page fragments, parity tests and developer convention | Complete locally; 29 selected Django tests including browser acceptance pass |
-| DV-06 | Commit, current-main/performance integration, combined regression and CI | Budget block resolved; draft [PR #8](https://github.com/rajeshr188/rokkad/pull/8) incorporates main printing merge `005cb6e5` and needs fresh combined CI/image acceptance; see the [integration record](../implementation/dashboard-release-20261021.md) |
+| DV-06 | Commit, current-main/performance integration, regression, CI and production release | Complete, 22 October; PR #8 merged; exact CI, recovery, coordinated readers and pre/post backups pass; see the [release record](../implementation/dashboard-release-20261021.md) |
 
 See the [implementation and acceptance](../implementation/dashboard-task-views-20261021.md).
 The dedicated test database is removed and absence verified. No live data changes.
