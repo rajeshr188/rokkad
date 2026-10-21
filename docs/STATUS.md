@@ -1,11 +1,25 @@
 ---
 status: active
 owner: project
-updated: 2026-10-21
+updated: 2026-10-22
 tags: [status, architecture]
 ---
 
 # Status
+
+## Authorized release preparation: closing picker and backup health
+
+The owner authorizes commit/push/CI/main integration and safe release. The
+future-work/health checkpoint is committed at `7640915a`, following closing
+`1dd4c014`. Main now includes printing merge `005cb6e5`; production remains
+`c1ae606e`. Preserve printing in main while preparing the approved closing-only
+production candidate. Dashboard/WhatsApp work and printing promotion remain
+separate. No migration or repeat handover correction is planned.
+
+GitHub jobs are blocked before startup by account billing/spending availability.
+The owner will restore Actions and requests continued preparation; CI remains
+pending until actual successful execution. See the
+[release plan](implementation/closing-release-20261022.md).
 
 ## Future-work review and selected backup health check (21 October)
 
