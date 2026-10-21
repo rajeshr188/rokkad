@@ -336,6 +336,11 @@ from a starter. Classic A4 remains the unchanged built-in renderer; Compact A5
 remains its separate editable sample. See the
 [printing guide](flows/document-printing-workflows.md).
 
+Printing Workspace serialization uses `select_for_update(no_key=True)` so audit
+foreign-key checks do not deadlock with a concurrent revision writer. Retain
+the revision/parent locks and final hash/state checks; see the
+[workflow decision](adr/2026-10-20-ticket-workflow-packs-and-alignment.md).
+
 Loan CI uses complete classes from actual Django discovery across independent
 PostgreSQL jobs. Preserve exact test-ID occurrence coverage; timing data only
 balances work and cannot select omissions. Manual workflow dispatch always runs

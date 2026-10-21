@@ -34,8 +34,9 @@ def use_ticket_template(
 ):
     """Keep existing scope precedence, audit events and immutable publications."""
     require_setup_administration(workspace.pk, actor)
-    # Serialize paired activations, including a scope with no previous assignment.
-    Company.objects.select_for_update().get(pk=workspace.pk)
+    # Serialize paired activations without blocking audit/configuration FK checks.
+    # FOR UPDATE can deadlock with a draft operation already holding its revision.
+    Company.objects.select_for_update(no_key=True).get(pk=workspace.pk)
     revision = (
         LoanDocumentLayoutRevision.objects.select_for_update()
         .select_related("layout")
@@ -162,7 +163,7 @@ def use_ticket_template_preset(
     from apps.tenant_apps.loans.documents.ticket_setup import ticket_paper_preset
 
     require_setup_administration(workspace.pk, actor)
-    Company.objects.select_for_update().get(pk=workspace.pk)
+    Company.objects.select_for_update(no_key=True).get(pk=workspace.pk)
     profile = ticket_paper_preset(preset)
     if profile_hash != profile.content_hash:
         raise DocumentLayoutServiceError(
