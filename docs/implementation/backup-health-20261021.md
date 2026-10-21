@@ -97,3 +97,11 @@ production observation. It is not installed as a scheduled production service;
 automatic alert routing/scheduling, storage-growth review and uncovered old
 restore-point decisions remain follow-up work under FW-023. No application
 deployment, producer/retention change or production data write occurs.
+
+## Manual installation: 22 October
+
+The approved [closing release](closing-release-20261022.md) installs the exact
+Git-source diagnostic beside the existing operator scripts. Its post-release
+check returns OK after the encrypted backup completes. It remains manual only;
+no timer, alert, retention policy or backup producer changes. The earlier dated
+one-off observation and its CRLF hash remain historical evidence.

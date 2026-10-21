@@ -7,21 +7,25 @@ tags: [status, architecture]
 
 # Status
 
-## Authorized release preparation: closing picker and backup health
+## Deployed: closing picker and manual backup health (22 October)
 
-The owner authorizes commit/push/CI/main integration and safe release. The
-future-work/health checkpoint is committed at `7640915a`, following closing
-`1dd4c014`. Main now includes printing merge `005cb6e5`; production remains
-`c1ae606e`. Preserve printing in main while preparing the approved closing-only
-production candidate. Dashboard/WhatsApp work and printing promotion remain
-separate. No migration or repeat handover correction is planned.
+The closing picker/default and manual backup-health diagnostic are deployed at
+`08f558b5`, image
+`sha256:2c4f5837991d1f72f8d2cd5892912b6a6e2227d9a52de72f77a52c3f8d16a425`.
+[PR #9](https://github.com/rajeshr188/rokkad/pull/9) integrates the changes into main
+while preserving printing PR #5. Printing's physical acceptance and production
+promotion, dashboard PR #8 and root WhatsApp work remain separate.
 
-The earlier GitHub billing/spending block is cleared: exact candidate
-`08f558b5` is pushed and [full CI](https://github.com/rajeshr188/rokkad/actions/runs/39653537891)
-is running, with quality/selection already passing. Main reconciliation preserves
-both printing and closing histories; application source remains separated for
-this production promotion. CI/recovery/switch acceptance is still pending. See the
-[release plan](implementation/closing-release-20261022.md).
+All eleven required jobs pass for the exact deployment revision and the combined
+main integration. Exact encrypted application recovery, fictional desktop/mobile
+checks, three-Workspace restricted read-only acceptance, protected configuration,
+all three application readers/four scheduled readers, public static/HTTPS and
+encrypted pre/post backups pass. No migrations, financial corrections or test
+settlements are applied. General Loans-list search is unchanged. The health
+command is installed for manual use and returns OK after the post-release backup;
+no schedule, alert routing or retention change is introduced.
+
+See the [release record](implementation/closing-release-20261022.md).
 
 ## Future-work review and selected backup health check (21 October)
 
