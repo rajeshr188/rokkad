@@ -343,6 +343,15 @@ Individual collateral identity is not established by a description/photo alone.
 
 ## Billing, notifications and private data
 
+On 22 October the owner directs work back to one JCL setup-message pilot after
+the private R2/Drive and fictional separate-host storage rehearsals pass. Stop
+additional recovery drills for this preparation. The pilot release record owns
+the current candidate and short gate list: preserve pairing/setup-only consent,
+deploy code receive-only only after approval, then separately adopt operational
+policy and approve one dated INR 10/one-attempt activation/send. A saved capture
+cannot later become a live setup request. Deployment and sending remain held.
+See [the pilot candidate](implementation/whatsapp-jcl-pilot-release-20261022.md).
+
 Billing is control-plane data. Browser actions use canonical owner/Membership or
 existing platform override; verified captured-payment evidence precedes access.
 Payment replay cannot renew twice or reactivate expired terms. Frozen checkout,

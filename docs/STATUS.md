@@ -7,6 +7,25 @@ tags: [status, architecture]
 
 # Status
 
+## Prepared locally: focused JCL WhatsApp pilot release (22 October)
+
+The pilot branch starts from reviewed `6ee656a4` on current main `2339cc9a`,
+retaining deployed dashboards, closing and printing. A complete frozen local image
+is built; its 2,067 application files match the recorded manifest. The seven new
+fictional tests exercise native setup creation and real pilot gates, exact
+template parameters, one-attempt/INR 10 capacity, STOP and failure/replay controls.
+All seven final native-pilot cases pass, alongside 110 existing regressions on
+byte-identical application source: 117 distinct selected checks across the runs.
+The sole intermediate STOP test assertion error is corrected and rerun; no
+application fix is needed. Exact-image/schema/dependency and source checks pass.
+Read-only live checks confirm JCL's existing setup-only pairing is eligible, no
+setup/delivery/attempt has occurred and outgoing flags/token remain off/absent.
+Meta freshly confirms the exact setup template is APPROVED. No further recovery
+drills are part of this task. Source publication/CI, operational policy adoption,
+receive-only deployment approval and later dated pilot/send approval remain the
+specific gates; no production setting is changed. See the
+[candidate and three gates](implementation/whatsapp-jcl-pilot-release-20261022.md).
+
 ## Locally verified: WhatsApp privacy checkpoint and current-main integration (22 October)
 
 The 24 remaining root files are preserved in an exact-byte verified snapshot and
