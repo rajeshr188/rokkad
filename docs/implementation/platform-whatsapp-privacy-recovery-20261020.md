@@ -400,3 +400,14 @@ custody/remote readback and an approved release/rollback procedure preserving an
 privacy evidence. The earlier pairing-only release's zero-migration assumption
 does not apply. Production migration, restart, provisioning, activation and sends
 remain on hold; no real removal case or retention-policy adoption is performed.
+
+## Current-main checkpoint: 22 October
+
+The original remaining source is preserved at `2676f2af`, then reconciled with
+current main in feature checkpoint `62fe8d24`. The review fixes cancellation/apply
+ordering, verifies the complete 220-case WhatsApp suite and a fresh fictional
+restore, and preserves earlier source/QA artifacts. See the
+[review and acceptance record](whatsapp-privacy-review-20261022.md). GitHub
+publication awaits explicit approval; migration 0005 and production/sending holds
+remain. The 21 October frozen image above is historical, not this integration
+candidate or production compatibility acceptance.
