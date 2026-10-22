@@ -7,15 +7,20 @@ tags: [status, architecture]
 
 # Status
 
-## In review: WhatsApp privacy checkpoint and current-main integration (22 October)
+## Locally verified: WhatsApp privacy checkpoint and current-main integration (22 October)
 
 The 24 remaining root files are preserved in an exact-byte verified snapshot and
 checkpoint `2676f2af`; the root checkout is clean. The separate review branch
 starts from current main `2339cc9a`, retaining the deployed dashboards, printing
 and closing. Its pairing/replay prerequisite is included. A clean maintained
 main checkout is available; older review trees and private recovery artifacts
-remain intact. Fresh fictional-only verification is in progress. Production
-privacy migration/provisioning, policy adoption and all sending holds remain.
+remain intact. Feature checkpoint `62fe8d24` passes 220 WhatsApp tests; the final
+registry catalogue update passes all five metadata/forced-RLS checks. Publication
+tests and a fresh fictional restore/replay also pass.
+The older 43-file origination and 29-file closing reviews are also preserved in
+verified local commits and exact-byte archives. GitHub publication/CI awaits
+explicit source-transfer approval. Production privacy migration/provisioning,
+policy adoption and all sending holds remain.
 See the [review record](implementation/whatsapp-privacy-review-20261022.md).
 
 ## Deployed: task dashboards and measured financial reads (22 October)

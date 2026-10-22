@@ -388,6 +388,12 @@ and new-host recovery acceptance remain separate. Do not request or expose the
   image is staged, with migration 0005 still undeployed. See the implementation
   record before any promotion; the deployment hold and outbound limits persist.
 
+Privacy cancellation and application serialize on the same Workspace, Contact
+and Delivery locks. Recheck the authenticated journal after acquiring those
+locks; a prior read cannot authorize removal after cancellation. Committed
+removal cannot be cancelled or repopulated. See the
+[verified review](implementation/whatsapp-privacy-review-20261022.md).
+
 Media/source exports can contain private customer data. Access uses existing
 Workspace/object authorization; preserve private-media and backup/key custody.
 Ignored outputs, snapshots, DB archives and encrypted application images are not

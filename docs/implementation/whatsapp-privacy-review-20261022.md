@@ -1,5 +1,5 @@
 ---
-status: in-review
+status: verified-locally-production-held
 owner: project
 updated: 2026-10-22
 tags: [whatsapp, privacy, integration, preservation]
@@ -30,6 +30,22 @@ main registry entries and recovery guidance are retained; outdated shared Status
 content from the source checkpoint does not replace current delivery records.
 A separate clean `main` checkout is available at
 `.worktrees/maintained-main-20261022`, advanced only by fast-forward.
+
+The older original review sources are also captured without changing their
+contents: 43 origination files at `a5a5f7e3` on
+`preserve/origination-review-20261017-20261022`, and 29 closing files at
+`bdd82d9f` on `preserve/closing-review-20261017-20261022`. Both trees are clean.
+Their Git blobs match the original files after ordinary line-ending normalization;
+independent archives retain the exact original bytes. No source branch, file or
+document is removed or pushed. These are historical preservation checkpoints,
+not new implementations to merge or deploy.
+
+Retirement stays selective. Those two trees contain ignored QA logs, patches and
+screenshots, so committing their source alone is insufficient authority to remove
+the directories. The template designer's 12 output PDFs and eight DOCX/PDF
+reference artifacts are retained for individual comparison. The old Girvi
+checkout's seven deletions are left unchanged. No bulk cleanup or branch pruning
+occurs during this review.
 
 ## Review and verification
 
@@ -74,3 +90,40 @@ lineage/journal. Remote journal readback, independent latest-checkpoint custody,
 new-host recovery, release/rollback and explicit activation acceptance remain
 separate. No real removal request, public retention promise, provider send or
 production restart follows from this checkpoint.
+
+## Completed local verification: 22 October
+
+The integrated feature is committed at `62fe8d24`. All **220 WhatsApp tests**
+pass in 942.172 seconds, including the four new cancellation
+regressions and the earlier pairing/replay prerequisite. The corrected full-suite
+command uses the project's `--top-level-directory .`; the first invocation's
+six relative-import errors were a discovery-wrapper error, not application
+failures. Its diagnostic is retained separately.
+
+All five tenant-registry/forced-RLS metadata checks pass. The original privacy
+work omitted the registry tests' expected-count update; they now explicitly
+include `PrivacyAction` and keep the global identity/outbox outside the owned
+registry. The database metadata check covers all 159 registered tables.
+
+The twelve fake-store publication tests pass separately on Windows and Linux.
+Ruff, pinned sequential Black for 17 changed Python files, new-source import
+checks, 16 CI-selection/hygiene cases, tracked import boundaries and repository
+hygiene pass. Django system checks, migration drift and installed dependency
+identity pass. The CI foundation suite now includes the twelve operator tests
+under root with generated fixture keys and a fake store. No real object-store
+configuration or provider credentials are used.
+
+A fresh fictional rehearsal starts from the current isolated migrated schema,
+takes a snapshot before withdrawals, ownership transfer and removal, then restores
+it to a separate database. Two removals replay across two Workspaces, a second
+replay makes zero removals, restored pairing is invalidated, STOP survives and
+source identities remain intact. No provider requests or production changes
+occur. All local proofs and original archives stay under the ignored dated task
+directory; real key/custody evidence is not read or changed.
+
+The root, maintained-main and historical preservation checkouts are clean.
+The reviewed feature remains separate from main and production. GitHub push,
+draft-PR creation and remote CI await explicit approval for the reviewed private
+source/setup-documentation payload. The raw/historical checkpoints remain local.
+No production migration, provisioning, retention adoption, restart or sending is
+authorized by completing these checks.
