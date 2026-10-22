@@ -353,6 +353,37 @@ class PrivacyTests(DispatchFixture, TransactionTestCase):
         )
         self.send.assert_not_called()
 
+    def test_committed_removal_cannot_cancel_during_checkpoint_publication(self):
+        from .privacy_journal import _write
+
+        manifest = self.prepare()
+        checkpoints = []
+
+        def finish_checkpoint(path, data):
+            if path == self.journal.checkpoint:
+                checkpoints.append(path)
+                # The encrypted journal is replaced before its new checkpoint.
+                with self.assertRaises(JournalError):
+                    self.journal.read()
+                with self.assertRaisesMessage(
+                    ValidationError, "Committed removal cannot be cancelled"
+                ):
+                    privacy.cancel_redaction(
+                        actor=self.admin, manifest=manifest, journal=self.journal
+                    )
+            return _write(path, data)
+
+        with patch(
+            "apps.platform_whatsapp.privacy_journal._write",
+            side_effect=finish_checkpoint,
+        ):
+            self.assertEqual(self.apply(manifest), 1)
+        self.assertEqual(len(checkpoints), 1)
+        self.assertEqual(
+            [entry["kind"] for entry in self.journal.read()], ["prepared", "completed"]
+        )
+        self.send.assert_not_called()
+
     def test_runtime_cannot_forge_redaction_or_action(self):
         with workspace_context(self.ws.pk):
             for values in ({"recipient_phone": ""}, {"redacted_at": timezone.now()}):

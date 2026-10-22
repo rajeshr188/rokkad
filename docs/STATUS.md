@@ -7,7 +7,17 @@ tags: [status, architecture]
 
 # Status
 
-## Prepared locally: focused JCL WhatsApp pilot release (22 October)
+## Draft PR: focused JCL WhatsApp pilot release (22 October)
+
+The owner approved private publication and CI. The three reviewed commits through
+`2ec35f8a` are published as [draft PR #12](https://github.com/rajeshr188/rokkad/pull/12)
+against main `2339cc9a`. The first full CI run finds one error among 974
+WhatsApp/portability tests: cancellation reads the journal during apply's
+post-commit checkpoint publication. Cancellation now rejects the committed
+database action before that read, under the existing scope locks. A deterministic
+regression exercises the exact partial-publication interval. Local privacy/pilot
+verification and fresh exact-source CI qualify this correction; the initial
+candidate image below predates it. No merge, deployment or sending is authorized.
 
 The pilot branch starts from reviewed `6ee656a4` on current main `2339cc9a`,
 retaining deployed dashboards, closing and printing. A complete frozen local image
@@ -21,7 +31,7 @@ application fix is needed. Exact-image/schema/dependency and source checks pass.
 Read-only live checks confirm JCL's existing setup-only pairing is eligible, no
 setup/delivery/attempt has occurred and outgoing flags/token remain off/absent.
 Meta freshly confirms the exact setup template is APPROVED. No further recovery
-drills are part of this task. Source publication/CI, operational policy adoption,
+drills are part of this task. Source CI/review, operational policy adoption,
 receive-only deployment approval and later dated pilot/send approval remain the
 specific gates; no production setting is changed. See the
 [candidate and three gates](implementation/whatsapp-jcl-pilot-release-20261022.md).
