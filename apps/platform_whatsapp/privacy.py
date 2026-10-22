@@ -245,14 +245,16 @@ def cancel_redaction(*, actor, manifest, journal):
             .filter(pk__in=[row["id"] for row in manifest["rows"]])
             .order_by("pk")
         )
+        # Apply commits the action before publishing its journal completion.
+        # Reject this terminal state before reading that two-file publication.
+        if PrivacyAction.objects.filter(case_id=manifest["case_id"]).exists():
+            raise ValidationError("Committed removal cannot be cancelled")
         entries = _check_journal(journal, manifest)
         if not any(
             entry["kind"] == "prepared" and entry["payload"] == manifest
             for entry in entries
         ):
             raise JournalError("No prepared decision to cancel")
-        if PrivacyAction.objects.filter(case_id=manifest["case_id"]).exists():
-            raise ValidationError("Committed removal cannot be cancelled")
         if not any(
             entry["kind"] == "cancelled" and entry["payload"] == marker
             for entry in entries

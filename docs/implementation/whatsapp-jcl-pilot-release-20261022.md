@@ -1,5 +1,5 @@
 ---
-status: local-candidate-deployment-and-sending-held
+status: draft-pr-deployment-and-sending-held
 owner: project
 updated: 2026-10-22
 tags: [whatsapp, jcl, pilot, release]
@@ -11,6 +11,17 @@ The next product milestone is one owner-requested JCL setup message through Meta
 with one attempt and an INR 10 reservation limit. This preparation returns work
 to that integration. Further recovery drills are not part of this release task.
 Deployment, production activation and sending remain held.
+
+The owner subsequently approved private source publication and CI. The three
+commits through `2ec35f8a` are published as [draft PR #12](https://github.com/rajeshr188/rokkad/pull/12).
+Its first full CI run exposes one concurrent cancellation error among 974
+WhatsApp/portability cases. Apply commits removal before publishing completion;
+cancellation must reject that committed database evidence before reading the
+two-file journal/checkpoint update. The correction retains all scope locks and
+journal verification for cancellable cases. A deterministic regression attempts
+cancellation between the two real file writes. This correction supersedes the
+initial image below for release; that image and its earlier validation are
+retained as historical evidence. Fresh source CI is required on the corrected PR.
 
 ## Verified live inputs
 
@@ -117,12 +128,12 @@ make it sendable; use only the supported fresh enrollment/consent path if needed
 
 ## Three remaining release/activation gates
 
-1. **Source review and code deployment approval.** Publish the exact local branch
-   to the existing private `rajeshr188/rokkad` repository only after explicit
-   source-transfer approval, obtain exact-source CI/review, then separately approve
-   the receive-only deployment. Earlier automatic review rejected exporting the
-   privacy/recovery payload without that approval. No push or draft PR is performed
-   by this preparation.
+1. **Source review and code deployment approval.** Private source publication and
+   draft PR creation are approved and complete. Obtain passing exact-source
+   CI/review, including the cancellation correction, then separately approve the
+   receive-only deployment. Earlier automatic review rejected source export before
+   the owner supplied this explicit approval. No merge or deployment follows from
+   publication approval.
 2. **Adopt the small operational policy before live activation.** Approve the
    truthful existing retention/support procedure and production decision-journal/
    latest-receipt responsibilities, then provision the necessary operator custody
