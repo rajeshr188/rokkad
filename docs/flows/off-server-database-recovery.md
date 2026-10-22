@@ -114,6 +114,21 @@ compatible runtime image survives host loss. Retention remains unchanged.
    source hashes; keep customer rows, raw logs and temporary private identity on the
    protected operator side. Remove temporary private-key copies after the test.
 
+Platform WhatsApp has a separate
+[privacy-decision recovery design](../plans/platform-whatsapp-privacy-recovery-20261020.md).
+Independent stop/removal replay and restored-enrollment invalidation are implemented
+locally and pass an isolated fictional snapshot/restore rehearsal; see the
+[verification record](../implementation/platform-whatsapp-privacy-recovery-20261020.md).
+Production custody, deployment and recovery acceptance remain separate. An old
+snapshot's pairing/preferences are not current permission to send. Keep WhatsApp
+outbound disabled; database/image restoration never lifts the deployment hold.
+The locally prepared operator publisher can recover encrypted artifacts against
+an independently held latest receipt. Recover that receipt through separate
+custody, verify the exact lineage/sequence/remote bytes, then restore only to absent
+artifact paths before database replay. A matching older receipt/pair does not
+prove freshness. Real remote storage and new-host verification remain pending;
+see the [attended procedure](../implementation/platform-whatsapp-privacy-recovery-20261020.md#attended-off-server-publication-prepared-on-21-october).
+
 The 10 October test restores a new database on the existing PostgreSQL 16 cluster.
 Its isolated settings retain an exact target guard, normal non-root app user and
 restricted database role; static assets are regenerated into the isolated directory.

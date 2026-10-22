@@ -1,4 +1,5 @@
 """Authenticated evidence is global until an explicit scoped attempt proves a match."""
+
 from datetime import datetime, timedelta, timezone as dt_timezone
 import re
 
@@ -28,28 +29,60 @@ def parse_status(value, *, phone_id, waba_id):
     if not isinstance(stamp, str) or not re.fullmatch(r"[0-9]{1,12}", stamp):
         raise ValueError("invalid_status_time")
     at = datetime.fromtimestamp(int(stamp), tz=dt_timezone.utc)
-    if at > timezone.now()+timedelta(minutes=5):
+    if at > timezone.now() + timedelta(minutes=5):
         raise ValueError("future_status_time")
     errors = value.get("errors", [])
-    if not isinstance(errors, list) or len(errors) > 5 or any(not isinstance(e, dict) or
-            type(e.get("code")) is not int or not 0 <= e["code"] <= 2147483647 for e in errors):
+    if (
+        not isinstance(errors, list)
+        or len(errors) > 5
+        or any(
+            not isinstance(e, dict)
+            or type(e.get("code")) is not int
+            or not 0 <= e["code"] <= 2147483647
+            for e in errors
+        )
+    ):
         raise ValueError("invalid_status_errors")
     pricing = value.get("pricing", {})
     if not isinstance(pricing, dict):
         raise ValueError("invalid_status_pricing")
-    category, model, billable = pricing.get("category", ""), pricing.get("pricing_model", ""), pricing.get("billable")
-    if not isinstance(category, str) or len(category) > 32 or not isinstance(model, str) or len(model) > 24:
+    category, model, billable = (
+        pricing.get("category", ""),
+        pricing.get("pricing_model", ""),
+        pricing.get("billable"),
+    )
+    if (
+        not isinstance(category, str)
+        or len(category) > 32
+        or not isinstance(model, str)
+        or len(model) > 24
+    ):
         raise ValueError("invalid_pricing_fields")
-    if category not in {"", "utility", "authentication", "authentication_international", "marketing", "service"}:
+    if category not in {
+        "",
+        "utility",
+        "authentication",
+        "authentication_international",
+        "marketing",
+        "service",
+    }:
         category = "unknown"  # Preserve delivery proof without retaining arbitrary provider text.
     if model not in {"", "CBP", "PMP"}:
         model = "unknown"
     if billable is not None and type(billable) is not bool:
         raise ValueError("invalid_pricing_model")
-    facts = {"phone_id": phone_id, "waba_id": waba_id, "provider_message_id": value["id"],
-             "recipient_hash": digest(phone), "status": status, "provider_at": at.isoformat(),
-             "error_codes": sorted({e["code"] for e in errors}), "pricing_category": category,
-             "pricing_model": model, "billable": billable}
+    facts = {
+        "phone_id": phone_id,
+        "waba_id": waba_id,
+        "provider_message_id": value["id"],
+        "recipient_hash": digest(phone),
+        "status": status,
+        "provider_at": at.isoformat(),
+        "error_codes": sorted({e["code"] for e in errors}),
+        "pricing_category": category,
+        "pricing_model": model,
+        "billable": billable,
+    }
     result = {**facts, "provider_at": at}
     result["event_digest"] = fingerprint(facts)
     return result
@@ -59,8 +92,10 @@ def record_receipt(facts):
     """Internal only: HTTP boundary authenticates and validates the whole batch first."""
     if current_workspace_id() is not None:
         raise PermissionDenied("Provider receipt ingestion requires global context.")
-    row, _ = ProviderReceipt.objects.get_or_create(event_digest=facts["event_digest"],
-        defaults={key: value for key,value in facts.items() if key != "event_digest"})
+    row, _ = ProviderReceipt.objects.get_or_create(
+        event_digest=facts["event_digest"],
+        defaults={key: value for key, value in facts.items() if key != "event_digest"},
+    )
     return row
 
 
@@ -69,15 +104,27 @@ def reconcile_attempt(attempt):
         raise PermissionDenied("Explicit matching Workspace context required.")
     if not attempt.provider_message_id:
         return 0
-    receipts = ProviderReceipt.objects.filter(phone_id=attempt.phone_id, waba_id=attempt.waba_id,
+    recipient_hash = (
+        attempt.delivery.privacy_action.recipient_hash
+        if attempt.delivery.redacted_at
+        else digest(attempt.delivery.recipient_phone)
+    )
+    receipts = ProviderReceipt.objects.filter(
+        phone_id=attempt.phone_id,
+        waba_id=attempt.waba_id,
         provider_message_id=attempt.provider_message_id,
-        recipient_hash=digest(attempt.delivery.recipient_phone),
-        provider_at__gte=attempt.claimed_at-timedelta(minutes=5), match__isnull=True).order_by("pk")[:100]
+        recipient_hash=recipient_hash,
+        provider_at__gte=attempt.claimed_at - timedelta(minutes=5),
+        match__isnull=True,
+    ).order_by("pk")[:100]
     count = 0
     for receipt in receipts:
-        _, created = ReceiptLink.objects.get_or_create(receipt=receipt,
-            defaults={"workspace_id": attempt.workspace_id, "attempt": attempt})
+        _, created = ReceiptLink.objects.get_or_create(
+            receipt=receipt,
+            defaults={"workspace_id": attempt.workspace_id, "attempt": attempt},
+        )
         from .controls import reconcile_cost
+
         reconcile_cost(attempt, receipt)
         count += created
     return count
@@ -97,8 +144,14 @@ def attempt_summary(attempt):
         status = "failed"
     elif "sent" in statuses:
         status = "sent"
-    return {"status": status, "conflict": bool("failed" in statuses and statuses & {"sent", "delivered", "read"}),
-            "deleted": "deleted" in statuses, "attempt_id": str(attempt.pk)}
+    return {
+        "status": status,
+        "conflict": bool(
+            "failed" in statuses and statuses & {"sent", "delivered", "read"}
+        ),
+        "deleted": "deleted" in statuses,
+        "attempt_id": str(attempt.pk),
+    }
 
 
 def delivery_summary(delivery):
@@ -113,5 +166,10 @@ def delivery_summary(delivery):
     # Preserve any confirmed delivery across attempts as well as callback order.
     for proven in ("read", "delivered"):
         if any(row["status"] == proven for row in summaries):
-            return {"status": proven, "conflict": any(row["conflict"] or row["status"] == "failed" for row in summaries)}
+            return {
+                "status": proven,
+                "conflict": any(
+                    row["conflict"] or row["status"] == "failed" for row in summaries
+                ),
+            }
     return summaries[-1]
