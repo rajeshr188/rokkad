@@ -7,6 +7,51 @@ tags: [status, architecture]
 
 # Status
 
+## Draft PR: focused JCL WhatsApp pilot release (22 October)
+
+The owner approved private publication and CI. The three reviewed commits through
+`2ec35f8a` are published as [draft PR #12](https://github.com/rajeshr188/rokkad/pull/12)
+against main `2339cc9a`. The first full CI run finds one error among 974
+WhatsApp/portability tests: cancellation reads the journal during apply's
+post-commit checkpoint publication. Cancellation now rejects the committed
+database action before that read, under the existing scope locks. A deterministic
+regression exercises the exact partial-publication interval. Local privacy/pilot
+verification and fresh exact-source CI qualify this correction; the initial
+candidate image below predates it. No merge, deployment or sending is authorized.
+
+The pilot branch starts from reviewed `6ee656a4` on current main `2339cc9a`,
+retaining deployed dashboards, closing and printing. A complete frozen local image
+is built; its 2,067 application files match the recorded manifest. The seven new
+fictional tests exercise native setup creation and real pilot gates, exact
+template parameters, one-attempt/INR 10 capacity, STOP and failure/replay controls.
+All seven final native-pilot cases pass, alongside 110 existing regressions on
+byte-identical application source: 117 distinct selected checks across the runs.
+The sole intermediate STOP test assertion error is corrected and rerun; no
+application fix is needed. Exact-image/schema/dependency and source checks pass.
+Read-only live checks confirm JCL's existing setup-only pairing is eligible, no
+setup/delivery/attempt has occurred and outgoing flags/token remain off/absent.
+Meta freshly confirms the exact setup template is APPROVED. No further recovery
+drills are part of this task. Source CI/review, operational policy adoption,
+receive-only deployment approval and later dated pilot/send approval remain the
+specific gates; no production setting is changed. See the
+[candidate and three gates](implementation/whatsapp-jcl-pilot-release-20261022.md).
+
+## Locally verified: WhatsApp privacy checkpoint and current-main integration (22 October)
+
+The 24 remaining root files are preserved in an exact-byte verified snapshot and
+checkpoint `2676f2af`; the root checkout is clean. The separate review branch
+starts from current main `2339cc9a`, retaining the deployed dashboards, printing
+and closing. Its pairing/replay prerequisite is included. A clean maintained
+main checkout is available; older review trees and private recovery artifacts
+remain intact. Feature checkpoint `62fe8d24` passes 220 WhatsApp tests; the final
+registry catalogue update passes all five metadata/forced-RLS checks. Publication
+tests and a fresh fictional restore/replay also pass.
+The older 43-file origination and 29-file closing reviews are also preserved in
+verified local commits and exact-byte archives. GitHub publication/CI awaits
+explicit source-transfer approval. Production privacy migration/provisioning,
+policy adoption and all sending holds remain.
+See the [review record](implementation/whatsapp-privacy-review-20261022.md).
+
 ## Deployed: task dashboards and measured financial reads (22 October)
 
 [PR #8](https://github.com/rajeshr188/rokkad/pull/8) is merged into main at

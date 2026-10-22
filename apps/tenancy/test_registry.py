@@ -10,9 +10,13 @@ class WorkspaceModelRegistryTests(SimpleTestCase):
     def test_registry_accounts_for_every_surviving_business_model(self):
         models = workspace_owned_models()
 
-        self.assertEqual(len(models), 158)
+        self.assertEqual(len(models), 159)
         self.assertIn(
             "loans.loanreportjob", {model._meta.label_lower for model in models}
+        )
+        self.assertIn(
+            "platform_whatsapp.privacyaction",
+            {model._meta.label_lower for model in models},
         )
         self.assertEqual(
             {model._meta.app_label for model in models},
@@ -37,7 +41,7 @@ class WorkspaceModelRegistryTests(SimpleTestCase):
     def test_rls_rollout_registry_covers_every_surviving_model(self):
         labels = {model._meta.label_lower for model in rls_protected_models()}
 
-        self.assertEqual(len(labels), 158)
+        self.assertEqual(len(labels), 159)
         self.assertIn("loans.loanreportjob", labels)
         self.assertIn("platform_whatsapp.attempt", labels)
         self.assertIn("platform_whatsapp.receiptlink", labels)
@@ -45,7 +49,10 @@ class WorkspaceModelRegistryTests(SimpleTestCase):
         self.assertIn("platform_whatsapp.delivery", labels)
         self.assertIn("platform_whatsapp.preference", labels)
         self.assertIn("platform_whatsapp.consentevent", labels)
+        self.assertIn("platform_whatsapp.privacyaction", labels)
         self.assertNotIn("platform_whatsapp.contact", labels)
+        self.assertNotIn("platform_whatsapp.privacyidentity", labels)
+        self.assertNotIn("platform_whatsapp.privacyevent", labels)
         self.assertIn("data_portability.businesspackagereceipt", labels)
         self.assertIn("data_portability.loanrestorebatch", labels)
         self.assertIn("loans.paperbacklogcheckpoint", labels)

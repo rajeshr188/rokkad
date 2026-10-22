@@ -7,7 +7,7 @@
   <p>{% trans "Choose how Rokkad contacts you about your workspace. Your shop's customer messaging is a separate connection." %}</p>
   <div class="alert alert-info" role="status">{% if dispatch_configured %}{% trans "Pilot dispatch is configured. Each new message still requires current consent and source checks." %}{% else %}{% trans "Preview only. Messages are not being sent." %}{% endif %}</div>
   {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
-  <p><a href="{% url 'contact' %}">{% trans "Contact Rokkad support" %}</a> · <a href="{% url 'account_settings' %}">{% trans "Account settings" %}</a></p>
+  <p><a href="{% url 'contact' %}">{% trans "Contact Rokkad support" %}</a> · <a href="{% url 'account_settings' %}">{% trans "Account settings" %}</a> · <a href="{% url 'platform_whatsapp_preferences' %}">{% trans "Check connection status" %}</a></p>
   {% if contact %}
   <section class="card mb-3"><div class="card-body">
     <h2 class="h5">{% trans "Your connection" %}</h2>
@@ -30,6 +30,7 @@
       <div class="alert alert-secondary mt-3"><p>{% trans "Your pairing code is shown once and expires in 15 minutes." %}</p>
         <code style="overflow-wrap: anywhere">{{ pairing_code }}</code>
         {% if readiness.inbound_ready %}<p>{{ readiness.sender_number }}</p><p>{% trans "Send this code from your entered number to the configured Rokkad WhatsApp sender." %}</p>
+          <p><a href="{% url 'platform_whatsapp_preferences' %}">{% trans "Check connection status after sending" %}</a></p>
         {% else %}<p>{% trans "Pairing reception is not configured yet. Keep using Rokkad normally while this connection is pending." %}</p>{% endif %}
       </div>
     {% endif %}

@@ -1,19 +1,22 @@
 ---
 status: local-verified-live-pending
 owner: project
-updated: 2026-10-15
+updated: 2026-10-17
 tags: [implementation, whatsapp, diagnostics, pilot]
 ---
 
 # PW-05 diagnostics, reviewed operations and pilot readiness
 
-Later software delivery is complete in the [15 October combined release](reviewed-production-release-20261015.md). This dated note retains its local implementation evidence. Production activation remains disabled; live sender and pilot acceptance are separate.
+Later software delivery is complete in the [15 October combined release](reviewed-production-release-20261015.md). This dated note retains its local implementation evidence. The 17 October sender checkpoint confirms published receive-only callbacks, real owner pairing and JCL setup-only consent. Outbound intent creation and dispatch remain disabled; template approval and live outbound pilot acceptance remain pending.
 
 PW-05 adds local owner/platform diagnostics and a concrete first-pilot handoff.
-The real JCL pilot awaits sender/template setup and compatible deployment. The
+At the original 14 October local checkpoint, the real JCL pilot awaited
+sender/template setup and compatible deployment. The
 owner monitors support@rokkad.com. Deployed JCL's canonical owner matches the
-privately supplied account; the local copy differs. Production has no WhatsApp
-app/tables. No production changes, real messages or template submissions occurred.
+privately supplied account; the local copy differs. At that checkpoint production
+had no WhatsApp app/tables, and no production changes, real messages or template
+submissions had occurred. Subsequent deployment and sender progress are recorded
+in the current checkpoint, which supersedes those historical limitations.
 See the [sender/template handoff](../plans/platform-whatsapp-sender-setup-20261014.md).
 
 ## Local behavior
