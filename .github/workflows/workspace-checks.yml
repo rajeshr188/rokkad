@@ -176,6 +176,13 @@ jobs:
         run: >-
           python -m unittest scripts.test_billing_rehearsal_credentials
           scripts.test_billing_rehearsal_webhook scripts.test_razorpay_test_key_form
+      - name: Check isolated WhatsApp privacy publication and recovery helpers
+        if: matrix.suite == 'foundation'
+        # The operator helper enforces root-owned private files. Fixtures use a
+        # fake object store and generated keys; no provider credentials or IO.
+        run: >-
+          sudo -- "$(command -v python)" -m unittest discover
+          -s scripts/tests -p test_publish_whatsapp_privacy_journal.py
       - name: Check CI selection and complete shard assignment safeguards
         if: matrix.suite == 'foundation'
         run: python -m unittest scripts.test_ci_changes scripts.test_ci_loan_tests

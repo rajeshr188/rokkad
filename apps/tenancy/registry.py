@@ -20,6 +20,7 @@ CONTROL_PLANE_OWNED_MODELS = frozenset(
         "platform_whatsapp.announcementtarget",
         "platform_whatsapp.reservation",
         "platform_whatsapp.costevidence",
+        "platform_whatsapp.privacyaction",
     }
 )
 RLS_MIGRATION_BY_APP = {
@@ -32,6 +33,7 @@ RLS_MIGRATION_BY_APP = {
 }
 # Models introduced after their app's original RLS rollout have their own gate.
 RLS_MIGRATION_BY_MODEL = {
+    "platform_whatsapp.privacyaction": "0005_privacy_recovery",
     "loans.loanreportjob": "0100_loan_report_job",
     "loans.pledgebookreportjob": "0097_pledge_book_report_job",
     "loans.loanentrypreference": "0093_loan_entry_preference",

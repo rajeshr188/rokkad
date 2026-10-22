@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-21
+updated: 2026-10-22
 tags: [agents, context, architecture]
 ---
 
@@ -356,6 +356,37 @@ Delivery failure does not undo a completed loan action. Platform-owner WhatsApp
 live provider/sender acceptance remains separate and sending remains disabled at
 the last verified release. Never dispatch fictional test contacts or expose the
 full local app through a callback tunnel. See [PW-05](implementation/platform-whatsapp-pilot-pw05.md).
+
+The [20 October WhatsApp privacy/recovery design](plans/platform-whatsapp-privacy-recovery-20261020.md)
+is implemented locally under the owner's continuation instruction; its ADR is
+accepted for local implementation. Isolated synthetic restore/replay passes, with
+verification details in the [implementation record](implementation/platform-whatsapp-privacy-recovery-20261020.md).
+Draft retention direction and pilot planning limits are agreed; production custody,
+policy adoption and deployment/sending remain pending.
+Disconnect is not historical erasure. Preserve original-source uniqueness and
+consumed capacity; do not disable immutable guards or trust restored pairing as
+fresh permission to send. Independent production key/checkpoint custody and
+publication monitoring still need acceptance; local rehearsals do not establish them.
+The implementation record prepares the custody handover: a distinct raw 32-byte
+journal key with owner-checked password-manager/offline copies, private publication
+and an independently recovered latest-checkpoint witness. Existing backup-key
+custody does not establish these new copies or authorize reuse of backup access.
+The owner selects Google Drive for a passphrase-encrypted online key copy. Verified
+upload/download of that encrypted file is not offline-copy acceptance or proof of
+the latest privacy-decision checkpoint. Keep the passphrase separately; never
+upload the plaintext journal key or its passphrase beside the encrypted copy.
+The owner subsequently selects and completes a handwritten HEX-32-v1 recovery
+card. Reconstruction/authenticated recovery and owner-confirmed sealed storage
+pass, with separate ACL/hash binding to the protected original. Drive plus paper
+key-copy custody is accepted; production decision-journal/latest-checkpoint custody
+and new-host recovery acceptance remain separate. Do not request or expose the
+  card's contents in chat, logs, screenshots or cloud printing.
+  Attended immutable journal publication/recovery tooling is now locally tested.
+  An independently held latest authenticated receipt is required: a matching older
+  receipt and journal cannot prove freshness. Apply has a manual publication gate;
+  no remote enforcement/scheduler or production storage is claimed. A frozen local
+  image is staged, with migration 0005 still undeployed. See the implementation
+  record before any promotion; the deployment hold and outbound limits persist.
 
 Media/source exports can contain private customer data. Access uses existing
 Workspace/object authorization; preserve private-media and backup/key custody.

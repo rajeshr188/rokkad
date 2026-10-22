@@ -41,7 +41,7 @@ promotion is now complete at `08f558b5`; see the
 | Historical handovers and immediate backup recovery | 665 confirmations / 667 items corrected in production; 833 original closed releases have no remaining held items; verified pre/post backups | Correction is complete; ongoing backup headroom remains FW-023 |
 | Task dashboards and measured financial reads | [PR #8](https://github.com/rajeshr188/rokkad/pull/8) merged; source `cdd39842` deployed on 22 October | First slice released; residual request/concurrency, queue paging and projection decisions remain FW-030 |
 | Guided ticket printing and starter library | [PR #5](https://github.com/rajeshr188/rokkad/pull/5) merged; included in the verified `cdd39842` production image | Existing assignments preserved; physical copy placement/stationery alignment acceptance remains separate |
-| WhatsApp privacy/recovery and pilot controls | Separate local, uncommitted verification and accepted key-copy custody | Production decision-journal/checkpoint recovery, policy and send acceptance remain pending; sending stays off |
+| WhatsApp privacy/recovery and pilot controls | Source preserved at `2676f2af`; current-main review/verification in progress; key-copy custody accepted | Production decision-journal/checkpoint recovery, policy and send acceptance remain pending; sending stays off |
 
 **Selected and completed task:** FW-023's small read-only backup health check, following the
 owner's request to review this register and complete a useful task. It reports
