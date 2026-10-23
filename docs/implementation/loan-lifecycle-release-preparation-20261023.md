@@ -1,5 +1,5 @@
 ---
-status: release-preparation
+status: awaiting-deployment-approval
 owner: project
 updated: 2026-10-23
 tags: [loans, accounts, release, recovery, verification]
@@ -16,12 +16,14 @@ related:
 The owner approves committing the remaining operational documentation separately,
 integrating onto current main, running full CI, reviewing the integrated app and
 preparing a production release. Deployment and D00062's actual correction remain
-separate actions. This record does not grant messaging or credential access.
+separate actions. The latest instruction authorizes merging and explicitly
+requires approval before deployment. PR 16 is now merged; deployment remains
+unapproved. This record does not grant messaging or credential access.
 
 ## Integrated source
 
-[Draft PR 16](https://github.com/rajeshr188/rokkad/pull/16) starts from main
-`02bd0056`. Its separate commits retain the implementation, loan-list acceptance
+[PR 16](https://github.com/rajeshr188/rokkad/pull/16) merges at `ec9a1e36` from
+base `02bd0056` and reviewed head `e903d5f2`. Its five separate commits retain the implementation, loan-list acceptance
 documentation and WhatsApp/operational history. The original branch remains intact.
 Integration preserves main's completed-payout preparation, stable draft/item/photo
 identity, agreement-only review, repayment purpose, larger report delivery,
@@ -49,12 +51,31 @@ previously accepted performance image, including the updated settlement regressi
 test. The build uses the cached verified base with no network and no production
 environment. Dependency verification passes. Exact source/image/archive hashes
 are retained in `candidate.json`, `final-source-equivalence.json` and
-`release-packet.json` under the ignored task directory. This is a local candidate,
-not an image installed on the production host.
+`release-packet.json` under the ignored task directory.
+
+The same reviewed source is staged on the production host in image
+`rokkad:loan-lifecycle-guidance-20261023-e903d5f20118`, image ID
+`sha256:d0bc57503daa2e9408ede4533bb4e2b8bfcd69f7e052e7f33da4582d41d759be`.
+Its isolated static volume is
+`rokkad-loan-lifecycle-static-20261023-e903d5f20118`; source archive SHA-256 is
+`134a78107d2d406670e2c25e0288f583efb7d45bfdf06a9a8434636fdf9270b7`.
+All 2,084 canonical runtime files match the reviewed source and merged application.
+An isolated read-only candidate sees exactly the three pending migrations above.
+No migration or service switch is performed; the three live readers retain their
+previous image, identities and start times.
+
+Read-only catalog checks verify the configured `rokkad_prod_owner` owns the
+affected DDL tables and `portability_loan_restore_guard`, has schema CREATE and
+the required SELECT privilege, and is NOSUPERUSER/BYPASSRLS. The bootstrap-owned
+`data_portability_loanrestorebatch` is referenced rather than altered by 0034;
+no new bootstrap credential or grant is needed. No owner connection is opened.
+Recorded free space is 7.785 GiB; fresh backup, parity and capacity checks remain
+required at cutover under the existing 8 GiB warning, 5 GiB stop and staging
+reserve gates.
 
 ## Verification and local review
 
-Local Python quality, supported-app boundaries, 3,038 documentation links,
+Local Python quality, supported-app boundaries, current documentation links,
 22 preserved originals and repository hygiene pass. The fresh disposable test
 database and the separate restored review copy apply the integrated migration
 graph successfully. Original loan identity/state, event payload and numbering
@@ -85,9 +106,12 @@ passes without an application change. One additional later-handover correction
 case passes transfer, re-export and exact Workspace recovery, comparing retained
 rows/files/schema/guard fingerprints. The disposable test database is removed and
 its absence verified in the PostgreSQL catalog. Earlier checkpoint counts are
-not integrated-suite claims. Required full-CI evidence is the latest reviewed
-head's successful complete run in
-[PR 16 checks](https://github.com/rajeshr188/rokkad/pull/16/checks).
+not integrated-suite claims. Fourteen settlement and thirteen native-handover
+regression cases also pass, giving 197 selected local case executions. All eleven
+required checks on reviewed head `e903d5f2` pass in
+[run 39936726843](https://github.com/rajeshr188/rokkad/actions/runs/39936726843),
+including all 3,173 Loans tests and 975 portability/WhatsApp cases. Merged
+application files match that tested head and the staged candidate exactly.
 
 The initial full integration run detects two old error-message expectations across
 inherited settlement and later-handover regressions. Updated assertions check the
@@ -95,7 +119,7 @@ false-closure/actual-payment distinction, linked closure/handover review and
 unchanged CLOSED state, custody, events and settled debt after refusal. The
 application recovery behavior is unchanged; receipt/origination expectations
 still check their separate supported history-correction guidance. The candidate
-is rebuilt after this packaged test changes, and latest-head full CI is required.
+is rebuilt after this packaged test changes; the latest-head full CI passes.
 
 The local candidate also passes restricted production-settings startup, a complete
 migration graph, no model drift and hashed static collection against the isolated
@@ -154,10 +178,12 @@ preflight must re-read the actual target and stop if this baseline has changed.
 
 Before any new correction evidence or bundle-10 restore exists, a rollback can
 pause writers, verify the guards' empty-evidence conditions, reverse portability
-0034 before Loans 0101, and restore the prior compatible application/static files.
-Accounts 0003 may remain as an additive unused column; reversing it would discard
-saved personal density choices and needs a deliberate decision. Validate the old
-reader's startup/schema behavior before reopening writes. Never use fake migrations.
+0034 before Loans 0101, reverse Accounts 0003, and restore the prior compatible
+application/static files. Accounts 0003 must be reversed before starting the old
+reader: its model cannot provide the new non-null column when creating profiles,
+and the Python default is not a database default. This schema rollback discards
+saved personal density choices. Validate old-reader startup, schema compatibility
+and profile creation before reopening writes. Never use fake migrations.
 
 After a mistaken-closure correction or bundle-10 restore exists, both reverse SQL
 guards intentionally refuse downgrade. Keep a reader that understands the retained

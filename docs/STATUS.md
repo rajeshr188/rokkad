@@ -7,6 +7,27 @@ tags: [status, architecture]
 
 # Status
 
+## Lifecycle changes merged; deployment approval pending (23 October)
+
+The owner authorizes merging and explicitly requires approval before deployment.
+[PR 16](https://github.com/rajeshr188/rokkad/pull/16) is merged into main at
+`ec9a1e36`, retaining all five reviewed commits. Its application files match
+reviewed head `e903d5f2` and the staged candidate exactly. All eleven required
+checks pass in [run 39936726843](https://github.com/rajeshr188/rokkad/actions/runs/39936726843),
+including 3,173 Loans tests and 975 portability/WhatsApp cases. The 197 selected
+local cases and 14-screen responsive browser review also pass.
+
+The source-verified server image and isolated static assets are prepared.
+Read-only candidate preflight sees precisely Accounts 0003, Loans 0101 and
+data_portability 0034 pending; actual DDL ownership and migration-role privileges
+are verified without opening an owner connection. Live readers retain the prior
+image and start times. No migration, service switch, customer correction or
+message is performed. Deployment awaits explicit owner approval and fresh
+backup/parity/capacity gates. D00062's actual correction remains a separate review
+after release; RA00692 is already active. See the updated
+[release procedure](implementation/loan-lifecycle-release-preparation-20261023.md).
+Earlier checkpoints below retain their original sequence.
+
 ## Lifecycle integration and release candidate prepared (23 October)
 
 The owner accepts the recommended order: commit the remaining operational
