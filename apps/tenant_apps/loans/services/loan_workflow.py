@@ -1,4 +1,4 @@
-"""Workspace workflow choice and atomic owner review/disbursal."""
+"""Owner-managed workflow choice and authorized atomic approval/payout."""
 
 import hashlib
 import json
@@ -20,8 +20,17 @@ from .pawn_lifecycle import (
 )
 from .pawn_disbursal import disburse_pawn_loan
 from .origination_settings import collateral_photos_required
+from .action_access import require_workspace_action
 
 SALT = "loans.owner-review.v1"
+
+
+def combined_payout_actions(loan=None):
+    """Shared UI/command authority; entry/editing retain their own grants."""
+    actions = ("data.view", "loan.approve", "loan.disburse")
+    if loan is not None and loan.ltv_override_ratio is not None:
+        actions += ("loan.ltv.override",)
+    return actions
 
 
 def _owner(workspace, actor):
@@ -165,7 +174,12 @@ def review_and_disburse(loan_id, *, actor, effective_date, token):
     workspace = Company.objects.select_for_update().get(
         pk=current_tenant_workspace_id()
     )
-    _owner(workspace, actor)
+    loan = (
+        PawnLoan.objects.select_for_update()
+        .select_related("borrower", "license", "series")
+        .get(pk=loan_id, workspace=workspace)
+    )
+    require_workspace_action(workspace, actor, *combined_payout_actions(loan))
     if workspace.loan_workflow != "SIMPLE":
         raise ValueError(
             "This Workspace uses separate approval and disbursal. Reload the loan."
@@ -178,14 +192,6 @@ def review_and_disburse(loan_id, *, actor, effective_date, token):
         ) from exc
     if not isinstance(reviewed, dict) or reviewed.get("version") not in (None, 2):
         raise ValueError("The review is invalid. Review the loan again.")
-    loan = (
-        PawnLoan.objects.select_for_update()
-        .select_related("borrower", "license", "series")
-        .get(
-            pk=loan_id,
-            workspace=workspace,
-        )
-    )
     if reviewed.get("loan") != loan.pk or reviewed.get("workspace") != workspace.pk:
         raise ValueError("This review belongs to another loan.")
     proof = None

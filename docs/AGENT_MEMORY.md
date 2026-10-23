@@ -163,8 +163,8 @@ payloads remain readable. Browser edit revisions include items/photos. Saving ma
 defer valuation readiness or preserve a disclosed original-cash discrepancy;
 confirmation stays strict. Preparers may review an agreement without posting or
 running historical admission simulation. Full completed-history preview and all
-confirmation commands retain their operation grants; combined completion stays
-owner-only. See the
+confirmation commands retain their operation grants. Combined completion now uses
+the operation grants described below. See the
 [refinement decision](adr/2026-10-20-canonical-loan-preparation-and-review.md).
 
 Closing mode must be explicit and independent of loan entry defaults. Current and
@@ -250,12 +250,27 @@ basis; required-price problems remain visible near collateral valuation. Paper
 entry retains original agreement review, independently of current prices.
 See the [routine UX record](implementation/origination-ux-20261018.md).
 
-On 19 October the owner deferred named staff roles and staff access to combined
-approval/payout to [FW-025/FW-026](plans/future-work.md#fw-025-owner-managed-named-workspace-staff-roles).
-These are shelved, unscheduled proposals requiring explicit resumption. Existing
-role grants are shared by members of that role within one Workspace; combined
-completion remains owner-only. Do not treat this discussion as permission to
-create roles, elevate staff or change the Workspace workflow.
+On 23 October the owner resumes FW-026 for implementation using existing role
+grants. SIMPLE combined completion requires data view, approval and disbursal,
+plus LTV-exception authority when applicable; ownership is not a financial action
+grant. The shared action list applies to UI, POST and locked service, including
+retry and revocation. Create/edit retain their separate permissions. EXTENDED
+allows handoffs or the same authorized person across stages. Workflow selection
+and role management remain owner-controlled. Existing grants are not rewritten;
+staff already holding both grants become eligible in SIMPLE on release.
+See the [decision](adr/2026-10-23-authorized-staff-loan-completion.md).
+Named staff roles [FW-025](plans/future-work.md#fw-025-owner-managed-named-workspace-staff-roles)
+and optional mandatory independent approval remain deferred. The broader proposed
+Workspace choice can prevent self-approval; requiring a third payout actor needs
+its own decision. No production role/workflow changes or deployment are authorized.
+
+The owner separately defers same-screen single-click New loan completion as
+[FW-032](plans/future-work.md#fw-032-single-click-new-loan-completion). Keep the
+current Review loan / Confirm payout journey until explicitly resumed. The future
+proposal combines creation/approval/payout after visible same-screen agreement
+review and explicit actual-payment confirmation within SIMPLE, retaining Save
+draft, current permissions, atomic numbering/posting and exactly-once retries.
+It is not a third workflow mode or current implementation authority.
 
 The [origination review/recovery decision](adr/2026-10-17-origination-review-and-safe-recovery.md)
 keeps standing setup, frozen agreements and monitoring separate. Unposted mistaken
