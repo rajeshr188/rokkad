@@ -7,6 +7,17 @@ tags: [status, architecture]
 
 # Status
 
+## Staff-completion full-CI heading regression corrected (23 October)
+
+PR 18's first full run finds one inherited draft-screen assertion expecting the
+generic "Recommended next step" heading. The accepted handoff presentation now
+uses "Draft — awaiting approval" in that same panel. Update the assertion and
+explicitly verify editing still leaves an unnumbered DRAFT with no approval,
+payout or financial event. No application behavior changes. A fresh full-CI run
+and replacement candidate are required before merge/release acceptance; the
+already staged `151a472f` image remains an unaccepted checkpoint. Deployment is
+still held for explicit owner approval.
+
 ## Staff completion PR and updated candidate preparation authorized (23 October)
 
 After accepting the duplicate cancellation, the owner authorizes committing its

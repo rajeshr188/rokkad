@@ -1311,7 +1311,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
 
         detail = self.client.get(reverse("loans:pawn_loan_detail", args=[loan.pk]))
         self.assertContains(detail, loan.display_reference)
-        self.assertContains(detail, "Recommended next step")
+        self.assertContains(detail, "Draft — awaiting approval", count=1)
         self.assertContains(detail, "data-loan-dates")
         self.assertContains(detail, "Draft created")
         self.assertContains(detail, loan.loan_date.strftime("%d/%m/%Y"))
@@ -1372,6 +1372,11 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertEqual(loan.collateral_items.get().public_id, original_public_id)
         self.assertEqual(loan.collateral_items.get().photos.count(), 2)
         self.assertEqual(loan.change_log.count(), 2)
+        self.assertEqual(loan.state, "DRAFT")
+        self.assertIsNone(loan.loan_number)
+        self.assertFalse(loan.approval_snapshots.exists())
+        self.assertFalse(loan.disbursal_snapshots.exists())
+        self.assertFalse(loan.loan_events.exists())
 
     def test_staff_can_add_another_collateral_item_to_a_draft(self):
         license, series = self._configured_setup()
