@@ -14,7 +14,7 @@
     <div class="col-md-9"><div class="card"><div class="card-body">
     {% if editable %}
         <h2 class="h5">{{ selected_role.role.name }}</h2>
-        <p class="text-muted">Loan actions also require data viewing. Renewals require approval, disbursal and release.
+        <p class="text-muted">Loan actions also require data viewing. In the combined loan workflow, staff need both approval and disbursal permissions to complete a loan; ownership powers are not needed. Separate stages may be performed by the same authorized person or handed over. Draft creation/editing retain their own permissions. Renewals require approval, disbursal and release.
             Party editing accepts either Edit contacts or Edit data; clear both to remove that access.
             Ownership, member removal and role assignment retain their Owner-only safeguards.</p>
         <form method="post">{% csrf_token %}{{ form.non_field_errors }}{{ form.revision }}

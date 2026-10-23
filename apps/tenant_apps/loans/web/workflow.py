@@ -24,6 +24,7 @@ from apps.tenant_apps.loans.services.loan_workflow import (
     review_and_disburse,
     set_loan_workflow,
     reviewed_term_changes,
+    combined_payout_actions,
 )
 from apps.tenant_apps.loans.services.origination_summary import (
     native_origination_summary,
@@ -35,7 +36,7 @@ class WorkflowForm(forms.Form):
         label="Loan workflow",
         choices=[
             ("EXTENDED", "Separate approval and disbursal"),
-            ("SIMPLE", "Owner review and disburse"),
+            ("SIMPLE", "Complete approval and payout together"),
         ],
         widget=forms.RadioSelect,
     )
@@ -87,8 +88,8 @@ def pawn_loan_review_disburse(request, pk):
 
     can_write = workspace_activity(request.loans_workspace).can_write
     if request.method == "POST":
-        # Review is read-only for staff; combined completion remains owner-only.
-        request.loans_workspace_access.require("workspace.transfer")
+        for action in combined_payout_actions(loan):
+            request.loans_workspace_access.require(action)
     if request.method == "POST" and form.is_valid():
         try:
             review_and_disburse(

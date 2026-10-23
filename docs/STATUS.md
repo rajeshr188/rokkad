@@ -7,6 +7,50 @@ tags: [status, architecture]
 
 # Status
 
+## Single-click New loan completion deferred (23 October)
+
+After reviewing combined completion's separate Review loan and Confirm payout
+actions, the owner asks to capture same-screen, single-final-click completion as
+[FW-032](plans/future-work.md#fw-032-single-click-new-loan-completion). The proposal
+keeps the existing SIMPLE/EXTENDED choices, same-screen human review and explicit
+actual-payment confirmation, Save draft, operation permissions, atomic completion
+and duplicate/retry protection. It is recorded only and remains unscheduled.
+The current FW-026 implementation and its 121 selected checks remain the next
+review/commit/CI integration increment. No new code or production action is added.
+Deployment still requires explicit owner approval and an updated release candidate.
+
+## Authorized staff loan completion implementation (23 October)
+
+The owner explicitly resumes the smaller FW-026 increment after reviewing the
+two existing Workspace flows. SIMPLE combined completion now uses data view,
+approval and payout grants, plus LTV-exception authority when needed, across the
+screen, POST and locked service. Workflow selection and role management retain
+their owner controls. Existing role grants and Workspace workflow choices are
+unchanged; already authorized staff gain the combined action when released.
+EXTENDED retains independent stage permissions and allows the same authorized
+person or staff handoffs. Ordinary unposted drafts and approved loans show the
+next responsibility even to readers who cannot perform it.
+
+All 121 selected checks pass, including the eleven new permission/lifecycle
+tests, existing origination/preparation/LTV regressions, exact-recovery coverage
+and nine fictional screens at 1,365/1,024/390 pixels. The final eleven staff tests
+also pass after consolidating the stage/next-action panel. Browser checks verify
+role-appropriate actions, visible financial facts, no page errors, duplicate IDs
+or horizontal page overflow; phone combined review and desktop handoff images are
+visually inspected. Python quality, app boundaries, current docs, preserved
+archives and repository hygiene pass. The dedicated disposable test database is
+removed after verification. No new schema migration, financial state or workflow engine is
+introduced. Named roles and optional mandatory independent approval remain
+deferred. See the [decision](adr/2026-10-23-authorized-staff-loan-completion.md).
+Local review runs at `http://127.0.0.1:8003/w/jcl-13/loans/setup/workflow/`, using
+the existing copied review login and migrated isolated review database. Real HTTP
+checks return 200 for workflow settings and New loan through the restricted
+runtime role; the temporary verification session is removed. The existing
+port-8002 review remains its prior merged-code checkpoint.
+Production deployment still requires owner approval. The previously staged image
+does not include this increment and must be rebuilt and verified before any
+combined release. No production role/workflow or customer record is changed.
+
 ## Lifecycle changes merged; deployment approval pending (23 October)
 
 The owner authorizes merging and explicitly requires approval before deployment.

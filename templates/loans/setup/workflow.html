@@ -6,8 +6,9 @@
 <h1>Loan workflow</h1>
 <p>Choose how your business approves and disburses loans. Adding staff does not change this choice.</p>
 <form method="post" class="card card-body" style="max-width:48rem">{% csrf_token %}{% include "components/setup/journey_fields.html" %}{{ form.as_p }}
-<p><strong>Owner review and disburse:</strong> the owner confirms one summary; approval and disbursal are recorded together.</p>
+<p><strong>Complete approval and payout together:</strong> staff with both Can approve loans and Can disburse loans review one summary and confirm the actual payout. Approval and payout are recorded together. Save draft remains available.</p>
 <p><strong>Separate approval and disbursal:</strong> each action is performed separately by someone with the appropriate permission. Draft preparation uses data create/edit access; approval uses Can approve loans; disbursal uses Can disburse loans. Owners and Admins have both by default.</p>
+<p>The owner chooses this workflow and manages staff permissions. Choosing a workflow does not grant permissions. The same authorized person may perform separate stages, or staff may hand work over.</p>
 <p>Switching preserves drafts, already approved loans, active loans, and history. Already approved loans can still be disbursed separately in either workflow. This setting does not require different people for each step.</p>
 <div><button class="btn btn-primary">Save workflow</button></div></form>
 {% endblock %}
