@@ -7,6 +7,29 @@ tags: [status, architecture]
 
 # Status
 
+## Staff completion merged; expanded candidate verified (23 October)
+
+[PR 18](https://github.com/rajeshr188/rokkad/pull/18) merges at `d5b64aeb` from
+reviewed head `dd72eabb`, preserving separate implementation `cf69a2f6` and
+investigation/cancellation documentation `151a472f` commits, followed by the
+inherited handoff-heading regression correction on the reviewed head. All eleven
+required checks pass in [full CI 39960598559](https://github.com/rajeshr188/rokkad/actions/runs/39960598559).
+The run passes 3,184 Loans tests and 975 portability/WhatsApp cases.
+Merged application bytes match the tested head and expanded candidate exactly.
+
+The replacement image and isolated static volume are staged and verified, with
+all 2,085 canonical runtime files matching Git, restricted production-settings
+startup, no model drift, hashed assets and exactly the three planned migrations.
+Staff completion adds no migration or grant changes. The three live readers,
+four scheduled image bindings and six active timers retain their current release.
+No migration, reader switch or further customer correction is performed.
+See the [expanded release manifest and deployment hold](implementation/loan-lifecycle-release-preparation-20261023.md#expanded-release-with-authorized-staff-completion).
+
+Deployment awaits explicit owner approval, followed by fresh backup/capacity,
+paused parity and coordinated migration/reader acceptance. FW-032 and enforced
+independent approval remain deferred. #59947's separately approved cancellation
+is complete; D00062 remains a separate review after deployment acceptance.
+
 ## Staff-completion full-CI heading regression corrected (23 October)
 
 PR 18's first full run finds one inherited draft-screen assertion expecting the
@@ -45,8 +68,10 @@ An independent database-enforced read-only connection verifies the committed
 result and exact after-fingerprint. D02055 remains CLOSED with its entire saved
 loan, financial, release and related evidence graph unchanged. See the
 [completed correction record](implementation/loan-draft-duplicate-review-20261023.md).
-This approval covers the named customer-record correction only. PR/full CI/merge
-and deployment remain held; deployment still requires separate explicit approval.
+This approval covers the named customer-record correction only. At this
+cancellation checkpoint PR/full CI/merge and deployment remain held; the later
+integration authorization and outcome are recorded above. Deployment still
+requires separate explicit approval.
 The earlier pending-correction paragraphs below are historical checkpoints.
 
 ## Staff changes committed; duplicate-draft investigation (23 October)
