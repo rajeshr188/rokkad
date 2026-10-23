@@ -149,6 +149,12 @@ authority; command-time permission, state and collateral checks remain mandatory
 Balance loading remains page-scoped and optional. Removing a licence filter also
 removes its dependent series; Excel still exports every matching page.
 
+The 23 October local loan-list change defaults missing status to Active. Explicit
+`state=` means All statuses and must survive generated/export/return links;
+dropping that empty parameter changes the selected view. Source-only bookmarks
+without status keep their retained-record scope. This avoids historical admission
+checks on ordinary entry but does not optimize All statuses or per-loan balances.
+
 Direct, earlier-paper and supported imported/opening loans share PawnLoan
 servicing capabilities. Entry method describes source evidence; it must not
 invent a separate later lifecycle. Number reservations and historical ranges
