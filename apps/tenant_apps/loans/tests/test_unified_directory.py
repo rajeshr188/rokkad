@@ -504,6 +504,26 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
             self.page(q=loan.loan_number).context["page_obj"].paginator.count, 2
         )
 
+    def test_admission_sets_keep_candidate_scope_and_invalid_bindings_visible(self):
+        loan, admitted = self.admit_position()
+        origin = loan.historical_import
+        invalid = self.accept(
+            key=origin.source_id,
+            system=f"legacy:{origin.source_namespace.hex}:public",
+        )
+        unrelated = self.accept(key="unrelated-pending")
+        selected = unadmitted_historical_records(
+            self.tenant.pk, candidate_ids=[admitted.pk, invalid.pk]
+        )
+        self.assertEqual(set(selected.values_list("pk", flat=True)), {invalid.pk})
+        self.assertEqual(selected.filter(pk=admitted.pk).count(), 0)
+        self.assertEqual(selected.filter(pk=unrelated.pk).count(), 0)
+        self.assertTrue(
+            unadmitted_historical_records(self.tenant.pk)
+            .filter(pk=unrelated.pk)
+            .exists()
+        )
+
     def test_older_financial_import_number_aliases_remain_searchable(self):
         licence, series = self._configured_setup()
         self.client.post(

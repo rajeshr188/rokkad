@@ -7,6 +7,19 @@ tags: [status, architecture]
 
 # Status
 
+## Local: historical directory matching optimized (23 October)
+
+The historical query now separates valid admission candidates from invalid legacy
+bindings, enabling set-based anti-joins. A redundant closed-snapshot pre-exclusion
+is removed; it repeated the same exact namespace/key checks. Invalid bindings,
+latest snapshots, complete candidate scope and composable filters remain intact.
+All 33 directory/export regressions pass, including the new mixed valid/invalid
+candidate test and restricted-role isolation. Read-only production comparisons
+retain exactly 15 / 4 / 0 pending records for JCL / JSK / Lakshmi, with lower query
+times. No schema, durable cache, source admission or financial mutation.
+Active-default release PR 13 is independently running full CI; this follow-up
+is separate from that release. Readiness and balance-query work follows.
+
 ## Local: Active is the default loan-list view (23 October)
 
 The owner requests Active loans as the default after production profiling finds
