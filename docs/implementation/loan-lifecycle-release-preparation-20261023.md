@@ -15,23 +15,59 @@ related:
 
 ## Expanded release with authorized staff completion
 
-After reviewing and committing staff completion as `cf69a2f6`, and separately
-approving the duplicate preparation cancellation, the owner authorizes its
-documentation commit, PR/full CI/merge and an updated candidate build. Deployment
-still requires separate explicit approval. This expanded candidate includes the
-already merged lifecycle/density work plus permission-based combined completion
-and clearer staged handoffs. Staff who already hold data view, approval and payout
-grants can complete SIMPLE loans; applicable LTV-exception authority remains
-separate. No role grants, memberships or Workspace workflow selections are changed.
+[PR 18](https://github.com/rajeshr188/rokkad/pull/18) merges at `d5b64aeba2aed30e417e5c8bab19287cb234c2e4`
+from reviewed head `dd72eabbeae49e32d7793864092e82c5f73400de`. It retains implementation
+`cf69a2f6`, separate cancellation/investigation documentation `151a472f` and the
+inherited handoff-heading regression correction on the reviewed head.
+All eleven required checks pass in [full CI 39960598559](https://github.com/rajeshr188/rokkad/actions/runs/39960598559).
+This includes all 3,184 Loans tests and 975 portability/WhatsApp cases.
+All 2,085 packaged canonical runtime files match the tested head, merged main and
+candidate; 66 differ from the accepted performance base. The 121 selected local
+checks and nine browser screens at 1,365/1,024/390 pixels cover staff authority,
+handoffs, exactly-once payout and rollback. Source/dependency verification,
+restricted production-settings startup, no migration drift and hashed static
+collection also pass against the isolated review copy. The inherited draft-heading
+assertion is updated to the accepted handoff panel and explicitly checks that
+draft editing posts nothing; its 12-case focused recheck passes. The first full
+run's sole failure and original image remain retained checkpoints; the cited green
+run and selected replacement image bind the corrected source.
 
-The earlier `e903d5f2` image/static artifacts below remain a retained checkpoint.
-They do not include staff completion and are not selected for the expanded release.
-Bind the replacement image/static manifest to the new reviewed PR head and green
-full CI before release. The three planned migrations and guarded rollback order
-are unchanged; staff completion adds no migration. FW-032 and mandatory independent
-approval remain deferred. D00062's actual correction still requires separate
-review. The approved #59947 cancellation is complete, with its original closed
-loan and financial/custody evidence retained; do not reapply it as a smoke test.
+The expanded candidate includes the already merged lifecycle/density work plus
+permission-based combined completion and clearer staged handoffs. Staff who
+already hold data view, approval and payout grants can complete SIMPLE loans;
+applicable LTV-exception authority remains separate. No role grants, memberships
+or Workspace workflow selections change. Staff completion adds no migration.
+
+The selected replacement artifacts are:
+
+- Image: `rokkad:staff-completion-release-v2-20261023-dd72eabbeae4`
+- Server image ID: `sha256:47d41c329d87bf1c50ed47bd6cee4a525154cb7b7251b546110f1111b965a502`
+- Isolated static volume: `rokkad-staff-completion-static-20261023-dd72eabbeae4`
+- Source archive SHA-256: `31cd358f330478fb52d0a58ca311b269e60260575d35ed19690c76a63d61bf53`
+
+The source manifest, complete file hashes, CI acceptance, image/static checks and
+release packet are retained under ignored `.tmp/staff-completion-release-v2-20261023/`.
+The earlier `e903d5f2` lifecycle-only artifacts below remain a historical checkpoint
+and are not selected for this expanded release. The local staff preview remains
+at `http://127.0.0.1:8003/w/jcl-13/loans/internal/create/?entry=direct`.
+
+Database-enforced read-only candidate preflight sees exactly Accounts 0003,
+Loans 0101 and data_portability 0034. Read-only catalog checks confirm affected
+DDL ownership and the existing owner-only migrator's required privileges without
+opening an owner connection. All three live readers retain the accepted
+performance image, identities and start times; the four scheduled reader image
+bindings and six active timers also match that baseline. No migration, live
+binding change or service switch occurs. Recorded staging free space is
+7.718 GiB, above the 5 GiB stop and staging reserve but below the existing 8 GiB
+warning; fresh capacity and backup acceptance remain cutover requirements.
+
+Deployment remains subject to explicit owner approval, then the protected release
+procedure below. The three planned migrations and guarded rollback order are
+unchanged. FW-032 and mandatory independent approval remain deferred. D00062's
+actual correction requires separate review after deployment acceptance. The
+approved #59947 cancellation is complete and its original closed-loan graph is
+unchanged; do not reapply it as a smoke test. No other customer correction or
+message is performed during this release preparation.
 
 ## Earlier lifecycle-only preparation checkpoint
 
