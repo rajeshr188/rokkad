@@ -3,6 +3,7 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path("preferences/density/", views.set_ui_density, name="set_ui_density"),
     # Workspace switching and management
     path(
         "switch/workspace/<int:workspace_id>/",

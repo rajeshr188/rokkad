@@ -50,7 +50,7 @@
           <div class="col"><div class="small text-muted">{% translate "Principal" %}</div>{{ repayment_preview.allocation.principal|indian_money }}</div>
         </div>
         {% if repayment_item_rows %}<div class="small fw-semibold mb-2">{% if staff_item_split %}Principal allocation: staff-specified paper split{% else %}{% translate "Principal allocation: highest monthly rate first" %}{% endif %}</div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>{% translate "Item" %}</th><th>{% translate "Rate" %}</th><th>{% translate "Before" %}</th><th>{% translate "Applied" %}</th><th>{% translate "After" %}</th></tr></thead><tbody>{% for row in repayment_item_rows %}<tr><td>{% if row.item %}{{ row.item.description }}{% else %}Item #{{ row.allocation.collateral_item_id }}{% endif %}</td><td>{{ row.allocation.monthly_interest_rate }}%</td><td>{{ row.allocation.balance_before|indian_money }}</td><td>{{ row.allocation.principal_applied|indian_money }}</td><td>{{ row.allocation.balance_after|indian_money }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
-        <div class="small text-muted mt-2">{% translate "Confirming records immutable allocation evidence. Previewing again does not create an event." %}</div>
+        <details class="mt-2" data-guidance-disclosure {% if ui_density != 'compact' %}open{% endif %}><summary>{% translate "How payment evidence is kept" %}</summary><p class="small text-muted mb-0">{% translate "Confirming records immutable allocation evidence. Previewing again does not create an event." %}</p></details>
       </div></div>
     {% endif %}
 
@@ -94,7 +94,8 @@
           <div class="row g-3 mb-3">
             <div class="col-md-4"><div class="small text-muted">Newest unreversed event</div>#{{ reversal_readiness.latest_event_id|default:"None" }}</div>
           </div>
-          {% if reversal_readiness.can_reverse %}<div class="alert alert-success py-2">This event is currently the next safe correction target. Confirmation will append an exact compensating event.</div>{% else %}<div class="alert alert-danger py-2">{{ reversal_readiness.blocker }}</div>{% endif %}
+          {% if reversal_readiness.can_reverse %}<div class="alert alert-info py-2">The current event and release dependencies pass review. Confirmation rechecks the records and appends a compensating event.</div>{% else %}<div class="alert alert-danger py-2">{{ reversal_readiness.blocker }}</div>{% endif %}
+          {% if not reversal_readiness.can_reverse and can_review_mistaken_closure %}<p>If no settlement money was received and the items never left custody, <a href="{% counter_url 'workspace_loans:pawn_loan_correct_mistaken_closure' request.workspace.slug loan.pk %}">review the mistaken whole closure</a>.</p>{% endif %}
           {% if reversal_values %}<div class="small fw-semibold mb-2">Immutable source amounts</div><div class="table-responsive mb-3"><table class="table table-sm mb-0"><tbody>{% for name, value in reversal_values %}<tr><th>{{ name|title }}</th><td>{{ value }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
           <div class="small fw-semibold mb-2">Current custody before correction</div>
           <ul class="small mb-0">{% for item in custody_items %}<li>{{ item.description }}: {{ item.get_custody_state_display }}{% if item.current_storage_location %} at {{ item.current_storage_location.path_label }}{% endif %}</li>{% empty %}<li>No collateral items.</li>{% endfor %}</ul>

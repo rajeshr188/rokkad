@@ -312,8 +312,436 @@ class PaperClosureTests(ReleaseBatchTests):
                 cursor.execute(f"DROP OWNED BY {role}")
                 cursor.execute(f"DROP ROLE {role}")
 
+    def mistaken_case(self, *, handover=False):
+        from apps.tenant_apps.loans.services.paper_handover import (
+            preview_paper_handover,
+            confirm_paper_handover,
+        )
+
+        command = self.paper_command()
+        for row in command["rows"]:
+            row["basis"] = "PAPER_SETTLEMENT"
+        batch = complete_paper_closures(**command)
+        release = batch.lines.order_by("pk").first().release
+        loan = release.loan
+        if handover:
+            data = dict(
+                date="2026-07-18",
+                recipient="Fictional recipient",
+                reference="Fictional confirmation",
+                request_key=uuid.uuid4().hex,
+            )
+            _, token = preview_paper_handover(loan.pk, actor=self.owner, data=data)
+            confirm_paper_handover(
+                loan.pk, actor=self.owner, data=data, review_token=token, confirmed=True
+            )
+        facts = dict(
+            cash_received=False,
+            collateral_never_left=True,
+            item_ids=list(loan.collateral_items.values_list("pk", flat=True)),
+            reason="Whole closure and handover entries mistaken; checked item in vault.",
+            reference="Fictional checked source",
+            request_key=uuid.uuid4().hex,
+        )
+        return batch, release, loan, facts
+
+    def test_mistaken_closure_preflight_names_later_handover_without_writing(self):
+        from apps.tenant_apps.loans.services.pawn_reversal import (
+            assess_pawn_loan_event_reversal,
+        )
+
+        _, release, loan, _ = self.mistaken_case(handover=True)
+        count = loan.loan_events.count()
+        readiness = assess_pawn_loan_event_reversal(release.loan_event)
+        self.assertFalse(readiness.can_reverse)
+        self.assertIn("later customer handover", readiness.blocker)
+        with self.assertRaisesMessage(ValueError, "later customer handover"):
+            reverse_pawn_loan_event(
+                release.loan_event_id, actor=self.owner, reason="Mistake"
+            )
+        self.assertEqual(count, loan.loan_events.count())
+
+    def test_mistaken_closure_preview_commit_retry_and_independent_neighbour(self):
+        from copy import deepcopy
+        from apps.tenant_apps.loans.services.mistaken_closures import (
+            preview_mistaken_closure,
+            correct_mistaken_closure,
+        )
+        from apps.tenant_apps.loans.selectors.recorded_custody import (
+            current_custody_history,
+        )
+
+        batch, release, loan, facts = self.mistaken_case(handover=True)
+        original = deepcopy(release.loan_event.payload)
+        count = loan.loan_events.count()
+        header = batch.total_amount
+        review, token = preview_mistaken_closure(loan.pk, actor=self.owner, data=facts)
+        loan.refresh_from_db()
+        self.assertEqual(loan.state, "CLOSED")
+        self.assertEqual(loan.loan_events.count(), count)
+        self.assertEqual(review["new_cash"], "0")
+        self.assertEqual(review["before"]["state"], "CLOSED")
+        self.assertEqual(review["before"]["settlement"], str(release.settlement_amount))
+        self.assertEqual(review["state"], "ACTIVE")
+        event, created = correct_mistaken_closure(
+            loan.pk, actor=self.owner, data=facts, review_token=token, confirmed=True
+        )
+        self.assertTrue(created)
+        self.assertEqual(
+            correct_mistaken_closure(
+                loan.pk,
+                actor=self.owner,
+                data=facts,
+                review_token=token,
+                confirmed=True,
+            ),
+            (event, False),
+        )
+        loan.refresh_from_db()
+        self.assertEqual(loan.state, "ACTIVE")
+        self.assertEqual(event.effective_date, release.effective_date)
+        item = loan.collateral_items.get()
+        self.assertEqual(item.custody_state, "IN_VAULT")
+        self.assertEqual(
+            [r.to_state for r in current_custody_history(item)], ["IN_VAULT"]
+        )
+        release.loan_event.refresh_from_db()
+        self.assertEqual(release.loan_event.payload, original)
+        batch.refresh_from_db()
+        self.assertEqual(batch.total_amount, header)
+        other = batch.lines.exclude(release=release).get().release
+        other.loan.refresh_from_db()
+        self.assertEqual(other.loan.state, "CLOSED")
+        self.assertFalse(hasattr(other, "reversal"))
+
+    def test_mistaken_closure_refuses_actual_cash_unknown_custody_and_unchecked_items(
+        self,
+    ):
+        from apps.tenant_apps.loans.services.mistaken_closures import (
+            preview_mistaken_closure,
+        )
+
+        _, _, loan, facts = self.mistaken_case()
+        for changes in (
+            {"cash_received": True},
+            {"cash_received": 0},
+            {"collateral_never_left": False},
+            {"item_ids": []},
+        ):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                preview_mistaken_closure(
+                    loan.pk, actor=self.owner, data=dict(facts, **changes)
+                )
+        loan.refresh_from_db()
+        self.assertEqual(loan.state, "CLOSED")
+
+    def test_mistaken_closure_refuses_stale_review_and_late_failure_rolls_back(self):
+        from apps.tenant_apps.loans.services.mistaken_closures import (
+            preview_mistaken_closure,
+            correct_mistaken_closure,
+        )
+
+        _, release, loan, facts = self.mistaken_case()
+        _, token = preview_mistaken_closure(loan.pk, actor=self.owner, data=facts)
+        with self.assertRaisesMessage(ValueError, "changed"):
+            correct_mistaken_closure(
+                loan.pk,
+                actor=self.owner,
+                data=dict(facts, reason="Different reason"),
+                review_token=token,
+                confirmed=True,
+            )
+        count = loan.loan_events.count()
+        with patch(
+            "apps.tenant_apps.loans.services.obligations.reconcile_loan_obligations",
+            side_effect=ValueError("Late failure"),
+        ):
+            with self.assertRaisesMessage(ValueError, "Late failure"):
+                correct_mistaken_closure(
+                    loan.pk,
+                    actor=self.owner,
+                    data=facts,
+                    review_token=token,
+                    confirmed=True,
+                )
+        loan.refresh_from_db()
+        self.assertEqual(loan.state, "CLOSED")
+        self.assertEqual(loan.loan_events.count(), count)
+        release.refresh_from_db()
+        self.assertFalse(hasattr(release, "reversal"))
+
+    def test_release_detail_separates_original_and_later_handover(self):
+        _, release, _, _ = self.mistaken_case(handover=True)
+        page = self.client.get(
+            reverse(
+                "workspace_loans:pawn_release_detail",
+                args=[self.tenant.slug, release.pk],
+            )
+        )
+        self.assertContains(page, "Handover unspecified in original release")
+        self.assertContains(page, "Later handover confirmation")
+        self.assertContains(page, "Current recorded custody")
+        self.assertNotContains(page, "Customer handover unconfirmed")
+
+    def test_independent_batch_meaning_uses_embedded_source_not_display_payer(self):
+        from apps.tenant_apps.loans.selectors.release_batches import (
+            has_independent_settlements,
+        )
+        from apps.tenant_apps.loans.services.recorded_settlement_corrections import (
+            terminal_for,
+        )
+
+        batch, release, loan, _ = self.mistaken_case()
+        self.assertTrue(has_independent_settlements(batch))
+        batch.paid_by = "Any display text"
+        self.assertTrue(has_independent_settlements(batch))
+        self.assertEqual(
+            terminal_for(
+                loan, list(loan.loan_events.exclude(event_kind="REVERSAL"))
+            ).pk,
+            release.loan_event_id,
+        )
+        batch.mode = "COUNTER"
+        self.assertFalse(has_independent_settlements(batch))
+
+    def test_mistaken_closure_http_preview_confirm_and_blank_attestations(self):
+        _, _, loan, facts = self.mistaken_case(handover=True)
+        url = reverse(
+            "workspace_loans:pawn_loan_correct_mistaken_closure",
+            args=[self.tenant.slug, loan.pk],
+        )
+        page = self.client.get(url)
+        self.assertIsNone(page.context["form"]["cash_received"].value())
+        self.assertIsNone(page.context["form"]["collateral_never_left"].value())
+        self.client.handler.enforce_csrf_checks = True
+        self.assertEqual(self.client.post(url, {}).status_code, 403)
+        self.client.handler.enforce_csrf_checks = False
+        data = dict(
+            cash_received="no",
+            collateral_never_left="never",
+            item_ids=facts["item_ids"],
+            reason=facts["reason"],
+            reference=facts["reference"],
+            request_key=facts["request_key"],
+            action="preview",
+        )
+        page = self.client.post(url, data)
+        self.assertIsNotNone(page.context["review"], page.context["form"].errors)
+        data.update(
+            action="confirm",
+            review_token=page.context["form"]["review_token"].value(),
+            confirmed="on",
+        )
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        loan.refresh_from_db()
+        self.assertEqual(loan.state, "ACTIVE")
+
+    def test_mistaken_closure_requires_authority_and_immutable_restricted_evidence(
+        self,
+    ):
+        from django.contrib.auth import get_user_model
+        from apps.tenant_apps.loans import models as m
+        from apps.tenant_apps.loans.services.mistaken_closures import (
+            preview_mistaken_closure,
+            correct_mistaken_closure,
+        )
+
+        _, _, loan, facts = self.mistaken_case()
+        stranger = get_user_model().objects.create_user(username="no-closure-authority")
+        with self.assertRaises(PermissionDenied):
+            preview_mistaken_closure(loan.pk, actor=stranger, data=facts)
+        _, token = preview_mistaken_closure(loan.pk, actor=self.owner, data=facts)
+        event, _ = correct_mistaken_closure(
+            loan.pk, actor=self.owner, data=facts, review_token=token, confirmed=True
+        )
+        log = loan.change_log.get(metadata__reversal_event_id=event.pk)
+        role = connection.ops.quote_name("closure_rls_" + uuid.uuid4().hex)
+        with connection.cursor() as cursor:
+            cursor.execute(f"CREATE ROLE {role} NOLOGIN NOSUPERUSER NOBYPASSRLS")
+            cursor.execute(f"GRANT USAGE ON SCHEMA public TO {role}")
+            cursor.execute(
+                f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {role}"
+            )
+            cursor.execute(
+                f"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {role}"
+            )
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(f"SET LOCAL ROLE {role}")
+            with (
+                self.assertRaisesMessage(DatabaseError, "immutable"),
+                transaction.atomic(),
+            ):
+                m.LoanChangeLog.objects.filter(pk=log.pk).update(
+                    reason="Tampered source"
+                )
+            with without_workspace_context():
+                self.assertFalse(m.LoanChangeLog.objects.filter(pk=log.pk).exists())
+                self.assertFalse(m.PawnLoanEvent.objects.filter(pk=event.pk).exists())
+                with self.assertRaises(DatabaseError), transaction.atomic():
+                    m.LoanChangeLog.objects.bulk_create(
+                        [
+                            m.LoanChangeLog(
+                                workspace_id=self.tenant.pk,
+                                loan=loan,
+                                event_kind="REVERSAL_RECORDED",
+                                reason="Foreign context",
+                                metadata=log.metadata,
+                                actor=self.owner,
+                            )
+                        ]
+                    )
+        finally:
+            with connection.cursor() as cursor:
+                cursor.execute("RESET ROLE")
+                cursor.execute(f"DROP OWNED BY {role}")
+                cursor.execute(f"DROP ROLE {role}")
+
 
 class PaperOpeningTests(OpeningReleaseFixture):
+    def test_opening_false_completed_closure_and_later_handover_correct_together(self):
+        from apps.tenant_apps.loans.services.paper_handover import (
+            preview_paper_handover,
+            confirm_paper_handover,
+        )
+        from apps.tenant_apps.loans.services.mistaken_closures import (
+            preview_mistaken_closure,
+            correct_mistaken_closure,
+        )
+        from apps.tenant_apps.loans.selectors.continuation import (
+            resolve_loan_continuation,
+        )
+        from apps.tenant_apps.loans.selectors.recorded_custody import (
+            current_custody_history,
+        )
+
+        self.day = date(2021, 2, 5)
+        expected = resolve_loan_continuation(
+            self.loan, as_of_date=self.day
+        ).collection_balance
+        preview = preview_paper_closures(
+            workspace=self.tenant,
+            actor=self.actor,
+            loan_ids=[self.loan.pk],
+            closure_date=date(2021, 2, 2),
+        )
+        batch = complete_paper_closures(
+            workspace=self.tenant,
+            actor=self.actor,
+            request_key=uuid.uuid4(),
+            quote_token=preview["token"],
+            confirmed=True,
+            paper_reference="Fictional source",
+            rows=[
+                dict(
+                    loan_id=self.loan.pk,
+                    amount=str(preview["rows"][0]["amount"]),
+                    basis="PAPER_SETTLEMENT",
+                )
+            ],
+        )
+        handover = dict(
+            date="2021-02-04",
+            recipient="Fictional recipient",
+            reference="False later assertion",
+            request_key=uuid.uuid4().hex,
+        )
+        _, token = preview_paper_handover(self.loan.pk, actor=self.actor, data=handover)
+        confirm_paper_handover(
+            self.loan.pk,
+            actor=self.actor,
+            data=handover,
+            review_token=token,
+            confirmed=True,
+        )
+        facts = dict(
+            cash_received=False,
+            collateral_never_left=True,
+            item_ids=[self.item.pk],
+            reason="False closure and later handover",
+            reference="Checked physical item and source",
+            request_key=uuid.uuid4().hex,
+        )
+        review, token = preview_mistaken_closure(
+            self.loan.pk, actor=self.actor, data=facts
+        )
+        self.assertEqual(review["total"], str(expected.total_due))
+        correct_mistaken_closure(
+            self.loan.pk,
+            actor=self.actor,
+            data=facts,
+            review_token=token,
+            confirmed=True,
+        )
+        self.loan.refresh_from_db()
+        self.item.refresh_from_db()
+        self.assertEqual(self.loan.state, "ACTIVE")
+        self.assertEqual(
+            resolve_loan_continuation(
+                self.loan, as_of_date=self.day
+            ).collection_balance.total_due,
+            expected.total_due,
+        )
+        self.assertEqual(
+            [row.to_state for row in current_custody_history(self.item)], ["IN_VAULT"]
+        )
+        self.assertEqual(
+            batch.lines.get().release.loan_event.effective_date, date(2021, 2, 2)
+        )
+
+    def test_mistaken_opening_closure_restores_dated_checkpoint_and_interest(self):
+        from apps.tenant_apps.loans.services.mistaken_closures import (
+            preview_mistaken_closure,
+            correct_mistaken_closure,
+        )
+        from apps.tenant_apps.loans.selectors.continuation import (
+            resolve_loan_continuation,
+        )
+        from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
+
+        later = date(2021, 3, 5)
+        expected = resolve_loan_continuation(
+            self.loan, as_of_date=later
+        ).collection_balance
+        result = self.release()
+        source = result.loan_event.payload_fingerprint
+        self.day = later
+        facts = dict(
+            cash_received=False,
+            collateral_never_left=True,
+            item_ids=[self.item.pk],
+            reason="Fictional false closure; item never moved",
+            reference="Checked source",
+            request_key=uuid.uuid4().hex,
+        )
+        review, token = preview_mistaken_closure(
+            self.loan.pk, actor=self.actor, data=facts
+        )
+        self.assertEqual(review["principal"], str(expected.principal_outstanding))
+        self.assertEqual(review["interest"], str(expected.interest_outstanding))
+        event, _ = correct_mistaken_closure(
+            self.loan.pk,
+            actor=self.actor,
+            data=facts,
+            review_token=token,
+            confirmed=True,
+        )
+        self.assertEqual(event.effective_date, result.loan_event.effective_date)
+        self.loan.refresh_from_db()
+        current = resolve_loan_continuation(
+            self.loan, as_of_date=later
+        ).collection_balance
+        self.assertEqual(current.total_due, expected.total_due)
+        self.assertEqual(
+            get_pawn_loan_balance(
+                self.loan, as_of_date=result.loan_event.effective_date
+            ).principal_outstanding,
+            1000,
+        )
+        result.loan_event.refresh_from_db()
+        self.assertEqual(result.loan_event.payload_fingerprint, source)
+
     def test_imported_paper_closure_concession_and_later_event_guard(self):
         self.day = date(2021, 2, 5)
         preview = preview_paper_closures(

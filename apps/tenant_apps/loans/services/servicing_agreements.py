@@ -71,7 +71,11 @@ def validate_source_agreements(document):
         if policies[snapshot["policy_snapshot_id"]]["policy_version"] == 1:
             require(
                 document["profile"]
-                in {"loan-servicing-bundle/8", "loan-servicing-bundle/9"}
+                in {
+                    "loan-servicing-bundle/8",
+                    "loan-servicing-bundle/9",
+                    "loan-servicing-bundle/10",
+                }
                 and correction.get("policy_version") == 1,
                 "Legacy native corrections require servicing bundle version 8 and their retained policy.",
             )

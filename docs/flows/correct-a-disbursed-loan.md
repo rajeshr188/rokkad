@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-17
+updated: 2026-10-23
 tags: [loans, corrections, user-guide]
 ---
 
@@ -57,3 +57,32 @@ in its history. Balances and the active schedule use the replacement amount;
 confirming again on an active loan does not create another payout. Reversal
 records a correction in Rokkad; staff must also reconcile any physical cash already
 handed over and the difference required by the corrected payout.
+
+## An interrupted payout correction discovered later
+
+A fully reversed native payout can leave an earlier-dated draft. The primary
+**Resume payout correction** action uses the existing retained-native earlier-
+payout review when available. Use it only for money already paid, keeping its
+actual date and reviewed source evidence. If unpaid, edit the draft's intended
+payout date and follow ordinary approval/payout. A separate **Correct recorded
+origination** action handles supported original paper facts; it is not a silent
+fallback when retained native evidence fails. Earlier date or draft state alone
+does not establish whether cash moved.
+
+## A whole closure and handover recorded by mistake
+
+An authorized administrator can choose **Correct… → Mistaken whole closure**
+when no settlement money was received and every identified item continuously
+remained in custody. Explicitly check each item, the cash/custody answers and the
+supporting source/reason. No affirmative answer is preselected. Review the exact
+restored principal, dated interest, fees, schedule and custody before confirmation.
+
+The command retains the original records, compensates the false settlement from
+its erroneous effective date and continues the original agreement. Recording time
+remains today. Associated false handover assertions are corrected together; no new
+receipt, payout or real return is created. A missing checked storage location
+stays unconfirmed. Real cash, actual handover, later financial/custody activity,
+renewal, auction, funding or unsupported source terms require their own connected
+reconciliation. Independent completed batch members remain unchanged; combined
+or unresolved collection requires full reconciliation. See the
+[bounded decision](../adr/2026-10-23-mistaken-whole-closure-correction.md).
