@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-22
+updated: 2026-10-23
 tags: [agents, context, architecture]
 ---
 
@@ -94,6 +94,53 @@ accounting safeguards. See [constitution](constitution.md), [ADRs](adr/),
 
 ## Origination, corrections and source evidence
 
+The owner requires lifecycle analysis, agreed findings/scope and before/after
+review before the next consolidation implementation. The
+[23 October review](implementation/loan-lifecycle-consistency-review-20261023.md)
+is analysis, not an accepted new correction contract. RA00692 is owner-confirmed
+active/resolved. D00062's owner confirms no settlement money and no physical
+return; its later handover assertion was associated with a default-change
+adjustment and is not proof of an actual return. Do not infer automatic historic
+rewrites or authorize a live correction from that explanation. Retained-native
+earlier-payout recovery already exists; investigate its routing before proposing
+another mechanism. The analysis found reversal preflight could omit final custody checks;
+positive presentation is not proof the locked writer will accept the graph.
+The owner's subsequent proceed advances to the
+[proposed scope and comparison](plans/loan-lifecycle-consolidation-20261023.md).
+The before/after review requirement remains; prepared simulations are not a
+released correction capability or authorization to alter D00062. Do not replace
+unknown current interest with zero or the original mistaken settlement amount.
+
+The owner requests explanatory Guided and routine Compact presentation, initially
+limited to New loan entry and then recorded more broadly as FW-031. After reviewing
+and accepting the local implementation, the owner explicitly resumes FW-031 and
+requests one combined commit with the lifecycle work. Guided / Compact now spans
+the authenticated application, including origination/final review, corrections,
+servicing, release and handover. The existing UserProfile stores the constrained
+personal enum, default Guided; a self-only CSRF-protected POST saves it across
+Workspaces/devices. The shared switch preserves current input/files. My account
+provides the ordinary form without JavaScript. Only optional guidance collapses;
+required facts, amounts, warnings, custody evidence and confirmations stay visible.
+Never use account age or density to infer experience or financial authority.
+See the [density decision](adr/2026-10-23-personal-application-density.md).
+
+The [local lifecycle implementation](implementation/loan-lifecycle-recovery-20261023.md)
+adds bounded mistaken whole-closure correction through existing immutable reversal,
+obligation, custody and audit evidence. It requires explicit non-receipt, continuous
+custody, checked items and source/reason; no actual money or return is inferred.
+Compensation uses the erroneous effective date and current recording time. Current
+dated custody excludes the specifically corrected false assertions; originals and
+issued copies remain. Native/opening/recorded interest keeps its saved calculator.
+Independent completed batches need bound writer evidence; shared/ambiguous receipts
+remain reconciled together. Loans 0101/data_portability 0034 and servicing bundle 10
+are the local schema/transfer boundary; production and D00062 are untouched.
+D00062's read-only source check confirms aggregate opening review 2 and a three-loan
+independent completed batch. Broader density delivery is
+[FW-031](plans/future-work.md#fw-031-broader-guided--compact-experience).
+The earlier browser-local New loan preference is retired without silently
+promoting it to the global account choice. Density is personal display state,
+excluded from Workspace financial settings, servicing bundles and print profiles.
+
 Routine entry exposes customer/loan, collateral, agreement and amounts. Keep
 payout status explicit and compact; a date is never evidence of payment. Current
 monitoring and compatibility reference disclosures belong in details/setup.
@@ -142,6 +189,17 @@ recheck Workspace, permissions and current eligibility; retain explicit closing
 mode and final quote confirmation. The 20-loan directory cap and page selector
 must not silently become an all-filtered-results action. See the
 [list-action record](implementation/loan-directory-actions-20261019.md).
+
+The loan directory defaults to Active when status is absent; explicit `state=`
+means All statuses and must survive paging, export and return navigation. Source-only
+bookmarks retain their source scope. Clearing all filters returns to Active.
+The performance follow-up uses validated admission anti-joins, blocking-only setup
+facts for the banner and existing batch accrual evidence for optional balances.
+Invalid source bindings remain visible; an archive FK alone is not admission.
+Detailed setup guidance and canonical servicing checks remain independent.
+Prepared evidence stays request-local and loan/Workspace-bound. Failed preparation
+falls back to ordinary per-row results, never an invented zero. Current delivery
+and acceptance are recorded in Status.
 The approved list-UI refinement shares coarse selection eligibility with the
 server action, highlights the current status view and uses a contextual sticky
 selection bar. Browser storage keeps selected-ID subsets only, never lending
@@ -357,14 +415,71 @@ Individual collateral identity is not established by a description/photo alone.
 
 ## Billing, notifications and private data
 
-On 22 October the owner directs work back to one JCL setup-message pilot after
-the private R2/Drive and fictional separate-host storage rehearsals pass. Stop
-additional recovery drills for this preparation. The pilot release record owns
-the current candidate and short gate list: preserve pairing/setup-only consent,
-deploy code receive-only only after approval, then separately adopt operational
-policy and approve one dated INR 10/one-attempt activation/send. A saved capture
-cannot later become a live setup request. Deployment and sending remain held.
-See [the pilot candidate](implementation/whatsapp-jcl-pilot-release-20261022.md).
+The first real JCL setup pilot runs on 22 October at 15:04 IST after explicit
+operator-setup/procedure approval. The production restricted privacy role, accepted
+key/bucket custody, real lineage sequence 1 and independent owner-only Drive
+receipt/hash/MAC/latest-register verification are installed/accepted. Journal
+operations use existing platform operator ID 9; JCL owner ID 1 is not a platform
+operator and remains the message source/recipient. No account grants are changed.
+The one-time database-owner connection for role provisioning is removed and is
+not future credential authority. Operator base settings select the separate DB
+role; production settings continue pinning web/workers to their runtime role.
+
+One fresh setup source and one restricted native dispatch receive HTTP 200/a real
+Meta ID, then an authenticated failed receipt with **131042**. The owner history
+shows Delivery failed. Meta billing remains funded but the account summary says
+No payment method found; LIMITED verification/display-name health is a separate
+observation, not proof of this error's root cause. Do not attribute it to blank
+optional GST fields or treat funded/AVAILABLE as delivery acceptance. The one
+attempt and INR 2.497100 reservation remain consumed under the INR 10 cap. No retry,
+counter/source reset, silent date extension or general sending is authorized.
+Permanent outbound flags/token remain off/absent and readers unchanged. The
+closing export has no new decisions; sequence 1 is remotely reverified. Actual
+phone delivery/read/STOP acceptance remains unmet. Resolve Meta billing eligibility
+before a new dated, supported fresh-source pilot. See the
+[actual result and adopted procedure](implementation/whatsapp-jcl-live-pilot-20261022.md).
+Earlier held/absent-role/zero-attempt paragraphs below are historical checkpoints.
+
+The owner subsequently directs proceeding to the first real JCL setup message.
+Exact live pairing/consent, template approval, funded billing and today's tariff
+are rechecked, and a JCL-only/setup-only one-attempt/INR 10 dated control object
+passes deployed-code read-only validation. No source or attempt is created.
+The [live-pilot procedure](implementation/whatsapp-jcl-live-pilot-20261022.md)
+prepares the remaining manual policy and operator provisioning for specific
+approval. The earlier database-owner credential authorization ended with migration
+0005; do not reuse it for a new privacy role without the new approval. Keep
+accepted storage/key copies and the production lineage distinct from fictional
+drill artifacts. Permanent web/worker sending can remain off while a separately
+approved short-lived restricted process performs one exact pilot. Never silently
+extend the dated window or retry a failed/unknown one-attempt result.
+
+PR 12 is merged and the receive-only release is live on 22 October at `b043c27c`,
+including migration 0005. CI, live reader/tenant/owner-page checks and pre/post
+backups pass. Existing pairing revision 4 and setup-only consent are preserved,
+with zero setup requests/deliveries/attempts. Intent creation/dispatch remain
+false, the outbound token is absent and no privacy-maintenance role is installed.
+Outbound activation/sending remain held. See the
+[release record](implementation/whatsapp-receive-only-release-20261022.md).
+
+The first attempt safely rolls back because configured migration login
+`rokkad_prod_owner` does not own the legacy WhatsApp delivery table. The owner
+subsequently explicitly approves one-time use of its actual schema owner's
+existing container secret file for migration 0005/runtime-grant alignment. That
+connection stays server-side; its temporary file is removed after use. Runtime
+and persistent migration credentials, legacy table ownership and user role
+memberships are unchanged. Future migrations must check actual affected-table
+ownership; a configured migration login alone does not prove authority. This
+completed one-time approval is not general credential access. Preserve failed
+attempt evidence and never run the stale stopped-writer resume helper.
+
+On 22 October the owner directs work back to the JCL setup-message integration;
+additional recovery drills are out of this preparation. The isolated pilot branch
+uses current-main-integrated WhatsApp source, retaining existing pairing and
+setup-only consent, and prepares a receive-only code release followed by a
+separately dated one-attempt/INR 10 pilot. A saved capture cannot later become a
+live setup request. Source publication, operational policy adoption, deployment
+and sending retain their explicit approval boundaries; do not turn staging into
+activation.
 
 Billing is control-plane data. Browser actions use canonical owner/Membership or
 existing platform override; verified captured-payment evidence precedes access.
@@ -384,8 +499,9 @@ The [20 October WhatsApp privacy/recovery design](plans/platform-whatsapp-privac
 is implemented locally under the owner's continuation instruction; its ADR is
 accepted for local implementation. Isolated synthetic restore/replay passes, with
 verification details in the [implementation record](implementation/platform-whatsapp-privacy-recovery-20261020.md).
-Draft retention direction and pilot planning limits are agreed; production custody,
-policy adoption and deployment/sending remain pending.
+Draft retention direction and pilot planning limits are agreed; production privacy
+custody, policy adoption and outbound activation remain pending. The receive-only
+code/schema release is separately completed on 22 October.
 Disconnect is not historical erasure. Preserve original-source uniqueness and
 consumed capacity; do not disable immutable guards or trust restored pairing as
 fresh permission to send. Independent production key/checkpoint custody and
@@ -408,8 +524,27 @@ and new-host recovery acceptance remain separate. Do not request or expose the
   An independently held latest authenticated receipt is required: a matching older
   receipt and journal cannot prove freshness. Apply has a manual publication gate;
   no remote enforcement/scheduler or production storage is claimed. A frozen local
-  image is staged, with migration 0005 still undeployed. See the implementation
-  record before any promotion; the deployment hold and outbound limits persist.
+  image is historical; the current receive-only code and migration 0005 are
+  separately released on 22 October. See the implementation record before privacy
+  activation; production custody, operational-policy and outbound limits persist.
+
+The 22 October storage continuation verifies the dedicated private APAC R2 bucket
+and creates an owner-approved, bucket-only Object Read & Write account token,
+expiring 21 November 2026. Its S3 config is owner/SYSTEM-only CurrentUser DPAPI
+ciphertext outside OneDrive/Git. Real-cloud fictional conditional publication,
+negative checks and recovery pass, including a separately downloaded receipt in
+the owner-only Rokkad Recovery Drive folder. Four identified test objects remain;
+one pair is deliberately corrupted negative evidence. These are fictional lineages,
+never production journal state. The owner subsequently explicitly authorises an
+isolated fictional drill on the existing server. Separate-host Linux recovery
+passes with direct R2 reads, the independent Drive receipt and disposable key;
+production container states remain unchanged. This does not establish fresh
+replacement-host bootstrap, actual production key recovery without the workstation
+or production latest-receipt freshness.
+Keep the independent case-register/witness acknowledgement, production lineage,
+key/maintenance provisioning, migration, monitoring and release gates separate;
+that storage/drill scope grants no deployment, sending, schedule or automatic
+token renewal. The later receive-only code release has its own explicit approval.
 
 Privacy cancellation and application serialize on the same Workspace, Contact
 and Delivery locks. Recheck the authenticated journal after acquiring those

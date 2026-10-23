@@ -394,6 +394,40 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
             loan.collateral_items.get().description, "Staff corrected description"
         )
 
+    def test_account_density_spans_entry_edit_and_review_without_changing_facts(self):
+        saved = self.client.post(reverse("set_ui_density"), {"ui_density": "compact"})
+        self.assertEqual(saved.status_code, 302)
+        page = self.client.get(reverse("loans:pawn_loan_create") + "?entry=direct")
+        self.assertContains(page, 'data-ui-density="compact"')
+        self.assertContains(page, 'data-density-mode="guided"')
+        self.assertContains(page, 'data-density-mode="compact"')
+        self.assertNotContains(page, "data-guidance-key=")
+        loan, _, _, review = self.start_review()
+        self.assertContains(review, 'data-ui-density="compact"')
+        self.assertContains(review, "data-density-control")
+        self.assertContains(review, "Confirm payout")
+        self.assertContains(review, "9,800")
+        self.assertContains(review, "Gold chain")
+        self.assertContains(review, "data-guidance-disclosure")
+        edit = self.client.get(reverse("loans:pawn_loan_update", args=[loan.pk]))
+        self.assertContains(edit, 'data-ui-density="compact"')
+        self.assertContains(edit, "data-density-control")
+        self.assertEqual(loan.state, "DRAFT")
+        self.assertFalse(loan.loan_events.exists())
+
+    def test_density_does_not_grant_loan_creation_to_a_viewer(self):
+        viewer = get_user_model().objects.create_user(username="density-viewer")
+        role, _ = Role.objects.get_or_create(name="Viewer")
+        Membership.objects.create(user=viewer, company=self.tenant, role=role)
+        self.client.force_login(viewer)
+        for mode in ("compact", "guided"):
+            saved = self.client.post(reverse("set_ui_density"), {"ui_density": mode})
+            self.assertEqual(saved.status_code, 302)
+            self.assertEqual(
+                self.client.get(reverse("loans:pawn_loan_create")).status_code, 403
+            )
+        self.assertFalse(m.PawnLoan.objects.exists())
+
 
 class BorrowerPositionTests(AdmissionFixture):
     def test_widget_uses_same_collection_position_for_all_origins_without_posting(self):

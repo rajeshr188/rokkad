@@ -3,6 +3,7 @@
 from pathlib import Path
 from base64 import b64decode
 from unittest.mock import patch
+import re
 
 from django.urls import reverse
 from django.http import QueryDict
@@ -19,7 +20,7 @@ class RoutineOriginationLayouts(RoutineEditorTests):
 
     def test_browser(self):
         self.enterContext(
-            patch.object(layouts, "OUT", Path("outputs/origination-ux-20261018"))
+            patch.object(layouts, "OUT", Path("outputs/application-density-20261023"))
         )
         layouts.OUT.mkdir(parents=True, exist_ok=True)
         pages, records = {}, {}
@@ -128,17 +129,102 @@ class RoutineOriginationLayouts(RoutineEditorTests):
             args=[self.tenant.slug, loan.pk, item.pk, photo.pk],
         )
         responses[photo_url] = {"body": photograph, "content_type": "image/png"}
+        saved_responses = {}
+        for mode in ("compact", "guided"):
+            response = self.client.post(
+                reverse("set_ui_density"),
+                {"ui_density": mode},
+                HTTP_ACCEPT="application/json",
+            )
+            self.assertEqual(response.status_code, 200)
+            saved_responses[mode] = response.content.decode()
+
+        def density_response(body):
+            # Offline browser replay of the actual authenticated endpoint responses.
+            match = re.search(r'name="ui_density"\r\n\r\n(guided|compact)', body)
+            self.assertIsNotNone(match)
+            mode = match[1]
+            for label, html in pages.items():
+                pages[label] = re.sub(
+                    r'data-ui-density="(?:guided|compact)"',
+                    f'data-ui-density="{mode}"',
+                    html,
+                )
+            return {"body": saved_responses[mode], "content_type": "application/json"}
+
+        responses[reverse("set_ui_density")] = density_response
         layouts.browser(
             pages, records, "routine", responses=responses, after_capture=self.exercise
         )
 
     def exercise(self, page, width, label, record):
+        control = page.locator("[data-density-quick]")
+        self.assertTrue(control.is_visible())
+        if label == "agreement-review":
+            agreement = page.locator("[data-origination-agreement]")
+            before = agreement.inner_text()
+            self.set_mode(page, "compact")
+            self.assertIn("Gold chain", agreement.inner_text())
+            self.assertTrue(
+                page.get_by_role(
+                    "button", name="Confirm payout", exact=True
+                ).is_visible()
+            )
+            self.assertFalse(
+                page.locator("[data-agreement-rules]").evaluate("e=>e.open")
+            )
+            self.assertTrue(page.locator("[data-agreement-key-rules]").is_visible())
+            page.screenshot(
+                path=str(layouts.OUT / f"compact-review-{width}.png"), full_page=True
+            )
+            self.set_mode(page, "guided")
+            self.assertEqual(agreement.inner_text(), before)
+            record["review_facts_and_confirmation_preserved"] = True
         if label not in {"direct-entry", "draft-edit", "draft-errors"}:
             return
         mobile = width < 1200
         self.assertEqual(page.locator(".counter-entry-bar").is_visible(), mobile)
         self.assertEqual(page.locator("#draft-loan-summary").is_visible(), not mobile)
         self.assertEqual(page.locator("#id_loan_date").count(), 1)
+        if label == "direct-entry":
+            description = page.locator('[name="collateral-0-description"]')
+            description.fill("Guidance preserves this item")
+            photo = page.locator('[name="collateral-0-photograph"]')
+            photo.set_input_files(
+                {
+                    "name": "fictional.png",
+                    "mimeType": "image/png",
+                    "buffer": b64decode(
+                        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a3ioAAAAASUVORK5CYII="
+                    ),
+                }
+            )
+            self.set_mode(page, "compact")
+            self.assertFalse(page.locator("#draft-loan-summary").is_visible())
+            self.assertFalse(page.locator(".counter-entry-bar").is_visible())
+            self.assertTrue(page.locator("[data-loan-amounts]").is_visible())
+            self.assertEqual(description.input_value(), "Guidance preserves this item")
+            self.assertEqual(photo.evaluate("e=>e.files.length"), 1)
+            self.assertEqual(
+                page.locator("html").get_attribute("data-ui-density"),
+                "compact",
+            )
+            page.screenshot(
+                path=str(layouts.OUT / f"compact-entry-{width}.png"), full_page=True
+            )
+            self.set_mode(page, "guided")
+            self.assertEqual(description.input_value(), "Guidance preserves this item")
+            self.assertEqual(photo.evaluate("e=>e.files.length"), 1)
+            record["guidance_preserves_input_photo_and_amounts"] = True
+            self.set_mode(page, "compact")
+            page.reload()
+            page.wait_for_selector("[data-density-quick]:not([hidden])")
+            self.assertEqual(
+                page.locator("html").get_attribute("data-ui-density"),
+                "compact",
+            )
+            self.set_mode(page, "guided")
+            record["guidance_preference_restored_on_reload"] = True
         if label == "draft-edit":
             self.assertEqual(page.locator("[data-borrower-result]").count(), 1)
             self.assertNotIn(
@@ -226,6 +312,7 @@ class RoutineOriginationLayouts(RoutineEditorTests):
         self.assertEqual(
             page.locator("[data-direct-date-label]").inner_text(), "17/07/2026"
         )
+
         page.locator("[name=collateral-0-description]").fill(
             "Fictional corrected chain"
         )
@@ -252,3 +339,10 @@ class RoutineOriginationLayouts(RoutineEditorTests):
                 else "exceptions collapsed"
             ),
         ]
+
+    def set_mode(self, page, mode):
+        page.locator(f'[data-density-quick] [data-density-mode="{mode}"]').click()
+        page.wait_for_function(
+            "mode => document.documentElement.dataset.uiDensity === mode", arg=mode
+        )
+        page.wait_for_selector("[data-density-quick]:not([aria-busy])")

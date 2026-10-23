@@ -1,5 +1,5 @@
 ---
-status: locally-verified
+status: deployed
 owner: project
 updated: 2026-10-23
 tags: [loans, directory, performance]
@@ -13,7 +13,8 @@ related:
 The owner authorizes releasing the Active default, followed by the three
 improvements from the [production review](loan-list-performance-review-20261023.md).
 The separate `work/loan-list-performance-20261023` branch has one checkpoint per
-improvement. Full CI and release acceptance are tracked in Status.
+improvement. Full CI passes and production acceptance is complete; see the
+[release record](loan-list-production-release-20261023.md).
 
 ## Historical matching
 
@@ -66,8 +67,9 @@ amount bases and availability for all 75 displayed first-page active loans:
 | JSK | 471 | 69 | 685 ms | 148 ms |
 | Lakshmi | 476 | 66 | 862 ms | 143 ms |
 
-These measure isolated view rendering, excluding HTTP middleware, network and
-assets; they are not changed live readers or latency percentiles. Evidence is in
+These pre-deployment comparisons measure isolated read-only view rendering,
+excluding HTTP middleware, network and assets. They are individual samples.
+Evidence is in
 `.tmp/loan-list-performance-20261023/candidate-page-comparison.json`.
 
 All 99 financial/readiness regressions pass in 119.700 seconds: direct/paper/import/

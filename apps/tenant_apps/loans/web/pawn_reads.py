@@ -384,6 +384,15 @@ def pawn_loan_detail(request, pk):
 
     context["renewals"] = [restated_renewal(row) for row in context["renewals"]]
     context["releases"] = [restated_release(row) for row in loan.releases.all()]
+    context["can_review_mistaken_closure"] = (
+        context["can_administer"]
+        and loan.state == "CLOSED"
+        and any(not hasattr(row, "reversal") for row in context["releases"])
+        and all(
+            request.loans_workspace_access.can(action)
+            for action in ("loan.release", "loan.repay", "loan.accrue")
+        )
+    )
     context["latest_approval"] = approval
     from .portable_documents import source_copies
 
@@ -410,6 +419,9 @@ def pawn_loan_detail(request, pk):
         actions = ("data.edit", *recording_actions(recording_data(loan)))
     context["can_record_completed_payout"] = adapter is not None and all(
         request.loans_workspace_access.can(action) for action in actions
+    )
+    context["can_resume_native_payout"] = (
+        adapter == "RETAINED_NATIVE" and context["can_record_completed_payout"]
     )
     context["completed_payout_blockers"] = ()
     if context["can_record_completed_payout"] and adapter == "RECORDED":
@@ -481,7 +493,8 @@ def pawn_loan_detail(request, pk):
             pass
         else:
             context["can_correct_origination"] = True
-            context["can_record_completed_payout"] = False
+            # Retained native evidence and original paper facts are distinct
+            # recovery choices. Discovering one must not conceal the other.
     from apps.tenant_apps.loans.services.recorded_collections import recording_for
 
     recorded_contract = recording_for(loan)
@@ -885,6 +898,24 @@ def _primary_action(loan, context):
                 )
                 + "?review=1",
                 "message": "These are unconfirmed facts about a payout already made. Review and record them without paying again.",
+            }
+        if context.get("can_resume_native_payout"):
+            return {
+                "label": "Resume payout correction",
+                "url": reverse(
+                    "workspace_loans:pawn_loan_record_completed_payout",
+                    args=[loan.workspace.slug, loan.pk],
+                ),
+                "message": "The recorded payout was reversed and this correction is unfinished. If the corrected money was already paid, review its actual date using the retained payout evidence. If it is still unpaid, edit the draft and review the intended payout date before approving and paying.",
+            }
+        if context.get("can_correct_origination"):
+            return {
+                "label": "Review origination correction",
+                "url": reverse(
+                    "workspace_loans:pawn_loan_correct_origination",
+                    args=[loan.workspace.slug, loan.pk],
+                ),
+                "message": "A fully reversed payout is retained. Use this review only when the original paper agreement and actual earlier payment need recording. If money is still unpaid, finish the draft with its intended payout date instead.",
             }
         if context.get("can_edit_loan") and loan.loan_date < context["today"]:
             return {

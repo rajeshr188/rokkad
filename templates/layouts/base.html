@@ -2,7 +2,7 @@
 {% load i18n %}
 <!DOCTYPE html>
 {% get_current_language as current_language %}
-<html lang="{{ current_language }}">
+<html lang="{{ current_language }}" data-ui-density="{{ ui_density|default:'guided' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -32,6 +32,8 @@
     {% include 'components/brand_head.html' %}
     <link rel="stylesheet" href="{% static 'css/accessible-ui.css' %}">
     <link rel="stylesheet" href="{% static 'css/app-shell.css' %}">
+    <link rel="stylesheet" href="{% static 'css/ui-density.css' %}">
+    {% if user.is_authenticated %}<script src="{% static 'js/ui-density.js' %}" defer></script>{% endif %}
 </head>
 <body class="{% block body_class %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
     <a class="skip-link" href="{% block skip_target %}#main-content{% endblock %}">{% translate "Skip to main content" %}</a>

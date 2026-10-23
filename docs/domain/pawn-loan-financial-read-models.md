@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-21
+updated: 2026-10-23
 tags: [loans, pawn-loan, balance, obligations, exposure, risk]
 related:
   - ../adr/2026-08-11-loans-product-obligation-and-risk-architecture.md
@@ -9,6 +9,16 @@ related:
 ---
 
 # PawnLoan Financial Read Models
+
+The [whole-closure correction](../adr/2026-10-23-mistaken-whole-closure-correction.md)
+compensates an explicitly false settlement from its erroneous effective date;
+recording time remains today. Original events and genuine earlier receipts stay
+immutable. Paired release catch-up is compensated where required, while legitimate
+completed/cumulative recognition remains owed. Existing native/opening/recorded
+continuation calculates the restored current debt without a new payout, receipt,
+policy, tenure or guessed interest. Current dated custody excludes the exact false
+closure/handover assertions identified by the correction and retains its IN_VAULT
+compensation. This is not an actual return or an inferred storage placement.
 
 An operation-local `PawnLoanBalanceInputs` shares validated opening evidence
 between adjacent monthly report dates. It reuses the canonical event fold,

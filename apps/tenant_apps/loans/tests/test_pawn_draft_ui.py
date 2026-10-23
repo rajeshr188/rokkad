@@ -3361,7 +3361,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
         )
         self.assertContains(action, "Correction preflight")
         self.assertContains(
-            action, "This event is currently the next safe correction target"
+            action, "The current event and release dependencies pass review"
         )
 
         missing_confirmation = self.client.post(

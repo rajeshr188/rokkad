@@ -2,7 +2,7 @@
 {% block workspace_content %}<div class="container py-4" style="max-width:900px">
 <h1 class="h3">Check paper transactions · {{ loan.loan_number }}</h1>
 <p>Check this loan's receipts, renewals and closure against the source records. This optional reconciliation records what staff checked. Supported recorded positions remain usable without a separate book check. Reporting known missing activity keeps the position provisional. This does not change balances or confirm collateral prices.</p>
-<p>For a migrated opening loan, check activity from its opening checkpoint. Earlier history remains represented by that checkpoint; this review does not reconstruct missing earlier receipts.</p>
+<details data-guidance-disclosure {% if ui_density != 'compact' %}open{% endif %}><summary>Checking a migrated opening loan</summary><p>For a migrated opening loan, check activity from its opening checkpoint. Earlier history remains represented by that checkpoint; this review does not reconstruct missing earlier receipts.</p></details>
 <div class="alert alert-info"><strong>Current recording practice: {{ current_capture.label }}</strong><div>{{ current_capture.message }}</div></div>
 <p>For today, check all paper activity up to this review. Continue paper or mixed capture if transactions still happen off-system. If every future transaction for this loan will be entered directly in Rokkad, choose that option after checking complete records through today. Later paper activity or historical corrections can make this additional assurance outdated without invalidating a supported recorded position. Reporting missing activity keeps balances provisional.</p>
 <form method="post">{% csrf_token %}{{ form.non_field_errors }}

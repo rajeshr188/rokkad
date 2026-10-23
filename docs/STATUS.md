@@ -7,6 +7,454 @@ tags: [status, architecture]
 
 # Status
 
+## Lifecycle integration and release candidate prepared (23 October)
+
+The owner accepts the recommended order: commit the remaining operational
+documentation separately, integrate lifecycle/application density (now FW-031)
+onto current main, run full CI and review the integrated app, then prepare the
+production migration/backup/rollback plan. D00062's live correction remains a separate reviewed action after
+release. The documentation checkpoint records historical operations only; it
+does not activate messaging, renew access or change production.
+
+The clean integration on main `02bd0056` is in
+[draft PR 16](https://github.com/rajeshr188/rokkad/pull/16), preserving current-main
+payout preparation, stable draft/photo identity, report delivery and Active/list
+performance. Application density is FW-031 because main already uses FW-029 for
+larger report exports. Loans correction migration is 0101 after main's 0100;
+Accounts 0003 and data_portability 0034 retain their names.
+
+All 130 selected acceptance tests, 39 preparation/directory regressions and the
+additional later-handover transfer/re-export/exact-recovery case pass.
+The browser runs cover 14 fictional screens at desktop/tablet/phone widths;
+desktop review and phone entry/correction screenshots are inspected. Local image
+`81f7498e` verifies 2,084 packaged source files, restricted production-settings
+startup, no migration drift and hashed static assets against the isolated review
+copy. Original loan/event/numbering fingerprints remain unchanged by migration.
+The integrated review is at `http://127.0.0.1:8002`, using the existing local
+review login. Real HTTP checks verify both entry modes and CSRF preference saving
+across sessions. Quality, boundaries, current docs and preserved archives pass.
+Full CI acceptance is tracked against the latest head in
+[PR 16 checks](https://github.com/rajeshr188/rokkad/pull/16/checks); a passing complete
+run is required before release. The disposable test database is removed and its
+catalog absence verified. Production release and D00062 correction remain unperformed.
+See the [candidate, migration and rollback preparation](implementation/loan-lifecycle-release-preparation-20261023.md).
+
+The first complete integration run finds two old message assertions across
+inherited settlement and later-handover regressions. The assertions now check
+bounded closure guidance and linked closure/handover review, and confirm that
+rejected generic reversal preserves CLOSED state, customer custody, event count
+and zero settled debt. The handover case also retains financial event fingerprints.
+Other receipt/origination recovery expectations remain.
+This is a test-only alignment; the application behavior is unchanged. Complete
+latest-head CI remains the acceptance gate; superseded failed/cancelled runs are
+retained as evidence.
+
+## FW-031 application density implementation (23 October)
+
+After accepting the local lifecycle/New loan review, the owner resumes FW-031
+and requests one combined commit. Guided / Compact is now a personal account
+preference, shared across Workspaces and devices. The switch appears in the
+authenticated Workspace/account shells; My account provides its ordinary form.
+Compact reduces spacing and collapses optional explanations in final review,
+corrections, repayment, release and handover. The same inputs/files, amounts,
+warnings, evidence and confirmations remain. Paper review transaction amounts
+are always visible. The earlier browser-local entry-only preference is retired.
+
+Accounts migration 0003 adds the enum and constraint. It has been applied only to
+the isolated review copy and disposable test database. No production change is
+authorized here. The final 77-test acceptance run and two additional transfer/
+re-export/exact-recovery cases pass. Browser checks cover 14 actual fictional
+screens at desktop/tablet/phone widths, preserving values/photos, financial facts,
+keyboard disclosure and failed-save recovery. A real restricted-runtime local
+HTTP check verifies CSRF saving and persistence across independent sessions.
+The existing local review login is unchanged. See the
+[implementation and verification record](implementation/application-density-20261023.md).
+
+## Loan lifecycle recovery implemented locally (23 October)
+
+The entry-only density statements below describe the first accepted increment;
+the FW-031 checkpoint above supersedes that presentation scope.
+
+The owner authorizes implementation after the visual review. Local changes align
+reversal readiness with release/custody checks, route unfinished payout correction
+to the retained native review, separate original/later handover evidence and add
+the bounded mistaken-whole-closure review/command. Native, opening and recorded
+debt continue from their saved terms; paired recognition, obligations and custody
+are compensated atomically, without new cash or an invented return/storage slot.
+The original evidence and independent batch neighbours remain unchanged. See the
+[implementation and verification record](implementation/loan-lifecycle-recovery-20261023.md).
+
+New loan entry offers Guided / Compact on the same form, with a user-keyed
+browser preference. Fields, photos, amounts, warnings and permissions remain.
+Final review and other screens retain one presentation. The stale journey guide
+is updated. Loans 0101/data_portability 0034 protect new evidence and admit
+servicing bundle 10; deployment needs compatible readers and owner-only migrations.
+No production migration, deployment or live customer correction occurs here.
+
+The 115-test acceptance and 51-test correction regression runs pass, with focused
+transfer/re-export/exact-recovery and restricted-role evidence checks. Browser
+checks exercise actual entry/edit/errors/review/setup at three widths, retain
+values/photos and restore the choice on reload; no page errors or overflow.
+Ruff/Black, boundaries, migration drift, documentation links and preserved
+originals are checked separately. This is selected verification, not a full Loans
+suite or physical/production acceptance. Existing unrelated changes are preserved.
+The named disposable test database is removed afterward; its absence is verified
+in the PostgreSQL catalog.
+
+A restricted-runtime, database-enforced READ ONLY source check confirms D00062's
+opening-review/2 aggregate rule, false-handover graph and three independently
+evidenced batch members. It does not simulate/post a correction or calculate a
+real corrected balance. The production loan remains CLOSED and untouched.
+
+The owner subsequently defers broader Guided / Compact coverage to future work:
+origination including final review, and possible correction/servicing/release/
+handover coverage with an application-wide preference. This is
+[FW-031](plans/future-work.md#fw-031-broader-guided--compact-experience); the current
+implementation still changes density only on New loan entry.
+
+Local browser review is now running at `http://127.0.0.1:8000` from the current
+checkout, using the separate `rokkad_lifecycle_review_20261023` database and a
+restricted runtime role. A read-only development snapshot was restored there;
+owner-only migrations preserve original loan/event/numbering fingerprints.
+The copied jcl-13 Workspace has an audited 14-day local access extension and
+clearly fictional entry configuration. Authenticated dashboard and New loan
+requests return 200 with the Guided / Compact controls and script present.
+Shared development and production are unchanged. Restart instructions are in the
+[implementation record](implementation/loan-lifecycle-recovery-20261023.md#local-browser-review).
+The owner subsequently needs local login recovery: only the copied workspace
+owner's password is reset, and ordinary CSRF-protected password login reaches
+New loan successfully. The loopback HTTP profile explicitly disables Secure
+cookie flags; CSRF protection remains enabled. Credentials are not stored in
+tracked documentation or changed in shared development/production.
+
+## Guided and Compact origination preview (23 October)
+
+Historical preview checkpoint; the local implementation checkpoint above
+supersedes the pending-review wording below.
+
+The owner likes the proposed compact entry for regular users and asks to retain
+explanatory entry for newcomers. The revised design uses one shared form with a
+visible Guided / Compact switch beside the heading: Guided initially, Compact
+by personal choice, remembered per user and reversible. Account age does not
+automatically determine experience. Both presentations retain corrected recovery
+guidance, mandatory facts, warnings and full final review. The
+[consolidation plan](plans/loan-lifecycle-consolidation-20261023.md) records this
+presentation preference; no parallel financial workflow is proposed. The focused
+conversation preview simulates this choice. Application implementation and
+production corrections remain pending the requested review.
+
+The owner's explicit clarification limits this preference to the **New loan
+entry screen only**. Final review, corrections, servicing, release and handover
+keep one consistent presentation; no app-wide density preference is proposed.
+The focused prototype passes 16 responsive/theme views and nine interaction
+checks, including input/photo retention, unchanged final review and preference
+restoration, with no page errors. Desktop and phone renders are inspected.
+
+## Loan consolidation before/after preview prepared (23 October)
+
+The owner's next proceed advances the review recommendations into concrete
+before/after examples and the [proposed correction scope](plans/loan-lifecycle-consolidation-20261023.md).
+Five inspectable comparison screens cover ordinary entry, original amount
+correction, unfinished payout recovery, mistaken closure/handover and current
+release evidence. Current is a reconstruction, Proposed is a local design
+simulation. No preview button changes application or customer records.
+The D00062-shaped review requires explicit non-receipt/custody/item facts and
+keeps confirmation unavailable until exact dated interest is calculated; no real
+current balance is invented. Missing-price and linked-renewal examples retain
+visible errors/holds. The proposed contract addresses dates, original versus
+remaining principal, interest recognition, independent/shared batches, storage,
+immutable evidence, recovery/export and rollback. Origin coverage remains a
+profile-specific implementation/release gate, not a source-conversion shortcut.
+The final local comparison passes 40 responsive view checks across five screens,
+two variants and four widths, plus nine interaction checks, with no page errors;
+desktop/full-phone renders are inspected. These are prototype checks, not tests
+of the unimplemented financial correction. The requested visual review precedes
+application implementation and live repair.
+
+## Loan lifecycle consistency review ready for scope discussion (23 October)
+
+The owner chooses lifecycle analysis before consolidation, followed by agreement
+on findings/scope, before/after review and then implementation. The
+[review and lifecycle matrix](implementation/loan-lifecycle-consistency-review-20261023.md)
+records seven findings: optimistic reversal preflight, missing mistaken
+closure/later-handover recovery, recorded whole-closure cancellation limits,
+unfinished-payout guidance, conflicting current handover presentation,
+independent-versus-combined batch correction and stale lifecycle guidance.
+Existing retained-native earlier-payout recovery is confirmed; a new generic
+native recovery mechanism is not justified by the incident alone. Intentional
+partial-release, evidence, chronology and connected-history restrictions remain.
+
+All 49 selected local checks pass, including four fictional diagnostics that
+reproduce the inconsistencies and 45 existing lifecycle tests; diagnostic passes
+do not mean defects are fixed. The named disposable local test database is
+destroyed afterward. No application change or new production test/correction is
+performed. The owner reports RA00692 active. For D00062 the owner confirms no
+settlement cash and no physical return; the 21 October handover record arose
+from a default-change-related adjustment, not proof of movement. Its production
+record remains untouched. Findings/scope discussion is the next step; feature
+implementation and presentation cleanup await the requested previews/review.
+
+## Production loan-list improvements accepted (23 October)
+
+Active is the default in all Workspaces; explicit All statuses, Drafts, Closed,
+search, export and return navigation preserve their selected scope. PR 13 merged
+at `fcc14572`; performance PR 14 merged at `02bd0056`, with all eleven required
+checks passing for each exact reviewed source tree.
+
+Production runs source `5ec176e2` on all three readers, with 2,070 packaged files
+verified per reader and four compatible scheduled readers. Six timers are active.
+Pre/post backups, remote download verification, encrypted application-image
+recovery, thirty screens, public HTTPS, static and startup checks pass. Canonical
+business rows, 131 displayed balances and 15 financial/policy/access samples stay
+equal across the image-only switch. Trial extensions and configuration are
+preserved. No migration, financial post, customer correction or message sending.
+
+Historical matching retains exact pending IDs; readiness reads blocking facts;
+optional balances reuse existing batch accrual evidence with per-row validation
+and explicit unknown results. The 33 directory/export and final 99 financial/
+readiness suites pass. Same-snapshot first-page query counts fall JCL 484 -> 69,
+JSK 471 -> 69 and Lakshmi 476 -> 66, with identical financial facts for all 75
+rows. The additional oldest-page comparison preserves all 56 rows; opening
+validation queries remain. Timings cover isolated views, excluding middleware,
+network and assets. See the [release and acceptance record](implementation/loan-list-production-release-20261023.md).
+
+The owner requests a separate loan-list documentation commit after the lifecycle/
+FW-029 commit `b355661c`. This records the existing investigation and accepted
+release; it performs no additional rollout. Unrelated WhatsApp work is preserved.
+
+## Active-default implementation checkpoint (23 October)
+
+The owner requests Active loans as the default after the production performance
+review. The isolated `work/loan-list-active-default-20261023` branch on deployed
+main `b043c27c` implements this without an extra redirect. Missing status selects
+Active and skips historical admission checks; explicit `state=` retains All
+statuses across paging, exports, filter-chip removal and validated return links.
+Drafts/Closed remain available; source-only bookmarks keep their scope. Clear all
+returns to Active. All **142 affected checks** pass: the 141-case directory/export/
+draft/navigation suite and the additional admitted closed-position list/export
+case. Black, Ruff, application boundaries, documentation links and whitespace
+checks pass. This checkpoint is now merged and deployed as recorded above.
+
+## Production loan-list slowdown identified (23 October)
+
+Restricted-runtime read-only profiling confirms default all-status directory
+rendering at 2.57–2.85 s for JCL, 1.38 s for JSK and 1.93 s for Lakshmi, versus
+0.17–0.19 s for Active views with balances off. The dominant cost is one historical
+admission/exclusion query before pagination, not borrower/collateral hydration.
+JCL scans 26,664 archive snapshots to retain 15 pending source records; the plan
+includes 26,649 internal loan lookups and significant JIT compilation. A
+transaction-local JIT-off comparison preserves exact result IDs but remains slow;
+no persistent setting changes. Optional current balances separately show roughly
+15 extra queries per active displayed loan (106 -> 482 queries for 25 rows).
+Full-page setup readiness also repeats per-series policy reads.
+
+The [review](implementation/loan-list-performance-review-20261023.md) records the
+measurements, limitations and recommended order: historical query, lightweight
+directory readiness, then batched financial reads. These measure rendered views,
+excluding HTTP middleware/network/assets. No business writes, application fix or
+deployment. Evidence: `.tmp/loan-list-profile-20261023/`.
+
+## Production trial-access extensions renewed (23 October)
+
+The owner requests verification and renewal of expired production extensions for
+JCL, JSK and Lakshmi Pawn Broker. At 05:46 IST, restricted-runtime read-only checks
+confirm all three latest full-access decisions expired on 22 October at
+23:39:08 IST and effective access is read-only. Matching the previous seven-day
+extension, new audited decisions **4 / 5 / 6** restore full access through
+**29 October 2026 at 23:39:08 IST**, preserving the original fractional seconds.
+The deployed `record_access_decision` service records these atomically under the
+existing active platform administrator (9), with audit records
+114175 / 114176 / 114177. Independent read-only verification at 05:47 IST confirms
+the committed latest decisions and full access for all three Workspaces.
+
+Original Subscription, entitlement, SubscriptionEvent, Invoice and Payment rows
+remain exact; original trial dates are preserved. Exact expiry-boundary checks
+return to the ordinary read-only policy. No code, schema, payment, notification or
+global grace-policy change. Evidence: `.tmp/workspace-trials-20261023/`.
+
+## Live pilot attempted: Meta billing eligibility blocks delivery (22 October)
+
+The owner approves the exact operator setup/procedure. The separate restricted
+privacy role and root-only key/storage configuration are installed; the temporary
+owner connection is removed. The real production journal is published/read back
+at sequence 1, with an owner-only Drive receipt independently downloaded, hash/MAC
+verified and acknowledged in protected custody. The attended support/retention
+procedure is adopted; no real removal, fixed deletion promise or automated monitor
+is activated. Existing platform operator ID 9 performs journal operations; JCL
+owner ID 1 remains the message actor/recipient. No account permission changes.
+
+At 15:04 IST, one fresh JCL setup source is dispatched through the deployed native
+restricted-role services. Meta returns HTTP 200 and a real message ID, then the
+authenticated callback reports **failed, error 131042** (billing/payment eligibility).
+Exactly one attempt/reservation remains consumed, INR 2.497100 under the INR 10 cap;
+there is no retry. Owner history displays Delivery failed and the JCL setup link
+opens correctly. Actual phone delivery/read/STOP acceptance remains unmet.
+
+The exact Meta account still shows INR 999.99 prepaid funds, but its messaging
+summary says No payment method found. Read-only health is LIMITED for pending
+display-name/business verification; WABA/app are AVAILABLE. The precise reason
+for 131042 remains unresolved; do not blame optional GST fields or infer success
+from account funding/health. Billing settings remain unchanged.
+The 15:09 closing export finds no new withdrawals; sequence 1/independent custody
+remain current and remote verification passes. Permanent web/worker switches are
+off, token absent, and all three readers retain their IDs/start times. Resolve
+Meta eligibility before a separately dated fresh-source pilot. See the
+[actual pilot record](implementation/whatsapp-jcl-live-pilot-20261022.md).
+
+The owner confirms non-receipt. Follow-up billing inspection finds that this
+account's only Add payment method option is UPI and advances to an Add funds
+amount form; it is closed without input/payment. The generic missing-method
+label therefore does not establish that another top-up or card is required.
+The owner explicitly approves the prepared support request and displayed Beta
+testing/AI terms. A 930-character version is submitted through Meta's Help form;
+Meta asks for additional details, with no case number or human escalation yet.
+A clarification is prepared about the existing account/payment linkage, funded
+balance, failed Utility attempt and pending verification. Automatic approval
+review initially rejects its submission as additional sensitive disclosure beyond
+the approved text. The owner then explicitly approves that exact follow-up;
+submission succeeds. Meta classifies it as Failed payment and asks for an asset;
+the matching Rokkad Business Manager portfolio is selected. The final Get help
+result offers only a generic Facebook Help Center link and satisfaction survey,
+with no chat, ticket submission or case number. This route does not establish a
+support case, human escalation or correction. The official Direct Support link
+is unavailable for the session. No payment, migration or WhatsApp retry occurs;
+sending stays off and the one-attempt allowance is not reset.
+
+The separate developer-support route is then checked in the signed-in browser.
+Engineering > unexpected error > WhatsApp Business API ends at documentation;
+answering No offers no escalation. The separate Report a Bug tool says No access.
+Opening My Apps redirects to **Account confirmation needed**, citing unusual
+developer-account activity. Confirm Account opens a Facebook Security check
+requiring an SMS login code to the owner's existing number ending 6981. The
+checkpoint is retained for owner completion; no SMS code is requested or entered
+by the agent. Restore developer-account access before reassessing the bug/support
+route. This access restriction is not proof of the cause of message error 131042.
+
+### Earlier preparation checkpoint
+
+The owner asks about pairing, then directs proceeding with the next practical
+milestone: one setup-help message to the paired JCL owner. Fresh restricted
+read-only checks at 14:40 IST preserve revision 4/setup-only consent and zero
+requests/deliveries/attempts. The authenticated owner page confirms the paired
+number ending 6981 and displays a setup review without confirming a source.
+An exact Meta GET at 14:42 reconfirms the approved unchanged setup template;
+billing still shows INR 999.99 available. Today's official rate-card download
+matches the previously verified 1 October artifact. Exact JCL-only/setup-only
+one-attempt/INR 10 controls for 22 October, 09:00–18:00 IST, pass read-only
+validation against deployed code at 14:46. There is no existing budget day.
+
+The remaining operator credential/key installation and manual policy adoption
+are prepared in the [live-pilot procedure](implementation/whatsapp-jcl-live-pilot-20261022.md).
+The separate privacy role and operator directories remain absent, with no privacy
+events. A specific approval asks to use the existing database-container owner
+credential once for the reviewed restricted-role provisioning, install existing
+accepted key/bucket credentials in root-only operator paths, initialize/publish
+the real lineage with independent Drive receipt custody, and adopt the attended
+support/retention procedure. The completed migration-only approval is not reused.
+No source, sending attempt, production setting or new credential is created.
+Further recovery drills are outside this work. If the dated window expires,
+do not send or silently extend it. Evidence: `.tmp/whatsapp-live-pilot-20261022`.
+
+## Live: WhatsApp receive-only release (22 October)
+
+The approved retry succeeds at 14:08 IST on merged `b043c27c`. Migration 0005 is
+applied through the actual schema owner, existing runtime grants are aligned and
+the temporary owner-connection file is removed. All three live readers verify
+2,067 files on the candidate image; four scheduled readers are aligned and six
+timers are restored. Financial/policy parity passes for three Workspaces and 15
+samples, with canonical business rows unchanged during the write pause. Public
+HTTPS is open. Merged-main CI also passes all eleven selected checks at
+[run 39743143847](https://github.com/rajeshr188/rokkad/actions/runs/39743143847).
+The restricted live WhatsApp check passes forced RLS, seeded lineage, private
+owner-preferences GET and no pending migration; the privacy-maintenance role is
+absent. Intent creation/dispatch remain false and the outbound token absent.
+Final acceptance passes at 14:13 IST: 30 read-only screens, four hashed static
+assets, no startup errors, unchanged JCL pairing revision 4/setup-only choices,
+zero setup requests/deliveries/attempts and successful pre/post backup cycles
+with remote download verification and retention checks. The previous image and
+all failed-attempt evidence are retained. See the
+[release record](implementation/whatsapp-receive-only-release-20261022.md).
+Earlier rollback/pending-approval states below are historical.
+
+The owner now explicitly approves one-time use of the existing schema-owner
+credential from the database container. The corrected read-only preflight
+authenticates the actual table owner via its configured password secret file,
+validates the single pending migration and removes the temporary private
+credential file. Source/pairing/reader checks pass again and the full-cycle
+receive-only retry starts with a fresh maintenance/backup gate. The failed first
+attempt's evidence is retained. Sending remains disabled; the old stopped-writer
+resume helper is not used. The earlier pending-approval state below is resolved.
+
+PR #12 is merged at `b043c27c`, with source identical to the reviewed green-CI
+head. The receive-only attempt reaches its verified backup/business-state gate,
+then migration 0005 fails on its first DDL: configured `rokkad_prod_owner` does
+not own the older WhatsApp delivery table (`rokkad_bootstrap` does). The migration
+rolls back fully. Automatic approval review rejects use of the database container's
+owner password because that credential source needs explicit approval; no such
+password is retrieved or used. The old application/routing, all three readers and
+six timers are restored and HTTPS returns 200. JCL's pairing and setup-only choices
+are unchanged, with zero requests/deliveries/attempts. Migration 0005 remains
+unapplied and sending remains disabled. A specific credential-source approval
+question is pending. See the [release/rollback record](implementation/whatsapp-receive-only-release-20261022.md).
+
+The owner's next “proceed” authorizes the recommended merge and receive-only
+rollout. PR #12 is merged at `b043c27c`; its source tree exactly matches reviewed
+`d7f07e8c` and the passing PR CI. The receive-only release is being prepared under
+`.tmp/whatsapp-receive-only-20261022`. All three live readers match the prior
+2,059-file baseline; the candidate verifies 2,067 files, and restricted read-only
+preflight shows only migration 0005 pending. JCL pairing revision 4 and setup-only
+consent remain intact, with zero requests/deliveries/attempts. No credential or
+outbound activation is authorized: intent creation and dispatch remain false,
+and the outbound token remains absent. Prior draft/hold statements below describe
+the earlier checkpoint. Sending remains held.
+
+The owner asks the agent to perform the technical review. Review of exact PR
+head `d7f07e8c` finds no additional blocking defect across pairing/consent,
+privacy/journal recovery, SQL/RLS/role boundaries, dispatch/receipt behavior and
+the release procedure. Existing exact-source CI remains green. The code is ready
+for a merge decision and separately approved receive-only rollout; PR #12 remains
+draft and unmerged, with deployment and sending held. See the
+[technical review](implementation/whatsapp-pr12-technical-review-20261022.md).
+
+Following the owner's direction to focus on usable integration, the isolated
+`work/whatsapp-jcl-pilot-20261022` branch starts from reviewed `6ee656a4` on main
+`2339cc9a`. A full local source image is built with seven focused native pilot-flow
+tests. Live read-only checks reconfirm JCL's active owner, current pairing,
+setup-only consent and zero setup requests/deliveries/attempts. The exact Meta
+setup template remains APPROVED. The seven final native-pilot cases and 110
+existing regressions pass on byte-identical application code: 117 distinct checks
+across targeted runs. An intermediate STOP test assertion error is corrected and
+rerun without an application change. Source manifest, disabled outbound settings,
+dependencies, Django and schema checks pass. No further recovery drill or
+production change is part of this work.
+The candidate's short gate list separates source review/CI and receive-only
+deployment from operational policy and a later dated one-attempt/INR 10 send.
+The clean isolated branch is checkpointed at `2ec35f8a`, above reviewed
+`62fe8d24`/`6ee656a4`. Its manifest-bound local image remains staged and the
+temporary fictional test app/database are stopped with evidence retained. Exact
+private-repository publication/draft-PR/CI approval is granted. The exact three
+commits are pushed to [draft PR #12](https://github.com/rajeshr188/rokkad/pull/12),
+targeting unchanged main `2339cc9a`. [Exact-source CI](https://github.com/rajeshr188/rokkad/actions/runs/39735482984)
+at `2ec35f8a` finds one concurrent cancellation error among 974 WhatsApp/portability
+cases. The correction `d7f07e8c` rejects committed removal under the scope locks
+before reading apply's post-commit journal/checkpoint publication. A deterministic
+test covers the real partial-publication interval. The draft PR is updated and
+[fresh exact-source CI](https://github.com/rajeshr188/rokkad/actions/runs/39738314982)
+passes all eleven selected checks on exact head `d7f07e8c`: 975 WhatsApp/portability
+cases, 3,137 Loans cases across three shards (1,121 / 1,001 / 1,015), quality,
+foundation, boundary, billing and rates, including the aggregate result. PR #12
+remains draft, mergeable and unmerged. All 42 local privacy/pilot cases pass;
+the exact clean-commit image also passes both cancellation regressions and all
+seven pilot cases (nine total). All 2,067 packaged files match `d7f07e8c`;
+image `sha256:2c56003466a383a15f59835e73170ccf300e7b4a114504b1d24bb3be2160a303`
+is staged locally with outbound switches off and token absent. Source, dependency,
+Django and schema checks pass. The earlier staged image predates this correction
+and is superseded for release. Temporary test apps/database are stopped again,
+with all containers, volumes and evidence retained.
+No merge, deployment or sending occurs.
+See the [pilot release candidate](implementation/whatsapp-jcl-pilot-release-20261022.md).
+
+
 ## Local: batch current-balance source reads (23 October)
 
 Optional page balances reuse the existing batch accrual-evidence reader and
@@ -449,7 +897,7 @@ the changes or alter production configuration or business data.
 Production runs `c1ae606e` from maintained main, following PR #7 and all eleven
 successful selected CI jobs, including 3,043 Loans tests. The release includes
 unified ordinary preparation and concise entry/review, bounded monitoring reads,
-due-work scheduling/retries and seven owner decision reports. Loans 0098/0099/0100
+due-work scheduling/retries and seven owner decision reports. Loans 0101/0099/0100
 are applied, with no pending migrations.
 
 Monthly statements and portfolio summaries above 1,000 selected ordinary loans
@@ -1079,3 +1527,97 @@ is now complete without branch pruning or history rewriting.
   print/hardware, source-specific unsupported corrections and live pilots retain
   the limits in their implementation records. Deployed code is not blanket
   acceptance of every source graph. See [future work](plans/future-work.md).
+
+## WhatsApp recovery publication staged (21 October)
+
+On 21 October, attended encrypted privacy-journal publication/recovery tooling and
+a fresh frozen local WhatsApp image are prepared under the deployment hold.
+Twelve fake-store tests pass on Windows and Linux; the Linux CLI round trip checks
+private files, root-only operation and fresh-target recovery with networking off.
+All 2,012 packaged source files match the frozen manifest; existing privacy sources
+match the earlier database/replay acceptance. Independent latest-receipt custody
+remains an operator gate, and a valid old receipt cannot prove freshness. No cloud
+bucket/token, production lineage/maintenance role, migration, restart, schedule,
+policy adoption or outgoing message is activated. See the
+[candidate and operational limits](implementation/platform-whatsapp-privacy-recovery-20261020.md#frozen-local-release-candidate-21-october).
+
+On 22 October the owner authorizes the independent-storage continuation. Both
+the current local checkpoint `2676f2af` and the staged image contain identical
+packaged application source across 2,012 files. However, both
+browser-control entry points fail to start their Node runtime with path-not-found
+error 3; session reset/retry also fails. The attended bucket/scoped-credential and
+fictional remote-recovery checklist is documented, but Cloudflare has not been
+inspected or changed. No bucket/token/upload, production setup or sending occurs.
+See the [continuation record](implementation/platform-whatsapp-privacy-recovery-20261020.md#independent-storage-continuation-22-october).
+
+The owner later reports the dedicated bucket ready after manual creation guidance.
+Account/bucket privacy/scope are not independently verified because browser control
+still cannot start. A console-only credential helper now passes fictional DPAPI,
+private ACL/disk-readback and overwrite-refusal checks; it will save owner-entered
+S3 credentials encrypted outside OneDrive/Git. No actual token creation, credential
+receipt or remote publication/recovery is yet verified. See the
+[handover record](implementation/platform-whatsapp-privacy-recovery-20261020.md#owner-created-bucket-and-credential-handover).
+
+Browser control is subsequently restored. The dedicated bucket is independently
+verified in the intended Cloudflare account: APAC, empty, public access disabled,
+no custom domain or object-expiry rule. No bucket settings change. A dedicated
+account-token form is prepared for only that bucket, Object Read & Write and a
+30-day TTL, with no IP filter. The owner then explicitly approves creation.
+Submission succeeds; a separate token-list readback verifies the expected name,
+sole bucket, permission and Active until 21 November 2026 status. The one-time
+credentials page remains open for owner transfer into the protected local helper;
+credential values are not read/captured or installed by the agent. The helper's
+save receipt is not yet present. Remote fictional recovery, independent latest-
+receipt custody and production setup remain pending; deployment and sending stay
+on hold. See the
+[created-token checkpoint](implementation/platform-whatsapp-privacy-recovery-20261020.md#approved-token-created-22-october).
+
+The owner then reports Credentials saved. The actual save receipt and independent
+owner/SYSTEM-only ACL checks pass. At 11:27-11:29 IST, real R2 fictional publication,
+conditional-write rejection, readback and fresh-target recovery pass; missing or
+corrupt artifacts and existing targets fail as required. Four clearly identified
+test objects remain, including a separate negative fixture; no deletion occurs.
+A fictional receipt is stored in the existing owner-only Google Drive recovery
+folder, downloaded byte-for-byte and used by a fresh process to recover the good
+R2 pair. No source journal/original receipt is read by that recovery. The real
+production key and database are untouched. The same-workstation rehearsal does
+not establish independent-host acceptance or production latest-receipt custody.
+Their operator procedure is prepared, with actual production acknowledgement,
+lineage/key/role provisioning, migration and publication monitoring still pending.
+Deployment and sending remain on hold; no schedule or renewal is installed. The
+dedicated token expires 21 November 2026. See the
+[real-cloud acceptance and remaining gates](implementation/platform-whatsapp-privacy-recovery-20261020.md#saved-credentials-and-real-cloud-fictional-recovery-22-october).
+
+The owner next authorises the separate-host fictional drill. Its minimal-source,
+short-lived GET-capability packet and offline restore container are prepared and
+pass local validation; actual Docker isolation/resource limits are independently
+verified. A non-production remote host is not yet identified. Automatic approval
+review rejects the root SSH inventory of the existing live server because the
+instruction did not clearly authorise privileged production access; no remote
+command executes. The owner is asked to supply a non-production destination or
+explicitly authorise the narrowly scoped isolated drill on the existing server.
+Separate-host acceptance remains pending. Deployment and sending remain held. See
+the [prepared drill and access boundary](implementation/platform-whatsapp-privacy-recovery-20261020.md#separate-host-drill-prepared-destination-pending-22-october).
+
+The owner subsequently explicitly authorises the existing-server root SSH
+preflight and isolated drill. At 11:43 IST it passes on a different physical host:
+two fictional artifacts are fetched directly from R2 and authenticated/restored
+offline with the independent Drive receipt and disposable key. Effective Docker
+isolation/resource limits pass inspection. Both wrapper and final independent
+readbacks confirm all three production container identities/images/start/restart
+states are unchanged. The successful test container is stopped and retained; no
+production credential/configuration, migration, deployment or sending changes.
+The earlier access blocker is resolved. Fresh replacement-host bootstrap and
+actual production key/latest-receipt custody remain separate acceptance work.
+See the [completed separate-host drill](implementation/platform-whatsapp-privacy-recovery-20261020.md#owner-approved-separate-host-fictional-drill-passed-22-october).
+
+## Retained local administrative notes
+
+The owner-requested 19 October repository privacy readback, deferred development
+workflow/Cloud ideas and reviewed literal `%SystemDrive%` cache removal are
+preserved in checkpoint `c02f9a44` and their existing implementation/future-work
+records. This reconciliation does not repeat those external or deletion actions.
+The private-repository and cache-retention guidance stays in Agent Memory and
+the retention record. Historical closing/WH02306 investigation notes remain in
+that checkpoint; the later released closing workflow and instruction to leave
+WH02306 unchanged remain authoritative.
