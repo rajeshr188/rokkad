@@ -425,7 +425,7 @@ class RecordingPreparationTests(WorkspaceTestCase):
             page.context["primary_action"]["label"], "Review completed payout"
         )
         self.assertFalse(page.context["can_approve"])
-        self.assertFalse(page.context["simple_owner"])
+        self.assertFalse(page.context["can_complete_payout"])
 
     def draft_args(self, draft):
         return dict(

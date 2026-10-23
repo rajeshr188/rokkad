@@ -7,6 +7,114 @@ tags: [status, architecture]
 
 # Status
 
+## Staff-completion full-CI heading regression corrected (23 October)
+
+PR 18's first full run finds one inherited draft-screen assertion expecting the
+generic "Recommended next step" heading. The accepted handoff presentation now
+uses "Draft — awaiting approval" in that same panel. Update the assertion and
+explicitly verify editing still leaves an unnumbered DRAFT with no approval,
+payout or financial event. No application behavior changes. A fresh full-CI run
+and replacement candidate are required before merge/release acceptance; the
+already staged `151a472f` image remains an unaccepted checkpoint. Deployment is
+still held for explicit owner approval.
+
+## Staff completion PR and updated candidate preparation authorized (23 October)
+
+After accepting the duplicate cancellation, the owner authorizes committing its
+documentation separately, pushing the staff-completion branch, opening a PR,
+running full CI, merging after acceptance and rebuilding/verifying the combined
+release candidate. Deployment remains subject to separate explicit approval.
+The candidate must include the prior merged lifecycle/density work and staff
+completion `cf69a2f6`; the earlier staged lifecycle-only image is a retained
+checkpoint, not the candidate for this expanded release. Staff completion adds
+no migrations to the existing Accounts 0003 / Loans 0101 / data_portability 0034
+release plan. FW-032 and mandatory independent approval remain deferred. The
+completed #59947 cancellation authorizes no other customer-record correction.
+
+## Approved duplicate draft cancellation completed (23 October)
+
+The owner explicitly approves cancelling only Lakshmi Draft #59947 with reason
+"Duplicate of D02055; no second payout." The deployed ordinary cancellation
+service changes it from DRAFT to CANCELLED at 18:06 IST, appending audit row 8589
+under the authorized Workspace owner account. A locked comparison against the
+reviewed source graph verifies no intervening changes before the operation.
+The draft keeps its unallocated number, preparation, item and prior audit history.
+No approval, payout, financial event or custody movement is added.
+
+An independent database-enforced read-only connection verifies the committed
+result and exact after-fingerprint. D02055 remains CLOSED with its entire saved
+loan, financial, release and related evidence graph unchanged. See the
+[completed correction record](implementation/loan-draft-duplicate-review-20261023.md).
+This approval covers the named customer-record correction only. PR/full CI/merge
+and deployment remain held; deployment still requires separate explicit approval.
+The earlier pending-correction paragraphs below are historical checkpoints.
+
+## Staff changes committed; duplicate-draft investigation (23 October)
+
+The owner authorizes step 1 only before discussing deletion/cancellation and the
+Lakshmi duplicate. Staff completion/handoffs, their tests and the FW-032 future
+record are committed as `cf69a2f6` on `work/staff-loan-completion-20261023`.
+The working tree is clean immediately after that commit; the investigation notes
+below are a subsequent documentation update. No PR, full CI, merge or deployment
+is performed for this increment.
+
+A restricted, database-enforced read-only source check finds that D02055 closed
+before separate Draft #59947 was created. The new preparation initially proposed
+D02056; its proposed number was later edited to D02055 while the source reference
+remained D02056. It has no posted financial history or official number. The owner
+confirms no second payout and an unwanted duplicate. The proposed remedy is
+audited cancellation of 59947 while retaining the original closed loan; the
+production correction remains pending specific instruction. The fictional
+rehearsal passes, including the exact proposed-number/different-source-reference
+collision, protected hard deletion, audited cancellation and unchanged original
+closed-loan evidence. A fresh read-only production preflight verifies eligibility,
+authority and no collateral-history dependencies. The disposable test database is
+removed afterward. See the [timeline, root-cause limits and deletion recommendation](implementation/loan-draft-duplicate-review-20261023.md).
+
+## Single-click New loan completion deferred (23 October)
+
+After reviewing combined completion's separate Review loan and Confirm payout
+actions, the owner asks to capture same-screen, single-final-click completion as
+[FW-032](plans/future-work.md#fw-032-single-click-new-loan-completion). The proposal
+keeps the existing SIMPLE/EXTENDED choices, same-screen human review and explicit
+actual-payment confirmation, Save draft, operation permissions, atomic completion
+and duplicate/retry protection. It is recorded only and remains unscheduled.
+The current FW-026 implementation and its 121 selected checks remain the next
+review/commit/CI integration increment. No new code or production action is added.
+Deployment still requires explicit owner approval and an updated release candidate.
+
+## Authorized staff loan completion implementation (23 October)
+
+The owner explicitly resumes the smaller FW-026 increment after reviewing the
+two existing Workspace flows. SIMPLE combined completion now uses data view,
+approval and payout grants, plus LTV-exception authority when needed, across the
+screen, POST and locked service. Workflow selection and role management retain
+their owner controls. Existing role grants and Workspace workflow choices are
+unchanged; already authorized staff gain the combined action when released.
+EXTENDED retains independent stage permissions and allows the same authorized
+person or staff handoffs. Ordinary unposted drafts and approved loans show the
+next responsibility even to readers who cannot perform it.
+
+All 121 selected checks pass, including the eleven new permission/lifecycle
+tests, existing origination/preparation/LTV regressions, exact-recovery coverage
+and nine fictional screens at 1,365/1,024/390 pixels. The final eleven staff tests
+also pass after consolidating the stage/next-action panel. Browser checks verify
+role-appropriate actions, visible financial facts, no page errors, duplicate IDs
+or horizontal page overflow; phone combined review and desktop handoff images are
+visually inspected. Python quality, app boundaries, current docs, preserved
+archives and repository hygiene pass. The dedicated disposable test database is
+removed after verification. No new schema migration, financial state or workflow engine is
+introduced. Named roles and optional mandatory independent approval remain
+deferred. See the [decision](adr/2026-10-23-authorized-staff-loan-completion.md).
+Local review runs at `http://127.0.0.1:8003/w/jcl-13/loans/setup/workflow/`, using
+the existing copied review login and migrated isolated review database. Real HTTP
+checks return 200 for workflow settings and New loan through the restricted
+runtime role; the temporary verification session is removed. The existing
+port-8002 review remains its prior merged-code checkpoint.
+Production deployment still requires owner approval. The previously staged image
+does not include this increment and must be rebuilt and verified before any
+combined release. No production role/workflow or customer record is changed.
+
 ## Lifecycle changes merged; deployment approval pending (23 October)
 
 The owner authorizes merging and explicitly requires approval before deployment.
