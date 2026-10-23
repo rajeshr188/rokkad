@@ -13,6 +13,28 @@ related:
 
 # Loan lifecycle integration and release preparation
 
+## Expanded release with authorized staff completion
+
+After reviewing and committing staff completion as `cf69a2f6`, and separately
+approving the duplicate preparation cancellation, the owner authorizes its
+documentation commit, PR/full CI/merge and an updated candidate build. Deployment
+still requires separate explicit approval. This expanded candidate includes the
+already merged lifecycle/density work plus permission-based combined completion
+and clearer staged handoffs. Staff who already hold data view, approval and payout
+grants can complete SIMPLE loans; applicable LTV-exception authority remains
+separate. No role grants, memberships or Workspace workflow selections are changed.
+
+The earlier `e903d5f2` image/static artifacts below remain a retained checkpoint.
+They do not include staff completion and are not selected for the expanded release.
+Bind the replacement image/static manifest to the new reviewed PR head and green
+full CI before release. The three planned migrations and guarded rollback order
+are unchanged; staff completion adds no migration. FW-032 and mandatory independent
+approval remain deferred. D00062's actual correction still requires separate
+review. The approved #59947 cancellation is complete, with its original closed
+loan and financial/custody evidence retained; do not reapply it as a smoke test.
+
+## Earlier lifecycle-only preparation checkpoint
+
 The owner approves committing the remaining operational documentation separately,
 integrating onto current main, running full CI, reviewing the integrated app and
 preparing a production release. Deployment and D00062's actual correction remain

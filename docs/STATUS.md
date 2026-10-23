@@ -7,6 +7,59 @@ tags: [status, architecture]
 
 # Status
 
+## Staff completion PR and updated candidate preparation authorized (23 October)
+
+After accepting the duplicate cancellation, the owner authorizes committing its
+documentation separately, pushing the staff-completion branch, opening a PR,
+running full CI, merging after acceptance and rebuilding/verifying the combined
+release candidate. Deployment remains subject to separate explicit approval.
+The candidate must include the prior merged lifecycle/density work and staff
+completion `cf69a2f6`; the earlier staged lifecycle-only image is a retained
+checkpoint, not the candidate for this expanded release. Staff completion adds
+no migrations to the existing Accounts 0003 / Loans 0101 / data_portability 0034
+release plan. FW-032 and mandatory independent approval remain deferred. The
+completed #59947 cancellation authorizes no other customer-record correction.
+
+## Approved duplicate draft cancellation completed (23 October)
+
+The owner explicitly approves cancelling only Lakshmi Draft #59947 with reason
+"Duplicate of D02055; no second payout." The deployed ordinary cancellation
+service changes it from DRAFT to CANCELLED at 18:06 IST, appending audit row 8589
+under the authorized Workspace owner account. A locked comparison against the
+reviewed source graph verifies no intervening changes before the operation.
+The draft keeps its unallocated number, preparation, item and prior audit history.
+No approval, payout, financial event or custody movement is added.
+
+An independent database-enforced read-only connection verifies the committed
+result and exact after-fingerprint. D02055 remains CLOSED with its entire saved
+loan, financial, release and related evidence graph unchanged. See the
+[completed correction record](implementation/loan-draft-duplicate-review-20261023.md).
+This approval covers the named customer-record correction only. PR/full CI/merge
+and deployment remain held; deployment still requires separate explicit approval.
+The earlier pending-correction paragraphs below are historical checkpoints.
+
+## Staff changes committed; duplicate-draft investigation (23 October)
+
+The owner authorizes step 1 only before discussing deletion/cancellation and the
+Lakshmi duplicate. Staff completion/handoffs, their tests and the FW-032 future
+record are committed as `cf69a2f6` on `work/staff-loan-completion-20261023`.
+The working tree is clean immediately after that commit; the investigation notes
+below are a subsequent documentation update. No PR, full CI, merge or deployment
+is performed for this increment.
+
+A restricted, database-enforced read-only source check finds that D02055 closed
+before separate Draft #59947 was created. The new preparation initially proposed
+D02056; its proposed number was later edited to D02055 while the source reference
+remained D02056. It has no posted financial history or official number. The owner
+confirms no second payout and an unwanted duplicate. The proposed remedy is
+audited cancellation of 59947 while retaining the original closed loan; the
+production correction remains pending specific instruction. The fictional
+rehearsal passes, including the exact proposed-number/different-source-reference
+collision, protected hard deletion, audited cancellation and unchanged original
+closed-loan evidence. A fresh read-only production preflight verifies eligibility,
+authority and no collateral-history dependencies. The disposable test database is
+removed afterward. See the [timeline, root-cause limits and deletion recommendation](implementation/loan-draft-duplicate-review-20261023.md).
+
 ## Single-click New loan completion deferred (23 October)
 
 After reviewing combined completion's separate Review loan and Confirm payout
