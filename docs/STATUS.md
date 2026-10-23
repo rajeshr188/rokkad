@@ -7,14 +7,37 @@ tags: [status, architecture]
 
 # Status
 
-## Lifecycle integration and release preparation started (23 October)
+## Lifecycle integration and release candidate prepared (23 October)
 
 The owner accepts the recommended order: commit the remaining operational
-documentation separately, integrate lifecycle/application density (now FW-031) onto current main, run full
-CI and review the integrated app, then prepare the production migration/backup/
-rollback plan. D00062's live correction remains a separate reviewed action after
+documentation separately, integrate lifecycle/application density (now FW-031)
+onto current main, run full CI and review the integrated app, then prepare the
+production migration/backup/rollback plan. D00062's live correction remains a separate reviewed action after
 release. The documentation checkpoint records historical operations only; it
 does not activate messaging, renew access or change production.
+
+The clean integration on main `02bd0056` is in
+[draft PR 16](https://github.com/rajeshr188/rokkad/pull/16), preserving current-main
+payout preparation, stable draft/photo identity, report delivery and Active/list
+performance. Application density is FW-031 because main already uses FW-029 for
+larger report exports. Loans correction migration is 0101 after main's 0100;
+Accounts 0003 and data_portability 0034 retain their names.
+
+All 130 selected acceptance tests, 39 preparation/directory regressions and the
+additional later-handover transfer/re-export/exact-recovery case pass.
+The browser runs cover 14 fictional screens at desktop/tablet/phone widths;
+desktop review and phone entry/correction screenshots are inspected. Local image
+`81f7498e` verifies 2,084 packaged source files, restricted production-settings
+startup, no migration drift and hashed static assets against the isolated review
+copy. Original loan/event/numbering fingerprints remain unchanged by migration.
+The integrated review is at `http://127.0.0.1:8002`, using the existing local
+review login. Real HTTP checks verify both entry modes and CSRF preference saving
+across sessions. Quality, boundaries, current docs and preserved archives pass.
+Full CI acceptance is tracked against the latest head in
+[PR 16 checks](https://github.com/rajeshr188/rokkad/pull/16/checks); a passing complete
+run is required before release. The disposable test database is removed and its
+catalog absence verified. Production release and D00062 correction remain unperformed.
+See the [candidate, migration and rollback preparation](implementation/loan-lifecycle-release-preparation-20261023.md).
 
 ## FW-031 application density implementation (23 October)
 
