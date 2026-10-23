@@ -7,6 +7,48 @@ tags: [status, architecture]
 
 # Status
 
+## Local: batch current-balance source reads (23 October)
+
+Optional page balances reuse the existing batch accrual-evidence reader and
+canonical servicing calculations. Policy/product relations load together; each
+row retains its own validation/error result, with ordinary per-row fallback if
+batch preparation fails. All 99 financial/readiness regressions pass in 119.700 s,
+including direct/paper/import/opening parity, flat native query growth, cross-loan
+evidence rejection, failed-batch fallback and unknown-row handling. An initial
+fixture inheritance error is corrected before the successful rerun.
+
+A restricted read-only same-snapshot production comparison preserves all 75
+displayed loans' balances/contracts/bases. Query counts drop JCL 484 -> 69,
+JSK 471 -> 69 and Lakshmi 476 -> 66; sampled render times drop approximately
+0.7-0.9 s -> 0.14-0.17 s. These are isolated candidate-process measurements,
+excluding HTTP middleware/network/assets; live readers are unchanged. Opening
+servicing keeps its existing schedule/date validations. No financial posts,
+persistent cache, schema change or new balance arithmetic.
+
+## Local: lightweight directory setup readiness (23 October)
+
+The banner now reads only blocking licence, numbering, economic-policy/metal-rate
+and product facts, stopping once a usable series is found. Detailed setup pages
+retain quote, monitoring and release-number guidance. Both readers share the same
+blocking step presentation and normal policy resolvers. Existing draft/setup
+regressions and five new readiness checks pass, including exact blocking-result parity, missing product,
+no unused guidance calls, unchanged counters, foreign Workspace rejection and
+flat query growth when later series are added. This is a separate local follow-up;
+Active-default release CI is still running.
+
+## Local: historical directory matching optimized (23 October)
+
+The historical query now separates valid admission candidates from invalid legacy
+bindings, enabling set-based anti-joins. A redundant closed-snapshot pre-exclusion
+is removed; it repeated the same exact namespace/key checks. Invalid bindings,
+latest snapshots, complete candidate scope and composable filters remain intact.
+All 33 directory/export regressions pass, including the new mixed valid/invalid
+candidate test and restricted-role isolation. Read-only production comparisons
+retain exactly 15 / 4 / 0 pending records for JCL / JSK / Lakshmi, with lower query
+times. No schema, durable cache, source admission or financial mutation.
+Active-default release PR 13 is independently running full CI; this follow-up
+is separate from that release. Readiness and balance-query work follows.
+
 ## Local: Active is the default loan-list view (23 October)
 
 The owner requests Active loans as the default after production profiling finds
