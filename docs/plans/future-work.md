@@ -107,12 +107,12 @@ separate; the original audit is retained as before-change evidence.
 | FW-023 | Database backup capacity and evidence storage | Backups live; incident recovered; manual health command installed and verified OK after the 22 October release | Scheduling/alert routing and growth/old-coverage review remain separate | 17 new tests and live OK result; no automatic deletion, sends or retention change |
 | FW-024 | Repository hygiene and reproducible development artifacts | Cleanup complete 17 October; canonical main transition also complete | Individually reviewed routine artifact retention when needed | Original documents/Git recovery retained; main is the maintained default, not a pending migration |
 | FW-025 | Owner-managed named Workspace staff roles | Shelved at owner request; unscheduled | Owner resumes staff authorization improvements | Existing per-Workspace role grants and member assignment work; creation of named Preparer/Approver/Cashier roles is not implemented |
-| FW-026 | Combined approval and payout for authorized staff | Implemented and verified locally, 23 October | Owner review, commit and release acceptance | 121 selected checks; existing role grants; named roles and mandatory independent approval remain deferred; deployment requires separate approval |
+| FW-026 | Combined approval and payout for authorized staff | Merged in PR 18; candidate verified, 23 October | Explicit owner deployment approval and protected release acceptance | 121 selected checks; existing role grants; named roles and mandatory independent approval remain deferred; deployment requires separate approval |
 | FW-027 | Adopt and enforce a common development and agent workflow | Deferred at owner request, 19 October; proposal retained | Owner selects workflow adoption and enforcement | Draft covers task isolation, acceptance, PR/CI integration, dependency updates, releases and hotfix/data-repair boundaries; broader policy and GitHub protections remain unadopted |
 | FW-028 | Evaluate Codex Cloud for Rokkad development and PR review | Recorded at owner request, 19 October; unscheduled | Owner selects a bounded cloud-development pilot | Benefits and initial setup captured; no repository connection, environment, review automation or cloud task configured |
 | FW-029 | Larger owner-report exports | Monthly/summary background delivered on 21 October; wider detailed exports unscheduled | Production latency triggers the approved background monthly/summary boundary | JCL's full statements exceed the web limit; ageing retains 1,000-loan and other detailed downloads 10,000-row bounds |
 | FW-030 | Dashboard/report read efficiency | First measured slice deployed, 22 October | Measure request/concurrency and residual source cost before selecting another slice | Imported overview N+1 removed; no persistent projection, full due-queue paging or extra worker introduced |
-| FW-031 | Broader Guided / Compact experience and application density preference | Implemented and verified locally, 23 October | Owner resumes after local acceptance and authorizes combined commit | Personal authenticated preference across origination/final review, corrections, servicing, release and handover; production deployment remains separate |
+| FW-031 | Broader Guided / Compact experience and application density preference | Merged in PR 16; expanded candidate verified, 23 October | Explicit owner deployment approval and protected release acceptance | Personal authenticated preference across origination/final review, corrections, servicing, release and handover; production deployment remains separate |
 | FW-032 | Single-click New loan completion within the combined workflow | Recorded at owner request, 23 October; unscheduled | Owner explicitly resumes after reviewing the same-screen agreement and payout confirmation | One final Save and record payout action; no third workflow mode; preserve permissions, financial confirmation, atomic completion and retry protection |
 
 ## FW-032: Single-click New loan completion
@@ -166,6 +166,11 @@ References: [current staff-completion decision](../adr/2026-10-23-authorized-sta
 **Outcome:** captured only; no additional application or production change.
 
 ## FW-031: Broader Guided / Compact experience
+
+**Current:** merged in [PR 16](https://github.com/rajeshr188/rokkad/pull/16),
+retained in the verified expanded release candidate with staff completion.
+Deployment remains subject to explicit owner approval. The original deferred
+direction and subsequent local acceptance below are historical checkpoints.
 
 Initially, on 23 October the owner clarifies that the entry-only restriction was made in a
 hurry and asks to retain wider scope as future work. Finish the currently agreed
@@ -341,6 +346,11 @@ References: [control-plane contracts](../architecture/control-plane-contracts.md
 **Outcome:** recorded only; no active delivery or role changes.
 
 ## FW-026: Combined approval and payout for authorized staff
+
+**Current:** merged in [PR 18](https://github.com/rajeshr188/rokkad/pull/18) at
+`d5b64aeb` after green full CI. The expanded lifecycle/density/staff candidate is
+verified and staged; deployment requires explicit owner approval. The earlier
+local checkpoint below remains historical evidence, not the current merge state.
 
 **State:** Implemented and verified locally. **Captured / last reviewed:** 2026-10-23.
 **Decision owner:** Workspace/product owner. **Implementation approval:** Explicitly
