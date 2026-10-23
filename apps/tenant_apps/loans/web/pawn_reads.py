@@ -140,14 +140,27 @@ def pawn_loan_list(request):
         == "1"
     )
     if show_amounts:
+        from apps.tenant_apps.loans.selectors.accrual_evidence import (
+            load_pawn_accrual_evidence,
+        )
         from apps.tenant_apps.loans.selectors.servicing_contract import (
             get_servicing_position,
         )
 
+        try:
+            page_evidence = load_pawn_accrual_evidence(
+                [row["loan"] for row in active_rows]
+            )
+        except ObjectDoesNotExist, ValidationError, ValueError:
+            # Preserve per-row validation/errors when one malformed source
+            # prevents preparing the batch. Unknown balances stay unavailable.
+            page_evidence = {}
         for row in active_rows:
             try:
                 row["collection_position"] = get_servicing_position(
-                    row["loan"], as_of_date=timezone.localdate()
+                    row["loan"],
+                    as_of_date=timezone.localdate(),
+                    _accrual_evidence=page_evidence.get(row["loan"].pk),
                 )
             except (ObjectDoesNotExist, ValidationError, ValueError) as exc:
                 row["collection_error"] = str(exc)
