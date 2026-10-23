@@ -1,0 +1,13 @@
+{% load i18n %}
+{% if user.is_authenticated %}
+<form method="post" action="{% url 'set_ui_density' %}" class="ui-density-control d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3" data-density-control data-density-quick hidden>
+  {% csrf_token %}
+  <span class="small">{% translate "Application view" %}</span>
+  <div class="btn-group btn-group-sm" role="group" aria-label="{% translate 'Application view' %}">
+    <button type="submit" name="ui_density" value="guided" class="btn btn-outline-primary{% if ui_density != 'compact' %} active{% endif %}" data-density-mode="guided" aria-pressed="{% if ui_density != 'compact' %}true{% else %}false{% endif %}">{% translate "Guided" %}</button>
+    <button type="submit" name="ui_density" value="compact" class="btn btn-outline-primary{% if ui_density == 'compact' %} active{% endif %}" data-density-mode="compact" aria-pressed="{% if ui_density == 'compact' %}true{% else %}false{% endif %}">{% translate "Compact" %}</button>
+  </div>
+  <span class="small text-body-secondary" data-density-status role="status" aria-live="polite"></span>
+</form>
+<noscript><p class="small text-end"><a href="{% url 'account_settings' %}#application-density">{% translate "Application view settings" %}</a></p></noscript>
+{% endif %}

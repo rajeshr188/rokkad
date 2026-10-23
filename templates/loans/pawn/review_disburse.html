@@ -20,7 +20,7 @@
 <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}">{% translate "Back to loan" %}</a></div>
 </form></div>{% else %}<div class="card card-body mb-3"><h2 class="h5">{% if available %}Ready for approval{% else %}Needs attention{% endif %}</h2>{% if available and can_approve %}<form method="post" action="{% url 'workspace_loans:pawn_loan_approve' request.workspace.slug loan.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Approve loan</button></form>{% elif available %}<p>An authorized approver can complete the next step. This draft has not been approved or paid.</p>{% endif %}{% if can_edit_loan %}<a class="mt-2" href="{% url 'workspace_loans:pawn_loan_update' request.workspace.slug loan.pk %}">Edit draft</a>{% endif %}</div>{% endif %}
 <p class="small">{% translate "If the terms or rates changed, refresh the review and check the amounts again before confirming." %} <a href="{% url 'workspace_loans:pawn_loan_review_disburse' request.workspace.slug loan.pk %}">{% translate "Refresh review" %}</a></p>
-<p class="small">{% translate "After payment is recorded, open the loan documents to download or print them." %}</p>
+<details data-guidance-disclosure {% if ui_density != 'compact' %}open{% endif %}><summary>{% translate "Documents after payout" %}</summary><p class="small">{% translate "After payment is recorded, open the loan documents to download or print them." %}</p></details>
 </div>{% include "loans/pawn/_loan_summary.html" %}</div>
 </div>
 <script src="{% static 'js/form-errors.js' %}"></script>

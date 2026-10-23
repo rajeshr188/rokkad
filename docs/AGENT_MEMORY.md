@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-22
+updated: 2026-10-23
 tags: [agents, context, architecture]
 ---
 
@@ -93,6 +93,53 @@ accounting safeguards. See [constitution](constitution.md), [ADRs](adr/),
 [domain guides](domain/) and [dependency policy](implementation/dependency-policy.md).
 
 ## Origination, corrections and source evidence
+
+The owner requires lifecycle analysis, agreed findings/scope and before/after
+review before the next consolidation implementation. The
+[23 October review](implementation/loan-lifecycle-consistency-review-20261023.md)
+is analysis, not an accepted new correction contract. RA00692 is owner-confirmed
+active/resolved. D00062's owner confirms no settlement money and no physical
+return; its later handover assertion was associated with a default-change
+adjustment and is not proof of an actual return. Do not infer automatic historic
+rewrites or authorize a live correction from that explanation. Retained-native
+earlier-payout recovery already exists; investigate its routing before proposing
+another mechanism. The analysis found reversal preflight could omit final custody checks;
+positive presentation is not proof the locked writer will accept the graph.
+The owner's subsequent proceed advances to the
+[proposed scope and comparison](plans/loan-lifecycle-consolidation-20261023.md).
+The before/after review requirement remains; prepared simulations are not a
+released correction capability or authorization to alter D00062. Do not replace
+unknown current interest with zero or the original mistaken settlement amount.
+
+The owner requests explanatory Guided and routine Compact presentation, initially
+limited to New loan entry and then recorded more broadly as FW-031. After reviewing
+and accepting the local implementation, the owner explicitly resumes FW-031 and
+requests one combined commit with the lifecycle work. Guided / Compact now spans
+the authenticated application, including origination/final review, corrections,
+servicing, release and handover. The existing UserProfile stores the constrained
+personal enum, default Guided; a self-only CSRF-protected POST saves it across
+Workspaces/devices. The shared switch preserves current input/files. My account
+provides the ordinary form without JavaScript. Only optional guidance collapses;
+required facts, amounts, warnings, custody evidence and confirmations stay visible.
+Never use account age or density to infer experience or financial authority.
+See the [density decision](adr/2026-10-23-personal-application-density.md).
+
+The [local lifecycle implementation](implementation/loan-lifecycle-recovery-20261023.md)
+adds bounded mistaken whole-closure correction through existing immutable reversal,
+obligation, custody and audit evidence. It requires explicit non-receipt, continuous
+custody, checked items and source/reason; no actual money or return is inferred.
+Compensation uses the erroneous effective date and current recording time. Current
+dated custody excludes the specifically corrected false assertions; originals and
+issued copies remain. Native/opening/recorded interest keeps its saved calculator.
+Independent completed batches need bound writer evidence; shared/ambiguous receipts
+remain reconciled together. Loans 0101/data_portability 0034 and servicing bundle 10
+are the local schema/transfer boundary; production and D00062 are untouched.
+D00062's read-only source check confirms aggregate opening review 2 and a three-loan
+independent completed batch. Broader density delivery is
+[FW-031](plans/future-work.md#fw-031-broader-guided--compact-experience).
+The earlier browser-local New loan preference is retired without silently
+promoting it to the global account choice. Density is personal display state,
+excluded from Workspace financial settings, servicing bundles and print profiles.
 
 Routine entry exposes customer/loan, collateral, agreement and amounts. Keep
 payout status explicit and compact; a date is never evidence of payment. Current

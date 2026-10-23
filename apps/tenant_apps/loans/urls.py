@@ -14,6 +14,9 @@ from apps.tenant_apps.loans.web import paper_backlog
 from apps.tenant_apps.loans.web.directory_actions import selected_action
 from apps.tenant_apps.loans.web.series_reservations import reserve_register
 from apps.tenant_apps.loans.web.loan_corrections import correction_review
+from apps.tenant_apps.loans.web.mistaken_closures import (
+    correction as mistaken_closure_correction,
+)
 from apps.tenant_apps.loans.web.draft_replacement import replacement
 from apps.tenant_apps.loans.web.collateral_corrections import collateral_correction
 from apps.tenant_apps.loans.web.recorded_borrower_corrections import borrower_correction
@@ -74,6 +77,11 @@ from apps.tenant_apps.loans.web import portable_documents
 app_name = "loans"
 
 urlpatterns = [
+    path(
+        "internal/<int:pk>/correct-mistaken-closure/",
+        mistaken_closure_correction,
+        name="pawn_loan_correct_mistaken_closure",
+    ),
     path(
         "internal/selected-action/", selected_action, name="pawn_loan_selected_action"
     ),

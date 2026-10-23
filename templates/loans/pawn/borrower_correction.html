@@ -7,7 +7,8 @@
   <h1 class="h3 mt-3">Correct loan customer</h1>
   <p>Correct a customer selected by mistake when entering the loan agreement.</p>
   <p>Current borrower: <strong>{{ loan.borrower.display_name }} ({{ loan.borrower.party_code }})</strong>.</p>
-  <p>The loan number, agreed amounts, payments and jewellery stay the same. Previously issued documents remain available with their original details. Existing transaction confirmations and queued reminders may require fresh review.</p>
+  <p>The loan number, agreed amounts, payments and jewellery stay the same. Existing transaction confirmations and queued reminders may require fresh review.</p>
+  <details data-guidance-disclosure {% if ui_density != 'compact' %}open{% endif %}><summary>Previously issued documents</summary><p>Previously issued documents remain available with their original details.</p></details>
   {% if blockers %}<div class="alert alert-warning"><ul class="mb-0">{% for blocker in blockers %}<li>{{ blocker }}</li>{% endfor %}</ul></div>{% endif %}
   <form method="post">{% csrf_token %}
     {% include "loans/pawn/_correction_next_steps.html" %}

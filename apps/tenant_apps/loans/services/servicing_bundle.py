@@ -37,6 +37,7 @@ from .servicing_bundle_contract import (
     AGREEMENT_PROFILE,
     LEGACY_AGREEMENT_PROFILE,
     LTV_PROFILE,
+    CLOSURE_PROFILE,
     AGREEMENT_PROFILES,
     IDENTITY_PROFILES,
     financial_profile,
@@ -371,6 +372,12 @@ def export_servicing_bundle(
     )
     if has_ltv_exception:
         agreement_profile = LTV_PROFILE
+    has_mistaken_closure = any(
+        event.payload.get("mistaken_closure")
+        for event in selected["PawnLoanEvent"].values()
+    )
+    if has_mistaken_closure:
+        agreement_profile = CLOSURE_PROFILE
     corrected = any(
         snapshot.evidence.get("recording", {}).get("origination_correction")
         for snapshot in selected["PawnLoanDisbursalSnapshot"].values()
@@ -388,7 +395,7 @@ def export_servicing_bundle(
                 obj,
                 profile=(
                     agreement_profile
-                    if agreement_corrected or has_ltv_exception
+                    if agreement_corrected or has_ltv_exception or has_mistaken_closure
                     else None
                 ),
             )
@@ -539,13 +546,14 @@ def export_servicing_bundle(
         or collateral_corrected
         or agreement_corrected
         or has_ltv_exception
+        or has_mistaken_closure
     ):
         from .servicing_borrowers import source_parties
 
         document["financial_profile"] = document["profile"]
         document["profile"] = (
             agreement_profile
-            if agreement_corrected or has_ltv_exception
+            if agreement_corrected or has_ltv_exception or has_mistaken_closure
             else COLLATERAL_PROFILE if collateral_corrected else BORROWER_PROFILE
         )
         document["agreement_parties"] = {
@@ -600,6 +608,10 @@ def _source_graph(document):
 def _validate_source_graph(document):
     """Resolve every reference and source hash before destination writes."""
     tables = document["tables"]
+    if document["profile"] == CLOSURE_PROFILE:
+        from .servicing_mistaken_closures import validate_corrections
+
+        validate_corrections(document)
     source_files = {
         name: claim
         for claim in document["files"].values()
@@ -1160,6 +1172,8 @@ def _adapt(value, *, refs, external, numbers, event_keys, opaque=False):
             result[key] = {
                 name: refs["PawnCollateralItem"][pk] for name, pk in val.items()
             }
+        elif key == "custody_event_ids" and type(val) is list:
+            result[key] = [refs["PawnCollateralCustodyEvent"][pk] for pk in val]
         elif key == "returned_collateral_item_ids" and type(val) is list:
             result[key] = [refs["PawnCollateralItem"][pk] for pk in val]
         elif key == "original_idempotency_key":
@@ -1660,6 +1674,18 @@ def _restore_graph(workspace, actor, document, files, mapping, saved_files):
                     for key, value in item_fields.items():
                         setattr(item, key, value)
                     item.save(update_fields=list(item_fields))
+            if (
+                kind == "LoanChangeLog"
+                and document["profile"] == CLOSURE_PROFILE
+                and source["metadata"].get("profile") == "paper-handover-confirmation/1"
+            ):
+                # Validate the retained assertion in its original closed context,
+                # then restore the accepted current projection. The subsequent
+                # explicit correction remains part of this same atomic graph.
+                loan = objects["PawnLoan"][source["loan_id"]]
+                provisional.append((loan, {"state": loan.state}))
+                loan.state = "CLOSED"
+                loan.save(update_fields=["state"])
             obj = _new_row(kind, values)
             for projection, fields in provisional:
                 for key, value in fields.items():

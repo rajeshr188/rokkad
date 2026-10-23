@@ -7,6 +7,151 @@ tags: [status, architecture]
 
 # Status
 
+## FW-031 application density implementation (23 October)
+
+After accepting the local lifecycle/New loan review, the owner resumes FW-031
+and requests one combined commit. Guided / Compact is now a personal account
+preference, shared across Workspaces and devices. The switch appears in the
+authenticated Workspace/account shells; My account provides its ordinary form.
+Compact reduces spacing and collapses optional explanations in final review,
+corrections, repayment, release and handover. The same inputs/files, amounts,
+warnings, evidence and confirmations remain. Paper review transaction amounts
+are always visible. The earlier browser-local entry-only preference is retired.
+
+Accounts migration 0003 adds the enum and constraint. It has been applied only to
+the isolated review copy and disposable test database. No production change is
+authorized here. The final 77-test acceptance run and two additional transfer/
+re-export/exact-recovery cases pass. Browser checks cover 14 actual fictional
+screens at desktop/tablet/phone widths, preserving values/photos, financial facts,
+keyboard disclosure and failed-save recovery. A real restricted-runtime local
+HTTP check verifies CSRF saving and persistence across independent sessions.
+The existing local review login is unchanged. See the
+[implementation and verification record](implementation/application-density-20261023.md).
+
+## Loan lifecycle recovery implemented locally (23 October)
+
+The entry-only density statements below describe the first accepted increment;
+the FW-031 checkpoint above supersedes that presentation scope.
+
+The owner authorizes implementation after the visual review. Local changes align
+reversal readiness with release/custody checks, route unfinished payout correction
+to the retained native review, separate original/later handover evidence and add
+the bounded mistaken-whole-closure review/command. Native, opening and recorded
+debt continue from their saved terms; paired recognition, obligations and custody
+are compensated atomically, without new cash or an invented return/storage slot.
+The original evidence and independent batch neighbours remain unchanged. See the
+[implementation and verification record](implementation/loan-lifecycle-recovery-20261023.md).
+
+New loan entry offers Guided / Compact on the same form, with a user-keyed
+browser preference. Fields, photos, amounts, warnings and permissions remain.
+Final review and other screens retain one presentation. The stale journey guide
+is updated. Loans 0101/data_portability 0034 protect new evidence and admit
+servicing bundle 10; deployment needs compatible readers and owner-only migrations.
+No production migration, deployment or live customer correction occurs here.
+
+The 115-test acceptance and 51-test correction regression runs pass, with focused
+transfer/re-export/exact-recovery and restricted-role evidence checks. Browser
+checks exercise actual entry/edit/errors/review/setup at three widths, retain
+values/photos and restore the choice on reload; no page errors or overflow.
+Ruff/Black, boundaries, migration drift, documentation links and preserved
+originals are checked separately. This is selected verification, not a full Loans
+suite or physical/production acceptance. Existing unrelated changes are preserved.
+The named disposable test database is removed afterward; its absence is verified
+in the PostgreSQL catalog.
+
+A restricted-runtime, database-enforced READ ONLY source check confirms D00062's
+opening-review/2 aggregate rule, false-handover graph and three independently
+evidenced batch members. It does not simulate/post a correction or calculate a
+real corrected balance. The production loan remains CLOSED and untouched.
+
+The owner subsequently defers broader Guided / Compact coverage to future work:
+origination including final review, and possible correction/servicing/release/
+handover coverage with an application-wide preference. This is
+[FW-031](plans/future-work.md#fw-031-broader-guided--compact-experience); the current
+implementation still changes density only on New loan entry.
+
+Local browser review is now running at `http://127.0.0.1:8000` from the current
+checkout, using the separate `rokkad_lifecycle_review_20261023` database and a
+restricted runtime role. A read-only development snapshot was restored there;
+owner-only migrations preserve original loan/event/numbering fingerprints.
+The copied jcl-13 Workspace has an audited 14-day local access extension and
+clearly fictional entry configuration. Authenticated dashboard and New loan
+requests return 200 with the Guided / Compact controls and script present.
+Shared development and production are unchanged. Restart instructions are in the
+[implementation record](implementation/loan-lifecycle-recovery-20261023.md#local-browser-review).
+The owner subsequently needs local login recovery: only the copied workspace
+owner's password is reset, and ordinary CSRF-protected password login reaches
+New loan successfully. The loopback HTTP profile explicitly disables Secure
+cookie flags; CSRF protection remains enabled. Credentials are not stored in
+tracked documentation or changed in shared development/production.
+
+## Guided and Compact origination preview (23 October)
+
+Historical preview checkpoint; the local implementation checkpoint above
+supersedes the pending-review wording below.
+
+The owner likes the proposed compact entry for regular users and asks to retain
+explanatory entry for newcomers. The revised design uses one shared form with a
+visible Guided / Compact switch beside the heading: Guided initially, Compact
+by personal choice, remembered per user and reversible. Account age does not
+automatically determine experience. Both presentations retain corrected recovery
+guidance, mandatory facts, warnings and full final review. The
+[consolidation plan](plans/loan-lifecycle-consolidation-20261023.md) records this
+presentation preference; no parallel financial workflow is proposed. The focused
+conversation preview simulates this choice. Application implementation and
+production corrections remain pending the requested review.
+
+The owner's explicit clarification limits this preference to the **New loan
+entry screen only**. Final review, corrections, servicing, release and handover
+keep one consistent presentation; no app-wide density preference is proposed.
+The focused prototype passes 16 responsive/theme views and nine interaction
+checks, including input/photo retention, unchanged final review and preference
+restoration, with no page errors. Desktop and phone renders are inspected.
+
+## Loan consolidation before/after preview prepared (23 October)
+
+The owner's next proceed advances the review recommendations into concrete
+before/after examples and the [proposed correction scope](plans/loan-lifecycle-consolidation-20261023.md).
+Five inspectable comparison screens cover ordinary entry, original amount
+correction, unfinished payout recovery, mistaken closure/handover and current
+release evidence. Current is a reconstruction, Proposed is a local design
+simulation. No preview button changes application or customer records.
+The D00062-shaped review requires explicit non-receipt/custody/item facts and
+keeps confirmation unavailable until exact dated interest is calculated; no real
+current balance is invented. Missing-price and linked-renewal examples retain
+visible errors/holds. The proposed contract addresses dates, original versus
+remaining principal, interest recognition, independent/shared batches, storage,
+immutable evidence, recovery/export and rollback. Origin coverage remains a
+profile-specific implementation/release gate, not a source-conversion shortcut.
+The final local comparison passes 40 responsive view checks across five screens,
+two variants and four widths, plus nine interaction checks, with no page errors;
+desktop/full-phone renders are inspected. These are prototype checks, not tests
+of the unimplemented financial correction. The requested visual review precedes
+application implementation and live repair.
+
+## Loan lifecycle consistency review ready for scope discussion (23 October)
+
+The owner chooses lifecycle analysis before consolidation, followed by agreement
+on findings/scope, before/after review and then implementation. The
+[review and lifecycle matrix](implementation/loan-lifecycle-consistency-review-20261023.md)
+records seven findings: optimistic reversal preflight, missing mistaken
+closure/later-handover recovery, recorded whole-closure cancellation limits,
+unfinished-payout guidance, conflicting current handover presentation,
+independent-versus-combined batch correction and stale lifecycle guidance.
+Existing retained-native earlier-payout recovery is confirmed; a new generic
+native recovery mechanism is not justified by the incident alone. Intentional
+partial-release, evidence, chronology and connected-history restrictions remain.
+
+All 49 selected local checks pass, including four fictional diagnostics that
+reproduce the inconsistencies and 45 existing lifecycle tests; diagnostic passes
+do not mean defects are fixed. The named disposable local test database is
+destroyed afterward. No application change or new production test/correction is
+performed. The owner reports RA00692 active. For D00062 the owner confirms no
+settlement cash and no physical return; the 21 October handover record arose
+from a default-change-related adjustment, not proof of movement. Its production
+record remains untouched. Findings/scope discussion is the next step; feature
+implementation and presentation cleanup await the requested previews/review.
+
 ## Local: batch current-balance source reads (23 October)
 
 Optional page balances reuse the existing batch accrual-evidence reader and
@@ -449,7 +594,7 @@ the changes or alter production configuration or business data.
 Production runs `c1ae606e` from maintained main, following PR #7 and all eleven
 successful selected CI jobs, including 3,043 Loans tests. The release includes
 unified ordinary preparation and concise entry/review, bounded monitoring reads,
-due-work scheduling/retries and seven owner decision reports. Loans 0098/0099/0100
+due-work scheduling/retries and seven owner decision reports. Loans 0101/0099/0100
 are applied, with no pending migrations.
 
 Monthly statements and portfolio summaries above 1,000 selected ordinary loans

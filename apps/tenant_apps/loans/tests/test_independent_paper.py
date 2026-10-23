@@ -1,6 +1,7 @@
 from copy import deepcopy
 from decimal import Decimal
 from uuid import uuid4
+from unittest.mock import patch
 
 from django.core.exceptions import PermissionDenied
 from django.test import override_settings
@@ -51,6 +52,149 @@ class IndependentPaperTests(WorkspaceTestCase):
             basis="PAPER_SETTLEMENT",
             recipient="",
             request_key=str(uuid4()),
+        )
+
+    def test_mistaken_recorded_closure_and_handover_continue_original_interest(self):
+        from datetime import timedelta
+        from apps.tenant_apps.loans.services.mistaken_closures import (
+            preview_mistaken_closure,
+            correct_mistaken_closure,
+        )
+        from apps.tenant_apps.loans.services.recorded_collections import (
+            collection_balance,
+        )
+        from apps.tenant_apps.loans.services.paper_handover import (
+            preview_paper_handover,
+            confirm_paper_handover,
+        )
+
+        loan, _, _ = self.admit()
+        later = self.today + timedelta(days=35)
+        expected = collection_balance(loan, later)
+        data = self.closure_data()
+        _, token = preview_recorded_closure(
+            loan_id=loan.pk, actor=self.actor, data=data
+        )
+        release, _ = record_paper_closure(
+            loan_id=loan.pk,
+            actor=self.actor,
+            data=data,
+            review_token=token,
+            confirmed=True,
+        )
+        handover = dict(
+            date=self.today.isoformat(),
+            recipient="Fictional recipient",
+            reference="False handover source",
+            request_key=uuid4().hex,
+        )
+        _, token = preview_paper_handover(loan.pk, actor=self.actor, data=handover)
+        confirm_paper_handover(
+            loan.pk, actor=self.actor, data=handover, review_token=token, confirmed=True
+        )
+        facts = dict(
+            cash_received=False,
+            collateral_never_left=True,
+            item_ids=list(loan.collateral_items.values_list("pk", flat=True)),
+            reason="False closure and handover; no money or movement",
+            reference="Actual checked source",
+            request_key=uuid4().hex,
+        )
+        with patch("django.utils.timezone.localdate", return_value=later):
+            review, token = preview_mistaken_closure(
+                loan.pk, actor=self.actor, data=facts
+            )
+            self.assertEqual(review["total"], str(expected.total_due))
+            correct_mistaken_closure(
+                loan.pk,
+                actor=self.actor,
+                data=facts,
+                review_token=token,
+                confirmed=True,
+            )
+            loan.refresh_from_db()
+            self.assertEqual(
+                collection_balance(loan, later).total_due, expected.total_due
+            )
+            from apps.tenant_apps.loans.services.pawn_repayment import (
+                record_pawn_loan_repayment,
+            )
+
+            record_pawn_loan_repayment(
+                loan.pk,
+                amount="100",
+                request_key="genuine-payment-after-correction",
+                actor=self.actor,
+            )
+            self.assertEqual(
+                collection_balance(loan, later).total_due,
+                expected.total_due - Decimal("100"),
+            )
+            actual = dict(
+                self.closure_data(),
+                date=later.isoformat(),
+                amount=str(collection_balance(loan, later).total_due),
+                number="R-0009",
+                request_key="genuine-closure-after-correction",
+            )
+            _, actual_token = preview_recorded_closure(
+                loan_id=loan.pk, actor=self.actor, data=actual
+            )
+            record_paper_closure(
+                loan_id=loan.pk,
+                actor=self.actor,
+                data=actual,
+                review_token=actual_token,
+                confirmed=True,
+            )
+            actual_handover = dict(
+                handover, date=later.isoformat(), request_key="genuine-later-handover"
+            )
+            _, actual_token = preview_paper_handover(
+                loan.pk, actor=self.actor, data=actual_handover
+            )
+            confirm_paper_handover(
+                loan.pk,
+                actor=self.actor,
+                data=actual_handover,
+                review_token=actual_token,
+                confirmed=True,
+            )
+            self.assertEqual(loan.collateral_items.get().custody_state, "WITH_CUSTOMER")
+        release.refresh_from_db()
+        self.assertIsNotNone(release.reversal)
+        self.corrected_loan = loan
+
+    def test_mistaken_closure_retains_legacy_recorded_anniversary_one(self):
+        from apps.tenant_apps.loans.services.recorded_collections import recording_for
+
+        with (
+            patch(
+                "apps.tenant_apps.loans.services.recorded_history.RECORDED_PROFILE",
+                "recorded-anniversary/1",
+            ),
+            patch("apps.tenant_apps.loans.services.recorded_history.POLICY_VERSION", 1),
+        ):
+            self.test_mistaken_recorded_closure_and_handover_continue_original_interest()
+        self.assertEqual(
+            recording_for(self.corrected_loan)["collection_profile"],
+            "recorded-anniversary/1",
+        )
+
+    def test_mistaken_closure_retains_legacy_recorded_anniversary_two(self):
+        from apps.tenant_apps.loans.services.recorded_collections import recording_for
+
+        with (
+            patch(
+                "apps.tenant_apps.loans.services.recorded_history.RECORDED_PROFILE",
+                "recorded-anniversary/2",
+            ),
+            patch("apps.tenant_apps.loans.services.recorded_history.POLICY_VERSION", 1),
+        ):
+            self.test_mistaken_recorded_closure_and_handover_continue_original_interest()
+        self.assertEqual(
+            recording_for(self.corrected_loan)["collection_profile"],
+            "recorded-anniversary/2",
         )
 
     def renewal_data(self):

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-22
+updated: 2026-10-23
 tags: [plans, future-work, ideas]
 related: [active.md, completed.md, ../ROADMAP.md, ../STATUS.md]
 ---
@@ -102,6 +102,38 @@ separate; the original audit is retained as before-change evidence.
 | FW-028 | Evaluate Codex Cloud for Rokkad development and PR review | Recorded at owner request, 19 October; unscheduled | Owner selects a bounded cloud-development pilot | Benefits and initial setup captured; no repository connection, environment, review automation or cloud task configured |
 | FW-029 | Larger owner-report exports | Monthly/summary background delivered on 21 October; wider detailed exports unscheduled | Production latency triggers the approved background monthly/summary boundary | JCL's full statements exceed the web limit; ageing retains 1,000-loan and other detailed downloads 10,000-row bounds |
 | FW-030 | Dashboard/report read efficiency | First measured slice deployed, 22 October | Measure request/concurrency and residual source cost before selecting another slice | Imported overview N+1 removed; no persistent projection, full due-queue paging or extra worker introduced |
+| FW-031 | Broader Guided / Compact experience and application density preference | Implemented and verified locally, 23 October | Owner resumes after local acceptance and authorizes combined commit | Personal authenticated preference across origination/final review, corrections, servicing, release and handover; production deployment remains separate |
+
+## FW-031: Broader Guided / Compact experience
+
+Initially, on 23 October the owner clarifies that the entry-only restriction was made in a
+hurry and asks to retain wider scope as future work. Finish the currently agreed
+New loan entry preference and lifecycle fixes first. Later review Guided / Compact
+across the full origination experience, including final review; consider its
+extension to corrections, servicing, release and handover through an application-
+wide density preference. This is recorded direction, not current implementation
+scope or a scheduled task.
+
+Use the same forms, commands, required facts, warnings and financial review in
+both presentations. Density must never become a different accounting workflow,
+permission level or automatic assumption of experience. Review scope, accessible
+disclosure behavior and authenticated preference persistence before adopting a
+global setting. Keep the present browser-local, user-keyed New loan choice distinct
+from a future cross-device application preference. See the
+[current consolidation scope](loan-lifecycle-consolidation-20261023.md).
+
+The owner subsequently reviews and accepts the running local implementation and
+explicitly resumes this work, requesting a combined commit. The
+[accepted density decision](../adr/2026-10-23-personal-application-density.md)
+uses the existing personal UserProfile, one self-only preference route and shared
+shell controls. My account also supports the ordinary form without JavaScript.
+Compact collapses optional explanations; monetary facts, source uncertainty,
+required fields, errors and confirmations stay visible. The old browser-local
+choice is retired without automatically changing the broader account setting.
+The [implementation record](../implementation/application-density-20261023.md)
+documents the completed local scope, 77-test acceptance, two additional exact
+recovery cases, browser checks and real loopback preference verification.
+Production deployment remains separate.
 
 ## FW-030: Dashboard/report read efficiency
 

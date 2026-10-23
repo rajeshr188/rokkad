@@ -119,6 +119,7 @@ TEMPLATES = [
                 "django.template.context_processors.debug",
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
+                "accounts.context_processors.presentation_preferences",
                 "django.contrib.messages.context_processors.messages",
                 "apps.orgs.context_processors.theme_processor",
                 # UI/UX enhancements
@@ -232,7 +233,9 @@ globals().update(email_settings(env))
 # remains capture-only unless separately configured; borrower mail is not enabled.
 PLATFORM_EMAIL_ENABLED = env.bool("PLATFORM_EMAIL_ENABLED", default=False)
 PLATFORM_EMAIL_BASE_URL = env("PLATFORM_EMAIL_BASE_URL", default="")
-PLATFORM_EMAIL_SENDER_DOMAIN = env("PLATFORM_EMAIL_SENDER_DOMAIN", default="notify.rokkad.com")
+PLATFORM_EMAIL_SENDER_DOMAIN = env(
+    "PLATFORM_EMAIL_SENDER_DOMAIN", default="notify.rokkad.com"
+)
 PLATFORM_SES_REGION = env("PLATFORM_SES_REGION", default="ap-south-1")
 PLATFORM_SES_ACCESS_KEY_ID = env("PLATFORM_SES_ACCESS_KEY_ID", default="")
 PLATFORM_SES_SECRET_ACCESS_KEY = env("PLATFORM_SES_SECRET_ACCESS_KEY", default="")
@@ -332,7 +335,9 @@ SOCIALACCOUNT_PROVIDERS = {
         },
         "OAUTH_PKCE_ENABLED": True,
         "FETCH_USERINFO": True,
-        "CLIENT_ID": env("GOOGLE_CLIENT_ID", default=""),  # Read from .env; empty string in dev
+        "CLIENT_ID": env(
+            "GOOGLE_CLIENT_ID", default=""
+        ),  # Read from .env; empty string in dev
     }
 }
 
@@ -395,7 +400,9 @@ RAZORPAY_WEBHOOK_SECRET = env("RAZORPAY_WEBHOOK_SECRET", default="")
 BILLING_PROVIDER_MODE = env("BILLING_PROVIDER_MODE", default="disabled")
 
 # Billing Configuration
-BILLING_TAX_RATE = env("BILLING_TAX_RATE", default="")  # Explicit commercial review required.
+BILLING_TAX_RATE = env(
+    "BILLING_TAX_RATE", default=""
+)  # Explicit commercial review required.
 BILLING_SELLER_NAME = env("BILLING_SELLER_NAME", default="")
 BILLING_SELLER_ADDRESS = env("BILLING_SELLER_ADDRESS", default="")
 BILLING_SELLER_TAX_STATUS = env("BILLING_SELLER_TAX_STATUS", default="")
@@ -407,17 +414,23 @@ BILLING_CHECKOUT_ENABLED = env.bool("BILLING_CHECKOUT_ENABLED", default=False)
 # Explicit new agreement/authorization gate; configured recovery remains available when paused.
 BILLING_RECURRING_ENABLED = env.bool("BILLING_RECURRING_ENABLED", default=False)
 # Selecting one reviewed binding publishes owner self-service; zero keeps the pilot private.
-BILLING_PUBLIC_RECURRING_BINDING_ID = env.int("BILLING_PUBLIC_RECURRING_BINDING_ID", default=0)
+BILLING_PUBLIC_RECURRING_BINDING_ID = env.int(
+    "BILLING_PUBLIC_RECURRING_BINDING_ID", default=0
+)
 BILLING_PUBLIC_PREPAID_PLAN_ID = env.int("BILLING_PUBLIC_PREPAID_PLAN_ID", default=0)
 BILLING_PREPAID_WORKSPACE_IDS = env.list("BILLING_PREPAID_WORKSPACE_IDS", default=[])
 # Optional first-payment cohort; an empty list allows all otherwise eligible Workspaces.
-BILLING_RECURRING_WORKSPACE_IDS = env.list("BILLING_RECURRING_WORKSPACE_IDS", default=[])
+BILLING_RECURRING_WORKSPACE_IDS = env.list(
+    "BILLING_RECURRING_WORKSPACE_IDS", default=[]
+)
 
 THOUSAND_SEPARATOR = ","
 DECIMAL_SEPARATOR = "."
 
 # Platform WhatsApp controls remain disabled until the deployment sender is approved.
-PLATFORM_WHATSAPP_INBOUND_ENABLED = env.bool("PLATFORM_WHATSAPP_INBOUND_ENABLED", default=False)
+PLATFORM_WHATSAPP_INBOUND_ENABLED = env.bool(
+    "PLATFORM_WHATSAPP_INBOUND_ENABLED", default=False
+)
 PLATFORM_WHATSAPP_PHONE_ID = env("PLATFORM_WHATSAPP_PHONE_ID", default="")
 PLATFORM_WHATSAPP_WABA_ID = env("PLATFORM_WHATSAPP_WABA_ID", default="")
 PLATFORM_WHATSAPP_APP_SECRET = env("PLATFORM_WHATSAPP_APP_SECRET", default="")
@@ -425,16 +438,22 @@ PLATFORM_WHATSAPP_VERIFY_TOKEN = env("PLATFORM_WHATSAPP_VERIFY_TOKEN", default="
 PLATFORM_WHATSAPP_SENDER_NUMBER = env("PLATFORM_WHATSAPP_SENDER_NUMBER", default="")
 PLATFORM_WHATSAPP_BASE_URL = env("PLATFORM_WHATSAPP_BASE_URL", default="")
 PLATFORM_WHATSAPP_VERSION = env("PLATFORM_WHATSAPP_VERSION", default="1")
-PLATFORM_WHATSAPP_DISPATCH_ENABLED = env.bool("PLATFORM_WHATSAPP_DISPATCH_ENABLED", default=False)
+PLATFORM_WHATSAPP_DISPATCH_ENABLED = env.bool(
+    "PLATFORM_WHATSAPP_DISPATCH_ENABLED", default=False
+)
 PLATFORM_WHATSAPP_ACCESS_TOKEN = env("PLATFORM_WHATSAPP_ACCESS_TOKEN", default="")
 PLATFORM_WHATSAPP_API_VERSION = env("PLATFORM_WHATSAPP_API_VERSION", default="")
 # Approved English mappings are private deployment inputs, never owner-authored JSON.
 PLATFORM_WHATSAPP_TEMPLATES = env.json("PLATFORM_WHATSAPP_TEMPLATES", default={})
 
 # PW-04 capture eligibility and transport activation remain separate and default off.
-PLATFORM_WHATSAPP_INTENTS_ENABLED = env.bool("PLATFORM_WHATSAPP_INTENTS_ENABLED", default=False)
+PLATFORM_WHATSAPP_INTENTS_ENABLED = env.bool(
+    "PLATFORM_WHATSAPP_INTENTS_ENABLED", default=False
+)
 PLATFORM_WHATSAPP_PILOT = env.json("PLATFORM_WHATSAPP_PILOT", default={})
 
 # Reviewed operational references, never provider credentials or acceptance proof.
-PLATFORM_WHATSAPP_RETENTION_REFERENCE = env("PLATFORM_WHATSAPP_RETENTION_REFERENCE", default="")
+PLATFORM_WHATSAPP_RETENTION_REFERENCE = env(
+    "PLATFORM_WHATSAPP_RETENTION_REFERENCE", default=""
+)
 PLATFORM_WHATSAPP_SUPPORT_MONITOR = env("PLATFORM_WHATSAPP_SUPPORT_MONITOR", default="")
