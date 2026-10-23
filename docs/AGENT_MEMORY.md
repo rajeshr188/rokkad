@@ -155,6 +155,14 @@ dropping that empty parameter changes the selected view. Source-only bookmarks
 without status keep their retained-record scope. This avoids historical admission
 checks on ordinary entry but does not optimize All statuses or per-loan balances.
 
+The separate 23 October performance follow-up uses validated admission anti-joins,
+blocking-only setup requirements for the banner, and existing batch accrual evidence
+for optional page balances. Invalid source bindings remain visible; an archive FK
+alone is never admission. Detailed setup guidance and canonical per-row servicing
+validation remain independent. Prepared source evidence stays request-local and
+loan/Workspace-bound; failed preparation falls back to explicit per-row results,
+never an invented zero. See the local performance implementation record in Status.
+
 Direct, earlier-paper and supported imported/opening loans share PawnLoan
 servicing capabilities. Entry method describes source evidence; it must not
 invent a separate later lifecycle. Number reservations and historical ranges

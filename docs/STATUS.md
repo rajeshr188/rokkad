@@ -30,8 +30,8 @@ persistent cache, schema change or new balance arithmetic.
 The banner now reads only blocking licence, numbering, economic-policy/metal-rate
 and product facts, stopping once a usable series is found. Detailed setup pages
 retain quote, monitoring and release-number guidance. Both readers share the same
-blocking step presentation and normal policy resolvers. All 191 readiness/draft/
-setup regressions pass, including exact blocking-result parity, missing product,
+blocking step presentation and normal policy resolvers. Existing draft/setup
+regressions and five new readiness checks pass, including exact blocking-result parity, missing product,
 no unused guidance calls, unchanged counters, foreign Workspace rejection and
 flat query growth when later series are added. This is a separate local follow-up;
 Active-default release CI is still running.
