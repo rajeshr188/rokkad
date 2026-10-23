@@ -61,7 +61,7 @@ read-only production observation pass. The manual command is installed and retur
 after the 22 October release/post-backup; this completes the diagnostic slice,
 not ongoing storage/capacity acceptance. See its
 [implementation record](../implementation/backup-health-20261021.md).
-FW-025/FW-026, broader workflow adoption, Khata enhancements, regulatory/identity
+FW-025, broader workflow adoption, Khata enhancements, regulatory/identity
 work and the large monitoring load programme remain deferred as previously agreed.
 
 **Operational follow-up found during release:** the platform-mail watchdog has a
@@ -107,12 +107,63 @@ separate; the original audit is retained as before-change evidence.
 | FW-023 | Database backup capacity and evidence storage | Backups live; incident recovered; manual health command installed and verified OK after the 22 October release | Scheduling/alert routing and growth/old-coverage review remain separate | 17 new tests and live OK result; no automatic deletion, sends or retention change |
 | FW-024 | Repository hygiene and reproducible development artifacts | Cleanup complete 17 October; canonical main transition also complete | Individually reviewed routine artifact retention when needed | Original documents/Git recovery retained; main is the maintained default, not a pending migration |
 | FW-025 | Owner-managed named Workspace staff roles | Shelved at owner request; unscheduled | Owner resumes staff authorization improvements | Existing per-Workspace role grants and member assignment work; creation of named Preparer/Approver/Cashier roles is not implemented |
-| FW-026 | Combined approval and payout for authorized staff | Shelved at owner request; unscheduled | Owner resumes after reviewing role assignment and authority | Atomic combined flow exists for owners; staff delegation and clearer handoffs remain proposed |
+| FW-026 | Combined approval and payout for authorized staff | Implemented and verified locally, 23 October | Owner review, commit and release acceptance | 121 selected checks; existing role grants; named roles and mandatory independent approval remain deferred; deployment requires separate approval |
 | FW-027 | Adopt and enforce a common development and agent workflow | Deferred at owner request, 19 October; proposal retained | Owner selects workflow adoption and enforcement | Draft covers task isolation, acceptance, PR/CI integration, dependency updates, releases and hotfix/data-repair boundaries; broader policy and GitHub protections remain unadopted |
 | FW-028 | Evaluate Codex Cloud for Rokkad development and PR review | Recorded at owner request, 19 October; unscheduled | Owner selects a bounded cloud-development pilot | Benefits and initial setup captured; no repository connection, environment, review automation or cloud task configured |
 | FW-029 | Larger owner-report exports | Monthly/summary background delivered on 21 October; wider detailed exports unscheduled | Production latency triggers the approved background monthly/summary boundary | JCL's full statements exceed the web limit; ageing retains 1,000-loan and other detailed downloads 10,000-row bounds |
 | FW-030 | Dashboard/report read efficiency | First measured slice deployed, 22 October | Measure request/concurrency and residual source cost before selecting another slice | Imported overview N+1 removed; no persistent projection, full due-queue paging or extra worker introduced |
 | FW-031 | Broader Guided / Compact experience and application density preference | Implemented and verified locally, 23 October | Owner resumes after local acceptance and authorizes combined commit | Personal authenticated preference across origination/final review, corrections, servicing, release and handover; production deployment remains separate |
+| FW-032 | Single-click New loan completion within the combined workflow | Recorded at owner request, 23 October; unscheduled | Owner explicitly resumes after reviewing the same-screen agreement and payout confirmation | One final Save and record payout action; no third workflow mode; preserve permissions, financial confirmation, atomic completion and retry protection |
+
+## FW-032: Single-click New loan completion
+
+**State:** Recorded for future work. **Captured / last reviewed:** 2026-10-23.
+**Decision owner:** Workspace/product owner. **Priority/date:** Unscheduled.
+**Implementation approval:** Not granted. The owner explicitly asks to defer this
+after noticing that combined completion still uses Review loan followed by
+Confirm payout. FW-026's implemented staff delegation remains the current increment.
+
+Offer **Save and record payout** on the New loan screen within the existing SIMPLE
+combined workflow. Staff enter customer, collateral and agreement details, review
+principal, deductions and net payout on that same screen, explicitly confirm the
+actual payment date and that the borrower has been paid, then use one final action
+to create the draft, approve, allocate its permanent number and record payout.
+The person reviews the displayed agreement before clicking; an automated operation
+does not constitute human review or evidence that money was paid.
+
+Keep Save draft and the existing separate review/confirmation journey available.
+EXTENDED retains its staged handoffs. Do not introduce a third Workspace workflow
+mode, automatically grant staff permissions or tie authority to Guided / Compact.
+Mandatory independent approval and named staff roles remain separate future work.
+
+The final command must require ordinary creation/data-view authority, approval,
+disbursal and applicable special authority such as loan.ltv.override. Recheck
+current effective access, Workspace write availability, terms, valuation and photo
+requirements. Bind confirmation to the financial values the staff member saw;
+changed terms or prices require renewed review, never silent acceptance of a
+different payout. Preserve entry fields and photos when validation needs correction.
+
+Creation, approval, numbering and payout must complete together with no partial
+financial posting on failure. Duplicate clicks, retries and concurrent submissions
+must produce exactly one loan and one payout using the existing submission/retry
+foundations. Review number-allocation rollback and uploaded-media handling before
+choosing the smallest implementation. Earlier completed-payout recording retains
+its source-evidence meaning; this action records actual payout and does not
+initiate a bank transfer.
+
+**First step when resumed:** review the same-screen agreement/amounts presentation
+and explicit payment confirmation with the owner, then inspect the existing draft
+submission, signed review and atomic combined command boundaries. Agree the
+visible-value binding and failure/retry behavior before coding.
+**Acceptance:** an authorized staff member completes an eligible new loan with
+one final action after reviewing the same-screen amounts; missing/revoked grants,
+changed terms and missing evidence cannot post; double submission and injected
+payout failure preserve the exactly-once/atomic guarantees. Verify keyboard,
+desktop/phone and Guided / Compact behavior while keeping required facts visible.
+
+References: [current staff-completion decision](../adr/2026-10-23-authorized-staff-loan-completion.md),
+[workflow guide](../flows/loan-workflow-choice.md), and FW-026 above.
+**Outcome:** captured only; no additional application or production change.
 
 ## FW-031: Broader Guided / Compact experience
 
@@ -291,15 +342,15 @@ References: [control-plane contracts](../architecture/control-plane-contracts.md
 
 ## FW-026: Combined approval and payout for authorized staff
 
-**State:** Shelved. **Captured / last reviewed:** 2026-10-19.
-**Decision owner:** Workspace/product owner. **Priority/date:** Unscheduled.
-**Implementation approval:** Not granted; saved for future work at the owner's
-request. This is not resumed by generic instructions on another loan task.
+**State:** Implemented and verified locally. **Captured / last reviewed:** 2026-10-23.
+**Decision owner:** Workspace/product owner. **Implementation approval:** Explicitly
+granted after reviewing the two existing completion flows and staff permissions.
+Deployment and production role/workflow changes remain separate.
 
-The existing SIMPLE workflow already saves/reviews a draft and atomically approves,
-numbers and records payout, but its screen, command and action visibility still
-require ownership authority. Staff can hold approval and disbursal grants for the
-existing separate operations. Extend this combined flow to staff with ordinary
+Before this increment SIMPLE already saved/reviewed a draft and atomically
+approved, numbered and recorded payout, with an owner-only screen/command gate.
+Staff can hold approval and disbursal grants for the
+existing separate operations. This increment extends the combined flow to staff with ordinary
 entry access and both `loan.approve` and `loan.disburse`, without granting ownership
 powers. Keep the two existing SIMPLE/EXTENDED workflows; the owner continues to
 select the Workspace workflow and manage role permissions.
@@ -321,14 +372,21 @@ Earlier completed paper entry still records source facts rather than implying a
 new payout or retrospective approval. Frozen agreements, correction boundaries
 and subsequent monitoring rules remain unchanged.
 
-**Recommended resumption order:** review/deliver FW-025's named role assignment
-first, then this permission/UI refinement. Existing role grants may suffice for
-a smaller deployment if the owner explicitly selects that scope; do not invent
-an otherwise unnecessary dependency or automatically elevate existing staff.
+**Selected scope:** use existing role grants and owner-managed assignment; FW-025
+named-role creation remains deferred. The shared capability applies to visibility,
+POST and the locked command. No new grants or default workflow values are applied.
+Already authorized staff become eligible for SIMPLE on release. Staff who prepare,
+approve and pay may be the same person, with each operation independently checked.
 
-**First step when resumed:** audit the existing owner gate across the combined
-service, review endpoint and action visibility; agree the shared capability check
-and review the actual preparer/approver/cashier journeys before implementation.
+**Deferred broader choice:** optionally require different people across stages,
+including blocking self-approval. Define the relevant preparer after edits and
+reapproval, and decide separately whether the payout actor must also differ.
+The default remains flexible authorized handoffs. No enforced-separation setting
+or new workflow engine belongs to this increment.
+
+**Verification:** check the shared capability across the combined service, review
+endpoint and action visibility, and exercise actual preparer/approver/cashier
+journeys with fictional staff.
 **Acceptance:** authorized staff complete the existing combined flow; missing or
 revoked approval/disbursal/special grants block UI and direct commands; owners
 retain workflow control; stale reviews, concurrent/repeated confirmation and
@@ -342,7 +400,8 @@ References: [workflow guide](../flows/loan-workflow-choice.md),
 [LTV exception decision](../adr/2026-10-19-loan-ltv-exceptions.md),
 `apps/tenant_apps/loans/services/loan_workflow.py` and
 `apps/tenant_apps/loans/web/workflow.py`.
-**Outcome:** recorded only; no active delivery or staff authority changes.
+**Outcome:** implementation and verification are tracked in Status and the
+[staff-completion decision](../adr/2026-10-23-authorized-staff-loan-completion.md).
 
 ## FW-027: Adopt and enforce a common development and agent workflow
 

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-19
+updated: 2026-10-23
 tags: [loans, workflow, roles]
 ---
 
@@ -15,11 +15,12 @@ loans, the breakdown comes from frozen approval evidence rather than current rat
 An unavailable breakdown is shown explicitly, not replaced with guessed deductions.
 
 An owner opens Settings > Loan workflow (also linked in Loan setup). Choose
-Owner review and disburse for a combined owner action, or Separate approval and
+Complete approval and payout together for a combined authorized-staff action, or Separate approval and
 disbursal for separate operations. Save the choice explicitly. Adding staff does
 not change it. Existing Workspaces retain separate operations until changed.
 
-In owner mode, use **Review loan** from New loan. This saves one draft/reference and
+In combined mode, staff need data view, approval and payout permissions. Use
+**Review loan** from New loan. This saves one draft/reference and
 opens its agreement review without creating debt. Check customer, original date,
 series/number, tenure, item principals/rates, advance interest, deducted fees and
 net amount to pay. Confirm the reviewed payment date and actual payment, then use
@@ -28,8 +29,9 @@ remains available when preparation should stop before payment; a saved draft can
 use its existing Review and disburse action later. A repeated creation form does
 not apply edited inputs; use Edit draft on the saved loan instead.
 The local [routine editor consolidation](../implementation/origination-ux-20261018.md)
-also provides **Save and review** from Edit draft under the same combined-workflow
-permissions. Other staff use **Save changes**. Direct entry automatically shows
+also provides **Save and review** from Edit draft. Preparers can review the
+agreement without acquiring approval or payout authority; final actions follow
+their actual permissions. Direct entry automatically shows
 the server-calculated Loan amounts below collateral; **Recalculate** retries a
 failed estimate without saving. Incomplete or changed fields withhold old amounts.
 Appraisal-only lending explains the staff-appraisal basis beside the field;
@@ -43,7 +45,7 @@ For valuations using metal quotes, approval requires positive quotes within the
 Workspace's maximum age (seven days by default) and today's loan/disbursal dates.
 A changed quote requires another review even when
 its price is unchanged. Appraisal-only loans keep their existing date behavior.
-New reviews also bind the signed-in owner, reviewed payout date and complete
+New reviews also bind the signed-in actor, reviewed payout date and complete
 economic/photo policy. If the payment date changes, refresh the review rather
 than submitting an old confirmation. Previously issued signed reviews remain
 accepted under their original validation contract.
@@ -57,7 +59,7 @@ This does not remove source-specific checks from retained-native reviews.
 
 Both payment forms label the effective date **Payment date** and link validation
 errors to fields. Empty submissions show errors without recording payment. In
-owner mode a missing/expired review needs **Refresh review** and another deliberate
+combined mode a missing/expired review needs **Refresh review** and another deliberate
 confirmation; reloading never silently confirms payment. The separate-disbursal
 page uses the same approved monetary breakdown as the command, which rechecks
 eligibility on submission. These form improvements do not alter existing roles.
@@ -68,18 +70,26 @@ data create/edit or Can approve loans / Can disburse loans permission. Owner and
 Admin have approval/disbursal by default; ordinary Member does not. Assign an
 appropriate role with both permissions for renewal, which activates a successor.
 Assign an appropriate existing role through Team; custom role permissions are managed with
-the existing Role administration. There is no requirement for separate individuals.
+the Workspace's owner-managed role-permissions screen. Changes affect every member
+assigned that role in the Workspace. There is no requirement for separate individuals.
+**Draft — awaiting approval** and **Approved — awaiting payout** explain ordinary
+handoffs even when the current reader lacks the next action's permission.
+The owner retains workflow selection; staff with both operation grants can use
+combined completion without ownership powers. No existing grants are changed by
+the implementation. Optional enforced independent approval remains future work;
+see the [staff-completion decision](../adr/2026-10-23-authorized-staff-loan-completion.md).
 
 Switching either way preserves all history and pending states. An already
-approved loan remains in the separate disbursal flow even after choosing owner mode.
+approved loan remains in the separate disbursal flow even after choosing combined mode.
 If its market quote is outdated or replaced, return it to draft and obtain a
 fresh approval. Old approvals lacking market quote evidence also need reapproval;
 previous approval history remains intact. See [Metal prices](metal-rate-entry.md).
 If a workflow changes while a review page is open, the combined submission checks
 the current setting and rejects it when separate operations are required.
 
-Deployment requires the owner-only orgs.0006 migration. It adds the setting and
-permission records; no runtime web/worker role receives migration authority.
+The original workflow setting uses orgs.0006 and its operation permissions use
+orgs.0007. This staff-delegation increment adds no migrations or new grants;
+no runtime web/worker role receives migration authority.
 
 The local [one-loan LTV exception](../adr/2026-10-19-loan-ltv-exceptions.md) is an
 optional advanced section in the ordinary direct editor. Only separately

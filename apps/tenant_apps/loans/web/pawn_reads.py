@@ -854,7 +854,7 @@ def pawn_loan_detail(request, pk):
                 context["collection_error"] = str(exc)
     from .pawn_draft_actions import _can_review_payout
 
-    context["simple_owner"] = (
+    context["can_complete_payout"] = (
         _can_review_payout(request, loan) and not loan.recording_preparation
     )
     if not workspace_activity(request.loans_workspace).can_write:
@@ -864,7 +864,7 @@ def pawn_loan_detail(request, pk):
                 "can_print_schedule",
             }:
                 context[key] = False
-        context["simple_owner"] = False
+        context["can_complete_payout"] = False
         # Rebuild reversal controls after removing mutation permission.
         context["event_rows"] = _event_rows(loan, can_administer=False)
     context["repayment_rows"] = [
@@ -881,6 +881,30 @@ def pawn_loan_detail(request, pk):
         None,
     )
     context["primary_action"] = _primary_action(loan, context)
+    if (
+        loan.state == "DRAFT"
+        and not loan.recording_preparation
+        and not loan.disbursal_snapshots.exists()
+    ):
+        context["origination_handoff"] = {
+            "title": _("Draft — awaiting approval"),
+            "message": (
+                _(
+                    "Authorized staff with approval and payout permissions can review and complete this loan together. Separate approval remains available to an authorized approver."
+                )
+                if request.loans_workspace.loan_workflow == "SIMPLE"
+                else _(
+                    "An authorized approver reviews the agreement first. Staff with payout permission then record the actual payment. The same person may perform both steps if authorized."
+                )
+            ),
+        }
+    elif loan.state == "APPROVED":
+        context["origination_handoff"] = {
+            "title": _("Approved — awaiting payout"),
+            "message": _(
+                "The approved agreement is saved. Staff with payout permission must record the actual payment before this loan becomes active."
+            ),
+        }
     return render(request, "loans/pawn/detail.html", context)
 
 
@@ -926,7 +950,7 @@ def _primary_action(loan, context):
                 ),
                 "message": "The loan date is earlier than today. If the loan is unpaid, correct the intended date in the draft. If money was already paid, use Record completed payout with the actual facts.",
             }
-        if context.get("simple_owner"):
+        if context.get("can_complete_payout"):
             return {
                 "label": "Review and disburse",
                 "url": reverse(

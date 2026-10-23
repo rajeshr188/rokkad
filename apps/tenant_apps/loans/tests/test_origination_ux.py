@@ -336,7 +336,7 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
                 today=date(2026, 7, 18),
                 can_edit_loan=True,
                 can_record_completed_payout=True,
-                simple_owner=True,
+                can_complete_payout=True,
             ),
         )
         self.assertEqual(action["label"], "Review draft date")

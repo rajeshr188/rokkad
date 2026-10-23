@@ -376,18 +376,14 @@ def _draft_submission_redirect(request, loan, *, created):
 
 def _can_review_payout(request, loan=None):
     from apps.subscriptions.access_policy import workspace_activity
+    from apps.tenant_apps.loans.services.loan_workflow import combined_payout_actions
 
     return (
         workspace_activity(request.loans_workspace).can_write
         and request.loans_workspace.loan_workflow == "SIMPLE"
         and all(
             request.loans_workspace_access.can(action)
-            for action in ("workspace.transfer", "loan.approve", "loan.disburse")
-        )
-        and (
-            loan is None
-            or loan.ltv_override_ratio is None
-            or request.loans_workspace_access.can("loan.ltv.override")
+            for action in combined_payout_actions(loan)
         )
     )
 

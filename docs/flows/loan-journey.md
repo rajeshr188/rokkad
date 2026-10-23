@@ -104,11 +104,13 @@ interest are distinct amounts.
 
 ## 3. Draft, approve, print and disburse
 
-In SIMPLE owner mode, routine New loan offers **Review loan** as the primary action.
-It saves one numbered draft and opens the common agreement/amounts review.
+In the combined workflow, routine New loan offers **Review loan** as the primary action.
+It saves one unnumbered draft and opens the common agreement/amounts review.
 **Confirm payout** records approval and actual payout together, atomically; no debt
 is created by preparing that review. **Save draft** remains available for later
-work. EXTENDED retains separate approval/payout and permissions. Paper entry uses
+work. Combined completion requires both approval and payout permissions; ownership
+powers are not needed. EXTENDED retains separate approval/payout and permissions,
+allowing handoffs or the same authorized person across stages. Paper entry uses
 the same summary but finishes with **Record completed payout**, preserving actual
 dates, agreed terms and known history without approving or paying again.
 
