@@ -715,10 +715,9 @@ def _safe_preview(series, kind):
 def get_pawn_draft_readiness(workspace):
     from apps.tenant_apps.party.models import Party
 
-    from apps.tenant_apps.loans.selectors.setup import get_pawn_setup_checklist
+    from apps.tenant_apps.loans.selectors.setup import get_pawn_setup_requirements
 
-    checklist = get_pawn_setup_checklist(workspace)
-    for step in checklist["steps"]:
+    for step in get_pawn_setup_requirements(workspace):
         if not step["complete"] and step.get("blocking", True):
             return {
                 "ready": False,
