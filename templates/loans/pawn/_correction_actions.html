@@ -13,6 +13,7 @@
         <a class="btn btn-outline-primary" href="{% counter_url 'workspace_loans:pawn_loan_correct_paper_history' request.workspace.slug loan.pk %}">Transaction history</a>
       {% else %}<a class="btn btn-outline-primary" href="#business-events">Financial events</a>{% endif %}
       {% if can_correct_paper_closing %}<a class="btn btn-outline-primary" href="{% counter_url 'workspace_loans:pawn_loan_correct_paper_closing' request.workspace.slug loan.pk %}">Closing facts</a>{% endif %}
+      {% if can_review_mistaken_closure %}<a class="btn btn-outline-primary" href="{% counter_url 'workspace_loans:pawn_loan_correct_mistaken_closure' request.workspace.slug loan.pk %}">Mistaken whole closure</a>{% endif %}
     </div>
     <p class="small text-muted mt-2 mb-0">Agreement and transaction corrections use the supported review for their affected history. Linked loans, funding and auctions may need a connected reconciliation.</p>
   </div>

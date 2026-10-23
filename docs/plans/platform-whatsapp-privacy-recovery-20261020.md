@@ -1,7 +1,7 @@
 ---
-status: implemented-and-verified-locally
+status: operator-custody-accepted-real-removal-held
 owner: project
-updated: 2026-10-21
+updated: 2026-10-22
 tags: [whatsapp, privacy, erasure, backups, pilot]
 related:
   - platform-whatsapp-jcl-pilot-controls-20261020.md
@@ -11,12 +11,22 @@ related:
 
 # Platform WhatsApp removal requests and backup recovery
 
+The code and migration 0005 are deployed on 22 October. Under subsequent explicit
+approval, the restricted operator role, accepted key/bucket configuration and real
+production journal/latest-receipt custody are installed and verified. The attended
+pilot support/retention procedure is adopted. Real removal cases, automatic
+publication and public fixed-deletion promises remain outside this installation.
+The one outgoing setup attempt fails at Meta's billing/eligibility check; general
+sending stays off. See the [current pilot/operator record](../implementation/whatsapp-jcl-live-pilot-20261022.md)
+and [code release](../implementation/whatsapp-receive-only-release-20261022.md).
+The original design/local-authorization statements below are historical checkpoints.
+
 The owner subsequently authorised local implementation and an isolated restore
 rehearsal. See the [implementation record](../implementation/platform-whatsapp-privacy-recovery-20261020.md)
 for delivered code, passing tests and isolated restore acceptance. The following is the original design;
 its future-tense capability statements describe that design checkpoint, not a claim
 that every operational gate has since been accepted. The ADR is accepted for the
-authorised local implementation; production remains on hold.
+authorised local implementation; actual privacy operations remain on hold.
 
 At the original design checkpoint, this described the next PW-05 retention step. The owner agreed
 with the [retention direction and pilot planning limits](platform-whatsapp-jcl-pilot-controls-20261020.md)
@@ -239,7 +249,9 @@ Restored-data minimisation does not retroactively erase ciphertext in those copi
 Local implementation and isolated replay checks now pass, with an attended
 encrypted snapshot publisher and frozen release candidate prepared on 21 October.
 The [implementation record](../implementation/platform-whatsapp-privacy-recovery-20261020.md)
-owns exact evidence and limits. Independent production storage/latest-receipt
-custody, monitoring and new-host acceptance remain pending, followed by an honest
-policy review/adoption decision. Billing readiness, deployment, activation and
-the one-message pilot remain separate gates.
+owns exact evidence and limits. On 22 October the dedicated private storage and
+fictional real-cloud rehearsal pass, followed by an explicitly authorised isolated
+separate-host Linux recovery drill on the existing server. Actual production
+key/latest-receipt custody, monitoring and fresh replacement-host bootstrap remain
+pending, followed by an honest policy review/adoption decision. Billing readiness,
+deployment, activation and the one-message pilot remain separate gates.

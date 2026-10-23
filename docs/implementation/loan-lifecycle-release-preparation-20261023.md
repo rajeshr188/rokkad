@@ -1,0 +1,173 @@
+---
+status: release-preparation
+owner: project
+updated: 2026-10-23
+tags: [loans, accounts, release, recovery, verification]
+related:
+  - loan-lifecycle-recovery-20261023.md
+  - application-density-20261023.md
+  - loan-list-production-release-20261023.md
+  - ../adr/2026-10-23-mistaken-whole-closure-correction.md
+  - ../adr/2026-10-23-personal-application-density.md
+---
+
+# Loan lifecycle integration and release preparation
+
+The owner approves committing the remaining operational documentation separately,
+integrating onto current main, running full CI, reviewing the integrated app and
+preparing a production release. Deployment and D00062's actual correction remain
+separate actions. This record does not grant messaging or credential access.
+
+## Integrated source
+
+[Draft PR 16](https://github.com/rajeshr188/rokkad/pull/16) starts from main
+`02bd0056`. Its separate commits retain the implementation, loan-list acceptance
+documentation and WhatsApp/operational history. The original branch remains intact.
+Integration preserves main's completed-payout preparation, stable draft/item/photo
+identity, agreement-only review, repayment purpose, larger report delivery,
+monitoring and Active-default/list performance work.
+
+Current main already assigns FW-029 to larger owner-report exports and FW-030 to
+dashboard reads. Application density is registered as FW-031; FW-029 remains its
+historical local checkpoint alias. This changes neither the approved scope nor
+the existing report work's identifier.
+
+Main has Loans migrations through 0100. The correction migration is therefore
+0101, after 0100, and the transfer migration depends on that exact name. There is
+one migration graph, with no replacement/fake application of the old checkpoint's
+0098 correction migration.
+
+| App | New migration | Effect |
+|---|---|---|
+| accounts | 0003_userprofile_ui_density | Personal default-Guided preference and allowed-value constraint |
+| loans | 0101_mistaken_closure_evidence | Immutable correction graph/audit guards and request uniqueness |
+| data_portability | 0034_mistaken_closure_profile | Admit servicing bundle 10; refuse unsafe downgrade |
+
+The local candidate is bound to the reviewed Git source and its complete file
+manifest. All 2,084 canonical runtime files match Git bytes; 57 differ from the
+previously accepted performance image, including the updated settlement regression
+test. The build uses the cached verified base with no network and no production
+environment. Dependency verification passes. Exact source/image/archive hashes
+are retained in `candidate.json`, `final-source-equivalence.json` and
+`release-packet.json` under the ignored task directory. This is a local candidate,
+not an image installed on the production host.
+
+## Verification and local review
+
+Local Python quality, supported-app boundaries, 3,038 documentation links,
+22 preserved originals and repository hygiene pass. The fresh disposable test
+database and the separate restored review copy apply the integrated migration
+graph successfully. Original loan identity/state, event payload and numbering
+fingerprints in the review copy remain equal across migration.
+
+Integrated review is at
+`http://127.0.0.1:8002/w/jcl-13/loans/internal/create/?entry=direct`.
+The existing local review username/password is retained, without recording its
+password in documentation. The old port-8000 checkout remains a historical review.
+The new database is `rokkad_lifecycle_integrated_review_20261023`; its source is a
+read-only development snapshot, not a production restore. It has isolated cookies,
+cache and media; mail is captured and payments/WhatsApp are disabled. No workers
+start. Fictional entry configuration and an audited, temporary local access
+decision make New loan usable without posting a loan.
+
+Real HTTP checks under a restricted non-superuser/non-BYPASSRLS connection confirm
+dashboard, loan directory and both entry modes return 200. A CSRF-protected
+density save persists into an independent session. The check restores the prior
+preference and removes its temporary sessions. Logs and the source manifest are
+ignored artifacts under `.tmp/lifecycle-integration-20261023/` in the root checkout.
+All **130 selected acceptance tests** and **39 preparation/directory regressions**
+pass on integrated source. The browser acceptance covers 14 fictional screens at
+1,365/1,024/390 pixels, including retained text/photos, errors, visible financial
+facts, disclosure keyboard access and failed preference saves. Desktop review and
+phone entry/correction screenshots are visually inspected. An initial regression
+invocation included a nonexistent module name; the corrected complete 39-test run
+passes without an application change. One additional later-handover correction
+case passes transfer, re-export and exact Workspace recovery, comparing retained
+rows/files/schema/guard fingerprints. The disposable test database is removed and
+its absence verified in the PostgreSQL catalog. Earlier checkpoint counts are
+not integrated-suite claims. Required full-CI evidence is the latest reviewed
+head's successful complete run in
+[PR 16 checks](https://github.com/rajeshr188/rokkad/pull/16/checks).
+
+The initial full integration run detects two old error-message expectations across
+inherited settlement and later-handover regressions. Updated assertions check the
+false-closure/actual-payment distinction, linked closure/handover review and
+unchanged CLOSED state, custody, events and settled debt after refusal. The
+application recovery behavior is unchanged; receipt/origination expectations
+still check their separate supported history-correction guidance. The candidate
+is rebuilt after this packaged test changes, and latest-head full CI is required.
+
+The local candidate also passes restricted production-settings startup, a complete
+migration graph, no model drift and hashed static collection against the isolated
+review copy. Container input carries only its restricted local connection and
+fictional integration settings, without an owner connection. Expected isolated
+settings warnings about captured mail and the absent HTTPS proxy are retained;
+this is not production proxy/TLS acceptance.
+
+## Production release procedure
+
+The last accepted production record is the image at source `5ec176e2`, merged as
+`02bd0056`: three long-running readers, four scheduled readers and six timers.
+These are recorded baseline facts, not a fresh production inventory. Release
+preflight must re-read the actual target and stop if this baseline has changed.
+
+1. Bind the reviewed PR head/merge to the passing CI and every packaged candidate
+   file. Retain the old image, configuration, source manifest and static assets.
+   Verify free space against the existing backup/release gates. No dependency,
+   outbound setting, billing policy or trial decision change belongs to this release.
+2. Confirm actual affected-table ownership for `accounts_userprofile`,
+   `loans_loanchangelog`, `loans_pawnloanevent`, `loans_pawnloanrelease`,
+   `loans_pawnloanreleasereversal`, `loans_pawncollateralcustodyevent`,
+   `loans_pawncollateralitem`, `loans_pawnloanreleaseitem` and the portability
+   tables referenced by migration 0034. A configured migration login is insufficient
+   if it does not own the affected tables. Do not repurpose the earlier one-time
+   WhatsApp schema-owner credential approval.
+3. Pause public writes, stop all financial/report/monitoring writers and scheduled
+   readers, and record timer/container state. Obtain a fresh pre-migration full
+   backup plus media/config/application recovery metadata through the established
+   encrypted remote-download/verification procedure. Record canonical financial,
+   custody, numbering, access, pairing and message-attempt fingerprints while paused.
+4. In the separately provisioned owner-only migration process, inspect the plan.
+   Expect precisely the three migrations above; stop on any additional pending
+   migration, branch conflict or unexpected owner. Run:
+
+   ```text
+   python manage.py migrate --plan --settings django_project.settings.migration
+   python manage.py migrate --settings django_project.settings.migration
+   ```
+
+   Web, workers and scheduled readers retain restricted runtime credentials.
+   No owner credential is added to their environment or baked into the image.
+5. Collect and verify candidate static assets, start all compatible readers and
+   check restricted-role startup, a complete migration graph, forced RLS and tenant
+   boundaries. Compare paused canonical rows and sampled balances, dates, custody,
+   policies, numbering and effective access with preflight. Retain Active default,
+   explicit All/Drafts/Closed scope, pending payout preparation and source documents.
+6. Read the actual loan entry/review/correction/repayment/release/handover screens
+   across JCL, JSK and Lakshmi. Verify density changes only presentation. Do not
+   create real loans, send messages, preview/post D00062's correction, or change
+   existing custody assertions as a deployment smoke test. Reopen writes and
+   restore only the previously active timers after acceptance. Complete a verified
+   post-release backup and retain the acceptance/rollback evidence.
+
+## Rollback and later customer correction
+
+Before any new correction evidence or bundle-10 restore exists, a rollback can
+pause writers, verify the guards' empty-evidence conditions, reverse portability
+0034 before Loans 0101, and restore the prior compatible application/static files.
+Accounts 0003 may remain as an additive unused column; reversing it would discard
+saved personal density choices and needs a deliberate decision. Validate the old
+reader's startup/schema behavior before reopening writes. Never use fake migrations.
+
+After a mistaken-closure correction or bundle-10 restore exists, both reverse SQL
+guards intentionally refuse downgrade. Keep a reader that understands the retained
+evidence and repair forward. Restoring a pre-release database is a whole-system
+recovery operation that could lose later legitimate work; it is not an ordinary
+application rollback. Retain original correction/audit evidence throughout.
+
+After deployment acceptance, review D00062 separately using the owner's facts:
+no settlement money was received and the ring stayed in the vault. Recheck the
+current graph and supported calculation, present the dated financial/custody
+compensation and linked evidence, then obtain the specific live correction
+confirmation. RA00692 is already corrected and active. No other loan is repaired
+by inference from the former form defaults.

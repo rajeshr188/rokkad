@@ -1,16 +1,27 @@
 ---
-status: verified-locally-not-deployed
+status: production-operator-custody-accepted-real-removal-held
 owner: project
-updated: 2026-10-21
+updated: 2026-10-22
 tags: [whatsapp, privacy, recovery, verification]
 ---
 
-# Local WhatsApp personal-field removal and recovery implementation
+# WhatsApp personal-field removal and recovery implementation
 
-The owner authorised local implementation and an isolated restore rehearsal after
-the [design](../plans/platform-whatsapp-privacy-recovery-20261020.md). Production
-deployment, outbound activation, real removal cases and public-policy adoption
-remain on hold. No real customer/owner data is used for this verification.
+The code and migration 0005 are deployed on 22 October. The owner subsequently
+approves production operator installation and the attended pilot procedure. The
+separate restricted maintenance role, root-only accepted key/bucket configuration,
+actual lineage journal sequence 1 and independently downloaded/authenticated
+owner-only Drive latest receipt are installed and verified. No real removal case,
+automatic publication schedule or public deletion promise is activated. The one
+outgoing setup pilot is accepted by Meta's API but fails delivery with 131042;
+general sending remains off. See the [actual pilot/custody record](whatsapp-jcl-live-pilot-20261022.md)
+and [code release](whatsapp-receive-only-release-20261022.md). Earlier held statements
+below are the dated preparation history, not current absence of operator custody.
+
+The owner originally authorised local implementation and an isolated restore
+rehearsal after the [design](../plans/platform-whatsapp-privacy-recovery-20261020.md).
+The original verification below uses fictional fixtures, not real customer/owner
+data; later storage and release checkpoints have their own explicit scopes.
 
 ## Implemented boundary
 
@@ -401,7 +412,331 @@ privacy evidence. The earlier pairing-only release's zero-migration assumption
 does not apply. Production migration, restart, provisioning, activation and sends
 remain on hold; no real removal case or retention-policy adoption is performed.
 
-## Current-main checkpoint: 22 October
+## Independent storage continuation, 22 October
+
+Local checkout is now checkpoint `2676f2afeda960e469e94ec6895d103611478693`
+(`chore: checkpoint WhatsApp privacy and recovery work`). All 2,012 packaged
+application source hashes still match the staged image manifest; no source/image
+rebuild is required merely for this local checkpoint. This readback does not
+establish push/CI, production-baseline compatibility or deployment approval.
+
+The owner authorizes continuing independent storage setup and encrypted recovery
+verification. Deployment, production journal initialization and outbound activation
+remain separate from this storage work. Browser control cannot start: both the
+browser-control entry point and installed computer-use runtime return
+`failed to start Node runtime: The system cannot find the path specified. (os error 3)`.
+Resetting the JavaScript session and retrying produces the same error. No Cloudflare
+page is inspected and no bucket, token or uploaded artifact is created in this
+continuation. The storage design above remains proposed, not provisioned.
+
+The next attended storage procedure is ready for review:
+
+1. Re-establish browser control and verify the intended Cloudflare account. Inspect
+   whether the dedicated bucket already exists before creating anything. Keep
+   public URLs/custom domains disabled and verify the actual privacy/access settings.
+2. Prepare a credential restricted to `rokkad-whatsapp-privacy`, separately from
+   database-backup credentials. Review the provider's exact permissions, expiry
+   and any bundled deletion authority before the final credential-creation action.
+   Do not claim that the publisher's lack of delete calls removes a token's wider
+   provider-granted rights. Keep credentials in protected operator storage, never
+   chat, documentation, screenshots, command arguments or the application image.
+3. Exercise real conditional creation/readback and recovery with fictional minimal
+   decisions, a disposable test key and a distinctly identified test lineage.
+   Preserve immutable test evidence; no bucket cleanup/deletion is implied.
+   A test lineage must never initialize or impersonate the production database.
+4. Verify missing/corrupted artifacts fail and an existing recovery target is
+   refused. Recover against the separately held exact receipt. Record aggregate
+   results without displaying credential/key values or decision payloads.
+5. Establish the independent latest-receipt custody procedure before accepting
+   production journal use. A local receipt beside the test files, or a successful
+   same-machine download, does not establish latest-custody or independent-host
+   acceptance. Keep production lineage/key installation, maintenance authority,
+   migrations and release approval pending under the existing deployment hold.
+
+Nonsecret continuation evidence is retained under
+`.tmp/whatsapp-storage-20261022`. Restoring the application/browser automation
+connection is required before the account's actual forms and settings can be
+reviewed. No remote configuration is inferred from local source tests.
+
+### Owner-created bucket and credential handover
+
+The owner subsequently reports `bucket ready` after the manual instructions for
+`rokkad-whatsapp-privacy`. This is owner-reported creation, not independent
+verification of the account, actual name, location, public-access settings or
+permissions. Another browser-control attempt still returns runtime error 3.
+No credential has yet been read, generated, installed or used by the agent.
+
+The owner-run `Save R2 credentials.cmd` and `save_r2_credentials.ps1` are prepared
+under `.tmp/whatsapp-storage-20261022`. Their console-only hidden inputs accept the
+default-jurisdiction S3 endpoint, Access Key ID and Secret Access Key. The API token
+value is not requested. The config is Windows DPAPI CurrentUser-encrypted with a
+purpose-specific entropy label and stored outside OneDrive/repository at
+`C:\Users\rajes\AppData\Local\Rokkad\whatsapp-storage\r2-config-20261022.dpapi`.
+Its directory/file ACLs permit only the existing owner and SYSTEM. Existing output
+is refused; the helper never opens the real privacy-journal key. Secret values
+are neither printed nor written in plaintext, and it performs no network request.
+The nonsecret `credentials-saved.json` receipt is created only after encrypted
+disk readback and private ACL verification. A DPAPI copy is bound to the Windows
+user/machine; it is not a portable credential backup or production custody acceptance.
+
+Fictional checks pass for DPAPI roundtrip, wrong-purpose rejection, four invalid
+fields, private directory/file ACLs, actual encrypted disk readback and refusal
+to replace an existing file. An initial test correctly refused a OneDrive reparse
+ancestor; the disk fixture was moved to the local temporary directory to exercise
+the intended non-OneDrive layout. No real credential is used by these checks.
+
+The next manual provider form should select a named token with Object Read & Write
+and only `rokkad-whatsapp-privacy`, with a short expiry (30 days proposed for setup).
+Use an account token where available, otherwise record the user-token dependency.
+No Admin or all-buckets permission is requested. The helper validates credential
+shape/encryption, not the live token's bucket scope, expiry, broader object rights,
+bucket privacy or provider acceptance. Verify those separately before live use.
+The publisher's conditional writes do not revoke any provider-granted overwrite
+or deletion authority. Cloudflare's
+[authentication guide](https://developers.cloudflare.com/r2/api/tokens/) is checked
+on 22 October; the secret is shown only once, so keep the results page open until
+the owner-run helper reports Saved. Never send the results page or values to chat.
+
+Independent remote recovery verification, latest-receipt custody and production
+setup remain pending. These helpers do not alter the staged image or lift the
+deployment/outbound hold.
+
+### Browser takeover and prepared token, 22 October
+
+Browser control is restored in the owner's existing Chrome session. Read-only
+Cloudflare inspection verifies `rokkad-whatsapp-privacy` in the intended account,
+created 22 October in Asia-Pacific (APAC), with Standard storage and an empty
+Objects view. Public access is disabled: no custom domain is assigned and the
+public development URL is disabled. There is no CORS policy, object-expiry rule
+or bucket lock. The sole lifecycle rule aborts incomplete multipart uploads after
+seven days; it does not expire completed journal objects. Data access logging is
+disabled. No bucket setting is changed by this inspection.
+
+The token list contains no dedicated WhatsApp privacy token. The account-token
+form is prepared, without submission, as `rokkad-whatsapp-privacy-setup-20261022`:
+Object Read & Write, only `rokkad-whatsapp-privacy`, TTL 30 days, no IP filter.
+Admin and all-buckets permissions are unselected. This is broader than create-only
+authority; neither conditional publisher writes nor the absent bucket lock enforce
+an independent no-overwrite/no-delete policy. The provider form/documentation
+describe read/write/list but do not separately enumerate deletion authority.
+Do not describe this token as deletion-restricted.
+
+The live form is retained for action-time confirmation, required by the browser
+control policy because token creation grants persistent security-sensitive access.
+No token or secret has been created, read or installed at this checkpoint. The
+nonsecret form screenshot is `.tmp/whatsapp-storage-20261022/token-review.png`.
+After approval, avoid capturing or emitting the one-time secret results; the owner
+must transfer the endpoint, Access Key ID and Secret Access Key directly into the
+existing hidden-input helper. Verify its receipt before using the encrypted config.
+Fictional remote publication/recovery, independent latest-receipt custody and
+production provisioning remain pending. Deployment and sending remain on hold.
+
+### Approved token created, 22 October
+
+The owner explicitly approves token creation in response to the prepared form.
+The agent rechecks the bucket, Object Read & Write scope, empty IP filters and
+30-day TTL, then submits once. A bounded, value-free page check confirms the
+success message, expected token name, credential-field labels and Finish button.
+The one-time credentials page is kept open for the owner's protected helper;
+credential values are not read, captured, copied into chat or installed by the
+agent.
+
+A separate read-only token-list tab verifies
+`rokkad-whatsapp-privacy-setup-20261022`, applied only to
+`rokkad-whatsapp-privacy`, Object Read & Write, issued 22 October, with status
+**Active until Nov 21, 2026**. Nonsecret evidence is
+`.tmp/whatsapp-storage-20261022/token-created.png` and
+`token-creation-verified.json`. The earlier unsubmitted-form checkpoint is now
+superseded for token creation only. Existing backup/runtime tokens are unchanged.
+
+The owner is instructed to transfer the S3 endpoint, Access Key ID and Secret
+Access Key directly into `Save R2 credentials.cmd`, retaining the one-time page
+until Saved appears. At this checkpoint the helper's `credentials-saved.json`
+receipt is absent; encrypted local custody and actual S3 acceptance therefore
+remain unverified. No remote journal objects, production lineage/key/maintenance
+authority, migration, deployment, schedule or sending is activated. Continue with
+receipt/ACL verification and the fictional remote recovery procedure only after
+the owner saves the credentials.
+
+### Saved credentials and real-cloud fictional recovery, 22 October
+
+The owner reports Credentials saved. The helper receipt records successful
+encrypted disk readback at 05:55:24 UTC (11:25 IST). Independent inspection under
+the verified Windows owner confirms protected directory/file ACLs with exactly
+owner and SYSTEM FullControl. The sandbox identity correctly cannot access these
+files. The attended check revalidates those ACLs, rejects reparse ancestors and
+decrypts the dedicated DPAPI config only in owner-process memory. Credentials pass
+to the Python rehearsal through redirected stdin, never arguments, environment,
+plaintext files, screenshots or tool output. Destination validation requires the
+verified account endpoint and `rokkad-whatsapp-privacy`. Actual S3 acceptance is
+verified; no request probes another bucket or changes token permissions.
+
+At 11:27 IST the real R2 rehearsal passes using a new disposable 32-byte test key
+and two explicitly fictional UUID lineages, with no Django setup, database access
+or production journal/key use. It exercises the existing publisher functions:
+
+- Conditional create, exact-byte/hash readback and authenticated journal recovery.
+- Repeated publication without new PUTs, and an explicit existing-object PUT with
+  `If-None-Match: *` rejected by R2 with PreconditionFailed. The offered bytes are
+  identical, so even incompatible conditional handling would not corrupt the pair.
+- Fresh-target restore and refusal to replace existing recovery files.
+- A genuinely absent R2 snapshot and a separately uploaded corrupted fixture both
+  fail recovery without creating partial target files.
+- Wrong key/lineage fail before remote IO; the original good remote pair still
+  authenticates after the negative checks.
+
+The rehearsal permits only GET and conditional PUT inside its two UUID prefixes.
+It performs 16 GET requests and five PUT attempts (one rejected), retaining four
+objects: the good journal/checkpoint pair and a distinct deliberately corrupted
+negative-fixture pair. No deletion, unconditional write, expiry rule or cleanup is
+performed. Keep the negative fixture identified as test evidence; it is not a
+production recovery source. The disposable test key is retained only as Windows
+CurrentUser DPAPI ciphertext, separate from the accepted production recovery key.
+
+The Google Drive skill verifies the existing Rokkad Recovery folder is still
+unshared with only the intended owner's permission. A clearly named fictional
+receipt is uploaded there, with exact parent and sole-owner permission readback.
+Its downloaded 728 bytes match SHA-256
+`1c684f60e1595f476a71259f23fb0b223b6676fac2c7d7e85bb7a4d6079a9cf0`.
+At 11:29 IST a fresh process reads that downloaded receipt and the protected
+disposable key, retrieves only the two good R2 objects and restores/authenticates
+the fictional decision into fresh files. It does not read the source journal or
+original local receipt. The Drive copy contains neither storage credentials nor
+any key or customer payload. The existing encrypted production key copy is
+untouched. [Fictional receipt](https://drive.google.com/file/d/1wO8YNyMKo64AYVi0y_Q35rDfWYtsOYUx/view).
+
+Evidence and the attended rehearsal helpers are retained under
+`.tmp/whatsapp-storage-20261022`; the exact fixture directory is
+`remote-71210c053731446da98565d29f867af0`, containing `summary.json`,
+`drive-recovery-summary.json`, separate receipts and encrypted artifacts. Python
+compilation and PowerShell syntax checks pass. No application source/image change
+or database test rerun is implied by these operational checks.
+
+This accepts the real-cloud **fictional storage rehearsal**, including the separate
+Drive receipt round trip. It is a fresh-process recovery on the same workstation,
+not an independent-host test. Local DPAPI custody is not a portable credential/test-
+key backup. The account-token readback retains its 21 November 2026 expiry; no
+renewal or scheduler is installed.
+
+### Latest-receipt procedure prepared; production gates still held
+
+For a separately authorised production setup, use R2 only for the encrypted
+journal and authenticated checkpoint. After each publication, place the exact
+new authenticated receipt in the verified owner-only Rokkad Recovery folder under
+a distinct lineage/sequence/hash name; retain its returned Drive file ID, download
+it and require byte-for-byte/hash plus remote journal verification. Preserve prior
+verified receipts rather than replacing them. Never store a plaintext key,
+passphrase or storage secret beside a receipt.
+
+Before applying a prepared removal, and again before completing its case, the
+operator must acknowledge the latest receipt and record lineage, sequence, receipt
+SHA-256, file ID, time and case outcome in an independently retained case register
+or physical witness. A Drive file beside an old receipt cannot itself establish
+which receipt is latest. On recovery, reconcile that witness/case register before
+accepting the supplied receipt; ambiguity keeps sending and the affected case on
+hold. No synthetic receipt may stand in for this production witness.
+
+No production lineage or latest receipt exists from this setup, so production
+latest-receipt custody/owner acknowledgement and independent-host recovery remain
+pending. Production key installation, restricted maintenance authority, migration
+0005, publication monitoring, policy adoption and release/rollback acceptance also
+remain separate. Deployment and sending stay on hold. The attended checks create
+no background schedule and do not apply any real removal/withdrawal decision.
+
+### Separate-host drill prepared; destination pending, 22 October
+
+The owner approves proceeding with the recommended separate-host fictional drill.
+Existing SSH references identify the live production server, not a known
+non-production replacement. There is no configured SSH alias for another host;
+the available Docker contexts are local named pipes only. Automatic approval
+review rejects the proposed root SSH capacity/container-state inventory of
+`172.235.9.64`: the separate-host instruction did not clearly authorise privileged
+production-host access. No SSH command executes. Do not retry through another
+transport or treat the local Docker fallback as remote acceptance. The owner is
+asked either for a non-production SSH destination or explicit approval for the
+narrow, isolated fictional drill on the existing server.
+
+Unaffected preparation is complete under `.tmp/whatsapp-storage-20261022`:
+`host_preflight.py`, `host_drill.py`, `drill_controller.py`, `container_drill.py`
+and `run_host_drill.ps1`. The preflight reads only capacity, a hashed host identity
+and selected container ID/image/running/start/restart fields, never production
+environment or database contents. The actual remote procedure requires an
+explicit destination, strict existing SSH host-key verification and an existing
+immutable image; it neither pulls images nor changes image tags.
+
+The proposed remote packet contains minimal hash-checked operator source, the
+previously downloaded independent fictional receipt, its disposable test key and
+five-minute GET-only signed URLs for exactly the two good fictional R2 objects.
+Broad S3 credentials stay in Windows memory. No production key, application
+environment or database credential is transferred. The destination would download
+the encrypted pair directly, then authenticate/restore in an offline container
+without host/production mounts. All packet/key/source data stays in process memory
+or container tmpfs; only aggregate results are retained. Selected production-reader
+state comparisons surround the drill if that host is explicitly authorised.
+
+Local validation passes with the existing frozen image. Its completed container
+`rokkad-whatsapp-fictional-97641224edd5` restores the fictional decision, requires
+0600 outputs and rejects corruption, missing artifacts and existing targets.
+Independent Docker inspection verifies network `none`, read-only root filesystem,
+zero host/volume mounts, dropped capabilities, no-new-privileges, 128 MiB memory,
+0.25 CPU and 32 PIDs. Data uses tmpfs only and the container is stopped. An earlier
+local attempt correctly fails because the image defaults to the unprivileged app
+user; the operator-only test then selects isolated container root explicitly.
+Neither attempt runs on another physical host. Python compilation/PowerShell
+syntax checks pass; evidence is `separate-host-local-*.json` and
+`local-container-isolation.json`. Stopped test containers are retained.
+
+The remote host wrapper itself remains unexecuted. The proposed drill transfers
+the disposable key from the workstation and uses the previously retrieved Drive
+receipt; even after a successful remote run, it will not prove that the production
+paper/Drive key can be recovered when this workstation is unavailable, or establish
+a production latest-decision witness. Those custody checks remain explicit later
+gates. No production provisioning, migration, deployment or sending occurs.
+
+### Owner-approved separate-host fictional drill passed, 22 October
+
+The owner explicitly authorises root SSH preflight and the isolated fictional
+drill on the existing server, resolving the earlier access-review rejection.
+Strict existing SSH host-key verification succeeds. Preflight finds sufficient
+spare capacity, and the test uses the already cached immutable image
+`sha256:10c3f0ce56595a4d7ae598258ce3214bc5d34d409f901fcb248497bf62fb0433`.
+No image is pulled, built, retagged or deployed.
+
+At 06:13:51 UTC (11:43 IST), the Linux server downloads exactly the two good
+fictional R2 artifacts through five-minute GET-only signed URLs. It receives the
+disposable test key and the previously downloaded independent Drive receipt over
+SSH stdin. Broad S3 credentials stay on the workstation; the production recovery
+key is not read or transferred. The remote host verifies the receipt and artifact
+hashes, then the isolated offline container restores and authenticates the
+fictional journal, requires 0600 output modes and rejects existing targets,
+corruption and missing artifacts. Minimal operator sources are hash-checked; no
+Django setup, database access or messaging-provider request occurs.
+
+Effective Docker settings are verified after completion: network `none`, read-only
+root filesystem, root only inside the isolated container, zero host/volume mounts,
+all capabilities dropped, no-new-privileges, 128 MiB memory, 0.25 CPU and 32 PIDs.
+Secret packet/source/artifact handling uses memory and container tmpfs only. The
+test container `rokkad-whatsapp-fictional-1efeafcdeacd` exits successfully and is
+retained stopped with aggregate logs; no host task directory, secret config or
+production volume is created. No remote journal objects are written or deleted.
+
+The wrapper's before/after checks and an independent final SSH readback verify all
+three production web/report/monitoring containers retain the same container IDs,
+images, running states, start times and restart counts. Capacity/readback evidence
+is `approved-host-preflight.json` and `approved-host-postflight.json`; aggregate
+acceptance is `separate-host-remote-60f5e9956513418181f1c8bc1287b734.json`, all under
+`.tmp/whatsapp-storage-20261022`. No production configuration, migration, service,
+application reader or financial record is changed by the drill.
+
+This completes the authorised **separate-host fictional storage/recovery drill**.
+It demonstrates Windows-to-Linux recovery on a different physical host using the
+existing server's cached runtime. It does not bootstrap a fresh replacement server
+or recover the actual production key from paper/Drive with the workstation
+unavailable. Production lineage/latest-receipt witness, actual key/maintenance
+provisioning, monitoring and release acceptance retain their separate gates.
+Deployment and sending remain on hold.
+
+## Earlier source integration checkpoint: 22 October
 
 The original remaining source is preserved at `2676f2af`, then reconciled with
 current main in feature checkpoint `62fe8d24`. The review fixes cancellation/apply

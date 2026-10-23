@@ -451,6 +451,12 @@ def pawn_loan_reverse_event(request, pk, event_pk):
             "loan_event": event,
             "balance": _safe_balance(loan),
             "reversal_readiness": readiness,
+            "can_review_mistaken_closure": event.event_kind == "RELEASE_RECEIPT"
+            and loan.state == "CLOSED"
+            and all(
+                request.loans_workspace_access.can(action)
+                for action in ("loan.release", "loan.repay", "loan.accrue")
+            ),
             "reversal_values": (event.payload.get("values") or {}).items(),
             "custody_items": loan.collateral_items.all(),
         },

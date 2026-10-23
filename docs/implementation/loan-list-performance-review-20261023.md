@@ -16,6 +16,11 @@ separate per-loan query multiplier when current balances are enabled. No
 application, database schema, persistent setting or business-record change is
 part of this investigation.
 
+This note preserves the investigation and initial local-implementation checkpoints.
+The later authorized deployment is documented in the
+[production release record](loan-list-production-release-20261023.md); references
+below to an undeployed implementation describe those earlier checkpoints.
+
 ## Measurement boundary
 
 The deployed web container executes the ordinary decorated `pawn_loan_list` view

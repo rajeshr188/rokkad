@@ -1,0 +1,26 @@
+{% extends "base_tenant.html" %}
+{% load loans_display %}
+{% block title %}Correct mistaken closure · {{ loan.display_reference }}{% endblock %}
+{% block workspace_content %}
+<h1 class="h3">Correct mistaken closure · {{ loan.display_reference }}</h1>
+<p>{{ loan.borrower.display_name }} ({{ loan.borrower.party_code }}) · Original agreement {{ loan.loan_date|date:"d/m/Y" }}</p>
+<p>Use this review when no settlement money was received and the identified items never left your custody.</p>
+<details data-guidance-disclosure {% if ui_density != 'compact' %}open{% endif %}><summary>How the history is kept</summary><p>The original closure and any mistaken later handover stay in history.</p></details>
+<form method="post" novalidate>{% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}{% if field.name != 'confirmed' %}{% if field.is_hidden %}{{ field }}{% else %}{% include "components/forms/accessible.html#field" %}{% endif %}{% endif %}{% endfor %}
+  {% if review %}
+  <section class="card mb-3"><div class="card-body"><h2 class="h5">Review restored loan</h2>
+    <p>Original recorded settlement: INR {{ review.before.settlement|indian_money }} · Release {{ review.before.release_number }}. Recorded status/custody: {{ review.before.state }} / {{ review.before.custody }}. These entries are being corrected; they do not establish actual cash or handover.</p>
+    <p>The false settlement stops reducing debt from {{ review.effective_date }}. The original agreement and schedule continue; this correction is recorded now.</p>
+    <dl class="row"><dt class="col-sm-5">Principal owed</dt><dd class="col-sm-7">{{ review.principal|indian_money }}</dd><dt class="col-sm-5">Interest through {{ review.as_of }}</dt><dd class="col-sm-7">{{ review.interest|indian_money }}</dd><dt class="col-sm-5">Fees</dt><dd class="col-sm-7">{{ review.fees|indian_money }}</dd><dt class="col-sm-5">Current total (INR)</dt><dd class="col-sm-7">{{ review.total|indian_money }}</dd><dt class="col-sm-5">New money received or paid</dt><dd class="col-sm-7">0</dd><dt class="col-sm-5">Loan / recorded custody</dt><dd class="col-sm-7">Active / In vault</dd></dl>
+    {% if review.location_unconfirmed %}<p>Storage location is unconfirmed for one or more items. Check and record the actual location through the ordinary storage action.</p>{% endif %}
+    <p>No new payout, receipt, physical return, approval or tenure is created.</p>
+  </div></section>
+  {% include "components/forms/accessible.html#field" with field=form.confirmed %}
+  <button class="btn btn-primary" name="action" value="confirm">Confirm correction</button>
+  {% endif %}
+  <button class="btn {% if review %}btn-outline-secondary{% else %}btn-primary{% endif %}" name="action" value="preview">Review correction</button>
+  <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}">Cancel</a>
+</form>
+{% endblock %}
