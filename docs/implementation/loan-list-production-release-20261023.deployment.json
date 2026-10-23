@@ -1,0 +1,83 @@
+{
+  "profile": "rokkad-loan-list-release-acceptance/1",
+  "active_default_pr": 13,
+  "performance_pr": 14,
+  "ci_run_id": 39883785846,
+  "required_checks_passed": 11,
+  "deployment": {
+    "state": "PASS",
+    "completed_at": "2026-10-23T01:58:00.381776+00:00",
+    "source_revision": "5ec176e2b64e61e7840b436be3c5f8c17fbcffbb",
+    "image": "rokkad:loan-list-performance-20261023-5ec176e2b64e",
+    "image_id": "sha256:fe27a69ed8adbbb9dafb01fe22e8b66992f7ff2fc44ed95ab21523f7039cfccc",
+    "migrations": [],
+    "canonical_business_rows_unchanged_during_pause": true,
+    "write_pause_seconds": 458.61,
+    "runtime_files_per_reader": 2070,
+    "compatible_scheduled_readers": 4,
+    "independent_report_worker": true,
+    "restricted_runtime": true,
+    "configuration_preserved": true,
+    "static_assets_verified": true,
+    "read_only_screens": 30,
+    "financial_policy_grace_parity_samples": 15,
+    "directory_balance_parity_rows": 131,
+    "operator_financial_posts": false,
+    "operator_messages_created": false,
+    "production_loan_corrections": 0,
+    "predecessor_retained": true,
+    "schema_unchanged": true,
+    "public_writes_reopened": true
+  },
+  "acceptance": {
+    "passed": true,
+    "accepted_at": "2026-10-23T02:17:14.804753+00:00",
+    "source_revision": "5ec176e2b64e61e7840b436be3c5f8c17fbcffbb",
+    "main_merge_revision": "02bd005690afbe0c236b3994ce6be4dad68402d8",
+    "image_id": "sha256:fe27a69ed8adbbb9dafb01fe22e8b66992f7ff2fc44ed95ab21523f7039cfccc",
+    "runtime_files": 2070,
+    "readers_exact": 3,
+    "compatible_scheduled_readers": 4,
+    "timers_active": 6,
+    "pre_and_post_backups_passed": true,
+    "remote_download_verified": true,
+    "public_https": true,
+    "schema_unchanged": true,
+    "configuration_preserved": true,
+    "financial_parity_preserved": true,
+    "directory_balance_parity_rows": 131,
+    "active_default_verified": true,
+    "all_statuses_preserved": true,
+    "operator_financial_posts": false,
+    "operator_messages_sent": 0,
+    "customer_database_restored": false,
+    "workspace_checks": [
+      {
+        "slug": "jcl",
+        "default_is_active": true,
+        "all_statuses_preserved": true,
+        "default_ms": 205.4,
+        "active_ms": 115.6,
+        "all_ms": 884.5
+      },
+      {
+        "slug": "jsk",
+        "default_is_active": true,
+        "all_statuses_preserved": true,
+        "default_ms": 118.9,
+        "active_ms": 115.4,
+        "all_ms": 371.7
+      },
+      {
+        "slug": "lakshmipawnbroker",
+        "default_is_active": true,
+        "all_statuses_preserved": true,
+        "default_ms": 144.6,
+        "active_ms": 145.1,
+        "all_ms": 629.6
+      }
+    ]
+  },
+  "schema_migrations": [],
+  "customer_database_restored": false
+}
