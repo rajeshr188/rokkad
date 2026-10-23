@@ -7,64 +7,29 @@ tags: [status, architecture]
 
 # Status
 
-## Local: batch current-balance source reads (23 October)
+## Production loan-list improvements accepted (23 October)
 
-Optional page balances reuse the existing batch accrual-evidence reader and
-canonical servicing calculations. Policy/product relations load together; each
-row retains its own validation/error result, with ordinary per-row fallback if
-batch preparation fails. All 99 financial/readiness regressions pass in 119.700 s,
-including direct/paper/import/opening parity, flat native query growth, cross-loan
-evidence rejection, failed-batch fallback and unknown-row handling. An initial
-fixture inheritance error is corrected before the successful rerun.
+Active is the default in all Workspaces; explicit All statuses, Drafts, Closed,
+search, export and return navigation preserve their selected scope. PR 13 merged
+at `fcc14572`; performance PR 14 merged at `02bd0056`, with all eleven required
+checks passing for each exact reviewed source tree.
 
-A restricted read-only same-snapshot production comparison preserves all 75
-displayed loans' balances/contracts/bases. Query counts drop JCL 484 -> 69,
-JSK 471 -> 69 and Lakshmi 476 -> 66; sampled render times drop approximately
-0.7-0.9 s -> 0.14-0.17 s. These are isolated candidate-process measurements,
-excluding HTTP middleware/network/assets; live readers are unchanged. Opening
-servicing keeps its existing schedule/date validations. No financial posts,
-persistent cache, schema change or new balance arithmetic.
+Production runs source `5ec176e2` on all three readers, with 2,070 packaged files
+verified per reader and four compatible scheduled readers. Six timers are active.
+Pre/post backups, remote download verification, encrypted application-image
+recovery, thirty screens, public HTTPS, static and startup checks pass. Canonical
+business rows, 131 displayed balances and 15 financial/policy/access samples stay
+equal across the image-only switch. Trial extensions and configuration are
+preserved. No migration, financial post, customer correction or message sending.
 
-## Local: lightweight directory setup readiness (23 October)
-
-The banner now reads only blocking licence, numbering, economic-policy/metal-rate
-and product facts, stopping once a usable series is found. Detailed setup pages
-retain quote, monitoring and release-number guidance. Both readers share the same
-blocking step presentation and normal policy resolvers. Existing draft/setup
-regressions and five new readiness checks pass, including exact blocking-result parity, missing product,
-no unused guidance calls, unchanged counters, foreign Workspace rejection and
-flat query growth when later series are added. This is a separate local follow-up;
-Active-default release CI is still running.
-
-## Local: historical directory matching optimized (23 October)
-
-The historical query now separates valid admission candidates from invalid legacy
-bindings, enabling set-based anti-joins. A redundant closed-snapshot pre-exclusion
-is removed; it repeated the same exact namespace/key checks. Invalid bindings,
-latest snapshots, complete candidate scope and composable filters remain intact.
-All 33 directory/export regressions pass, including the new mixed valid/invalid
-candidate test and restricted-role isolation. Read-only production comparisons
-retain exactly 15 / 4 / 0 pending records for JCL / JSK / Lakshmi, with lower query
-times. No schema, durable cache, source admission or financial mutation.
-Active-default release PR 13 is independently running full CI; this follow-up
-is separate from that release. Readiness and balance-query work follows.
-
-## Local: Active is the default loan-list view (23 October)
-
-The owner requests Active loans as the default after production profiling finds
-historical admission checks dominate the combined directory. The isolated
-`work/loan-list-active-default-20261023` branch defaults missing status to Active,
-avoiding historical checks on ordinary entry. All statuses is explicit `state=`;
-quick views, filter-chip removal, pagination, exports and counter return links
-retain that choice. Source-only bookmarks remain usable without a status.
-Search and export follow the selected status; Clear all returns to Active.
-See the [performance review](implementation/loan-list-performance-review-20261023.md).
-All **142 affected checks** pass: 141 directory/export/draft/navigation checks in
-128.998 s and the admitted closed-position list/export case in 1.653 s. Black,
-Ruff, application boundaries, documentation links and whitespace checks pass.
-The owner authorizes release on 23 October. Publication, exact-source CI and the
-ordinary image-only production rollout are being prepared. No migration is needed;
-production still runs the preceding image until release acceptance completes.
+Historical matching retains exact pending IDs; readiness reads blocking facts;
+optional balances reuse existing batch accrual evidence with per-row validation
+and explicit unknown results. The 33 directory/export and final 99 financial/
+readiness suites pass. Same-snapshot first-page query counts fall JCL 484 -> 69,
+JSK 471 -> 69 and Lakshmi 476 -> 66, with identical financial facts for all 75
+rows. The additional oldest-page comparison preserves all 56 rows; opening
+validation queries remain. Timings cover isolated views, excluding middleware,
+network and assets. See the [release and acceptance record](implementation/loan-list-production-release-20261023.md).
 
 ## Draft PR: focused JCL WhatsApp pilot release (22 October)
 

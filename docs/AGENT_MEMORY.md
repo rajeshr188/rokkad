@@ -161,7 +161,8 @@ for optional page balances. Invalid source bindings remain visible; an archive F
 alone is never admission. Detailed setup guidance and canonical per-row servicing
 validation remain independent. Prepared source evidence stays request-local and
 loan/Workspace-bound; failed preparation falls back to explicit per-row results,
-never an invented zero. See the local performance implementation record in Status.
+never an invented zero. See the performance implementation and production
+acceptance records in Status.
 
 Direct, earlier-paper and supported imported/opening loans share PawnLoan
 servicing capabilities. Entry method describes source evidence; it must not
