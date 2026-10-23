@@ -189,6 +189,17 @@ recheck Workspace, permissions and current eligibility; retain explicit closing
 mode and final quote confirmation. The 20-loan directory cap and page selector
 must not silently become an all-filtered-results action. See the
 [list-action record](implementation/loan-directory-actions-20261019.md).
+
+The loan directory defaults to Active when status is absent; explicit `state=`
+means All statuses and must survive paging, export and return navigation. Source-only
+bookmarks retain their source scope. Clearing all filters returns to Active.
+The performance follow-up uses validated admission anti-joins, blocking-only setup
+facts for the banner and existing batch accrual evidence for optional balances.
+Invalid source bindings remain visible; an archive FK alone is not admission.
+Detailed setup guidance and canonical servicing checks remain independent.
+Prepared evidence stays request-local and loan/Workspace-bound. Failed preparation
+falls back to ordinary per-row results, never an invented zero. Current delivery
+and acceptance are recorded in Status.
 The approved list-UI refinement shares coarse selection eligibility with the
 server action, highlights the current status view and uses a contextual sticky
 selection bar. Browser storage keeps selected-ID subsets only, never lending

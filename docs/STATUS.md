@@ -152,6 +152,67 @@ from a default-change-related adjustment, not proof of movement. Its production
 record remains untouched. Findings/scope discussion is the next step; feature
 implementation and presentation cleanup await the requested previews/review.
 
+## Production loan-list improvements accepted (23 October)
+
+Active is the default in all Workspaces; explicit All statuses, Drafts, Closed,
+search, export and return navigation preserve their selected scope. PR 13 merged
+at `fcc14572`; performance PR 14 merged at `02bd0056`, with all eleven required
+checks passing for each exact reviewed source tree.
+
+Production runs source `5ec176e2` on all three readers, with 2,070 packaged files
+verified per reader and four compatible scheduled readers. Six timers are active.
+Pre/post backups, remote download verification, encrypted application-image
+recovery, thirty screens, public HTTPS, static and startup checks pass. Canonical
+business rows, 131 displayed balances and 15 financial/policy/access samples stay
+equal across the image-only switch. Trial extensions and configuration are
+preserved. No migration, financial post, customer correction or message sending.
+
+Historical matching retains exact pending IDs; readiness reads blocking facts;
+optional balances reuse existing batch accrual evidence with per-row validation
+and explicit unknown results. The 33 directory/export and final 99 financial/
+readiness suites pass. Same-snapshot first-page query counts fall JCL 484 -> 69,
+JSK 471 -> 69 and Lakshmi 476 -> 66, with identical financial facts for all 75
+rows. The additional oldest-page comparison preserves all 56 rows; opening
+validation queries remain. Timings cover isolated views, excluding middleware,
+network and assets. See the [release and acceptance record](implementation/loan-list-production-release-20261023.md).
+
+The owner requests a separate loan-list documentation commit after the lifecycle/
+FW-029 commit `b355661c`. This records the existing investigation and accepted
+release; it performs no additional rollout. Unrelated WhatsApp work is preserved.
+
+## Active-default implementation checkpoint (23 October)
+
+The owner requests Active loans as the default after the production performance
+review. The isolated `work/loan-list-active-default-20261023` branch on deployed
+main `b043c27c` implements this without an extra redirect. Missing status selects
+Active and skips historical admission checks; explicit `state=` retains All
+statuses across paging, exports, filter-chip removal and validated return links.
+Drafts/Closed remain available; source-only bookmarks keep their scope. Clear all
+returns to Active. All **142 affected checks** pass: the 141-case directory/export/
+draft/navigation suite and the additional admitted closed-position list/export
+case. Black, Ruff, application boundaries, documentation links and whitespace
+checks pass. This checkpoint is now merged and deployed as recorded above.
+
+## Production loan-list slowdown identified (23 October)
+
+Restricted-runtime read-only profiling confirms default all-status directory
+rendering at 2.57–2.85 s for JCL, 1.38 s for JSK and 1.93 s for Lakshmi, versus
+0.17–0.19 s for Active views with balances off. The dominant cost is one historical
+admission/exclusion query before pagination, not borrower/collateral hydration.
+JCL scans 26,664 archive snapshots to retain 15 pending source records; the plan
+includes 26,649 internal loan lookups and significant JIT compilation. A
+transaction-local JIT-off comparison preserves exact result IDs but remains slow;
+no persistent setting changes. Optional current balances separately show roughly
+15 extra queries per active displayed loan (106 -> 482 queries for 25 rows).
+Full-page setup readiness also repeats per-series policy reads.
+
+The [review](implementation/loan-list-performance-review-20261023.md) records the
+measurements, limitations and recommended order: historical query, lightweight
+directory readiness, then batched financial reads. These measure rendered views,
+excluding HTTP middleware/network/assets. No business writes, application fix or
+deployment. Evidence: `.tmp/loan-list-profile-20261023/`.
+
+
 ## Local: batch current-balance source reads (23 October)
 
 Optional page balances reuse the existing batch accrual-evidence reader and
