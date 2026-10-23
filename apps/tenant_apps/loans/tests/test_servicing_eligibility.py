@@ -410,12 +410,25 @@ class NativeActionPurposeTests(WorkspaceTestCase):
             reverse_pawn_loan_event,
         )
 
-        with self.assertRaisesMessage(ValueError, "custody"):
+        frozen = list(self.loan.loan_events.values_list("pk", "payload_fingerprint"))
+        with self.assertRaisesMessage(
+            ValueError, "A later customer handover confirmation is recorded"
+        ) as blocked:
             reverse_pawn_loan_event(
                 release.loan_event.pk,
                 actor=self.actor,
                 reason="Cannot erase later handover",
             )
+        self.assertIn(
+            "Review the closure and handover together", str(blocked.exception)
+        )
+        self.loan.refresh_from_db()
+        self.item.refresh_from_db()
+        self.assertEqual(self.loan.state, "CLOSED")
+        self.assertEqual(self.item.custody_state, "WITH_CUSTOMER")
+        self.assertEqual(
+            frozen, list(self.loan.loan_events.values_list("pk", "payload_fingerprint"))
+        )
 
     def test_zero_cash_closure_after_fully_received_payment(self):
         self.day = date(2026, 5, 6)

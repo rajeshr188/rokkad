@@ -39,6 +39,16 @@ run is required before release. The disposable test database is removed and its
 catalog absence verified. Production release and D00062 correction remain unperformed.
 See the [candidate, migration and rollback preparation](implementation/loan-lifecycle-release-preparation-20261023.md).
 
+The first complete integration run finds two old message assertions across
+inherited settlement and later-handover regressions. The assertions now check
+bounded closure guidance and linked closure/handover review, and confirm that
+rejected generic reversal preserves CLOSED state, customer custody, event count
+and zero settled debt. The handover case also retains financial event fingerprints.
+Other receipt/origination recovery expectations remain.
+This is a test-only alignment; the application behavior is unchanged. Complete
+latest-head CI remains the acceptance gate; superseded failed/cancelled runs are
+retained as evidence.
+
 ## FW-031 application density implementation (23 October)
 
 After accepting the local lifecycle/New loan review, the owner resumes FW-031
