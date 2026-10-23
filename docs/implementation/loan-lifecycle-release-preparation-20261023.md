@@ -43,13 +43,14 @@ one migration graph, with no replacement/fake application of the old checkpoint'
 | loans | 0101_mistaken_closure_evidence | Immutable correction graph/audit guards and request uniqueness |
 | data_portability | 0034_mistaken_closure_profile | Admit servicing bundle 10; refuse unsafe downgrade |
 
-The local candidate initially binds source `81f7498e`, image
-`rokkad:loan-lifecycle-guidance-20261023-81f7498edf0f`, and local image ID
-`sha256:9fbb44e6e13bdf83eaf7133376e001857ac7d2ba3af6e72df8e88177ad8c057b`.
-All 2,084 canonical runtime files match Git bytes; 55 differ from the previously
-accepted performance image. The build uses the cached verified base with no
-network and no production environment. Dependency verification passes. This is
-a local candidate, not an image installed on the production host.
+The local candidate is bound to the reviewed Git source and its complete file
+manifest. All 2,084 canonical runtime files match Git bytes; 57 differ from the
+previously accepted performance image, including the updated settlement regression
+test. The build uses the cached verified base with no network and no production
+environment. Dependency verification passes. Exact source/image/archive hashes
+are retained in `candidate.json`, `final-source-equivalence.json` and
+`release-packet.json` under the ignored task directory. This is a local candidate,
+not an image installed on the production host.
 
 ## Verification and local review
 
@@ -87,6 +88,14 @@ its absence verified in the PostgreSQL catalog. Earlier checkpoint counts are
 not integrated-suite claims. Required full-CI evidence is the latest reviewed
 head's successful complete run in
 [PR 16 checks](https://github.com/rajeshr188/rokkad/pull/16/checks).
+
+The initial full integration run detects two old error-message expectations across
+inherited settlement and later-handover regressions. Updated assertions check the
+false-closure/actual-payment distinction, linked closure/handover review and
+unchanged CLOSED state, custody, events and settled debt after refusal. The
+application recovery behavior is unchanged; receipt/origination expectations
+still check their separate supported history-correction guidance. The candidate
+is rebuilt after this packaged test changes, and latest-head full CI is required.
 
 The local candidate also passes restricted production-settings startup, a complete
 migration graph, no model drift and hashed static collection against the isolated
