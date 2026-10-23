@@ -772,7 +772,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
         loan = PawnLoan.objects.get()
         url = reverse("loans:pawn_loan_list")
         headers = {"HTTP_HX_REQUEST": "true", "HTTP_HX_TARGET": "loan-results"}
-        fragment = self.client.get(url, **headers)
+        fragment = self.client.get(url, {"state": ""}, **headers)
         self.assertContains(fragment, loan.display_reference)
         self.assertContains(fragment, 'id="loan-results"')
         self.assertNotContains(fragment, 'id="loan-search-form"')
@@ -800,7 +800,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
         loan = PawnLoan.objects.get()
         Party.objects.filter(pk=self.party.pk).update(primary_phone="9876543210")
         url = reverse("loans:pawn_loan_list")
-        found = self.client.get(url, {"q": " 9876543210 "})
+        found = self.client.get(url, {"q": " 9876543210 ", "state": ""})
         self.assertEqual(list(found.context["loans"]), [loan])
         self.assertContains(found, "Principal at entry")
         for query, field in [
@@ -1984,14 +1984,14 @@ class PawnDraftUiTests(WorkspaceTestCase):
             {"borrower_q": self.party.party_code},
             {"borrower_q": "Draft Borrower"},
         ):
-            response = self.client.get(url, params)
+            response = self.client.get(url, {"state": "", **params})
             self.assertEqual(response.status_code, 200)
             self.assertEqual(
                 [loan.pk for loan in response.context["loans"]], [first.pk]
             )
         response = self.client.get(url, {"borrower": self.party.pk, "state": "ACTIVE"})
         self.assertEqual(response.context["page_obj"].paginator.count, 0)
-        response = self.client.get(url, {"borrower_q": "9876543210"})
+        response = self.client.get(url, {"borrower_q": "9876543210", "state": "DRAFT"})
         self.assertEqual(response.context["loans"][0].borrower_id, other.pk)
         response = self.client.get(url, {"borrower": "999999999"})
         self.assertContains(response, "Check the filters")

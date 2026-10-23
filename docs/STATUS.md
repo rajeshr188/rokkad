@@ -1,11 +1,28 @@
 ---
 status: active
 owner: project
-updated: 2026-10-22
+updated: 2026-10-23
 tags: [status, architecture]
 ---
 
 # Status
+
+## Local: Active is the default loan-list view (23 October)
+
+The owner requests Active loans as the default after production profiling finds
+historical admission checks dominate the combined directory. The isolated
+`work/loan-list-active-default-20261023` branch defaults missing status to Active,
+avoiding historical checks on ordinary entry. All statuses is explicit `state=`;
+quick views, filter-chip removal, pagination, exports and counter return links
+retain that choice. Source-only bookmarks remain usable without a status.
+Search and export follow the selected status; Clear all returns to Active.
+See the [performance review](implementation/loan-list-performance-review-20261023.md).
+All **142 affected checks** pass: 141 directory/export/draft/navigation checks in
+128.998 s and the admitted closed-position list/export case in 1.653 s. Black,
+Ruff, application boundaries, documentation links and whitespace checks pass.
+The owner authorizes release on 23 October. Publication, exact-source CI and the
+ordinary image-only production rollout are being prepared. No migration is needed;
+production still runs the preceding image until release acceptance completes.
 
 ## Draft PR: focused JCL WhatsApp pilot release (22 October)
 
