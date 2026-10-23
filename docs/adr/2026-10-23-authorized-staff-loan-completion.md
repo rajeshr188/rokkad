@@ -50,8 +50,6 @@ identity after edits, reapproval and corrections, and decide independently wheth
 payout requires a third person before implementing that rule. Guided / Compact
 remains a personal presentation preference, independent of operational authority.
 
-Current implementation, integration and release authorization are tracked in
-[Status](../STATUS.md) and the [dated release record](../implementation/loan-lifecycle-release-preparation-20261023.md).
-Deployment, production role/workflow changes,
-customer corrections and messaging remain separately authorized actions; this
-decision does not grant operational authority.
+This increment authorizes local implementation and verification only. Deployment,
+production role/workflow changes, customer corrections and messaging remain
+separate actions.
