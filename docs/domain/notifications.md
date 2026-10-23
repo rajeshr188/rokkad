@@ -46,6 +46,16 @@ purposes distinct from Workspace-owned borrower notices.
 
 ## Platform owner WhatsApp
 
+Current operational checkpoint: the reviewed code/migration and owner pairing
+are live. After separate operator-custody/procedure approval, one JCL setup
+message receives Meta API acceptance on 22 October, then an authenticated failed
+delivery callback with error 131042. One attempt/capacity reservation stays
+consumed; no retry or general sending is activated. The independent production
+privacy journal/latest receipt is accepted, while real removal cases and fixed
+deletion promises remain separate. See the [actual pilot](../implementation/whatsapp-jcl-live-pilot-20261022.md).
+The PW phase descriptions below retain implementation history; earlier claims of
+no live attempt or missing sender/template configuration describe those dates.
+
 The locally verified PW-01 platform_whatsapp app owns Rokkad-to-owner account
 enrollment and opt-out evidence. Per-Workspace Preference and ConsentEvent rows
 have direct ownership and forced RLS; current canonical owners alone choose their

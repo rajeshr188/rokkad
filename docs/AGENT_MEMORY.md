@@ -415,14 +415,71 @@ Individual collateral identity is not established by a description/photo alone.
 
 ## Billing, notifications and private data
 
-On 22 October the owner directs work back to one JCL setup-message pilot after
-the private R2/Drive and fictional separate-host storage rehearsals pass. Stop
-additional recovery drills for this preparation. The pilot release record owns
-the current candidate and short gate list: preserve pairing/setup-only consent,
-deploy code receive-only only after approval, then separately adopt operational
-policy and approve one dated INR 10/one-attempt activation/send. A saved capture
-cannot later become a live setup request. Deployment and sending remain held.
-See [the pilot candidate](implementation/whatsapp-jcl-pilot-release-20261022.md).
+The first real JCL setup pilot runs on 22 October at 15:04 IST after explicit
+operator-setup/procedure approval. The production restricted privacy role, accepted
+key/bucket custody, real lineage sequence 1 and independent owner-only Drive
+receipt/hash/MAC/latest-register verification are installed/accepted. Journal
+operations use existing platform operator ID 9; JCL owner ID 1 is not a platform
+operator and remains the message source/recipient. No account grants are changed.
+The one-time database-owner connection for role provisioning is removed and is
+not future credential authority. Operator base settings select the separate DB
+role; production settings continue pinning web/workers to their runtime role.
+
+One fresh setup source and one restricted native dispatch receive HTTP 200/a real
+Meta ID, then an authenticated failed receipt with **131042**. The owner history
+shows Delivery failed. Meta billing remains funded but the account summary says
+No payment method found; LIMITED verification/display-name health is a separate
+observation, not proof of this error's root cause. Do not attribute it to blank
+optional GST fields or treat funded/AVAILABLE as delivery acceptance. The one
+attempt and INR 2.497100 reservation remain consumed under the INR 10 cap. No retry,
+counter/source reset, silent date extension or general sending is authorized.
+Permanent outbound flags/token remain off/absent and readers unchanged. The
+closing export has no new decisions; sequence 1 is remotely reverified. Actual
+phone delivery/read/STOP acceptance remains unmet. Resolve Meta billing eligibility
+before a new dated, supported fresh-source pilot. See the
+[actual result and adopted procedure](implementation/whatsapp-jcl-live-pilot-20261022.md).
+Earlier held/absent-role/zero-attempt paragraphs below are historical checkpoints.
+
+The owner subsequently directs proceeding to the first real JCL setup message.
+Exact live pairing/consent, template approval, funded billing and today's tariff
+are rechecked, and a JCL-only/setup-only one-attempt/INR 10 dated control object
+passes deployed-code read-only validation. No source or attempt is created.
+The [live-pilot procedure](implementation/whatsapp-jcl-live-pilot-20261022.md)
+prepares the remaining manual policy and operator provisioning for specific
+approval. The earlier database-owner credential authorization ended with migration
+0005; do not reuse it for a new privacy role without the new approval. Keep
+accepted storage/key copies and the production lineage distinct from fictional
+drill artifacts. Permanent web/worker sending can remain off while a separately
+approved short-lived restricted process performs one exact pilot. Never silently
+extend the dated window or retry a failed/unknown one-attempt result.
+
+PR 12 is merged and the receive-only release is live on 22 October at `b043c27c`,
+including migration 0005. CI, live reader/tenant/owner-page checks and pre/post
+backups pass. Existing pairing revision 4 and setup-only consent are preserved,
+with zero setup requests/deliveries/attempts. Intent creation/dispatch remain
+false, the outbound token is absent and no privacy-maintenance role is installed.
+Outbound activation/sending remain held. See the
+[release record](implementation/whatsapp-receive-only-release-20261022.md).
+
+The first attempt safely rolls back because configured migration login
+`rokkad_prod_owner` does not own the legacy WhatsApp delivery table. The owner
+subsequently explicitly approves one-time use of its actual schema owner's
+existing container secret file for migration 0005/runtime-grant alignment. That
+connection stays server-side; its temporary file is removed after use. Runtime
+and persistent migration credentials, legacy table ownership and user role
+memberships are unchanged. Future migrations must check actual affected-table
+ownership; a configured migration login alone does not prove authority. This
+completed one-time approval is not general credential access. Preserve failed
+attempt evidence and never run the stale stopped-writer resume helper.
+
+On 22 October the owner directs work back to the JCL setup-message integration;
+additional recovery drills are out of this preparation. The isolated pilot branch
+uses current-main-integrated WhatsApp source, retaining existing pairing and
+setup-only consent, and prepares a receive-only code release followed by a
+separately dated one-attempt/INR 10 pilot. A saved capture cannot later become a
+live setup request. Source publication, operational policy adoption, deployment
+and sending retain their explicit approval boundaries; do not turn staging into
+activation.
 
 Billing is control-plane data. Browser actions use canonical owner/Membership or
 existing platform override; verified captured-payment evidence precedes access.
@@ -442,8 +499,9 @@ The [20 October WhatsApp privacy/recovery design](plans/platform-whatsapp-privac
 is implemented locally under the owner's continuation instruction; its ADR is
 accepted for local implementation. Isolated synthetic restore/replay passes, with
 verification details in the [implementation record](implementation/platform-whatsapp-privacy-recovery-20261020.md).
-Draft retention direction and pilot planning limits are agreed; production custody,
-policy adoption and deployment/sending remain pending.
+Draft retention direction and pilot planning limits are agreed; production privacy
+custody, policy adoption and outbound activation remain pending. The receive-only
+code/schema release is separately completed on 22 October.
 Disconnect is not historical erasure. Preserve original-source uniqueness and
 consumed capacity; do not disable immutable guards or trust restored pairing as
 fresh permission to send. Independent production key/checkpoint custody and
@@ -466,8 +524,27 @@ and new-host recovery acceptance remain separate. Do not request or expose the
   An independently held latest authenticated receipt is required: a matching older
   receipt and journal cannot prove freshness. Apply has a manual publication gate;
   no remote enforcement/scheduler or production storage is claimed. A frozen local
-  image is staged, with migration 0005 still undeployed. See the implementation
-  record before any promotion; the deployment hold and outbound limits persist.
+  image is historical; the current receive-only code and migration 0005 are
+  separately released on 22 October. See the implementation record before privacy
+  activation; production custody, operational-policy and outbound limits persist.
+
+The 22 October storage continuation verifies the dedicated private APAC R2 bucket
+and creates an owner-approved, bucket-only Object Read & Write account token,
+expiring 21 November 2026. Its S3 config is owner/SYSTEM-only CurrentUser DPAPI
+ciphertext outside OneDrive/Git. Real-cloud fictional conditional publication,
+negative checks and recovery pass, including a separately downloaded receipt in
+the owner-only Rokkad Recovery Drive folder. Four identified test objects remain;
+one pair is deliberately corrupted negative evidence. These are fictional lineages,
+never production journal state. The owner subsequently explicitly authorises an
+isolated fictional drill on the existing server. Separate-host Linux recovery
+passes with direct R2 reads, the independent Drive receipt and disposable key;
+production container states remain unchanged. This does not establish fresh
+replacement-host bootstrap, actual production key recovery without the workstation
+or production latest-receipt freshness.
+Keep the independent case-register/witness acknowledgement, production lineage,
+key/maintenance provisioning, migration, monitoring and release gates separate;
+that storage/drill scope grants no deployment, sending, schedule or automatic
+token renewal. The later receive-only code release has its own explicit approval.
 
 Privacy cancellation and application serialize on the same Workspace, Contact
 and Delivery locks. Recheck the authenticated journal after acquiring those
