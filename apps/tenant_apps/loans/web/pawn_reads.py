@@ -64,6 +64,12 @@ from apps.tenant_apps.loans.web.pawn_read_helpers import (
 @never_cache
 @vary_on_headers("HX-Request", "HX-Target", "HX-History-Restore-Request", "HX-Boosted")
 def pawn_loan_list(request):
+    if "state" not in request.GET:
+        # Explicit empty state keeps All statuses selected across links/exports.
+        request.GET = request.GET.copy()
+        request.GET["state"] = (
+            "" if request.GET.get("records") == "historical" else "ACTIVE"
+        )
     export_format = request.GET.get("export")
     if export_format is not None:
         request.loans_workspace_access.require("report.export")
@@ -202,10 +208,10 @@ def pawn_loan_list(request):
         row["selectable"] = row["select_close"] or row["select_labels"]
     state = loan_filter.form.cleaned_data.get("state") if valid else None
     context["quick_views"] = [
-        dict(value=value, label=label, active=valid and (state or None) == value)
+        dict(value=value, label=label, active=valid and (state or "") == value)
         for value, label in (
-            (None, _("All statuses")),
             ("ACTIVE", _("Active")),
+            ("", _("All statuses")),
             ("DRAFT", _("Drafts")),
             ("APPROVED", _("Awaiting payout")),
             ("CLOSED", _("Closed")),
@@ -240,6 +246,8 @@ def pawn_loan_list(request):
                     remaining.pop("borrower_q", None)
                 if key == "license":
                     remaining.pop("series", None)
+                if key == "state":
+                    remaining["state"] = ""
                 context["applied_scope_filters"].append(
                     dict(
                         label=f"{field.label}: {label}",

@@ -28,12 +28,87 @@ from . import test_release_batches as fixtures
 
 
 class DirectoryActionTests(fixtures.ReleaseBatchTests):
+    def test_default_list_is_active_and_skips_historical_admission_checks(self):
+        draft = self.draft()
+        url = reverse("loans:pawn_loan_list")
+        with patch(
+            "apps.tenant_apps.loans.selectors.directory.unadmitted_historical_records",
+            side_effect=AssertionError("Active list must not scan historical records"),
+        ):
+            for headers in (
+                {},
+                {"HTTP_HX_REQUEST": "true", "HTTP_HX_TARGET": "loan-results"},
+            ):
+                response = self.client.get(url, **headers)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    {r["loan"].pk for r in response.context["directory_rows"]},
+                    {loan.pk for loan in self.loans},
+                )
+                self.assertNotContains(response, f'data-loan-capabilities="{draft.pk}"')
+                self.assertEqual(
+                    response.context["loan_filter"].form.cleaned_data["state"], "ACTIVE"
+                )
+                self.assertEqual(
+                    [
+                        v["value"]
+                        for v in response.context["quick_views"]
+                        if v["active"]
+                    ],
+                    ["ACTIVE"],
+                )
+                self.assertContains(response, 'href="?state="')
+
+    def test_all_statuses_and_removing_status_filter_do_not_restore_default(self):
+        draft = self.draft()
+        url = reverse("loans:pawn_loan_list")
+        page = self.client.get(url)
+        status_chip = next(
+            c
+            for c in page.context["applied_scope_filters"]
+            if c["label"].startswith("Loan status:")
+        )
+        self.assertEqual(
+            parse_qs(urlsplit(status_chip["url"]).query, keep_blank_values=True),
+            {"state": [""]},
+        )
+        response = self.client.get(status_chip["url"])
+        self.assertEqual(response.context["loan_filter"].form.cleaned_data["state"], "")
+        self.assertIn(
+            draft.pk, {r["loan"].pk for r in response.context["directory_rows"]}
+        )
+        self.assertEqual(
+            [v["value"] for v in response.context["quick_views"] if v["active"]], [""]
+        )
+        explicit = self.client.get(url, {"state": "DRAFT"})
+        self.assertEqual(
+            [r["loan"].pk for r in explicit.context["directory_rows"]], [draft.pk]
+        )
+
+    def test_default_export_uses_the_same_active_scope(self):
+        with patch(
+            "apps.tenant_apps.loans.services.directory_export.export_loan_directory",
+            return_value=b"xlsx",
+        ) as export:
+            response = self.client.get(
+                reverse("loans:pawn_loan_list"), {"export": "xlsx"}
+            )
+        self.assertEqual(response.status_code, 200)
+        filtered = export.call_args.kwargs["loan_filter"]
+        self.assertEqual(filtered.form.cleaned_data["state"], "ACTIVE")
+        self.assertEqual(
+            set(filtered.qs.values_list("pk", flat=True)),
+            {loan.pk for loan in self.loans},
+        )
+
     def test_directory_eligibility_and_status_wording_use_current_loan_facts(self):
         approved = self.draft()
         approve_pawn_loan(approved.pk, actor=self.owner)
         draft = self.draft()
         events = m.PawnLoanEvent.objects.count()
-        response = self.client.get(reverse("loans:pawn_loan_list"), {"amounts": "0"})
+        response = self.client.get(
+            reverse("loans:pawn_loan_list"), {"amounts": "0", "state": ""}
+        )
         self.assertEqual(response.status_code, 200)
         rows = {r["loan"].pk: r for r in response.context["directory_rows"]}
         self.assertTrue(rows[self.loans[0].pk]["select_close"])

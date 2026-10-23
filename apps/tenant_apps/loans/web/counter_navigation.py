@@ -55,8 +55,8 @@ def counter_return(request, *, from_page=False):
     query = urlencode(
         [
             (k, v)
-            for k, v in parse_qsl(parts.query)
-            if k in FILTERS and (k != "section" or v == "full")
+            for k, v in parse_qsl(parts.query, keep_blank_values=True)
+            if k in FILTERS and (v or k == "state") and (k != "section" or v == "full")
         ]
     )
     return parts.path + ("?" + query if query else "")
