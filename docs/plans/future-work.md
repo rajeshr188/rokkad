@@ -21,6 +21,16 @@ plans; shelving an idea must not hide a release blocker.
 
 ## Current review: 21 October 2026
 
+**Recorded follow-up, 23 October:** the receive-only WhatsApp release is deployed.
+The separately approved 22 October JCL pilot consumed its one attempt and failed
+with Meta error 131042; delivery acceptance remains open and sending stays off.
+Resolve provider eligibility before a newly dated fresh-source pilot. See the
+[actual pilot record](../implementation/whatsapp-jcl-live-pilot-20261022.md).
+Loan-list Active default/performance is also deployed at `5ec176e2` (main
+`02bd0056`). Lifecycle recovery/application density is integrated in draft PR 16;
+latest-head full CI and production release acceptance remain its release gates. The earlier dated
+review below is historical, not a request to repeat completed releases or drills.
+
 **Deployment update, 22 October:** current runtime is `cdd39842`, including the
 merged dashboard/read-performance and printing work. See the
 [release acceptance](../implementation/dashboard-release-20261021.md). The earlier
@@ -41,7 +51,7 @@ promotion is now complete at `08f558b5`; see the
 | Historical handovers and immediate backup recovery | 665 confirmations / 667 items corrected in production; 833 original closed releases have no remaining held items; verified pre/post backups | Correction is complete; ongoing backup headroom remains FW-023 |
 | Task dashboards and measured financial reads | [PR #8](https://github.com/rajeshr188/rokkad/pull/8) merged; source `cdd39842` deployed on 22 October | First slice released; residual request/concurrency, queue paging and projection decisions remain FW-030 |
 | Guided ticket printing and starter library | [PR #5](https://github.com/rajeshr188/rokkad/pull/5) merged; included in the verified `cdd39842` production image | Existing assignments preserved; physical copy placement/stationery alignment acceptance remains separate |
-| WhatsApp privacy/recovery and pilot controls | Source preserved at `2676f2af`; current-main feature `62fe8d24` verified locally; GitHub publication awaits approval; key-copy custody accepted | Production decision-journal/checkpoint recovery, policy and send acceptance remain pending; sending stays off |
+| WhatsApp privacy/recovery and pilot controls | Receive-only release deployed; real sequence-1 journal/independent receipt accepted; one approved JCL attempt failed with Meta 131042 | Provider eligibility and actual delivery/read/STOP acceptance remain open; sending stays off and the consumed attempt is not reset |
 
 **Selected and completed task:** FW-023's small read-only backup health check, following the
 owner's request to review this register and complete a useful task. It reports
@@ -82,7 +92,7 @@ separate; the original audit is retained as before-change evidence.
 | FW-008 | Servicing-only subscription restriction | Deferred beyond the pre-cutover continuity increment | Owner selects a collections-only stage after read-only/grace acceptance | Full access, seven-day grace, read-only and audited administrator decisions implemented; action-level servicing exceptions undesigned |
 | FW-009 | Consent-based borrower identity verification / Aadhaar-assisted onboarding | Provider enquiries sent; implementation pending | Written lender/platform eligibility, hosting terms and comparable quotes | Digio/Surepass/Cashfree compared; optional-guidance JCL pilot agreed; approved enquiries sent 30 September, answers pending |
 | FW-010 | Platform administrator role, operational workflows and UI | Console and guided lifecycle increment delivered; broader scope remains | Owner selects next action/delegation increment | Overview, directory/detail, suspend/restore review and operator guide; existing authority retained |
-| FW-011 | Platform and Workspace WhatsApp messaging and phone verification | Core tools and separate privacy/recovery slices verified locally; production sends not activated | Finish independent production journal/checkpoint acceptance, compatible integration and explicitly consented JCL pilot | Pilot limits/retention direction and key-copy custody are agreed; they do not authorize deployment, policy publication or sending |
+| FW-011 | Platform and Workspace WhatsApp messaging and phone verification | Receive-only release and attended journal custody deployed; approved JCL pilot failed with Meta 131042 | Resolve provider eligibility, then review a separately dated fresh-source pilot | Actual delivery/read/STOP remains unaccepted; one attempt consumed, sending off, no retry or date extension implied |
 | FW-012 | Complete Workspace export and guided restore into a fresh Workspace | PC-01 through PC-06 verified locally; wider bounded atomic operator package and continuation delivered, universal transfer unaccepted | Controlled release and remaining unsupported graphs/user workflow | Selected order: plans/data-portability-completion-20261010.md; package coverage/exclusions and empty unactivated destination bounds remain explicit |
 | FW-013 | Tamil Nadu prescribed forms and pledge book in English/Tamil | Compact current Form E and large-report preparation deployed 19 October; broader suite/physical acceptance deferred | Owner selects remaining statutory/physical-book acceptance | Both permanent books and on-demand current PDFs remain; do not redo compact/background generation or infer physical acceptance |
 | FW-014 | Domain-owned email and reliable platform/Workspace communication | Active: SES production access approved | Paid-receipt delivery and monitored activation | Mumbai approval verified 28 September; 50,000/day and 14/second; health monitoring enabled, dispatch disabled |
