@@ -44,7 +44,7 @@ change.
 | WhatsApp pairing and bounded queue | `0247a430` |
 | Canonical capacity/setup tests and CI coverage | `96715f9e` |
 | Saved schedule and expired authorization coverage | `97cea1b0` |
-| Shared operational/planning records | This checkpoint's documentation commit |
+| Shared operational/planning records | `d24ebe72` |
 
 ## Combined verification
 
@@ -72,11 +72,33 @@ All **45 JavaScript checks**, **three isolated payment-browser checks**, **20
 boundary/hygiene/CI-helper unit tests**, Ruff, pinned dependency verification,
 migration drift, 1,382 tracked-source import checks, preserved-document hashes and
 repository hygiene pass. Black with the pinned Python 3.14 mode and independent
-AST equivalence passes all 47 changed non-migration Python files. All 3,193 local
+AST equivalence passes all 49 changed non-migration Python files. All 3,193 local
 documentation links across 866 maintained documents also pass. The Windows
 Black CLI worker pool stalls; only this task's verified formatter processes are
 stopped, and the single-process API checks supply local formatting evidence.
 No application process is stopped.
+
+The supplemental run also exposes a pre-existing migration-test cleanup defect:
+the billing downgrade reverses WhatsApp's dependent migrations, but restoring only
+the billing target leaves SetupRequest/Delivery absent. Read-only inspection of
+that disposable database confirms both missing tables and only WhatsApp 0001
+recorded. The same owner-history case passes alone on a fresh database.
+`PausedReleaseMigrationTests` now restores every original graph leaf in its
+`finally` cleanup. The billing migration followed immediately by WhatsApp owner
+history passes **both checks** in 100.665 seconds on fresh disposable database
+`test_rokkad_review_corrected_20261025_135101`, which is destroyed. This is a test
+fixture repair, with no application migration or runtime behavior change.
+
+The first hosted boundary job also exposes the common full-HTTP fixture's old
+direct-to-setup expectation. Its helper now follows Choose access and Set up
+first, verifies neither GET starts a subscription, then applies its existing
+explicit test-only trial grant. The full **17-case operator suite passes** in
+268.853 seconds on fresh disposable database
+`test_rokkad_review_corrected_20261025_135405`, which is destroyed. Coverage keeps
+the first loan through release/reprint, scoped dashboards, borrower search,
+notifications, rates, CSRF and independent Workspace authority. These fixture
+changes are an additional review commit. PR 20 records hosted CI for its final
+commit; the earlier boundary failure is superseded only by a successful final run.
 
 The review candidate still requires complete hosted CI and PR review before
 integration. The full workflow retains Loans, portability, billing and tenant
