@@ -77,7 +77,10 @@ class InitialBusinessSetupAccessTests(TestCase):
                 )
                 self.assertContains(response, "setup-stepper")
                 if step == "review":
-                    self.assertContains(response, "Review free trial and access")
+                    self.assertContains(response, "Choose free trial or monthly")
+                    self.assertContains(
+                        response, "?setup_step=review&amp;setup_path=new"
+                    )
                     self.assertNotContains(response, "Create your first loan")
         for route in (
             "workspace_loans:license_create",

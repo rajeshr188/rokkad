@@ -313,7 +313,19 @@ class BillingMiddlewareAcceptanceTests(TestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_billing_dashboard_uses_workspace_member_count(self):
-        self.create_subscription(status=Subscription.StatusChoices.ACTIVE)
+        subscription = self.create_subscription(
+            status=Subscription.StatusChoices.ACTIVE
+        )
+
+        unprovisioned = self.client.get(
+            "/w/no-billing-workspace/settings/billing/dashboard/"
+        )
+        self.assertIsNone(unprovisioned.context["member_limit"])
+        self.assertContains(
+            unprovisioned,
+            "Invitations are unavailable under the current access policy.",
+        )
+        ensure_entitlements_for_subscription(subscription)
 
         response = self.client.get(
             "/w/no-billing-workspace/settings/billing/dashboard/"
