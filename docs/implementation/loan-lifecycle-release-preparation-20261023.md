@@ -1,7 +1,7 @@
 ---
 status: awaiting-deployment-approval
 owner: project
-updated: 2026-10-23
+updated: 2026-10-26
 tags: [loans, accounts, release, recovery, verification]
 related:
   - loan-lifecycle-recovery-20261023.md
@@ -12,6 +12,17 @@ related:
 ---
 
 # Loan lifecycle integration and release preparation
+
+## 26 October full-source release follow-up
+
+The [integrated release packet](integrated-release-preparation-20261026.md) stages
+the accumulated source with an explicit six-migration proposal, including Party
+0004–0006 while identity features remain off. Production now has paid-access and
+WhatsApp overlays plus a separate dated sender pinned to its web image. The older
+three-migration baseline/scripts below are retained evidence and cannot be used
+unchanged. Expanded deployment approval, exact candidate recovery, fresh capacity/
+backups and coordinated reader/sender acceptance remain required. No lifecycle
+migration or customer correction is performed during this follow-up preparation.
 
 ## Expanded release with authorized staff completion
 

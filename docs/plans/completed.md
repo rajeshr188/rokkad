@@ -12,6 +12,18 @@ Dated entries record their own delivery checkpoint. Current production versus
 merged/unreleased work is reconciled in [Status](../STATUS.md) and the
 [current register](future-work.md#current-review-24-october-2026).
 
+## Reviewed checkpoint integration and release preparation (2026-10-26)
+
+[PR 20](https://github.com/rajeshr188/rokkad/pull/20) merges as `3f32c80d` after all
+eleven required final-head CI checks pass. Local/remote main advance while the
+original branch/snapshot and other dirty worktrees remain preserved. A complete
+source-bound release image and separate static volume are staged; restricted
+read-only schema checks see exactly six pending migrations, with identity features
+off. The [release packet](../implementation/integrated-release-preparation-20261026.md)
+records the expanded scope, changed production baseline and dated sender binding.
+Preparation applies no migration and switches no live reader. Deployment needs
+separate approval; paid identity and customer corrections remain outside it.
+
 ## Bounded JCL WhatsApp setup activation (2026-10-26)
 
 The owner approves resumption/deployment. The tested pairing/queue overlay and
