@@ -1,9 +1,9 @@
 {% load onboarding_tags %}
 {% account_journey_context as account_journey %}
-{% if public_trial_plan and not current_subscription %}
+{% if public_trial_plan and not trial_history_exists and not current_subscription %}
 <section class="card mb-4" aria-labelledby="public-trial-heading">
     <div class="card-body">
-        <h2 id="public-trial-heading">Try Rokkad free for 30 days</h2>
+        <h2 id="public-trial-heading">{% if public_trial_used %}Your trial allowance{% else %}Try Rokkad free for 30 days{% endif %}</h2>
         <p>One free trial Workspace per owner account, for you and up to five staff. Pending invitations reserve a seat.</p>
         <p><strong>No card required. No automatic charge.</strong> Your trial starts when you accept below.</p>
         <p>After the trial, there is a seven-day grace period, followed by read-only access to your records.</p>
@@ -13,7 +13,8 @@
         <p>The planned monthly offer is ₹1,499/month. Paid continuation is subject to availability and
             requires your separate subscription consent. Contact Rokkad support for an access review while payments are unavailable.</p>
         {% endif %}
-        {% if public_trial_used %}
+        {% if not billing_is_owner %}<p>Only this Workspace's owner can accept the trial terms.</p>
+        {% elif public_trial_used %}
         <p>Your account has already used its public trial. {% if public_monthly_offer %}Use Review monthly subscription to start paid billing for this Workspace.{% else %}Contact Rokkad support for another Workspace.{% endif %}</p>
         {% elif not account_journey.verified %}
         <div class="alert alert-warning" role="status"><strong>Verify your account email first.</strong>

@@ -32,8 +32,13 @@ class OnboardingTeamInviteTests(SimpleTestCase):
         }
 
         with (
-            patch("apps.onboarding.views.get_or_create_progress", return_value=progress),
-            patch("apps.onboarding.views.resolve_preferred_workspace", return_value=company),
+            patch(
+                "apps.onboarding.views.get_or_create_progress", return_value=progress
+            ),
+            patch(
+                "apps.onboarding.views.resolve_preferred_workspace",
+                return_value=company,
+            ),
             patch("apps.onboarding.views.TeamInviteForm", return_value=form),
             patch(
                 "apps.onboarding.views.control_plane.send_onboarding_team_invitations",
@@ -42,7 +47,10 @@ class OnboardingTeamInviteTests(SimpleTestCase):
             patch("apps.onboarding.views.logger.error") as logger_error,
             patch("apps.onboarding.views.AuditLog.log") as audit_log,
             patch("apps.onboarding.views.messages.success") as success_message,
-            patch("apps.onboarding.views.redirect", return_value="redirected") as redirect,
+            patch("apps.onboarding.views.messages.warning") as warning_message,
+            patch(
+                "apps.onboarding.views.redirect", return_value="redirected"
+            ) as redirect,
         ):
             response = views.onboarding_team(request)
 
@@ -54,6 +62,10 @@ class OnboardingTeamInviteTests(SimpleTestCase):
             request=request,
         )
         logger_error.assert_called_once()
+        warning_message.assert_called_once_with(
+            request,
+            "Invitation not saved for b@example.com. Check team capacity and Invitations before retrying.",
+        )
         success_message.assert_called_once_with(
             request,
             "Invitations saved for 1 team members. Check Invitations for email delivery status.",
@@ -76,10 +88,14 @@ class OnboardingTeamInviteTests(SimpleTestCase):
         )
 
         with (
-            patch("apps.onboarding.views.get_or_create_progress", return_value=progress),
+            patch(
+                "apps.onboarding.views.get_or_create_progress", return_value=progress
+            ),
             patch("apps.onboarding.views.resolve_preferred_workspace"),
             patch("apps.onboarding.views.messages.info") as info_message,
-            patch("apps.onboarding.views.redirect", return_value="redirected") as redirect,
+            patch(
+                "apps.onboarding.views.redirect", return_value="redirected"
+            ) as redirect,
         ):
             response = views.onboarding_team(request)
 

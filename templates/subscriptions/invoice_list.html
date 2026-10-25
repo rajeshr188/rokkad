@@ -1,0 +1,9 @@
+{% extends 'base_workspace_settings.html' %}
+{% block title %}Invoices - Rokkad{% endblock %}
+{% block mgmt_content %}
+{% include 'subscriptions/_navigation.html' %}
+<h1 class="h3">Invoices and receipts</h1><p>{{ request.workspace.name }} · Complete billing history</p>
+{% if invoices %}{% include 'subscriptions/_invoice_rows.html' %}{% else %}<p>No invoices yet.</p>{% endif %}
+{% if is_paginated %}<nav aria-label="Invoice pages">{% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %} <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span> {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+<p><a href="{% url 'workspace_subscriptions:dashboard' request.workspace.slug %}">Back to Subscription</a></p>
+{% endblock %}

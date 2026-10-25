@@ -248,6 +248,15 @@ PLATFORM_SES_EVENTS_QUEUE_URL = env("PLATFORM_SES_EVENTS_QUEUE_URL", default="")
 # fail-closed until a separate provider is deliberately selected.
 WHATSAPP_CLOUD_API_VERSION = env("WHATSAPP_CLOUD_API_VERSION", default="v20.0")
 WORKSPACE_SECRET_ENCRYPTION_KEY = env("WORKSPACE_SECRET_ENCRYPTION_KEY", default="")
+
+# Attended account-holder self-test only. Never enable on a customer Workspace.
+SUREPASS_SANDBOX_ENABLED = env.bool("SUREPASS_SANDBOX_ENABLED", default=False)
+SUREPASS_SANDBOX_SELF_TEST_ENABLED = env.bool(
+    "SUREPASS_SANDBOX_SELF_TEST_ENABLED", default=False
+)
+SUREPASS_SANDBOX_WORKSPACE_IDS = env.list("SUREPASS_SANDBOX_WORKSPACE_IDS", default=[])
+SUREPASS_SANDBOX_TESTER_IDS = env.list("SUREPASS_SANDBOX_TESTER_IDS", default=[])
+SUREPASS_SANDBOX_TOKEN = env("SUREPASS_SANDBOX_TOKEN", default="")
 # ADMINS = [('Admin', 'admin@example.com')]
 
 

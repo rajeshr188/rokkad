@@ -10,7 +10,14 @@ class WorkspaceModelRegistryTests(SimpleTestCase):
     def test_registry_accounts_for_every_surviving_business_model(self):
         models = workspace_owned_models()
 
-        self.assertEqual(len(models), 159)
+        self.assertEqual(len(models), 161)
+        self.assertIn(
+            "party.partysandboxkycusage", {model._meta.label_lower for model in models}
+        )
+        self.assertIn(
+            "party.partysandboxkycsession",
+            {model._meta.label_lower for model in models},
+        )
         self.assertIn(
             "loans.loanreportjob", {model._meta.label_lower for model in models}
         )
@@ -41,7 +48,9 @@ class WorkspaceModelRegistryTests(SimpleTestCase):
     def test_rls_rollout_registry_covers_every_surviving_model(self):
         labels = {model._meta.label_lower for model in rls_protected_models()}
 
-        self.assertEqual(len(labels), 159)
+        self.assertEqual(len(labels), 161)
+        self.assertIn("party.partysandboxkycusage", labels)
+        self.assertIn("party.partysandboxkycsession", labels)
         self.assertIn("loans.loanreportjob", labels)
         self.assertIn("platform_whatsapp.attempt", labels)
         self.assertIn("platform_whatsapp.receiptlink", labels)

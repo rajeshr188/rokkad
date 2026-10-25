@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-21
+updated: 2026-10-25
 tags: [whatsapp, meta, ownership, setup, reference]
 related:
   - ../plans/platform-whatsapp-sender-setup-20261014.md
@@ -10,6 +10,79 @@ related:
 ---
 
 # Rokkad WhatsApp setup: pieces, ownership and purpose
+
+## Current launch checkpoint, 25 October
+
+**The JCL setup-help pilot passed.** One fresh owner-approved native attempt at
+11:09 IST is delivered at 11:09:49 and read at 11:09:52, with authenticated Meta
+receipts. The owner confirms phone receipt and the JCL setup link. STOP at
+11:11:42 pauses the contact and creates suppression while preserving Read history.
+One INR 2.497100 reservation remains consumed under INR 10; the observed Utility
+list-rate evidence is INR 0.115 before applicable invoice taxes, not settlement.
+The old 22 October failure and its reservation remain unchanged.
+
+Meta business verification, sender display name and the exact account are
+approved; sender ending 0839 is Connected, the limit is 2,000 per rolling 24 hours,
+and exact API health/template checks pass. The approved English Utility template
+matches the reviewed body. The earlier 131042 error does not recur on this message;
+its original cause is not inferred. No new registration, funding, token, permission,
+app release or migration is performed by the successful test.
+
+The retained administrator login remains rajeshrathodh@gmail.com, portfolio
+ownership remains Rokkad and Rokkad WA Runtime retains its existing limited role.
+After STOP pauses revision 7, the owner explicitly requests opt-in again and sends
+a fresh supported pairing message. At 11:19:31 IST revision 8 is genuinely Verified;
+suppression is removed and only JCL setup assistance is selected/current. General
+dispatch remains off and the outbound token absent from permanent readers.
+Opt-out recovery publication and independent owner-only Drive receipt custody are
+current at journal sequence 4. No automatic/public rollout is activated. The
+[completed pilot and next scope](../plans/whatsapp-launch-completion-20261024.md)
+owns the exact acceptance, attended review dates and future bounded activation.
+
+## Prepared next rollout, 25 October
+
+The pairing usability improvement and a setup-only first-attempt queue are
+implemented and tested. An isolated five-file candidate and separate static
+volume are staged from the actual current production web image. Running services,
+pairing/choices and sending flags remain unchanged. The proposed JCL-only
+26 October window, one attempt/INR 10, awaits a dated decision and secure worker
+activation. The owner subsequently chooses **Keep everything staged**; deployment
+and all activation remain on hold, with no automatic start on 26 October. See the
+[rollout record](whatsapp-setup-rollout-20261025.md).
+
+## Historical launch checkpoint, 24 October
+
+The integration and separate operator custody are now deployed; one real JCL setup
+attempt on 22 October was API-accepted and then failed with authenticated error
+131042 (billing/payment eligibility). It was not delivered. The exact account
+still shows INR 999.99 funds on 24 October. Business info remains Unverified and
+the developer account requires security confirmation. Verification and the last
+pending display-name observation are separate from the proven delivery-error
+classification; their causal relationship is unestablished. No extra payment or
+retry is made. Follow the [focused completion plan](../plans/whatsapp-launch-completion-20261024.md)
+and [actual pilot outcome](whatsapp-jcl-live-pilot-20261022.md).
+
+The dated 17–21 October observations below are historical preparation checkpoints;
+their undeployed/zero-attempt/operator-custody-pending statements are superseded by
+the 22 October execution. Do not restart that completed setup or promote the old
+image. General outbound sending remains off pending provider resolution and a
+newly dated, explicitly authorized fresh-source pilot. Udyam may supply genuine
+business-registration evidence, but Meta acceptance and payment eligibility must
+be established separately.
+
+Later in the same continuation, a fresh developer tab opens the existing live
+Rokkad Platform dashboard successfully, with no required actions displayed. The
+earlier security-confirmation screen is no longer reproduced in this session;
+no password/code or security-setting change is performed. The owner confirms
+Rajesh Rathod's sole proprietorship and an existing Udyam registration. The owner
+identifies it as Rokkad and supplies the local certificate; read-only inspection
+confirms that name, expected Vellore address terms and software service activity
+62011. No identifiers, raw PDF or new copy are uploaded. A later fresh WhatsApp
+verification view now shows In review, with about two business days estimated by
+Meta. The agent did not submit that application and does not duplicate it. Billing
+eligibility still needs resolution; no message is sent. The developer bug form
+opens, but Next remains disabled for WhatsApp Business API > Messages, so no case
+is claimed. See the focused plan for the current evidence and next acceptance gate.
 
 This is the maintained reference for the 17 October setup. The
 [sender checkpoint](../plans/platform-whatsapp-sender-setup-20261014.md) retains
@@ -40,17 +113,17 @@ revalidate its live baseline. See the
 | Developer app | Rokkad Platform | WhatsApp-only Cloud API connection between Rokkad software and Meta; published for real callbacks. |
 | App contact email | admin@rokkad.com | Operational contact for the app; the email alone does not identify a Facebook login or confer asset ownership. |
 | WhatsApp business account (WABA) | Exact privately recorded Rokkad account containing sender ending 0839 | Holds the sender and submitted template. Several same-name accounts exist; select by verified IDs. |
-| Platform sender | +91 7010870839, display name Rokkad | Rokkad-to-Workspace-owner communication. Last verified Connected; account Allowed. |
+| Platform sender | +91 7010870839, approved display name Rokkad | Rokkad-to-Workspace-owner communication. Verified Connected; exact account Approved and business Verified on 25 October. |
 | Technical system user | Rokkad WA Runtime, Employee | Assigned Develop app and limited permissions on the exact sender's WABA. It is not a human administrator or a Workspace customer account. |
-| Runtime API token | 60-day system-user token, encrypted private local custody | Approved WhatsApp management/messaging scopes. Not installed in production at this checkpoint; expiry/renewal must be managed before ongoing outbound operation. |
-| Meta billing | Approved INR profile and INR 1,000 funded payment; INR 999.99 available rechecked 21 October | Owner declares not GST-registered. GST/TAN remain blank; Meta labels them optional, with no separate unregistered option. Reminder remains visible; no exemption or live-message acceptance is inferred. Funding does not raise the INR 10 planning budget or authorise sending. |
-| Privacy maintenance and recovery | Protected workstation key, verified encrypted Drive copy and verified offline paper card with owner-confirmed sealed storage | Key-copy custody accepted on 20 October after owner-run recovery and separate ACL/hash verification. No key value displayed in chat/uploaded. Production role, decision-journal/latest-checkpoint custody and new-host recovery remain pending. |
+| Runtime API token | Existing 60-day system-user token, encrypted private local custody | Used transiently for the explicitly approved pilot through an encrypted handoff; absent from permanent production readers. Approved scopes unchanged; expiry/renewal still requires management before ongoing outbound operation. |
+| Meta billing | Approved INR profile and INR 1,000 funded payment; INR 999.99 available in 25 October pre-pilot readback | Owner is not GST-registered; GST/TAN remain blank. The successful Utility message has INR 0.115 pre-tax rate evidence and one INR 2.497100 reservation under the INR 10 cap; no extra top-up or invoice/settlement assertion. |
+| Privacy maintenance and recovery | Separate restricted production operator, protected key/config, encrypted R2 journal and owner-only independent Drive receipt | Initial key-copy custody remains accepted. Latest decision publication/readback and independent receipt hash/MAC/register custody pass at sequence 4 on 25 October. No key value is displayed/uploaded; full replacement-host bootstrap is a separate acceptance scope. |
 | App secret and webhook verify token | Protected receive-only runtime configuration | Authenticate webhook signatures and Meta verification. Values must never enter source control, chat or screenshots. |
 | Platform webhook | https://rokkad.com/app/integrations/whatsapp/webhook/ | Verified callback with only messages subscribed; processes authenticated pairing, opt-out and provider status evidence. |
-| Owner's paired WhatsApp number | Masked in account preferences | Recipient of optional Rokkad messages; pairing proves control of that number, not legal identity or consent to every category. |
+| Owner's WhatsApp number | Masked in account preferences; currently Account paired | Revision 6 paired for the pilot, STOP paused revision 7, then owner-requested supported re-enrollment verifies revision 8 and removes suppression. Only JCL setup assistance is opted in; subscription/service remain off. |
 | Support contact | support@rokkad.com, monitored by the owner | Human support handoff. Ordinary WhatsApp chats are not mirrored into this mailbox or a shared inbox. |
-| First pilot | Deployed JCL and its canonical owner | Paired contact and setup-only consent verified. Subscription/service choices remain off. |
-| Setup template | rokkad_setup_help, en, UTILITY | Owner-requested setup guidance with Workspace name and authenticated setup URL. API read at 05:18 IST on 20 October confirms APPROVED with the unchanged submitted body and two parameters. No production template mapping is installed by this check. |
+| First successful pilot | Deployed JCL and its canonical owner, 25 October | One message Delivered/Read, owner-opened setup link and real STOP verified. The first 22 October failed attempt remains in history. General sending and subscription/service categories remain off. |
+| Setup template | rokkad_setup_help, en, UTILITY | Exact API read on 25 October confirms APPROVED and unchanged body/two parameters. Used only by the isolated approved pilot process; no permanent mapping/dispatch activation is claimed. |
 
 ## How ownership was established
 

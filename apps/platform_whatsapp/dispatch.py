@@ -139,7 +139,7 @@ def _locked_scope(workspace_id, delivery_id):
             yield _locked_delivery(workspace_id, delivery_id), current
 
 
-def _claim(workspace_id, delivery_id):
+def _claim(workspace_id, delivery_id, *, first_attempt_only=False):
     with _locked_scope(workspace_id, delivery_id) as (row, group_current):
         if row.redacted_at:
             return None, "redacted"
@@ -147,6 +147,9 @@ def _claim(workspace_id, delivery_id):
             return None, "captured"
         previous = row.attempts.order_by("-number").first()
         if previous:
+            # Scheduled setup work must never retry, including a racing rejection.
+            if first_attempt_only:
+                return None, "already_attempted"
             reconcile_attempt(previous)
             summary = delivery_summary(row)
             if (
@@ -247,14 +250,16 @@ def _finish(
         return attempt_summary(attempt)["status"]
 
 
-def dispatch_one(*, workspace_id, delivery_id):
+def dispatch_one(*, workspace_id, delivery_id, first_attempt_only=False):
     _standalone()
     if transport_blockers():
         raise ValidationError(
             "Platform WhatsApp dispatch is disabled or lacks release controls."
         )
     try:
-        attempt_id, status = _claim(workspace_id, delivery_id)
+        attempt_id, status = _claim(
+            workspace_id, delivery_id, first_attempt_only=first_attempt_only
+        )
     except ValidationError as exc:
         code = exc.messages[0] if exc.messages else ""
         if code not in {"quiet_hours", "daily_capacity_unavailable"}:

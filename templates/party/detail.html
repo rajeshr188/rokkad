@@ -446,6 +446,12 @@
     </div>
 
     <div class="tab-pane fade {% if active_tab == 'kyc' %}show active{% endif %}" id="kyc" role="tabpanel" aria-labelledby="tab-kyc" tabindex="0">
+        {% if can_preview_sandbox_kyc %}
+        <div class="alert alert-info">
+            <a class="btn btn-outline-primary" href="{% url 'workspace_party:party_sandbox_kyc' workspace_slug=request.workspace.slug pk=party.pk %}">{% translate "DigiLocker sandbox preview" %}</a>
+            {% translate "Account-holder self-test only. This does not verify a customer or their current residence." %}
+        </div>
+        {% endif %}
         <p class="alert alert-info">{% translate "Record the identifier and attach its supporting document. A saved file is not proof that identity has been verified." %}</p>
         <div class="row g-3">
             <div class="col-lg-6">

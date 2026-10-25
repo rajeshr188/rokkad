@@ -1,12 +1,27 @@
 ---
 status: active
 owner: project
-updated: 2026-10-15
+updated: 2026-10-25
 tags: [domain, subscriptions, monetization]
 related: [../flows/workspace-onboarding.md, ../plans/backlog.md]
 ---
 
 # Subscriptions
+
+Identity retrieval has an accepted separate usage-pricing direction: one charge
+for completed retrieval regardless of subsequent address saving, with failure
+costs absorbed by Rokkad. There is no published price, paid allowance, invoice
+integration or mandate expansion yet. Party's sandbox observations are explicitly
+uncharged and cannot be backfilled as charges. Durable dispatch and delivery
+evidence precede paid metering; see the
+[decision](../adr/2026-10-25-workspace-identity-usage-charging.md) and
+[implementation stages](../plans/workspace-identity-usage.md).
+
+An active paid period takes precedence in the access display over a plain
+administrator continuity extension. The extension remains unchanged as fallback
+until its original expiry. Administrator read-only restrictions and Workspace
+lifecycle restrictions still override payment. Payment never adds the extension's
+remaining days to the purchased term.
 
 The pilot offers annual one-time prepayment from 9 October: INR 14,990 for twelve
 calendar months with six members, no recurring mandate and no automatic renewal.
@@ -20,7 +35,8 @@ stays cancelled. Starting either purchase reserves the Workspace against the oth
 until payment/reconciliation; viewing offers does not create a purchase. See the [annual decision](../adr/2026-10-09-selected-annual-prepayment.md); production evidence is in Status.
 
 
-Owner monthly self-service is deployed and enabled for JSK only as of 8 October.
+Owner monthly self-service is publicly enabled as of 25 October, following JSK's
+verified first live payment/access/receipt and explicit rollout approval.
 One explicitly selected recurring binding exposes INR 1,499/month for the owner
 plus five staff and at most twelve collections, independently of the private
 annual/one-off catalog. A verified canonical owner must accept a signed current
@@ -33,10 +49,11 @@ to the verified paid period or change the stored trial dates. Restrictions and
 separately provisioned grants still need review. See the
 [grace-payment decision](../adr/2026-10-15-payment-during-grace-extension.md).
 See the [self-service decision](../adr/2026-09-30-owner-monthly-self-service.md).
-The first real payment/receipt and wider public activation remain pending. The optional
+Routine live payment receipts are enabled through the bounded mail worker. The optional
 BILLING_RECURRING_WORKSPACE_IDS gate limits offer visibility, creation and new
-authorization to named Workspaces; recovery/cancellation stay available. JSK can
-review its offer before trial expiry but cannot start paid billing until afterward.
+authorization to named Workspaces when populated; it is now empty for public monthly
+availability. Recovery/cancellation stay available. Owners can review the offer
+before trial expiry but cannot start paid billing until afterward.
 See the [named-pilot decision](../adr/2026-10-08-named-monthly-pilot.md).
 
 The first current recurring capture may convert an expired trial to its frozen

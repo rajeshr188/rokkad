@@ -1,8 +1,7 @@
 {% load onboarding_tags %}{% setup_navigation_context as setup_journey %}
 {% if not setup_journey %}<nav class="app-section-nav" aria-label="Billing navigation">
-<a href="{% url 'workspace_subscriptions:dashboard' workspace_slug=request.workspace.slug %}">Subscription &amp; invoices</a>
+<a href="{% url 'workspace_subscriptions:dashboard' workspace_slug=request.workspace.slug %}">Subscription</a>
 {% if request.user.is_superuser %}<a href="{% url 'workspace_subscriptions:access-controls' request.workspace.slug %}">Platform access controls</a>{% endif %}
-<a href="{% url 'workspace_subscriptions:plan-list' workspace_slug=request.workspace.slug %}">Available plans</a>
-<a href="{% url 'workspace_subscriptions:recurring' workspace_slug=request.workspace.slug %}">Recurring payments</a>
+{% if not has_current_agreement and not paid_subscription_active %}<a href="{% url 'workspace_subscriptions:plan-list' workspace_slug=request.workspace.slug %}">Choose access</a>{% endif %}
 <a href="{% url 'workspace_slug_settings' workspace_slug=request.workspace.slug %}">Workspace settings</a>
 </nav>{% endif %}

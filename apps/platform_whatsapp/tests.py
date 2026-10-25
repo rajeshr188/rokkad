@@ -184,7 +184,7 @@ class EnrollmentTests(EnrollmentFixture, TestCase):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertIn("no-store", response["Cache-Control"])
-        self.assertContains(response, "Preview only")
+        self.assertContains(response, "Setup requests are currently preview-only")
         self.assertEqual(
             before, (Contact.objects.count(), ContactEvent.objects.count())
         )

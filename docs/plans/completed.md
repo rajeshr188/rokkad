@@ -1,12 +1,91 @@
 ---
 status: active
 owner: project
-updated: 2026-10-22
+updated: 2026-10-26
 tags: [plans, completed]
 related: [../STATUS.md, ../archive/]
 ---
 
 # Completed Work
+
+Dated entries record their own delivery checkpoint. Current production versus
+merged/unreleased work is reconciled in [Status](../STATUS.md) and the
+[current register](future-work.md#current-review-24-october-2026).
+
+## Bounded JCL WhatsApp setup activation (2026-10-26)
+
+The owner approves resumption/deployment. The tested pairing/queue overlay and
+separate restricted sender/timer are deployed, with validated replacement-token
+custody/recovery and genuine JCL pairing/setup-only consent at revision 9. Exact
+image recovery and full pre/post backups pass after stale image acceptance is
+repaired. The allowance is only 26 October 09:00–18:00 IST, one first attempt /
+INR 10 after a fresh owner-confirmed JCL request. No source/message is created by
+activation; actual queue delivery and any wider rollout remain future acceptance.
+See the [activation record](../implementation/whatsapp-setup-activation-20261026.md).
+
+## First live monthly payment and routine receipts (2026-10-25)
+
+JSK's first INR 1,499 capture/webhooks/invoice/cycle and six-seat paid access are
+verified through 24 November 00:00 IST. The paid-access display fix is deployed;
+the first approved receipt is delivered once with SES feedback. Public monthly
+billing and routine receipts are approved and activated at 10:43 IST. Actual
+renewal/failure/settlement remains open; the new subscription-journey presentation
+is a separate unreleased local candidate. See the
+[pilot record](monthly-billing-pilot.md).
+
+## JCL WhatsApp delivery, setup link and STOP pilot (2026-10-25)
+
+The fresh attended JCL pilot passes phone delivery/read, setup-link opening and
+authenticated STOP/suppression. A genuine subsequent re-enrollment restores only
+setup opt-in. Journal/latest-receipt custody is sequence 4. Earlier failed
+attempts and consumed allowances remain. The next pairing/queue candidate is
+explicitly held staged, with no new dated window or sending authority. See the
+[accepted pilot](whatsapp-launch-completion-20261024.md) and
+[held candidate](../implementation/whatsapp-setup-rollout-20261025.md).
+
+## Approved redundant unpacked recovery cleanup (2026-10-24)
+
+The owner reviews the historical rehearsal folders and explicitly approves their
+removal. Fresh full-byte local/R2 archive and complete file/use checks pass.
+Only the unpacked `baseline/` and `hosted/` copies are deleted: about 2.09 GiB
+reclaimed. All five recovery objects remain on the server and in R2, with parent
+records unchanged. Independent verification confirms retained hashes, unchanged
+readers/timers, HTTPS success and backup health **OK** at **9.58 GiB free**.
+This completes the selected FW-023 headroom slice; wider growth/alert choices are
+future work. No deployment, retention change or customer action occurs. See the
+[execution and acceptance](../implementation/redundant-recovery-copies-review-20261024.md).
+
+## Recovered mail-watchdog incident (2026-10-24)
+
+The original 15 October feedback startup timeout and subsequent recovery are
+reviewed; current workers and the restricted read-only queue are healthy. Original
+alert/journal evidence is preserved, only that recovered alert is archived, and
+the existing health service reports no flags with its external heartbeat sent.
+Independent verification passes. Configuration, sending scope, reviewed-event
+baseline and live readers/timers remain unchanged; no customer message is sent.
+Capacity investigation is also complete, with the remaining headroom warning and
+remediation boundary tracked under FW-023. See the
+[operational outcome](../implementation/backup-mail-operations-review-20261024.md).
+
+## Loan-list Active default and performance follow-ups (2026-10-23)
+
+PRs 13/14 are merged and their releases accepted. Current production source
+`5ec176e2` includes Active default, validated historical matching, blocking-only
+setup readiness and batched balance evidence. Three readers/four scheduled image
+bindings, six timers, exact-source checks, financial parity, recovery and pre/post
+backups pass at release; a 24 October read-only observation confirms the three
+live readers still use that source. Remaining residual measurements belong to
+FW-022/FW-030, not a repeat implementation. See the
+[release record](../implementation/loan-list-production-release-20261023.md).
+
+## WhatsApp receive-only privacy/recovery release (2026-10-22)
+
+PR 12 and its receive-only release are accepted. The subsequent explicitly
+approved attended journal custody procedure is adopted, but the one JCL setup
+attempt fails with Meta 131042 and remains consumed. The receive-only software
+rollout is complete; actual outbound delivery/read/STOP and another dated pilot remain
+FW-011 acceptance work. See the [code release](../implementation/whatsapp-receive-only-release-20261022.md)
+and [actual pilot outcome](../implementation/whatsapp-jcl-live-pilot-20261022.md).
 
 ## Task dashboards and financial-read release (2026-10-22)
 
