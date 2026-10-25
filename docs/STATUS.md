@@ -1,11 +1,38 @@
 ---
 status: active
 owner: project
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [status, architecture]
 ---
 
 # Status
+
+## WhatsApp JCL setup rollout activated for today's bounded window (26 October)
+
+The owner explicitly approves resuming/deploying the held WhatsApp setup rollout.
+The five-file candidate is live at **02:03 IST** with verified HTTPS/static/owner
+page, no migrations and unchanged monitoring/reports/mail readers. A replacement
+sender credential and the dated restricted timer are installed at **02:11 IST**.
+The owner genuinely pairs again and saves JCL setup-only consent at revision **9**.
+Activation is JCL setup only, **26 October 09:00–18:00 IST**, one first attempt /
+**INR 10**, after a fresh owner-confirmed request. No message or new request is created.
+
+The pre-existing backup failure is traced to stale image-recovery acceptance.
+Both exact images are encrypted/recovered/verified and source compatibility is
+proved; normal full pre/post-release backup cycles pass. Latest health has only
+the existing disk warning, with about 6.90 GiB free at 20:46 UTC. No ad hoc cleanup
+or customer-database restore occurs.
+
+The old Windows-bound token cannot be unlocked; the owner supplies a replacement
+for the existing Rokkad WA Runtime / Rokkad Platform assets through a hidden prompt.
+Exact sender/template checks pass, encrypted custody/recovery is verified, and the
+configuration version is rotated. Web retains no sending token and web dispatch
+stays off; dated setup intake and the separate sender timer are enabled. Restricted
+sender validation passes without dispatch. Current pairing/consent match, both old
+attempts remain, and today's allowance is unused. The next timer check is **09:00
+IST**; the owner must confirm a fresh request during the window. Subscription,
+service and borrower messages remain outside this scope. See the
+[deployment and activation checkpoint](implementation/whatsapp-setup-activation-20261026.md).
 
 ## Worktree checkpoint committed for integration review (25 October)
 

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [plans, active]
 ---
 
@@ -72,12 +72,18 @@ consent. See the [current pilot](monthly-billing-pilot.md).
 The fresh 25 October JCL WhatsApp pilot passes actual delivery/read, setup-link
 opening and authenticated STOP. Genuine owner re-enrollment restores setup-only
 opt-in; current journal custody is sequence 4. The earlier Meta 131042 failure
-and both historical attempts remain preserved. The tested pairing/first-attempt
-queue candidate is staged, and the owner explicitly chooses **Keep everything
-staged**: no deployment, token installation, timer/intake activation or send. The
-proposed 26 October window is unapproved. A new instruction and fresh dated
-checks are required to resume; see the
-[held rollout](../implementation/whatsapp-setup-rollout-20261025.md).
+and both historical attempts remain preserved. On 26 October the owner explicitly
+approves resumption/deployment, superseding **Keep everything staged**. The tested
+five-file web overlay and separate restricted sender are live, with exact image
+recovery and full pre/post backup cycles passed. A replacement token for the
+existing Rokkad WA Runtime / Rokkad Platform assets passes exact provider checks
+and encrypted custody/recovery. The owner genuinely pairs again and saves JCL
+setup-only choices at revision 9 after credential-version rotation. Dated intake
+and the sender timer are enabled; web retains no token and web dispatch remains
+off. The scope is JCL setup only, **26 October 09:00–18:00 IST**, one first attempt
+and **INR 10**. The next owner step is a fresh confirmed request during the window;
+no message is sent by activation and no earlier source or allowance is reset. See the
+[current activation checkpoint](../implementation/whatsapp-setup-activation-20261026.md).
 
 Surepass attended retrieval/address saving is accepted by owner report. The
 first local uncharged retrieval history has 45 focused passing checks; migration

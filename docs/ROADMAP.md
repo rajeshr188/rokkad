@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [roadmap, planning]
 ---
 
@@ -29,13 +29,17 @@ lifecycle/density/staff release still awaits deployment approval; its customer
 correction remains separate. JSK's first live monthly payment/access/receipt is
 accepted and public monthly billing/routine receipts are activated. Actual renewal,
 failure recovery and settlement acceptance remain open. WhatsApp's attended JCL
-pilot passes, while its next setup rollout stays staged at the owner's request.
+pilot passes. Its pairing/queue web release and separate sender are now deployed
+under the owner's 26 October JCL-only setup window, 09:00–18:00 IST, one first
+attempt / INR 10 after a fresh owner-confirmed request. Broader categories and
+future dates remain separate decisions.
 Identity paid metering requires durable dispatch/delivery evidence and provider
 terms before pricing or activation. The
 [attention order](plans/future-work.md#recommended-attention-order) retains the
 remaining release, continuity and measurement boundaries.
-The selected mail/headroom cleanup is complete, with backup health OK; broader
-capacity work remains measurement-led. Optional license scoping and other
+The selected mail/headroom cleanup is complete. Exact-image recovery acceptance
+and full pre/post backups pass for the WhatsApp release; current health retains
+the below-8-GiB disk warning. Broader capacity work remains measurement-led. Optional license scoping and other
 owner-deferred features remain shelved.
 The register update does not resume them or authorize deployment.
 General-ledger accounting, inventory,

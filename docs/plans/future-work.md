@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [plans, future-work, ideas]
 related: [active.md, completed.md, ../ROADMAP.md, ../STATUS.md]
 ---
@@ -20,6 +20,17 @@ Release requirements such as production media verification stay in their accepta
 plans; shelving an idea must not hide a release blocker.
 
 ## Current review: 24 October 2026
+
+**26 October activation amendment.** The owner resumes the held WhatsApp rollout.
+The five-file web overlay and separate restricted sender/timer are deployed,
+replacement credentials pass exact provider checks and encrypted recovery, and
+the owner saves genuine pairing/setup-only consent at revision 9. Scope is JCL
+setup only, 26 October 09:00–18:00 IST, one first attempt / INR 10 after a fresh
+owner-confirmed request. No message is sent by activation. Full pre/post backups
+pass after stale image acceptance is repaired; the disk warning remains. See the
+[activation record](../implementation/whatsapp-setup-activation-20261026.md).
+This supersedes the 25 October held-rollout wording below and changes no unrelated
+release, identity, lifecycle-correction or category permissions.
 
 **25 October reconciliation.** The later payment and WhatsApp records supersede
 the earlier pending-pilot checkpoints: JSK's first payment/access/receipt and
@@ -77,7 +88,7 @@ No retention change, deployment, financial/custody action or message is performe
 | Platform email, FW-014 | Recovered feedback incident preserved/acknowledged. The first JSK receipt is delivered once with correlated SES evidence; routine receipts are activated on 25 October. | Wider receipt/provider acceptance remains; the reviewed stale watchdog alert is no longer an open task. |
 | Billing, FW-002/FW-019 | First JSK live capture/webhooks/invoice/access/receipt verified; public monthly billing and routine receipts activated 25 October. Generic checkout remains off. | Settlement, actual renewal/failure and held-period acceptance remain; annual prepaid stays JSK-only. |
 | Existing Workspace continuity | JSK has verified paid access through **24 November 2026, 00:00 IST**. JCL and Lakshmi retain audited extensions through **29 October 2026, 23:39 IST**. | JCL/Lakshmi may choose monthly billing with their own consent, or need a separately reviewed continuity decision before expiry. This review neither charges nor extends access. |
-| WhatsApp, FW-011 | The 25 October JCL delivery/read/link/STOP pilot passes; setup-only opt-in is genuinely restored and journal custody is sequence 4. Pairing/first-attempt queue improvements are tested and staged. | The owner chooses Keep everything staged. No deployment, token, timer/intake or send; the proposed 26 October window is unapproved. Resume only on a new instruction and fresh checks. |
+| WhatsApp, FW-011 | The 25 October JCL delivery/read/link/STOP pilot passes; journal custody is sequence 4. The owner-approved 26 October pairing/queue web release and separate sender are deployed; current pairing/setup consent is revision 9. | JCL setup only, 26 October 09:00–18:00 IST, one first attempt / INR 10 after a fresh confirmed request. No send by activation; no broader category/date/cohort authority. |
 
 The release manifest and guarded rollback order remain in the
 [expanded release record](../implementation/loan-lifecycle-release-preparation-20261023.md#expanded-release-with-authorized-staff-completion).
@@ -99,7 +110,7 @@ separate from the local code checkpoint.
 | 2 | Finish the accepted lifecycle/density/staff release: FW-026/FW-031 | Obtain the still-required deployment approval, recheck capacity/backups, then use coordinated migration, parity and reader acceptance. Do not rebuild already delivered features or treat a planning update as approval. |
 | 3 | Resolve the confirmed D00062 mistake | After release acceptance, re-read only its graph, present the supported financial/custody compensation and obtain the specific correction confirmation. This is not automatic deployment smoke testing. |
 | 4 | Time-bound billing/continuity: FW-002/FW-019/FW-014 | Preserve JSK's accepted monthly payment/access/receipt and public monthly activation. Observe renewal/failure/settlement; JCL/Lakshmi need their own purchase consent or a separate continuity decision before 29 October expiry. |
-| 5 | Respect the held WhatsApp rollout: FW-011 | Retain successful pilot and sequence-4 custody evidence. Keep the pairing/queue candidate staged; a new owner instruction and fresh dated/source checks must precede deployment or sending. |
+| 5 | Observe the bounded WhatsApp setup rollout: FW-011 | Retain the successful pilot and sequence-4 custody evidence. The approved 26 October JCL setup timer waits for a fresh confirmed request during 09:00–18:00 IST; one first attempt / INR 10. Assess its actual result before any expansion. |
 | 6 | Measure residual performance: FW-004/FW-022/FW-029/FW-030 | Select a representative foreground/worker workload only if current users remain blocked. Existing asynchronous statements, due-work indexing and retries are already delivered. Large capacity runs remain paused; no projection or worker pool is selected. |
 | 7 | Choose the next product acceptance/refinement from evidence | Broader portability/source and statutory/physical acceptance (FW-007/012/013) follow an actual customer need. FW-032 single-click completion, enforced independent approval, named roles (FW-025) and Khata (FW-021) retain their owner-selection/deferral boundaries. |
 
@@ -137,7 +148,7 @@ separate; the original audit is retained as before-change evidence.
 | FW-008 | Servicing-only subscription restriction | Deferred beyond the pre-cutover continuity increment | Owner selects a collections-only stage after read-only/grace acceptance | Full access, seven-day grace, read-only and audited administrator decisions implemented; action-level servicing exceptions undesigned |
 | FW-009 | Consent-based borrower identity verification / Aadhaar-assisted onboarding | Owner accepts attended DigiLocker retrieval and explicit address review/save | Complete production consent/retention, provider terms and durable dispatch contracts | Address plus minimal evidence approved; HOME/default preservation confirmed; production disabled |
 | FW-010 | Platform administrator role, operational workflows and UI | Console and guided lifecycle increment delivered; broader scope remains | Owner selects next action/delegation increment | Overview, directory/detail, suspend/restore review and operator guide; existing authority retained |
-| FW-011 | Platform and Workspace WhatsApp messaging and phone verification | JCL delivery/read/link/STOP pilot accepted 25 October; setup-only opt-in restored; next pairing/queue candidate staged | New owner instruction plus fresh dated/source checks to resume the held rollout | Keep everything staged: no deployment, token installation, timer/intake or sending; earlier failed attempt and consumed allowances remain preserved |
+| FW-011 | Platform and Workspace WhatsApp messaging and phone verification | Pilot accepted 25 October; pairing/queue web release and separate sender deployed 26 October; JCL setup consent revision 9 verified | Actual result of a fresh confirmed JCL request during the approved window; broader categories/dates remain separate | 26 October 09:00–18:00 IST, JCL setup only, one first attempt / INR 10; earlier attempts and consumed allowances stay immutable |
 | FW-012 | Complete Workspace export and guided restore into a fresh Workspace | Bounded portability/setup/continuation work retained; universal customer transfer unaccepted | Select an actual unsupported graph or guided-transfer acceptance scope | PC-01 through PC-06 are not a blank slate; servicing bundle 10 belongs to the pending lifecycle release, not current production |
 | FW-013 | Tamil Nadu prescribed forms and pledge book in English/Tamil | Compact current Form E and large-report preparation deployed 19 October; broader suite/physical acceptance deferred | Owner selects remaining statutory/physical-book acceptance | Both permanent books and on-demand current PDFs remain; do not redo compact/background generation or infer physical acceptance |
 | FW-014 | Domain-owned email and reliable platform/Workspace communication | Account/invitation sending and routine receipts enabled; JSK receipt delivered once with SES evidence on 25 October | Wider dispatch/provider acceptance separately | Original feedback timeout/evidence retained; recovered watchdog incident acknowledged and heartbeat verified |
@@ -1671,7 +1682,15 @@ by this storage example. No real data transfer is authorised by this entry.
 
 ## FW-011: Platform and Workspace WhatsApp messaging and phone verification
 
-**Current review, 25 October:** JCL's actual delivery/read, owner-opened setup
+**Current review, 26 October:** the owner explicitly resumes/deploys the bounded
+setup rollout. The five-file overlay, replacement credential and separate
+restricted sender/timer are live. Genuine owner pairing and setup-only consent
+match revision 9; image/service/credential recovery and full pre/post backups pass.
+No message or source is created by activation. The fresh-request window is only
+26 October 09:00–18:00 IST for JCL, one first attempt / INR 10. See the
+[activation record](../implementation/whatsapp-setup-activation-20261026.md).
+
+**Historical review, 25 October:** JCL's actual delivery/read, owner-opened setup
 link and authenticated STOP pilot pass. Genuine re-enrollment restores only
 setup opt-in; encrypted journal/latest-receipt custody is sequence 4. The next
 pairing/first-attempt queue candidate is tested and staged, with the owner's

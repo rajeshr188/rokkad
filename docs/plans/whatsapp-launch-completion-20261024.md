@@ -1,7 +1,7 @@
 ---
 status: completed-jcl-pilot
 owner: project
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [whatsapp, launch, meta, verification]
 related:
   - ../implementation/whatsapp-jcl-live-pilot-20261022.md
@@ -9,6 +9,15 @@ related:
 ---
 
 # Complete useful WhatsApp delivery in Rokkad
+
+**26 October activation:** the owner explicitly resumes/deploys the setup rollout.
+The pairing/queue web overlay, replacement credential and separate restricted
+sender/timer are installed. Genuine JCL pairing/setup-only consent is revision 9.
+The approved window is 26 October 09:00–18:00 IST, one first attempt / INR 10 after
+a fresh owner-confirmed request. No source or message is created by activation.
+Image/service/credential recovery and full pre/post backups pass; see the
+[current activation record](../implementation/whatsapp-setup-activation-20261026.md).
+The held checkpoints below describe the earlier 25 October decision.
 
 The owner explicitly refocuses this work on completing the WhatsApp integration
 and asks whether business registration/verification is needed. This plan owns

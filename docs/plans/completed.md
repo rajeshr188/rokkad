@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [plans, completed]
 related: [../STATUS.md, ../archive/]
 ---
@@ -11,6 +11,17 @@ related: [../STATUS.md, ../archive/]
 Dated entries record their own delivery checkpoint. Current production versus
 merged/unreleased work is reconciled in [Status](../STATUS.md) and the
 [current register](future-work.md#current-review-24-october-2026).
+
+## Bounded JCL WhatsApp setup activation (2026-10-26)
+
+The owner approves resumption/deployment. The tested pairing/queue overlay and
+separate restricted sender/timer are deployed, with validated replacement-token
+custody/recovery and genuine JCL pairing/setup-only consent at revision 9. Exact
+image recovery and full pre/post backups pass after stale image acceptance is
+repaired. The allowance is only 26 October 09:00–18:00 IST, one first attempt /
+INR 10 after a fresh owner-confirmed JCL request. No source/message is created by
+activation; actual queue delivery and any wider rollout remain future acceptance.
+See the [activation record](../implementation/whatsapp-setup-activation-20261026.md).
 
 ## First live monthly payment and routine receipts (2026-10-25)
 
