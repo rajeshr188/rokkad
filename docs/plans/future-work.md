@@ -21,6 +21,14 @@ plans; shelving an idea must not hide a release blocker.
 
 ## Current review: 24 October 2026
 
+**26 October integration/release preparation amendment.** PR 20 merges as
+`3f32c80d` after all eleven required final-head CI checks pass. A fresh full-source candidate is
+staged and verified against the actual six-migration graph with restricted
+read-only credentials. The [expanded release packet](../implementation/integrated-release-preparation-20261026.md)
+preserves disabled identity features, current paid access and the dated WhatsApp
+sender/image dependency. No migration or live switch is performed; deployment
+requires separate approval. The old three-migration baseline cannot be reused.
+
 **26 October activation amendment.** The owner resumes the held WhatsApp rollout.
 The five-file web overlay and separate restricted sender/timer are deployed,
 replacement credentials pass exact provider checks and encrypted recovery, and

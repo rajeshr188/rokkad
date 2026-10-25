@@ -7,6 +7,28 @@ tags: [status, architecture]
 
 # Status
 
+## PR 20 merged; integrated release staged for approval (26 October)
+
+The owner authorizes integration and separate production release preparation.
+[PR 20](https://github.com/rajeshr188/rokkad/pull/20) merges as `3f32c80d` after all
+eleven required checks pass on reviewed head `b09f3fb4` in
+[full CI 40232660337](https://github.com/rajeshr188/rokkad/actions/runs/40232660337).
+Local and remote main advance to that merge. The separate source-bound candidate
+is built locally and staged on the host, with all 2,197 canonical files verified,
+unchanged dependency pins and successful runtime/static checks. A restricted
+database-enforced read-only preflight sees exactly six pending migrations: the
+older Accounts/Loans/portability three plus Party 0004–0006. Identity sandbox and
+self-test remain off. No migration or live reader/static switch occurs.
+
+The [new release packet](implementation/integrated-release-preparation-20261026.md)
+explicitly proposes this expanded full-source scope for separate deployment
+approval. It replaces the old lifecycle packet's stale baseline. The live
+WhatsApp sender pins today's web image and needs coordinated rebinding/recovery
+at a later cutover, preserving the dated JCL-only allowance. Backup evidence is
+current; post-staging free space is 6.81 GiB, with the existing warning. The other
+dirty worktrees and original checkpoint remain preserved. Paid identity and
+D00062's correction remain outside deployment acceptance.
+
 ## WhatsApp JCL setup rollout activated for today's bounded window (26 October)
 
 The owner explicitly approves resuming/deploying the held WhatsApp setup rollout.

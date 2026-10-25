@@ -1,12 +1,27 @@
 ---
-status: review-candidate
+status: integrated
 owner: project
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [repository, integration, subscriptions, party, whatsapp]
 related: [../STATUS.md, ../plans/active.md]
 ---
 
 # Reviewed worktree checkpoint, 25 October
+
+## 26 October follow-up
+
+PR 20 merges as `3f32c80dba7c110bbbc23c11cecd5fd3b3f43a4f` after all eleven required
+checks pass on exact head `b09f3fb4` in full CI run 40232660337. Local and remote
+main advance; the original branch/snapshot and other dirty worktrees remain intact.
+The owner separately authorizes and completes the bounded
+[WhatsApp deployment](whatsapp-setup-activation-20261026.md), superseding this
+record's historical staged-only boundary. Remaining full-source release
+preparation now has its own [six-migration packet](integrated-release-preparation-20261026.md).
+Its local/host candidate and read-only migration/static checks pass without
+applying migrations or switching live readers. Deployment of that expanded scope,
+paid identity and customer corrections retain separate boundaries.
+
+## Original checkpoint
 
 The owner requests preserving the accumulated work, reconciling planning and
 checking the combined candidate before another feature or release. The starting

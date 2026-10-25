@@ -17,6 +17,16 @@ recorded in [Status](../STATUS.md).
 
 ## Current sequence
 
+**26 October integration/release preparation.** PR 20 merges as `3f32c80d` after
+all eleven required final-head CI checks pass. Local/remote main are advanced;
+the original feature checkpoint and other dirty worktrees remain intact. A complete
+candidate is source-verified locally and staged separately on the host. The actual read-only
+production graph requires six migrations, including Party 0004–0006; identity
+features remain off. The [new release packet](../implementation/integrated-release-preparation-20261026.md)
+owns this proposed expanded scope, current baseline and sender-binding dependency.
+Deployment requires separate approval; no migrations or live reader switch occur.
+The old three-migration release scripts cannot be reused unchanged.
+
 **25 October repository checkpoint.** Preserve the accumulated subscription,
 identity-sandbox and WhatsApp setup changes on `work/reviewed-candidate-20261025`,
 with separate commits for each feature and shared project records. Reconcile

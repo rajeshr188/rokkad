@@ -769,6 +769,12 @@ reviewed [fast-forward transition](implementation/canonical-main-20261017.md).
 through handover. CI includes main/integration pushes, PRs and manual dispatch.
 The main pointer does not deploy production or change existing feature branches,
 upstreams, protection or production/data authority. Preserve checkpoints and dirty trees.
+Full-source releases must account for all pending migrations and separately
+deployed overlays. The dated WhatsApp sender pins the web image in both its live
+check and worker invocation; coordinate image rebinding, retained policy and
+encrypted sender recovery when changing web images. An app release never extends
+its cohort, cap or date. See the
+[integrated release preparation](implementation/integrated-release-preparation-20261026.md).
 Local pruning uses a self-contained, restore-verified recovery bundle; keep
 unmerged history and dirty worktrees. See [retention decisions](implementation/repository-retention-20261017.md).
 Static source lives in `static/`/app static folders; `staticfiles/` is collected
