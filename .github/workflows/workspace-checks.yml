@@ -219,6 +219,7 @@ jobs:
           apps.subscriptions.test_access_policy
           apps.orgs.test_workspace_product_defaults
           apps.onboarding.test_account_journey apps.onboarding.test_business_journey
+          apps.onboarding.test_initial_setup_access
           apps.tenant_apps.party.tests
           apps.configuration.tests.test_legacy_preference_retention
           apps.configuration.tests.test_workspace_preferences_view
