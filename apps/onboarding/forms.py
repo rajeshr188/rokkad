@@ -136,7 +136,7 @@ class TeamInviteForm(forms.Form):
             }
         ),
         required=False,
-        help_text="Invite team members by email. You can add more later.",
+        help_text="Pending invitations reserve seats. Invite only as many people as your Workspace allowance permits.",
         label="Team Member Emails",
     )
 
@@ -180,8 +180,7 @@ class TeamInviteForm(forms.Form):
         # Limit to 10 invites during onboarding
         if len(validated_emails) > 10:
             raise forms.ValidationError(
-                "You can invite up to 10 team members during onboarding. "
-                "More can be added later from team settings."
+                "Send at most 10 invitations at a time. Your Workspace's remaining seats may allow fewer."
             )
 
         return validated_emails
@@ -204,7 +203,9 @@ class TourPreferencesForm(forms.Form):
         widget=forms.RadioSelect(),
         required=False,
         label=_("What best describes your role?"),
-        help_text=_("A preference only; this does not change your Workspace permissions."),
+        help_text=_(
+            "A preference only; this does not change your Workspace permissions."
+        ),
     )
 
     interested_features = forms.MultipleChoiceField(

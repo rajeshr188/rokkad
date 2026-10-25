@@ -1,11 +1,19 @@
 ---
 status: complete
 owner: project
-updated: 2026-09-30
+updated: 2026-10-24
 tags: [fw-015, storage, recovery, rehearsal]
 ---
 
 # Retirement of the two historical rehearsals
+
+**Later maintenance, 24 October:** after explanation and explicit owner approval,
+only the redundant unpacked server `baseline/` and `hosted/` directories are
+removed, reclaiming about 2.09 GiB. All five recovery objects remain both on the
+server and in R2, freshly hash-verified, with parent-level audit/evidence retained.
+No archive expiry or new environment retirement occurs. See the
+[scoped cleanup and independent acceptance](redundant-recovery-copies-review-20261024.md).
+The 30 September retirement sequence below remains historical evidence.
 
 After the [recovery exercise](rehearsal-recovery-20260930.md), the owner instructed
 the agent to proceed with retirement. Recovery archives are retained with no

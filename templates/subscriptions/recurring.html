@@ -1,149 +1,113 @@
 {% extends 'base_workspace_settings.html' %}
-{% load static %}
-{% block title %}Recurring payments - Rokkad{% endblock %}
+{% load static onboarding_tags %}
+{% block title %}Monthly subscription - Rokkad{% endblock %}
 {% block mgmt_content %}
+{% setup_navigation_context as setup_journey %}
+{% if setup_journey %}<p><a href="{{ setup_journey.return_url }}">Continue business setup</a></p>{% endif %}
 {% include 'subscriptions/_navigation.html' %}
-{% if public_annual_offer %}<p class="alert alert-info">Prefer to pay once? <a href="{% url 'workspace_subscriptions:annual-prepaid' workspace_slug=request.workspace.slug %}">Review annual prepayment — ₹14,990, no automatic renewal</a>.</p>{% endif %}
-<h1>Recurring payments</h1>
-<p class="text-muted">Manage permission for future payments separately from time already paid for.</p>
+<h1 class="h3">{% if can_authorize %}Finish payment setup{% elif agreement and not monthly_offer %}Manage subscription{% else %}Review monthly subscription{% endif %}</h1>
+<p class="text-muted">{{ request.workspace.name }} · {% if agreement %}{{ member_limit }} people including the owner{% else %}Owner plus five staff{% endif %}</p>
+{% if public_annual_offer %}<p><a href="{% url 'workspace_subscriptions:annual-prepaid' request.workspace.slug %}">Review annual prepayment — ₹14,990, no automatic renewal</a></p>{% endif %}
 {% if monthly_offer %}
-<div class="card mb-4"><div class="card-body">
-  <h2 class="h4">Rokkad monthly subscription</h2>
-  {% include 'subscriptions/_seller.html' with seller=monthly_offer.snapshot.seller %}
-  <p><strong>₹1,499 per month</strong> for this Workspace, including the owner and up to five staff.</p>
-  <p>GST not charged. Up to 12 monthly collections, beginning when you authorize payment with Razorpay.
-    Your free trial never converts automatically. Preparing an agreement does not charge you or grant paid access.</p>
-  <p>You can stop future renewals from this page. Already-paid time remains available; cancelling does not request a refund.
-    A payment already in progress may still settle. After the final paid period, normal grace and read-only access apply.</p>
-  <p>Read the <a href="{% url 'cancellation_and_refund' %}">cancellation and refund policy</a>.</p>
+<section class="card mb-4"><div class="card-body">
+  <p class="small text-muted">Step 1 of 3: Review terms → 2: Razorpay → 3: Payment confirmation</p>
+  <h2 class="h4">₹1,499 per month</h2>
+  <p><strong>₹1,499 due when you authorize payment. Monthly AutoPay; GST not charged.</strong></p>
+  <p>Up to 12 monthly collections for this Workspace, including you and five staff. A trial is optional; an existing active trial must finish first. Your trial never converts automatically.</p>
+  <p>Stop future renewals from Manage subscription. Already-paid time remains available. Cancellation does not request a refund; a payment already in progress may still settle. After the final paid period, normal grace and read-only access apply.</p>
+  <p><a href="{% url 'cancellation_and_refund' %}">Cancellation and refund policy</a></p>
   {% if monthly_offer.mode == 'test' %}<p><strong>TEST MODE — no real payment.</strong></p>{% endif %}
   {% if monthly_consent %}
   <form method="post" action="{% url 'public-recurring-start' %}">
-    {% csrf_token %}<input type="hidden" name="offer_token" value="{{ monthly_consent }}">
-    <label><input type="checkbox" name="accepted_terms" value="{{ monthly_terms }}" required>
-      I accept ₹1,499/month for up to 12 monthly collections for this Workspace.</label><br>
-    <button class="btn btn-primary mt-3" type="submit">Continue with monthly subscription</button>
+    {% csrf_token %}{% include 'components/setup/journey_fields.html' %}
+    <input type="hidden" name="offer_token" value="{{ monthly_consent }}">
+    <div class="form-check"><input id="monthly-terms" class="form-check-input" type="checkbox" name="accepted_terms" value="{{ monthly_terms }}" required>
+      <label class="form-check-label" for="monthly-terms">I accept ₹1,499/month for up to 12 monthly collections for this Workspace.</label></div>
+    <button class="btn btn-primary mt-3" type="submit">Continue to payment setup</button>
+    <p class="small text-muted mt-2">This saves your terms. You authorize AutoPay and payment with Razorpay in the next step.</p>
   </form>
   {% else %}<p class="alert alert-info">{{ monthly_unavailable_reason }}</p>{% endif %}
-  {% if monthly_trial_end %}
-  <p>Your trial ends <strong>{{ monthly_trial_end|date:'d M Y, h:i A T' }}</strong>.
-    Return to this page after that time to continue. Nothing will be charged automatically.</p>
-  {% endif %}
-</div></div>
+  {% if monthly_trial_end %}<p>Your trial ends <strong>{{ monthly_trial_end|date:'d M Y, h:i A T' }}</strong>. Return after that time to subscribe. Nothing is charged automatically.</p>{% endif %}
+  <details class="mt-3"><summary>Seller details</summary>{% include 'subscriptions/_seller.html' with seller=monthly_offer.snapshot.seller %}</details>
+</div></section>
 {% elif not agreement %}
-<div class="alert alert-info">No recurring payment agreement has been prepared for this Workspace.
-  Contact support to arrange recurring payments. Existing paid time remains unchanged.</div>
+<p class="alert alert-info">{% if public_monthly_offer and not billing_owner_verified %}<a href="{% url 'account_email' %}?setup_workspace={{ request.workspace.slug|urlencode }}">Verify your email</a> to review the monthly offer.{% else %}Monthly billing needs review for this Workspace. <a href="mailto:billing@rokkad.com">Contact billing support</a>.{% endif %}</p>
 {% endif %}
 {% if agreement %}
-<div class="card mb-4"><div class="card-body">
-  <h2 class="h4">{% if agreement.closed_at %}Previous agreement: {% endif %}{{ agreement.binding.snapshot.plan_name }}</h2>
-  <p><strong>{{ agreement.binding.mode|upper }} MODE</strong> &middot; {{ agreement.binding.snapshot.billing_cycle|capfirst }}</p>
-  {% include 'subscriptions/_seller.html' with seller=agreement.binding.snapshot.seller %}
-  <p>INR {{ total_amount|floatformat:2 }} per cycle.
-    {% if agreement.binding.snapshot.seller.tax_status == 'unregistered' %}
-    GST not charged - supplier not registered under GST.
-    {% else %}Includes INR {{ agreement.binding.snapshot.tax_amount }} tax.
-    Base price INR {{ agreement.binding.snapshot.base_amount }}.{% endif %}</p>
-  <p>{{ member_limit }} people total, including the owner.</p>
-  <p>Up to {{ agreement.request_snapshot.total_count }} billing cycles.
-    {% if scheduled_start %}Scheduled billing start: {{ scheduled_start|date:'d M Y H:i:s T' }}.
-    Authorization happens separately and may include a refundable token payment. It does not grant paid access.
-    {% else %}Payments start on authorization.{% endif %}
-    {% if agreement.binding.mode == 'test' %}This prepared Test Mode offer is unpublished; tax is illustrative.{% endif %}</p>
-  <p>After the final cycle, this agreement stops collecting payments. Access follows the last verified paid period,
-    then the normal grace and read-only policy. Contact support to arrange any replacement.</p>
-  <p>Agreement status: <strong>{{ agreement.provider_status|default:agreement.state|capfirst }}</strong><br>
-     Last verified: {{ agreement.verified_at|date:'d M Y H:i T'|default:'Awaiting verification' }}</p>
-  {% if agreement.closed_at %}
-    <div class="alert alert-info">This agreement is closed after billing review.
-      Your billing dashboard shows current access; this historical agreement cannot be restarted.</div>
-  {% elif ended %}
-    <div class="alert alert-success">This agreement has ended. Already-paid time is preserved.
-      Any payment already in progress still needs reconciliation. Contact support before starting a replacement agreement.</div>
-  {% elif cancellation_requested %}
-    <div class="alert alert-warning">Cancellation requested. Until Razorpay confirms the agreement has ended,
-      future charges may still occur. Refresh status or contact support; do not create another agreement.</div>
-  {% elif agreement.provider_status == 'pending' %}
-    <div class="alert alert-warning">A recurring collection needs attention. Razorpay may retry the payment.
-      Already-paid time is preserved; an unpaid invoice does not extend it. Refresh status or contact support
-      to review the existing agreement before making another payment.</div>
-  {% elif agreement.provider_status == 'halted' %}
-    <div class="alert alert-warning">Automatic collection has stopped after unsuccessful attempts.
-      Already-paid time is preserved; an unpaid invoice does not extend it. Contact support to review
-      the existing invoice and payment method before starting a replacement agreement.</div>
-  {% endif %}
-  {% if agreement.state == 'verified' %}
-  <form method="post" action="{% url 'workspace_subscriptions:recurring-refresh' workspace_slug=request.workspace.slug agreement_id=agreement.pk %}">
-    {% csrf_token %}<button class="btn btn-outline-secondary" type="submit">Refresh agreement status</button>
-  </form>
-  {% else %}<p>Creation needs provider reconciliation. Contact support; another agreement cannot be started.</p>{% endif %}
+{% if agreement.closed_at %}<details class="mb-4"><summary>Previous subscription history</summary>{% endif %}
+<section class="alert {% if payment_progress.state == 'active' %}alert-success{% else %}alert-info{% endif %}" aria-labelledby="payment-progress-title">
+  <h2 class="h5" id="payment-progress-title">{% if payment_progress.state == 'active' %}Payment received{% elif can_authorize %}Step 2 of 3: Set up AutoPay and pay{% else %}Payment status{% endif %}</h2>
+  <p id="recurring-progress" role="status" aria-live="polite" data-state="{{ payment_progress.state }}"
+     data-status-url="{% url 'workspace_subscriptions:recurring-status' request.workspace.slug agreement.pk %}">{{ payment_progress.message }}</p>
+  {% if payment_progress.state == 'pending' %}<button id="recurring-check-status" class="btn btn-outline-primary" type="button">Check payment status</button><noscript><p>Reload this page to check payment confirmation. Do not make another payment.</p></noscript>{% endif %}
+</section>
+{% if not can_authorize %}{% include 'subscriptions/_access_summary.html' with on_management_page=True %}{% endif %}
+<section class="card mb-4"><div class="card-body">
+  <h2 class="h4">{% if agreement.closed_at %}Previous subscription{% else %}Subscription payment details{% endif %}</h2>
+  <p class="h4">₹{{ total_amount|floatformat:2 }} / {{ agreement.binding.snapshot.billing_cycle }}</p>
+  <p>{{ member_limit }} people including the owner. Up to {{ agreement.request_snapshot.total_count }} payments.</p>
+  {% if agreement.binding.snapshot.seller.tax_status == 'unregistered' %}<p>GST not charged - supplier not registered under GST.</p>{% else %}<p>Includes ₹{{ agreement.binding.snapshot.tax_amount }} tax; base price ₹{{ agreement.binding.snapshot.base_amount }}.</p>{% endif %}
+  {% if agreement.binding.mode == 'test' %}<p><strong>TEST MODE — no real payment.</strong> Tax in this rehearsal may be illustrative.</p>{% endif %}
+  {% if scheduled_start %}<p>Scheduled start: {{ scheduled_start|date:'d M Y, h:i A T' }}. Authorization may include a refundable token payment; it does not activate paid access.</p>{% endif %}
   {% if can_authorize %}
-  <div class="mt-3">
-    <label><input id="recurring-consent" type="checkbox"> I authorize the recurring {% if agreement.binding.mode == 'test' %}Test Mode {% endif %}payments described above.</label><br>
-    <button id="recurring-authorize" class="btn btn-primary" type="button" disabled
-      data-start-url="{% url 'workspace_subscriptions:recurring-authorize' workspace_slug=request.workspace.slug agreement_id=agreement.pk %}"
-      data-confirm-url="{% url 'workspace_subscriptions:recurring-confirm' workspace_slug=request.workspace.slug agreement_id=agreement.pk %}">Authorize recurring payments</button>
-    <p id="recurring-result" class="mt-2" role="status" aria-live="polite"></p>
-  </div>
-  {% elif schedule_expired and not cancellation_requested %}
-    <p>The scheduled start has passed. Contact support to review this agreement before authorization.</p>
-  {% elif agreement.provider_status == 'created' and not cancellation_requested %}
-    <p>New authorizations are unavailable. Contact support to review this agreement.</p>
-  {% endif %}
-  {% if can_cancel %}
-  <form class="mt-4" method="post" action="{% url 'workspace_subscriptions:recurring-cancel' workspace_slug=request.workspace.slug agreement_id=agreement.pk %}">
-    {% csrf_token %}
-    <p>Stop future renewals by cancelling this payment agreement now. Your paid end date stays unchanged.
-      This does not request a refund. The cancelled agreement cannot be restarted.</p>
-    <p>Cancellation is complete only after Razorpay confirms it. A payment already in progress may still settle.
-      If confirmation is delayed, refresh the agreement status or contact support before making another payment.</p>
-    <p>For refund requests and review timelines, see our
-      <a href="{% url 'cancellation_and_refund' %}">cancellation and refund policy</a>.</p>
-    <label><input type="checkbox" name="confirm_cancel" value="yes" required> I want to stop future renewals.</label><br>
-    <button class="btn btn-outline-danger mt-2" type="submit">Stop future renewals</button>
-  </form>
-  {% endif %}
-</div></div>
-<h2 class="h4">Verified paid periods</h2>
-<p>Authorizing a payment agreement does not by itself confirm a paid period. Your billing dashboard shows purchased access.</p>
-{% if review_cycles %}
-<h3 class="h5">Payments awaiting access review</h3>
-<p class="alert alert-warning">Some recorded payments need a separate billing review before their periods can be applied.
-  Contact support. Rechecking an invoice or reaching its start date will not activate held access automatically.</p>
-<ul>{% for cycle in review_cycles %}
-  <li><a href="{% url 'workspace_subscriptions:invoice-detail' workspace_slug=request.workspace.slug pk=cycle.invoice_id %}">{{ cycle.invoice.invoice_number }}</a>:
-    {{ cycle.period_start|date:'d M Y H:i T' }} &ndash; {{ cycle.period_end|date:'d M Y H:i T' }} (Access review required)
-    {% if cycle.invoice.checkout_snapshot.access_review_reason == 'future_period' %}
-      <p>Payment received before this period started. Access is unchanged; a separate billing review is required.</p>
-    {% endif %}</li>
-{% endfor %}</ul>
-{% if review_cycles.has_other_pages %}
-<nav aria-label="Payments awaiting access review">
-  {% if review_cycles.has_previous %}<a href="?review_page={{ review_cycles.previous_page_number }}">Previous reviews</a>{% endif %}
+  <p>{% if not scheduled_start %}The first payment is due when you authorize. {% endif %}Razorpay will ask permission for automatic payments. You can stop future renewals here; paid time is preserved. A payment in progress may still settle. Cancellation is not a refund.</p>
+  <p><a href="{% url 'cancellation_and_refund' %}">Cancellation and refund policy</a></p>
+  <div class="form-check"><input class="form-check-input" id="recurring-consent" type="checkbox"><label class="form-check-label" for="recurring-consent">I authorize the {% if agreement.binding.mode == 'test' %}Test Mode {% endif %}automatic payments described above.</label></div>
+  <button id="recurring-authorize" class="btn btn-primary mt-3" type="button" disabled
+    data-start-url="{% url 'workspace_subscriptions:recurring-authorize' request.workspace.slug agreement.pk %}"
+    data-confirm-url="{% url 'workspace_subscriptions:recurring-confirm' request.workspace.slug agreement.pk %}">Continue to Razorpay</button>
+  <p id="recurring-result" class="mt-2" role="status" aria-live="polite"></p>
+  <noscript><p>Enable JavaScript to open secure Razorpay checkout.</p></noscript>
+  {% elif schedule_expired and not cancellation_requested %}<p>The scheduled start has passed. Contact support before authorizing.</p>
+  {% elif agreement.provider_status == 'created' and not cancellation_requested %}<p>Payment setup is currently unavailable. Contact billing support.</p>{% endif %}
+  {% if agreement.closed_at %}<p>This subscription was closed after review and cannot be restarted.</p>
+  {% elif ended %}<p>Automatic renewals have stopped. Already-paid time is preserved. A payment already in progress may still settle; contact support before starting a replacement.</p>
+  {% elif cancellation_requested %}<p class="alert alert-warning">Cancellation requested. Until Razorpay confirms, future charges may still occur. Check status below; do not create another subscription.</p>
+  {% elif agreement.provider_status == 'pending' %}<p class="alert alert-warning">A payment needs attention. Razorpay may retry the payment. Already-paid time is preserved; an unpaid invoice does not extend it. Contact support before making another payment.</p>
+  {% elif agreement.provider_status == 'halted' %}<p class="alert alert-warning">Automatic collection has stopped after unsuccessful attempts. Review the existing payment with support. Already-paid time is preserved; an unpaid invoice does not extend it.</p>{% endif %}
+  {% if agreement.state == 'verified' %}<form class="mt-3" method="post" action="{% url 'workspace_subscriptions:recurring-refresh' request.workspace.slug agreement.pk %}">
+    {% csrf_token %}{% include 'components/setup/journey_fields.html' %}<button class="btn btn-outline-secondary" type="submit">Check subscription status</button>
+  </form>{% else %}<p>Subscription setup needs provider confirmation. Contact support; please do not start another payment.</p>{% endif %}
+  <details class="mt-3"><summary>Seller and subscription reference</summary>
+    {% include 'subscriptions/_seller.html' with seller=agreement.binding.snapshot.seller %}
+    <p>Reference: {{ agreement.provider_subscription_id|default:'Awaiting confirmation' }}<br>Provider status: {{ agreement.provider_status|default:agreement.state|capfirst }}<br>Last checked: {{ agreement.verified_at|date:'d M Y, h:i A T'|default:'Awaiting confirmation' }}</p>
+  </details>
+  {% if can_cancel %}<details class="mt-4"><summary>Stop future renewals</summary>
+    <form class="mt-3" method="post" action="{% url 'workspace_subscriptions:recurring-cancel' request.workspace.slug agreement.pk %}">
+      {% csrf_token %}{% include 'components/setup/journey_fields.html' %}
+      <p>This stops future renewals once Razorpay confirms cancellation. Your paid end date stays unchanged. It is not a refund; a payment already in progress may still settle. A cancelled subscription cannot be restarted.</p>
+      <p><a href="{% url 'cancellation_and_refund' %}">Cancellation and refund policy</a></p>
+      <label><input type="checkbox" name="confirm_cancel" value="yes" required> I want to stop future renewals.</label><br>
+      <button class="btn btn-outline-danger mt-2" type="submit">Stop future renewals</button>
+    </form>
+  </details>{% endif %}
+  <p class="small text-muted mt-3">After the final payment, automatic collections stop. Access follows your last verified paid period, then normal grace and read-only access. Contact support to arrange a replacement.</p>
+</div></section>
+<section class="card mb-4"><div class="card-body"><h2 class="h5">Payment history</h2>
+{% if review_cycles %}<h3 class="h6">Payments awaiting access review</h3>
+<p class="alert alert-warning">Payment received, but access needs a separate billing review. Contact support; rechecking an invoice or reaching its start date will not activate held access automatically.</p>
+<ul>{% for cycle in review_cycles %}<li><a href="{% url 'workspace_subscriptions:invoice-detail' request.workspace.slug cycle.invoice_id %}">{{ cycle.invoice.invoice_number }}</a>: {{ cycle.period_start|date:'d M Y, h:i A T' }} – {{ cycle.period_end|date:'d M Y, h:i A T' }} (Access review required)
+{% if cycle.invoice.checkout_snapshot.access_review_reason == 'future_period' %}<p>Payment received before this period started. Access is unchanged; a separate billing review is required.</p>{% endif %}</li>{% endfor %}</ul>
+{% if review_cycles.has_other_pages %}<nav aria-label="Payments awaiting access review">
+  {% if review_cycles.has_previous %}<a href="?review_page={{ review_cycles.previous_page_number }}{% if setup_journey %}&amp;setup_step={{ setup_journey.step }}&amp;setup_path={{ setup_journey.path }}{% endif %}">Previous reviews</a>{% endif %}
   <span>Page {{ review_cycles.number }} of {{ review_cycles.paginator.num_pages }}</span>
-  {% if review_cycles.has_next %}<a href="?review_page={{ review_cycles.next_page_number }}">More reviews</a>{% endif %}
-</nav>
-{% endif %}
-{% endif %}
-<ul>{% for cycle in cycles %}
-  <li><a href="{% url 'workspace_subscriptions:invoice-detail' workspace_slug=request.workspace.slug pk=cycle.invoice_id %}">{{ cycle.invoice.invoice_number }}</a>:
-    {{ cycle.period_start|date:'d M Y H:i T' }} &ndash; {{ cycle.period_end|date:'d M Y H:i T' }}
-    ({% if cycle.invoice.billing_resolution %}Refund reviewed: {{ cycle.invoice.billing_resolution.get_action_display }}
-    {% elif cycle.access_resolution %}Applied after billing review{% else %}{{ cycle.get_access_action_display }}{% endif %})</li>
-{% empty %}<li>No recurring periods applied to access yet.</li>{% endfor %}</ul>
-{% if agreement.state == 'verified' %}
-<details class="mt-4"><summary>Recover a missing paid invoice</summary>
-  <p>Use the invoice ID supplied by Razorpay or support. This checks an existing payment and does not charge again.</p>
-  <form method="post" action="{% url 'workspace_subscriptions:recurring-recover' workspace_slug=request.workspace.slug agreement_id=agreement.pk %}">
-    {% csrf_token %}<label for="provider-invoice">Razorpay invoice ID</label>
+  {% if review_cycles.has_next %}<a href="?review_page={{ review_cycles.next_page_number }}{% if setup_journey %}&amp;setup_step={{ setup_journey.step }}&amp;setup_path={{ setup_journey.path }}{% endif %}">More reviews</a>{% endif %}
+</nav>{% endif %}{% endif %}
+<ul>{% for cycle in cycles %}<li><a href="{% url 'workspace_subscriptions:invoice-detail' request.workspace.slug cycle.invoice_id %}">{{ cycle.invoice.invoice_number }}</a>: {{ cycle.period_start|date:'d M Y, h:i A T' }} – {{ cycle.period_end|date:'d M Y, h:i A T' }}
+  ({% if cycle.invoice.billing_resolution %}Refund reviewed: {{ cycle.invoice.billing_resolution.get_action_display }}{% elif cycle.access_resolution %}Applied after billing review{% else %}Payment recorded{% endif %})</li>
+{% empty %}<li>No applied subscription payments yet.</li>{% endfor %}</ul>
+{% url 'workspace_subscriptions:dashboard' request.workspace.slug as home_url %}<a href="{% setup_url home_url %}#invoices">View invoices and current access</a>
+</div></section>
+{% if agreement.state == 'verified' %}<details class="mt-4"><summary>Help with a missing paid invoice</summary>
+  <p>Use the invoice ID supplied by Razorpay or <a href="mailto:billing@rokkad.com">billing support</a>. This checks an existing payment and does not charge again.</p>
+  <form method="post" action="{% url 'workspace_subscriptions:recurring-recover' request.workspace.slug agreement.pk %}">
+    {% csrf_token %}{% include 'components/setup/journey_fields.html' %}<label for="provider-invoice">Razorpay invoice ID</label>
     <input id="provider-invoice" name="provider_invoice_id" class="form-control" required maxlength="255" pattern="inv_[A-Za-z0-9]+">
     <button class="btn btn-outline-primary mt-2" type="submit">Verify paid invoice</button>
   </form>
-</details>
+</details>{% endif %}
+{% if agreement.closed_at %}</details>{% endif %}
 {% endif %}
-{% endif %}
-{% if can_authorize %}
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<script src="{% static 'js/recurring-checkout.js' %}"></script>
-{% endif %}
+{% if can_authorize %}<script src="https://checkout.razorpay.com/v1/checkout.js"></script>{% endif %}
+{% if agreement %}<script src="{% static 'js/recurring-checkout.js' %}"></script>{% endif %}
 {% endblock %}

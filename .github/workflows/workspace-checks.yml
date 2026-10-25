@@ -238,6 +238,8 @@ jobs:
           apps.subscriptions.test_recurring_release
           apps.subscriptions.test_public_recurring
           apps.subscriptions.test_public_prepaid
+          apps.subscriptions.test_public_trial
+          apps.subscriptions.test_journey
           apps.platform_mail.tests apps.platform_mail.test_operations
           apps.platform_mail.test_watchdog
           apps.platform_mail.test_rehearsal

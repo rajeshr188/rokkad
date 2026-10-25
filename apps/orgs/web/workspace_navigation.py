@@ -65,6 +65,11 @@ def workspace_selector(request):
     ).count()
 
     context = {
+        "billing_intent": (
+            request.GET.get("intent")
+            if request.GET.get("intent") in {"trial", "monthly"}
+            else None
+        ),
         "workspaces": memberships,
         "pending_invitations": valid_invitations,
         "current_workspace": selected_workspace,

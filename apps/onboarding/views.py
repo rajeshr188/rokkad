@@ -24,8 +24,8 @@ from .forms import (
 )
 from .models import OnboardingChoice, OnboardingProgress
 
-
 logger = logging.getLogger(__name__)
+
 
 def _provision_company_schema(company):
     """Compatibility helper: Workspaces now share one database schema."""
@@ -185,8 +185,11 @@ def onboarding_company(request):
                 request, f'Workspace "{company.name}" created successfully!'
             )
             from apps.subscriptions.public_trial import public_trial_plans
+
             if public_trial_plans().exists():
-                return redirect("workspace_subscriptions:plan-list", workspace_slug=company.slug)
+                return redirect(
+                    "workspace_subscriptions:plan-list", workspace_slug=company.slug
+                )
             return redirect(progress.next_step_url)
     else:
         form = CompanySetupForm()
@@ -243,9 +246,14 @@ def onboarding_team(request):
                         failure["email"],
                         failure["error"],
                     )
+                    messages.warning(
+                        request,
+                        f"Invitation not saved for {failure['email']}. Check team capacity and Invitations before retrying.",
+                    )
 
                 messages.success(
-                    request, f"Invitations saved for {invited_count} team members. Check Invitations for email delivery status."
+                    request,
+                    f"Invitations saved for {invited_count} team members. Check Invitations for email delivery status.",
                 )
 
                 # Log invitations
@@ -269,7 +277,14 @@ def onboarding_team(request):
     else:
         form = TeamInviteForm()
 
+    from apps.orgs.services.membership_capacity import (
+        get_workspace_seat_capacity_snapshot,
+    )
+
     context = {
+        "seat_capacity": (
+            get_workspace_seat_capacity_snapshot(workspace=company) if company else None
+        ),
         "form": form,
         "progress": progress,
         "step_number": 3,
@@ -299,7 +314,9 @@ def onboarding_tour(request):
         if "skip" in request.POST:
             # Skip tour
             progress.skip_step(4)
-            messages.info(request, _("Preferences skipped. Continue with your workspace."))
+            messages.info(
+                request, _("Preferences skipped. Continue with your workspace.")
+            )
             return redirect("onboarding_complete")
 
         form = TourPreferencesForm(request.POST)
@@ -337,7 +354,9 @@ def onboarding_tour(request):
         "progress": progress,
         "step_number": 4,
         "step_title": _("Quick guide"),
-        "step_description": _("Follow a customer visit from finding their record to reviewing a loan."),
+        "step_description": _(
+            "Follow a customer visit from finding their record to reviewing a loan."
+        ),
     }
     return render(request, "onboarding/step_tour.html", context)
 

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-09-28
+updated: 2026-10-24
 tags: [billing, razorpay, rehearsal, operations]
 related: [../plans/subscription-monetization-rollout.md, ../flows/subscription-checkout.md]
 ---
@@ -10,6 +10,241 @@ related: [../plans/subscription-monetization-rollout.md, ../flows/subscription-c
 
 This Windows-only rehearsal exercises Orders checkout and the implemented
 recurring flow in fictional Workspaces. It does not activate production billing.
+
+## Current compatibility and held-access check (24 October)
+
+The preserved database remains `rokkad_baseline_rehearsal_billing_20260927`.
+A restricted-role, repeatable-read/read-only schema review at **16:33 IST** finds
+**102 pending migrations** against today's worktree. No Subscriptions or platform
+mail model columns are missing. Newer account `UserProfile.ui_density`, WhatsApp,
+Loans and other application schema are absent; the uncommitted Party sandbox table
+is also absent. The September statement of zero pending migrations below is historical.
+Do not launch today's whole web app against this database or apply all current
+migrations merely to clear its warning. A fresh browser attempt should use a
+separately prepared current-schema fictional database and reviewed source snapshot,
+preserving these original paid fixtures and their real provider identities.
+
+The command path is independently verified with current code: at **16:34 IST**,
+real provider invoice/payment/agreement/plan GETs validate both original held
+cycles (3 and 5), and `apply_held_period` rejects each with the exact not-yet-started
+error. Neither the clock nor stored/provider dates were changed. Each call ran in
+a transaction that unconditionally rolled back, with before/after fingerprints
+equal for Invoice, Payment, RecurringCycle, Subscription, SubscriptionEntitlement,
+RecurringAccessResolution, SubscriptionEvent, RecurringAgreementEvent and Delivery.
+There are still ten invoices/payments/deliveries, eight cycles and no resolutions.
+This proves early rejection only, not due-period application or a shorter test.
+
+Both held periods start **28 October 2026 at 00:00 IST** and end **28 November at
+00:00 IST**. Their existing subscription ends match the held starts. Fresh
+provider GETs also confirm the 30 September scheduled attempt is Expired/zero paid,
+the earlier failure simulation remains Captured and the annual recurring final
+payment/invoice remain Created/Issued. Do not reuse the expired attempt or
+reinterpret the captured payment as failure acceptance.
+
+No test server/tunnel was started and no migration, authorization, charge, email
+or production setting change occurred. A future due application must refetch
+provider facts, current subscription revision and eligibility at execution time;
+this checkpoint is not future authority. The shorter rehearsal still requires
+working provider authorization, real pre-start capture, early hold/replay checks,
+then real-time due application/idempotence and separate failure/recovery evidence.
+See [the current pilot checklist](../plans/monthly-billing-pilot.md#current-checkpoint-public-monthly-billing-active-25-october).
+
+Ignored evidence: `outputs/billing-schema-review-20261024.json`,
+`outputs/billing-held-inventory-20261024.json` and
+`outputs/billing-early-hold-check-20261024.json`. The startup instructions below
+describe the original environment, not a currently running process or a verified
+compatible browser environment today. Test tax remains illustrative; the separate
+live pilot has confirmed unregistered seller treatment and zero customer GST.
+
+### Fresh shorter-test environment prepared (24 October)
+
+**Owner-requested retry (17:40 IST):** the owner says retry instead of sending the
+prepared support follow-up. GET at 17:39:36 confirms no capture. One more Dashboard
+Charge as success is submitted; it reports the same failed/scheduled-retry message.
+GET at 17:40:09 reveals this advances the simulated cycle instead of retrying the
+same invoice. New invoice `inv_TrjxnMEZy9wDJZ`, order `order_TrjxnYVyqnfFI0`,
+payment `pay_TrjxoldYwvrbLX` remain Issued/Created for INR 176882 paise, zero paid.
+Its period is `1795458600` to `1798050600` (24 November to 24 December midnight
+IST). The first invoice/payment remain unpaid and unchanged. Agreement stays
+Active, paid_count 0, auth_attempts 2, remaining_count 1. No third simulation is
+submitted. The actual second unpaid invoice is rejected at 17:40:38 with no
+financial/access/receipt mutation; ignored `unpaid-retry-guard-acceptance.json`
+records the nine equal fingerprints and zero counts. Screenshot:
+`outputs/billing-short-retry-result-20261024.jpg`. The support draft remains
+unsent; the owner has not authorized it. Neither attempt proves captured renewal,
+terminal payment failure/recovery or shorter held-access acceptance.
+
+**Single simulated charge result (17:38 IST):** the owner authorizes continuing
+with the retained admin email. One Charge as success click is submitted at about
+17:37 IST. Dashboard reports **Charge attempt failed. A retry is scheduled.**
+GETs at 17:37:01 and 17:38:08 retain:
+
+- Agreement `sub_TrjJAXOVTf9q2G`: Active, paid_count 0, auth_attempts 1.
+- Invoice `inv_TrjuV2jYJ3tyQ1`: Issued, amount 176882 paise, amount_paid 0.
+- Order `order_TrjuVBqBJ73D5d`; payment `pay_TrjuWrbePuKZWm`: Created,
+  amount 176882 paise, refunded 0, card method, no populated error fields.
+- Exact invoice period: start `1792843295`, end `1795458600`; no paid_at.
+- Customer notifications remain false; no second simulated charge is submitted.
+
+The start had passed during the clarification wait. The agent should have checked
+the clock before submitting, and this due-period attempt cannot establish an early
+financial hold. Preserve the real dates and existing provider identity. Do not
+re-time it, insert synthetic paid facts, or treat Active as payment evidence.
+At 17:37:48, the existing reconciliation service rejects the actual unpaid invoice
+with its exact not-paid error. The provider Active status is recorded separately;
+all local financial/access/subscription/receipt models remain empty. Nine model
+fingerprints around the rejected reconciliation are unchanged and the probe always
+rolls back. Evidence: ignored `unpaid-guard-acceptance.json` and `observations.jsonl`
+under `.tmp/billing-short-20261024/`. This proves unpaid-access protection, not
+capture, genuine failure/recovery lifecycle, or shorter held-access acceptance.
+
+#### Prepared support follow-up — not sent
+
+Destination: existing Razorpay technical ticket 21146138, referencing 21146171.
+No message is sent without explicit owner authorization.
+
+> Following your 2 October guidance, a fresh scheduled subscription successfully
+> authenticated using your documented domestic Visa test card and hosted demo-bank
+> Success flow. One Dashboard Charge as success then displayed “Charge attempt
+> failed. A retry is scheduled.” At 24 October 2026 17:38:08 IST, subscription
+> sub_TrjJAXOVTf9q2G is Active with paid_count 0; invoice inv_TrjuV2jYJ3tyQ1 is
+> Issued with INR 0 paid; order order_TrjuVBqBJ73D5d has payment pay_TrjuWrbePuKZWm
+> in Created for INR 1,768.82, with no populated error fields. The frozen start was
+> 17:31:35 IST; the first simulated charge was around 17:37 IST. One separately
+> authorized Charge as success retry at 17:40 IST produced the same failure message
+> and advanced to the next period, creating invoice inv_TrjxnMEZy9wDJZ and payment
+> pay_TrjxoldYwvrbLX, also Issued/Created and zero paid. Agreement paid_count is zero,
+> auth_attempts two, remaining_count one. No third simulation is submitted.
+> Please investigate these exact payments and confirm whether either
+> should still settle, whether the displayed scheduled retry runs in Test Mode,
+> and the supported way to obtain a captured scheduled-cycle invoice in Test Mode.
+> We also need to test a captured payment before a future period starts: does the
+> current Test Mode simulator support this, preserving the scheduled billing_start?
+> If not, please confirm that limitation explicitly. We are not asking you to
+> initiate any live payment. These are Test Mode IDs only; no real card, API key,
+> PAN or customer contact data is included.
+
+**Authentication result (17:15 IST):** following the owner's demo-bank Success
+click, real API GET at 17:13:28 reports Authenticated for `sub_TrjJAXOVTf9q2G`,
+zero paid cycles and no invoices. The hosted page loosely calls the subscription
+active, but provider API and Dashboard agree Authenticated; use those actual
+states. At 17:15:06, the existing owner reconciliation service records authentication
+in the fresh restricted database. Invoice, Payment, RecurringCycle,
+RecurringAccessResolution, Subscription and Delivery counts all remain zero.
+Authorization alone does not grant access. Evidence is in ignored
+`.tmp/billing-short-20261024/authentication-acceptance.json`.
+
+Dashboard Charge this now opens the explicit test success/failure dialog. It is
+not yet submitted. Both UI and GET show the provider retained admin@rokkad.com,
+despite the fictional email filled in the initial checkout. The reopened flow
+preserved the fictional phone but did not preserve the fictional email. Actual
+customer_notify is false. The discrepancy is disclosed and owner approval to
+continue this one simulation with the retained email is requested; no email send
+or live payment is included. Do not claim all persisted contacts are fictional.
+
+**Attended continuation:** the owner corrects the wrong-account login. The new
+merchant `acc_TghSKSMs2sGxxV` has approved rokkad.com and, in Test Mode, loads
+the existing expired subscription and exact test plan. The pinned application
+creates one agreement `sub_TrjJAXOVTf9q2G`, local ID 1, request UUID
+`b7096ca3-eaf9-42f5-a10c-3711dc954f99`, at 17:01:35 IST. Frozen start is Unix
+`1792843295` (**24 October 17:31:35 IST**); total count is three, but approval
+permits only one simulated cycle. The attempt is persisted before the provider
+POST; it must not be re-created or re-timed. Hosted link is taken from the actual
+dashboard, shows Rokkad/Test Mode/INR 5, and uses the official fictional card ending
+4366 plus fictional contact details. Two placeholder phone formats are rejected
+before the valid-format fictional contact is accepted. The owner specifically
+approves the offered Skip OTP step after automatic review initially rejects it.
+At 17:03:43 IST, provider GET still shows Created, zero authorization attempts,
+zero paid cycles and no invoices. Actual authorization/capture/hold acceptance
+remain pending. No tunnel, callback setup or email is initiated for this attempt.
+
+The approved Skip OTP action proceeds to the test card's bank verification. The
+offered Pay on bank's page opens the actual Razorpay mock bank with Success/Failure
+controls. Thus this hosted attempt gets beyond the earlier blank bank page. Two
+documented browser input methods time out on Success, and screenshot capture of
+that popup also times out. Checkout displays Processing; GET at 17:04:41 IST still
+shows Created/zero paid/zero auth attempts/no invoices. The popup retains its two
+buttons, so completion is uncertain, not failed or captured. The owner is asked
+to click Success once on the existing demo popup. Do not create another agreement,
+resubmit card details or call this actual authorization acceptance yet.
+
+At 17:09 IST the owner asks for help locating the bank tab. Browser inventory
+initially confirms it, then it disappears during the handoff. The parent checkout
+explicitly reports **Payment could not be completed / payment cancelled**, with
+Try again available. The supported window-focus action is used; active-tab update
+is unsupported and is not bypassed. No new bank page is fabricated from its URL.
+GET at 17:09:12 IST confirms Created, zero paid/auth attempts and no invoices for
+the existing agreement. No retry, new agreement or schedule change is performed.
+
+At 17:11 IST, after the owner finds the parent tab, its actual UI has reopened the
+payment-options form for the same agreement. Fresh GET again confirms zero paid
+and authorization counts/no invoices. The same approved fictional authorization
+is continued with the official test card and the already approved Skip OTP option;
+no new agreement or changed start is submitted. Pay on bank's page opens a fresh
+demo tab with visible Success/Failure controls. The owner receives exact Chrome
+tab-search instructions and is asked to click Success once, keeping both tabs
+open. This is a continuation after a cancelled checkout, not confirmed payment.
+
+A separate empty database, `rokkad_baseline_rehearsal_billing_short_20261024`, now
+has all migrations for committed source `9917fc03`. Source lives in the ignored
+`.tmp/billing-short-20261024/source/` snapshot; all **2,172** selected application
+and runtime-contract files match the exact Git-export archive bytes. Current
+uncommitted Surepass and unrelated work is excluded. No `.env`, old database rows
+or borrower data were copied. Existing local credentials are read into process
+memory; runtime settings retain Test Mode, loopback and restricted-role guards.
+
+The first migration attempt stopped during startup checks because runtime contract
+JSON files were omitted from the source export, before creating any application
+tables. Those files were added from the same commit. A database existence/empty-table
+check preceded resuming that same database; it was not recreated. Owner-only
+`django_project.settings.migration` then completed. The restricted runtime has zero
+pending migrations; its ordinary owner billing dashboard renders HTTP 200.
+
+Prepared local fixture: Workspace **1**, `short-monthly-20261024`, named **Rokkad
+Short Monthly 24 October TEST ONLY**, non-admin owner **1** with an unusable password,
+local Plan **1** / Test binding **1**. The existing provider monthly test plan was
+verified by GET and bound at **INR 1,768.82**, retaining illustrative 18% test tax
+on INR 1,499 and six-member terms. The passwordless fixture catalog operator was
+disabled and its superuser flag removed immediately after binding. There is no new
+provider plan, agreement, invoice, payment, mail delivery or granted paid access.
+No server or tunnel is running for this fixture; authorization remains off.
+
+The owner approved extending **read-only Chrome** scope on 24 October for one
+fictional scheduled INR 5 authorization and one simulated INR 1,768.82 monthly
+cycle using the official test card and fictional contacts. Independent read-only
+acceptance at 16:47 IST passes: 159 forced-RLS tables, zero pending migrations,
+zero financial/access/mail rows, disabled/demoted catalog operator, ordinary
+passwordless owner, and the canonical string-valued six-member entitlement.
+After sign-in, the owner identifies HANUMANRAM RAJESH RATHOD as Rokkad. The selected
+merchant `acc_NPMkbz9zGyASJP` is visibly in Test Mode, but its Home page says account
+activation was rejected and Subscriptions shows first-time setup. A direct detail
+lookup of `sub_TiA179M8LEPooF` reports failure to load. At 16:56 IST, independent
+saved-Test-key GETs successfully retrieve that same expired/zero-paid subscription
+and `plan_Th9xnaQk8KlNkN`, named **Rokkad Workspace Monthly TEST ONLY**, monthly,
+INR 176882 paise. This is evidence of a likely browser/API merchant mismatch;
+it does not prove production activation was revoked. The owner is asked to open
+the account containing the existing plan. No credentials, account activation,
+catalog or provider subscription are changed. Evidence is retained in ignored
+`outputs/billing-merchant-resources-20261024.json`.
+
+The creation helper is prepared and syntax-checked, not executed. Keep the
+schedule unfrozen until the attended attempt is ready. Preserve a
+single durable request UUID before provider creation; uncertain results reconcile
+that attempt rather than repost. The documented dashboard hosted authorization is
+a candidate alternative to the earlier blank embedded bank page, not a proven fix.
+Mail/WhatsApp remain off and no live keys or real payment method are involved.
+
+Local readiness is **not** provider acceptance. Still required: actual Test Mode
+authorization, exact pre-start captured invoice period and future hold, real-time
+due application with exact access/entitlements and idempotence, plus the separately
+documented failure/recovery limitation or authorized alternative. Do not import the
+old paid cycles into this new database or apply them twice.
+
+Evidence is local/ignored under `.tmp/billing-short-20261024/`: source manifest and
+archives, both migration logs, database-ready and fixture-ready reports. Setup
+helpers are `outputs/prepare-billing-{source,database,fixture}-20261024.py` and
+`outputs/verify-billing-source-20261024.py`. These are bounded operator artifacts,
+not new application modules or a deployment.
 
 ## Environment and boundaries
 

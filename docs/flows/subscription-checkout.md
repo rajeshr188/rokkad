@@ -1,12 +1,33 @@
 ---
 status: active
 owner: project
-updated: 2026-10-10
+updated: 2026-10-25
 tags: [flow, billing, payments, operations]
 related: [../adr/2026-09-09-workspace-checkout-evidence.md, ../plans/project-hardening.md]
 ---
 
 # Workspace subscription checkout
+
+## Subscription experience candidate (25 October)
+
+The owner-approved [journey improvements](../implementation/subscription-journey-20261025.md)
+are implemented locally, awaiting acceptance/release. Subscription is the main
+destination for current access, team allowance, saved billing contact and invoices.
+Eligible owners choose monthly; existing subscribers manage their saved subscription.
+Current access takes precedence over historical trial dates in the presentation.
+
+New Workspace creation leads to optional trial/monthly choice or Set up first.
+Monthly consent, Razorpay authorization and verified-payment confirmation form one
+guided path with the existing durable attempt. Setup step/path survive navigation;
+a successful callback waits for captured/applied evidence before announcing active
+access. Pending confirmation checks are read-only, bounded and safe to resume.
+Annual offers retain their separate publication and purchase eligibility.
+
+Subscribed owners can view all invoices/PDFs, see pending invitations as reserved
+seats and stop future renewals explicitly. A cancellation request is not confirmed
+cancellation or a refund. Exact next-debit dates come only from valid schedule
+evidence saved by the existing explicit status check, never from paid-through
+dates. No new reminder emails or provider schedule changes are part of this UI work.
 
 ## Choose monthly or annual after an unused cancellation
 
@@ -36,8 +57,8 @@ payment attempt also requires review before a replacement purchase.
 The paid year starts when the payment is verified. Later voluntary annual renewal
 on the same plan adds a year after the existing paid end if it is still future.
 There is no automatic debit at expiry. Normal seven-day grace/read-only policy applies.
-The current pilot still needs its first real capture, invoice/access and receipt checks;
-routine receipt sending has not yet been enabled.
+Annual prepayment still needs its own first real capture/access acceptance. The
+monthly first-payment/receipt journey has passed; routine live receipts are enabled.
 
 JSK's unfinished monthly agreement and unpaid invoice were verified cancelled, and
 the unused reservation explicitly released. No successful charge or refund occurred.
@@ -54,11 +75,10 @@ never creates or pays an order; normal payment reconciliation follows separately
 
 ## Monthly subscription journey (current)
 
-**8 October rollout:** only JSK can start the paid monthly flow. Its owner can
-review the offer now, then continue after the unchanged trial ends at 23:39:08 IST.
-The named pilot is live; first real payment/receipt acceptance and wider publication
-are still pending. Other Workspaces keep their existing access and free-trial
-options. See the [pilot plan](../plans/monthly-billing-pilot.md).
+**25 October rollout:** public monthly billing is active after JSK's first verified
+live capture/access/receipt and explicit owner approval. JCL and Lakshmi can start
+the monthly flow with their own verified-owner consent. Existing access and trial
+dates remain unchanged. See the [pilot plan](../plans/monthly-billing-pilot.md).
 
 1. **See the offer.** The owner opens Workspace Settings → Billing → Plans →
    Review monthly subscription (or Recurring payments). The offer is INR 1,499
@@ -80,26 +100,26 @@ options. See the [pilot plan](../plans/monthly-billing-pilot.md).
    while preserving paid time; it is not a refund. The agreement stops after its
    maximum collections; replacement currently needs support review.
 
-After JSK acceptance, clearing the named cohort opens the same selected offer to
-other eligible owners. JCL and Lakshmi each need their own owner consent and
+The cleared monthly cohort opens the same selected offer to eligible owners.
+JCL and Lakshmi each need their own owner consent and
 payment. Expired trials can convert after verified capture; annual and existing
 agreement replacement are not part of this public flow.
 
-For new users, public pricing currently shows the available 30-day free trial and
-the planned INR 1,499 continuation while the pilot is restricted. Wider activation
-automatically changes home/pricing/FAQ to show available monthly billing. Users
+For new users, home/pricing/FAQ show the available 30-day free trial and
+INR 1,499 monthly subscription. Users
 verify email, create a Workspace, configure the business and then review its Plans
 page when ready to activate lending. Configuration does not start a trial or grant
 commercial access. One public trial
 Workspace per owner is optional; a new history-free Workspace can choose paid
-billing directly once public activation is approved. An active trial must finish
+billing directly. An active trial must finish
 before paid consent. Team invitations reserve seats within the six-member limit.
 No card is required for the trial and it never converts or charges automatically.
 
-Receipt delivery is not yet automatic for this pilot: scheduled mail remains
-invitation/account-only. Review and verify the first receipt, then enable the
-reviewed ongoing scope before broader paying-customer launch. Existing billing
-records and saved invoices remain available independently of email delivery.
+Receipt delivery is automatic for verified live payments through the scheduled
+bounded worker, alongside invitation/account emails. JSK's first receipt has
+correlated SES Send/Delivery evidence. Existing billing records and saved invoices
+remain available independently of email delivery; uncertain sends require review
+before retry, and delivery does not prove that the recipient read the message.
 
 The one-off checkout and earlier Test Mode preparation below are separate,
 historical implementation details; generic checkout remains disabled.
