@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-23
+updated: 2026-10-25
 tags: [plans, future-work, ideas]
 related: [active.md, completed.md, ../ROADMAP.md, ../STATUS.md]
 ---
@@ -19,57 +19,102 @@ designs and decisions stay in their linked plans and ADRs. The older
 Release requirements such as production media verification stay in their acceptance
 plans; shelving an idea must not hide a release blocker.
 
-## Current review: 21 October 2026
+## Current review: 24 October 2026
 
-**Recorded follow-up, 23 October:** the receive-only WhatsApp release is deployed.
-The separately approved 22 October JCL pilot consumed its one attempt and failed
-with Meta error 131042; delivery acceptance remains open and sending stays off.
-Resolve provider eligibility before a newly dated fresh-source pilot. See the
-[actual pilot record](../implementation/whatsapp-jcl-live-pilot-20261022.md).
-Loan-list Active default/performance is also deployed at `5ec176e2` (main
-`02bd0056`). Lifecycle recovery/application density is integrated in draft PR 16;
-latest-head full CI and production release acceptance remain its release gates. The earlier dated
-review below is historical, not a request to repeat completed releases or drills.
+**25 October reconciliation.** The later payment and WhatsApp records supersede
+the earlier pending-pilot checkpoints: JSK's first payment/access/receipt and
+public monthly billing are accepted, and JCL's delivery/link/STOP pilot passes.
+The next WhatsApp setup rollout is explicitly held staged by the owner. Identity
+retrieval/address save is accepted only for the attended self-test; uncharged
+usage tracking is local and paid metering still needs durable dispatch/delivery.
+The current repository task preserves these changes as a reviewed candidate and
+runs integration checks; see the [active sequence](active.md#current-sequence).
+No fresh production/provider inspection or external activation is implied.
 
-**Deployment update, 22 October:** current runtime is `cdd39842`, including the
-merged dashboard/read-performance and printing work. See the
-[release acceptance](../implementation/dashboard-release-20261021.md). The earlier
-review and source checkpoints below retain their original dates.
+This review reconciles all 32 existing entries with maintained/remote `main`
+`9917fc03`, the dated release records and a restricted read-only production check
+at **11:59–12:01 IST on 24 October**. It updates planning; implementation,
+deployment, provider pilots and customer corrections retain their existing
+approval boundaries. External provider consoles and reply inboxes were
+not rechecked; their last verified outcomes remain explicitly dated.
 
-This review reconciles maintained main, production and separate local/PR work.
-Dated checkpoints below remain evidence, rather than instructions to redo work.
-An implemented slice does not complete its wider capacity or provider acceptance.
-The earlier closing-release update records printing PR #5 merged into main, while its
-runtime remains outside the bounded closing promotion. The bounded closing/health
-promotion is now complete at `08f558b5`; see the
-[22 October release record](../implementation/closing-release-20261022.md).
+**Later operational follow-up, 24 October:** the selected review identifies the
+old 15 October feedback startup timeout, verifies current worker/queue recovery,
+preserves the original incident and archives only its stale alert. At 12:39 IST
+mail health is clear and the external heartbeat is sent; independent verification
+passes at 12:40 IST. Backup health remains WARNING on 7.54 GiB free with fresh
+completion evidence. Capacity inventory is complete; remediation selection remains
+open. See the [operational outcome](../implementation/backup-mail-operations-review-20261024.md).
 
-| Work | Verified delivery state | Next boundary |
+**Earlier capacity proposal, 24 October at 14:38 IST:** a [verified exact cleanup proposal](../implementation/redundant-recovery-copies-review-20261024.md)
+identifies two redundant unpacked rehearsal directories, about 2.09 GiB allocated.
+All 117,830 files match retained archives; all five local/R2 recovery objects pass
+fresh full-byte checks and no active-use reference is found. At 14:38 IST free
+space is 7.53 GiB; approximately 9.62 GiB is the no-other-change estimate after
+removal. Exact-scope approval and fresh execution checks remain; no files are deleted.
+
+**Approved cleanup complete, 24 October at 15:08 IST:** after the folder
+explanation, the owner explicitly approves removal of the two unpacked copies.
+Fresh local/R2 hashes, complete file identity/content and active-use checks pass;
+only `baseline/` and `hosted/` are deleted, reclaiming about 2.09 GiB. All five
+server/R2 recovery objects and parent records remain. Independent acceptance
+confirms retained hashes, unchanged readers/timers, HTTPS success and backup health
+**OK**, no issues, **9.58 GiB free**. Mail health/heartbeat remains healthy.
+This completes the selected operational/headroom slice; the earlier warning and
+pending-proposal wording above is history. See the
+[execution and acceptance](../implementation/redundant-recovery-copies-review-20261024.md#execution-and-independent-acceptance-24-october-1508-ist).
+No retention change, deployment, financial/custody action or message is performed.
+
+### Current system and delivery boundaries
+
+| Area | Current verified state | What remains |
 | --- | --- | --- |
-| Ordinary origination, closing, monitoring scheduling and owner reports | Current production `cdd39842`; maintained/default `main` includes closing, printing and dashboard PR #8 | Further features follow their own acceptance; the main transition is complete |
-| Closing picker and confirmed completed-settlement default | Deployed at `08f558b5`; PR #9 merged; exact-source CI and desktop/mobile acceptance pass | Complete; general Loans-list search is unchanged |
-| Historical handovers and immediate backup recovery | 665 confirmations / 667 items corrected in production; 833 original closed releases have no remaining held items; verified pre/post backups | Correction is complete; ongoing backup headroom remains FW-023 |
-| Task dashboards and measured financial reads | [PR #8](https://github.com/rajeshr188/rokkad/pull/8) merged; source `cdd39842` deployed on 22 October | First slice released; residual request/concurrency, queue paging and projection decisions remain FW-030 |
-| Guided ticket printing and starter library | [PR #5](https://github.com/rajeshr188/rokkad/pull/5) merged; included in the verified `cdd39842` production image | Existing assignments preserved; physical copy placement/stationery alignment acceptance remains separate |
-| WhatsApp privacy/recovery and pilot controls | Receive-only release deployed; real sequence-1 journal/independent receipt accepted; one approved JCL attempt failed with Meta 131042 | Provider eligibility and actual delivery/read/STOP acceptance remain open; sending stays off and the consumed attempt is not reset |
+| Production Loans, Party, Rates and Notify v2 | Web, monitoring and reports run source `5ec176e2`; three readers retain their accepted image/start times. Six operational timers are active. | Preserve ordinary preparation/closing, owner reports, monitoring due-work/retries and printing already delivered; these are not new implementation tasks. |
+| Loan directory and performance, FW-022 | Active default, historical matching, lightweight readiness and batched balance evidence deployed on 23 October. | Measure any remaining broad-query/request latency before another optimization; no claim of a universal two-second response. |
+| Lifecycle correction, FW-026 and FW-031 | PRs 16/18/19 are merged; combined candidate source `dd72eabb` is staged and verified. All eleven required full-CI checks pass, including 3,184 Loans and 975 portability/WhatsApp cases. | Explicit deployment approval and protected release acceptance. Production still has Accounts 0002 / Loans 0100 / data_portability 0033; the three planned migrations are not applied. |
+| Customer-specific corrections | RA00692 is owner-confirmed active; duplicate Draft #59947 was cancelled under separate approval on 23 October, retaining closed D02055 and its evidence. | D00062 needs its separate current-graph review, compensation preview and explicit correction confirmation after release acceptance. Do not repeat completed corrections or infer hard-deletion authority. |
+| Backup operations, FW-023 | Approved cleanup reclaims about 2.09 GiB; independent 15:08 IST acceptance reports OK, no issues, 9.58 GiB free. All five server/R2 archives and other parent records remain; production is unchanged. | Fresh cutover checks at any approved release; broader growth, scheduling and alert-route choices stay separate. Retain uncovered points and existing thresholds/reserves. |
+| Platform email, FW-014 | Recovered feedback incident preserved/acknowledged. The first JSK receipt is delivered once with correlated SES evidence; routine receipts are activated on 25 October. | Wider receipt/provider acceptance remains; the reviewed stale watchdog alert is no longer an open task. |
+| Billing, FW-002/FW-019 | First JSK live capture/webhooks/invoice/access/receipt verified; public monthly billing and routine receipts activated 25 October. Generic checkout remains off. | Settlement, actual renewal/failure and held-period acceptance remain; annual prepaid stays JSK-only. |
+| Existing Workspace continuity | JSK has verified paid access through **24 November 2026, 00:00 IST**. JCL and Lakshmi retain audited extensions through **29 October 2026, 23:39 IST**. | JCL/Lakshmi may choose monthly billing with their own consent, or need a separately reviewed continuity decision before expiry. This review neither charges nor extends access. |
+| WhatsApp, FW-011 | The 25 October JCL delivery/read/link/STOP pilot passes; setup-only opt-in is genuinely restored and journal custody is sequence 4. Pairing/first-attempt queue improvements are tested and staged. | The owner chooses Keep everything staged. No deployment, token, timer/intake or send; the proposed 26 October window is unapproved. Resume only on a new instruction and fresh checks. |
 
-**Selected and completed task:** FW-023's small read-only backup health check, following the
-owner's request to review this register and complete a useful task. It reports
-the existing low-space and freshness/recovery gates; it does not change retention,
-delete artifacts, install a schedule or send alerts. All 17 new tests and the
-read-only production observation pass. The manual command is installed and returns OK
-after the 22 October release/post-backup; this completes the diagnostic slice,
-not ongoing storage/capacity acceptance. See its
-[implementation record](../implementation/backup-health-20261021.md).
-FW-025, broader workflow adoption, Khata enhancements, regulatory/identity
-work and the large monitoring load programme remain deferred as previously agreed.
+The release manifest and guarded rollback order remain in the
+[expanded release record](../implementation/loan-lifecycle-release-preparation-20261023.md#expanded-release-with-authorized-staff-completion).
+The three migrations concern personal density, immutable mistaken-closure evidence
+and its portability profile; staff completion adds no migration. The software
+release does not itself correct a customer loan.
 
-**Operational follow-up found during release:** the platform-mail watchdog has a
-pre-existing `unacknowledged_worker_failure` latch (19:01 UTC, before the closing
-switch). Review the original failure evidence and current worker recovery before
-acknowledging it. The alert, external heartbeat gating and sending configuration
-are preserved; no test messages are sent. See the
-[release observation](../implementation/closing-release-20261022.md).
+### Recommended attention order
+
+The owner selects the repository checkpoint and combined verification on
+25 October; the [active sequence](active.md#current-sequence) records that task.
+The remaining items below retain their individual release/selection boundaries.
+The mail/headroom task is complete. JCL/Lakshmi's dated access decision remains
+separate from the local code checkpoint.
+
+| Order | Task needing attention | Smallest useful next step / completion boundary |
+| --- | --- | --- |
+| 1 | Preserve and verify the accumulated work | Separate subscription, identity sandbox, WhatsApp setup and shared documentation commits on the review branch; run integration checks and retain the existing production/WhatsApp holds. |
+| 2 | Finish the accepted lifecycle/density/staff release: FW-026/FW-031 | Obtain the still-required deployment approval, recheck capacity/backups, then use coordinated migration, parity and reader acceptance. Do not rebuild already delivered features or treat a planning update as approval. |
+| 3 | Resolve the confirmed D00062 mistake | After release acceptance, re-read only its graph, present the supported financial/custody compensation and obtain the specific correction confirmation. This is not automatic deployment smoke testing. |
+| 4 | Time-bound billing/continuity: FW-002/FW-019/FW-014 | Preserve JSK's accepted monthly payment/access/receipt and public monthly activation. Observe renewal/failure/settlement; JCL/Lakshmi need their own purchase consent or a separate continuity decision before 29 October expiry. |
+| 5 | Respect the held WhatsApp rollout: FW-011 | Retain successful pilot and sequence-4 custody evidence. Keep the pairing/queue candidate staged; a new owner instruction and fresh dated/source checks must precede deployment or sending. |
+| 6 | Measure residual performance: FW-004/FW-022/FW-029/FW-030 | Select a representative foreground/worker workload only if current users remain blocked. Existing asynchronous statements, due-work indexing and retries are already delivered. Large capacity runs remain paused; no projection or worker pool is selected. |
+| 7 | Choose the next product acceptance/refinement from evidence | Broader portability/source and statutory/physical acceptance (FW-007/012/013) follow an actual customer need. FW-032 single-click completion, enforced independent approval, named roles (FW-025) and Khata (FW-021) retain their owner-selection/deferral boundaries. |
+
+Do not reopen completed manual paper entry, loan-list fixes, normal staff handoffs,
+the manual backup-health reader or repository/main cleanup merely because their
+older local notes survive below. Ordinary saved drafts already have audited
+cancellation; hard deletion and earlier duplicate-number feedback are not delivered
+features. The [duplicate review](../implementation/loan-draft-duplicate-review-20261023.md)
+records the resolved incident and the remaining design limits.
+
+License scope, formal regulatory classification, identity-provider integration,
+servicing-only access, blog/forum/helpdesk, storage billing/online cleanup, company
+registration, workflow adoption and the cloud-development pilot retain their
+existing decisions. No external provider answer, physical acceptance, capacity
+claim or implementation approval is inferred from this reconciliation.
 
 ## Register
 
@@ -83,36 +128,36 @@ separate; the original audit is retained as before-change evidence.
 | ID | Idea | State | Resume trigger | Where it stopped |
 | --- | --- | --- | --- | --- |
 | FW-001 | Optional owner-configurable license scope | Shelved; review and owner approval required | Owner chooses to revisit staff access across licenses | Direction documented; no license assignments or restrictions implemented |
-| FW-002 | Razorpay setup and provider test-mode acceptance | Active preparation under FW-019; required before paid onboarding | Prepare isolated rehearsal runtime and provider workflow acceptance | Monthly/annual capture, webhooks, replay/recovery, refunds and one paid-test-receipt delivery pass; remaining methods and recurring acceptance open |
+| FW-002 | Razorpay setup and provider acceptance | Merchant setup, Test Mode rehearsal and first JSK live payment/access/receipt accepted; public monthly billing activated | Remaining renewal/failure/settlement acceptance under FW-019 | Do not redo merchant setup or first capture; generic checkout remains off and annual prepaid stays JSK-only |
 | FW-003 | Formal lender-specific NPA classification | Unscheduled design review; no implementation approval | Intended lender type needs regulatory NPA reporting | Existing per-loan operational DPD and collateral-risk classifications documented |
 | FW-004 | Launch-scale loan monitoring capacity | Claim/read and due-work/retry slices deployed 21 October; capacity unproven | Measure live freshness/backlog/foreground cost before selecting further reuse or pooling; large load runs remain paused | Indexed due hints, capped retries and source/reset recovery are live; do not reimplement these slices |
 | FW-005 | Broader historical loan admission and quote-age policy | Supported earlier-payout recording and unified preparation deployed; broader exceptions unscheduled | A concrete unsupported evidence/calculation profile needs review | Ordinary and earlier completed loans share preparation/servicing; missing historical facts still require explicit evidence, not a date-based bypass |
 | FW-006 | Party bundle history progress filter | Shelved at owner request; optional usability | Operators need to find unfinished attempts in a larger history | Saved history and cancellation work; filtering not implemented |
 | FW-007 | Guided customer-facing legacy migration and ordinary paper recording | Unified ordinary/earlier-completed entry deployed; bounded portability increments retained | New vendor/calculation profiles or remaining source/operator acceptance | Ordinary paper entry is not outstanding work; universal transfer and unsupported graphs remain distinct FW-012 boundaries |
 | FW-008 | Servicing-only subscription restriction | Deferred beyond the pre-cutover continuity increment | Owner selects a collections-only stage after read-only/grace acceptance | Full access, seven-day grace, read-only and audited administrator decisions implemented; action-level servicing exceptions undesigned |
-| FW-009 | Consent-based borrower identity verification / Aadhaar-assisted onboarding | Provider enquiries sent; implementation pending | Written lender/platform eligibility, hosting terms and comparable quotes | Digio/Surepass/Cashfree compared; optional-guidance JCL pilot agreed; approved enquiries sent 30 September, answers pending |
+| FW-009 | Consent-based borrower identity verification / Aadhaar-assisted onboarding | Owner accepts attended DigiLocker retrieval and explicit address review/save | Complete production consent/retention, provider terms and durable dispatch contracts | Address plus minimal evidence approved; HOME/default preservation confirmed; production disabled |
 | FW-010 | Platform administrator role, operational workflows and UI | Console and guided lifecycle increment delivered; broader scope remains | Owner selects next action/delegation increment | Overview, directory/detail, suspend/restore review and operator guide; existing authority retained |
-| FW-011 | Platform and Workspace WhatsApp messaging and phone verification | Receive-only release and attended journal custody deployed; approved JCL pilot failed with Meta 131042 | Resolve provider eligibility, then review a separately dated fresh-source pilot | Actual delivery/read/STOP remains unaccepted; one attempt consumed, sending off, no retry or date extension implied |
-| FW-012 | Complete Workspace export and guided restore into a fresh Workspace | PC-01 through PC-06 verified locally; wider bounded atomic operator package and continuation delivered, universal transfer unaccepted | Controlled release and remaining unsupported graphs/user workflow | Selected order: plans/data-portability-completion-20261010.md; package coverage/exclusions and empty unactivated destination bounds remain explicit |
+| FW-011 | Platform and Workspace WhatsApp messaging and phone verification | JCL delivery/read/link/STOP pilot accepted 25 October; setup-only opt-in restored; next pairing/queue candidate staged | New owner instruction plus fresh dated/source checks to resume the held rollout | Keep everything staged: no deployment, token installation, timer/intake or sending; earlier failed attempt and consumed allowances remain preserved |
+| FW-012 | Complete Workspace export and guided restore into a fresh Workspace | Bounded portability/setup/continuation work retained; universal customer transfer unaccepted | Select an actual unsupported graph or guided-transfer acceptance scope | PC-01 through PC-06 are not a blank slate; servicing bundle 10 belongs to the pending lifecycle release, not current production |
 | FW-013 | Tamil Nadu prescribed forms and pledge book in English/Tamil | Compact current Form E and large-report preparation deployed 19 October; broader suite/physical acceptance deferred | Owner selects remaining statutory/physical-book acceptance | Both permanent books and on-demand current PDFs remain; do not redo compact/background generation or infer physical acceptance |
-| FW-014 | Domain-owned email and reliable platform/Workspace communication | Active: SES production access approved | Paid-receipt delivery and monitored activation | Mumbai approval verified 28 September; 50,000/day and 14/second; health monitoring enabled, dispatch disabled |
+| FW-014 | Domain-owned email and reliable platform/Workspace communication | Account/invitation sending and routine receipts enabled; JSK receipt delivered once with SES evidence on 25 October | Wider dispatch/provider acceptance separately | Original feedback timeout/evidence retained; recovered watchdog incident acknowledged and heartbeat verified |
 | FW-015 | Safe orphan-media cleanup and Workspace storage usage | Core delivered; commercial extensions deferred | Select pricing/quotas/billing or online cleanup separately when needed | Inventory/usage, retention protection, offline reviewed cleanup and restoration delivered; no automatic purge or charges |
 | FW-016 | Product blog | Recorded at owner request; unscheduled | Owner selects publishing scope and editorial workflow | Product stories, guides and release updates captured; implementation approach undecided |
 | FW-017 | Community forum | Recorded at owner request; unscheduled | Owner selects community scope and moderation responsibilities | Questions, discussions and feature suggestions captured; access and moderation need design |
 | FW-018 | Support ticket system | Recorded at owner request; unscheduled | Owner selects support workflow and operator responsibilities | Private customer support, tracking and resolution captured; integration approach undecided |
-| FW-019 | Workspace subscription monetization and Razorpay automatic renewal | Active: owner selected delivery | Local implementation and provider acceptance | Held-access review and collection-attention guidance implemented; provider failure simulation unexpectedly captured, so actual failure/recovery and naturally due acceptance remain open |
+| FW-019 | Workspace subscription monetization and Razorpay automatic renewal | Public monthly billing and routine receipts activated; JSK paid journey verified and display fixed | Observe JCL/Lakshmi owner-led purchases; settlement and actual renewal/failure/held-period acceptance | JSK paid through 24 November 00:00 IST; JCL/Lakshmi extensions remain through 29 October pending their own payments |
 | FW-020 | Company registration and GST-ready seller transition | Recorded at owner request; unscheduled | Owner decides to register, or professional review identifies an earlier obligation | Current individual/PAN merchant setup retained; registered-seller invoicing and provider migration need a reviewed transition |
 | FW-021 | Khata agreements with staged withdrawals and collateral exchange | Implemented locally; remaining development deferred at owner request, 3 October | Owner resumes a specified enhancement or selects pilot/release acceptance | Nine ordered local checkpoints delivered; broader exceptions/reminders and physical/hosted acceptance remain recorded; no production activation |
-| FW-022 | Main Loans-list search performance | Deployed and verified through IP-05 | Further measurement if staff report residual slowness | Complete queries, generated metadata and fragment readiness reduction; broad timing variability remains |
-| FW-023 | Database backup capacity and evidence storage | Backups live; incident recovered; manual health command installed and verified OK after the 22 October release | Scheduling/alert routing and growth/old-coverage review remain separate | 17 new tests and live OK result; no automatic deletion, sends or retention change |
+| FW-022 | Main Loans-list search and browsing performance | Active default and three follow-ups deployed/verified, 23 October | Measure residual request/broad-query latency if staff remain blocked | Historical anti-joins, blocking-only readiness and batched page balances are delivered; preserve complete matching and Active/All scope |
+| FW-023 | Database backup capacity and evidence storage | Approved headroom cleanup complete; backup health OK, 9.58 GiB free at 15:08 IST | Measure new growth/headroom pressure before further capacity action; scheduling/alert routes separately | Only two redundant unpacked rehearsal copies removed (about 2.09 GiB); all five server/R2 archives retained and verified; uncovered points/retention unchanged |
 | FW-024 | Repository hygiene and reproducible development artifacts | Cleanup complete 17 October; canonical main transition also complete | Individually reviewed routine artifact retention when needed | Original documents/Git recovery retained; main is the maintained default, not a pending migration |
 | FW-025 | Owner-managed named Workspace staff roles | Shelved at owner request; unscheduled | Owner resumes staff authorization improvements | Existing per-Workspace role grants and member assignment work; creation of named Preparer/Approver/Cashier roles is not implemented |
-| FW-026 | Combined approval and payout for authorized staff | Merged in PR 18; candidate verified, 23 October | Explicit owner deployment approval and protected release acceptance | 121 selected checks; existing role grants; named roles and mandatory independent approval remain deferred; deployment requires separate approval |
+| FW-026 | Combined approval and payout for authorized staff | Merged in PR 18; expanded candidate verified, not deployed | Explicit owner deployment approval and protected release acceptance | Existing grants support combined or separate handoffs; mandatory independent approval remains future work and named roles remain deferred |
 | FW-027 | Adopt and enforce a common development and agent workflow | Deferred at owner request, 19 October; proposal retained | Owner selects workflow adoption and enforcement | Draft covers task isolation, acceptance, PR/CI integration, dependency updates, releases and hotfix/data-repair boundaries; broader policy and GitHub protections remain unadopted |
 | FW-028 | Evaluate Codex Cloud for Rokkad development and PR review | Recorded at owner request, 19 October; unscheduled | Owner selects a bounded cloud-development pilot | Benefits and initial setup captured; no repository connection, environment, review automation or cloud task configured |
 | FW-029 | Larger owner-report exports | Monthly/summary background delivered on 21 October; wider detailed exports unscheduled | Production latency triggers the approved background monthly/summary boundary | JCL's full statements exceed the web limit; ageing retains 1,000-loan and other detailed downloads 10,000-row bounds |
 | FW-030 | Dashboard/report read efficiency | First measured slice deployed, 22 October | Measure request/concurrency and residual source cost before selecting another slice | Imported overview N+1 removed; no persistent projection, full due-queue paging or extra worker introduced |
-| FW-031 | Broader Guided / Compact experience and application density preference | Merged in PR 16; expanded candidate verified, 23 October | Explicit owner deployment approval and protected release acceptance | Personal authenticated preference across origination/final review, corrections, servicing, release and handover; production deployment remains separate |
+| FW-031 | Broader Guided / Compact experience and application density preference | Merged in PR 16; expanded candidate verified, not deployed | Explicit owner deployment approval and protected release acceptance | Personal preference spans entry/review/corrections/servicing/release/handover; required facts and action permissions stay unchanged |
 | FW-032 | Single-click New loan completion within the combined workflow | Recorded at owner request, 23 October; unscheduled | Owner explicitly resumes after reviewing the same-screen agreement and payout confirmation | One final Save and record payout action; no third workflow mode; preserve permissions, financial confirmation, atomic completion and retry protection |
 
 ## FW-032: Single-click New loan completion
@@ -538,6 +583,14 @@ Local logical sizes are not allocated disk space or immediately reclaimable byte
 
 ## FW-022: Main Loans-list search performance
 
+**Current review, 24 October:** the 23 October production release adds Active
+default, validated historical matching, blocking-only readiness and batched page
+balance evidence. The read-only runtime check confirms that accepted source
+`5ec176e2` is still live. The earlier IP-05/proposed search steps below are historical
+inputs; do not reimplement them as outstanding work. Further changes require
+current residual latency measurements and unchanged financial/search semantics.
+See the [deployed improvements](../implementation/loan-list-production-release-20261023.md).
+
 **Owner-selected IP-05, 9 October; verified 10 October:** query correction and
 ordinary browsing are implemented under the [position-import plan](loan-position-import.md).
 All 294 fresh-PostgreSQL checks, 39,196 isolated real-source admissions, 78 read-only
@@ -719,12 +772,36 @@ is authorized by this future-work entry. See the
 
 ## FW-019: Workspace subscription monetization and Razorpay automatic renewal
 
-**Current snapshot:** paused production implementation, live keys/monthly binding,
-webhook registration and receipt worker are prepared. Merchant methods are enabled;
-the owner-authorized fee inquiry was sent on 29 September at 12:53 IST. The Google
-INR 500 payment is credited. Remaining provider acceptance and named pilot approval
-are described in the [current rollout](subscription-monetization-rollout.md).
-Earlier chronological notes below describe their checkpoint, not today's state.
+**Current review, 25 October:** JSK's real INR 1,499 UPI payment is Captured;
+webhooks created one local invoice/payment/cycle and applied six-seat paid access
+through 24 November 00:00 IST. The temporary-access notice was masking that paid
+state; the policy fix is deployed and 52 tests pass. The first receipt is Delivered
+once after explicit approval, with correlated SES Send/Delivery. Public-scope
+read-only preview verifies JCL/Lakshmi eligibility and monthly pricing. Routine
+receipts/public monthly configuration is explicitly approved and activated at
+10:43:55 IST. JCL/Lakshmi can choose the monthly offer; no payment is initiated
+on their behalf. Settlement and actual renewal/failure/held-period acceptance
+remain open. See the [current pilot checklist](monthly-billing-pilot.md#current-checkpoint-public-monthly-billing-active-25-october).
+
+**Historical review, 24 October:** JSK's named monthly and annual-prepaid gates are
+deployed/enabled; generic checkout is off. Its existing 15 October monthly
+agreement awaits owner authorization and reserves new purchases on both paths.
+The actual owner page renders Authorize; provider state is Created with no payment
+attempts. Production has zero Invoice and Payment records in the read-only check.
+First real customer capture, invoice, paid-period/access, receipt and settlement
+acceptance remain open, along with separately unresolved naturally due recurring
+and actual failure/recovery scenarios. Annual recurring remains separate; fee
+clarification is not a newly reinstated launch gate.
+
+JCL, JSK and Lakshmi currently have full access through 29 October at 23:39 IST
+under existing audited extensions. Review the JSK pilot or a separately authorized
+continuity decision before that date; this register update neither initiates a
+payment nor extends access. Both preserved future-cycle early-access guards pass
+with real provider reads on 24 October; their actual 28 October due application
+and a shorter replacement rehearsal remain unverified. Follow the
+[current pilot checklist](monthly-billing-pilot.md#current-checkpoint-public-monthly-billing-active-25-october)
+and [rollout](subscription-monetization-rollout.md). The older all-paid-paused/
+local-only statements below are chronological checkpoints, not current settings.
 
 **29 September provider check:** ticket 21146138 was marked Resolved after an
 Active-state check and Live Mode recommendation, but fresh API evidence still has
@@ -1039,6 +1116,24 @@ Coordinate with FW-010 for the platform operations UI and FW-012 for archive/med
 coverage and retention. The selected delivery plan is [storage visibility](storage-inventory-rollout.md).
 
 ## FW-014: Domain-owned email and reliable platform/Workspace communication
+
+**Current review, 25 October:** JSK's first paid receipt is delivered once with
+correlated SES feedback. Routine live payment receipts are explicitly approved
+and activated at 10:43 IST; the recovered watchdog incident remains closed.
+Wider provider/dispatch acceptance remains separate. See the
+[monthly pilot](monthly-billing-pilot.md). This supersedes the receipt-excluding
+scope in the earlier review below; no new email is sent by this reconciliation.
+
+**Historical review, 24 October:** ordinary account/invitation dispatch remains
+enabled, with its original timers and receipt-excluding scope unchanged. The
+15 October feedback startup timeout is investigated; the next scheduled run and
+current workers/queue are healthy. Its original alert/journal are preserved and
+only the reviewed stale alert is archived. At 12:39 IST health has no flags and
+the external heartbeat is sent; independent 12:40 verification passes. This closes
+the watchdog incident, not first real customer receipt or wider email acceptance.
+See the [operational record](../implementation/backup-mail-operations-review-20261024.md)
+and [mail rollout](platform-email-rollout.md#current-checkpoint). Older disabled-mail
+and unresolved-alert checkpoints below retain their dates.
 
 **Captured:** 2026-09-26. **State:** Active; owner selected SES and approved focused improvements.
 See the [active rollout](platform-email-rollout.md) and
@@ -1431,6 +1526,15 @@ inventory; no forms, filings or production changes are authorised by this captur
 
 ## FW-012: Complete Workspace export and guided restore into a fresh Workspace
 
+**Current review, 24 October:** supported bounded portable graphs, setup and
+continuation work are retained in the current system; PC-01 through PC-06 are not
+new work to repeat. Universal customer-controlled transfer, unsupported graphs
+and representative source/operator acceptance remain separate. Servicing bundle
+10 and its correction evidence belong to the merged, not-yet-deployed lifecycle
+release. Earlier profile/local-only milestones below retain their dates; consult
+the [current release boundary](../implementation/loan-lifecycle-release-preparation-20261023.md)
+before choosing another profile change.
+
 **MR-05 compatibility, 12 October:** add a reviewed new business setup profile for
 explicit current monitoring valuation choices before claiming their fresh-business
 package transfer. Published profiles 1/2 retain their exact schemas; original-method
@@ -1566,6 +1670,25 @@ by this storage example. No real data transfer is authorised by this entry.
 [customer exchange principle](../adr/2026-09-11-customer-data-portability.md).
 
 ## FW-011: Platform and Workspace WhatsApp messaging and phone verification
+
+**Current review, 25 October:** JCL's actual delivery/read, owner-opened setup
+link and authenticated STOP pilot pass. Genuine re-enrollment restores only
+setup opt-in; encrypted journal/latest-receipt custody is sequence 4. The next
+pairing/first-attempt queue candidate is tested and staged, with the owner's
+explicit **Keep everything staged** decision. No deployment, token installation,
+timer/intake or send is authorized; the proposed 26 October window must not
+auto-start. See the [completed pilot](whatsapp-launch-completion-20261024.md) and
+[held rollout](../implementation/whatsapp-setup-rollout-20261025.md). Earlier
+failed attempts/consumed allowances are retained, not reset.
+
+**Historical review, 24 October:** receive-only privacy/recovery and attended
+journal custody are delivered. The one approved JCL attempt failed with Meta
+131042 on 22 October; its attempt remains consumed. The read-only runtime check
+confirms inbound enabled and intent creation/dispatch off. Provider billing/
+eligibility must be resolved before a newly approved dated/source-bound pilot.
+Actual delivery/read/STOP remains unaccepted; no broad send or retry is authorized.
+See the [actual pilot outcome](../implementation/whatsapp-jcl-live-pilot-20261022.md).
+The older local/uncommitted and custody-pending checkpoints below are superseded.
 
 **21 October status review:** separate local privacy/removal/recovery work and
 isolated replay are verified, and the owner accepted encrypted online plus sealed
@@ -1840,11 +1963,31 @@ as desktop/mobile navigation and discoverability. Broader access changes need an
 
 ## FW-009: Consent-based borrower identity verification / Aadhaar-assisted onboarding
 
-**Captured:** 2026-09-26. **Decision owner:** project owner.
-**State:** Provider comparison and enquiries resumed on 2026-09-30; implementation,
-provider onboarding, real identity-data collection and production marketing remain pending.
+**25 October continuation:** the owner confirms successful end-to-end DigiLocker
+self-testing and requests proceeding. Address plus minimal consent/source/audit
+evidence is explicitly approved; do not retain Aadhaar image, XML or full number.
+The self-test now supports a separate retention-consent review/save step, creating
+an unverified, non-default KYC address with no HOME/name/phone changes. Production
+remains disabled; provider terms, production consent/retention and durable remote
+dispatch remain separate. See the [review/save decision](../adr/2026-10-25-sandbox-reviewed-address-save.md).
 
-**Resumed (2026-09-30), following the 26 September deferral.** The owner accepted
+**24 October continuation:** following the earlier register-only reconciliation,
+the owner resumes integration and the Rokkad reply inbox is read. Surepass's
+22 October sandbox approval covers DigiLocker Via Link and Prefill by Mobile.
+Proceed first with the consented DigiLocker investigation; production eligibility
+and proposal acceptance remain unresolved. Owner sign-in subsequently resolves
+documentation access; a no-PII console session initializes successfully. The connected
+Party sandbox preview and RLS-protected session metadata now pass 27 focused tests.
+No customer field or verification flag is changed. Live identity retrieval awaits
+documented test fixtures; enablement defaults off. See the
+[sandbox integration record](surepass-identity-sandbox.md).
+
+**Captured:** 2026-09-26. **Decision owner:** project owner.
+**State:** successful real-account self-test reported on 2026-10-25; connected
+optional address review/save rehearsal implemented. Production customer collection,
+consent/evidence lifecycle and production enablement remain pending.
+
+**Historical checkpoint (2026-09-30), following the 26 September deferral.** The owner accepted
 optional staff guidance with identity evidence/name-address prefilling and separate
 optional phone verification, then requested comparison with Surepass and proceeding
 with enquiries. J Champalal Pawn Brokers (JCL) is the proposed pilot; replies go to
@@ -2152,9 +2295,26 @@ revocation and configuration changes without rewriting historical loan ownership
 
 ## FW-002: Razorpay setup and provider test-mode acceptance
 
-**Captured:** 2026-09-09. **Last reviewed:** 2026-09-26. **Decision owner:** project owner.
+**Current review, 25 October:** JSK's first live payment/invoice/access/receipt
+is accepted and public monthly billing/routine receipts are activated. Merchant
+setup and first capture are not outstanding. Actual renewal/failure/settlement
+and shorter held-period acceptance remain under FW-019. Generic checkout stays
+off, and annual prepaid stays JSK-only; see the
+[current pilot](monthly-billing-pilot.md#current-checkpoint-public-monthly-billing-active-25-october).
+
+**Historical review, 24 October:** merchant approval and actual Test Mode capture,
+replay/recovery, refund and one test-paid-receipt exercises have already proceeded.
+Production gates expose JSK's named monthly/annual-prepaid pilot, while generic
+checkout is off; production invoice/payment counts are zero in this review.
+The remaining boundary is first real customer payment/invoice/access/receipt and
+the separately unresolved renewal/failure scenarios, not initial merchant setup.
+Follow [FW-019](#fw-019-workspace-subscription-monetization-and-razorpay-automatic-renewal)
+and the [current pilot checklist](monthly-billing-pilot.md#current-checkpoint-public-monthly-billing-active-25-october).
+The 26 September preparation/unsent-provider statements below are historical.
+
+**Captured:** 2026-09-09. **Last reviewed:** 2026-10-24. **Decision owner:** project owner.
 **State:** Active preparation under selected FW-019.
-**Current checkpoint:** owner reports software/SaaS reclassification, application
+**Historical merchant-preparation checkpoint:** owner reports software/SaaS reclassification, application
 submission and completed KYC, followed by account approval and Live/Test activation
 on September 27. Saved encrypted test keys now verify all three API endpoints.
 An isolated rehearsal runtime and provider workflow acceptance remain open.
@@ -2164,7 +2324,7 @@ See the [active rollout](subscription-monetization-rollout.md#test-mode-preparat
 other project improvements. That earlier constraint is superseded for FW-019;
 no live charges or production checkout activation are authorized by this checkpoint.
 
-**Where it stopped.** Workspace-bound checkout, paid-period expiry, verified known-
+**Earlier implementation checkpoint (26 September; superseded).** Workspace-bound checkout, paid-period expiry, verified known-
 payment recovery, processed refund evidence and final owner review decisions are
 implemented locally with mocked provider/mail tests. Development migrations through
 subscriptions.0009 are applied. These changes remain uncommitted as of this entry.
@@ -2474,6 +2634,27 @@ merely to filter the list. Select the work explicitly before implementation.
 
 ## FW-023: Database backup capacity after closed-position conversion
 
+### Current review: 24 October
+
+The selected headroom-remediation slice is complete. After the folder explanation,
+the owner explicitly approves removing only the two redundant unpacked rehearsal
+copies. Fresh complete file/archive/use checks pass, as does a repeated full-byte
+readback of all five R2 recovery objects. Cleanup removes 117,830 already archived
+files and their two directories, reclaiming about **2.09 GiB**. Retain all five
+recovery objects on the server and in R2, all parent-level audit/evidence, other
+release folders and current/rollback/pending artifacts. Independent acceptance at
+15:08 IST verifies target absence, preserved hashes/identities, unchanged readers
+and timers, HTTPS success and backup health **OK**, with **9.58 GiB free**.
+See the [approved scope and result](../implementation/redundant-recovery-copies-review-20261024.md).
+
+The earlier 7.54/7.53 GiB warning/proposal is superseded. Existing retention,
+including 38 protected uncovered points, thresholds and publication reserve are
+unchanged. Fresh cutover backup/capacity checks remain required for a separately
+approved release. Broader growth and optional scheduling/alert routes remain
+future work; do not repeat this completed cleanup or select generic pruning from
+nominal image sizes. The [initial diagnostic](../implementation/backup-mail-operations-review-20261024.md)
+retains the bounded inventory, shared-layer and conservative-reference limitations.
+
 ### 21 October: recovered incident and completed health-check slice
 
 The pre-handover-correction backup stopped at its existing 5 GiB free-space guard.
@@ -2566,3 +2747,59 @@ remote points and all 35 local copies retained (32 uncovered), zero expiry and
 9.141 GiB free. 28 operator tests pass. Monitor capacity/failures, protect the old
 points and repeat compatible image/key acceptance after changes. See the
 [recovery record](../implementation/encrypted-backup-recovery-20261010.md).
+
+## Review history: 21 to 23 October 2026
+
+This is a historical checkpoint. The 24 October review and register above own
+current delivery and remaining work; earlier draft/local/runtime statements below
+are not current release instructions.
+
+**Recorded follow-up, 23 October:** the receive-only WhatsApp release is deployed.
+The separately approved 22 October JCL pilot consumed its one attempt and failed
+with Meta error 131042; delivery acceptance remains open and sending stays off.
+Resolve provider eligibility before a newly dated fresh-source pilot. See the
+[actual pilot record](../implementation/whatsapp-jcl-live-pilot-20261022.md).
+Loan-list Active default/performance is also deployed at `5ec176e2` (main
+`02bd0056`). Lifecycle recovery/application density is integrated in draft PR 16;
+latest-head full CI and production release acceptance remain its release gates. The earlier dated
+review below is historical, not a request to repeat completed releases or drills.
+
+**Deployment update, 22 October:** current runtime is `cdd39842`, including the
+merged dashboard/read-performance and printing work. See the
+[release acceptance](../implementation/dashboard-release-20261021.md). The earlier
+review and source checkpoints below retain their original dates.
+
+This review reconciles maintained main, production and separate local/PR work.
+Dated checkpoints below remain evidence, rather than instructions to redo work.
+An implemented slice does not complete its wider capacity or provider acceptance.
+The earlier closing-release update records printing PR #5 merged into main, while its
+runtime remains outside the bounded closing promotion. The bounded closing/health
+promotion is now complete at `08f558b5`; see the
+[22 October release record](../implementation/closing-release-20261022.md).
+
+| Work | Verified delivery state | Next boundary |
+| --- | --- | --- |
+| Ordinary origination, closing, monitoring scheduling and owner reports | Current production `cdd39842`; maintained/default `main` includes closing, printing and dashboard PR #8 | Further features follow their own acceptance; the main transition is complete |
+| Closing picker and confirmed completed-settlement default | Deployed at `08f558b5`; PR #9 merged; exact-source CI and desktop/mobile acceptance pass | Complete; general Loans-list search is unchanged |
+| Historical handovers and immediate backup recovery | 665 confirmations / 667 items corrected in production; 833 original closed releases have no remaining held items; verified pre/post backups | Correction is complete; ongoing backup headroom remains FW-023 |
+| Task dashboards and measured financial reads | [PR #8](https://github.com/rajeshr188/rokkad/pull/8) merged; source `cdd39842` deployed on 22 October | First slice released; residual request/concurrency, queue paging and projection decisions remain FW-030 |
+| Guided ticket printing and starter library | [PR #5](https://github.com/rajeshr188/rokkad/pull/5) merged; included in the verified `cdd39842` production image | Existing assignments preserved; physical copy placement/stationery alignment acceptance remains separate |
+| WhatsApp privacy/recovery and pilot controls | Receive-only release deployed; real sequence-1 journal/independent receipt accepted; one approved JCL attempt failed with Meta 131042 | Provider eligibility and actual delivery/read/STOP acceptance remain open; sending stays off and the consumed attempt is not reset |
+
+**Selected and completed task:** FW-023's small read-only backup health check, following the
+owner's request to review this register and complete a useful task. It reports
+the existing low-space and freshness/recovery gates; it does not change retention,
+delete artifacts, install a schedule or send alerts. All 17 new tests and the
+read-only production observation pass. The manual command is installed and returns OK
+after the 22 October release/post-backup; this completes the diagnostic slice,
+not ongoing storage/capacity acceptance. See its
+[implementation record](../implementation/backup-health-20261021.md).
+FW-025, broader workflow adoption, Khata enhancements, regulatory/identity
+work and the large monitoring load programme remain deferred as previously agreed.
+
+**Operational follow-up found during release:** the platform-mail watchdog has a
+pre-existing `unacknowledged_worker_failure` latch (19:01 UTC, before the closing
+switch). Review the original failure evidence and current worker recovery before
+acknowledging it. The alert, external heartbeat gating and sending configuration
+are preserved; no test messages are sent. See the
+[release observation](../implementation/closing-release-20261022.md).

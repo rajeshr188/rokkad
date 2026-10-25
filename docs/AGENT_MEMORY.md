@@ -1,11 +1,75 @@
 ---
 status: active
 owner: project
-updated: 2026-10-23
+updated: 2026-10-25
 tags: [agents, context, architecture]
 ---
 
 # Agent Memory
+
+The owner accepts workspace identity pricing on 25 October: one charge for a
+completed retrieval even if staff declines saving; failures/abandonment are
+Rokkad's cost. Price and paid activation remain unset. Keep provider cost,
+execution/delivery outcome and customer charge separate; unknown delivery is
+reconciliation, never automatic billing/retry. Sandbox observations cannot be
+retrospectively billed. See the
+[charging decision](adr/2026-10-25-workspace-identity-usage-charging.md) and
+[delivery plan](plans/workspace-identity-usage.md). The first local slice records
+uncharged immutable retrieval observations; it does not fix the outer-transaction
+crash gap or prove browser delivery. Paid usage requires both prerequisites.
+
+FW-009 is resumed for Surepass sandbox integration on 24 October. The approved
+products are DigiLocker Via Link and Prefill by Mobile; begin with consented
+DigiLocker credential-address retrieval. Sandbox approval is not production or
+lender eligibility. Keep optional staff guidance, credential KYC address versus
+current HOME residence, presenter review and phone possession distinct. Do not
+turn mobile-prefill results into verified identity. See the
+[sandbox plan](plans/surepass-identity-sandbox.md) for confirmed access and pending
+contract review; do not persist tokens or real identity fixtures in this checkout.
+The first no-PII console session succeeds, but the sandbox hosted link reaches
+government DigiLocker login; sandbox does not establish that identity data is
+fictional. The attended probe still only initializes/checks progress. The connected
+Party sandbox preview now has a separate Workspace-owned session table, server
+status/download checks and a transient name/address display; preview alone never
+persists identity fields or changes verification flags. It defaults off behind test-Workspace
+and explicit self-test/tester settings. On 25 October the owner reports a successful
+real-account mobile-prefill lookup and authorizes an attended test with their own
+DigiLocker account. Fictional credentials are no longer a prerequisite. Require
+the account holder's explicit versioned self-test consent and DEBUG=False; the
+participant handles government sign-in and consent. Later on 25 October the owner
+confirms completing the full verification journey and fetching their Aadhaar
+details in the test. Record this as owner-reported end-to-end sandbox acceptance,
+not independent inspection of identity data or production approval. Never capture
+real preview data in screenshots.
+See the [sandbox boundary](adr/2026-10-24-surepass-sandbox-party-preview.md); production
+consent/evidence and durable remote-call reconciliation remain separate work.
+The sandbox page uses `Referrer-Policy: same-origin`, with `noreferrer` on the
+external hosted link. Do not restore `no-referrer` on the form page: Chrome then
+sends `Origin: null` for native POSTs and Django correctly rejects them. Keep CSRF
+validation enabled and do not trust null origins.
+After successful retrieval the owner requests proceeding. Optional self-test
+address review/save now requires separate retention consent and creates only an
+unverified, non-default KYC address. Signed proposals expire and bind to the
+Workspace/Party/actor/session; a locked one-time save records minimal audit
+metadata and keyed revision digests. Initial retrieval consent never implies
+retention. No raw Aadhaar document or name is retained by this action; production
+consent, retention and durable remote-call handling remain separate. See the
+[review/save decision](adr/2026-10-25-sandbox-reviewed-address-save.md).
+The owner subsequently confirms the attended save works as expected: the KYC
+address is added and existing HOME/default remains unchanged. Local retrieval
+and review/save acceptance is complete by owner report; do not repeat real-data
+retrieval merely to establish that checkpoint or treat it as production approval.
+Surepass's 24 October 17:12 response (read 25 October) confirms Initialize and
+Download Aadhaar are required; Status/List Documents are optional. It assigns our
+storage policy to us but does not answer provider-held retention, lender eligibility,
+billing allocation or retry guarantees. The sandbox now supports explicit local
+stop and blocks recorded uncertain outcomes after expiry, including after stop.
+These are not remote cancellation or crash-safe dispatch. See the
+[production readiness plan](plans/surepass-production-readiness.md). With explicit
+owner approval, its provider follow-up was sent on 25 October at 12:48 IST from
+admin@rokkad.com to techsupport@surepass.io, cc gaurav.kalra@surepass.io, requesting
+replies to support@rokkad.com. Await their answers; no commercial terms were
+accepted. The transaction-boundary redesign remains proposed.
 
 Monthly report reads may reuse validated balance inputs only within one source
 read, bound to the original loan and Workspace. New requests validate fresh
@@ -93,6 +157,11 @@ accounting safeguards. See [constitution](constitution.md), [ADRs](adr/),
 [domain guides](domain/) and [dependency policy](implementation/dependency-policy.md).
 
 ## Origination, corrections and source evidence
+
+The owner reverts the local tabs-only loan-detail change on 24 October. Retain
+the existing Page layout choice between Tabs and Classic and its browser-saved
+preference. Guided/Compact density and PDF layouts remain separate. See the
+[layout decision](adr/2026-09-25-loan-detail-layout-trial.md).
 
 The owner requires lifecycle analysis, agreed findings/scope and before/after
 review before the next consolidation implementation. The
@@ -430,6 +499,40 @@ Individual collateral identity is not established by a description/photo alone.
 
 ## Billing, notifications and private data
 
+The owner accepts the novice subscription review on 25 October. The local candidate
+puts optional access choice immediately after Workspace creation and preserves
+validated setup context through monthly billing. Subscription presentation must use
+canonical current access, frozen payment terms and actual invoice/contact evidence.
+The owner-scoped polling GET reads local evidence only: authorization/provider-active
+status is not paid access, and no poll performs reconciliation or sends mail.
+Keep exact debit scheduling separate from paid-through dates. See the
+[presentation decision](adr/2026-10-25-subscription-journey-presentation.md) and
+[local acceptance](implementation/subscription-journey-20261025.md); production
+release and new reminder-email scope are not inferred from this implementation.
+
+The next local WhatsApp setup rollout adds copy-only pairing UX and a bounded
+explicit-Workspace queue for fresh owner-confirmed setup sources. The under-lock
+first-attempt-only option prevents scheduled retries even after a racing definite
+rejection; reviewed operator retry remains separate. Owner-page intake display
+uses source controls so the web process need not hold outbound credentials. A
+five-file candidate is staged from the current paid-access web image, with separate
+static collection and unchanged running readers. No timer, permanent sending or
+new dated allowance is activated. The owner subsequently explicitly chooses
+**Keep everything staged**: do not deploy, install the token, enable a timer/intake
+or send. The proposed 26 October window is unapproved and must not auto-start;
+resumption requires a new instruction and fresh baseline/date checks. See the
+[25 October implementation](implementation/whatsapp-setup-rollout-20261025.md).
+
+The fresh 25 October JCL setup pilot passes actual phone delivery/read, owner-opened
+setup link and authenticated STOP/suppression. The original 22 October failure is
+preserved. The new one-attempt allowance is consumed. STOP pauses the contact;
+the owner's subsequent genuine re-enrollment restores only JCL setup opt-in.
+Permanent sending stays off. Encrypted opt-out publication and independent
+owner-only receipt custody are current at sequence 4. This supersedes historical
+non-delivery/sequence-1 checkpoints below; it is not general sending authority or
+blanket Workspace-customer/provider-policy approval. See the
+[completed pilot](plans/whatsapp-launch-completion-20261024.md).
+
 The first real JCL setup pilot runs on 22 October at 15:04 IST after explicit
 operator-setup/procedure approval. The production restricted privacy role, accepted
 key/bucket custody, real lineage sequence 1 and independent owner-only Drive
@@ -454,6 +557,16 @@ phone delivery/read/STOP acceptance remains unmet. Resolve Meta billing eligibil
 before a new dated, supported fresh-source pilot. See the
 [actual result and adopted procedure](implementation/whatsapp-jcl-live-pilot-20261022.md).
 Earlier held/absent-role/zero-attempt paragraphs below are historical checkpoints.
+
+Setup guidance is once per Workspace/contact/enrollment revision. A new signed
+review returns the existing source under that same pairing, including after a
+provider failure; it does not create another request. A fresh-source pilot must
+use a genuinely reverified supported enrollment and current category consent, or
+a separately reviewed product-contract change. Never manufacture a contact
+revision, mutate the old attempt or reset its reservation. Pin each actual live
+reader independently and inspect durable state after process interruption before
+continuing an approved but unsent operation. See the
+[current completion plan](plans/whatsapp-launch-completion-20261024.md).
 
 The owner subsequently directs proceeding to the first real JCL setup message.
 Exact live pairing/consent, template approval, funded billing and today's tariff
@@ -498,11 +611,23 @@ activation.
 
 Billing is control-plane data. Browser actions use canonical owner/Membership or
 existing platform override; verified captured-payment evidence precedes access.
+Public INR 1,499/month billing and routine live receipts are owner-approved and
+activated on 25 October after JSK's verified first payment/access/receipt. The
+monthly cohort is empty; annual prepaid remains JSK-only and generic checkout off.
+Every new owner agreement still requires verified identity and explicit consent;
+active 30-day trials never auto-convert. Renewal/failure, settlement and shorter
+held-period acceptance remain unfinished; first payment is not renewal evidence.
 Payment replay cannot renew twice or reactivate expired terms. Frozen checkout,
 refund/review and recurring-cycle evidence stay immutable. Recurring provider
 acceptance and live checkout gates must not be inferred from local Test Mode
 checks. Use [billing flow](flows/subscription-checkout.md) and
 [rollout plan](plans/subscription-monetization-rollout.md).
+
+An effectively active paid subscription takes precedence over a plain full-access
+continuity extension for access reason/expiry. Preserve the latest extension as
+fallback until its original expiry; do not rewrite it or revive older grants.
+Explicit read-only/lifecycle restrictions and separately provisioned grants remain
+stronger. See the [25 October decision](adr/2026-10-25-paid-access-over-plain-extension.md).
 
 Notify v2 delivers authorized intent; it is not the source of loan state.
 Delivery failure does not undo a completed loan action. Platform-owner WhatsApp

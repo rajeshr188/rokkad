@@ -1,11 +1,794 @@
 ---
 status: active
 owner: project
-updated: 2026-10-23
+updated: 2026-10-25
 tags: [status, architecture]
 ---
 
 # Status
+
+## Worktree checkpoint committed for integration review (25 October)
+
+The owner selects a repository checkpoint before further feature/release work.
+The pending subscription, identity-sandbox and WhatsApp setup files are preserved
+in a verified ignored snapshot and carried onto
+`work/reviewed-candidate-20261025`, based on `9917fc03`; a fresh fetch confirms
+remote main remains at that baseline. Main is unchanged.
+Separate dirty worktrees remain untouched. Planning now reflects the accepted
+JSK payment/public monthly activation, successful JCL pilot and explicit held
+WhatsApp candidate rather than repeating their superseded pending states.
+
+Separate commits preserve subscription, identity and WhatsApp source, with a
+subscription test/CI follow-ups and shared project records. The explicit CI jobs
+now include public trial, subscription journey and initial setup. Broader local
+coverage exposes presentation/fixture gaps; the corrected final **42-check** run,
+including both browser walkthroughs, passes on a fresh disposable database.
+All **45 JavaScript** and **three isolated payment-browser** checks, Ruff,
+47-file Black/AST, dependencies, migration drift, source boundaries, archives and
+hygiene pass. The broader 930-check selection is not claimed as a full passing
+result. Complete hosted CI and PR review remain integration gates. See the
+[checkpoint record](implementation/worktree-checkpoint-20261025.md). No deployment,
+normal/attended database change or external activation is included.
+
+## FW-009 charging policy accepted; uncharged retrieval history tested (25 October)
+
+The owner accepts one charge for completed retrieval even if staff declines to
+save, with failed/abandoned retrieval costs absorbed by Rokkad. The
+[accepted decision](adr/2026-10-25-workspace-identity-usage-charging.md) and
+[delivery plan](plans/workspace-identity-usage.md) cover separate provider costs,
+customer charges, delivery uncertainty, spend limits, capped pilot and later
+prepaid self-service. No price or commercial activation is set.
+
+The first local slice adds one immutable uncharged observation per successful
+sandbox server retrieval and a tester-bound recent history on the sandbox page.
+Save/decline/cancel do not add or erase retrievals. Migration 0006 enforces forced
+RLS, same-Workspace completed parent, uniqueness and immutable source linkage.
+All 45 focused sandbox/provider/registry tests pass in the separate disposable
+`test_rokkad_fw009_shadow_20261025` database, which was destroyed. These include
+failed-result exclusion, restricted-role isolation, direct mutation rejection,
+save/decline behavior and the explicit remaining rollback limitation.
+Ruff, migration-drift detection and 290 local documentation links also pass.
+
+The attended database/server is unchanged; migration is required before loading
+this code there. No real provider request, invoice, payment, price or backfill was
+made. The current transaction can still erase observations after remote success;
+browser delivery is also unconfirmed. Durable operation dispatch, delivery evidence
+and reconciliation are required before these workflows can support paid metering.
+
+## WhatsApp owner keeps the candidate staged (25 October)
+
+The owner explicitly chooses "Keep everything staged" after reviewing the tested
+pairing/queue candidate and proposed 26 October JCL window. Do not deploy, install
+the sender token, enable the timer/intake or send another message. The proposed
+window and INR 10 allowance are unapproved and must not start automatically.
+Retain the candidate/static volume and private rollback inputs. The successful
+pilot and restored JCL setup-only opt-in remain as last verified; resumption needs
+a new instruction and fresh production/date checks. See the
+[staged rollout record](implementation/whatsapp-setup-rollout-20261025.md).
+
+## FW-009 approved Surepass follow-up sent (25 October, 12:48 IST)
+
+Sent the exact approved production-pilot clarification from admin@rokkad.com to
+techsupport@surepass.io, cc gaurav.kalra@surepass.io. Gmail Sent confirms the
+message and recipients; replies were requested at support@rokkad.com. The
+[readiness plan](plans/surepass-production-readiness.md) records the sent message.
+Await eligibility, endpoint billing, interrupted-call reconciliation, provider
+retention and smaller pilot-wallet answers. No purchase or contract acceptance;
+production remains disabled. This supersedes the unsent checkpoint below.
+
+## FW-009 provider reply reviewed; stop/uncertainty controls tested (25 October)
+
+Read Surepass's 24 October 17:12 response to ticket 16971 in admin@rokkad.com.
+Initialize and Download Aadhaar are mandatory; Status/List Documents are optional.
+Their reply assigns our own storage decisions to us, without settling provider-held
+retention, production lender eligibility, endpoint charges or retry guarantees.
+The [readiness plan](plans/surepass-production-readiness.md) contains customer
+consent/retention requirements and a concrete follow-up awaiting explicit send
+instruction. No new email, purchase or commercial acceptance was made.
+
+Implemented local Stop this test with minimal audit and check/save invalidation.
+Recorded uncertain results now block fresh tests after expiry and after stopping;
+expiry is not evidence of remote failure. All 37 focused KYC/service tests pass in
+a separate disposable database, including cancellation idempotence/rollback,
+foreign actor/Workspace rejection, review invalidation and persistent uncertainty.
+Ruff and documentation-link checks pass. No migration or real provider call was
+needed; the running attended server was not restarted.
+
+The [durable-call boundary](adr/2026-10-25-kyc-interrupted-call-boundary.md) is a
+proposal, not delivered crash safety: the current outer-request transaction can
+still roll back after a remote success. Production stays disabled pending that
+implementation, reconciliation terms and finalized customer retention policy.
+
+## FW-009 attended address review/save accepted (25 October)
+
+After restarting the preview-only server to load the new review/save code, the
+owner confirms the save option appears and the workflow behaves as expected:
+the reviewed address is saved separately as KYC and HOME/default remains unchanged.
+This completes owner-reported attended retrieval and review/save acceptance.
+No identity details or screenshots were collected by the agent for this record.
+Production remains disabled; provider operating/commercial terms, customer
+consent/retention lifecycle and durable interrupted-call handling remain pending.
+
+## FW-019 subscription journey implemented and locally accepted (25 October)
+
+Following owner approval, local UI changes correct misleading offer/access messages,
+route new Workspace owners to trial/monthly/Set up first choices, and preserve
+validated setup navigation through monthly preparation and owner actions. A bounded,
+owner-scoped read-only confirmation endpoint waits for captured/applied access;
+authorization alone never produces a paid-success message. Existing consent,
+financial evidence, trial allowance and lifecycle restrictions remain unchanged.
+
+The subscribed walkthrough adds complete paginated invoice history, wrapping phone
+invoice rows, current seat reservations and saved billing contacts. Unusable annual
+promotions and empty paid-invoice review forms are removed. Cancellation pending,
+confirmed stop and payment attention stay distinct. The final fresh-database run
+passes 83 checks, including new-owner and subscribed browser walkthroughs at 1365,
+390 and 360 pixels. A separate saved-annual-resume regression and all three isolated
+payment-browser checks pass. Ruff, twenty-file Black/AST, import boundaries and
+885 documentation-link checks pass.
+See the [implementation record](implementation/subscription-journey-20261025.md).
+No production release, new payment or email is included. The existing explicit
+status check now retains valid provider next-payment schedule evidence for display;
+it never infers a debit date from paid-through time. Reminder delivery and real
+novice observation remain separate work.
+
+## WhatsApp pairing improvement and first-attempt queue staged (25 October)
+
+The owner authorizes the next setup-assistance work. Pairing gains a dedicated
+copy-message button, labelled recipient and pending/paired/paused guidance. Owner
+intake display follows current source controls without requiring web-side sending
+credentials. A new explicitly scoped command selects fresh unattempted setup
+requests, with a locked first-attempt guard against overlapping-run retries.
+Original source uniqueness, consent, RLS, budgets and immutable history remain.
+
+All initial 75 focused enrollment/dispatch/queue tests and both follow-up owner-page
+checks pass with mocked provider calls in separate disposable databases. Ruff and selected-file Black/AST checks
+pass; fictional Chrome preview and isolated copy/fallback checks complete. The
+five-runtime-file overlay is built from the actual paid-access production web
+image and its source/dependencies/separate static assets are verified. Candidate
+image `c89aebcb7f3b` is staged; web/monitoring/reports retain their exact identities
+and start times. No migration, timer, permanent token or sending activation occurs.
+Exact rollback/candidate Compose inputs are privately retained and validation
+passes without installation. Restricted readback at 11:41:31 IST confirms JCL
+still verified at revision 8, setup-only, unsuppressed, with two historical attempts.
+
+JCL revision 8/setup-only consent and sequence-4 custody remain current. Proposed
+first activation is JCL setup only on 26 October, 09:00–18:00 IST, one first attempt
+within INR 10, triggered only by a fresh owner-confirmed request. The consumed
+25 October allowance is not reset. The new window/deployment/secure worker
+activation await a dated decision; see the
+[implementation and release scope](implementation/whatsapp-setup-rollout-20261025.md).
+
+## JCL opted back in after the completed STOP test (25 October)
+
+At the owner's explicit request, the supported same-number pairing message is
+received at 11:19:31 IST and verifies contact revision 8. JCL's previous setup-only
+choice is saved for that revision. Restricted read-only acceptance at 11:20:49
+confirms current sender binding, no suppression and setup eligibility; the browser
+shows Account paired and setup checked. Subscription/service remain off.
+
+No additional source, outgoing message or reservation is created; totals remain two
+historical requests/deliveries/attempts, including the old failure. The delivered/
+read/link/STOP pilot and sequence-4 recovery custody remain accepted. Permanent
+dispatch stays off; opt-in restoration is not authority for another pilot message.
+The [setup reference](implementation/whatsapp-setup-reference.md) reflects the
+restored current state rather than the earlier temporary STOP pause.
+
+## JCL opt-in restoration requested; pairing callback pending (25 October)
+
+After the completed STOP test the owner requests JCL opted in again. The supported
+same-number flow issues revision 8 at 11:18:29 IST; only the previous JCL setup
+category is saved, subscription/service off. The owner reports sending the exact
+line, but at 11:19:29 IST no new inbound event or mismatch is present. Pending
+pairing/suppression remains enforced until the authenticated callback arrives.
+No new outgoing source/attempt is created and the consumed pilot allowance is not
+reset. The delivered/read/link/STOP acceptance and sequence-4 custody stay intact.
+
+## WhatsApp first JCL setup pilot passed: delivery, link and STOP (25 October)
+
+One explicitly approved fresh setup message is sent through native restricted
+services at 11:09 IST. Authenticated Meta callbacks confirm Sent 11:09:48,
+Delivered 11:09:49 and Read 11:09:52, with no error/conflict. The owner confirms
+phone receipt and opens the correct JCL setup link. The old 22 October failed
+source/attempt remains unchanged; today has exactly one actual attempt and one
+INR 2.497100 reservation under INR 10. Utility pricing evidence is INR 0.115 before
+applicable invoice taxes; repeated status observations are not additional charges.
+
+Owner-sent STOP is processed at 11:11:42: contact revision 7 is Paused/suppressed
+and Read history remains. Three pending withdrawal records are exported to journal
+sequence 4; encrypted R2 publication/readback and independent owner-only Drive
+download/hash/MAC verification pass. Protected local/server latest custody is
+acknowledged; the final export has zero new withdrawals. All permanent sending
+flags stay off, the outbound token remains absent and readers are unchanged.
+
+This completes the first requested setup-help live acceptance. Meta business/name
+verification and account/API readiness are approved; 131042 does not recur on this
+message, without a new registration, funding, token, permission or application
+release. The connection remains paused after the successful STOP test. Continuing
+rollout and subscription/service categories need their own bounded activation;
+this one-message approval is consumed. See the
+[completed pilot and next scope](plans/whatsapp-launch-completion-20261024.md).
+
+## FW-009 explicit address review/save rehearsal tested (25 October)
+
+Following successful DigiLocker retrieval, the owner approves storing only an
+explicitly accepted address plus minimal consent/source/audit records, without
+Aadhaar image, XML or full number. The existing isolated self-test now offers
+editable address review and separate retention consent. Save creates one new
+unverified, non-default KYC address; HOME, names, phones and defaults are preserved.
+Signed short-lived proposals bind to the Workspace/Party/actor/session; locks and
+the address_saved state reject duplicates, including after address deletion.
+Address, audit metadata and state commit together, with no extra provider call.
+
+All 32 focused KYC/service tests pass in a separate disposable database, including
+tampering, actor/Workspace binding, expiry, revocation, edited inputs, audit rollback
+and consent boundaries. Ruff passes; the actual child template is inspected with
+fictional data in an isolated fixture shell. No real address was saved or provider
+call made by the agent. No migration is required. The attended --noreload server
+has not been restarted, so this new step is not yet active there. Production
+remains disabled pending consent/retention and provider/dispatch contracts. See the
+[decision](adr/2026-10-25-sandbox-reviewed-address-save.md).
+
+## FW-009 attended DigiLocker self-test succeeded (25 October)
+
+The owner reports completing the full verification journey and fetching their
+Aadhaar details in the local test after the CSRF troubleshooting. This is
+owner-reported end-to-end sandbox acceptance; no real identity fields or screenshots
+were collected to document it. The earlier pending retry is resolved. Production
+remains disabled. Customer consent/evidence retention, staff review and explicit
+address-save behavior, provider eligibility and durable call reconciliation remain
+separate work. Credential address retrieval is not proof of current residence.
+
+## FW-009 stale duplicate self-test server removed (25 October)
+
+The repeated 403 after restart came from two Windows listeners on port 8086:
+the browser remained connected to the 10:33 process, predating the 10:48 fix,
+alongside the new 10:56 process. Stopped only the identified old process; verified
+one listener remains and reloaded the authenticated consent page. No provider
+call or account-holder consent was submitted. The launcher now rejects an occupied
+port before password/token prompts; parser and actual occupied-port guard checks
+pass. The participant's fresh consent submission is still needed to confirm the
+end-to-end journey.
+
+## FW-019 novice subscription journey reviewed (25 October)
+
+The owner requests a usability review after public monthly activation. Read-only
+live walkthrough verifies contradictory unavailable-purchase messaging on JCL,
+conflicting historic/read-only and current extension dates, lost setup context
+when entering monthly billing, an unusable annual promotion for paid JSK and a
+placeholder billing-contact link. Source review also identifies the technical
+authorization-completion message and absence of a guided verified-payment finish.
+The canonical create-business/setup path is distinguished from the older separate
+four-step introduction; no fresh signup, trial, payment or cancellation is submitted.
+
+The [review](plans/subscription-journey-review-20261025.md) records twelve prioritized
+findings, observed versus source-only evidence, a proposed simpler flow and release
+acceptance. Recommended first work is truthful status/CTA display, then continuous
+setup/payment navigation. This is review documentation only; no application change,
+deployment or newly accepted billing-policy change is included. Public activation
+and outstanding renewal/settlement acceptance remain as recorded below.
+
+## FW-009 local CSRF origin fix verified (25 October)
+
+The Party sandbox's `no-referrer` response policy caused native Chrome POSTs to
+send `Origin: null`. Changed it to `same-origin`, retaining external-link
+`noreferrer` and full CSRF validation. Chrome fixture submissions reproduce the
+failure and verify the corrected Origin. All 26 focused KYC/service tests pass in
+a separate disposable database, including same-origin acceptance and null-origin
+rejection; Ruff passes. The attended `--noreload` server needs a launcher restart
+and fresh page load. Successful real DigiLocker retrieval remains unconfirmed.
+
+## WhatsApp approved test remains unsent; same-number pairing pending (25 October)
+
+The owner approves one exact fresh JCL setup message before 18:00 IST within INR 10.
+The first process is interrupted at the separate billing web restart; readback
+proves no new source/attempt/reservation. A guarded continuation returns the old
+setup source and stops before dispatch: the deployed service/constraint permits
+one request per contact enrollment revision. Preparation incorrectly assumed a
+new review could create another source under revision 4. Actual state remains
+one 22 October failed attempt, original 131042 receipt and old reservation, with
+no 25 October provider attempt or budget. Both interrupted records are retained.
+
+The existing supported same-number pairing flow is prepared in the authenticated
+owner session, now Pairing pending with a one-time 15-minute challenge. The owner
+must send it from the same personal WhatsApp number; current JCL setup choices
+must be established before the approved single send. No code is recorded in chat
+or diagnostics. Source uniqueness, permanent outbound-off settings and old evidence
+are preserved; no app release, migration, new Meta token, payment or automatic
+provider retry occurs. See the [completion plan](plans/whatsapp-launch-completion-20261024.md).
+
+The owner's reported pairing send reaches Rokkad twice at 10:53 IST, but both
+messages are `code_rejected` while the challenge is valid; contact remains pending.
+The browser shows an out-of-date form. A fresh supported challenge (revision 6)
+is issued at 10:54:56 IST, expiring 11:09:56 IST. Its exact on-screen message is
+copied to the owner's clipboard, and a hash-only server comparison passes. The
+owner is asked to paste/send it as one WhatsApp message. No code/body is recorded,
+no new setup attempt exists, and no pairing/consent guard is bypassed.
+
+The reported clipboard send also reaches the authenticated webhook at 11:01:06 IST
+but is `code_rejected`; revision 6 remains pending. The browser-session clipboard
+still matches the exact single-line prepared message, and its hash still matches
+the server challenge. Actual WhatsApp sent text is unavailable, so desktop clipboard
+behavior or extra text is not assumed. No new challenge is issued in this follow-up;
+the owner is asked to describe the sent-message format, keeping the code private.
+No setup source, outgoing attempt or new budget reservation has been created.
+
+The owner confirms additional text was included in the sent message. The exact
+code line alone is required; the still-valid revision-6 code is retained and the
+owner is guided to send only the small code-box text before 11:09 IST. No parser,
+pairing guard or source uniqueness change is needed to explain this mismatch.
+
+## FW-019 public monthly billing and routine receipts activated (25 October)
+
+The owner explicitly approves public INR 1,499/month billing (owner plus five
+staff, at most twelve collections) and automatic live payment receipts, with
+actual renewal/failure acceptance still unfinished. Activation passes at
+**10:43:55 IST**. Only the monthly cohort restriction is cleared; live binding 1,
+30-day trial terms, annual JSK-only scope and disabled generic checkout remain.
+The existing bounded mail worker now includes live paid receipts alongside
+invitation/account mail. First JSK receipt remains Delivered with exactly one attempt.
+
+HTTPS pricing and deployed restricted read-only owner renders pass. JCL and
+Lakshmi can start the offer with their own verified-owner consent; JSK's existing
+agreement prevents a duplicate purchase. JSK remains Active & Paid with six seats
+through 24 November 00:00 IST, one applied cycle and preserved trial/grant history.
+No new agreement, payment, charge or access extension is initiated by activation.
+Mail dispatch/health runs pass and all four mail timers remain active.
+
+The same `rokkad:paid-access-20261025-330597eb82bb` web image is retained. Container
+environment differs only by monthly cohort; mounts and image identity are unchanged.
+Prior configuration, guarded rollback and acceptance are retained privately under
+`public-monthly-20261025`. Existing source tests (52) cover the paid-access fix;
+this activation adds no application-code or schema change.
+
+The public monthly launch is now delivered. FW-019's remaining acceptance is
+settlement, actual renewal/failure recovery and the requested shorter held-period
+rehearsal; those results are not inferred from the successful first payment.
+Annual recurring remains separate and annual prepaid is not publicly activated.
+
+## WhatsApp verification and API readiness pass; fresh send awaits approval (25 October)
+
+Meta's exact sender account now confirms Verified business, Approved account,
+Connected sender, approved Rokkad display name and a 2,000 rolling-24-hour limit.
+INR 999.99 remains funded. The owner's local helper initially fails before Meta;
+an explicit-signature Windows credential reader and one-use encrypted handoff
+complete the actual GETs at 10:31 IST. Overall and PHONE_NUMBER/WABA/BUSINESS/APP
+messaging health are AVAILABLE. The exact template is APPROVED, English/Utility,
+with the unchanged body. No new token or further owner-run check is required.
+
+JCL pairing revision 4, setup-only consent, no suppression and the original failed
+attempt remain verified. Fresh 25 October one-attempt/INR 10 controls validate
+against deployed code; the current official tariff is unchanged. The unsent native
+candidate pins each actual reader independently, including the separately deployed
+web paid-access fix, and preserves old source/attempt/custody evidence. Its outer
+and embedded child scripts compile. No source, send, payment, account change or
+restart occurs; permanent dispatch remains off. Today's specific send approval and
+actual phone/authenticated-delivery acceptance are next. The earlier 131042 failure
+is not declared fixed merely from readiness. See the
+[completion plan](plans/whatsapp-launch-completion-20261024.md).
+
+## FW-019 first live JSK payment accepted; paid-access display fixed (25 October)
+
+Fresh live API and restricted read-only database checks verify INR 1,499 UPI
+payment `pay_TrotDmOxNUwSeY` Captured, no refund, invoice `inv_To9o6LTvwdSzfn`
+Paid, and agreement `sub_To9o5SYEBR5ofM` Active with paid_count 1. The actual period
+is 24 October 22:29:12 IST through 24 November 00:00 IST. Both payment.captured and
+subscription.charged webhooks processed successfully into exactly one local
+invoice, payment and recurring cycle. The cycle applied paid access; Subscription 2
+is Active on Plan 2 with six members. Original trial history is preserved.
+
+The old plain administrator extension masked paid access in `workspace_activity`.
+The tested one-file fix now prefers an effectively active paid subscription's
+reason/expiry over that compatible extension. Immutable grants remain fallback;
+explicit read-only and lifecycle restrictions retain precedence. JCL and Lakshmi
+retain their extensions. See the [decision](adr/2026-10-25-paid-access-over-plain-extension.md).
+
+All 52 access-policy/recurring-cycle tests pass. Candidate and deployed read-only
+checks verify the paid period, six-member entitlement, removal of the temporary
+banner, and unchanged subscription/grant fingerprints and financial counts.
+Release `rokkad:paid-access-20261025-330597eb82bb` is live at 10:21 IST, overlaying
+only access_policy.py on the accepted 23 October performance image. HTTPS and mail
+timers pass; no migration, payment, billing flag or worker-scope change occurred.
+
+The owner explicitly approves the prepared first live receipt. Exactly one attempt
+is accepted by SES at 10:30:49 IST; correlated Send and Delivery events confirm
+recipient mail-server delivery at 10:31:22 IST. The durable delivery and attempt
+are both Delivered, with no errors. No repeat send or inbox-read claim is made.
+First live capture/webhook/invoice/access/receipt acceptance is now passed.
+
+Before the subsequent approved activation above, public-monthly and routine-receipt configuration copies were staged
+in the private `public-monthly-20261025` server folder. Read-only preview verifies
+JCL/Lakshmi eligibility, INR 1,499 monthly public pricing and preserved trial terms.
+The candidate removes only the monthly cohort restriction and includes live paid
+receipts in the existing bounded mail worker; annual stays JSK-only and generic
+checkout stays off. There are zero queued receipts at preparation. Broader billing
+and future email authorization remain pending. Settlement and actual renewal/failure
+acceptance are separate; the first payment does not prove the shorter future-period
+Test Mode hold or resolve its unpaid invoices.
+
+Private operator evidence is under `outputs/paid-access-20261025/` and the dated
+JSK live observation/audit JSON files. No keys or customer contact details are
+included in this tracked record.
+
+## FW-009 attended self-test prepared (25 October)
+
+The owner reports that Surepass mobile prefill returned their real details and
+authorizes continuing with their own attended DigiLocker account. The earlier
+fictional-fixture prerequisite is removed. The Party screen requires explicit
+versioned account-holder consent, an allowed tester/Workspace and DEBUG=False;
+legacy sessions cannot retrieve documents under the new consent contract.
+Thirty focused tests pass, including consent rejection, legacy-session refusal,
+tester gating and the existing provider/RLS tests. Ruff, launcher PowerShell syntax
+and documentation checks pass. No real DigiLocker retrieval has occurred.
+
+A new local `rokkad_baseline_rehearsal_surepass_20261025` database is prepared with
+current migrations, one test Workspace (57), tester (57) and placeholder Party (33).
+Restricted-runtime readiness confirms RLS, page rendering, consent and no-store
+without making provider calls. Do not rerun test suites on this now-reserved
+self-test database. No JCL/customer database is migrated or enabled.
+
+The [attended launcher](../scripts/start_surepass_self_test.ps1) prompts locally for
+the test user's password and hidden sandbox bearer, then starts loopback port 8086.
+The account currently has no usable password and no provider credential is installed.
+The participant must run the launcher and personally complete government sign-in/
+document-sharing consent before the app can check retrieval. Identity fields remain
+transient; provider retention is not changed. See the
+[self-test runbook](plans/surepass-identity-sandbox.md).
+
+## FW-019 owner-requested test retry also unpaid; simulator advances cycle (24 October)
+
+The owner chooses retry instead of sending support mail. At 17:39:36 IST, GET
+confirms the first invoice remains Issued/payment Created with zero paid. Exactly
+one further Charge as success is submitted. The same failure/scheduled-retry toast
+returns. GET at 17:40:09 shows the simulator advanced to the next period rather
+than retrying the prior invoice: new invoice `inv_TrjxnMEZy9wDJZ` is Issued/zero
+paid and payment `pay_TrjxoldYwvrbLX` is Created. Both amounts are INR 1,768.82.
+Agreement paid_count is still zero; auth_attempts is two and one cycle remains.
+
+The second real unpaid invoice is also rejected by existing owner reconciliation
+at 17:40:38. All financial/access/subscription/receipt counts stay zero and nine
+model fingerprints remain unchanged around the rejected operation. No third
+simulation, new agreement, live charge, email or production change is performed.
+The revised support draft remains unsent. Further Charge this now clicks are not
+a verified retry path for the existing invoice; preserve these distinct periods.
+
+## FW-019 authentication passes; successful-charge simulation remains unpaid (24 October)
+
+The owner approves continuing with the retained admin email. Exactly one Dashboard
+Charge as success is submitted for the existing Test Mode agreement at about
+17:37 IST. The dashboard reports **Charge attempt failed. A retry is scheduled.**
+GETs at 17:37:01 and 17:38:08 show provider agreement Active/paid_count 0, invoice
+`inv_TrjuV2jYJ3tyQ1` Issued/INR 0 paid, and payment `pay_TrjuWrbePuKZWm` Created
+for INR 1,768.82 with no error fields. This is neither captured-cycle acceptance
+nor a proven terminal payment failure. No second simulated charge is submitted.
+
+The frozen start (17:31:35 IST) had passed while the email clarification was pending;
+the clock should have been rechecked before submitting. This run therefore cannot
+prove a pre-start financial hold, even if payment later captures. No timestamps,
+dates, agreement identity or financial evidence are changed to manufacture that
+result. The actual unpaid reconciliation guard passes at 17:37:48: provider Active
+is recorded locally but all invoice/payment/cycle/access/subscription/receipt counts
+remain zero, with nine model fingerprints unchanged around the rejected attempt.
+
+Scheduled authentication is verified. Shorter held-access and first live payment
+remain incomplete. Preserve this one unpaid provider attempt; the runbook contains
+a new, unsent support follow-up with exact evidence. No live charge, new agreement,
+email, tunnel, automatic local retry or production change is performed.
+
+## FW-019 scheduled authentication accepted; monthly simulation awaits contact clarification (24 October)
+
+After the owner clicks Success on the demo-bank page, fresh API GET at 17:13:28 IST
+reports **Authenticated** for `sub_TrjJAXOVTf9q2G`, with zero paid cycles and no
+invoices. Existing owner reconciliation records that status locally at 17:15:06.
+Invoice/Payment/Cycle/AccessResolution/Subscription/Delivery counts remain zero:
+authorization has not granted paid access. This resolves the earlier authorization
+failure for this hosted attempt. Dashboard Charge this now is available; its
+success/failure dialog is open, with neither submitted.
+
+The provider retained `admin@rokkad.com` rather than the earlier-entered fictional
+email after checkout reopened; the actual phone is fictional and customer_notify
+remains false. This discrepancy is disclosed, and permission to continue the one
+approved simulation with that existing email is pending. No email send, live
+charge or monthly simulation is performed. Frozen start remains 17:31:35 IST;
+future-hold and due-access acceptance still require an actual captured invoice.
+
+## FW-019 correct merchant restored; fresh scheduled Test Mode attempt created (24 October)
+
+The owner corrects the mistaken login. Merchant `acc_TghSKSMs2sGxxV` has the
+approved rokkad.com website and loads the exact prior test subscription/plan after
+switching to Test Mode. The other merchant's rejection does not describe Rokkad.
+One fresh, durably identified fictional agreement `sub_TrjJAXOVTf9q2G` is created
+through the pinned application at 17:01:35 IST, scheduled for **17:31:35 IST**.
+It retains INR 1,768.82 illustrative test pricing and disabled customer notices.
+No live payment or production configuration is changed. Hosted checkout displays
+Rokkad, Test Mode and INR 5 authorization; real remembered contact details are
+replaced with fictional ones. The owner separately approves the offered Skip OTP
+step after automatic review rejects its initial use. The official mock-bank page
+now renders Success/Failure, unlike the earlier blank-page attempt. Browser input
+to Success times out twice, and screenshot capture also times out; checkout shows
+Processing while provider state remains Created. The owner is asked to confirm
+Success once on that existing popup. No second attempt is initiated. Authorization,
+capture and shorter held-access acceptance are not yet established.
+
+At 17:09 IST, while helping the owner locate the bank tab, fresh inventory first
+shows it and then confirms it has closed. The remaining checkout explicitly says
+payment cancelled/could not be completed. GET at 17:09:12 IST still reports
+Created, zero paid/authorization counts and no subscription invoices. The agent
+has not clicked Try again or changed the frozen 17:31:35 start. The shortened
+rehearsal has not passed; a cancelled checkout is not an accepted paid cycle.
+
+## FW-019 support limitation verified; fresh shorter-test fixture ready (24 October)
+
+The actual 2 October engineering reply confirms Test Mode failure/Halted/recovery
+inconsistency and recommends nominal Live Mode lifecycle validation. It does not
+authorize a live test or supply a blank-bank-page fix. The current pilot checklist
+records the reply and distinguishes it from actual failure acceptance.
+
+A separate fictional database now has the complete schema for committed `9917fc03`;
+2,172 source/contract files match its Git export, excluding current uncommitted work.
+The initial omitted-contract startup failure is corrected before schema execution,
+then migration resumes against the verified empty same database. Restricted runtime
+has zero pending migrations, the non-admin owner billing page renders 200, and the
+existing Test Mode monthly plan is verified/bound at INR 1,768.82 including
+illustrative tax. The passwordless catalog operator is disabled/demoted. No provider
+agreement, payment, mail, tunnel/server or production change exists for this fixture.
+The [runbook](implementation/billing-test-rehearsal.md#fresh-shorter-test-environment-prepared-24-october)
+records exact scope. The owner approved the one fictional authorization/cycle on
+24 October. Independent read-only acceptance passes: 159 RLS tables are forced,
+all seven financial/access/mail model counts are zero, and the six-person limit
+matches the frozen catalog. The owner identifies HANUMANRAM RAJESH RATHOD as the
+Rokkad account, but the selected Test Mode merchant `acc_NPMkbz9zGyASJP` shows
+activation rejected and an empty subscription catalog. Its direct lookup of the
+known earlier test subscription fails, while fresh saved-key API GETs at 16:56 IST
+retrieve that subscription and the exact Rokkad monthly test plan successfully.
+This suggests an account mismatch, not a reason to replace credentials or create
+a duplicate catalog. Owner identification of the account containing the existing
+plan is requested. No provider attempt is created; shorter acceptance is incomplete.
+
+## FW-019 live state reconciled; real early-hold guards pass (24 October)
+
+Read-only live/provider checks at 16:27 IST confirm JSK's existing 15 October
+monthly agreement is Created, with no authorization/payment attempts and an
+unpaid issued INR 1,499 invoice. The canonical owner's recurring page renders
+Authorize; another monthly/annual purchase is correctly reserved. Production has
+zero local invoices/payments/cycles. JSK-only paid gates remain enabled and generic
+checkout remains off. Approved full access for JCL/JSK/Lakshmi ends 29 October at
+approximately 23:39:08 IST. The [current pilot checklist](plans/monthly-billing-pilot.md#current-checkpoint-public-monthly-billing-active-25-october)
+supersedes stale annual-preferred/no-agreement/earlier-deadline summaries.
+
+At 16:34 IST, both preserved Test Mode future holds pass the actual current-code
+early rejection using real provider GETs. Nine financial/access/audit/receipt
+fingerprints remain equal; transactions always roll back and clocks/dates are
+unchanged. Their real start is still 28 October at midnight IST. The old shorter
+attempt is Expired/zero paid; the intended failure remains Captured and annual
+recurring final payment/invoice remain Created/Issued. These observations do not
+prove shorter/due application or actual failure/recovery acceptance.
+
+The isolated billing command works, but the full rehearsal schema is 102 migrations
+behind current source; see the [compatibility review](implementation/billing-test-rehearsal.md#current-compatibility-and-held-access-check-24-october).
+No migration/server/tunnel, live charge, mail or production configuration change
+occurs in those checks. The initial native Chrome attempt stopped on uncertain
+URL detection; a later URL-aware browser connection successfully read the actual
+admin support thread. The 2 October 16:22 IST reply explicitly confirms inconsistent
+Test Mode failed renewals, Halted and recovery, and recommends nominal Live Mode
+validation. This documents the provider limitation but does not authorize a live
+test or establish actual failure acceptance. No specific blank-bank-page fix or
+validated shorter schedule was supplied. See the [verified reply](plans/monthly-billing-pilot.md#provider-limitation-confirmed-in-the-actual-support-reply-24-october-review).
+Next: working scheduled authorization for a fresh
+shorter fictional attempt, plus the owner's existing JSK authorization and exact
+first-payment/receipt checks before broader paid activation. Fee uncertainty is
+owner-accepted and does not block the bounded pilot. FW-019 remains incomplete.
+
+## FW-009 connected Party sandbox preview implemented (24 October)
+
+Surepass's signed-in Download Aadhaar contract is read. Party Documents / KYC now
+has a gated sandbox start/status/credential-address preview, backed by actor and
+Workspace-bound session metadata with forced RLS and a same-Workspace parent
+guard. Provider name/address are displayed transiently; customer fields, defaults,
+verification flags and loans remain unchanged. All 27 focused provider, workflow
+and registry tests pass on a new disposable test database, including restricted-role
+adversarial DML, replay, expiry, authorization, CSRF and escaping checks. Ruff passes.
+The actual screen body is visually checked with fictional data in an isolated
+fixture shell; provider calls in application tests are mocked.
+
+The feature defaults off. No credential is installed, customer database migrated,
+real identity collected, commercial proposal accepted or production service enabled.
+Actual retrieval awaits Surepass-approved fictional fixtures. Production consent/
+field evidence, retention, durable dispatch and commercial/processing terms remain
+open. See the [implementation and configuration](plans/surepass-identity-sandbox.md)
+and [boundary decision](adr/2026-10-24-surepass-sandbox-party-preview.md).
+
+## FW-009 Surepass commercial proposal read (24 October)
+
+The owner-supplied four-page PDF is now extracted and visually verified. It quotes
+DigiLocker at INR 3.50/3.00/2.50/2.00 and mobile prefill at INR 8/7/6/5 for wallet
+recharges of INR 50,000/1,00,000/3,00,000/5,00,000, excluding taxes. Both 200 and
+422 validation responses are chargeable. Per-endpoint billing, wallet validity,
+processing eligibility and retention terms remain unspecified. The
+[commercial review](plans/surepass-identity-sandbox.md) supersedes earlier unread-PDF
+statements. Recommend a smaller DigiLocker-only pilot wallet; no commercial
+acceptance, payment or additional message is performed.
+
+## FW-009 technical enquiry sent (24 October, 16:15 IST)
+
+After explicit owner approval, the prepared sandbox enquiry was sent from
+admin@rokkad.com to techsupport@surepass.io, copying gaurav.kalra@surepass.io.
+Gmail send confirmation and sent-message readback pass. It requests fictional
+fixtures or clarification of real-data sandbox behavior, minimal field scope,
+processing/retention terms and commercial rates, with replies to support@rokkad.com.
+The [exact sent enquiry](plans/surepass-identity-sandbox.md) is retained. Awaiting
+provider response; no real identity collection or production enablement occurs.
+
+## FW-009 Surepass sandbox probe implemented (24 October)
+
+Owner login resolves documentation access. One actual console session initializes
+without customer data/messaging and returns a 600-second hosted link. The journey
+reaches government DigiLocker login; no identity, OTP or consent is submitted.
+The initialization/status contracts are read. A local sandbox-only Party service
+and attended `probe_surepass_sandbox` command now pass nine database-free mocked
+Django tests and Ruff. Real console success is distinct from the Python transport's
+mocked tests. No credential installation, schema/customer writes or production
+change occurs. The [sandbox record](plans/surepass-identity-sandbox.md) includes an
+unsent support enquiry. Fictional identity fixtures, connected Party review/evidence
+UI, commercial PDF review and processing terms remain pending. This supersedes
+the earlier login-blocked checkpoint below.
+
+## Loan-detail layout removal reverted (24 October)
+
+The owner asks to return to the previous behavior. Restore the existing Tabs /
+Classic Page layout selector, browser preference handling, original templates,
+styles, JavaScript and corresponding checks. Restore the prior layout guide,
+trial decision and plan; the uncommitted tabs-only implementation is withdrawn.
+Other operational, WhatsApp and Surepass work is retained. No deployment or
+production change occurs.
+
+## WhatsApp goal refocused: resolve Meta eligibility, then delivery (24 October)
+
+The owner explicitly refocuses on useful WhatsApp integration and offers business
+registration if genuinely needed. The existing integration is deployed and the
+22 October JCL attempt failed after API acceptance with authenticated 131042.
+Recovery/operator setup is already complete for the attended pilot; repeating it
+is not the next milestone. Fresh signed-in browser checks on 24 October confirm
+Unverified business status, eligibility to start WhatsApp business verification,
+INR 999.99 funded balance and the continuing developer security-confirmation block.
+The document guide accepts business-registration evidence but does not guarantee
+Udyam acceptance. No evidence links optional GST to the delivery failure.
+
+Owner clarification of the real legal entity and owner completion of the Meta
+security check are requested. Next: prepare matching verification evidence, resolve
+the exact payment-eligibility failure, then review a newly dated one-attempt setup
+pilot. Preserve the failed source/counters; no speculative payment, retry,
+government filing, new deployment or broader dispatch is performed. Setup help,
+subscription messages and reviewed service notices retain their delivery order;
+Workspace customer traffic remains separate and policy-dependent. See the
+[completion plan](plans/whatsapp-launch-completion-20261024.md).
+
+Follow-up: the owner confirms Rajesh Rathod's sole proprietorship and an existing
+Udyam registration named Rokkad. A fresh developer tab now reaches My Apps and the
+live Rokkad Platform dashboard, with no required actions displayed; no password/code
+is entered and no security protection is changed. The earlier checkpoint is no
+longer reproduced for this session. The owner supplies the local certificate;
+read-only inspection confirms Rokkad, expected Vellore address terms and software
+service activity 62011 without printing government identifiers or copying/uploading
+the PDF. A later fresh WhatsApp-specific verification screen shows **In review**
+and about two business days estimated. The agent did not submit the application;
+no duplicate or redacted derivative is needed now. Developer bug reporting opens
+but Next remains disabled for the correct WhatsApp Messages category; no case is
+submitted. Billing eligibility remains unresolved, and access/review progress
+alone does not authorize a message retry. See the focused completion plan.
+
+## FW-009 Surepass sandbox access confirmed; contract review pending (24 October)
+
+The owner resumes address/identity integration. The Rokkad mailbox confirms
+Surepass's 22 October sandbox approval for DigiLocker Via Link and Prefill by
+Mobile, with a sandbox bearer credential supplied. The sales reply confirms a
+proposal, but its PDF has not been successfully read; generated mail summaries
+are not pricing evidence. The consented DigiLocker route is the next integration
+candidate; mobile prefill is not identity or current-residence verification.
+
+Party models, native writes and permissions have been inspected and a
+[connected implementation sequence](plans/surepass-identity-sandbox.md) prepared.
+Account documentation redirects to a login accepting terms, so the owner has been
+asked to sign in. An open Chrome extension UI subsequently blocks browser review.
+No credential installation, API test, schema/application change, real identity
+collection, commercial acceptance or deployment has occurred. Optional guidance
+and staff review remain the pilot policy; production eligibility is still open.
+
+## Approved unpacked-copy cleanup complete; backup health OK (24 October)
+
+After the folder explanation, the owner explicitly approves the two-directory
+cleanup. Fresh local/R2 archive, full content/identity and active-use checks pass.
+At 15:08 IST only unpacked rehearsal `baseline/` and `hosted/` are removed,
+reclaiming about 2.09 GiB. All five server/R2 recovery objects and parent-level
+audit/evidence remain. The initial one-off helper variable collision stops before
+any deletion; the corrected run repeats every preflight before proceeding.
+
+Independent read-only acceptance at 15:08:49 IST verifies both targets absent,
+all retained archive hashes and sibling identities, private deletion audit,
+three unchanged reader images/start times and six active timers. Public HTTPS
+returns 200; mail health has no flags and its heartbeat is sent. Backup health is
+**OK / exit 0**, no issues, **9.58 GiB free**, with fresh local/remote-completion
+evidence. This completes the selected FW-023 headroom slice; broader growth and
+alert/scheduling choices remain future work. See the
+[approved cleanup and acceptance](implementation/redundant-recovery-copies-review-20261024.md#execution-and-independent-acceptance-24-october-1508-ist).
+No retention-policy change, application deployment/migration, restart or financial/
+custody/message action occurs. The application release still requires its
+separate deployment approval. Earlier warning/proposal entries below are history.
+
+## Verified cleanup proposal for redundant unpacked recovery copies (24 October)
+
+The owner proceeds with the recommended bounded artifact review. At 14:38 IST,
+all 117,830 files in the unpacked rehearsal `baseline/` and `hosted/` directories
+match their retained archives, with no extra files, special entries or active
+mount/process/service references. All five local archives/manifest objects match
+the original hashes; fresh full-byte R2 readbacks independently verify every
+object. Retain those five objects on the server and in R2, plus all parent-level
+audit and recovery evidence. The [exact proposal](implementation/redundant-recovery-copies-review-20261024.md)
+removes only the two unpacked copies after exact-scope approval and fresh checks.
+
+Their allocated size is 2,248,441,856 bytes, approximately 2.09 GiB. With otherwise
+unchanged disk use, the observed 7.53 GiB free would become about 9.62 GiB.
+No deletion, archive expiry, retention change, deployment or application/database
+write occurs. FW-023 remains open until approved execution and backup-health
+acceptance; the later observation supersedes the earlier free-space figure only.
+
+## Operational review complete; mail heartbeat restored (24 October)
+
+The owner resumes the recommended bounded backup/mail operational task. The
+sole retained alert is a 15 October feedback startup timeout; its next scheduled
+run and current workers/queue are healthy. Original alert and journal evidence
+are preserved in a root-private incident record, and only that verified recovered
+alert is archived. At 12:39 IST the existing health service has no flags and sends
+its external heartbeat. Independent read-only verification at 12:40 IST confirms
+success/exit 0, original hashes, no active alert, unchanged live reader images/
+starts and all six active timers. Sending scope, configuration, reviewed-event
+baseline and worker timeout settings are unchanged; no customer message or
+financial write is performed. See the [operational record](implementation/backup-mail-operations-review-20261024.md).
+
+Capacity investigation is complete; remediation remains open. Latest backup
+health warns only on 7.54 GiB free with fresh recorded completion evidence and
+existing stop/staging gates satisfied. Local dumps occupy 4.90 GiB and protect
+38 uncovered points plus six recent ones. Four tentative unreferenced images
+report about 3.1 MB image-unique bytes; non-shared cache accounting is about
+43.2 MB. Shared layers and 44 uninspected large evidence files prevent treating
+this as an approved deletion manifest. No images, caches, journals, backups or
+recovery artifacts are deleted. Select bounded independently recoverable local
+artifact retirement or additional headroom; keep existing retention and protected
+current/rollback/pending artifacts. The application release and D00062 correction
+retain their separate approval boundaries. Earlier 24 October warning/alert
+observations below are the before-state, not the current mail-health result.
+
+## Future-work register reconciled with current delivery (24 October)
+
+The owner requests a current-state sync and a review of which task needs attention.
+All 32 stable FW entries are retained; the latest review replaces the stale opening
+summary, reconciles billing/mail/list/release states and labels earlier checkpoints
+as history. Active work, roadmap and delivered-slice history now agree with the
+[24 October register and recommended attention order](plans/future-work.md#current-review-24-october-2026).
+This is planning/documentation work, not selection of a deferred implementation.
+
+GitHub/current local main are `9917fc03`. A restricted, database-enforced read-only
+production check at 11:59–12:01 IST confirms all three readers remain on `5ec176e2`
+and Accounts 0002 / Loans 0100 / data_portability 0033. The expanded lifecycle/
+density/staff release and its three migrations still await deployment approval.
+
+The installed backup checker returns WARNING only for 7.55 GiB free, below the
+8 GiB warning but above the 5 GiB stop; recorded local/remote completion evidence
+is fresh. No dump hash, remote download or restore is repeated. Saved mail health
+still reports `unacknowledged_worker_failure`, withholding its external heartbeat;
+account/invitation scope and all six timers remain active. JSK's named monthly/
+annual-prepaid gates are enabled, generic checkout is off and production contains
+zero invoices/payments. All three existing Workspaces have canonical full access
+through 29 October at 23:39 IST. WhatsApp inbound remains on, intents/dispatch off.
+
+Recommended attention begins with bounded capacity/failed-unit review, then the
+approved-scope release after deployment consent and D00062's separate correction.
+Review paid/continuity acceptance before 29 October in parallel; provider-blocked
+WhatsApp and measurement-led performance follow. FW-032, enforced independent
+approval, named roles, Khata and the large monitoring programme are not resumed.
+RA00692 and the approved duplicate cancellation are not reopened. No production
+write, deployment, access extension, provider charge, message or alert
+acknowledgement occurs. Ignored evidence: `.tmp/future-work-sync-20261024/`.
 
 ## Staff completion merged; expanded candidate verified (23 October)
 
@@ -785,7 +1568,7 @@ See the [release record](implementation/closing-release-20261022.md).
 
 ## Future-work review and selected backup health check (21 October)
 
-The [future-work register](plans/future-work.md#current-review-21-october-2026)
+The [future-work register](plans/future-work.md#review-history-21-to-23-october-2026)
 and [active sequence](plans/active.md) now distinguish current production,
 committed local work, open PRs and deferred acceptance. Production remains
 `c1ae606e`; main/default is `5b9d5ac6`. Draft dashboard/performance PR #8 is at
