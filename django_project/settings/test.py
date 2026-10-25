@@ -2,6 +2,12 @@
 
 from .migration import *  # noqa: F403
 
+SUREPASS_SANDBOX_ENABLED = False
+SUREPASS_SANDBOX_SELF_TEST_ENABLED = False
+SUREPASS_SANDBOX_WORKSPACE_IDS = []
+SUREPASS_SANDBOX_TESTER_IDS = []
+SUREPASS_SANDBOX_TOKEN = ""
+
 # Tests must never inherit payment credentials/mode from a developer's .env.
 BILLING_PROVIDER_MODE = "test"
 BILLING_TAX_RATE = "18"  # Fictional arithmetic fixture, never production policy.
