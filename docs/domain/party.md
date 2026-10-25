@@ -1,11 +1,42 @@
 ---
 status: active
 owner: project
-updated: 2026-10-17
+updated: 2026-10-25
 tags: [domain, party]
 ---
 
 # Party
+
+Sandbox retrievals now create one immutable uncharged observation per session,
+containing only Workspace/session references, retrieval time and policy version.
+The tester sees their ten latest retrievals for that Party. Saving or declining
+does not add a unit; cancellation cannot erase a completed observation. These
+are server-side observations, not browser-delivery evidence or invoice authority;
+the current outer transaction can still roll them back. See the
+[workspace charging decision](../adr/2026-10-25-workspace-identity-usage-charging.md).
+
+An explicit local stop now prevents further self-test retrieval and address save,
+without claiming cancellation/deletion at Surepass or DigiLocker. It preserves a
+minimal actor/state audit and does not delete already accepted addresses. Recorded
+uncertain provider outcomes block new tests even after expiry or local stopping;
+they require reconciliation rather than a generic retry. The separate remote-call
+commit/crash gap remains open; see [readiness](../plans/surepass-production-readiness.md).
+
+The isolated DigiLocker self-test now offers a separately consented review/save
+step. It adds a new unverified, non-default KYC address through the existing Party
+address model, without altering HOME/name/phone/defaults. Expiring signed proposals
+bind to the original Workspace, Party, actor and session; a locked one-time save
+records minimal consent/source audit metadata without identity text. Edits are
+reviewed input, not provider-verified facts. Address deletion preserves audit and
+existing backups. See the [review/save boundary](../adr/2026-10-25-sandbox-reviewed-address-save.md).
+
+An optional, disabled-by-default DigiLocker sandbox screen sits under Documents /
+KYC for explicitly allowed test Workspaces and testers. The account holder must
+consent to an attended self-test using their own DigiLocker account. It shows a transient
+credential name/address after server validation; preview alone does not save identity fields,
+mark verification, establish current HOME residence or phone possession, or gate
+loans. Session metadata stays with its original Party on merge and archived Parties
+cannot use it. See the [sandbox decision](../adr/2026-10-24-surepass-sandbox-party-preview.md).
 
 The Loans tab now breaks total outstanding into principal, pending interest and
 fees across every displayed loan kind, independently of pagination. Active

@@ -1,0 +1,117 @@
+{% extends 'base_tenant.html' %}
+{% load i18n %}
+{% block title %}{% translate "DigiLocker sandbox preview" %}{% endblock %}
+{% block workspace_content %}
+<div hx-history="false" class="container py-3">
+    <a href="{% url 'workspace_party:party_detail' workspace_slug=request.workspace.slug pk=party.pk %}?tab=kyc">{% translate "Back to Documents / KYC" %}</a>
+    <h1 class="h3 mt-3">{% translate "DigiLocker sandbox preview" %}</h1>
+    <p>{{ party.display_name }}</p>
+    <div class="alert alert-warning">
+        {% translate "This test uses your own real DigiLocker account. Complete sign-in and document-sharing consent yourself on the government page. Do not use another person's account or share your PIN or OTP with staff." %}
+    </div>
+    <p>{% translate "This optional test shows the name and address on a DigiLocker Aadhaar credential. It does not establish current residence, phone possession or that the person presenting it is the customer." %}</p>
+    {% if error %}<div role="alert" class="alert alert-danger">{{ error }}</div>{% endif %}
+    {% if result_message %}<div role="status" class="alert alert-info">{{ result_message }}</div>{% endif %}
+    {% if hosted_url %}
+    <p><a class="btn btn-primary" href="{{ hosted_url }}" target="_blank" rel="noopener noreferrer">{% translate "Open DigiLocker test" %}</a></p>
+    <p class="text-muted">{% translate "This link is shown once. Keep this page open and return here after completing the test. If the link is lost, wait for expiry before starting a new session." %}</p>
+    {% endif %}
+    {% if session %}
+        <p>{% translate "Session expires:" %} {{ session.expires_at }}</p>
+        {% if session.state == 'pending' %}
+        <form method="post" hx-boost="false">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="check">
+            <input type="hidden" name="session_id" value="{{ session.pk }}">
+            <button class="btn btn-outline-primary" type="submit">{% translate "Check test result" %}</button>
+        </form>
+        <p class="small text-muted mt-2">{% translate "Check only after completing the journey. Each check contacts Surepass; billing per endpoint is awaiting confirmation." %}</p>
+        {% elif session.state == 'uncertain' or session.state == 'cancelled_uncertain' %}
+        <p role="alert">{% translate "The provider result is uncertain. Another test is blocked until reconciliation, even after this session expires. Stopping the test does not clear that block." %}</p>
+        {% elif session.state == 'cancelled' %}
+        <p>{% translate "This test was stopped in Rokkad. Retrieval and saving are blocked. The provider session may remain active until it expires; close its tab if you no longer wish to continue." %}</p>
+        {% elif session.state == 'address_saved' %}
+        <p>{% translate "The reviewed test address was saved once. You can edit or delete it in Addresses. No verification badge was set." %}</p>
+        {% elif not preview and not review_form %}
+        <p>{% translate "This session cannot be checked again. Any preview was shown once and was not saved. Wait for expiry before starting a new test." %}</p>
+        {% endif %}
+    {% else %}
+        <form method="post" hx-boost="false">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="start">
+            <div class="form-check mb-3">
+                <input class="form-check-input" id="self-test-consent" type="checkbox" name="self_test_consent" value="yes" required>
+                <label class="form-check-label" for="self-test-consent">{% translate "I am the account holder. I agree to use my own DigiLocker account for this Rokkad integration test and authorize Rokkad to retrieve my Aadhaar document data through Surepass to display a temporary name/address preview." %}</label>
+            </div>
+            <p class="small text-muted">{% translate "Surepass's response may include other identity fields. Rokkad discards those fields. The preview is temporary unless you separately choose to save a reviewed address on the next screen. Rokkad records the initiating user, consent version, session reference, time and progress. This does not delete records held by Surepass or DigiLocker; their processing and retention terms apply. You can cancel on the provider page or leave without completing the test." %}</p>
+            <button class="btn btn-primary" type="submit">{% translate "Start sandbox test" %}</button>
+        </form>
+    {% endif %}
+    {% if preview %}
+    <section class="card mt-4" aria-labelledby="preview-title">
+        <div class="card-body">
+            <h2 id="preview-title" class="h5">{% translate "Credential address — sandbox preview" %}</h2>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">{% translate "Name on credential" %}</dt><dd class="col-sm-9">{{ preview.full_name }}</dd>
+                <dt class="col-sm-3">{% translate "Address on credential" %}</dt><dd class="col-sm-9">{{ preview.full_address|linebreaksbr }}</dd>
+                <dt class="col-sm-3">{% translate "Town / city" %}</dt><dd class="col-sm-9">{{ preview.city|default:'—' }}</dd>
+                <dt class="col-sm-3">{% translate "District" %}</dt><dd class="col-sm-9">{{ preview.district|default:'—' }}</dd>
+                <dt class="col-sm-3">{% translate "State" %}</dt><dd class="col-sm-9">{{ preview.state|default:'—' }}</dd>
+                <dt class="col-sm-3">{% translate "Postal code" %}</dt><dd class="col-sm-9">{{ preview.postal_code|default:'—' }}</dd>
+                <dt class="col-sm-3">{% translate "Country" %}</dt><dd class="col-sm-9">{{ preview.country|default:'—' }}</dd>
+            </dl>
+            <p class="mt-3 mb-0">{% translate "Preview only: no address, name, default selection or verification badge was saved. The preview is not retained and will disappear when you leave this page." %}</p>
+        </div>
+    </section>
+    {% endif %}
+    {% if review_form %}
+    <section class="card mt-4" aria-labelledby="review-address-title">
+        <div class="card-body">
+            <h2 id="review-address-title" class="h5">{% translate "Review and optionally save a test address" %}</h2>
+            <p>{% translate "Saving is optional. Check the fields below against the credential shown above. Changes are your reviewed address, not provider-verified facts. This adds a separate KYC address and leaves HOME and default selections unchanged." %}</p>
+            <form method="post" hx-boost="false" autocomplete="off">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_address">
+                <input type="hidden" name="review_token" value="{{ review_token }}">
+                {{ review_form.non_field_errors }}
+                {% for field in review_form %}
+                    {% if field.name == 'retain_address_consent' %}
+                    <div class="form-check mb-3">
+                        {{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field.errors }}
+                    </div>
+                    {% else %}
+                    <div class="mb-3">
+                        {{ field.label_tag }} {{ field }} {{ field.errors }}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+                <button class="btn btn-outline-primary" type="submit">{% translate "Save reviewed test address" %}</button>
+                <a class="btn btn-link" href="{% url 'workspace_party:party_detail' workspace_slug=request.workspace.slug pk=party.pk %}?tab=kyc">{% translate "Leave without saving" %}</a>
+            </form>
+            <p class="small text-muted mt-3">{% translate "The review expires with this short test session. Only the address you accept is saved, with a minimal consent/source audit record. No Aadhaar card image, XML, full number or name is saved by this action. Delete the test address in Addresses when finished; deletion does not erase audit records or existing backups." %}</p>
+        </div>
+    </section>
+    {% endif %}
+    {% if session.state == 'pending' or session.state == 'previewed' or session.state == 'uncertain' %}
+    <form method="post" hx-boost="false" class="mt-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="cancel">
+        <input type="hidden" name="session_id" value="{{ session.pk }}">
+        <button class="btn btn-outline-secondary" type="submit">{% translate "Stop this test" %}</button>
+        <p class="small text-muted mt-2">{% translate "Stops further retrieval and saving in Rokkad. It does not cancel the provider session or delete provider-held data." %}</p>
+    </form>
+    {% endif %}
+    {% if retrieval_history %}
+    <section class="mt-4" aria-label="Sandbox retrieval history">
+        <h2 class="h5">{% translate "Your recent test retrievals" %}</h2>
+        <p>{% translate "These sandbox retrievals are uncharged. Saving or declining an address does not add another retrieval. This history does not confirm provider cost or that a result reached your browser." %}</p>
+        <ul>
+            {% for retrieval in retrieval_history %}
+            <li>{% translate "Test" %} #{{ retrieval.session_id }} — {{ retrieval.retrieved_at }} — {% translate "Address retrieved; no charge" %}</li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

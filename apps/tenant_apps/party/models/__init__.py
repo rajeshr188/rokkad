@@ -6,8 +6,11 @@ from .photo import PartyPhoto
 from .portal import PartyPortalAccess
 from .relationship import PartyRelationship
 from .role import PartyRole, PartyRoleType
+from .sandbox_kyc import PartySandboxKYCSession, PartySandboxKYCUsage
 
 __all__ = [
+    "PartySandboxKYCSession",
+    "PartySandboxKYCUsage",
     "Party",
     "PartyPhoto",
     "PartyCodeSequence",
