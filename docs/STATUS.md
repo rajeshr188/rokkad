@@ -24,11 +24,24 @@ now include public trial, subscription journey and initial setup. Broader local
 coverage exposes presentation/fixture gaps; the corrected final **42-check** run,
 including both browser walkthroughs, passes on a fresh disposable database.
 All **45 JavaScript** and **three isolated payment-browser** checks, Ruff,
-47-file Black/AST, dependencies, migration drift, source boundaries, archives and
+49-file Black/AST, dependencies, migration drift, source boundaries, archives and
 hygiene pass. The broader 930-check selection is not claimed as a full passing
 result. Complete hosted CI and PR review remain integration gates. See the
 [checkpoint record](implementation/worktree-checkpoint-20261025.md). No deployment,
 normal/attended database change or external activation is included.
+
+With explicit destination approval, the initial six-commit checkpoint is pushed and
+[draft PR 20](https://github.com/rajeshr188/rokkad/pull/20) is open. Initial hosted
+quality, foundation, rates and billing checks pass. Boundary acceptance identifies
+the shared HTTP fixture's superseded direct-to-setup assumption; its helper now
+follows the accepted access-choice journey. The supplemental local run separately
+reveals billing migration cleanup leaving dependent WhatsApp tables rolled back.
+Full graph restoration plus the next WhatsApp history case passes on one fresh
+database; the fixture repair changes no application migration/runtime behavior.
+The corrected full operator journey passes all **17 cases**, including creation,
+lending, release/reprint and Workspace/permission boundaries, in 268.853 seconds
+on a fresh disposable database, which is destroyed. Hosted CI for the final
+commit is recorded on PR 20 and remains an integration gate alongside review.
 
 ## FW-009 charging policy accepted; uncharged retrieval history tested (25 October)
 

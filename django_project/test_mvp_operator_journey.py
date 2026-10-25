@@ -128,13 +128,25 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         self.assertFalse(Subscription.objects.filter(company=workspace).exists())
         destination = self.client.get(response.url, follow=True)
         self.assertEqual(destination.status_code, 200)
+        choice = reverse(
+            "workspace_subscriptions:plan-list",
+            kwargs={"workspace_slug": workspace.slug},
+        )
+        self.assertEqual(response.url, choice + "?setup_step=business&setup_path=new")
+        self.assertEqual(destination.request["PATH_INFO"], choice)
+        self.assertContains(destination, "Set up first")
+        setup = reverse(
+            "workspace_slug_settings_setup",
+            kwargs={"workspace_slug": workspace.slug},
+        )
+        self.assertContains(destination, setup + "?step=business&amp;path=new")
+        self.assertFalse(Subscription.objects.filter(company=workspace).exists())
+        destination = self._get(setup + "?step=business&path=new")
         self.assertEqual(
             destination.request["PATH_INFO"],
-            reverse(
-                "workspace_slug_settings_setup",
-                kwargs={"workspace_slug": workspace.slug},
-            ),
+            setup,
         )
+        self.assertFalse(Subscription.objects.filter(company=workspace).exists())
         # Dashboard/servicing fixtures use the explicit test grant. Public offer
         # activation and owner configuration gates have separate HTTP coverage.
         start_workspace_trial(workspace)

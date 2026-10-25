@@ -740,6 +740,10 @@ Owner-only migrations use
 Web/workers always use restricted runtime credentials. Tests use
 `--settings django_project.settings.test`; adversarial DML must run restricted.
 Never test against normal business databases or run competing suites on one DB.
+Migration regression tests must restore the original full graph of leaf targets:
+downgrading one app can reverse dependent apps, and restoring only that app leaves
+later tests without their tables. Keep historical-model assertions inside the
+disposable test database; never repair that fixture state in a business database.
 See [testing](implementation/testing-and-migrations.md) and
 [container/CI](implementation/container-and-ci.md).
 
