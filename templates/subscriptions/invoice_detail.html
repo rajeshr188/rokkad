@@ -360,7 +360,7 @@
             <p>{{ invoice.billing_resolution.get_action_display }} ? {{ invoice.billing_resolution.created_at }}</p>
             <p>{{ invoice.billing_resolution.reason }}</p>
         </section>
-        {% elif invoice.checkout_snapshot %}
+        {% elif invoice.checkout_snapshot and invoice.payment.status == 'refunded' or invoice.checkout_snapshot and invoice.status == 'issued' %}
         <details class="notes-section">
             <summary>Resolve billing review</summary>
             <p>Retaining access leaves the existing term unchanged, including its expiry.
@@ -414,8 +414,8 @@
         {% if invoice.status != 'paid' %}
         <div class="notes-section">
             <h5>Payment Instructions</h5>
-            <p>To complete payment for this invoice, please visit your <a href="{% url 'workspace_subscriptions:dashboard' workspace_slug=request.workspace.slug %}">billing dashboard</a> and proceed with checkout.</p>
-            <p class="small text-muted mb-0">Accepted payment methods: Credit Card, Debit Card, UPI, Bank Transfer</p>
+            <p>Review this existing payment from your <a href="{% url 'workspace_subscriptions:dashboard' workspace_slug=request.workspace.slug %}">Subscription page</a>. If you have already authorized or paid, contact billing support before trying again.</p>
+            <p class="small text-muted mb-0">Available payment methods are shown by Razorpay during checkout.</p>
         </div>
         {% endif %}
         
@@ -441,7 +441,7 @@
                 <i class="fas fa-download"></i> Download PDF
             </a>
             <a href="{% url 'workspace_subscriptions:dashboard' workspace_slug=request.workspace.slug %}" class="btn btn-outline-secondary">
-                <i class="fas fa-arrow-left"></i> Back to Dashboard
+                <i class="fas fa-arrow-left"></i> Back to Subscription
             </a>
             <button class="btn btn-outline-secondary" onclick="window.print()">
                 <i class="fas fa-print"></i> Print

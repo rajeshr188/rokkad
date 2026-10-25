@@ -1,10 +1,12 @@
 from django.urls import path
 
 from . import views
+from .sandbox_views import party_sandbox_kyc
 
 app_name = "party"
 
 urlpatterns = [
+    path("<int:pk>/kyc/sandbox/", party_sandbox_kyc, name="party_sandbox_kyc"),
     path(
         "<int:pk>/relationships/autocomplete/",
         views.party_relationship_autocomplete,

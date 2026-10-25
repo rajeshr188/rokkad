@@ -9,7 +9,8 @@
         <p class="lead">Invite your team to collaborate.</p>
         <div class="alert alert-secondary">
             <i class="bi bi-people"></i>
-            Team members can help you manage {{ company.name }}. You can always add more later!
+            Team members can help you manage {{ company.name }}. You can also work alone and invite staff later.
+            {% if seat_capacity.has_limit %}<p class="mb-0">{{ seat_capacity.members_and_pending_remaining }} seats available of {{ seat_capacity.limit }} total. The owner and pending invitations count toward the allowance.</p>{% endif %}
         </div>
     </div>
 

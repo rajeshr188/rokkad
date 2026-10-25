@@ -56,6 +56,7 @@ from .models import (
 from .selectors import party_detail_queryset
 from .resources import PartyResource
 from .services.party_merge import merge_parties
+from .services.sandbox_kyc import sandbox_available
 
 PARTY_EXPORT_FORMATS = {
     "csv": "text/csv",
@@ -290,6 +291,8 @@ def _party_detail_context(
         "identifier_form": identifier_form,
         "document_form": document_form,
         "can_edit_customer": can_edit_customer,
+        "can_preview_sandbox_kyc": can_edit_customer
+        and sandbox_available(party.workspace_id, request.user.pk),
         "can_start_customer_loan": access.can("data.view")
         and access.can("data.create"),
         "can_export_customer_loans": access.can("data.view")

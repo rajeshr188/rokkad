@@ -1,14 +1,174 @@
 ---
-status: preparation
+status: active
 owner: project
-updated: 2026-10-09
+updated: 2026-10-25
 tags: [billing, pilot, commercial, razorpay]
 related: [subscription-monetization-rollout.md, ../implementation/billing-provider-readiness.md]
 ---
 
 # Monthly billing pilot
 
-## Current pilot choice: annual prepaid (9 October)
+## Current checkpoint: public monthly billing active (25 October)
+
+The owner approves public monthly billing and routine live receipts. Activation
+passes at **10:43:55 IST**: eligible verified owners can now choose the INR 1,499
+monthly offer, with six seats and at most twelve collections. Public pricing and
+actual owner renders pass; JCL/Lakshmi are eligible and JSK cannot create a duplicate
+agreement. The 30-day trial remains optional, one Workspace per owner, with no card
+or automatic conversion. An active trial must finish before paid consent.
+
+The scheduled bounded mail worker includes paid live receipts; dispatch and health
+checks pass. Annual prepaid remains JSK-only and generic checkout stays disabled.
+Activation itself creates no agreement or charge. Private rollback/acceptance is
+retained under `public-monthly-20261025` on the server.
+
+The owner's real INR 1,499 UPI payment is verified Captured with no refund.
+Razorpay's existing monthly agreement is Active with paid_count 1. Both capture
+and charged webhooks processed into one invoice/payment/cycle; paid access was
+applied through **24 November 00:00 IST**, with six seats and preserved trial dates.
+
+The temporary-access notice was an access-policy precedence defect, not a missing
+payment. The one-file fix is deployed and verified: valid paid access now supplies
+the status/expiry ahead of a plain extension. JCL/Lakshmi keep their extensions.
+See [Status](../STATUS.md#fw-019-first-live-jsk-payment-accepted-paid-access-display-fixed-25-october).
+
+| Acceptance | Current result | Next action |
+| --- | --- | --- |
+| First live capture, webhook, invoice, paid access | Passed on the owner's actual payment | Monitor duplicates/failures and preserve provider period |
+| Accurate JSK access display | Fixed in production; 52 tests and read-only release checks pass | Refresh the Billing page |
+| First live receipt | Passed: owner-approved one-send receipt; correlated SES Send/Delivery at 10:31 IST | Preserve delivery evidence; no resend |
+| Routine receipts and wider monthly offer | Owner-approved activation passed; public pricing, JCL/Lakshmi eligibility and mail health verified | Monitor real owner consent, captures and receipt outcomes |
+| Settlement and actual renewal | Not established by capture | Observe settlement and next actual collection; fee uncertainty is accepted |
+| Shorter held period / failure recovery | Prior Test Mode limitations unchanged | Retain as explicit unfinished acceptance; do not describe first payment as a renewal |
+
+No additional charge or mandate is required to resolve JSK's display issue.
+Read-only public-monthly preview has no billing evidence blockers: JCL and
+Lakshmi's verified owners are eligible, using four and three seats respectively.
+Public pricing renders INR 1,499/month and the 30-day trial; annual remains private.
+JSK's existing paid agreement prevents a duplicate purchase. The preview was
+followed by the owner-approved activation above, preserving trials and requiring
+each owner's explicit subscription consent. Actual renewal/failure, settlement
+and shorter held-period acceptance remain explicitly unfinished.
+The previous checkpoint below is historical and no longer describes payment state.
+
+## Historical checkpoint: existing monthly authorization awaited owner (24 October)
+
+FW-019 remains in launch validation. Read-only live/provider checks at **16:27 IST**
+confirm JSK has a new, open monthly agreement, created on 15 October, for the
+reviewed **INR 1,499/month**, six-member offer and at most twelve collections.
+Provider state is Created, authorization attempts and paid count are zero, and
+its issued INR 1,499 invoice has no payment or order-payment attempts. Production
+still has zero local invoices, payments and recurring cycles.
+
+Shorter-test follow-up at **16:56 IST** finds a likely dashboard/API account
+mismatch: the owner-selected HANUMANRAM merchant is in Test Mode but has an empty
+subscription catalog, an activation-rejected banner and cannot load the known
+older test subscription. The saved Rokkad test keys still retrieve that subscription
+and the exact existing monthly test plan. Identify the account holding that plan
+before starting the fresh rehearsal; do not infer production revocation from this
+other dashboard state or replace working credentials. See the
+[fresh-fixture record](../implementation/billing-test-rehearsal.md#fresh-shorter-test-environment-prepared-24-october).
+
+The canonical owner's [Recurring payments page](https://rokkad.com/w/jsk/settings/billing/recurring/)
+renders the **Authorize** action for that existing agreement. A fresh monthly
+purchase choice is unavailable because this agreement already reserves the
+Workspace; the same reservation correctly prevents annual checkout. Continue the
+existing authorization rather than creating another mandate. The cancelled
+9 October agreement remains historical. Do not cancel the new agreement or switch
+payment paths without the owner's instruction.
+
+JSK-only monthly and annual-prepaid publication gates are enabled; generic checkout
+is off. This is an attended pilot, not public paid activation. All three existing
+Workspaces have explicitly approved full-access extensions through **29 October
+2026 at approximately 23:39:08 IST**, with original fractional timestamps retained.
+Their original trial dates and payment evidence are unchanged. JCL/Lakshmi are
+still outside the paid cohort. The owner accepts fee uncertainty; itemized fees
+are a settlement-reconciliation task, not a technical launch gate.
+
+| Requirement | Evidence on 24 October | Remaining action |
+| --- | --- | --- |
+| JSK owner can initiate monthly payment | Existing agreement and rendered Authorize action verified; no payment attempts | Canonical owner completes the existing Razorpay authorization; agent has not submitted a payment |
+| First live payment and access | No live invoice/payment/cycle recorded locally | Verify capture, signed callback or reconciled delivery, exactly one invoice/payment/cycle, exact paid dates and six-member terms |
+| First live receipt and settlement | Not established by Test Mode mail acceptance | Review the actual receipt recipient/queue, obtain exact-send approval, verify delivery and reconcile actual settlement |
+| Shorter held-access rehearsal | Fresh 24 October hosted authorization passes. Initial Charge as success and one owner-requested retry both report failed/scheduled retry. The retry advances the period; both invoices/payments remain Issued/Created, zero paid at 17:40 IST | Preserve both unpaid periods; no further charge loop. Investigate the simulator's supported capture/retry path. The original start passed before charging, so this run does not prove shorter pre-start hold/due application |
+| Existing future-period guards | Both preserved holds rejected early using current code and real provider GETs at 16:34 IST; all nine financial/access/audit/receipt fingerprints unchanged | Preserve actual 28 October starts; verify due application, exact dates/entitlements and idempotence when eligible |
+| Actual failure and recovery | Earlier intended failure is still Captured; 2 October support reply now verified confirms inconsistent Test Mode failure/Halted/recovery | Retain local regression coverage and documented limitation; review a separately authorized live validation if desired, without labelling provider failure acceptance passed |
+| Annual recurring | Final payment remains Created and invoice Issued | Deferred separately; annual one-time prepaid is a different implemented purchase path |
+| Public paid activation | JSK-only cohort retained | Review pilot acceptance and receipt-dispatch scope before widening either paid cohort |
+
+The shorter rehearsal remains an explicit objective. The 28 October fallback does
+not satisfy it, and is not a mandatory provider waiting period or a promised launch
+date. Test scheduling must preserve real provider timestamps and normal access
+guards. Current official [Test Mode documentation](https://razorpay.com/docs/payments/subscriptions/test/)
+describes early simulated charges and three-day card-token validity; neither
+explains the earlier successful failure simulation or proves a new schedule works.
+
+The fresh run now verifies scheduled authentication and actual rejection of its
+unpaid invoice, with no local paid access or receipt. It does not verify captured
+renewal, failed/Halted/recovery transitions, or held-period application. The
+[runbook](../implementation/billing-test-rehearsal.md#fresh-shorter-test-environment-prepared-24-october)
+records exact identities/timestamps, the missed pre-start window, and an unsent
+technical follow-up with new evidence. No additional simulated/live charge is
+authorized by the provider's scheduled-retry banner.
+
+The browser's URL-aware connection subsequently restored read-only access to the
+correct admin inbox. The actual **2 October, 16:22 IST** engineering reply in
+21146138 is now verified; see the support finding below. No new message was sent.
+No tunnel, test server, charge or production setting change was made by these
+checks. Separate current-schema rehearsal preparation is recorded in the runbook.
+
+The preserved rehearsal has the billing schema required by the command, but is
+102 migrations behind the current worktree, including the account UI-density field
+and unrelated application tables. Its current command-path early guard passes;
+this is not full browser compatibility. Review a separate current-schema fictional
+database for a fresh browser attempt rather than blindly migrating retained evidence.
+See the [rehearsal compatibility check](../implementation/billing-test-rehearsal.md#current-compatibility-and-held-access-check-24-october).
+
+Ignored operator evidence: `outputs/billing-resume-live-20261024.py` (live GET/render
+probe), `outputs/billing-resume-test-20261024.json`,
+`outputs/billing-held-inventory-20261024.json`,
+`outputs/billing-schema-review-20261024.json` and
+`outputs/billing-early-hold-check-20261024.json`. Earlier dated entries below are
+historical; in particular, annual preference, no-agreement statements and earlier
+grace deadlines do not describe today's JSK state.
+
+### Provider limitation confirmed in the actual support reply (24 October review)
+
+Bhargavi S Joshi's **2 October 2026, 16:22 IST** reply in
+[ticket 21146138's email thread](https://mail.google.com/mail/u/3/#search/21146138/FMfcgzQhWfSGxfmxtBczmxPSZcvNtVjr)
+explicitly states that failed renewals, entry into Halted and reactivation can be
+inconsistent in Test Mode and may not demonstrate the complete lifecycle. Each
+simulated billing cycle needs the dashboard's Charge Now action. Support recommends
+a nominal Live Mode subscription to validate actual lifecycle/webhook behavior.
+This is provider guidance, not customer consent or authority to create/charge a
+new live agreement. No new live test is selected or initiated by reading it.
+
+The reply also confirms a refundable INR 5 authorization for scheduled starts
+without upfront add-ons, followed by activation on the first cycle payment. It
+does **not** give a specific fix for the blank bank page, settle the preserved
+annual attempt, explain the failure selection that captured, or provide a shorter
+schedule with validated invoice timestamps. Preserve those observations. The
+supported limitation is now documented, so another identical support enquiry is
+not the next action. A fresh attended scheduled Test Mode attempt can evaluate
+whether authorization now works; only its actual captured period and real due
+application can establish the requested shorter held-access acceptance.
+
+The official [Test Mode guide](https://razorpay.com/docs/payments/subscriptions/test/)
+also describes a dashboard **Start Subscription / Pay by Card / Success** route.
+That hosted route is a supported candidate for the fresh attempt; it has not been
+verified for this account/schedule. The guide calls a successfully authorized
+future-start subscription Authenticated, whereas the email describes Created.
+Record the actual provider response and token outcome instead of changing local
+validation to fit either wording. Neither token authorization nor an Active label
+is a substitute for the exact captured invoice period.
+
+The search row still displayed 29 September; opening the thread revealed the
+2 October reply. The thread contains five messages and ends with that reply in
+this review. The earlier browser-access/unread statements describe the prior
+attempt, not the present evidence. No broader claim about every possible support
+channel or every newer Razorpay email is made.
+
+## Historical pilot choice: annual prepaid (9 October)
 
 JSK's owner selected INR 14,990 once for twelve months without automatic renewal.
 The unused monthly mandate and its unpaid provider invoice are cancelled and its
@@ -31,7 +191,7 @@ The earlier monthly-only pilot target below is historical; the owner changed the
 payment preference without changing the offer's six-member scope or public rollout.
 
 
-## Current JSK pilot: enabled 8 October 2026
+## Historical JSK activation: 8 October 2026
 
 The twelve-file JSK-only release is live at 17:57 IST. The owner can open
 [JSK Recurring payments](https://rokkad.com/w/jsk/settings/billing/recurring/)

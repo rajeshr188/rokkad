@@ -45,13 +45,22 @@ class InitialBusinessSetupAccessTests(TestCase):
     def url(self, name, **kwargs):
         return reverse(name, kwargs={"workspace_slug": self.workspace.slug, **kwargs})
 
-    def test_creation_follows_through_to_setup_without_starting_billing(self):
+    def test_creation_offers_access_choice_then_setup_without_starting_billing(self):
         setup = self.url("workspace_slug_settings_setup")
+        choice = self.url("workspace_subscriptions:plan-list")
         self.assertEqual(self.created_response.status_code, 200)
-        self.assertEqual(self.created_response.redirect_chain, [(setup, 302)])
-        self.assertContains(self.created_response, "setup-stepper")
+        self.assertEqual(
+            self.created_response.redirect_chain,
+            [(choice + "?setup_step=business&setup_path=new", 302)],
+        )
+        self.assertContains(self.created_response, "Set up first")
         self.assertContains(
-            self.created_response,
+            self.created_response, setup + "?step=business&amp;path=new"
+        )
+        response = self.client.get(setup, {"step": "business", "path": "new"})
+        self.assertContains(response, "setup-stepper")
+        self.assertContains(
+            response,
             "Start an available trial or activate a plan before recording loans.",
         )
         self.assertEqual(workspace_activity(self.workspace).mode, "recovery")
@@ -68,7 +77,10 @@ class InitialBusinessSetupAccessTests(TestCase):
                 )
                 self.assertContains(response, "setup-stepper")
                 if step == "review":
-                    self.assertContains(response, "Review free trial and access")
+                    self.assertContains(response, "Choose free trial or monthly")
+                    self.assertContains(
+                        response, "?setup_step=review&amp;setup_path=new"
+                    )
                     self.assertNotContains(response, "Create your first loan")
         for route in (
             "workspace_loans:license_create",

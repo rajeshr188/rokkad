@@ -3,7 +3,7 @@
 {% if business_setup.ready and can_create_loan %}
   <a class="btn btn-primary" href="{% url 'workspace_slug_loan_create' company.slug %}">{% if setup_review.has_loans %}{% translate "Create a loan" %}{% else %}{% translate "Create your first loan" %}{% endif %}</a>
 {% elif activation_required %}
-  <a class="btn btn-primary" href="{% url 'workspace_subscriptions:plan-list' company.slug %}?setup_step=review&amp;setup_path={{ journey.path }}">{% translate "Review free trial and access" %}</a>
+  <a class="btn btn-primary" href="{% url 'workspace_subscriptions:plan-list' company.slug %}?setup_step=review&amp;setup_path={{ journey.path }}">{% translate "Choose free trial or monthly" %}</a>
 {% else %}
   <p class="small text-muted mb-0">{% translate "Complete the unavailable lending settings before creating a new loan. You can return to any step above." %}</p>
 {% endif %}

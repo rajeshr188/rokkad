@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-22
+updated: 2026-10-26
 tags: [plans, active]
 ---
 
@@ -17,24 +17,87 @@ recorded in [Status](../STATUS.md).
 
 ## Current sequence
 
-The first task-dashboard/financial-read slice is deployed at `cdd39842` after
-[PR #8](https://github.com/rajeshr188/rokkad/pull/8) integration. Current production
-also retains unified preparation/closing, indexed monitoring due work/retries,
-owner reports/background summaries, the latest closing picker and merged printing
-feature. Main remains the default branch. Exact-source CI, all matching readers,
-restricted acceptance, encrypted backups and exact image recovery/preservation
-pass; see [Status](../STATUS.md) and the
-[release record](../implementation/dashboard-release-20261021.md).
+**25 October repository checkpoint.** Preserve the accumulated subscription,
+identity-sandbox and WhatsApp setup changes on `work/reviewed-candidate-20261025`,
+with separate commits for each feature and shared project records. Reconcile
+planning and verify the combined candidate before selecting another feature or
+release. The [checkpoint record](../implementation/worktree-checkpoint-20261025.md)
+owns this local integration evidence. Separate dirty worktrees remain preserved.
 
-Remaining FW-030 work requires request/concurrency measurements before another
-optimization or projection is selected. JCL's two-second target remains unproven;
-large statements remain asynchronous. Physical stationery alignment, unmerged
-WhatsApp privacy work, provider acceptance, FW-025/FW-026 and the owner-paused
-large monitoring runs remain separate.
+The owner accepts the [subscription journey review](subscription-journey-review-20261025.md)
+and requests implementation, then a subscribed-Workspace walkthrough. Local changes
+correct access/offer presentation, preserve setup through monthly activation and
+add verified-payment confirmation, responsive invoice history and clear cancellation
+states. Local acceptance passes 84 Django checks and three isolated payment-browser
+checks, including desktop/phone walkthroughs; this is not a production deployment. See the
+[implementation record](../implementation/subscription-journey-20261025.md).
 
-FW-023's manual backup-health command is deployed and returns OK. Unattended
-scheduling/alert routes, wider storage growth and protected old restore points
-remain operational follow-up; no retention or timer policy is changed.
+**Recorded 24 October baseline.** Maintained main is `9917fc03`; the accepted
+loan-list/performance source is `5ec176e2`. Later paid-access production changes
+are recorded separately below; this repository checkpoint is not a new production
+inspection. Ordinary preparation/closing,
+owner reports/background summaries, due-work/retry scheduling, printing and
+receive-only WhatsApp are already delivered. See the
+[current reconciliation and attention order](future-work.md#current-review-24-october-2026).
+
+The lifecycle/density/staff candidate from PRs 16/18/19 is merged, full-CI accepted,
+source-verified and staged. Deployment approval is still pending. Its three
+planned migrations remain unapplied; staff completion adds none. Follow the
+[protected release plan](../implementation/loan-lifecycle-release-preparation-20261023.md)
+only after approval. D00062's actual correction remains a subsequent separately
+reviewed action; RA00692 and the approved #59947 cancellation are resolved.
+
+The selected backup/mail/headroom task is complete. The recovered feedback
+incident remains preserved/acknowledged and mail health/heartbeat is healthy.
+After explicit approval and repeated full content/archive/use checks, only
+the two redundant unpacked rehearsal copies were removed, reclaiming about 2.09 GiB. All five
+server/R2 recovery objects and other evidence remain. Independent acceptance at
+15:08 IST verifies retained hashes, unchanged readers/timers and backup health
+**OK**, with **9.58 GiB free**. Retention and current/rollback/pending artifacts
+are unchanged. See the [operational review](../implementation/backup-mail-operations-review-20261024.md)
+and [approved cleanup](../implementation/redundant-recovery-copies-review-20261024.md).
+Broader FW-023 growth/alert/scheduling choices remain future work; the completed
+cleanup is not another outstanding release prerequisite. Fresh cutover capacity/
+backup checks still apply when deployment is separately approved.
+
+JSK's first INR 1,499 monthly capture, webhooks, invoice/payment/cycle and six-seat
+paid access are verified on 25 October, through **24 November 00:00 IST**. The
+misleading temporary-access display is fixed in production with 52 passing tests.
+The approved first receipt is Delivered once with correlated SES feedback;
+routine receipts/public monthly billing are approved and activated at 10:43 IST.
+Renewal/settlement acceptance remains open. JCL/Lakshmi retain their **29 October
+at 23:39 IST** extensions and can now choose monthly billing with their own owner
+consent. See the [current pilot](monthly-billing-pilot.md).
+
+The fresh 25 October JCL WhatsApp pilot passes actual delivery/read, setup-link
+opening and authenticated STOP. Genuine owner re-enrollment restores setup-only
+opt-in; current journal custody is sequence 4. The earlier Meta 131042 failure
+and both historical attempts remain preserved. On 26 October the owner explicitly
+approves resumption/deployment, superseding **Keep everything staged**. The tested
+five-file web overlay and separate restricted sender are live, with exact image
+recovery and full pre/post backup cycles passed. A replacement token for the
+existing Rokkad WA Runtime / Rokkad Platform assets passes exact provider checks
+and encrypted custody/recovery. The owner genuinely pairs again and saves JCL
+setup-only choices at revision 9 after credential-version rotation. Dated intake
+and the sender timer are enabled; web retains no token and web dispatch remains
+off. The scope is JCL setup only, **26 October 09:00–18:00 IST**, one first attempt
+and **INR 10**. The next owner step is a fresh confirmed request during the window;
+no message is sent by activation and no earlier source or allowance is reset. See the
+[current activation checkpoint](../implementation/whatsapp-setup-activation-20261026.md).
+
+Surepass attended retrieval/address saving is accepted by owner report. The
+first local uncharged retrieval history has 45 focused passing checks; migration
+0006 is required before loading it on the attended server. The next identity
+implementation is durable operation dispatch and authenticated delivery evidence.
+Provider eligibility/cost/reconciliation/retention answers, customer retention
+policy and commercial price/cap remain open. Production and paid metering stay
+disabled; see the [usage plan](workspace-identity-usage.md).
+
+Remaining FW-004/FW-030 performance work needs current workload/latency evidence;
+existing due indexing, retries and financial-read slices are not outstanding
+implementation. FW-032 single-click completion and mandatory independent approval
+remain unselected. Named roles, Khata, broader workflow adoption, regulatory
+classification and the large monitoring-load programme retain their deferrals.
 
 ## Work that remains separate
 
@@ -50,7 +113,8 @@ Their prior detailed sequencing and acceptance limits remain in the
   Repository work is not authority for a new correction or inferred receipt/refund.
 - [FW-004 worker capacity](future-work.md#fw-004-launch-scale-loan-monitoring-capacity)
   retains measurement gates and the owner pause on large local runs.
-- Platform-owner WhatsApp requires [PW-05 live acceptance](../implementation/platform-whatsapp-pilot-pw05.md).
+- Platform-owner WhatsApp retains the [completed JCL pilot](whatsapp-launch-completion-20261024.md)
+  and the separate [owner-held setup rollout](../implementation/whatsapp-setup-rollout-20261025.md).
 - Subscription monetization follows its [rollout](subscription-monetization-rollout.md)
   and provider-acceptance gates.
 - Identity verification, remaining statutory/print acceptance, source-specific

@@ -383,6 +383,11 @@ restrictions remain stronger; trial consent and allowance are unchanged. See the
 explicitly scoped to Company and appendable only through platform-admin services.
 The latest decision wins; full/read-only decisions require future expiry and a
 reason. Expiry re-evaluates the original subscription policy, never older grants.
+An effectively active paid subscription supplies the access reason and paid expiry
+ahead of a latest plain full-access extension (no separate plan or entitlements).
+That extension remains an unchanged fallback until its original expiry. Read-only
+restrictions and separately provisioned grants retain precedence; see the
+[paid-access refinement](../adr/2026-10-25-paid-access-over-plain-extension.md).
 Suspension/archive and ordinary RBAC/RLS remain stronger boundaries. Grants do not
 change billing records. See the
 [accepted decision](../adr/2026-09-24-subscription-access-continuity.md).

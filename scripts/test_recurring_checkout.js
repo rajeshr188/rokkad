@@ -15,9 +15,11 @@ for (const failure of ['network', 'provider']) {
             return elements.get(id);
         }
         const calls = [];
-        let checkout, opens = 0, confirmations = 0;
+        let checkout, opens = 0, confirmations = 0, reloads = 0;
         vm.runInNewContext(script, {
-            document: {getElementById: element, querySelector: () => ({value: 'csrf'})},
+            document: {getElementById: id => ['recurring-progress', 'recurring-check-status'].includes(id) ? null : element(id),
+                querySelector: () => ({value: 'csrf'})},
+            window: {addEventListener() {}, location: {reload() { reloads++; }}},
             Razorpay: function(options) { checkout = options; this.open = () => { opens++; }; },
             fetch: async (url, options) => {
                 calls.push({url, body: options.body});
@@ -41,6 +43,8 @@ for (const failure of ['network', 'provider']) {
         assert.equal(retry.length, 2);
         assert.equal(retry[0].body, retry[1].body);
         assert.equal(button.disabled, true);
-        assert.equal(button.textContent, 'Authorization verified');
+        assert.equal(button.textContent, 'Checking payment');
+        assert.equal(reloads, 1);
+        assert.match(element('recurring-result').textContent, /Confirming your payment; please do not pay again/);
     });
 }

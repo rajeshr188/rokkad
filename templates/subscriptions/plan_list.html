@@ -78,21 +78,29 @@
 
 {% block mgmt_content %}
 {% setup_navigation_context as setup_journey %}
-{% if setup_journey %}<p><a href="{{ setup_journey.return_url }}">Continue business setup</a></p>{% endif %}
+{% if setup_journey %}<p><a href="{{ setup_journey.return_url }}">Set up first — start the trial clock later</a></p>{% endif %}
 {% include "subscriptions/_navigation.html" %}
 {% if public_annual_offer %}<p class="alert alert-info">Prefer to pay once? <a href="{% url 'workspace_subscriptions:annual-prepaid' workspace_slug=request.workspace.slug %}">Review annual prepayment — ₹14,990, no automatic renewal</a>.</p>{% endif %}
 
-<div class="container py-5">
-    <div class="row mb-5">
+<div class="container py-3">
+    <div class="row mb-3">
         <div class="col-12">
-            <h1 class="mb-2">{% if public_trial_plan and not current_subscription and not public_trial_used %}Start your free trial{% else %}Subscription plans{% endif %}</h1>
+            <h1 class="mb-2">{% if has_current_agreement or paid_subscription_active %}Your subscription{% else %}Choose how to start {{ request.workspace.name }}{% endif %}</h1>
+            {% if billing_agreement or current_subscription %}{% include 'subscriptions/_access_summary.html' %}{% endif %}
+            {% if not current_subscription and not billing_agreement %}<p>Choose a free trial or monthly subscription. You can also finish business setup first. Choosing a plan alone never charges you.</p>{% endif %}
+            {% if not current_subscription and not has_current_agreement %}<div class="d-flex flex-wrap gap-2 mb-4" aria-label="Choose access">
+                {% if public_trial_plan and not public_trial_used and not trial_history_exists %}<a class="btn btn-outline-success" href="#public-trial-heading">Review 30-day free trial</a>{% endif %}
+                {% if public_monthly_offer %}{% url 'workspace_subscriptions:recurring' request.workspace.slug as monthly_url %}<a class="btn btn-primary" href="{% setup_url monthly_url %}">Review monthly subscription · ₹1,499</a>{% endif %}
+                {% if setup_journey %}<a class="btn btn-outline-secondary" href="{{ setup_journey.return_url }}">Set up first</a>{% endif %}
+            </div>{% endif %}
             {% include "subscriptions/_public_trial.html" %}
             {% if billing_checkout_enabled %}
             <p class="text-muted">One subscription per Workspace. Prices shown before applicable tax.</p>
-            {% elif public_monthly_offer %}
+            {% elif public_monthly_offer and not has_current_agreement and not paid_subscription_active %}
             <p>₹1,499/month per Workspace for the owner plus five staff. Paid billing requires your explicit consent after any free trial ends.</p>
-            <a class="btn btn-primary" href="{% url 'workspace_subscriptions:recurring' workspace_slug=request.workspace.slug %}">Review monthly subscription</a>
-            {% else %}
+            {% url 'workspace_subscriptions:recurring' workspace_slug=request.workspace.slug as monthly_url %}
+            {% if current_subscription %}<a class="btn btn-primary" href="{% setup_url monthly_url %}">Review monthly subscription</a>{% endif %}
+            {% elif not has_current_agreement and not paid_subscription_active %}
             <p>Subscriptions are arranged with Rokkad support. Review any agreement prepared for your Workspace in Recurring payments.</p>
             <a class="btn btn-outline-secondary" href="{% url 'workspace_subscriptions:recurring' workspace_slug=request.workspace.slug %}">Review recurring payments</a>
             <a class="btn btn-outline-secondary" href="{% url 'workspace_subscriptions:dashboard' workspace_slug=request.workspace.slug %}">View billing dashboard</a>

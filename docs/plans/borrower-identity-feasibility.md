@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-09-30
+updated: 2026-10-25
 tags: [plans, party, identity, feasibility]
 related: [future-work.md, ../domain/party.md, ../architecture/control-plane-contracts.md]
 ---
@@ -9,6 +9,27 @@ related: [future-work.md, ../domain/party.md, ../architecture/control-plane-cont
 # Borrower identity verification: feasibility review
 
 ## Outcome and scope
+
+**25 October update:** the owner confirms completing DigiLocker sign-in and
+retrieving their Aadhaar details in the isolated self-test. The owner approves
+retaining only an explicitly accepted address plus minimal consent/source/audit
+evidence, without Aadhaar image, XML or full number. Optional review/save is now
+implemented for that self-test; production remains disabled and subject to the
+outstanding consent/retention, provider and dispatch contracts. See the
+[current runbook](surepass-identity-sandbox.md).
+
+**24 October update:** the owner resumes integration after Surepass sandbox
+approval. The 22 October approval email has been read: DigiLocker Via Link and
+Prefill by Mobile are enabled for sandbox development. Start with the consented
+DigiLocker route; production eligibility and commercial acceptance remain open.
+Console login is complete; a no-PII session initializes and a sandbox developer
+probe and connected Party sandbox preview are implemented. Actual identity retrieval
+still awaits documented test fixtures; the hosted flow reaches government sign-in.
+The four-page proposal is read; the owner favors a smaller DigiLocker-only pilot
+wallet, without commercial acceptance. See the
+[current sandbox integration record](surepass-identity-sandbox.md) for exact
+evidence, repository fit, remaining provider questions and implementation sequence.
+The earlier comparison below is retained as dated investigation history.
 
 **Resumed by the owner on 2026-09-30 for provider comparison and enquiries.**
 The owner accepted optional staff guidance for the pilot, with identity evidence

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-09-29
+updated: 2026-10-25
 tags: [flows, workspace, onboarding, invitations]
 related: [../architecture/control-plane-contracts.md, business-setup.md]
 ---
@@ -25,7 +25,22 @@ queue through the monitored SES worker despite the shared in-memory default back
 The local browser journey and rolled-back production service/render checks passed.
 Production Plan 3 is selected and enabled; no existing Workspace was reassigned.
 
-## New owner
+## Current first-business flow and local improvement
+
+The canonical first-business route requires a business name and supports optional
+appearance, then guided business setup. It does not require the older introduction's
+profile/industry/company-size questions. The owner-approved 25 October candidate
+now routes creation to **Choose access**: start an eligible 30-day trial, review
+monthly billing, or **Set up first** before starting the trial clock. Email must be
+verified before activating trial/paid access; naming a Workspace grants no access.
+
+Trial activation or verified payment returns to the saved business-setup step.
+Team invitations remain optional and subject to current access, role and reserved
+seat checks. Completing subscription activation is separate from lending readiness.
+See the [local implementation](../implementation/subscription-journey-20261025.md)
+for acceptance/release state; this paragraph does not claim a production release.
+
+## Older supported account introduction
 
 1. Sign in and complete the profile step.
 2. Create a Workspace through the existing control-plane service. It creates the

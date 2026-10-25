@@ -12,7 +12,7 @@
         <h1 class="h3 fw-bold mb-1">{% if has_workspace_history %}My Workspaces{% else %}Welcome to Rokkad{% endif %}</h1>
         <p class="text-muted mb-0">
             {% if has_workspaces %}
-            Choose the business workspace you want to operate or manage.
+            {% if billing_intent %}Choose the Workspace whose subscription you want to review. Each Workspace has its own access and billing.{% else %}Choose the business workspace you want to operate or manage.{% endif %}
             {% else %}
             Set up your business, or accept an invitation below.
             {% endif %}
@@ -90,6 +90,9 @@
                     </div>
 
                     <div class="mgmt-workspace-actions">
+                        {% if billing_intent and membership.company.owner_id == request.user.pk %}
+                        <a class="btn btn-primary btn-sm" href="{% if billing_intent == 'trial' %}{% url 'workspace_subscriptions:plan-list' membership.company.slug %}{% else %}{% url 'workspace_subscriptions:dashboard' membership.company.slug %}{% endif %}">Review subscription</a>
+                        {% endif %}
                         {% if current_workspace == membership.company %}
 <a href="{% url 'workspace_slug_dashboard' workspace_slug=membership.company.slug %}" class="btn btn-primary btn-sm">
                             <i class="bi bi-arrow-right-circle me-1"></i>Enter Workspace
