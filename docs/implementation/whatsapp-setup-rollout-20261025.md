@@ -1,7 +1,7 @@
 ---
-status: staged-owner-held
+status: deployed-bounded-activation
 owner: project
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [whatsapp, setup, rollout]
 related:
   - ../plans/whatsapp-launch-completion-20261024.md
@@ -9,6 +9,17 @@ related:
 ---
 
 # Requested setup assistance after the JCL pilot
+
+**26 October update:** the owner approves resumption/deployment. The qualified
+five-file web overlay is deployed and full pre/post backups pass after exact-image
+recovery acceptance is repaired. A replacement token, separate restricted sender
+and dated timer are installed; genuine owner pairing and JCL setup-only consent
+are verified at revision 9. Intake and the sender are enabled only for the bounded
+26 October 09:00–18:00 IST window, one first attempt / INR 10. No message is sent
+by activation; a fresh owner-confirmed request is required. The earlier held
+checkpoints below are historical; the
+[current activation record](whatsapp-setup-activation-20261026.md) owns the dated
+scope, deployed evidence and credential status.
 
 The owner authorizes proceeding with pairing usability and preparation of a
 controlled setup-assistance rollout after the successful delivery/link/STOP pilot.

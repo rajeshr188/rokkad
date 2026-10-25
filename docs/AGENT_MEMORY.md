@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [agents, context, architecture]
 ---
 
@@ -522,6 +522,22 @@ new dated allowance is activated. The owner subsequently explicitly chooses
 or send. The proposed 26 October window is unapproved and must not auto-start;
 resumption requires a new instruction and fresh baseline/date checks. See the
 [25 October implementation](implementation/whatsapp-setup-rollout-20261025.md).
+
+On 26 October the owner explicitly approves resumption/deployment. The five-file
+web overlay and separate sender are live; the old staging hold is superseded.
+The unavailable Windows-bound token is replaced through the existing Rokkad WA
+Runtime Employee system user / Rokkad Platform assets and reviewed limited scopes.
+Exact sender/template checks, encrypted custody/recovery and guarded installation
+pass. Configuration version `setup-20261026-token-rotation-1` requires genuine
+pairing; the owner completes it and saves JCL setup-only consent at revision 9.
+Web has no sending token and web dispatch stays off; dated intake and the separate
+timer are enabled. The allowance is only JCL setup, 26 October 09:00–18:00 IST,
+one first attempt and INR 10, with a fresh owner-confirmed request. No message is
+sent by activation and both old attempts/allowances remain immutable. Do not widen
+purposes, dates or cohort or replay captures. Exact image recovery and full
+pre/post backups pass after repairing stale image acceptance; the disk warning
+remains. See the
+[26 October checkpoint](implementation/whatsapp-setup-activation-20261026.md).
 
 The fresh 25 October JCL setup pilot passes actual phone delivery/read, owner-opened
 setup link and authenticated STOP/suppression. The original 22 October failure is
