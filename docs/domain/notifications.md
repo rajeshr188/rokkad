@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-15
+updated: 2026-10-25
 tags: [domain, notifications]
 ---
 
@@ -46,7 +46,23 @@ purposes distinct from Workspace-owned borrower notices.
 
 ## Platform owner WhatsApp
 
-Current operational checkpoint: the reviewed code/migration and owner pairing
+Current checkpoint (25 October): the fresh JCL setup pilot passes authenticated
+delivery/read, owner-opened setup link and STOP. The owner's later genuine pairing
+restores setup-only consent at revision 8; subscription/service remain off. The
+consumed allowance does not authorize more messages. Permanent dispatch remains
+off and independent privacy custody is current at sequence 4. See the
+[completed pilot](../plans/whatsapp-launch-completion-20261024.md).
+
+The next local implementation improves pairing and adds a bounded setup queue.
+Only fresh, unattempted, explicit owner requests inside a named dated rollout
+qualify. An under-lock first-attempt guard prevents overlapping runs from retrying
+a rejection. No automatic source creation, captured-history promotion or retry is
+added. One setup request per paired enrollment revision remains the contract;
+reviewing again does not resend it. Source-intake display is separate from sender
+credentials, allowing a credential-free web process. Activation remains a separate
+dated decision; see the [rollout implementation](../implementation/whatsapp-setup-rollout-20261025.md).
+
+Historical 22 October checkpoint: the reviewed code/migration and owner pairing
 are live. After separate operator-custody/procedure approval, one JCL setup
 message receives Meta API acceptance on 22 October, then an authenticated failed
 delivery callback with error 131042. One attempt/capacity reservation stays
