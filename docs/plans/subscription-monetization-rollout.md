@@ -1,12 +1,65 @@
 ---
 status: active
 owner: project
-updated: 2026-10-09
+updated: 2026-10-25
 tags: [plans, billing, subscriptions, razorpay]
 related: [future-work.md, ../domain/subscriptions.md, ../flows/subscription-checkout.md, ../architecture/control-plane-contracts.md]
 ---
 
 # Workspace subscription monetization rollout
+
+## Current launch checkpoint (25 October)
+
+JSK's first real INR 1,499 UPI capture, webhook processing, invoice/payment/cycle,
+expired-trial conversion and six-seat paid access are verified. Paid access ends
+24 November 00:00 IST. The misleading temporary-access display is fixed in
+production while preserving immutable extensions and restrictions. See the
+[current pilot checklist](monthly-billing-pilot.md#current-checkpoint-public-monthly-billing-active-25-october).
+
+Public monthly billing and routine receipts are activated with explicit owner
+approval at 10:43:55 IST. JCL/Lakshmi eligibility, public pricing, preserved JSK
+paid access and mail health pass. The first live receipt is Delivered with one
+attempt and correlated SES Send/Delivery. FW-019 is not yet fully complete:
+Settlement, actual renewal/failure recovery and the requested shorter held-period
+rehearsal are unverified. The first payment clears its own live acceptance gates;
+it does not validate those different scenarios. No extra customer payment is needed
+for the access-display repair. Only annual prepaid retains JSK-only publication;
+generic checkout remains off. Every new monthly agreement requires owner consent.
+
+## Historical launch checkpoint (24 October)
+
+FW-019 is **in launch validation, not complete**. JSK-only monthly and annual
+prepaid gates are enabled; public paid activation and generic checkout remain off.
+JSK now has an open INR 1,499/month agreement created on 15 October. Its owner page
+renders **Authorize** for that existing agreement. Provider checks at 16:27 IST
+show Created, zero authorization/payment attempts and an unpaid issued invoice;
+production has no local invoice/payment/cycle. Do not create a duplicate agreement
+or cancel it merely because a new monthly purchase choice is unavailable.
+
+First live capture, callback/access, receipt and settlement acceptance remain open.
+All three existing Workspaces retain approved full access until approximately
+**29 October at 23:39:08 IST**; this does not alter trial history or prove payment.
+New owners still receive one optional 30-day free trial with separate paid consent.
+Wider paid availability follows the reviewed JSK pilot, not automatic trial expiry.
+
+The shorter scheduled Test Mode attempt is Expired with zero paid cycles. Existing
+held periods start **28 October at midnight IST**. Fresh real-provider early-guard
+checks on both holds pass without changing financial, access, audit or receipt
+evidence. Naturally due application and a shorter replacement remain unverified.
+The intended failed-renewal simulation is still Captured. The actual 2 October
+support reply now confirms Test Mode failure/Halted/recovery inconsistency;
+actual failure/recovery acceptance remains unverified. Fee uncertainty remains owner-accepted and is not a
+launch gate. Annual recurring is deferred separately from annual one-time prepayment.
+
+See the [current pilot checklist](monthly-billing-pilot.md#current-checkpoint-public-monthly-billing-active-25-october)
+for evidence, missing acceptance and the next actions. URL-aware browser access
+subsequently restored the admin technical-thread read. Support recommends nominal
+Live Mode lifecycle validation; this is not permission to charge or enable a new
+live test. The retained rehearsal database needs a browser
+compatibility review before reuse; its billing command guard has been verified.
+No deployment, billing activation, payment or message was performed by this review.
+
+## Historical launch checkpoints (9 October and earlier)
 
 **9 October, 13:06 IST:** JSK annual prepayment is live at INR 14,990 once for twelve
 months, six members, no automatic renewal. The owner changed preference from the
@@ -14,7 +67,7 @@ unfinished monthly authorization; its unused mandate/invoice are verified cancel
 and the reservation released with audit. Monthly recurring remains implemented; annual
 recurring remains separate. First real annual capture/invoice/access/receipt acceptance
 and wider paid activation are pending. No charge was initiated. See the
-[current pilot choice](monthly-billing-pilot.md#current-pilot-choice-annual-prepaid-9-october).
+[historical pilot choice](monthly-billing-pilot.md#historical-pilot-choice-annual-prepaid-9-october).
 
 The older dated checkpoints below retain historical launch decisions.
 
@@ -25,7 +78,7 @@ the named cohort; first real capture/invoice/access/receipt acceptance is pendin
 All 96 local checks and candidate/live read-only preservation checks pass. Public
 pricing presentation is ready to follow wider activation. No charge or message was
 created by release. This supersedes the all-paid-paused/local-only statements below.
-See [the current pilot](monthly-billing-pilot.md#current-jsk-pilot-enabled-8-october-2026)
+See [the original activation](monthly-billing-pilot.md#historical-jsk-activation-8-october-2026)
 and [owner journey](../flows/subscription-checkout.md#monthly-subscription-journey-current).
 
 FW-019 is **in launch validation, not complete**. The monthly pilot implementation,
@@ -33,7 +86,7 @@ live catalog, credentials, webhook registration and receipt worker are deployed
 with charging paused. Invitation and account mail are enabled; receipts remain
 separately controlled. The 30-day public free trial is now enabled. Free access
 and account activation are not payment acceptance.
-The following snapshot supersedes the dated preparation history below.
+The following September snapshot is retained as history; the current checkpoint above supersedes it.
 
 **30 September self-service implementation:** the owner-facing monthly offer,
 signed explicit consent and safe agreement-creation route are implemented locally.
@@ -80,7 +133,7 @@ still shows In Progress with our escalation latest, and no technical procedure
 or supported alternative was supplied. Billing acceptance remains open. See
 [verified post-call evidence](monthly-billing-pilot.md#post-call-pricing-email-verified-2026-09-30-1748-ist).
 
-## Current monthly pilot (reviewed 2026-09-29)
+## Historical monthly pilot review (2026-09-29)
 
 - **Offer:** INR 1,499/month, owner plus five staff (six members), quantity one,
   up to 12 monthly collections. Operator-prepared; annual remains unpublished.
@@ -121,7 +174,7 @@ recovery emails both reached admin@rokkad.com. Normal timing is five minutes plu
 five minutes grace. This completes the external mail alert route, separately from
 the paid-billing gates below.
 
-## Production critical path (reviewed 2026-09-30)
+## Historical production critical path (2026-09-30)
 
 The owner accepted JSK first, then JCL/Lakshmi before their 15 October 23:39 IST
 grace deadlines, with explicitly approved temporary access if the pilot is delayed.

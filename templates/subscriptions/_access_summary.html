@@ -1,0 +1,33 @@
+{% load onboarding_tags %}
+{% setup_navigation_context as setup_journey %}
+<section class="card mb-4" aria-labelledby="subscription-access-heading">
+  <div class="card-body">
+    <p class="small text-muted mb-1">{{ request.workspace.name }}</p>
+    <h2 class="h4" id="subscription-access-heading">{% if current_access.grant %}{% if current_access.can_write %}Temporary access{% else %}Access restricted{% endif %}{% elif current_access.mode == 'grace' %}Grace period{% elif current_access.mode == 'read_only' %}Read-only access{% elif current_access.mode == 'blocked' %}Access restricted{% elif paid_subscription_active %}Paid subscription{% elif current_subscription.status == 'trial' and current_access.can_write %}Your free trial is active{% else %}Choose how to start{% endif %}</h2>
+    <p>{{ current_access.reason }}</p>
+    {% if current_access.until %}<p><strong>{% if current_access.can_write %}Access available until{% else %}Restriction applies until{% endif %} {{ current_access.until|date:'d M Y, h:i A T' }}</strong></p>{% endif %}
+    {% if current_subscription.status == 'trial' %}<p>No automatic charge when your trial ends. An active trial must finish before you can subscribe.</p>{% endif %}
+    {% if billing_agreement %}<p>{{ renewal_summary }}</p><p class="small text-muted">Subscription last checked: {{ billing_agreement.verified_at|date:'d M Y, h:i A T'|default:'Awaiting confirmation' }}.</p>{% endif %}
+    {% if next_payment_at %}<p><strong>Next scheduled payment: ₹{{ billing_price|floatformat:2 }} on {{ next_payment_at|date:'d M Y, h:i A T' }}</strong></p>{% endif %}
+    <div class="d-flex flex-wrap gap-2">
+      {% if current_access.can_write %}
+        {% if setup_journey %}<a class="btn btn-primary" href="{{ setup_journey.return_url }}">Continue business setup</a>
+        {% else %}<a class="btn btn-primary" href="{% url 'workspace_slug_dashboard' request.workspace.slug %}">Go to Workspace</a><a class="btn btn-outline-secondary" href="{% url 'workspace_slug_settings_setup' request.workspace.slug %}">Business setup</a>{% endif %}
+      {% endif %}
+      {% if pending_annual_invoice %}
+        <a class="btn btn-primary" href="{% url 'workspace_subscriptions:annual-prepaid' request.workspace.slug %}">Review saved annual payment</a>
+      {% elif has_current_agreement and not on_management_page %}
+        {% url 'workspace_subscriptions:recurring' request.workspace.slug as manage_url %}<a class="btn btn-outline-primary" href="{% setup_url manage_url %}">{% if payment_progress.state == 'ready' %}Continue payment setup{% else %}Manage subscription{% endif %}</a>
+      {% elif monthly_eligible and not on_management_page %}
+        {% url 'workspace_subscriptions:recurring' request.workspace.slug as monthly_url %}<a class="btn btn-primary" href="{% setup_url monthly_url %}">Subscribe for ₹1,499/month</a>
+      {% elif public_monthly_offer and not has_current_agreement and not paid_subscription_active and not on_management_page %}
+        {% url 'workspace_subscriptions:recurring' request.workspace.slug as monthly_url %}<a class="btn btn-outline-primary" href="{% setup_url monthly_url %}">Review monthly option</a>
+      {% elif not current_subscription and not billing_agreement %}
+        {% url 'workspace_subscriptions:plan-list' request.workspace.slug as plans_url %}<a class="btn btn-primary" href="{% setup_url plans_url %}">Choose free trial or monthly</a>
+      {% endif %}
+      <a class="btn btn-outline-secondary" href="mailto:billing@rokkad.com">Billing help</a>
+    </div>
+    {% if public_monthly_offer and not monthly_eligible and not has_current_agreement and not paid_subscription_active and billing_owner_verified %}<p class="mt-3 mb-0">{{ monthly_guidance }}</p>{% endif %}
+    {% if not billing_owner_verified and not billing_agreement %}<p class="mt-3 mb-0"><a href="{% url 'account_email' %}?setup_workspace={{ request.workspace.slug|urlencode }}">Verify your email</a> before activating a trial or paid subscription. Your setup is saved.</p>{% endif %}
+  </div>
+</section>

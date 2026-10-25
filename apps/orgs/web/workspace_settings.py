@@ -38,7 +38,6 @@ from apps.orgs.web.access_helpers import (
     _assert_workspace_access,
 )
 
-
 WORKSPACE_MODULE_REGISTRY = [
     {
         "name": "Parties",
@@ -108,7 +107,13 @@ def workspace_create(request):
                 form.add_error(None, exc)
                 return render(request, "company/company_form.html", {"form": form})
             request.user.profile.set_workspace(company)
-            return redirect("workspace_slug_settings_setup", workspace_slug=company.slug)
+            return redirect(
+                reverse(
+                    "workspace_subscriptions:plan-list",
+                    kwargs={"workspace_slug": company.slug},
+                )
+                + "?setup_step=business&setup_path=new"
+            )
         else:
             # Handle form errors
             return render(request, "company/company_form.html", {"form": form})
@@ -156,12 +161,11 @@ def workspace_detail(request, workspace_id=None, company_id=None):
         "company/company_detail.html",
         {
             "company": company,
-            "can_edit_profile": company.owner_id == request.user.pk or access_context["access"].platform_override,
+            "can_edit_profile": company.owner_id == request.user.pk
+            or access_context["access"].platform_override,
             "roles": roles,
             "workspace": company,
-            "can_archive_workspace": access_context["access"].can(
-                "workspace.archive"
-            ),
+            "can_archive_workspace": access_context["access"].can("workspace.archive"),
         },
     )
 
@@ -187,10 +191,19 @@ def workspace_setup(request, workspace_id=None, company_id=None):
     from apps.onboarding.services.business_journey import build_business_journey
     from apps.tenant_apps.loans.selectors.setup_review import build_setup_review
 
-    journey = build_business_journey(workspace=company, setup=business_setup, query=request.GET)
-    review = build_setup_review(workspace=company, setup=business_setup, query=request.GET) if journey["step"] == "review" else None
+    journey = build_business_journey(
+        workspace=company, setup=business_setup, query=request.GET
+    )
+    review = (
+        build_setup_review(workspace=company, setup=business_setup, query=request.GET)
+        if journey["step"] == "review"
+        else None
+    )
     from apps.subscriptions.access_policy import workspace_activity
-    activity = getattr(request, "workspace_activity", None) or workspace_activity(company)
+
+    activity = getattr(request, "workspace_activity", None) or workspace_activity(
+        company
+    )
     setup_checklist = build_workspace_setup_checklist(workspace=company)
     setup_state = build_workspace_setup_display_state(
         user=request.user,
@@ -209,9 +222,12 @@ def workspace_setup(request, workspace_id=None, company_id=None):
             "journey": journey,
             "setup_review": review,
             "can_choose_workflow": access_context["access"].can("workspace.transfer"),
-            "can_import_loans": activity.can_write and access_context["access"].can("data.import"),
+            "can_import_loans": activity.can_write
+            and access_context["access"].can("data.import"),
             "activation_required": activity.mode == "recovery",
-            "can_create_loan": activity.can_write and access_context["access"].can("data.create") and access_context["access"].can("data.view"),
+            "can_create_loan": activity.can_write
+            and access_context["access"].can("data.create")
+            and access_context["access"].can("data.view"),
             "setup_state": setup_state,
             "user_role": access_context["role_name"],
         },
@@ -360,11 +376,16 @@ def workspace_update(request, workspace_id=None, company_id=None):
                 request=request,
             )
             from apps.onboarding.navigation import setup_saved_redirect
-            return setup_saved_redirect(request, step="starting") or redirect("workspace_list")
+
+            return setup_saved_redirect(request, step="starting") or redirect(
+                "workspace_list"
+            )
     else:
         form = CompanyForm(instance=company)
     return render(
-        request, "company/company_form.html", {"form": form, "company": company, "workspace": company}
+        request,
+        "company/company_form.html",
+        {"form": form, "company": company, "workspace": company},
     )
 
 
@@ -402,7 +423,9 @@ def _workspace_module_statuses(*, workspace, user):
                 )
             else:
                 module["status"] = "Locked"
-                module["lock_reason"] = "This capability is not included in the Workspace entitlement grant."
+                module["lock_reason"] = (
+                    "This capability is not included in the Workspace entitlement grant."
+                )
                 module["upgrade_url"] = reverse(
                     "workspace_subscriptions:dashboard",
                     kwargs={"workspace_slug": workspace.slug},

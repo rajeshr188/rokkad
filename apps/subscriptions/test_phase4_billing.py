@@ -65,7 +65,11 @@ class Phase4BillingTests(TestCase):
         self.subscription.refresh_from_db()
         end = self.subscription.end_date
         revision = self.subscription.updated_at
-        self.assertTrue(effective_billing_state(self.subscription, at=end - timedelta(microseconds=1)).commercially_available)
+        self.assertTrue(
+            effective_billing_state(
+                self.subscription, at=end - timedelta(microseconds=1)
+            ).commercially_available
+        )
         for at in (end, end + timedelta(seconds=1)):
             decision = effective_billing_state(self.subscription, at=at)
             self.assertEqual(decision.status, "expired")
@@ -77,11 +81,22 @@ class Phase4BillingTests(TestCase):
         self.assertEqual(self.subscription.updated_at, revision)
         self.assertFalse(SubscriptionEvent.objects.exists())
 
-    def test_missing_paid_end_fails_closed_and_future_end_does_not_override_status(self):
+    def test_missing_paid_end_fails_closed_and_future_end_does_not_override_status(
+        self,
+    ):
         from types import SimpleNamespace
-        self.assertFalse(effective_billing_state(SimpleNamespace(status="active", end_date=None)).commercially_available)
+
+        self.assertFalse(
+            effective_billing_state(
+                SimpleNamespace(status="active", end_date=None)
+            ).commercially_available
+        )
         for status in ("cancelled", "expired", "past_due"):
-            decision = effective_billing_state(SimpleNamespace(status=status, end_date=timezone.now() + timedelta(days=30)))
+            decision = effective_billing_state(
+                SimpleNamespace(
+                    status=status, end_date=timezone.now() + timedelta(days=30)
+                )
+            )
             self.assertFalse(decision.commercially_available)
             self.assertEqual(decision.status, status)
 
@@ -92,7 +107,9 @@ class Phase4BillingTests(TestCase):
         row.override_reason = "Test capacity override"
         row.override_actor = self.owner
         row.save()
-        Subscription.objects.filter(pk=self.subscription.pk).update(status="active", end_date=timezone.now() - timedelta(days=8))
+        Subscription.objects.filter(pk=self.subscription.pk).update(
+            status="active", end_date=timezone.now() - timedelta(days=8)
+        )
         self.assertFalse(entitlements.enabled(self.workspace, "api.access"))
         self.assertIsNone(entitlements.limit(self.workspace, "workspace.max_members"))
         row.refresh_from_db()
@@ -186,9 +203,7 @@ class Phase4BillingTests(TestCase):
     @override_settings(RAZORPAY_WEBHOOK_SECRET="phase4-secret")
     def test_webhook_replay_is_acknowledged_without_reprocessing(self):
         body = json.dumps({"event": "payment.authorized", "payload": {}}).encode()
-        signature = hmac.new(
-            b"phase4-secret", body, hashlib.sha256
-        ).hexdigest()
+        signature = hmac.new(b"phase4-secret", body, hashlib.sha256).hexdigest()
         factory = RequestFactory()
 
         with patch.object(
@@ -307,7 +322,9 @@ class BillingMiddlewareAcceptanceTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["current_user_count"], 1)
         self.assertEqual(response.context["user_overage"], 0)
-        self.assertContains(response, "1/5")
+        self.assertEqual(response.context["reserved_user_count"], 1)
+        self.assertEqual(response.context["member_limit"], 5)
+        self.assertContains(response, "1 of 5 seats")
 
     def test_expired_trial_enters_grace_without_blocking_reads(self):
         self.create_subscription(
@@ -322,33 +339,51 @@ class BillingMiddlewareAcceptanceTests(TestCase):
 
     def test_expired_paid_term_allows_readonly_and_preserves_owner_recovery(self):
         self.create_subscription(status=Subscription.StatusChoices.ACTIVE)
-        Subscription.objects.filter(company=self.workspace).update(end_date=timezone.now() - timedelta(days=8))
+        Subscription.objects.filter(company=self.workspace).update(
+            end_date=timezone.now() - timedelta(days=8)
+        )
         response = self.client.get("/w/no-billing-workspace/parties/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Read-only workspace")
-        dashboard = self.client.get("/w/no-billing-workspace/settings/billing/dashboard/")
+        dashboard = self.client.get(
+            "/w/no-billing-workspace/settings/billing/dashboard/"
+        )
         self.assertEqual(dashboard.status_code, 200)
         self.assertContains(dashboard, "Expired")
-        self.assertContains(dashboard, "Renew or View Plans")
-        self.assertEqual(self.client.get("/w/no-billing-workspace/settings/billing/plans/").status_code, 200)
+        self.assertContains(dashboard, "Choose access")
+        self.assertContains(
+            dashboard, "/w/no-billing-workspace/settings/billing/plans/"
+        )
+        self.assertEqual(
+            self.client.get(
+                "/w/no-billing-workspace/settings/billing/plans/"
+            ).status_code,
+            200,
+        )
         self.workspace.refresh_from_db()
         self.assertEqual(self.workspace.lifecycle_state, Company.LifecycleState.ACTIVE)
 
     def public_trial(self):
         from allauth.account.models import EmailAddress
+
         self.owner.email = "trial-owner@example.com"
         self.owner.save(update_fields=["email"])
-        EmailAddress.objects.create(user=self.owner, email=self.owner.email, verified=True)
-        plan = Plan.objects.create(name="Public trial", tier="starter", price=0,
-                                   max_users=6, trial_days=30)
-        self.enable = override_settings(BILLING_ALLOW_TRIAL_START=True,
-                                       BILLING_PUBLIC_TRIAL_PLAN_ID=plan.pk)
+        EmailAddress.objects.create(
+            user=self.owner, email=self.owner.email, verified=True
+        )
+        plan = Plan.objects.create(
+            name="Public trial", tier="starter", price=0, max_users=6, trial_days=30
+        )
+        self.enable = override_settings(
+            BILLING_ALLOW_TRIAL_START=True, BILLING_PUBLIC_TRIAL_PLAN_ID=plan.pk
+        )
         self.enable.enable()
         self.addCleanup(self.enable.disable)
         return plan
 
     def test_owner_can_explicitly_start_trial_with_projected_entitlements(self):
         from .public_trial import PUBLIC_TRIAL_TERMS
+
         plan = self.public_trial()
         response = self.client.post(
             f"/w/no-billing-workspace/settings/billing/plans/{plan.pk}/start-trial/",
@@ -364,13 +399,22 @@ class BillingMiddlewareAcceptanceTests(TestCase):
 
     def test_trial_start_is_post_only_and_duplicate_safe(self):
         from .public_trial import PUBLIC_TRIAL_TERMS
+
         plan = self.public_trial()
         url = f"/w/no-billing-workspace/settings/billing/plans/{plan.pk}/start-trial/"
         self.assertEqual(self.client.get(url).status_code, 405)
-        self.assertEqual(self.client.post(url, {"accepted_terms": PUBLIC_TRIAL_TERMS}).status_code, 302)
+        self.assertEqual(
+            self.client.post(url, {"accepted_terms": PUBLIC_TRIAL_TERMS}).status_code,
+            302,
+        )
         before = Subscription.objects.values().get(company=self.workspace)
-        self.assertEqual(self.client.post(url, {"accepted_terms": PUBLIC_TRIAL_TERMS}).status_code, 302)
-        self.assertEqual(Subscription.objects.values().get(company=self.workspace), before)
+        self.assertEqual(
+            self.client.post(url, {"accepted_terms": PUBLIC_TRIAL_TERMS}).status_code,
+            302,
+        )
+        self.assertEqual(
+            Subscription.objects.values().get(company=self.workspace), before
+        )
 
     @override_settings(BILLING_ALLOW_TRIAL_START=True)
     def test_non_owner_cannot_start_trial(self):

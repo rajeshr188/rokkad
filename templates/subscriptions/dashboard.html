@@ -1,299 +1,45 @@
 {% extends 'base_workspace_settings.html' %}
-{% load static %}
-
-{% block title %}Billing Dashboard - Rokkad{% endblock %}
-
-{% block mgmt_extra_css %}
-<style>
-    .dashboard-card {
-        background: white;
-        border-radius: 8px;
-        padding: 1.5rem;
-        margin-bottom: 1.5rem;
-        border: 1px solid #e0e0e0;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-    }
-    
-    .status-badge {
-        display: inline-block;
-        padding: 0.5rem 1rem;
-        border-radius: 20px;
-        font-size: 0.85rem;
-        font-weight: 600;
-    }
-    
-    .status-active {
-        background-color: #d4edda;
-        color: #155724;
-    }
-    
-    .status-trial {
-        background-color: #d1ecf1;
-        color: #0c5460;
-    }
-    
-    .status-past_due, .status-expired {
-        background-color: #f8d7da;
-        color: #721c24;
-    }
-    
-    .stat-box {
-        text-align: center;
-        padding: 1rem;
-    }
-    
-    .stat-value {
-        font-size: 2rem;
-        font-weight: bold;
-        color: #333;
-    }
-    
-    .stat-label {
-        color: #666;
-        font-size: 0.9rem;
-        margin-top: 0.5rem;
-    }
-    
-    .invoice-table {
-        font-size: 0.95rem;
-    }
-    
-    .action-buttons {
-        display: flex;
-        gap: 0.5rem;
-    }
-    
-    .action-buttons .btn {
-        padding: 0.4rem 0.8rem;
-        font-size: 0.85rem;
-    }
-    
-    .trial-banner {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 1.5rem;
-        border-radius: 8px;
-        margin-bottom: 2rem;
-    }
-    
-    .trial-days {
-        font-size: 2.5rem;
-        font-weight: bold;
-    }
-    
-    .feature-limits {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 1rem;
-        margin-top: 1rem;
-    }
-    
-    .feature-limit {
-        padding: 1rem;
-        background-color: #f8f9fa;
-        border-radius: 6px;
-        border-left: 4px solid #007bff;
-    }
-    
-    .feature-limit-label {
-        color: #666;
-        font-size: 0.85rem;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-    
-    .feature-limit-value {
-        font-size: 1.5rem;
-        font-weight: bold;
-        color: #333;
-        margin-top: 0.5rem;
-    }
-    
-    .progress-bar {
-        height: 0.5rem;
-    }
-</style>
-{% endblock %}
-
+{% load onboarding_tags %}
+{% block title %}Subscription - Rokkad{% endblock %}
 {% block mgmt_content %}
-<a class="btn btn-outline-primary mb-3" href="{% url 'workspace_subscriptions:reviews' workspace_slug=request.workspace.slug %}">Billing reviews</a>
-{% include "subscriptions/_navigation.html" %}
-{% if public_annual_offer %}<p class="alert alert-info">Prefer to pay once? <a href="{% url 'workspace_subscriptions:annual-prepaid' workspace_slug=request.workspace.slug %}">Review annual prepayment — ₹14,990, no automatic renewal</a>.</p>{% endif %}
-{% if not billing_checkout_enabled and not public_annual_offer %}<div class="alert alert-info">Self-service plan purchases are unavailable. Use Recurring payments to review a prepared agreement, or contact Rokkad support about access. Your records are retained.</div>{% endif %}
-<div class="container py-5">
-    <div class="row mb-4">
-        <div class="col-12">
-            <h1 class="mb-2">Billing Dashboard</h1>
-            <p class="text-muted">Manage your subscription and billing information</p>
-        </div>
-    </div>
-    
-    {% if subscription %}
-        <!-- Trial Banner (if applicable) -->
-        {% if is_trial %}
-        <div class="trial-banner">
-            <div class="row align-items-center">
-                <div class="col-md-6">
-                    <h3 class="mb-2">Free Trial Active</h3>
-                    <p class="mb-0">You have <strong>{{ days_until_renewal }} days</strong> remaining in your trial period.</p>
-                </div>
-                <div class="col-md-6 text-right">
-                    <div class="trial-days">{{ days_until_renewal }}</div>
-                    <small>days left</small>
-                </div>
-            </div>
-        </div>
-        {% endif %}
-        
-        <!-- Current Plan Section -->
-        <div class="row">
-            <div class="col-md-6">
-                <div class="dashboard-card">
-                    <h4 class="mb-3">Current Plan</h4>
-                    
-                    <h2 class="mb-2">{% if annual_paid_invoice %}{{ annual_paid_invoice.billed_plan_name }}{% else %}{{ plan.name }}{% endif %}</h2>
-                    <p class="text-muted mb-3">{{ plan.get_tier_display }}</p>
-                    
-                    <div class="mb-3">
-                        <span class="status-badge status-{{ billing_decision.status }}">
-                            {{ billing_status_label }}
-                        </span>
-                    </div>
-                    
-                    <hr>
-                    
-                    <div class="mb-3">
-                        {% if annual_paid_invoice %}<small class="text-muted d-block">Annual prepayment — no automatic renewal</small>
-                        <strong class="h5">₹{{ annual_paid_invoice.total_amount }}</strong>
-                        {% else %}<small class="text-muted d-block">Monthly Price</small>
-                        <strong class="h5">₹{{ plan.price }}</strong>{% endif %}
-                    </div>
-                    
-                    {% if billing_decision.recovery_only %}
-                    <p class="text-danger">{{ billing_decision.message }}</p>
-                    {% endif %}
-                    {% if subscription.status == 'trial' %}
-                    <p class="text-muted small">Trial ends: <strong>{{ subscription.trial_end_date|date:"M d, Y H:i T" }}</strong>.<br>
-                        Read-only access begins: <strong>{{ trial_read_only_at|date:"M d, Y H:i T" }}</strong>.
-                        No automatic charge occurs when your trial ends.</p>
-                    {% elif subscription.end_date %}
-                    <p class="text-muted small">
-                        Period ends: <strong>{{ subscription.end_date|date:"M d, Y H:i T" }}</strong>
-                    </p>
-                    {% endif %}
-                    
-                    <div class="mt-4">
-                        <a href="{% url 'workspace_subscriptions:plan-list' workspace_slug=request.workspace.slug %}" class="btn btn-outline-primary btn-sm">
-                            Renew or View Plans
-                        </a>
-                        <a class="btn btn-outline-secondary btn-sm" href="{% url 'workspace_subscriptions:recurring' workspace_slug=request.workspace.slug %}">Recurring payments</a>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- Usage Statistics -->
-            <div class="col-md-6">
-                <div class="dashboard-card">
-                    <h4 class="mb-3">Usage & Limits</h4>
-                    
-                    <div class="feature-limits">
-                        <div class="feature-limit">
-                            <div class="feature-limit-label">Users</div>
-                            <div class="feature-limit-value">
-                                {{ current_user_count }}/{{ plan.max_users }}
-                            </div>
-                            <div class="progress mt-2">
-                                <div class="progress-bar" 
-                                     style="width: {{ usage_percentage_users|default:0 }}%">
-                                </div>
-                            </div>
-                        </div>
-                        
-
-                    </div>
-                    
-                    {% if user_overage > 0 %}
-                    <div class="alert alert-warning mt-3">
-                        <strong>Member capacity:</strong> Your Workspace has {{ user_overage }} member(s) above its plan allowance. Contact Rokkad support to review capacity.
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-        
-        <!-- Recent Invoices -->
-        <div class="dashboard-card">
-            <h4 class="mb-3">Recent Invoices</h4>
-            {% if recent_invoices %}
-                <div class="table-responsive">
-                    <table class="table app-table table-hover invoice-table mb-0">
-                        <thead class="bg-light">
-                            <tr>
-                                <th>Invoice #</th>
-                                <th>Date</th>
-                                <th>Amount</th>
-                                <th>Status</th>
-                                <th style="width: 150px;">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for invoice in recent_invoices %}
-                            <tr>
-                                <td><strong>{{ invoice.invoice_number }}</strong></td>
-                                <td>{{ invoice.invoice_date|date:"M d, Y" }}</td>
-                                <td>₹{{ invoice.total_amount }}</td>
-                                <td>
-                                    <span class="badge badge-{% if invoice.status == 'paid' %}success{% else %}warning{% endif %}">
-                                        {{ invoice.get_status_display }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="action-buttons">
-                                        <a href="{% url 'workspace_subscriptions:invoice-detail' workspace_slug=request.workspace.slug pk=invoice.id %}"
-                                           class="btn btn-outline-primary">
-                                            View
-                                        </a>
-                                        <a href="{% url 'workspace_subscriptions:invoice-pdf' workspace_slug=request.workspace.slug pk=invoice.id %}"
-                                           class="btn btn-outline-secondary">
-                                            PDF
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% else %}
-                <p class="text-muted text-center py-4">No invoices yet</p>
-            {% endif %}
-        </div>
-        
-        <!-- Billing Contact -->
-        <div class="dashboard-card">
-            <h4 class="mb-3">Billing Contact</h4>
-            <div class="row">
-                <div class="col-md-6">
-                    <p><strong>Email:</strong> {{ request.user.email }}</p>
-                    <p><strong>Name:</strong> {{ request.user.get_full_name }}</p>
-                </div>
-                <div class="col-md-6">
-                    <a href="#" class="btn btn-outline-secondary btn-sm">Update Billing Details</a>
-                </div>
-            </div>
-        </div>
-    
-    {% else %}
-        <!-- No Subscription -->
-        <div class="alert alert-info">
-            <h4 class="alert-heading">No Active Subscription</h4>
-            <p>You don't have an active subscription yet. Get started by choosing a plan.</p>
-            <hr>
-            <a href="{% url 'workspace_subscriptions:plan-list' workspace_slug=request.workspace.slug %}" class="btn btn-primary">
-                View Plans
-            </a>
-        </div>
-    {% endif %}
+{% include 'subscriptions/_navigation.html' %}
+<h1 class="h3">Subscription</h1>
+<p class="text-muted">Your access, payments and team allowance in one place.</p>
+{% include 'subscriptions/_access_summary.html' %}
+{% if public_annual_offer %}<p><a href="{% url 'workspace_subscriptions:annual-prepaid' request.workspace.slug %}">Review annual prepayment — ₹14,990, no automatic renewal</a></p>{% endif %}
+{% if not billing_agreement and not public_monthly_offer and not public_annual_offer and not billing_checkout_enabled %}<p class="alert alert-info">Contact billing support to arrange paid access. Your existing records are retained.</p>{% endif %}
+{% if subscription %}
+<div class="row g-3 mb-4">
+  <section class="col-md-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Your plan</h2>
+    <p class="fw-semibold">{% if annual_paid_invoice %}{{ annual_paid_invoice.billed_plan_name }}{% else %}{{ plan.name }}{% endif %}</p>
+    {% if annual_paid_invoice %}<p>Annual prepayment — no automatic renewal</p><p>₹{{ annual_paid_invoice.total_amount }} paid for 12 months.</p>
+    {% elif subscription.status == 'trial' %}<p>Free trial. Paid continuation requires your separate consent.</p>
+    {% elif billing_agreement %}<p>₹{{ billing_price|floatformat:2 }} / {{ billing_agreement.binding.snapshot.billing_cycle }}. Up to {{ billing_agreement.request_snapshot.total_count }} collections.</p>
+    {% else %}<p>{{ billing_status_label }}</p>{% endif %}
+    {% if subscription.end_date and subscription.status != 'trial' %}<p>Paid-through date: <strong>{{ subscription.end_date|date:'d M Y, h:i A T' }}</strong>. This is separate from the next debit date.</p>{% endif %}
+    {% if subscription.status == 'trial' %}<details><summary>Trial history</summary><p class="mt-2">Original trial end: {{ subscription.trial_end_date|date:'d M Y, h:i A T' }}.<br>Original grace-period end: {{ trial_read_only_at|date:'d M Y, h:i A T' }}.</p><p>Your current access and any extension are shown above.</p></details>{% endif %}
+  </div></div></section>
+  <section class="col-md-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Your team</h2>
+    <p><strong>{{ reserved_user_count }}{% if member_limit != None %} of {{ member_limit }} seats{% else %} seats{% endif %}</strong> used or reserved.</p>
+    {% if member_limit == None %}<p>Invitations are unavailable under the current access policy. Review access above or contact billing support.</p>{% endif %}
+    <p>{{ current_user_count }} members, including the owner. {{ pending_invitation_count }} pending invitations reserve seats.</p>
+    {% if member_limit == 6 %}<p>Your plan includes you and up to five staff.</p>{% endif %}
+    {% if user_overage %}<p class="alert alert-warning">Your team exceeds the plan allowance. Contact billing support to review capacity.</p>{% endif %}
+    {% if current_access.can_write %}<a href="{% url 'workspace_slug_settings_invite' request.workspace.slug %}">Invite your team (optional)</a>{% endif %}
+  </div></div></section>
 </div>
-
+{% endif %}
+<section class="card mb-4" id="invoices"><div class="card-body">
+  <h2 class="h5">Invoices and receipts</h2>
+  {% if recent_invoices %}{% include 'subscriptions/_invoice_rows.html' with invoices=recent_invoices %}<a href="{% url 'workspace_subscriptions:invoice-list' request.workspace.slug %}">View all invoices</a>{% else %}<p>No invoices yet. An AutoPay authorization alone is not a paid invoice.</p>{% endif %}
+</div></section>
+<section class="card mb-4"><div class="card-body">
+  <h2 class="h5">Billing contact</h2><p>{{ billing_contact_name }}<br>{{ billing_contact_email }}</p>
+  <p class="mb-0">To change the billing contact for future invoices, <a href="mailto:billing@rokkad.com">contact billing support</a>. Previously issued invoices keep their original details.</p>
+</div></section>
+<details><summary>Payment support and reviews</summary><p class="mt-2">If a payment or access period needs review, use the existing record. Please do not pay again to resolve it.</p>
+  <a href="{% url 'workspace_subscriptions:reviews' request.workspace.slug %}">View billing reviews</a>
+</details>
 {% endblock %}

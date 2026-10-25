@@ -1,0 +1,9 @@
+<ul class="list-group list-group-flush">
+{% for invoice in invoices %}<li class="list-group-item px-0 py-3">
+  <div class="d-flex flex-wrap justify-content-between gap-3">
+    <div class="text-break"><a class="fw-semibold" href="{% url 'workspace_subscriptions:invoice-detail' request.workspace.slug invoice.pk %}">{{ invoice.invoice_number }}</a><br><span class="text-muted small">{{ invoice.invoice_date|date:'d M Y' }}</span></div>
+    <div><strong>₹{{ invoice.total_amount }}</strong><br><span>{% if invoice.payment.status == 'refunded' %}Refunded{% elif invoice.payment.refund_amount %}Partially refunded{% else %}{{ invoice.get_status_display }}{% endif %}</span></div>
+    <a class="btn btn-outline-secondary align-self-center" href="{% url 'workspace_subscriptions:invoice-pdf' request.workspace.slug invoice.pk %}" aria-label="Download {{ invoice.invoice_number }} as PDF">Download PDF</a>
+  </div>
+</li>{% endfor %}
+</ul>
