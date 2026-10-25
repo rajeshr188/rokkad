@@ -15,7 +15,8 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
 from apps.orgs.models import Company
-from .configuration import inbound_blockers, readiness, transport_blockers
+from .configuration import inbound_blockers, readiness
+from .controls import capture_only
 from .forms import (
     EnrollmentForm,
     PreferenceForm,
@@ -120,6 +121,10 @@ def preferences(request):
     if not enrollment.is_bound:
         enrollment.initial["contact_revision"] = contact.revision if contact else 0
     for row in rows:
+        now = timezone.now()
+        row["setup_requests_enabled"] = not capture_only(
+            row["workspace"], "setup", source_at=now, now=now
+        )
         row["deliveries"] = recent_previews(
             actor=request.user, workspace=row["workspace"]
         )
@@ -143,7 +148,9 @@ def preferences(request):
             "setup_review": setup_review,
             "error": error,
             "readiness": readiness(),
-            "dispatch_configured": not transport_blockers(),
+            "setup_requests_enabled": any(
+                row["setup_requests_enabled"] for row in rows
+            ),
         },
         status=status,
     )
