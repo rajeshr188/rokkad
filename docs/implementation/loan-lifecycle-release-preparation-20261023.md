@@ -1,5 +1,5 @@
 ---
-status: awaiting-deployment-approval
+status: deployed-in-integrated-release
 owner: project
 updated: 2026-10-26
 tags: [loans, accounts, release, recovery, verification]
@@ -14,6 +14,12 @@ related:
 # Loan lifecycle integration and release preparation
 
 ## 26 October full-source release follow-up
+
+The owner subsequently approves the explicit full-source scope and maintenance
+pause. All six migrations and coordinated reader/static/sender bindings are
+deployed at **07:07 IST**; the [actual deployment record](integrated-release-deployment-20261026.md)
+owns recovery, backups and unchanged financial/source evidence. D00062 remains
+outside this deployment. The paragraphs below retain earlier preparation states.
 
 The [integrated release packet](integrated-release-preparation-20261026.md) stages
 the accumulated source with an explicit six-migration proposal, including Party

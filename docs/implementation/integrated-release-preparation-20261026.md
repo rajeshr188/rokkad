@@ -1,5 +1,5 @@
 ---
-status: awaiting-deployment-approval
+status: deployed
 owner: project
 updated: 2026-10-26
 tags: [release, subscriptions, loans, party, whatsapp, recovery]
@@ -8,12 +8,22 @@ related: [worktree-checkpoint-20261025.md, loan-lifecycle-release-preparation-20
 
 # Integrated release preparation, 26 October
 
+## Deployment completed
+
+The owner approves this exact six-migration scope and maintenance pause. It is
+deployed at **07:07 IST on 26 October**, with recovery, source/schema/static,
+financial/data parity, reader/sender and pre/post backup acceptance passed. See the
+[actual deployment record](integrated-release-deployment-20261026.md). The
+preparation checkpoints below retain the earlier baseline and reviewed procedure.
+
+## Preparation scope
+
 The owner authorizes completing PR 20 integration and preparing the remaining
 production release separately. This packet proposes one complete integrated
 application release, including the older merged lifecycle/density/staff work and
 the new subscription journey. The identity sandbox schema is included for source
 compatibility; its feature and self-test flags remain off, with no paid identity
-activation. Deployment of this expanded scope still requires owner approval.
+activation. The required expanded-scope approval and deployment are now recorded above.
 
 ## Integration and source binding
 
@@ -81,7 +91,7 @@ preparation opens no owner connection. New Party objects require the same
 owner-only migration process and existing runtime-grant/RLS contract. Recheck
 actual ownership and privileges immediately before cutover.
 
-## Current production and WhatsApp dependency
+## Pre-deployment baseline and WhatsApp dependency
 
 The read-only baseline at **02:28 IST on 26 October** sees the live WhatsApp web
 image `sha256:c89aebcb7f3be7992991c74199af3eee23fec0f4fc5b13d012c2a8ce795c1f72`.
@@ -121,7 +131,7 @@ The new candidate's full encrypted runtime recovery and renewed acceptance are
 cutover prerequisites; staging does not replace those proofs or current backup
 acceptance for the live WhatsApp image.
 
-## Protected cutover after approval
+## Prepared cutover procedure, executed after approval
 
 1. Revalidate the approved source/image/static identities, all six migrations,
    current readers/timers, capacity and actual DDL ownership. Complete exact-image
