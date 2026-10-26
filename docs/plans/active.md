@@ -17,6 +17,14 @@ recorded in [Status](../STATUS.md).
 
 ## Current sequence
 
+**26 October release preparation complete, approval pending.** The exact
+no-migration candidate, rollback, image/configuration recovery, actual-host receipt
+unit verification and proposed dated sender inputs pass preparation acceptance.
+Production is unchanged. Review the
+[application release and separate sending scope](../implementation/whatsapp-owner-release-preparation-20261026.md)
+before a maintenance pause or installation; the audience choice alone did not
+approve the proposed future dates/count/spending. Today's allowance stays consumed.
+
 **26 October owner experience integrated; next audience selected.** PR 23 passes
 all eleven hosted checks and merges visible review/confirmation and bounded
 no-send receipt reconciliation. Local acceptance covers 250 WhatsApp tests and
