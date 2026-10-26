@@ -7,6 +7,18 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+Surepass's 26 October 13:19 IST reply from Gaurav states DigiLocker charges apply
+only to successful responses and asks for our expected price/wallet amount.
+This does not establish one charge per completed retrieval or reconcile earlier
+HTTP 422 charging. Production eligibility, endpoint pricing, repeat-call recovery,
+fields/revocation, retention documents and reduced-wallet terms remain open. See
+the [reply assessment](plans/surepass-production-readiness.md). Following explicit
+owner approval, a non-binding counterproposal was sent at 15:30 IST on 26 October:
+INR 3 per completed address retrieval covering required calls, and INR 5,000 pilot
+wallet. These are negotiating targets, not agreed prices or payment authority.
+The message requests written billing/wallet terms and a technical discussion;
+no commercial acceptance or recharge was made.
+
 The owner accepts workspace identity pricing on 25 October: one charge for a
 completed retrieval even if staff declines saving; failures/abandonment are
 Rokkad's cost. Price and paid activation remain unset. Keep provider cost,
