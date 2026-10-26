@@ -155,7 +155,7 @@ separate; the original audit is retained as before-change evidence.
 | FW-008 | Servicing-only subscription restriction | Deferred beyond the pre-cutover continuity increment | Owner selects a collections-only stage after read-only/grace acceptance | Full access, seven-day grace, read-only and audited administrator decisions implemented; action-level servicing exceptions undesigned |
 | FW-009 | Consent-based borrower identity verification / Aadhaar-assisted onboarding | Owner accepts attended DigiLocker retrieval and explicit address review/save | Complete production consent/retention, provider terms and durable dispatch contracts | Address plus minimal evidence approved; HOME/default preservation confirmed; production disabled |
 | FW-010 | Platform administrator role, operational workflows and UI | Console and guided lifecycle increment delivered; broader scope remains | Owner selects next action/delegation increment | Overview, directory/detail, suspend/restore review and operator guide; existing authority retained |
-| FW-011 | Platform and Workspace WhatsApp messaging and phone verification | Pilot accepted 25 October; pairing/queue web release and separate sender deployed 26 October; JCL setup consent revision 9 verified | Actual result of a fresh confirmed JCL request during the approved window; broader categories/dates remain separate | 26 October 09:00–18:00 IST, JCL setup only, one first attempt / INR 10; earlier attempts and consumed allowances stay immutable |
+| FW-011 | Platform and Workspace WhatsApp messaging and phone verification | Setup/subscription rollout deployed; JCL setup + subscription consent verified 26 October | Observe genuine in-window sources; finish separate service notice and Workspace sender/customer acceptance | Shared 27-29 October, 09:00-18:00 IST cohort/caps installed. Service/customer dispatch stays off; SMS is FW-034 and login FW-033 |
 | FW-012 | Complete Workspace export and guided restore into a fresh Workspace | Bounded portability/setup/continuation work retained; universal customer transfer unaccepted | Select an actual unsupported graph or guided-transfer acceptance scope | PC-01 through PC-06 are not a blank slate; servicing bundle 10 belongs to the pending lifecycle release, not current production |
 | FW-013 | Tamil Nadu prescribed forms and pledge book in English/Tamil | Compact current Form E and large-report preparation deployed 19 October; broader suite/physical acceptance deferred | Owner selects remaining statutory/physical-book acceptance | Both permanent books and on-demand current PDFs remain; do not redo compact/background generation or infer physical acceptance |
 | FW-014 | Domain-owned email and reliable platform/Workspace communication | Account/invitation sending and routine receipts enabled; JSK receipt delivered once with SES evidence on 25 October | Wider dispatch/provider acceptance separately | Original feedback timeout/evidence retained; recovered watchdog incident acknowledged and heartbeat verified |
@@ -177,6 +177,65 @@ separate; the original audit is retained as before-change evidence.
 | FW-030 | Dashboard/report read efficiency | First measured slice deployed, 22 October | Measure request/concurrency and residual source cost before selecting another slice | Imported overview N+1 removed; no persistent projection, full due-queue paging or extra worker introduced |
 | FW-031 | Broader Guided / Compact experience and application density preference | Deployed in the approved six-migration release, 26 October 07:07 IST | Observe normal use and retain accessible required facts | Personal preference spans entry/review/corrections/servicing/release/handover; action permissions stay unchanged |
 | FW-032 | Single-click New loan completion within the combined workflow | Recorded at owner request, 23 October; unscheduled | Owner explicitly resumes after reviewing the same-screen agreement and payout confirmation | One final Save and record payout action; no third workflow mode; preserve permissions, financial confirmation, atomic completion and retry protection |
+| FW-033 | Optional WhatsApp login for existing owners and staff | Recorded at owner request, 26 October; unscheduled | Owner selects an authentication design/release after reviewing account-number binding and provider requirements | Preserve email/username/password fallback; dedicated authentication challenges/template, budget and account linking are not implemented or activated |
+| FW-034 | SMS phone verification and MSG91 onboarding | Deferred at owner request, 26 October; WhatsApp workflows take priority | Owner explicitly resumes SMS setup after reviewing provider/DLT costs and pilot scope | MSG91 remains the selected candidate; PR 28 and 246-test implementation are preserved. Signup, DLT, funding, credentials and live SMS stay on hold |
+
+## FW-034: SMS phone verification and MSG91 onboarding
+
+**State:** Deferred at the owner's explicit request, 26 October 2026.
+**Priority/date:** Unscheduled. Complete WhatsApp workflows first.
+
+Preserve MSG91 as the selected provider and the tested disabled SMS implementation
+in [draft PR 28](https://github.com/rajeshr188/rokkad/pull/28), source `88cd64a5`.
+All hosted checks now pass, in addition to the recorded 246 local tests. This is
+retained work, not a reason to activate SMS or bundle its eight migrations into
+the next platform-owner WhatsApp release.
+
+Remaining SMS work is account email/mobile verification, exact account terms and
+pricing, existing/new DLT Principal Entity review, sender/header/content template
+and chain binding, limited credential custody, compatible schema release and an
+explicitly bounded consented pilot. No account creation success, purchase, key,
+DLT application or paid SMS has been observed. The previous signup-verification
+question is withdrawn; no further owner action on MSG91 is currently requested.
+
+The [MSG91 plan](msg91-phone-verification-pilot.md) retains the CAPTCHA blocker,
+cost observations and precise resumption steps. SMS confirmation stays distinct
+from WhatsApp channel proof, customer consent, identity/KYC and the separately
+deferred FW-033 login. The
+[WhatsApp completion sequence](whatsapp-workflow-completion-20261026.md) is active.
+
+## FW-033: Optional WhatsApp login for existing owners and staff
+
+**State:** Recorded for future work. **Captured / last reviewed:** 2026-10-26.
+**Decision owner:** project owner. **Priority/date:** Unscheduled.
+**Implementation approval:** Not granted. The owner asks to add the proposed
+WhatsApp login option to future work and separately investigate phone verification.
+
+Offer an optional WhatsApp one-time-code sign-in method for existing Rokkad user
+accounts, initially Workspace owners and staff. Retain email/username/password
+and the existing recovery path. First link a personal number through a signed-in,
+explicit account-confirmation flow; a phone on a Party/customer record or an
+editable profile field must never select an account or grant access automatically.
+Existing owner messaging pairing is possession evidence for its recorded purpose,
+not automatic enrollment in login. Preserve allauth sessions, invitation/email
+gates and ordinary Membership, lifecycle, permission and RLS checks.
+
+Use the Rokkad platform sender with an approved Authentication template and a
+dedicated account-bound challenge/delivery workflow. Setup/utility templates,
+dated setup timers, customer-notice jobs and current INR 10 setup allowances do
+not authorize login codes. Define authentication-specific availability and budgets;
+a user-requested login must not inherit routine 09:00-18:00 notification hours.
+Require short expiry, single use, keyed code protection, bounded attempts/resends,
+generic account-discovery responses and explicit number-change/recovery handling.
+Account recovery and platform-administrator MFA need their own reviewed controls.
+
+Successful number verification changes no Workspace roles, billing, access grants
+or loan facts. Customer-portal authentication, new-user phone-only signup and
+borrower messaging remain separate scope. No Meta template, account/permission
+change, OTP send, schema change or production activation follows from this entry.
+See the [phone-verification investigation](phone-number-verification-20261026.md)
+for the three distinct number roles and evidence boundaries, and
+[Meta's authentication overview](https://whatsappbusiness.com/products/conversation-categories/authentication/).
 
 ## FW-032: Single-click New loan completion
 
@@ -1689,18 +1748,16 @@ by this storage example. No real data transfer is authorised by this entry.
 
 ## FW-011: Platform and Workspace WhatsApp messaging and phone verification
 
-**Subscription implementation selected, 26 October:** JCL's successful setup
-delivery/read is sufficient to guide the next development increment while
-JSK/Lakshmi setup adoption continues independently. The owner selects an isolated
-subscription worker using native trial-start/paid-confirmation/current-reminder
-sources, exact draft templates and inactive sender wiring. Local acceptance passes;
-full CI passes on `58cb5211`. Owner-side creation and greeting standardization are
-complete; latest GETs find trial-start/payment PENDING after resubmission and
-trial-ending APPROVED, all Utility / `en`. The artifact records exact submitted
-IDs/bodies/statuses; remaining provider approvals and separate release activation remain.
-See the
-[implementation record](../implementation/whatsapp-subscription-worker-20261026.md).
-Production subscription sending remains disabled; the approved setup window is unchanged.
+**Latest accepted deployment, 26 October:** source `25709faf` / merge `4b9f2ef5`
+is live after all eleven hosted and actual host/recovery/parity/backup checks.
+The owner approves setup + trial/paid/ending for the exact existing business cohort
+on 27-29 October 09:00-18:00 IST, three total first attempts/day, two/contact and
+INR 10/day reserved. JCL's owner saves subscription consent; setup remains true
+and service false. No test/backfill/retry or additional outgoing message is created.
+See the [actual deployment](../implementation/whatsapp-subscription-release-deployment-20261026.md).
+The service-notice command has nine tests/draft PR 29; actual template/host acceptance
+and Workspace sender/customer onboarding remain the next work. SMS stays FW-034.
+Earlier staged/pending checkpoints below are historical, not current holds.
 
 **Current review, 26 October:** the owner approves the application/receipt release
 and the dated existing-Workspace rollout after reviewing PR 25. Image `7719ee8ea815`
@@ -1718,6 +1775,25 @@ with 250 WhatsApp tests and six offline browser states; real delivery/read for t
 new owner requests and separate subscription wiring/approval remain future work.
 See the [actual deployment](../implementation/whatsapp-owner-release-deployment-20261026.md)
 and [approved rollout](whatsapp-existing-workspaces-rollout-20261026.md).
+
+**Phone-verification implementation, 26 October:** the owner accepts collecting
+business numbers without blocking ordinary setup, separate personal account
+checks, customer SMS/WhatsApp proof and independent consent. The
+[local candidate](../implementation/phone-verification-20261026.md) implements
+these flows with live flags off. No SMS provider account is available; provider
+registration, actual Workspace sender acceptance and production release remain
+pending. FW-033 login stays deferred. Existing platform-owner rollout is unchanged.
+
+**Earlier phone-verification investigation, 26 October:** the owner requests assessment
+of the business number collected at Workspace creation, personal owner/admin
+numbers and customer contact numbers. The
+[investigation](phone-number-verification-20261026.md) recommends distinct control
+proof, sender authorization/readiness and recipient consent, with no legal-SIM
+ownership claim from an OTP. Current Company creation has no phone field; owner
+pairing exists, while staff/customer challenges and scalable sender onboarding
+remain proposed. Optional account login is separately shelved as FW-033. No
+provider, verification send, customer messaging or schema implementation is selected
+by this research; the existing dated setup rollout is unchanged.
 
 **Historical review, 25 October:** JCL's actual delivery/read, owner-opened setup
 link and authenticated STOP pilot pass. Genuine re-enrollment restores only

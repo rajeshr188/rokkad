@@ -17,22 +17,17 @@ recorded in [Status](../STATUS.md).
 
 ## Current sequence
 
-**26 October subscription WhatsApp implementation selected.** After committing the
-four pending maintenance/Surepass records, work continues in the isolated
-`work/whatsapp-subscription-20261026` worktree. JCL's successful setup delivery/read
-supports the next increment; JSK/Lakshmi adoption can proceed independently.
-Native trial-start/paid-confirmation/current-trial-reminder sources feed a bounded
-first-attempt worker, with draft templates and inactive sender wiring. Local
-acceptance passes 270 WhatsApp tests, the final 20-test queue rerun and nine wrapper
-checks on Windows/Linux. All eleven full-CI checks pass on `58cb5211`. The owner
-creates all three English utility templates and subsequently standardizes/resubmits
-the greetings. All now begin `Jai Mataji Sa.`; trial-start/payment are PENDING and
-trial-ending is APPROVED. The review artifact records the exact submitted bodies,
-IDs and statuses; no further edit is needed. Remaining provider approvals and
-separate release/rollout approval remain.
-Evidence and the release/provider boundary are recorded in
-the [implementation record](../implementation/whatsapp-subscription-worker-20261026.md).
-Production subscription sending remains disabled.
+**26 October WhatsApp completion:** the owner defers SMS/MSG91 as FW-034 and
+prioritises WhatsApp. Setup + subscription source `25709faf` / main `4b9f2ef5`
+[is deployed](../implementation/whatsapp-subscription-release-deployment-20261026.md)
+after eleven hosted checks, actual sender/recovery/parity and pre/post backup
+acceptance. The approved shared window is 27-29 October 09:00-18:00 IST for the
+exact three business Workspaces, three total attempts/day, two/contact and INR 10/day.
+JCL has genuine setup/subscription consent; JSK choices remain false and Lakshmi's
+owner is unpaired. Observe a new genuine eligible source; do not manufacture a test.
+Next is the independently tested [service-notice path](whatsapp-service-notices-20261026.md),
+then [Workspace sender/customer acceptance](workspace-whatsapp-cloud-integration-acceptance.md).
+PR 28/SMS remains retained/deferred; it does not gate this sequence.
 
 **26 October WhatsApp release and approved window installed.** Visible setup
 feedback and receipt workers 1/2/3 are live. The reviewed no-migration image,
