@@ -1,5 +1,5 @@
 ---
-status: provider-review-pending
+status: provider-approved-not-activated
 owner: project
 updated: 2026-10-26
 tags: [whatsapp, subscription, worker, rollout]
@@ -26,7 +26,11 @@ read-only result and chosen wording are recorded below. Production remains uncha
 [PR 27](https://github.com/rajeshr188/rokkad/pull/27) remains a draft. Exact source
 `58cb52117eeeb5165d5207953b0d853060cc0291` passes all eleven required full-CI checks
 in [run 40313601708](https://github.com/rajeshr188/rokkad/actions/runs/40313601708).
-The documentation-only job is correctly skipped for this application diff.
+The documentation-only job is correctly skipped for this application diff. The
+latest submitted-wording head `6e2753c5` also passes every hosted check in
+[run 40321425675](https://github.com/rajeshr188/rokkad/actions/runs/40321425675).
+The approval refresh below changes provider evidence only; no application source
+or provider template changes.
 
 After the owner reports all three submitted on 26 October, authenticated Meta GETs
 verify English (`en`), utility category, BODY-only structure and unchanged example/
@@ -34,8 +38,8 @@ parameter order. The observed provider state is:
 
 | Name | Meta ID | Observed review status | Observed beginning |
 | --- | --- | --- | --- |
-| `rokkad_trial_started_v1` | `1715764376784445` | PENDING | `Jai Mataji Sa.Your` |
-| `rokkad_payment_recorded_v1` | `1521214693146906` | PENDING | `Jai Mataji Sa.Rokkad` |
+| `rokkad_trial_started_v1` | `1715764376784445` | APPROVED | `Jai Mataji Sa.Your` |
+| `rokkad_payment_recorded_v1` | `1521214693146906` | APPROVED | `Jai Mataji Sa.Rokkad` |
 | `rokkad_trial_ending_v1` | `39428452130134093` | APPROVED | `Jai Mataji Sa.Your` |
 
 The initial readback finds trial-ending pending; a subsequent GET observes all
@@ -46,20 +50,32 @@ templates when Edit is unavailable, the owner subsequently reports standardizing
 all greetings and resubmitting them. This latest owner action supersedes that
 intermediate preservation instruction and the local draft's added space.
 
-The latest authenticated GET confirms the table above: all three begin exactly
-`Jai Mataji Sa.`, immediately followed by the existing body. Trial-start and payment
-are PENDING for their revised text; trial-ending is APPROVED. The remaining text,
+A later fresh authenticated GET confirms the table above: all three exact revised
+bodies are now APPROVED. They begin exactly `Jai Mataji Sa.`, immediately followed
+by the existing body. This supersedes the earlier two PENDING observations. The remaining text,
 IDs, names, English language, utility category, BODY-only structure, examples and
 three variables are unchanged. Preserve these submitted bodies; no further edit
 or resubmission is requested. Earlier approvals cannot approve a changed body.
 
 The repository review artifact records the exact submitted provider bodies/IDs
-and per-template `provider_status` / `approved` facts under **provider-review-pending**.
+and per-template `provider_status` / `approved` facts under **provider-approved-not-activated**.
 These are dated provider observations, not runtime settings or sending authority.
 Application settings and the private release binding are not generated or installed
 by this file. The live setup template, pairing revision, consent and sender policy
 remain unchanged; subscription sending is a separate release/rollout decision after
-the remaining actual approvals and current readiness are verified.
+current readiness, the exact release and genuine category consent are verified.
+
+## Coexistence with the installed setup policy
+
+Read-only release preparation finds one important activation constraint: the
+installed setup sender pins the setup-only web policy, while this subscription
+wrapper requires an identical subscription-only web policy. They cannot both run
+against different policies on one web environment. The application code can be
+released inactive with the existing setup policy and a newly image-pinned setup
+sender. Do not overwrite the approved 27-29 October setup policy to start
+subscriptions. A later activation must either follow that window or explicitly
+review one shared policy and both wrappers, preserving aggregate daily budgets.
+Private-policy overrides would split reservation fingerprints and are not a fix.
 
 ## Reused source and delivery contracts
 
@@ -98,8 +114,8 @@ trial dates, access, mandates, money or borrower records.
 
 The review artifact is
 [subscription-templates.json](../../deploy/whatsapp/subscription-templates.json).
-The records are **provider-review-pending**, with `approved` true only for an
-observed APPROVED body, and actual provider IDs/statuses. Each is an English BODY-only utility template,
+The records are **provider-approved-not-activated**, with all three `approved`
+values true after exact fresh readback and actual provider IDs/statuses. Each is an English BODY-only utility template,
 retaining the existing transport's
 three positional parameters:
 
@@ -117,7 +133,7 @@ Meta's [template guidance](https://whatsappbusiness.com/blog/manage-message-temp
 and [BODY parameter reference](https://whatsapp.github.io/WhatsApp-Nodejs-SDK/api-reference/types/component_object/)
 inform the parameter shape; actual provider GETs establish the recorded status/
 category/body. This record does not establish current pricing, sender health or
-production activation. Recheck the exact IDs, bodies and remaining approvals at release preparation.
+production activation. Recheck the exact IDs, bodies and approvals at release preparation.
 Preserve the submitted subscription templates and existing setup template; do not
 grant broader runtime permissions to work around creation/edit access. Approval
 does not authorize a send or replace per-Workspace subscription consent.

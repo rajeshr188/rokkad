@@ -7,6 +7,16 @@ tags: [status, architecture]
 
 # Status
 
+## All subscription templates approved; activation remains separate (26 October)
+
+Fresh authenticated GETs confirm the exact three standardized English utility
+bodies APPROVED. The review JSON now records all three approvals after matching
+IDs, language, category, components and examples; no template or message POST
+occurs. PR 27 head `6e2753c5` passes every hosted check. SMS/MSG91 setup is deferred
+by the owner so WhatsApp workflows take priority. The installed setup policy must
+be preserved: a subscription-only policy cannot replace it while its approved
+window remains active. See the [release boundary](implementation/whatsapp-subscription-worker-20261026.md).
+
 ## Standardized subscription templates resubmitted; provider review pending (26 October)
 
 After briefly requesting preservation when Edit is unavailable, the owner reports

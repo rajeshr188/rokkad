@@ -1,10 +1,10 @@
 {
-  "status": "provider-review-pending",
+  "status": "provider-approved-not-activated",
   "revision": "rokkad-owner-source-preview-1",
   "templates": [
     {
       "purpose": "trial",
-      "approved": false,
+      "approved": true,
       "submission": {
         "name": "rokkad_trial_started_v1",
         "language": "en",
@@ -26,11 +26,11 @@
         ]
       },
       "provider_id": "1715764376784445",
-      "provider_status": "PENDING"
+      "provider_status": "APPROVED"
     },
     {
       "purpose": "paid",
-      "approved": false,
+      "approved": true,
       "submission": {
         "name": "rokkad_payment_recorded_v1",
         "language": "en",
@@ -52,7 +52,7 @@
         ]
       },
       "provider_id": "1521214693146906",
-      "provider_status": "PENDING"
+      "provider_status": "APPROVED"
     },
     {
       "purpose": "ending",
