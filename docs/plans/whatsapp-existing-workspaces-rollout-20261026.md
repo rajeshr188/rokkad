@@ -81,8 +81,10 @@ to consume a daily allowance. Missing consent or a missed window stays unsent.
 The owner selects implementation on 26 October, using JCL's successful setup
 result without waiting for every setup recipient. Its bounded queue, draft
 templates and inactive separate-sender wiring are locally verified in a separate
-worktree. Meta rejects creation for missing business-account permission; the
-exact drafts await owner-side creation and actual provider approval. See the
+worktree and all eleven full-CI checks pass on `58cb5211`. The owner creates the
+three templates; trial-start/payment are approved and trial-ending is pending.
+The owner chooses `Jai Mataji Sa. ` consistently. Owner-side text alignment and
+resubmission remain because the runtime credential cannot edit the templates. See the
 [implementation record](../implementation/whatsapp-subscription-worker-20261026.md).
 Production subscription communication remains disabled. Preserve these native sources:
 

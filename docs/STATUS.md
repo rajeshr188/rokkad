@@ -7,6 +7,19 @@ tags: [status, architecture]
 
 # Status
 
+## Subscription templates submitted; greeting alignment pending (26 October)
+
+The owner submits all three English utility templates. Authenticated read-only
+Meta checks find trial-start `1715764376784445` and payment `1521214693146906`
+APPROVED, and trial-ending `39428452130134093` PENDING. The added greetings differ;
+the owner chooses `Jai Mataji Sa. ` consistently. The target review file is updated,
+but Meta refuses the API edit for missing business-account permission. The owner
+must edit/resubmit the existing bodies before exact-text/provider acceptance.
+No template is changed by the agent, no message is sent and production remains
+setup-only. Source `58cb5211` passes all eleven full checks in PR 27's
+[CI 40313601708](https://github.com/rajeshr188/rokkad/actions/runs/40313601708).
+See the [submission and wording record](implementation/whatsapp-subscription-worker-20261026.md#owner-submission-ci-acceptance-and-greeting-decision).
+
 ## Subscription WhatsApp increment locally verified; provider creation blocked (26 October)
 
 The owner requests committing the pending disk-maintenance/Surepass documentation

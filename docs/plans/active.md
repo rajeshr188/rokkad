@@ -24,9 +24,11 @@ supports the next increment; JSK/Lakshmi adoption can proceed independently.
 Native trial-start/paid-confirmation/current-trial-reminder sources feed a bounded
 first-attempt worker, with draft templates and inactive sender wiring. Local
 acceptance passes 270 WhatsApp tests, the final 20-test queue rerun and nine wrapper
-checks on Windows/Linux. Meta template creation is permission-blocked and browser
-control fails to start; owner-side creation and separate release/rollout approval
-remain. Evidence and the release/provider boundary are recorded in
+checks on Windows/Linux. All eleven full-CI checks pass on `58cb5211`. The owner
+creates all three English utility templates: two are approved and trial-ending
+is pending at readback. The owner chooses `Jai Mataji Sa. ` consistently; an API
+edit is permission-blocked, so owner-side text alignment/resubmission and separate
+release/rollout approval remain. Evidence and the release/provider boundary are recorded in
 the [implementation record](../implementation/whatsapp-subscription-worker-20261026.md).
 Production subscription sending remains disabled.
 
