@@ -1689,21 +1689,22 @@ by this storage example. No real data transfer is authorised by this entry.
 
 ## FW-011: Platform and Workspace WhatsApp messaging and phone verification
 
-**Current review, 26 October:** the owner explicitly resumes/deploys the bounded
-setup rollout. The five-file overlay, replacement credential and separate
-restricted sender/timer are live. Genuine owner pairing and setup-only consent
-match revision 9; image/service/credential recovery and full pre/post backups pass.
-The 07:07 IST integrated application release carries those features forward on
-image `8d14e684b714`, with verified sender rebinding and renewed exact recovery.
-No message or source is created by activation. The fresh-request window is only
-26 October 09:00–18:00 IST for JCL, one first attempt / INR 10. See the
-[activation record](../implementation/whatsapp-setup-activation-20261026.md).
-The owner's fresh Delivery 3 subsequently passes authenticated delivery/read at
-10:36 IST and phone receipt is confirmed; today's one-attempt allowance is consumed.
-The next focused owner-feedback/routine-receipt increment is implemented in an
-isolated worktree with 250 passing tests, three offline browser layouts and scheduler templates disabled;
-see its [record](../implementation/whatsapp-owner-experience-20261026.md). Broader
-setup and subscription activation remain separate increments.
+**Current review, 26 October:** the owner approves the application/receipt release
+and the dated existing-Workspace rollout after reviewing PR 25. Image `7719ee8ea815`
+is live without migrations, with visible setup feedback and receipt workers 1/2/3.
+All 2,200 source files, canonical financial/data parity, actual hardened sender
+validation, pre/post backups and active configuration recovery pass. The installed
+setup-only window is **27-29 October, 09:00-18:00 IST**, naming JCL/JSK/Lakshmi,
+three cohort first attempts/day, two/contact and INR 10/day. First check is
+27 October 09:00 IST. JCL's Delivery 3 remains Read and is not repeated; its prior
+reservation/attempts remain immutable. No new message is created by deployment.
+JSK still needs its Workspace setup choice; Lakshmi's own canonical owner needs
+pairing/consent. Owners confirm fresh requests during the window; test Workspaces,
+replay, automatic retries and extensions remain excluded. The code was accepted
+with 250 WhatsApp tests and six offline browser states; real delivery/read for the
+new owner requests and separate subscription wiring/approval remain future work.
+See the [actual deployment](../implementation/whatsapp-owner-release-deployment-20261026.md)
+and [approved rollout](whatsapp-existing-workspaces-rollout-20261026.md).
 
 **Historical review, 25 October:** JCL's actual delivery/read, owner-opened setup
 link and authenticated STOP pilot pass. Genuine re-enrollment restores only

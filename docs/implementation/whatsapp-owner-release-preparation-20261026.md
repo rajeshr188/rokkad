@@ -1,5 +1,5 @@
 ---
-status: prepared-awaiting-scope-approval
+status: deployed-approved-window-installed
 owner: operations
 updated: 2026-10-26
 tags: [whatsapp, release, receipts, recovery, rollout]
@@ -12,6 +12,13 @@ The owner requests proceeding from the merged implementation and audience plan.
 Preparation completes at **12:38 IST on 26 October**. No production reader,
 configuration, timer or sending permission changes. The application release and
 the proposed future sending window are separately reviewable choices.
+
+## Deployment completed
+
+The owner approves deployment and the dated existing-Workspace setup rollout.
+The application and receipt workers are live; the first sender check is
+27 October 09:00 IST. See the [actual deployment and final acceptance](whatsapp-owner-release-deployment-20261026.md).
+Preparation/implementation checkpoints below retain their original context.
 
 ## Exact application candidate
 
@@ -138,4 +145,4 @@ the existing disk warning, with **6,616,608,768 bytes (6.16 GiB)** free, above t
 
 Ignored evidence and operational helpers are under
 `.tmp/whatsapp-release-20261026/` and the matching root-private host directory.
-The application and future-window approval decisions are still pending.
+The approval decisions are subsequently accepted and executed as linked above.

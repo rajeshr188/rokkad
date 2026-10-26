@@ -17,26 +17,23 @@ recorded in [Status](../STATUS.md).
 
 ## Current sequence
 
-**26 October release preparation complete, approval pending.** The exact
-no-migration candidate, rollback, image/configuration recovery, actual-host receipt
-unit verification and proposed dated sender inputs pass preparation acceptance.
-Production is unchanged. Review the
-[application release and separate sending scope](../implementation/whatsapp-owner-release-preparation-20261026.md)
-before a maintenance pause or installation; the audience choice alone did not
-approve the proposed future dates/count/spending. Today's allowance stays consumed.
+**26 October WhatsApp release and approved window installed.** Visible setup
+feedback and receipt workers 1/2/3 are live. The reviewed no-migration image,
+canonical parity, actual sender sandbox, backups and actual configuration recovery
+pass final acceptance. See the
+[deployment record](../implementation/whatsapp-owner-release-deployment-20261026.md).
+The first sender check is **27 October 09:00 IST**; the approved setup-only window
+ends **29 October 18:00 IST**, with three cohort first attempts/day, two/contact and
+INR 10/day. JCL is already Read and is not repeated. JSK needs its Workspace opt-in;
+Lakshmi's canonical owner needs pairing/consent. The next ordinary step is genuine
+owner confirmation during the approved window, then observing actual delivery and
+usefulness. Subscription implementation/activation remains a separate increment.
 
-**26 October owner experience integrated; next audience selected.** PR 23 passes
-all eleven hosted checks and merges visible review/confirmation and bounded
-no-send receipt reconciliation. Local acceptance covers 250 WhatsApp tests and
-six offline browser states. Production and the consumed JCL allowance remain
-unchanged; scheduler installation follows compatible release. See the
-[implementation record](../implementation/whatsapp-owner-experience-20261026.md).
-The owner selects existing Workspaces for a small next rollout. The
-[proposal](whatsapp-existing-workspaces-rollout-20261026.md) records JCL/JSK/Lakshmi,
-actual pairing/consent gaps, excluded test Workspaces and proposed dated count/
-spend controls. This audience decision does not approve those proposed controls
-or activate sending. Prepare compatible release and exact sender/recovery inputs
-before the dated activation decision; subscription wiring remains separate.
+**Earlier 26 October integration checkpoint.** PR 23 passes all eleven hosted
+checks and merges visible review/confirmation and no-send receipt reconciliation;
+PR 24 records the existing-Workspace audience and initially unapproved proposal.
+The later explicit approval and actual deployment above complete those gates;
+subscription wiring/activation remains separate.
 
 **26 October release deployed.** PR 20 merges as `3f32c80d` after all eleven
 required checks pass. The owner approves deployment; all six migrations and the
