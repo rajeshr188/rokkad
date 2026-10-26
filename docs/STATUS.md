@@ -7,6 +7,18 @@ tags: [status, architecture]
 
 # Status
 
+## Service template submitted; staged sender fully passes CI (27 October)
+
+The owner authorizes the exact submission. Meta creates `rokkad_service_update_v1`
+/ `1588586743041966`, English Utility, and shows In review with zero sends.
+All hosted checks pass for source `15ee6874` in CI 40397226966. Host image
+`f3889dc1714f` passes 2,209-file parity, 22 offline wrapper cases, unit syntax
+and restricted-role read-only startup. See the
+[actual submission record](implementation/whatsapp-service-template-submission-20261027.md).
+No service activation or production switch occurs. Actual provider approval,
+credential-fed readiness and a scoped real notice remain next; owner rollout
+stays unchanged.
+
 ## Reviewed service sender prepared; live owner rollout preserved (27 October)
 
 Draft PR 29's original command source `8c5d2e22` passes every hosted gate in

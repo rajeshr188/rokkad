@@ -7,6 +7,13 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+The exact owner-approved service template is submitted on 27 October as
+`rokkad_service_update_v1` / `1588586743041966`, In review, English Utility,
+zero sends. Do not resubmit or infer approval/activation. Source `15ee6874`
+passes all hosted gates (CI 40397226966); staged host image `f3889dc1714f`
+passes 2,209-file parity, 22 wrapper cases, unit syntax and restricted read-only
+startup. Actual credential-fed readiness and real service scope remain next.
+
 27 October continuation: original service source `8c5d2e22` passes every hosted
 gate in CI 40370919271. The isolated PR 29 worktree now adds an exact-source,
 credential-fed Linux service sender and check-only unit; 22 service/subscription

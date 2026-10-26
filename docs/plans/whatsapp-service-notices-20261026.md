@@ -8,6 +8,13 @@ related: [whatsapp-workflow-completion-20261026.md, ../implementation/platform-w
 
 # Reviewed Rokkad service notices
 
+Latest checkpoint: the owner-approved exact template is submitted as
+`1588586743041966` and Meta shows In review. Source `15ee6874` passes all
+hosted gates and independent host image/startup checks. See the
+[submission record](../implementation/whatsapp-service-template-submission-20261027.md).
+Earlier preparation descriptions below are historical; provider approval,
+actual credential-fed readiness and real service activation remain pending.
+
 27 October checkpoint: original command source `8c5d2e22` passes every hosted
 gate. The [exact-source Linux sender and hardened GET-only unit proposal](../implementation/whatsapp-reviewed-service-command-20261026.md)
 are implemented with 22 offline boundary tests passing on Windows/Linux; fresh
