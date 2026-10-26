@@ -7,6 +7,32 @@ tags: [status, architecture]
 
 # Status
 
+## Integrated six-migration release deployed (26 October, 07:07 IST)
+
+The owner approves the prepared release and maintenance pause. Production reopens
+at **07:07:02 IST**, after **8 minutes 50 seconds**, on image `8d14e684b714` / reviewed
+source `b09f3fb4`. PR 20 is merged as `3f32c80d` after all eleven required checks
+pass in [full CI 40232660337](https://github.com/rajeshr188/rokkad/actions/runs/40232660337).
+All six Accounts/Loans/portability/Party migrations are applied. Subscription
+journey and lifecycle/density/staff work are now live; identity features remain off.
+
+All 2,197 canonical files match each of three running readers. Four scheduled-mail
+readers use compatible bindings; all seven operational timers resume. Paused
+fingerprints across 89 canonical tables and 15 financial/policy samples match.
+Thirty loan and ten subscription/invoice pages pass restricted read-only checks
+across three Workspaces; public HTTPS, six hashed assets and startup checks pass.
+
+Actual encrypted-backup restore and six-migration rehearsal preserve 225 existing
+tables, with only expected new density/system metadata. Exact image, sender and
+reader configuration recovery and full pre/post backup cycles are verified.
+Current backup health retains only the disk warning, with **6.19 GiB free**.
+The dated JCL sender is rebound and validated without dispatch; pairing revision 9,
+setup-only choices, credential/version, one-attempt/INR 10 cap and today's
+09:00–18:00 IST window remain unchanged. No source/message is created by deployment.
+The owner must confirm a fresh setup request during that window. Other dirty
+worktrees remain preserved. D00062's correction and paid identity remain separate.
+See the [deployment record](implementation/integrated-release-deployment-20261026.md).
+
 ## WhatsApp JCL setup rollout activated for today's bounded window (26 October)
 
 The owner explicitly approves resuming/deploying the held WhatsApp setup rollout.

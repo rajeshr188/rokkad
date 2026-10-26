@@ -10,6 +10,14 @@ related:
 
 # Setup rollout resumption, 26 October
 
+**07:07 IST application release:** the separately approved
+[integrated deployment](integrated-release-deployment-20261026.md) replaces the
+initial overlay image below with `8d14e684b714`. The sender is rebound, its exact
+recovery is renewed and actual read-only validation passes. Pairing revision 9,
+credential/version, JCL setup-only choices, the one-attempt/INR 10 cap and today's
+09:00–18:00 IST deadline are unchanged. No source or message is created. The
+initial overlay/installation checkpoints below remain dated history.
+
 The owner explicitly approves resuming, activating and deploying WhatsApp. This
 supersedes the 25 October staging hold. The prepared scope is JCL Workspace 1 /
 current owner 1, requested setup assistance only, 26 October 09:00–18:00 IST,
