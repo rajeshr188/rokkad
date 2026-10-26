@@ -7,6 +7,16 @@ tags: [status, architecture]
 
 # Status
 
+## Reviewed service-notice first-attempt command implemented (26 October)
+
+An isolated follow-on candidate adds an exact Workspace/announcement/delivery
+command that admits service sources only and delegates first-attempt-only durable
+dispatch. The four-variable English utility draft remains unsubmitted/unapproved.
+All nine focused real-role/RLS tests pass (34.441 seconds), with fictional
+provider calls; quality checks pass. This service command is not deployed or
+activated and the approved subscription release remains independent. See the
+[implementation boundary](implementation/whatsapp-reviewed-service-command-20261026.md).
+
 ## All subscription templates approved; activation remains separate (26 October)
 
 Fresh authenticated GETs confirm the exact three standardized English utility
