@@ -1689,6 +1689,16 @@ by this storage example. No real data transfer is authorised by this entry.
 
 ## FW-011: Platform and Workspace WhatsApp messaging and phone verification
 
+**Subscription implementation selected, 26 October:** JCL's successful setup
+delivery/read is sufficient to guide the next development increment while
+JSK/Lakshmi setup adoption continues independently. The owner selects an isolated
+subscription worker using native trial-start/paid-confirmation/current-reminder
+sources, exact draft templates and inactive sender wiring. Local acceptance passes;
+provider creation is permission-blocked, and separate release activation remains.
+See the
+[implementation record](../implementation/whatsapp-subscription-worker-20261026.md).
+Production subscription sending remains disabled; the approved setup window is unchanged.
+
 **Current review, 26 October:** the owner approves the application/receipt release
 and the dated existing-Workspace rollout after reviewing PR 25. Image `7719ee8ea815`
 is live without migrations, with visible setup feedback and receipt workers 1/2/3.

@@ -1,0 +1,48 @@
+{
+  "status": "draft-not-submitted",
+  "revision": "rokkad-owner-source-preview-1",
+  "templates": [
+    {
+      "purpose": "trial",
+      "approved": false,
+      "submission": {
+        "name": "rokkad_trial_started_v1",
+        "language": "en",
+        "category": "UTILITY",
+        "components": [{
+          "type": "BODY",
+          "text": "Your Rokkad trial for {{1}} has started. Its recorded end is {{2}}. Review your Workspace subscription: {{3}}. For help, email support@rokkad.com. Reply STOP to stop Rokkad WhatsApp messages.",
+          "example": {"body_text": [["Example Workspace", "29 Oct 2026, 10:00 IST", "https://rokkad.com/w/example-workspace/settings/billing/"]]}
+        }]
+      }
+    },
+    {
+      "purpose": "paid",
+      "approved": false,
+      "submission": {
+        "name": "rokkad_payment_recorded_v1",
+        "language": "en",
+        "category": "UTILITY",
+        "components": [{
+          "type": "BODY",
+          "text": "Rokkad recorded your subscription payment of INR {{1}} for invoice {{2}}. Review your invoice: {{3}}. This confirms the recorded payment; your billing page shows the applicable access period. For help, email support@rokkad.com. Reply STOP to stop Rokkad WhatsApp messages.",
+          "example": {"body_text": [["1499.00", "EXAMPLE-2026-001", "https://rokkad.com/w/example-workspace/settings/billing/invoices/1/"]]}
+        }]
+      }
+    },
+    {
+      "purpose": "ending",
+      "approved": false,
+      "submission": {
+        "name": "rokkad_trial_ending_v1",
+        "language": "en",
+        "category": "UTILITY",
+        "components": [{
+          "type": "BODY",
+          "text": "Your Rokkad trial for {{1}} is due to end on {{2}}. Review your Workspace subscription: {{3}}. For help, email support@rokkad.com. Reply STOP to stop Rokkad WhatsApp messages.",
+          "example": {"body_text": [["Example Workspace", "29 Oct 2026, 10:00 IST", "https://rokkad.com/w/example-workspace/settings/billing/"]]}
+        }]
+      }
+    }
+  ]
+}
