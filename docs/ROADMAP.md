@@ -22,11 +22,12 @@ list of stale milestones. Earlier priorities are [archived](archive/context/2026
 5. Complete selected-deployment privacy, backup/restore and operational acceptance
    before production. Physical phone/camera and printer checks remain deferred.
 
-Follow the [current sequence](plans/active.md#current-sequence): preserve and review
-the accumulated subscription, identity-sandbox and WhatsApp setup work, then
-verify the combined candidate before another feature or release. The merged
-lifecycle/density/staff release still awaits deployment approval; its customer
-correction remains separate. JSK's first live monthly payment/access/receipt is
+Follow the [current sequence](plans/active.md#current-sequence): PR 20 is merged
+and the owner-approved [six-migration release](implementation/integrated-release-deployment-20261026.md)
+is deployed at 07:07 IST on 26 October. Subscription journey and the older
+lifecycle/density/staff work are live; identity features remain off and customer
+correction remains separate.
+JSK's first live monthly payment/access/receipt is
 accepted and public monthly billing/routine receipts are activated. Actual renewal,
 failure recovery and settlement acceptance remain open. WhatsApp's attended JCL
 pilot passes. Its pairing/queue web release and separate sender are now deployed

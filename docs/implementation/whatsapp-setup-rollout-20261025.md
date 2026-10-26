@@ -10,6 +10,11 @@ related:
 
 # Requested setup assistance after the JCL pilot
 
+**26 October, 07:07 IST:** the approved full-source application release is
+[deployed](integrated-release-deployment-20261026.md), with compatible sender
+rebinding and renewed exact recovery. The original dated JCL-only permission,
+pairing and cap are preserved; this does not create a setup request or message.
+
 **26 October update:** the owner approves resumption/deployment. The qualified
 five-file web overlay is deployed and full pre/post backups pass after exact-image
 recovery acceptance is repaired. A replacement token, separate restricted sender

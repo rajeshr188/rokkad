@@ -88,6 +88,15 @@ runtime acceptance and retention gates. See the
 distinguish deployed, PR/local and owner-deferred work; dated checkpoints are not
 new implementation or production authority.
 
+An isolated database restore must reproduce actual database/schema ownership,
+not only table owners or a configured migrator name. Production's database owner
+is `rokkad_prod_owner`, with public schema owned by `pg_database_owner`; restoring
+into a pre-created bootstrap-owned database does not reproduce that CREATE
+authority. Read non-secret ownership/role metadata and establish the correct
+isolated target before testing owner-only migrations. The
+[26 October release](implementation/integrated-release-deployment-20261026.md)
+proves this through an actual encrypted-backup restore and six-migration rehearsal.
+
 The owner requests number-only search in the closing loan picker, displaying the
 saved principal alongside the borrower. New completed-settlement reviews default
 to confirmed collection/return; this is an editable proposal, never authority to
@@ -769,6 +778,12 @@ reviewed [fast-forward transition](implementation/canonical-main-20261017.md).
 through handover. CI includes main/integration pushes, PRs and manual dispatch.
 The main pointer does not deploy production or change existing feature branches,
 upstreams, protection or production/data authority. Preserve checkpoints and dirty trees.
+Full-source releases must account for all pending migrations and separately
+deployed overlays. The dated WhatsApp sender pins the web image in both its live
+check and worker invocation; coordinate image rebinding, retained policy and
+encrypted sender recovery when changing web images. An app release never extends
+its cohort, cap or date. See the
+[integrated release preparation](implementation/integrated-release-preparation-20261026.md).
 Local pruning uses a self-contained, restore-verified recovery bundle; keep
 unmerged history and dirty worktrees. See [retention decisions](implementation/repository-retention-20261017.md).
 Static source lives in `static/`/app static folders; `staticfiles/` is collected

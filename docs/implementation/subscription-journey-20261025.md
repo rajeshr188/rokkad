@@ -1,15 +1,17 @@
 ---
-status: active
+status: deployed
 owner: project
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [billing, onboarding, usability, FW-019]
 related: [../plans/subscription-journey-review-20261025.md, ../adr/2026-10-25-subscription-journey-presentation.md]
 ---
 
 # Subscription journey improvements
 
-The owner approves the review recommendations and the simpler journey. Changes
-are local; this record does not claim deployment or another real payment.
+The owner approves the review recommendations and the simpler journey. It is now
+deployed in the [26 October integrated release](integrated-release-deployment-20261026.md),
+with restricted read-only production page acceptance. The local walkthroughs below
+remain fictional browser acceptance; deployment initiates no real payment.
 
 ## Delivery order
 
@@ -94,7 +96,8 @@ fixture-state issue, not a reason to alter production roles or onboarding servic
   stale date. Paid-through dates remain separate from debit scheduling.
 - Billing-contact self-edit and a supported paid monthly-to-annual switch remain
   support-assisted; neither is presented as a working self-service control.
-- Real novice observation, complete Hindi translation, live release acceptance,
-  actual renewal/failure recovery and settlement remain separate checks.
+- Real novice observation, complete Hindi translation, actual renewal/failure
+  recovery and settlement remain separate checks; read-only production release
+  acceptance passes on 26 October.
 - No live payment, mandate, cancellation, trial, extension or receipt is initiated by
   this implementation/review. Production activation remains as recorded in Status.
