@@ -7,6 +7,36 @@ tags: [status, architecture]
 
 # Status
 
+## FW-009 approved Surepass counterproposal sent (26 October, 15:30 IST)
+
+Gmail confirms the approved reply was sent from admin@rokkad.com to
+gaurav.kalra@surepass.io, cc techsupport@surepass.io. It proposes INR 3 per
+completed address retrieval including required calls and INR 5,000 initial wallet,
+requests exact failure/abandonment/422/repeat charges, taxes, validity/refund terms,
+and a technical discussion on onboarding, recovery and retention documents.
+Replies are requested at support@rokkad.com. These are explicitly non-binding
+negotiating targets, not a purchase, recharge or production agreement. See the
+[readiness record](plans/surepass-production-readiness.md); await their response.
+
+## Disk maintenance recorded as future work (26 October)
+
+The owner adds planned production disk maintenance to
+[FW-023](plans/future-work.md#fw-023-database-backup-capacity-after-closed-position-conversion):
+review current usage, then choose safe cleanup or additional capacity while
+preserving required backups. The last verified release check reports 6.15 GiB
+free with only the existing disk warning; no fresh inspection or remediation is
+performed by this documentation update. Maintenance remains unscheduled.
+
+## FW-009 Surepass commercial reply reviewed (26 October)
+
+Gaurav's 13:19 IST reply states successful-response charging and invites an
+expected price and pilot wallet amount. It does not confirm the total cost per
+completed journey, endpoint/repeat/422 treatment or a reduced wallet. Eligibility,
+retry/reconciliation and data-handling documents remain for discussion. The
+[readiness record](plans/surepass-production-readiness.md) distinguishes the new
+statement from unconfirmed terms. No response, purchase, code change or production
+enablement was made; the agreed workspace success-only charging policy stands.
+
 ## WhatsApp owner release deployed; approved setup window installed (26 October)
 
 The owner approves the reviewed release and 27-29 October setup scope. The

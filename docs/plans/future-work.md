@@ -167,7 +167,7 @@ separate; the original audit is retained as before-change evidence.
 | FW-020 | Company registration and GST-ready seller transition | Recorded at owner request; unscheduled | Owner decides to register, or professional review identifies an earlier obligation | Current individual/PAN merchant setup retained; registered-seller invoicing and provider migration need a reviewed transition |
 | FW-021 | Khata agreements with staged withdrawals and collateral exchange | Implemented locally; remaining development deferred at owner request, 3 October | Owner resumes a specified enhancement or selects pilot/release acceptance | Nine ordered local checkpoints delivered; broader exceptions/reminders and physical/hosted acceptance remain recorded; no production activation |
 | FW-022 | Main Loans-list search and browsing performance | Active default and three follow-ups deployed/verified, 23 October | Measure residual request/broad-query latency if staff remain blocked | Historical anti-joins, blocking-only readiness and batched page balances are delivered; preserve complete matching and Active/All scope |
-| FW-023 | Database backup capacity and evidence storage | Approved headroom cleanup complete; backup health OK, 9.58 GiB free at 15:08 IST | Measure new growth/headroom pressure before further capacity action; scheduling/alert routes separately | Only two redundant unpacked rehearsal copies removed (about 2.09 GiB); all five server/R2 archives retained and verified; uncovered points/retention unchanged |
+| FW-023 | Database backup capacity and evidence storage | Planned maintenance remains open; latest verified 26 October backup health warns at 6.15 GiB free | Review current disk usage, then choose safe scoped cleanup or additional capacity while preserving required backups | The 24 October cleanup is complete; no new cleanup, retention change or capacity purchase is selected |
 | FW-024 | Repository hygiene and reproducible development artifacts | Cleanup complete 17 October; canonical main transition also complete | Individually reviewed routine artifact retention when needed | Original documents/Git recovery retained; main is the maintained default, not a pending migration |
 | FW-025 | Owner-managed named Workspace staff roles | Shelved at owner request; unscheduled | Owner resumes staff authorization improvements | Existing per-Workspace role grants and member assignment work; creation of named Preparer/Approver/Cashier roles is not implemented |
 | FW-026 | Combined approval and payout for authorized staff | Deployed in the approved six-migration release, 26 October 07:07 IST | Observe ordinary authorized staff use; select refinements from actual evidence | Existing grants support combined or separate handoffs; mandatory independent approval remains future work and named roles remain deferred |
@@ -2668,6 +2668,23 @@ merely to filter the list. Select the work explicitly before implementation.
 [operator guide](../flows/party-master-portability.md).
 
 ## FW-023: Database backup capacity after closed-position conversion
+
+### Planned maintenance: 26 October
+
+The owner requests keeping disk maintenance as future work: review what occupies
+the production disk, then choose safe cleanup or additional capacity while
+preserving required backups. The latest verified release check on 26 October at
+13:19 IST reports **6.15 GiB free**, below the existing **8 GiB warning** and above
+the **5 GiB stop**; backup and recovery acceptance pass. See the
+[deployment record](../implementation/whatsapp-owner-release-deployment-20261026.md).
+
+Begin with a fresh read-only usage inventory and growth/headroom assessment.
+Present concrete cleanup candidates and expected reclaimed space, or the capacity
+and cost needed for expansion, before selecting remediation. Preserve required
+local/off-server backups, accepted retention, staging reserves, current/rollback
+runtime artifacts and recovery evidence. The completed 24 October cleanup below
+is historical; this entry does not schedule maintenance or authorize deletion,
+retention changes or a capacity purchase.
 
 ### Current review: 24 October
 

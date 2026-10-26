@@ -1,12 +1,55 @@
 ---
 status: active
 owner: project
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [party, identity, surepass, consent, production]
 related: [surepass-identity-sandbox.md, ../adr/2026-10-25-kyc-interrupted-call-boundary.md]
 ---
 
 # Surepass production readiness
+
+## Approved counterproposal sent 26 October, 15:30 IST
+
+Sent from admin@rokkad.com to gaurav.kalra@surepass.io, cc techsupport@surepass.io,
+after explicit owner approval. Gmail displayed Message sent and the completed
+reply in the [existing thread](https://mail.google.com/mail/u/3/#search/from%3A(surepass.io)+after%3A2026%2F10%2F25/KtbxLxgVXBkfXNjGmwLWvWLKDNhGnqdpsV).
+
+Proposed INR 3 per completed address retrieval covering all required calls and an
+INR 5,000 pilot wallet. Requested wallet validity/refunds, taxes and setup/per-lender
+charges; exact treatment of failures, abandoned initialization, HTTP 422 and repeat
+downloads; a short technical discussion with onboarding/recovery/retention documents
+in advance. Replies requested at support@rokkad.com. The message expressly says
+these are negotiating targets, not acceptance, purchase order, wallet recharge or
+production contract. No meeting time or payment is committed. Await provider reply;
+the earlier no-counteroffer review checkpoint below is dated history.
+
+## Provider reply received 26 October, 13:19 IST
+
+Read Gaurav Kalra's reply from gaurav.kalra@surepass.io to admin@rokkad.com,
+cc techsupport@surepass.io. Gmail shows mailed-by and signed-by surepass.io.
+Tushar forwarded the questions to Gaurav at 10:27. See the
+[email thread](https://mail.google.com/mail/u/3/#search/from%3A(surepass.io)+after%3A2026%2F10%2F25/KtbxLxgVXBkfXNjGmwLWvWLKDNhGnqdpsV).
+
+- Gaurav states DigiLocker API charges apply only to successful responses, but
+  specific API pricing remains to be clarified. This is not confirmation of one
+  charge per completed retrieval. Initialize/Status/Download allocation, repeat
+  charges and the earlier proposal's HTTP 422 charging need an explicit answer.
+- Production onboarding depends on the business model, end-user journey and
+  platform terms; he offers to discuss the flow. No lender/platform eligibility
+  approval or onboarding checklist is supplied yet.
+- He offers to review transaction status checks/request identifiers. No supported
+  idempotency or lost-response recovery contract is supplied.
+- Response fields, expiry retrieval and revocation still need flow-specific
+  confirmation. Processing/security/retention documents will require coordination
+  with their team; none are supplied in this reply.
+- He invites our expected price and proposed wallet amount. No reduced minimum,
+  final price, wallet validity/refund terms or production activation is agreed.
+
+Next commercial discussion should quote one completed address-retrieval journey
+and explicitly separate successful individual API calls from successful customer
+completion. Our accepted workspace charging policy remains unchanged. This review
+sent no reply, made no commercial commitment and enabled no production usage.
+Earlier awaiting-response notes below are dated history, superseded by this entry.
 
 Workspace charging policy is now accepted: charge once for completed retrieval,
 independent of saving; Rokkad absorbs failures. The
