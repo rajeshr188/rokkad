@@ -7,6 +7,23 @@ tags: [status, architecture]
 
 # Status
 
+## WhatsApp application release and rollout inputs prepared (26 October, 12:38 IST)
+
+The owner requests proceeding from PRs 23/24. A separate host candidate pins
+application source `7db0982d`, image `7719ee8ea815`, seven changed packaged files
+and no migrations. All 2,200 source files, dependency/static checks, 30 loan and
+10 billing screens, WhatsApp feedback and restricted read-only acceptance pass.
+Exact image recovery and the 25-member configuration recovery package pass remote
+verification and local decryption; no private key reaches the host. Receipt and
+future-calendar units pass actual host verification. Twelve fictional wrapper
+checks and GET-only sender/template checks pass with no message POST.
+
+All live readers/configuration and seven timers are unchanged. JCL Delivery 3
+remains Read with the three prior deliveries/attempts preserved. HTTPS is 200;
+backup health has only the existing disk warning, with 6.16 GiB free. The
+application/receipt deployment and proposed 27-29 October sending controls await
+separate scope approval. See the [review packet](implementation/whatsapp-owner-release-preparation-20261026.md).
+
 ## WhatsApp owner feedback integrated; existing-Workspace rollout proposed (26 October)
 
 [PR 23](https://github.com/rajeshr188/rokkad/pull/23) integrates visible setup
