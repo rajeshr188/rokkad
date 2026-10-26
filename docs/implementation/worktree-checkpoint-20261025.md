@@ -17,9 +17,10 @@ The owner separately authorizes and completes the bounded
 [WhatsApp deployment](whatsapp-setup-activation-20261026.md), superseding this
 record's historical staged-only boundary. Remaining full-source release
 preparation now has its own [six-migration packet](integrated-release-preparation-20261026.md).
-Its local/host candidate and read-only migration/static checks pass without
-applying migrations or switching live readers. Deployment of that expanded scope,
-paid identity and customer corrections retain separate boundaries.
+Its local/host candidate and read-only migration/static checks pass, followed by
+the owner's explicit six-migration deployment approval. That full-source release
+is [deployed at 07:07 IST](integrated-release-deployment-20261026.md). Paid identity
+and customer corrections retain separate boundaries.
 
 ## Original checkpoint
 

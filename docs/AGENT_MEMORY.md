@@ -88,6 +88,15 @@ runtime acceptance and retention gates. See the
 distinguish deployed, PR/local and owner-deferred work; dated checkpoints are not
 new implementation or production authority.
 
+An isolated database restore must reproduce actual database/schema ownership,
+not only table owners or a configured migrator name. Production's database owner
+is `rokkad_prod_owner`, with public schema owned by `pg_database_owner`; restoring
+into a pre-created bootstrap-owned database does not reproduce that CREATE
+authority. Read non-secret ownership/role metadata and establish the correct
+isolated target before testing owner-only migrations. The
+[26 October release](implementation/integrated-release-deployment-20261026.md)
+proves this through an actual encrypted-backup restore and six-migration rehearsal.
+
 The owner requests number-only search in the closing loan picker, displaying the
 saved principal alongside the borrower. New completed-settlement reviews default
 to confirmed collection/return; this is an editable proposal, never authority to

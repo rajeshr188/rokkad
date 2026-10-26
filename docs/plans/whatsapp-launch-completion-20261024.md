@@ -10,6 +10,12 @@ related:
 
 # Complete useful WhatsApp delivery in Rokkad
 
+**26 October, 07:07 IST:** the separately approved
+[integrated application release](../implementation/integrated-release-deployment-20261026.md)
+is live. Sender rebinding/recovery and read-only validation pass without dispatch.
+The same JCL setup-only window/cap and current pairing remain; actual queue
+delivery still requires a fresh owner-confirmed request during the window.
+
 **26 October activation:** the owner explicitly resumes/deploys the setup rollout.
 The pairing/queue web overlay, replacement credential and separate restricted
 sender/timer are installed. Genuine JCL pairing/setup-only consent is revision 9.

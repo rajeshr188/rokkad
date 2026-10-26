@@ -12,6 +12,19 @@ Dated entries record their own delivery checkpoint. Current production versus
 merged/unreleased work is reconciled in [Status](../STATUS.md) and the
 [current register](future-work.md#current-review-24-october-2026).
 
+## Integrated six-migration production release (2026-10-26)
+
+The owner approves deployment. The subscription journey and earlier lifecycle/
+density/staff work are live at **07:07 IST** on image `8d14e684b714`, following
+an 8-minute-50-second maintenance pause. All six migrations apply through the
+owner-only role. Three running and four scheduled-mail readers are compatible;
+seven timers resume. Recovery/backup acceptance, 89 canonical-table fingerprints,
+15 financial samples, 40 restricted read-only pages and public/static checks pass.
+The dated JCL sender is rebound and validated without dispatch, preserving pairing,
+credential/version and cap. Identity features remain off; no customer correction
+or billing/provider transaction is used as a smoke test. See the
+[deployment record](../implementation/integrated-release-deployment-20261026.md).
+
 ## Reviewed checkpoint integration and release preparation (2026-10-26)
 
 [PR 20](https://github.com/rajeshr188/rokkad/pull/20) merges as `3f32c80d` after all

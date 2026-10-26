@@ -17,29 +17,29 @@ recorded in [Status](../STATUS.md).
 
 ## Current sequence
 
-**26 October integration/release preparation.** PR 20 merges as `3f32c80d` after
-all eleven required final-head CI checks pass. Local/remote main are advanced;
-the original feature checkpoint and other dirty worktrees remain intact. A complete
-candidate is source-verified locally and staged separately on the host. The actual read-only
-production graph requires six migrations, including Party 0004–0006; identity
-features remain off. The [new release packet](../implementation/integrated-release-preparation-20261026.md)
-owns this proposed expanded scope, current baseline and sender-binding dependency.
-Deployment requires separate approval; no migrations or live reader switch occur.
-The old three-migration release scripts cannot be reused unchanged.
+**26 October release deployed.** PR 20 merges as `3f32c80d` after all eleven
+required checks pass. The owner approves deployment; all six migrations and the
+coordinated reader/static/sender switch complete at **07:07 IST**. Recovery,
+pre/post backups, paused financial/data parity and read-only pages pass. Identity
+features remain off, and the dated JCL setup permission is unchanged. See the
+[deployment record](../implementation/integrated-release-deployment-20261026.md).
+The next WhatsApp action is a fresh owner-confirmed request during today's
+09:00–18:00 IST window. Actual delivery and D00062's separately confirmed correction
+remain distinct work. The original checkpoint and other dirty worktrees are intact.
 
-**25 October repository checkpoint.** Preserve the accumulated subscription,
-identity-sandbox and WhatsApp setup changes on `work/reviewed-candidate-20261025`,
-with separate commits for each feature and shared project records. Reconcile
-planning and verify the combined candidate before selecting another feature or
-release. The [checkpoint record](../implementation/worktree-checkpoint-20261025.md)
-owns this local integration evidence. Separate dirty worktrees remain preserved.
+**25 October repository checkpoint, completed.** The accumulated subscription,
+identity-sandbox and WhatsApp changes are preserved on
+`work/reviewed-candidate-20261025` and integrated through PR 20. The
+[checkpoint record](../implementation/worktree-checkpoint-20261025.md) retains
+the original snapshot and combined verification evidence.
 
 The owner accepts the [subscription journey review](subscription-journey-review-20261025.md)
 and requests implementation, then a subscribed-Workspace walkthrough. Local changes
 correct access/offer presentation, preserve setup through monthly activation and
 add verified-payment confirmation, responsive invoice history and clear cancellation
 states. Local acceptance passes 84 Django checks and three isolated payment-browser
-checks, including desktop/phone walkthroughs; this is not a production deployment. See the
+checks, including desktop/phone walkthroughs. The journey is now deployed in the
+26 October integrated release, with read-only production acceptance. See the
 [implementation record](../implementation/subscription-journey-20261025.md).
 
 **Recorded 24 October baseline.** Maintained main is `9917fc03`; the accepted
@@ -50,11 +50,10 @@ owner reports/background summaries, due-work/retry scheduling, printing and
 receive-only WhatsApp are already delivered. See the
 [current reconciliation and attention order](future-work.md#current-review-24-october-2026).
 
-The lifecycle/density/staff candidate from PRs 16/18/19 is merged, full-CI accepted,
-source-verified and staged. Deployment approval is still pending. Its three
-planned migrations remain unapplied; staff completion adds none. Follow the
-[protected release plan](../implementation/loan-lifecycle-release-preparation-20261023.md)
-only after approval. D00062's actual correction remains a subsequent separately
+The lifecycle/density/staff work from PRs 16/18/19 is deployed through the
+26 October full-source release, including its three migrations alongside Party
+0004–0006. The older [release preparation](../implementation/loan-lifecycle-release-preparation-20261023.md)
+is retained history. D00062's actual correction remains a subsequent separately
 reviewed action; RA00692 and the approved #59947 cancellation are resolved.
 
 The selected backup/mail/headroom task is complete. The recovered feedback
