@@ -8,6 +8,8 @@ related: [whatsapp-workflow-completion-20261026.md, ../implementation/platform-w
 
 # Reviewed Rokkad service notices
 
+Latest: the [service code-only release is deployed](../implementation/whatsapp-service-release-deployment-20261027.md), with current owner rollout unchanged. Service sending stays disabled pending a real reviewed notice, genuine service consent and dated scope. Workspace-owned sender onboarding follows.
+
 Latest: the exact template is approved and actual hardened GET-only checks pass
 for service, setup and subscription senders. The
 [code-only release packet](../implementation/whatsapp-service-release-preparation-20261027.md)

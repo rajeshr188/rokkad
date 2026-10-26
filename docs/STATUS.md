@@ -7,6 +7,24 @@ tags: [status, architecture]
 
 # Status
 
+## Service sender code deployed; owner rollout preserved (27 October)
+
+Approved PR 29 merges as `c2f193dd` after all eleven hosted gates
+pass. Exact image `f3889dc1714f` is deployed with 2209 verified
+files on each reader, 89 unchanged canonical tables and
+15 matching financial samples. Installed owner sender checks,
+actual configuration recovery and pre/post remote backup checks pass.
+See the [actual deployment](implementation/whatsapp-service-release-deployment-20261027.md).
+
+The first cutover safely restores the prior release after an outdated probe
+expects subscriptions off. The assertion is corrected to JCL's genuine setup +
+subscription choices, passes independently, and the same approved image succeeds.
+No application fix, database restore, migration, test message or real notice is
+created. Policy/mappings/limits/history and all owner choices stay unchanged.
+Service helper/check-only unit are installed inactive with no sending binding;
+the approved template does not activate service. Workspace sender onboarding is
+next; SMS remains FW-034. Only the existing low-disk backup warning remains.
+
 ## Service template approved; all sender readiness checks pass (27 October)
 
 Meta now shows `rokkad_service_update_v1` / `1588586743041966` Active - Quality
