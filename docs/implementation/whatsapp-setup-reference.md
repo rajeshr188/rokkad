@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [whatsapp, meta, ownership, setup, reference]
 related:
   - ../plans/platform-whatsapp-sender-setup-20261014.md
@@ -11,7 +11,41 @@ related:
 
 # Rokkad WhatsApp setup: pieces, ownership and purpose
 
-## Current launch checkpoint, 25 October
+## Current production and next rollout, verified 26 October at 16:54 IST
+
+The owner screens and scoped receipt workers are deployed on image `7719ee8ea815`.
+Fresh read-only checks confirm exact source across all three readers, no pending
+migrations and successful receipt services. The already approved and installed
+setup window is **27-29 October, 09:00-18:00 IST**, JCL/JSK/Lakshmi only, at most
+three cohort first attempts/day, two/contact and INR 10 reserved/day. The actual
+timer first runs 27 October at 09:00 IST. Web has no outbound token; the separate
+sender is installed. The 25 October staging hold is superseded by the separately
+recorded 26 October approval and deployment.
+
+JCL's genuine revision-9 pairing/setup choice remains current and Delivery 3 is
+Read. JSK shares the valid owner pairing but needs its own setup opt-in; Lakshmi's
+canonical owner still needs pairing and consent. No repeat JCL send is needed.
+Subscription messaging is a separate draft PR, with no production activation.
+See the [fresh status review](repository-rollout-status-20261026.md) and
+[actual deployment](whatsapp-owner-release-deployment-20261026.md). Dated earlier
+checkpoints below describe those earlier states, not current activation.
+
+## Business verification versus Meta Verified, checked 26 October
+
+Fresh authenticated Security Center inspection for portfolio 1758180855292885,
+with **Setting up a WhatsApp Business account** selected, shows **Verified** and
+**Originally verified on Oct 24, 2026**. Business verification remains accepted.
+
+The separate Meta Verified page (`/latest/settings/mv4b`) is the badge/subscription
+offering. It currently says this portfolio has no profiles and needs at least one
+eligible profile to continue. This is not a rejection or pending status for the
+completed business verification. No profile is added, subscription purchased or
+verification application submitted by this read-only check. Asking about
+verification changes no deployment or sending authority; the separate approved
+rollout above remains current. Local evidence is in
+`.tmp/whatsapp-meta-status-20261026/business-verification.png`.
+
+## Accepted pilot checkpoint, 25 October
 
 **The JCL setup-help pilot passed.** One fresh owner-approved native attempt at
 11:09 IST is delivered at 11:09:49 and read at 11:09:52, with authenticated Meta
@@ -39,7 +73,7 @@ current at journal sequence 4. No automatic/public rollout is activated. The
 [completed pilot and next scope](../plans/whatsapp-launch-completion-20261024.md)
 owns the exact acceptance, attended review dates and future bounded activation.
 
-## Prepared next rollout, 25 October
+## Historical staging checkpoint, 25 October
 
 The pairing usability improvement and a setup-only first-attempt queue are
 implemented and tested. An isolated five-file candidate and separate static

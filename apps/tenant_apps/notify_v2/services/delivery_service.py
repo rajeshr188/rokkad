@@ -137,6 +137,11 @@ def build_whatsapp_cloud_payload(
 def _send_via_whatsapp_cloud(
     *, job: NotificationJob, recipient_phone: str, body: str
 ) -> tuple[str, str]:
+    from apps.tenant_apps.party.services.phone_verification import (
+        require_customer_whatsapp,
+    )
+
+    require_customer_whatsapp(job=job, recipient_phone=recipient_phone)
     config = _whatsapp_cloud_settings()
     if not config["phone_number_id"] or not config["access_token"]:
         raise RuntimeError("WhatsApp Cloud API is not enabled for this workspace.")

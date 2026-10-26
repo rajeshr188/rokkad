@@ -24,6 +24,7 @@ class PartyContactMethod(WorkspaceOwnedModel):
     normalized_value = models.CharField(max_length=255, blank=True, db_index=True)
     is_primary = models.BooleanField(default=False, db_index=True)
     is_verified = models.BooleanField(default=False)
+    phone_revision = models.PositiveBigIntegerField(default=1, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -1,8 +1,10 @@
 from django.urls import path
 
 from . import views
+from .phone_views import personal_phone
 
 urlpatterns = [
+    path("phone/", personal_phone, name="personal_phone_verification"),
     path("preferences/density/", views.set_ui_density, name="set_ui_density"),
     # Workspace switching and management
     path(

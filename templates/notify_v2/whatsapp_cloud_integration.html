@@ -5,6 +5,12 @@
 <section class="setup-entry" hx-history="false">
 {% include 'notify_v2/_navigation.html' %}
 <h1 class="h3">{% translate "Workspace WhatsApp Cloud" %}</h1>
+<section class="card card-body mb-3"><h2 class="h5">{{ business_phone_state.label }}</h2>
+<p>{% translate "Business contact" %}: {{ business_phone_state.business_number|default:'Not provided' }}<br>{% translate "Intended WhatsApp sender" %}: {{ business_phone_state.sender_number|default:'Not provided' }}</p>
+<p>{% translate "Complete business-number registration directly in Meta using its SMS or voice check. Then save the connection below and check that its actual number matches this Workspace. Ordinary setup can continue while pending." %}</p>
+<p><a href="{% url 'workspace_slug_settings_profile' request.workspace.slug %}">{% translate "Edit business phone numbers" %}</a></p>
+{% if integration %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="check-number"><button type="submit" class="btn btn-outline-primary">{% translate "Check business number with Meta" %}</button></form>{% endif %}
+<p class="small mt-2 mb-0">{% translate "This check sends no message. Customer messaging still needs permitted-use acceptance, approved templates, authenticated callbacks, channel proof and separate customer consent." %}</p></section>
 <p>{% translate "Credentials belong only to this workspace. Stored secrets are encrypted and are never displayed again." %}</p>
 {% include 'components/forms/accessible.html#errors' %}
 {% if form.errors %}<p class="alert alert-warning">{% translate "Secret fields are cleared after an error. Re-enter new secrets before saving, or leave them blank to keep existing stored values." %}</p>{% endif %}

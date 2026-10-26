@@ -8,7 +8,7 @@ import zipfile
 
 from django.conf import settings
 from django import forms
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.contrib import messages
@@ -34,50 +34,94 @@ from .models import (
     NotificationTemplate,
     WhatsAppCloudWebhookReceipt,
 )
-from .services.delivery_service import DIGITAL_CHANNELS, dispatch_batch_jobs, process_whatsapp_cloud_webhook
+from .services.delivery_service import (
+    DIGITAL_CHANNELS,
+    dispatch_batch_jobs,
+    process_whatsapp_cloud_webhook,
+)
 from .services.whatsapp_readiness import assess_whatsapp_cloud_readiness
+from .services.whatsapp_onboarding import business_phone_state, check_workspace_sender
 from .services.whatsapp_integration import (
-    WhatsAppIntegrationError, get_whatsapp_cloud_credentials,
-    get_whatsapp_cloud_integration, set_whatsapp_cloud_integration,
+    WhatsAppIntegrationError,
+    get_whatsapp_cloud_credentials,
+    get_whatsapp_cloud_integration,
+    set_whatsapp_cloud_integration,
 )
 
 
 class WhatsAppCloudIntegrationForm(forms.Form):
     api_version = forms.CharField(max_length=16, initial="v20.0")
     phone_number_id = forms.CharField(max_length=64)
-    access_token = forms.CharField(required=False, widget=forms.PasswordInput(render_value=False))
-    webhook_verify_token = forms.CharField(required=False, widget=forms.PasswordInput(render_value=False))
-    app_secret = forms.CharField(required=False, widget=forms.PasswordInput(render_value=False))
+    access_token = forms.CharField(
+        required=False, widget=forms.PasswordInput(render_value=False)
+    )
+    webhook_verify_token = forms.CharField(
+        required=False, widget=forms.PasswordInput(render_value=False)
+    )
+    app_secret = forms.CharField(
+        required=False, widget=forms.PasswordInput(render_value=False)
+    )
     is_enabled = forms.BooleanField(required=False)
 
     def __init__(self, *args, integration=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.integration = integration
-        labels = {"api_version": _("API version"), "phone_number_id": _("Phone-number ID"),
-                  "access_token": _("Access token"), "webhook_verify_token": _("Webhook verify token"),
-                  "app_secret": _("Meta app secret"), "is_enabled": _("Enable sending and webhook verification for this workspace")}
+        labels = {
+            "api_version": _("API version"),
+            "phone_number_id": _("Phone-number ID"),
+            "access_token": _("Access token"),
+            "webhook_verify_token": _("Webhook verify token"),
+            "app_secret": _("Meta app secret"),
+            "is_enabled": _(
+                "Enable sending and webhook verification for this workspace"
+            ),
+        }
         for name, field in self.fields.items():
             field.label = labels[name]
-            field.widget.attrs["class"] = "form-check-input" if isinstance(field.widget, forms.CheckboxInput) else "form-control"
+            field.widget.attrs["class"] = (
+                "form-check-input"
+                if isinstance(field.widget, forms.CheckboxInput)
+                else "form-control"
+            )
             if isinstance(field.widget, forms.PasswordInput):
                 field.widget.attrs["autocomplete"] = "new-password"
         if integration:
             for name in ("access_token", "webhook_verify_token", "app_secret"):
-                self.fields[name].help_text = _("Leave blank to keep the stored secret.")
+                self.fields[name].help_text = _(
+                    "Leave blank to keep the stored secret."
+                )
         else:
             for name in ("access_token", "webhook_verify_token", "app_secret"):
                 self.fields[name].required = True
 
     def clean(self):
         cleaned = super().clean()
-        if self.integration is None and not all(cleaned.get(name) for name in ("access_token", "webhook_verify_token", "app_secret")):
-            raise forms.ValidationError(_("All three secrets are required for initial setup."))
+        if self.integration is None and not all(
+            cleaned.get(name)
+            for name in ("access_token", "webhook_verify_token", "app_secret")
+        ):
+            raise forms.ValidationError(
+                _("All three secrets are required for initial setup.")
+            )
         return cleaned
 
 
 class BatchListForm(forms.Form):
-    q = forms.CharField(required=False, max_length=100, label=_("Search batch name or event"), widget=forms.TextInput(attrs={"class": "form-control", "type": "search"}))
-    status = forms.ChoiceField(required=False, label=_("Batch status"), choices=[("", _("All statuses")), *((value, _(label)) for value, label in NotificationBatch.Status.choices)], widget=forms.Select(attrs={"class": "form-select"}))
+    q = forms.CharField(
+        required=False,
+        max_length=100,
+        label=_("Search batch name or event"),
+        widget=forms.TextInput(attrs={"class": "form-control", "type": "search"}),
+    )
+    status = forms.ChoiceField(
+        required=False,
+        label=_("Batch status"),
+        choices=[
+            ("", _("All statuses")),
+            *((value, _(label)) for value, label in NotificationBatch.Status.choices),
+        ],
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
 
 
 def _flash(request, level, message):
@@ -143,10 +187,18 @@ def _notify_settings_summary():
     return {
         "whatsapp_provider": "cloud",
         "integration": integration,
-        "has_whatsapp_cloud_phone_id": bool(integration and integration.phone_number_id),
-        "has_whatsapp_cloud_access_token": bool(integration and integration.access_token_ciphertext),
-        "has_whatsapp_cloud_verify_token": bool(integration and integration.webhook_verify_token_ciphertext),
-        "has_whatsapp_cloud_app_secret": bool(integration and integration.app_secret_ciphertext),
+        "has_whatsapp_cloud_phone_id": bool(
+            integration and integration.phone_number_id
+        ),
+        "has_whatsapp_cloud_access_token": bool(
+            integration and integration.access_token_ciphertext
+        ),
+        "has_whatsapp_cloud_verify_token": bool(
+            integration and integration.webhook_verify_token_ciphertext
+        ),
+        "has_whatsapp_cloud_app_secret": bool(
+            integration and integration.app_secret_ciphertext
+        ),
         "webhook_receipt_count": WhatsAppCloudWebhookReceipt.objects.count(),
         "webhook_unknown_count": WhatsAppCloudWebhookReceipt.objects.filter(
             processing_status=WhatsAppCloudWebhookReceipt.ProcessingStatus.UNKNOWN_JOB
@@ -157,21 +209,33 @@ def _notify_settings_summary():
 
 @notify_v2_action_required("view")
 def index(request):
-    return redirect("workspace_notify:notify_v2_batch_list", workspace_slug=request.workspace.slug)
+    return redirect(
+        "workspace_notify:notify_v2_batch_list", workspace_slug=request.workspace.slug
+    )
 
 
 def _notify_admin_urls(request):
-    if not request.user.is_staff or not request.notify_v2_workspace_access.can("workspace.settings.manage"):
+    if not request.user.is_staff or not request.notify_v2_workspace_access.can(
+        "workspace.settings.manage"
+    ):
         return {}
     from apps.orgs.models import Domain
-    domain = Domain.objects.filter(tenant=request.workspace).order_by("-is_primary", "pk").first()
+
+    domain = (
+        Domain.objects.filter(tenant=request.workspace)
+        .order_by("-is_primary", "pk")
+        .first()
+    )
     if domain is None:
         return {}
     return {
-        key: f"{request.scheme}://{domain.domain}" + reverse(f"admin:notify_v2_{model}_changelist")
+        key: f"{request.scheme}://{domain.domain}"
+        + reverse(f"admin:notify_v2_{model}_changelist")
         for key, model in {
-            "templates": "notificationtemplate", "policies": "notificationpolicy",
-            "event_types": "notificationeventtype", "recipients": "notificationrecipient",
+            "templates": "notificationtemplate",
+            "policies": "notificationpolicy",
+            "event_types": "notificationeventtype",
+            "recipients": "notificationrecipient",
         }.items()
     }
 
@@ -180,12 +244,16 @@ def _notify_admin_urls(request):
 @never_cache
 def settings_overview(request):
     settings_summary = _notify_settings_summary()
-    settings_summary["webhook_url"] = reverse("workspace_notify:notify_v2_whatsapp_cloud_webhook", args=[request.workspace.slug])
+    settings_summary["webhook_url"] = reverse(
+        "workspace_notify:notify_v2_whatsapp_cloud_webhook",
+        args=[request.workspace.slug],
+    )
     whatsapp_readiness = assess_whatsapp_cloud_readiness()
     workspace = getattr(request, "workspace", None)
     admin_urls = _notify_admin_urls(request)
     can_manage_admin_models = bool(admin_urls)
     context = {
+        "business_phone_state": business_phone_state(request.workspace),
         "notify_settings": settings_summary,
         "whatsapp_readiness": whatsapp_readiness,
         "can_manage_admin_models": can_manage_admin_models,
@@ -209,24 +277,65 @@ def settings_overview(request):
 def whatsapp_cloud_integration_setup(request):
     workspace = request.notify_v2_workspace
     integration = get_whatsapp_cloud_integration(workspace.pk)
+    if request.method == "POST" and request.POST.get("action") == "check-number":
+        try:
+            check_workspace_sender(workspace_id=workspace.pk, actor=request.user)
+        except (ValidationError, WhatsAppIntegrationError, ImproperlyConfigured) as exc:
+            messages.error(
+                request,
+                (
+                    "; ".join(exc.messages)
+                    if isinstance(exc, ValidationError)
+                    else str(exc)
+                ),
+            )
+        else:
+            messages.success(
+                request,
+                "Meta confirms the exact business number. Customer messaging still needs channel acceptance and recipient choices.",
+            )
+        return redirect(
+            "workspace_notify:notify_v2_whatsapp_cloud_integration",
+            workspace_slug=workspace.slug,
+        )
     initial = {
         "api_version": getattr(integration, "api_version", "v20.0"),
         "phone_number_id": getattr(integration, "phone_number_id", ""),
         "is_enabled": getattr(integration, "is_enabled", False),
     }
-    form = WhatsAppCloudIntegrationForm(request.POST if request.method == "POST" else None, initial=initial, integration=integration)
+    form = WhatsAppCloudIntegrationForm(
+        request.POST if request.method == "POST" else None,
+        initial=initial,
+        integration=integration,
+    )
     if request.method == "POST" and form.is_valid():
         try:
-            set_whatsapp_cloud_integration(workspace_id=workspace.pk, actor=request.user, **form.cleaned_data)
+            set_whatsapp_cloud_integration(
+                workspace_id=workspace.pk, actor=request.user, **form.cleaned_data
+            )
         except (WhatsAppIntegrationError, ImproperlyConfigured) as exc:
             form.add_error(None, str(exc))
         else:
             messages.success(request, "Workspace WhatsApp Cloud integration updated.")
-            return redirect("workspace_notify:notify_v2_settings", workspace_slug=request.workspace.slug)
-    return render(request, "notify_v2/whatsapp_cloud_integration.html", {
-        "form": form, "integration": integration,
-        "webhook_url": request.build_absolute_uri(reverse("workspace_notify:notify_v2_whatsapp_cloud_webhook", args=[request.workspace.slug])),
-    })
+            return redirect(
+                "workspace_notify:notify_v2_settings",
+                workspace_slug=request.workspace.slug,
+            )
+    return render(
+        request,
+        "notify_v2/whatsapp_cloud_integration.html",
+        {
+            "form": form,
+            "integration": integration,
+            "business_phone_state": business_phone_state(workspace),
+            "webhook_url": request.build_absolute_uri(
+                reverse(
+                    "workspace_notify:notify_v2_whatsapp_cloud_webhook",
+                    args=[request.workspace.slug],
+                )
+            ),
+        },
+    )
 
 
 @csrf_exempt
@@ -237,7 +346,7 @@ def whatsapp_cloud_webhook(request):
         return JsonResponse({"ok": False, "error": "tenant_route_required"}, status=403)
     try:
         credentials = get_whatsapp_cloud_credentials(workspace_id, require_enabled=True)
-    except (WhatsAppIntegrationError, ImproperlyConfigured):
+    except WhatsAppIntegrationError, ImproperlyConfigured:
         credentials = None
     if request.method == "GET":
         verify_token = credentials.webhook_verify_token if credentials else ""
@@ -246,17 +355,24 @@ def whatsapp_cloud_webhook(request):
             and verify_token
             and (request.GET.get("hub.verify_token") or "").strip() == verify_token
         ):
-            return HttpResponse(request.GET.get("hub.challenge", ""), content_type="text/plain")
+            return HttpResponse(
+                request.GET.get("hub.challenge", ""), content_type="text/plain"
+            )
         return HttpResponse("Webhook verification failed.", status=403)
 
     app_secret = credentials.app_secret if credentials else ""
     supplied_signature = (request.headers.get("X-Hub-Signature-256") or "").strip()
     if not app_secret:
-        return JsonResponse({"ok": False, "error": "webhook_app_secret_missing"}, status=503)
-    expected_signature = "sha256=" + hmac.new(
-        app_secret.encode(), request.body, hashlib.sha256
-    ).hexdigest()
-    if not supplied_signature or not hmac.compare_digest(supplied_signature, expected_signature):
+        return JsonResponse(
+            {"ok": False, "error": "webhook_app_secret_missing"}, status=503
+        )
+    expected_signature = (
+        "sha256="
+        + hmac.new(app_secret.encode(), request.body, hashlib.sha256).hexdigest()
+    )
+    if not supplied_signature or not hmac.compare_digest(
+        supplied_signature, expected_signature
+    ):
         return JsonResponse({"ok": False, "error": "invalid_signature"}, status=403)
     try:
         payload = json.loads(request.body or b"{}")
@@ -267,17 +383,33 @@ def whatsapp_cloud_webhook(request):
         return JsonResponse({"ok": False, "error": "invalid_object"}, status=400)
     configured_phone_id = credentials.phone_number_id if credentials else ""
     callback_phone_ids = {
-        str(((change or {}).get("value") or {}).get("metadata", {}).get("phone_number_id") or "").strip()
+        str(
+            ((change or {}).get("value") or {})
+            .get("metadata", {})
+            .get("phone_number_id")
+            or ""
+        ).strip()
         for entry in payload.get("entry") or []
         for change in (entry or {}).get("changes") or []
     }
     callback_phone_ids.discard("")
     if not configured_phone_id or callback_phone_ids != {configured_phone_id}:
-        return JsonResponse({"ok": False, "error": "phone_number_id_mismatch"}, status=403)
+        return JsonResponse(
+            {"ok": False, "error": "phone_number_id_mismatch"}, status=403
+        )
     summary = process_whatsapp_cloud_webhook(
         payload,
         phone_number_id=configured_phone_id,
         signature_digest=supplied_signature.removeprefix("sha256="),
+    )
+    from apps.tenant_apps.party.services.phone_verification import (
+        process_customer_phone_messages,
+    )
+
+    summary.update(
+        process_customer_phone_messages(
+            payload, workspace_id=workspace_id, phone_number_id=configured_phone_id
+        )
     )
     return JsonResponse({"ok": True, **summary})
 
@@ -286,23 +418,38 @@ def whatsapp_cloud_webhook(request):
 @never_cache
 @vary_on_headers("HX-Request", "HX-Target", "HX-History-Restore-Request", "HX-Boosted")
 def batch_list(request):
-    batches = NotificationBatch.objects.select_related("event_type", "created_by").order_by("-created", "-pk")
+    batches = NotificationBatch.objects.select_related(
+        "event_type", "created_by"
+    ).order_by("-created", "-pk")
     form = BatchListForm(request.GET)
     if form.is_valid():
         if form.cleaned_data["q"]:
-            batches = batches.filter(Q(name__icontains=form.cleaned_data["q"]) | Q(event_type__name__icontains=form.cleaned_data["q"]))
+            batches = batches.filter(
+                Q(name__icontains=form.cleaned_data["q"])
+                | Q(event_type__name__icontains=form.cleaned_data["q"])
+            )
         if form.cleaned_data["status"]:
             batches = batches.filter(status=form.cleaned_data["status"])
     else:
         batches = batches.none()
     page = Paginator(batches, 25).get_page(request.GET.get("page"))
-    fragment = (request.headers.get("HX-Request") == "true" and request.headers.get("HX-Target") == "reference-results"
-                and request.headers.get("HX-History-Restore-Request") != "true" and request.headers.get("HX-Boosted") != "true")
+    fragment = (
+        request.headers.get("HX-Request") == "true"
+        and request.headers.get("HX-Target") == "reference-results"
+        and request.headers.get("HX-History-Restore-Request") != "true"
+        and request.headers.get("HX-Boosted") != "true"
+    )
     response = render(
         request,
-        "notify_v2/batch_list.html#results" if fragment else "notify_v2/batch_list.html",
+        (
+            "notify_v2/batch_list.html#results"
+            if fragment
+            else "notify_v2/batch_list.html"
+        ),
         {
-            "objects": page.object_list, "page_obj": page, "form": form,
+            "objects": page.object_list,
+            "page_obj": page,
+            "form": form,
         },
     )
     if fragment:
@@ -314,7 +461,9 @@ def batch_list(request):
 @never_cache
 def batch_detail(request, pk):
     batch = get_object_or_404(
-        NotificationBatch.objects.select_related("event_type", "created_by").prefetch_related(
+        NotificationBatch.objects.select_related(
+            "event_type", "created_by"
+        ).prefetch_related(
             "jobs__event__recipient",
             "jobs__template",
             "jobs__artifacts",
@@ -323,11 +472,25 @@ def batch_detail(request, pk):
     )
     jobs = list(batch.jobs.select_related("event__recipient", "template").all())
     artifacts = _collect_artifacts(jobs)
-    latest_artifact = next((artifact for artifact in artifacts if getattr(artifact, "file", None)), None)
-    digital_job_count = len([job for job in jobs if getattr(job, "channel", None) in DIGITAL_CHANNELS
-                            and job.status not in {"SENT", "CANCELLED"}])
+    latest_artifact = next(
+        (artifact for artifact in artifacts if getattr(artifact, "file", None)), None
+    )
+    digital_job_count = len(
+        [
+            job
+            for job in jobs
+            if getattr(job, "channel", None) in DIGITAL_CHANNELS
+            and job.status not in {"SENT", "CANCELLED"}
+        ]
+    )
     selection_count = len(batch.selection_snapshot or [])
-    recipient_count = len({job.event.recipient_id for job in jobs if getattr(job.event, "recipient_id", None)})
+    recipient_count = len(
+        {
+            job.event.recipient_id
+            for job in jobs
+            if getattr(job.event, "recipient_id", None)
+        }
+    )
     return render(
         request,
         "notify_v2/batch_detail.html",
@@ -336,10 +499,13 @@ def batch_detail(request, pk):
             "jobs": jobs,
             "artifacts": artifacts,
             "artifact_count": len(artifacts),
-            "can_export_artifacts": request.notify_v2_workspace_access.can("data.export"),
+            "can_export_artifacts": request.notify_v2_workspace_access.can(
+                "data.export"
+            ),
             "latest_artifact": latest_artifact,
             "digital_job_count": digital_job_count,
-            "can_send_digital": digital_job_count > 0 and request.notify_v2_workspace_access.can("data.edit"),
+            "can_send_digital": digital_job_count > 0
+            and request.notify_v2_workspace_access.can("data.edit"),
             "can_record_handling": request.notify_v2_workspace_access.can("data.edit"),
             "selection_count": selection_count,
             "recipient_count": recipient_count or batch.job_count,
@@ -359,12 +525,24 @@ def batch_send_digital(request, pk):
             f"Dispatched {result.sent_count} digital job(s); {result.failed_count} failed.",
         )
     elif result.sent_count:
-        _flash(request, messages.SUCCESS, f"Dispatched {result.sent_count} digital job(s).")
+        _flash(
+            request, messages.SUCCESS, f"Dispatched {result.sent_count} digital job(s)."
+        )
     elif result.failed_count:
-        _flash(request, messages.WARNING, f"No jobs were sent; {result.failed_count} failed.")
+        _flash(
+            request,
+            messages.WARNING,
+            f"No jobs were sent; {result.failed_count} failed.",
+        )
     else:
-        _flash(request, messages.INFO, "No eligible digital jobs were waiting to be sent.")
-    return redirect("workspace_notify:notify_v2_batch_detail", workspace_slug=request.workspace.slug, pk=batch.pk)
+        _flash(
+            request, messages.INFO, "No eligible digital jobs were waiting to be sent."
+        )
+    return redirect(
+        "workspace_notify:notify_v2_batch_detail",
+        workspace_slug=request.workspace.slug,
+        pk=batch.pk,
+    )
 
 
 @notify_v2_action_required("view")
@@ -377,7 +555,9 @@ def artifact_download(request, pk, artifact_pk):
         source = artifact.file.open("rb")
     except FileNotFoundError as exc:
         raise Http404 from exc
-    return FileResponse(source, as_attachment=True, filename=os.path.basename(artifact.file.name))
+    return FileResponse(
+        source, as_attachment=True, filename=os.path.basename(artifact.file.name)
+    )
 
 
 @notify_v2_action_required("view")
@@ -385,36 +565,72 @@ def artifact_download(request, pk, artifact_pk):
 @never_cache
 def batch_download_artifacts(request, pk):
     batch = get_object_or_404(
-        NotificationBatch.objects.prefetch_related("jobs__event__recipient", "jobs__artifacts"),
+        NotificationBatch.objects.prefetch_related(
+            "jobs__event__recipient", "jobs__artifacts"
+        ),
         pk=pk,
     )
     jobs = list(batch.jobs.select_related("event__recipient").all())
-    artifacts = [artifact for artifact in _collect_artifacts(jobs) if getattr(artifact, "file", None)]
+    artifacts = [
+        artifact
+        for artifact in _collect_artifacts(jobs)
+        if getattr(artifact, "file", None)
+    ]
     if not artifacts:
-        _flash(request, messages.WARNING, "No rendered artifact files are available for download yet.")
-        return redirect("workspace_notify:notify_v2_batch_detail", workspace_slug=request.workspace.slug, pk=batch.pk)
+        _flash(
+            request,
+            messages.WARNING,
+            "No rendered artifact files are available for download yet.",
+        )
+        return redirect(
+            "workspace_notify:notify_v2_batch_detail",
+            workspace_slug=request.workspace.slug,
+            pk=batch.pk,
+        )
 
     zip_buffer = io.BytesIO()
     added_files = 0
-    with zipfile.ZipFile(zip_buffer, mode="w", compression=zipfile.ZIP_DEFLATED) as archive:
+    with zipfile.ZipFile(
+        zip_buffer, mode="w", compression=zipfile.ZIP_DEFLATED
+    ) as archive:
         for index, artifact in enumerate(artifacts, start=1):
             payload = _read_artifact_bytes(artifact)
             if not payload:
                 continue
-            recipient = getattr(getattr(getattr(artifact, "job", None), "event", None), "recipient", None)
-            recipient_name = _safe_filename(getattr(recipient, "name_snapshot", "recipient"), fallback="recipient")
-            source_name = os.path.basename(getattr(getattr(artifact, "file", None), "name", ""))
-            source_name = _safe_filename(source_name, fallback=f"artifact_{getattr(artifact, 'pk', index)}.pdf")
+            recipient = getattr(
+                getattr(getattr(artifact, "job", None), "event", None),
+                "recipient",
+                None,
+            )
+            recipient_name = _safe_filename(
+                getattr(recipient, "name_snapshot", "recipient"), fallback="recipient"
+            )
+            source_name = os.path.basename(
+                getattr(getattr(artifact, "file", None), "name", "")
+            )
+            source_name = _safe_filename(
+                source_name, fallback=f"artifact_{getattr(artifact, 'pk', index)}.pdf"
+            )
             archive_name = f"{index:02d}_{recipient_name}_{source_name}"
             archive.writestr(archive_name, payload)
             added_files += 1
 
     if not added_files:
-        _flash(request, messages.WARNING, "The batch artifacts could not be read for download.")
-        return redirect("workspace_notify:notify_v2_batch_detail", workspace_slug=request.workspace.slug, pk=batch.pk)
+        _flash(
+            request,
+            messages.WARNING,
+            "The batch artifacts could not be read for download.",
+        )
+        return redirect(
+            "workspace_notify:notify_v2_batch_detail",
+            workspace_slug=request.workspace.slug,
+            pk=batch.pk,
+        )
 
     response = HttpResponse(zip_buffer.getvalue(), content_type="application/zip")
-    response["Content-Disposition"] = f'attachment; filename="notify_v2_batch_{batch.pk}_artifacts.zip"'
+    response["Content-Disposition"] = (
+        f'attachment; filename="notify_v2_batch_{batch.pk}_artifacts.zip"'
+    )
     return response
 
 
@@ -424,7 +640,11 @@ def batch_mark_printed(request, pk):
     batch = get_object_or_404(NotificationBatch, pk=pk)
     batch.mark_printed()
     _flash(request, messages.SUCCESS, "Batch marked as printed.")
-    return redirect("workspace_notify:notify_v2_batch_detail", workspace_slug=request.workspace.slug, pk=batch.pk)
+    return redirect(
+        "workspace_notify:notify_v2_batch_detail",
+        workspace_slug=request.workspace.slug,
+        pk=batch.pk,
+    )
 
 
 @notify_v2_action_required("edit")
@@ -433,4 +653,8 @@ def batch_mark_posted(request, pk):
     batch = get_object_or_404(NotificationBatch, pk=pk)
     batch.mark_posted()
     _flash(request, messages.SUCCESS, "Batch marked as posted.")
-    return redirect("workspace_notify:notify_v2_batch_detail", workspace_slug=request.workspace.slug, pk=batch.pk)
+    return redirect(
+        "workspace_notify:notify_v2_batch_detail",
+        workspace_slug=request.workspace.slug,
+        pk=batch.pk,
+    )

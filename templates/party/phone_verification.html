@@ -1,0 +1,23 @@
+{% extends 'base_tenant.html' %}
+{% block title %}Customer phone checks{% endblock %}
+{% block workspace_content %}
+<section class="container py-3" hx-history="false">
+<h1 class="h3">Phone checks &amp; messaging choices</h1>
+<p><strong>{{ party }}</strong> — {{ contact.value }}<br>Business: {{ request.workspace.name }}</p>
+<p>A successful check confirms access to that channel at that time. Shared or representative contacts remain separate from customer identity/KYC. Ordinary recordkeeping can continue while checks are pending.</p>
+<div class="table-responsive"><table class="table"><thead><tr><th>Channel</th><th>Phone control</th><th>Requested-document messages</th></tr></thead><tbody>
+<tr><td>SMS</td><td>{{ sms_state.verified_at|default:'Not confirmed' }}</td><td>{{ sms_state.consent }}</td></tr>
+<tr><td>WhatsApp</td><td>{{ wa_state.verified_at|default:'Not confirmed' }}</td><td>{{ wa_state.consent }}</td></tr>
+</tbody></table></div>
+{% if not sms_ready %}<p class="alert alert-info">SMS checks are awaiting provider setup.</p>{% endif %}
+{% if not wa_ready %}<p class="alert alert-info">WhatsApp checks are awaiting this business's sender connection and channel acceptance.</p>{% endif %}
+<h2 class="h5">1. Customer-requested phone check</h2>
+<form method="post" class="card card-body mb-3">{% csrf_token %}<input type="hidden" name="action" value="request">{{ check_form.as_p }}<button type="submit" class="btn btn-primary">Prepare selected check</button></form>
+{% if sms_challenge %}<p>Latest SMS check: {{ sms_challenge.delivery_state }}. Expires {{ sms_challenge.expires_at }}.</p>
+<form method="post" class="card card-body mb-3">{% csrf_token %}<input type="hidden" name="action" value="confirm">{{ code_form.as_p }}<button type="submit" class="btn btn-primary">Confirm customer SMS code</button></form>{% endif %}
+{% if wa_instructions %}<div class="card card-body mb-3"><h3 class="h6">Customer WhatsApp check</h3><p>From the displayed contact's WhatsApp, send this line alone to this business's number before {{ wa_challenge.expires_at }}. Reopening this page keeps the same check.</p><code class="text-break">{{ wa_instructions.line }}</code><p class="mt-2"><a href="{{ wa_instructions.url }}" target="_blank" rel="noreferrer noopener">Open WhatsApp with the check message</a></p><p>Return here after sending to check the result. This does not opt the customer into later messages.</p></div>{% endif %}
+<h2 class="h5">2. Record the separate messaging choice</h2>
+<p>Explain to the customer: “{{ request.workspace.name }} may send documents I specifically request to this number on my chosen channel. I can withdraw this choice.” This choice does not permit promotions or debt-collection messages. Saving it sends nothing.</p>
+<form method="post" class="card card-body mb-3">{% csrf_token %}<input type="hidden" name="action" value="consent">{{ consent_form.as_p }}<button type="submit" class="btn btn-primary">Record customer choice</button></form>
+<a href="{% url 'workspace_slug_party_detail' request.workspace.slug party.pk %}?tab=contacts">Back to customer contacts</a>
+</section>{% endblock %}

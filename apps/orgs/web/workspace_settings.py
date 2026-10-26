@@ -205,6 +205,11 @@ def workspace_setup(request, workspace_id=None, company_id=None):
         company
     )
     setup_checklist = build_workspace_setup_checklist(workspace=company)
+    from apps.tenant_apps.notify_v2.services.whatsapp_onboarding import (
+        business_phone_state,
+    )
+
+    phone_state = business_phone_state(company)
     setup_state = build_workspace_setup_display_state(
         user=request.user,
         workspace=company,
@@ -219,6 +224,7 @@ def workspace_setup(request, workspace_id=None, company_id=None):
             "workspace": company,
             "setup_checklist": setup_checklist,
             "business_setup": business_setup,
+            "business_phone_state": phone_state,
             "journey": journey,
             "setup_review": review,
             "can_choose_workflow": access_context["access"].can("workspace.transfer"),
