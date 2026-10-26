@@ -508,6 +508,22 @@ Individual collateral identity is not established by a description/photo alone.
 
 ## Billing, notifications and private data
 
+The owner explicitly approves both the reviewed WhatsApp application release and
+27-29 October existing-Workspace setup rollout on 26 October. Image `7719ee8ea815`
+is live, with no migrations and receipt workers for Workspaces 1/2/3. The installed
+policy `existing-setup-first-attempt-20261027-v1` names JCL/owner 1, JSK/owner 1 and
+Lakshmi/owner 4; allow only setup, 09:00-18:00 IST, three cohort first attempts/day,
+two/contact and INR 10/day, ending 29 October 18:00 IST. First sender check is
+27 October 09:00 IST. Native current consent/fresh signed owner confirmation and
+source uniqueness still apply; JCL's delivered/read source is not repeated.
+No automatic extension/retry or history promotion is authorized. The 26 October
+reservation/history remain immutable. Token/configuration version and revision-9
+pairing are preserved. The actual service's writable directory is the new dated
+sender directory; its check mode passes under the real service restrictions, and
+active configuration/authorization/credential recovery is independently verified.
+See the [actual deployment](implementation/whatsapp-owner-release-deployment-20261026.md).
+This supersedes the unapproved/proposed checkpoints immediately below.
+
 On 26 October the owner selects existing Workspaces for a small next WhatsApp
 rollout. The business cohort proposal is JCL, JSK and Lakshmi, excluding acceptance/
 test Workspaces. Pairing belongs to the owner account, but each Workspace needs

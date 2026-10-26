@@ -7,22 +7,30 @@ tags: [status, architecture]
 
 # Status
 
-## WhatsApp application release and rollout inputs prepared (26 October, 12:38 IST)
+## WhatsApp owner release deployed; approved setup window installed (26 October)
 
-The owner requests proceeding from PRs 23/24. A separate host candidate pins
-application source `7db0982d`, image `7719ee8ea815`, seven changed packaged files
-and no migrations. All 2,200 source files, dependency/static checks, 30 loan and
-10 billing screens, WhatsApp feedback and restricted read-only acceptance pass.
-Exact image recovery and the 25-member configuration recovery package pass remote
-verification and local decryption; no private key reaches the host. Receipt and
-future-calendar units pass actual host verification. Twelve fictional wrapper
-checks and GET-only sender/template checks pass with no message POST.
+The owner approves the reviewed release and 27-29 October setup scope. The
+no-migration application reopens at **12:58 IST** on image `7719ee8ea815` / source
+`7db0982d`. Visible review/results and receipt workers for Workspaces **1, 2 and 3**
+are live. All 2,200 files per reader, 89 canonical table fingerprints, 15 financial/
+policy samples, 30 loan and ten billing screens pass acceptance. Both release
+backups are verified; the retained rollback image and prior worktrees are intact.
 
-All live readers/configuration and seven timers are unchanged. JCL Delivery 3
-remains Read with the three prior deliveries/attempts preserved. HTTPS is 200;
-backup health has only the existing disk warning, with 6.16 GiB free. The
-application/receipt deployment and proposed 27-29 October sending controls await
-separate scope approval. See the [review packet](implementation/whatsapp-owner-release-preparation-20261026.md).
+The approved JCL/JSK/Lakshmi setup controls reopen at **13:13 IST**, after a guarded
+configuration rollback, corrected environment comparison and fresh backup. The
+actual sender sandbox is verified with its writable path aligned to the new
+folder. Final recovery verifies all 15 installed-configuration members, including
+the unchanged credential. HTTPS, six assets, restricted owner pages and all three
+receipt services pass. Backup health has only the existing 6.15-GiB disk warning.
+
+The first sender check is **27 October at 09:00 IST**; sending ends on **29 October
+at 18:00 IST**, with 09:00-18:00 quiet-hour limits, three cohort first attempts/day,
+two/contact and INR 10/day. Today's sender returns closed with zero dispatches;
+JCL remains Read and its one reservation/history are preserved. JSK still needs
+its own setup opt-in; Lakshmi's owner needs pairing/consent. Owners confirm fresh
+requests only during the approved window. No repeat JCL message, historical replay,
+automatic retry or subscription activation occurs. See the
+[deployment and acceptance record](implementation/whatsapp-owner-release-deployment-20261026.md).
 
 ## WhatsApp owner feedback integrated; existing-Workspace rollout proposed (26 October)
 
