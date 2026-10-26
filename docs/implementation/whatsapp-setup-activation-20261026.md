@@ -10,6 +10,34 @@ related:
 
 # Setup rollout resumption, 26 October
 
+## Fresh owner request delivered and read, 10:36 IST
+
+The owner initially sees preparation as a reload. The current template places
+**Review setup guidance / Confirm setup guidance** below all workspace cards and
+saved messages; the owner finds that section, reviews it and confirms. Browser
+control fails to start with `CreateProcessWithLogonW failed: 2`; no owner session
+or confirmation is fabricated. The owner completes the ordinary signed review
+and confirmation; no source is created by a diagnostic probe.
+
+Readback identifies fresh setup Delivery **3**, created **10:33:12 IST**, non-capture
+and bound to pairing/consent revision **9**. The already enabled dated sender
+claims exactly one attempt at **10:34:14 IST**, completes successfully and receives
+Meta acceptance with a real provider ID. The existing native no-send command,
+`reconcile_platform_whatsapp --workspace-id 1 --delivery-id 3`, matches authenticated
+Sent, Delivered and Read receipts. Restricted, database-enforced read-only
+acceptance at **10:36:07 IST** confirms status **Read**, one attempt, three total
+historical sources/deliveries/attempts and no retry. No provider ID, token, number
+or signed review token is included in the repository record.
+
+Today's single reservation is **INR 2.497100** under the **INR 10** cap, with no
+pricing hold. A conservative reservation is not an actual invoiced cost. Today's
+one-attempt permission is consumed; no additional send, allowance reset, new date
+or category is granted. Scheduled checks retain their first-attempt-only guard.
+The existing two historical attempts, setup-only choices, sender/configuration
+version, absent web token and 18:00 IST deadline remain intact. Current backup
+health has only the previously recorded disk warning. Safe aggregate execution
+receipts are retained under ignored `.tmp/whatsapp-followthrough-20261026/`.
+
 **07:07 IST application release:** the separately approved
 [integrated deployment](integrated-release-deployment-20261026.md) replaces the
 initial overlay image below with `8d14e684b714`. The sender is rebound, its exact
