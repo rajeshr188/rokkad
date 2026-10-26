@@ -7,6 +7,62 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+Latest execution is complete: the owner-approved setup + subscription rollout
+is deployed as source `25709faf`, main merge `4b9f2ef5`, host image `91a553785949`.
+All eleven hosted checks, actual installed sender checks, image/config recovery,
+89-table paused parity and pre/post remote backup checks pass. The site is open.
+Scope remains the exact JCL/JSK/Lakshmi owner bindings, 27-29 October 09:00-18:00
+IST, three total first attempts/day, two/contact and INR 10/day reserved across
+both workers. Web has no outbound token. No test/backfill/automatic retry or
+service/customer activation is approved. Do not ask for the same rollout approval.
+
+JCL's owner saves genuine subscription consent after deployment. At 21:04 IST the
+server verifies setup/subscription true, service false, current pairing revision
+9 and unchanged Delivery 3 Read / three historical attempts. Saving choices sends
+nothing. JSK choices stay false; Lakshmi's owner remains unpaired. No artificial
+trial/payment/setup repeat is needed. See the [actual deployment](implementation/whatsapp-subscription-release-deployment-20261026.md).
+
+The independent service-notice command passes nine restricted-role/RLS tests and
+is published as draft PR 29 (`5eda2cf4`), not part of the approved image. It admits
+only an exact Workspace/announcement/delivery first attempt. Its four-variable
+utility template stays unsubmitted/unapproved; the ephemeral test DB is stopped.
+Continue [service acceptance](plans/whatsapp-service-notices-20261026.md), then the
+reconciled Workspace-owned sender/customer flow. Do not restart SMS or key custody.
+
+Latest 26 October direction: defer SMS setup/MSG91 onboarding as
+[FW-034](plans/future-work.md#fw-034-sms-phone-verification-and-msg91-onboarding)
+and complete WhatsApp workflows first. Withdraw the outstanding MSG91 signup
+handoff. Keep provider choice and draft PR 28 as retained disabled work; do not
+restart signup, DLT, funding or SMS activation. Existing WhatsApp pairing, owner
+setup, subscription and reviewed service workflows have no SMS prerequisite.
+Follow the [WhatsApp completion sequence](plans/whatsapp-workflow-completion-20261026.md).
+
+The deployed subscription wrapper accepts one exact shared setup/subscription
+policy while selecting subscriptions only. Both workers use the same daily budget
+fingerprint; never override policy privately per worker. The English subscription
+bodies retain the exact standardized `Jai Mataji Sa.` prefix without an added
+space, and all three exact bodies are APPROVED. Preserve that wording and the
+existing setup template; provider approval does not substitute for owner consent.
+Existing recovery key/custody remains accepted; do not repeat that task.
+
+Earlier, the owner selected MSG91 for the first phone-verification pilot on
+26 October. This resolves provider choice, not terms/funding/sending approval.
+Email/mobile signup verification was blocked by reCAPTCHA connectivity; that
+handoff is now withdrawn by the later deferral. See the [onboarding plan](plans/msg91-phone-verification-pilot.md)
+for actual cost observations and the remaining registration/acceptance order.
+
+On 26 October the owner accepts three-number onboarding: collect business contact
+and optional distinct WhatsApp sender without blocking ordinary setup; verify
+personal account numbers separately; use requested SMS for general customer phone
+confirmation and a Workspace-sender challenge for WhatsApp specifically. Consent
+is independent and number/subject/configuration changes invalidate prior proof,
+including change-back. Existing owner pairing and deferred WhatsApp login stay
+separate. The [local implementation](implementation/phone-verification-20261026.md)
+prepares MSG91 Flow with committed bounded claims; no verified SMS account/registration is
+ready and all new live flags default off. Production release, external-business
+Meta acceptance and a new dated SMS pilot remain separate. Never use a shared
+generic verified flag or route customer traffic through the platform sender.
+
 Surepass's 26 October 13:19 IST reply from Gaurav states DigiLocker charges apply
 only to successful responses and asks for our expected price/wallet amount.
 This does not establish one charge per completed retrieval or reconcile earlier
@@ -520,6 +576,16 @@ Individual collateral identity is not established by a description/photo alone.
 
 ## Billing, notifications and private data
 
+The owner explicitly shelves optional WhatsApp login as FW-033 on 26 October and
+requests investigation of business/admin/customer number verification. The
+[proposal](plans/phone-number-verification-20261026.md) distinguishes channel
+control, business sender authority/readiness, recipient consent and legal identity.
+Existing owner pairing is not staff/customer verification or login enrollment;
+SMS has no delivery provider. New sender onboarding and customer challenges remain
+unimplemented proposals; do not change the approved setup rollout or auto-verify
+other contacts from a matching number. Phone possession cannot set KYC/roles or
+override borrower-message eligibility.
+
 The owner explicitly approves both the reviewed WhatsApp application release and
 27-29 October existing-Workspace setup rollout on 26 October. Image `7719ee8ea815`
 is live, with no migrations and receipt workers for Workspaces 1/2/3. The installed
@@ -824,21 +890,6 @@ check and worker invocation; coordinate image rebinding, retained policy and
 encrypted sender recovery when changing web images. An app release never extends
 its cohort, cap or date. See the
 [integrated release preparation](implementation/integrated-release-preparation-20261026.md).
-The owner selects subscription worker implementation after JCL setup acceptance;
-JSK/Lakshmi adoption need not block that development. Reuse native committed
-trial/payment sources and current-trial reminders, with bounded first-attempt-only
-dispatch. Subscription consent, actual template approval and dated production
-activation remain separate. Historical captures never promote; administrative
-continuity extensions are not trial-ending sources. See the
-[subscription increment](implementation/whatsapp-subscription-worker-20261026.md).
-The owner subsequently standardizes and resubmits the three subscription templates,
-superseding the brief instruction to preserve differing active greetings. Latest
-Meta GETs confirm the common `Jai Mataji Sa.` prefix, immediately followed by the
-existing body. Preserve the exact submitted text; do not request another edit just
-to add spacing. Trial-start/payment are PENDING and trial-ending APPROVED at this
-checkpoint, all Utility / `en`. Provider status is distinct from deployment,
-per-Workspace subscription consent and dated sending activation.
-
 Routine platform WhatsApp receipt processing is independent of sending permission.
 Its worker selects exact pending provider/sender/recipient/time matches within one
 explicit Workspace and reuses native durable reconciliation. It needs no outbound
