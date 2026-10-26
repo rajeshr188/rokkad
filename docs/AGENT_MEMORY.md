@@ -784,6 +784,13 @@ check and worker invocation; coordinate image rebinding, retained policy and
 encrypted sender recovery when changing web images. An app release never extends
 its cohort, cap or date. See the
 [integrated release preparation](implementation/integrated-release-preparation-20261026.md).
+Routine platform WhatsApp receipt processing is independent of sending permission.
+Its worker selects exact pending provider/sender/recipient/time matches within one
+explicit Workspace and reuses native durable reconciliation. It needs no outbound
+token or live pilot and must never create sources/attempts, recover claims or retry.
+Late receipts remain evidence after STOP or window expiry; GET remains read-only.
+The [receipt decision](adr/2026-10-26-platform-whatsapp-routine-receipts.md) defines
+the boundary. Disabled scheduler templates do not prove production activation.
 Local pruning uses a self-contained, restore-verified recovery bundle; keep
 unmerged history and dirty worktrees. See [retention decisions](implementation/repository-retention-20261017.md).
 Static source lives in `static/`/app static folders; `staticfiles/` is collected

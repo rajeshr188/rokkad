@@ -21,6 +21,58 @@ from .transport import TransportFailure
 
 @override_settings(**SEND, STORAGES=STORAGE)
 class SetupQueueTests(DispatchFixture, TransactionTestCase):
+    def test_owner_confirmation_shows_recorded_status_and_repeating_does_not_send(self):
+        with override_settings(
+            PLATFORM_WHATSAPP_INTENTS_ENABLED=True,
+            PLATFORM_WHATSAPP_DISPATCH_ENABLED=False,
+            PLATFORM_WHATSAPP_ACCESS_TOKEN="",
+        ):
+            review = self.client.post(
+                self.url, {"action": "review_setup", "workspace_slug": self.ws.slug}
+            )
+            token = review.context["setup_review"]["token"]
+            html = review.content.decode()
+            self.assertIn(self.url + "#whatsapp-feedback", html)
+            self.assertLess(
+                html.index("Review setup guidance"),
+                html.index('<h2 class="h5">Your connection</h2>'),
+            )
+            confirmed = self.client.post(
+                self.url, {"action": "confirm_setup", "token": token}
+            )
+            self.assertContains(confirmed, "Setup request recorded")
+            self.assertContains(
+                confirmed, "Confirming again does not send another copy."
+            )
+            self.assertContains(confirmed, "Queued")
+            html = confirmed.content.decode()
+            self.assertLess(
+                html.index("Setup request recorded"),
+                html.index('<h2 class="h5">Your connection</h2>'),
+            )
+            self.client.post(self.url, {"action": "confirm_setup", "token": token})
+        with workspace_context(self.ws.pk):
+            self.assertEqual(SetupRequest.objects.count(), 1)
+        self.send.assert_not_called()
+
+    def test_confirmation_of_capture_only_source_clearly_says_it_will_not_send(self):
+        with override_settings(PLATFORM_WHATSAPP_INTENTS_ENABLED=False):
+            review = self.client.post(
+                self.url, {"action": "review_setup", "workspace_slug": self.ws.slug}
+            )
+            confirmed = self.client.post(
+                self.url,
+                {
+                    "action": "confirm_setup",
+                    "token": review.context["setup_review"]["token"],
+                },
+            )
+        self.assertContains(confirmed, "Setup preview saved")
+        self.assertContains(
+            confirmed, "This request is saved as a preview and will not be sent."
+        )
+        self.send.assert_not_called()
+
     def test_owner_page_uses_source_scope_without_needing_worker_credentials(self):
         with override_settings(
             PLATFORM_WHATSAPP_INTENTS_ENABLED=True,

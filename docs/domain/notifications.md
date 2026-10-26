@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-25
+updated: 2026-10-26
 tags: [domain, notifications]
 ---
 
@@ -46,14 +46,14 @@ purposes distinct from Workspace-owned borrower notices.
 
 ## Platform owner WhatsApp
 
-Current checkpoint (25 October): the fresh JCL setup pilot passes authenticated
-delivery/read, owner-opened setup link and STOP. The owner's later genuine pairing
-restores setup-only consent at revision 8; subscription/service remain off. The
-consumed allowance does not authorize more messages. Permanent dispatch remains
-off and independent privacy custody is current at sequence 4. See the
-[completed pilot](../plans/whatsapp-launch-completion-20261024.md).
+Current checkpoint (26 October): the owner confirms fresh JCL setup Delivery 3
+under revision-9 setup-only consent. The dated sender makes one accepted attempt;
+authenticated delivery/read and the owner's phone receipt are accepted. Today's
+allowance is consumed; subscription/service remain off. The 25 October setup-link
+and STOP acceptance and independent privacy custody at sequence 4 remain valid.
+See the [current delivery record](../implementation/whatsapp-setup-activation-20261026.md).
 
-The next local implementation improves pairing and adds a bounded setup queue.
+The deployed pairing improvements and bounded setup queue retain these rules.
 Only fresh, unattempted, explicit owner requests inside a named dated rollout
 qualify. An under-lock first-attempt guard prevents overlapping runs from retrying
 a rejection. No automatic source creation, captured-history promotion or retry is
@@ -61,6 +61,12 @@ added. One setup request per paired enrollment revision remains the contract;
 reviewing again does not resend it. Source-intake display is separate from sender
 credentials, allowing a credential-free web process. Activation remains a separate
 dated decision; see the [rollout implementation](../implementation/whatsapp-setup-rollout-20261025.md).
+The next isolated increment moves owner review/results into visible feedback and
+adds a routine no-send receipt worker with disabled scheduler templates. Receipt
+matching uses exact stored attempt/reservation identity in one explicit RLS scope;
+STOP or pilot expiry does not discard late evidence. GET remains read-only. See
+the [receipt decision](../adr/2026-10-26-platform-whatsapp-routine-receipts.md) and
+[implementation record](../implementation/whatsapp-owner-experience-20261026.md).
 
 Historical 22 October checkpoint: the reviewed code/migration and owner pairing
 are live. After separate operator-custody/procedure approval, one JCL setup
