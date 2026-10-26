@@ -1,5 +1,5 @@
 ---
-status: implemented-locally-verified
+status: integrated-awaiting-release
 owner: project
 updated: 2026-10-26
 tags: [whatsapp, owner, usability, receipts, worktree]
@@ -80,9 +80,10 @@ settings retain their existing hasher. Package discovery uses the repository's
 required `--top-level-directory .`.
 
 Offline headless Chrome checks actual fictional Django-rendered responses at
-**1365, 390 and 360 pixels**, with JavaScript disabled and every network request
-intercepted. Prepare uses a native form submission; confirmation also passes
-native keyboard submission. Fragment navigation keeps review/result visible,
+**1365, 390 and 360 pixels**, with JavaScript both enabled and disabled and every
+network request intercepted: six states pass. Prepare uses a native form submission;
+confirmation passes native keyboard submission without JavaScript and mouse
+submission with JavaScript. Fragment navigation keeps review/result visible,
 delivery history is linked and no horizontal overflow occurs. Desktop/mobile
 screenshots are visually checked. These are fictional browser acceptance, not a
 new production message or browser-session acceptance.
@@ -90,11 +91,19 @@ new production message or browser-session acceptance.
 Migration-drift detection reports no changes. Ruff, changed-file Black, supported
 app boundaries, documentation links, preserved archives and hygiene checks pass.
 The task-created database/container is removed; no persistent test volume or
-normal development database is used. Hosted CI and integration are recorded on
-the corresponding PR. The disabled units still need actual host verification at
-compatible release preparation; local tests do not establish an installed timer.
+normal development database is used.
+[PR 23](https://github.com/rajeshr188/rokkad/pull/23) merges reviewed source `ec8b44ef`
+after all eleven required checks pass in
+[full CI 40278054443](https://github.com/rajeshr188/rokkad/actions/runs/40278054443).
+Main is synchronized and clean; the implementation branch and older dirty
+worktrees remain preserved. The disabled units still need actual host verification
+at compatible release preparation; local tests do not establish an installed timer.
 
 Today's delivered/read JCL result and consumed allowance remain unchanged.
 Subsequent increments define setup-rollout recipients/dates/limits and separately
 prepare subscription templates/consent/activation. This increment neither selects
 those business limits nor activates additional sending.
+
+The owner subsequently selects existing Workspaces for the next audience. The
+[separate rollout proposal](../plans/whatsapp-existing-workspaces-rollout-20261026.md)
+records readiness and proposed controls without activating them.

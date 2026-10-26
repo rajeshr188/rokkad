@@ -7,22 +7,25 @@ tags: [status, architecture]
 
 # Status
 
-## WhatsApp owner-experience increment implemented and locally verified (26 October)
+## WhatsApp owner feedback integrated; existing-Workspace rollout proposed (26 October)
 
-The owner approves proceeding from verified clean main `709bac33` in a new branch
-and worktree, `work/whatsapp-owner-experience-20261026`. Review/result feedback now
-appears near the page heading with a browser fragment target; confirmation clearly
-distinguishes unsent previews from recorded requests and links delivery history.
-A bounded restricted-role receipt command selects exact pending matches within one
-Workspace and reuses native reconciliation without sending credentials, provider
-IO, claim recovery or retries. Disabled per-Workspace systemd templates prepare
-routine execution after compatible release. All **250 WhatsApp tests** pass under
-the isolated PostgreSQL/restricted-role test setup; offline Chrome passes desktop,
-390- and 360-pixel native form/feedback checks with JavaScript disabled. Migration
-drift, Python quality, app boundaries, links, archives and hygiene pass. The
-disposable database/container is removed. Hosted CI/integration is tracked on the
-PR; production and existing sending permissions remain unchanged. See the
-[implementation record](implementation/whatsapp-owner-experience-20261026.md).
+[PR 23](https://github.com/rajeshr188/rokkad/pull/23) integrates visible setup
+review/results and bounded no-send receipt reconciliation after all eleven full
+CI checks pass. All 250 local WhatsApp tests and six offline Chrome states pass
+(1365/390/360 pixels, JavaScript on and off). Main is synchronized and clean;
+the implementation branch, checkpoint and other dirty worktrees are preserved.
+The receipt scheduler templates remain uninstalled and production is unchanged.
+See the [implementation record](implementation/whatsapp-owner-experience-20261026.md).
+
+The owner selects existing Workspaces for a small next rollout. A restricted
+read-only inventory finds JCL already delivered/read, JSK paired through the same
+owner but not opted in, and Lakshmi's owner still unpaired. Three test Workspaces
+are excluded. The [concrete proposal](plans/whatsapp-existing-workspaces-rollout-20261026.md)
+records exact owner actions and proposes 27–29 October, setup only, three cohort
+first attempts/day, two/contact and INR 10/day. These dates and ceilings are
+**proposals, not activated permissions**. Today's consumed JCL allowance remains
+unchanged; compatible release and separately reviewed dated sender controls come
+next. Subscription messaging is a separate increment.
 
 ## Today's JCL setup request delivered and read (26 October, 10:36 IST)
 

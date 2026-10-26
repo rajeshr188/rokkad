@@ -508,6 +508,18 @@ Individual collateral identity is not established by a description/photo alone.
 
 ## Billing, notifications and private data
 
+On 26 October the owner selects existing Workspaces for a small next WhatsApp
+rollout. The business cohort proposal is JCL, JSK and Lakshmi, excluding acceptance/
+test Workspaces. Pairing belongs to the owner account, but each Workspace needs
+its own category consent and genuine source: JSK shares the JCL owner's current
+pairing; Lakshmi's canonical owner must pair independently. Cohort/date changes
+alone do not change the pairing fingerprint. JCL's delivered/read setup source
+must not be repeated by artificial re-pairing. Proposed future dates/count/budget
+are not activation approval; today's allowance stays consumed. See the
+[existing-Workspace proposal](plans/whatsapp-existing-workspaces-rollout-20261026.md).
+PR 23 integrates visible setup feedback and a bounded no-send receipt command;
+compatible release and host-verified scheduler installation remain separate.
+
 The owner accepts the novice subscription review on 25 October. The local candidate
 puts optional access choice immediately after Workspace creation and preserves
 validated setup context through monthly billing. Subscription presentation must use
