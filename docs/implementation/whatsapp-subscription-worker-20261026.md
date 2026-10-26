@@ -67,15 +67,21 @@ current readiness, the exact release and genuine category consent are verified.
 
 ## Coexistence with the installed setup policy
 
-Read-only release preparation finds one important activation constraint: the
-installed setup sender pins the setup-only web policy, while this subscription
-wrapper requires an identical subscription-only web policy. They cannot both run
-against different policies on one web environment. The application code can be
-released inactive with the existing setup policy and a newly image-pinned setup
-sender. Do not overwrite the approved 27-29 October setup policy to start
-subscriptions. A later activation must either follow that window or explicitly
-review one shared policy and both wrappers, preserving aggregate daily budgets.
-Private-policy overrides would split reservation fingerprints and are not a fix.
+Read-only release preparation finds that the installed setup sender pins the
+setup-only web policy. The subscription wrapper now permits that same reviewed
+policy to include setup alongside at least one subscription purpose, requiring
+exact equality with the web environment. Its approved template binding contains
+only subscription purposes, and its child invokes only the subscription command.
+One shared policy therefore preserves the single aggregate daily budget and
+contact reservations; no per-worker policy override is introduced.
+
+The existing live setup policy remains unchanged. A combined activation still
+requires one reviewed dated policy, a setup wrapper pinned to that exact policy,
+current category consent and both actual unit checks. Deployment can install the
+code inactive first. Do not replace the current setup policy casually or split
+reservation fingerprints with private overrides. One added wrapper test accepts
+the shared policy, rejects differing web/binding policies and confirms that only
+the bounded subscription command is invoked.
 
 ## Reused source and delivery contracts
 
@@ -144,8 +150,8 @@ does not authorize a send or replace per-Workspace subscription consent.
 reuses the deployed separate-sender pattern. Its private release binding requires
 an exact image digest, running web container, Docker network, unchanged sender
 fingerprint, full reviewed pilot policy and exact approved template IDs/names/
-language/revision/body. This initial wrapper accepts only subscription purposes
-and at most three named Workspaces. It must not replace the approved setup policy
+language/revision/body. This initial wrapper accepts subscription purposes, optionally sharing setup in
+the same exact policy, and at most three named Workspaces. It must not replace the approved setup policy
 or change an existing day's fingerprint/consumed capacity casually.
 
 The wrapper verifies the running image and token-free, dispatch-disabled web
@@ -179,8 +185,9 @@ No usable private production binding is created in this implementation.
 The complete WhatsApp suite passes **270 tests** against task-created PostgreSQL 16,
 actual restricted roles, fictional billing events and mocked providers (255.088
 seconds). After the final bounded-stale-prefix/one-attempt refinement, all **20 new
-queue tests** pass again (22.725 seconds). Nine wrapper tests pass on Windows and
-in an isolated Linux container with networking disabled. They cover token-only
+queue tests** pass again (22.725 seconds). Nine original wrapper tests pass on Windows and
+in an isolated Linux container with networking disabled. The shared-policy
+refinement adds a tenth wrapper test; its results are recorded at release preparation. They cover token-only
 stdin transport/private envfile removal, pinned image/policy, exact provider
 templates, read-only readiness and closed dates/hours. CI includes those wrapper
 checks and discovers the queue tests in the existing full WhatsApp suite.
