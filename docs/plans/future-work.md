@@ -1698,6 +1698,12 @@ image `8d14e684b714`, with verified sender rebinding and renewed exact recovery.
 No message or source is created by activation. The fresh-request window is only
 26 October 09:00–18:00 IST for JCL, one first attempt / INR 10. See the
 [activation record](../implementation/whatsapp-setup-activation-20261026.md).
+The owner's fresh Delivery 3 subsequently passes authenticated delivery/read at
+10:36 IST and phone receipt is confirmed; today's one-attempt allowance is consumed.
+The next focused owner-feedback/routine-receipt increment is implemented in an
+isolated worktree with 250 passing tests, three offline browser layouts and scheduler templates disabled;
+see its [record](../implementation/whatsapp-owner-experience-20261026.md). Broader
+setup and subscription activation remain separate increments.
 
 **Historical review, 25 October:** JCL's actual delivery/read, owner-opened setup
 link and authenticated STOP pilot pass. Genuine re-enrollment restores only

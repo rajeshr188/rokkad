@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Rokkad WhatsApp receipts each minute for Workspace %i
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=5s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

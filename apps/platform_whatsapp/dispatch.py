@@ -7,6 +7,7 @@ import uuid
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, IntegrityError, transaction
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from apps.orgs.models import Company
@@ -14,7 +15,7 @@ from apps.tenancy.checks import check_restricted_runtime_role
 from apps.tenancy.context import current_workspace_id, workspace_context
 from .configuration import template_mapping, transport_blockers, transport_fingerprint
 from .intents import _paid_facts, _render, _trial_facts, fingerprint
-from .models import Attempt, Contact, Delivery
+from .models import Attempt, Contact, Delivery, ProviderReceipt
 from .controls import reserve, check_reservation, next_window
 from .receipts import attempt_summary, reconcile_attempt, delivery_summary
 from .transport import send_cloud, TransportFailure
@@ -335,3 +336,49 @@ def reconcile_delivery(*, workspace_id, delivery_id, recover_stale=False):
                 attempt.save(update_fields=["outcome", "finished_at", "diagnostic"])
             reconcile_attempt(attempt)
         return delivery_summary(row)
+
+
+def reconcile_pending_receipts(*, workspace_id, limit=100):
+    """Match pending receipts in one explicit scope; never send or recover claims."""
+    if (
+        type(workspace_id) is not int
+        or workspace_id <= 0
+        or type(limit) is not int
+        or not 1 <= limit <= 100
+    ):
+        raise ValidationError("Choose one Workspace and a limit from 1 to 100.")
+    _standalone()
+    Company.all_objects.only("pk").get(pk=workspace_id)
+    with workspace_context(workspace_id):
+        # The reservation retains the original recipient hash even after STOP,
+        # owner transfer or personal-data removal. Unrelated receipts cannot fill
+        # a batch and starve valid matches. The native matcher repeats all checks.
+        pending = ProviderReceipt.objects.filter(
+            phone_id=OuterRef("phone_id"),
+            waba_id=OuterRef("waba_id"),
+            provider_message_id=OuterRef("provider_message_id"),
+            recipient_hash=OuterRef("reservation__phone_hash"),
+            provider_at__gte=OuterRef("claimed_at") - timedelta(minutes=5),
+            match__isnull=True,
+        )
+        attempts = Attempt.objects.filter(
+            workspace_id=workspace_id,
+            provider_message_id__startswith="wamid.",
+            reservation__isnull=False,
+        ).filter(Exists(pending))
+        ids = list(
+            Delivery.objects.filter(
+                workspace_id=workspace_id, capture_only=False, attempts__in=attempts
+            )
+            .order_by("pk")
+            .values_list("pk", flat=True)
+            .distinct()[:limit]
+        )
+    # Each source uses its own durable transaction, outside the selection scope.
+    return [
+        {
+            "delivery_id": pk,
+            **reconcile_delivery(workspace_id=workspace_id, delivery_id=pk),
+        }
+        for pk in ids
+    ]
