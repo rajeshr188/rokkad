@@ -1,0 +1,17 @@
+[Unit]
+Description=Rokkad reviewed service WhatsApp GET-only readiness
+Requires=docker.service
+After=docker.service
+ConditionPathExists=/etc/rokkad/whatsapp-service-binding.json
+
+[Service]
+Type=oneshot
+User=root
+LoadCredential=sender-token:/etc/rokkad/whatsapp-setup-sender.token
+ExecStart=/usr/bin/python3 /opt/rokkad/scripts/run_whatsapp_service_sender.py --binding /etc/rokkad/whatsapp-service-binding.json --check
+TimeoutStartSec=270
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/run/lock

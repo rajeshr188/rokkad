@@ -1,11 +1,30 @@
 ---
 status: active
 owner: project
-updated: 2026-10-26
+updated: 2026-10-27
 tags: [status, architecture]
 ---
 
 # Status
+
+## Reviewed service sender prepared; live owner rollout preserved (27 October)
+
+Draft PR 29's original command source `8c5d2e22` passes every hosted gate in
+CI 40370919271, including the formerly deadlocked unchanged Loans export test.
+The separate exact-source Linux sender is now implemented; 22 combined
+service/subscription wrapper boundary tests pass on Windows and isolated Linux.
+The service check-only systemd proposal sends nothing and has no timer. New
+source still needs fresh hosted/actual-host release acceptance. See the
+[operator implementation](implementation/whatsapp-reviewed-service-command-20261026.md).
+
+Meta's English utility service-template form is prepared with the exact native
+four variables and fictional examples; submission confirmation remains pending.
+No real notice, template approval, service choice or service activation is claimed.
+The production read-only check at 02:01 IST confirms image `91a553785949`, all
+2,205 files on three readers, no pending migrations, no web token/dispatch, current
+JCL setup/subscription choices, successful receipt processing and the unchanged
+27-29 October shared limits. Backups are current; only the existing disk warning
+remains. SMS stays FW-034 and the primary checkout's existing edits are untouched.
 
 ## Service command candidate refreshed after owner rollout (26 October)
 

@@ -1,11 +1,20 @@
 ---
 status: active
 owner: project
-updated: 2026-10-26
+updated: 2026-10-27
 tags: [agents, context, architecture]
 ---
 
 # Agent Memory
+
+27 October continuation: original service source `8c5d2e22` passes every hosted
+gate in CI 40370919271. The isolated PR 29 worktree now adds an exact-source,
+credential-fed Linux service sender and check-only unit; 22 service/subscription
+boundary tests pass on Windows and offline Linux. New source requires fresh
+hosted/actual-host acceptance. Meta's exact four-variable English utility form
+is filled, awaiting submission confirmation; never treat it as approved or active.
+The 02:01 IST restricted read-only production audit preserves the accepted image,
+JCL choices and all existing rollout limits. Service/customer sending stays off.
 
 Latest execution is complete: the owner-approved setup + subscription rollout
 is deployed as source `25709faf`, main merge `4b9f2ef5`, host image `91a553785949`.
