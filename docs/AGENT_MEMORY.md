@@ -7,6 +7,18 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+Surepass's 26 October 13:19 IST reply from Gaurav states DigiLocker charges apply
+only to successful responses and asks for our expected price/wallet amount.
+This does not establish one charge per completed retrieval or reconcile earlier
+HTTP 422 charging. Production eligibility, endpoint pricing, repeat-call recovery,
+fields/revocation, retention documents and reduced-wallet terms remain open. See
+the [reply assessment](plans/surepass-production-readiness.md). Following explicit
+owner approval, a non-binding counterproposal was sent at 15:30 IST on 26 October:
+INR 3 per completed address retrieval covering required calls, and INR 5,000 pilot
+wallet. These are negotiating targets, not agreed prices or payment authority.
+The message requests written billing/wallet terms and a technical discussion;
+no commercial acceptance or recharge was made.
+
 The owner accepts workspace identity pricing on 25 October: one charge for a
 completed retrieval even if staff declines saving; failures/abandonment are
 Rokkad's cost. Price and paid activation remain unset. Keep provider cost,
@@ -812,6 +824,21 @@ check and worker invocation; coordinate image rebinding, retained policy and
 encrypted sender recovery when changing web images. An app release never extends
 its cohort, cap or date. See the
 [integrated release preparation](implementation/integrated-release-preparation-20261026.md).
+The owner selects subscription worker implementation after JCL setup acceptance;
+JSK/Lakshmi adoption need not block that development. Reuse native committed
+trial/payment sources and current-trial reminders, with bounded first-attempt-only
+dispatch. Subscription consent, actual template approval and dated production
+activation remain separate. Historical captures never promote; administrative
+continuity extensions are not trial-ending sources. See the
+[subscription increment](implementation/whatsapp-subscription-worker-20261026.md).
+The owner subsequently standardizes and resubmits the three subscription templates,
+superseding the brief instruction to preserve differing active greetings. Latest
+Meta GETs confirm the common `Jai Mataji Sa.` prefix, immediately followed by the
+existing body. Preserve the exact submitted text; do not request another edit just
+to add spacing. Trial-start/payment are PENDING and trial-ending APPROVED at this
+checkpoint, all Utility / `en`. Provider status is distinct from deployment,
+per-Workspace subscription consent and dated sending activation.
+
 Routine platform WhatsApp receipt processing is independent of sending permission.
 Its worker selects exact pending provider/sender/recipient/time matches within one
 explicit Workspace and reuses native durable reconciliation. It needs no outbound

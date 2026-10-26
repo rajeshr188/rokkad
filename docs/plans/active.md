@@ -17,6 +17,23 @@ recorded in [Status](../STATUS.md).
 
 ## Current sequence
 
+**26 October subscription WhatsApp implementation selected.** After committing the
+four pending maintenance/Surepass records, work continues in the isolated
+`work/whatsapp-subscription-20261026` worktree. JCL's successful setup delivery/read
+supports the next increment; JSK/Lakshmi adoption can proceed independently.
+Native trial-start/paid-confirmation/current-trial-reminder sources feed a bounded
+first-attempt worker, with draft templates and inactive sender wiring. Local
+acceptance passes 270 WhatsApp tests, the final 20-test queue rerun and nine wrapper
+checks on Windows/Linux. All eleven full-CI checks pass on `58cb5211`. The owner
+creates all three English utility templates and subsequently standardizes/resubmits
+the greetings. All now begin `Jai Mataji Sa.`; trial-start/payment are PENDING and
+trial-ending is APPROVED. The review artifact records the exact submitted bodies,
+IDs and statuses; no further edit is needed. Remaining provider approvals and
+separate release/rollout approval remain.
+Evidence and the release/provider boundary are recorded in
+the [implementation record](../implementation/whatsapp-subscription-worker-20261026.md).
+Production subscription sending remains disabled.
+
 **26 October WhatsApp release and approved window installed.** Visible setup
 feedback and receipt workers 1/2/3 are live. The reviewed no-migration image,
 canonical parity, actual sender sandbox, backups and actual configuration recovery

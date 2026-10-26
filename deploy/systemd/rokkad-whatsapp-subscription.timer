@@ -1,0 +1,10 @@
+[Unit]
+Description=Check reviewed subscription WhatsApp scope during IST daytime
+
+[Timer]
+OnCalendar=*-*-* 09..17:*:00 Asia/Kolkata
+AccuracySec=5s
+Persistent=false
+
+[Install]
+WantedBy=timers.target
