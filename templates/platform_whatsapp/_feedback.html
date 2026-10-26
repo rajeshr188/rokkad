@@ -1,0 +1,25 @@
+{% load i18n %}
+{% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+{% if setup_review %}
+<section class="card mb-3" aria-labelledby="setup-review-title"><div class="card-body">
+  <h2 class="h5" id="setup-review-title">{% trans "Review setup guidance" %}</h2>
+  <p>{{ setup_review.recipient }}</p><blockquote>{{ setup_review.body }}</blockquote>
+  <p><a href="{{ setup_review.link }}">{% trans "Open business setup" %}</a></p>
+  <p>{% trans "Review the recipient and message, then confirm your request. Delivery history will show the result." %}</p>
+  <form method="post" action="{% url 'platform_whatsapp_preferences' %}#whatsapp-feedback">{% csrf_token %}<input type="hidden" name="token" value="{{ setup_review.token }}">
+    <button class="btn btn-primary" style="min-height: 44px" name="action" value="confirm_setup">{% trans "Confirm setup guidance" %}</button>
+  </form>
+</div></section>
+{% endif %}
+{% if preview %}<section class="card mb-3" aria-labelledby="message-result-title"><div class="card-body">
+  {% if setup_confirmation %}
+    <h2 class="h5" id="message-result-title">{% if setup_confirmation.capture_only %}{% trans "Setup preview saved" %}{% else %}{% trans "Setup request recorded" %}{% endif %}</h2>
+    <p role="status">{% if setup_confirmation.capture_only %}{% trans "This request is saved as a preview and will not be sent." %}{% else %}{% trans "Check the delivery status below. Confirming again does not send another copy." %}{% endif %}</p>
+    <p><a href="{% url 'platform_whatsapp_history' workspace_slug=setup_confirmation.workspace_slug %}">{% trans "View delivery history" %}</a></p>
+  {% else %}<h2 class="h5" id="message-result-title">{% trans "Message preview" %}</h2>{% endif %}
+  <p>{{ preview.recipient }}</p><blockquote>{{ preview.body }}</blockquote>
+  {% if preview.status %}<p>{{ preview.status }}</p>{% endif %}
+  {% if preview.receipt_conflict %}<p>{% trans "Conflicting provider updates need review; confirmed delivery remains recorded." %}</p>{% endif %}
+  {% if preview.link %}<p><a href="{{ preview.link }}">{% trans "Open the source in Rokkad" %}</a></p>{% endif %}
+  <p>{% if preview.eligible %}{% trans "Contact and source checks pass. Delivery status is shown above; configuration and dispatch checks still apply." %}{% else %}{% trans "This preview needs current consent and source review before it could be delivered." %}{% endif %}</p>
+</div></section>{% endif %}

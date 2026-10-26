@@ -7,6 +7,23 @@ tags: [status, architecture]
 
 # Status
 
+## WhatsApp owner-experience increment implemented and locally verified (26 October)
+
+The owner approves proceeding from verified clean main `709bac33` in a new branch
+and worktree, `work/whatsapp-owner-experience-20261026`. Review/result feedback now
+appears near the page heading with a browser fragment target; confirmation clearly
+distinguishes unsent previews from recorded requests and links delivery history.
+A bounded restricted-role receipt command selects exact pending matches within one
+Workspace and reuses native reconciliation without sending credentials, provider
+IO, claim recovery or retries. Disabled per-Workspace systemd templates prepare
+routine execution after compatible release. All **250 WhatsApp tests** pass under
+the isolated PostgreSQL/restricted-role test setup; offline Chrome passes desktop,
+390- and 360-pixel native form/feedback checks with JavaScript disabled. Migration
+drift, Python quality, app boundaries, links, archives and hygiene pass. The
+disposable database/container is removed. Hosted CI/integration is tracked on the
+PR; production and existing sending permissions remain unchanged. See the
+[implementation record](implementation/whatsapp-owner-experience-20261026.md).
+
 ## Today's JCL setup request delivered and read (26 October, 10:36 IST)
 
 The owner locates the preparation review below the workspace cards/saved history,

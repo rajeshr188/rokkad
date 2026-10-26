@@ -6,7 +6,9 @@
   <h1 class="h3">{% trans "WhatsApp from Rokkad" %}</h1>
   <p>{% trans "Choose how Rokkad contacts you about your workspace. Your shop's customer messaging is a separate connection." %}</p>
   <div class="alert alert-info" role="status">{% if setup_requests_enabled %}{% trans "Setup requests for selected workspaces can enter the current WhatsApp rollout. Your connection, choices and request are checked before sending. Delivery history shows actual results." %}{% else %}{% trans "Setup requests are currently preview-only. You can connect your number and save your choices. Previous delivery results are available in Delivery history." %}{% endif %}</div>
-  {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+  <div id="whatsapp-feedback" tabindex="-1">
+    {% include "platform_whatsapp/_feedback.html" %}
+  </div>
   <p><a href="{% url 'contact' %}">{% trans "Contact Rokkad support" %}</a> · <a href="{% url 'account_settings' %}">{% trans "Account settings" %}</a> · <a href="{% url 'platform_whatsapp_preferences' %}">{% trans "Check connection status" %}</a></p>
   {% if contact %}
   <section class="card mb-3"><div class="card-body">
@@ -54,7 +56,7 @@
         <p class="small">{% trans "I choose to receive the selected categories from Rokkad on my connected number. I can pause, disconnect, or opt out with STOP. English is the currently supported message language." %}</p>
         <button class="btn btn-primary" name="action" value="preferences">{% trans "Save my choices" %}</button>
       </form>
-      <form method="post" class="mt-3">{% csrf_token %}
+      <form method="post" action="{% url 'platform_whatsapp_preferences' %}#whatsapp-feedback" class="mt-3">{% csrf_token %}
         <input type="hidden" name="workspace_slug" value="{{ row.workspace.slug }}">
         <label for="preview-{{ row.workspace.pk }}">{% trans "Preview a message" %}</label>
         <select name="category" id="preview-{{ row.workspace.pk }}" class="form-select mb-2">
@@ -64,7 +66,7 @@
         </select>
         <button class="btn btn-outline-primary" name="action" value="preview">{% trans "Show preview" %}</button>
       </form>
-      <form method="post" class="mt-3">{% csrf_token %}
+      <form method="post" action="{% url 'platform_whatsapp_preferences' %}#whatsapp-feedback" class="mt-3">{% csrf_token %}
         <input type="hidden" name="workspace_slug" value="{{ row.workspace.slug }}">
         <button class="btn btn-outline-primary" style="min-height: 44px" name="action" value="review_setup">{% trans "Prepare setup guidance" %}</button>
         <p class="small mt-2">{% if row.setup_requests_enabled %}{% trans "Review and confirm a new setup request to queue it within the rollout limits. Only one request is recorded per paired connection; reviewing again does not resend an earlier message." %}{% else %}{% trans "You can review a preview. Preview requests stay unsent even if sending is enabled later." %}{% endif %}</p>
@@ -76,7 +78,7 @@
         <div class="border rounded p-3 mb-2">
           <strong>{{ delivery.purpose }}</strong><p class="small mb-1">{{ delivery.created_at }} · {{ delivery.recipient }}</p>
           <p class="small">{{ delivery.status }}</p>
-          <form method="post">{% csrf_token %}
+          <form method="post" action="{% url 'platform_whatsapp_preferences' %}#whatsapp-feedback">{% csrf_token %}
             <input type="hidden" name="workspace_slug" value="{{ row.workspace.slug }}">
             <input type="hidden" name="delivery_id" value="{{ delivery.id }}">
             <button class="btn btn-outline-secondary" style="min-height: 44px" name="action" value="delivery_preview">{% trans "Review saved message" %}</button>
@@ -87,24 +89,6 @@
     </div></section>
   {% endfor %}
   {% else %}<p>{% trans "WhatsApp enrollment is available to workspace owners. Your existing account and workspace access are unchanged." %}</p>{% endif %}
-  {% if setup_review %}
-  <section class="card mb-3"><div class="card-body">
-    <h2 class="h5">{% trans "Review setup guidance" %}</h2>
-    <p>{{ setup_review.recipient }}</p><blockquote>{{ setup_review.body }}</blockquote>
-    <p><a href="{{ setup_review.link }}">{% trans "Open business setup" %}</a></p>
-    <p>{% trans "Confirmation records your request. New eligible requests may enter the configured pilot; saved previews remain unsent." %}</p>
-    <form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ setup_review.token }}">
-      <button class="btn btn-primary" style="min-height: 44px" name="action" value="confirm_setup">{% trans "Confirm setup guidance" %}</button>
-    </form>
-  </div></section>
-  {% endif %}
-  {% if preview %}<section class="card mb-3"><div class="card-body">
-    <h2 class="h5">{% trans "Message preview" %}</h2><p>{{ preview.recipient }}</p><blockquote>{{ preview.body }}</blockquote>
-    {% if preview.status %}<p>{{ preview.status }}</p>{% endif %}
-    {% if preview.receipt_conflict %}<p>{% trans "Conflicting provider updates need review; confirmed delivery remains recorded." %}</p>{% endif %}
-    {% if preview.link %}<p><a href="{{ preview.link }}">{% trans "Open the source in Rokkad" %}</a></p>{% endif %}
-    <p>{% if preview.eligible %}{% trans "Contact and source checks pass. Delivery status is shown above; configuration and dispatch checks still apply." %}{% else %}{% trans "This preview needs current consent and source review before it could be delivered." %}{% endif %}</p>
-  </div></section>{% endif %}
 </div>
 {% endblock %}
 {% block extra_js %}{{ block.super }}{% if pairing_code %}<script src="{% static 'js/whatsapp-pairing.js' %}" defer></script>{% endif %}{% endblock %}
