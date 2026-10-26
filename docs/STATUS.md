@@ -14,8 +14,9 @@ bodies APPROVED. The review JSON now records all three approvals after matching
 IDs, language, category, components and examples; no template or message POST
 occurs. PR 27 head `6e2753c5` passes every hosted check. SMS/MSG91 setup is deferred
 by the owner so WhatsApp workflows take priority. The installed setup policy must
-be preserved: a subscription-only policy cannot replace it while its approved
-window remains active. See the [release boundary](implementation/whatsapp-subscription-worker-20261026.md).
+be preserved. The subscription wrapper now supports one exact shared setup/
+subscription policy without overriding web settings or dispatching setup sources;
+a separately reviewed activation still needs both image/policy-pinned wrappers. See the [release boundary](implementation/whatsapp-subscription-worker-20261026.md).
 
 ## Standardized subscription templates resubmitted; provider review pending (26 October)
 

@@ -94,6 +94,7 @@ class SubscriptionWrapperTests(unittest.TestCase):
             for changed in (
                 {"image": "rokkad:latest"},
                 {"policy": {**good["policy"], "purposes": ["setup"]}},
+                {"policy": {**good["policy"], "purposes": ["trial", "service"]}},
                 {"network": "../network"},
             ):
                 path.write_text(json.dumps({**good, **changed}))
@@ -219,8 +220,8 @@ class SubscriptionWrapperTests(unittest.TestCase):
             {"window_open": False, "provider_requests": 0, "dispatches": 0},
         )
 
-    def run_child(self, *, check=True, mutate=None):
-        value = binding()
+    def run_child(self, *, check=True, mutate=None, value=None):
+        value = value if value is not None else binding()
         settings = SimpleNamespace(
             PLATFORM_WHATSAPP_INTENTS_ENABLED=True,
             PLATFORM_WHATSAPP_ACCESS_TOKEN="fictional-token",
@@ -320,6 +321,24 @@ class SubscriptionWrapperTests(unittest.TestCase):
         commands.assert_called_once_with(
             "process_subscription_whatsapp", workspace_id=901, limit=10
         )
+
+    def test_shared_setup_policy_keeps_exact_budget_and_subscription_only_command(self):
+        value = binding()
+        value["policy"]["purposes"].insert(0, "setup")
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "binding.json"
+            path.write_text(json.dumps(value))
+            self.assertEqual(worker.read_binding(path), value)
+        env = worker.runtime_environment(value, live(value))
+        self.assertEqual(json.loads(env["PLATFORM_WHATSAPP_PILOT"]), value["policy"])
+        commands, session = self.run_child(check=False, value=value)
+        commands.assert_called_once_with(
+            "process_subscription_whatsapp", workspace_id=901, limit=10
+        )
+        self.assertEqual(session.get.call_count, 4)
+        subscription_only = binding()
+        with self.assertRaises(ValueError):
+            worker.runtime_environment(subscription_only, live(value))
 
     def test_changed_provider_template_or_owner_stops_before_worker(self):
         for key, changed in (

@@ -101,10 +101,11 @@ def read_binding(path):
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}", value[key]):
             raise ValueError("invalid_runtime_binding")
     purposes = set(value["policy"]["purposes"])
+    subscription_purposes = purposes & {"trial", "paid", "ending"}
     if (
-        not purposes
-        or not purposes <= {"trial", "paid", "ending"}
-        or set(value["templates"]) != purposes
+        not subscription_purposes
+        or not purposes <= {"setup", "trial", "paid", "ending"}
+        or set(value["templates"]) != subscription_purposes
         or not 1 <= len(value["policy"]["cohort"]) <= 3
     ):
         raise ValueError("subscription_scope_required")
