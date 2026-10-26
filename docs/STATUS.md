@@ -7,58 +7,155 @@ tags: [status, architecture]
 
 # Status
 
-## All subscription templates approved; activation remains separate (26 October)
+## Owner setup/subscription rollout deployed; JCL consent verified (26 October)
 
-Fresh authenticated GETs confirm the exact three standardized English utility
-bodies APPROVED. The review JSON now records all three approvals after matching
-IDs, language, category, components and examples; no template or message POST
-occurs. PR 27 head `6e2753c5` passes every hosted check. SMS/MSG91 setup is deferred
-by the owner so WhatsApp workflows take priority. The installed setup policy must
-be preserved. The subscription wrapper now supports one exact shared setup/
-subscription policy without overriding web settings or dispatching setup sources;
-a separately reviewed activation still needs both image/policy-pinned wrappers. See the [release boundary](implementation/whatsapp-subscription-worker-20261026.md).
+Approved PR 27 passes all eleven hosted gates, merges as `4b9f2ef5` and deploys
+source `25709faf` on exact image `91a553785949`. All 2,205 files match across three
+readers; four scheduled mail readers align. Both installed sender checks pass;
+89 canonical table comparisons, 15 financial samples and 40 loan/billing pages
+pass read-only. No migration, artificial source or outgoing message occurs.
 
-## Standardized subscription templates resubmitted; provider review pending (26 October)
+The shared policy is live for the exact three business Workspaces on 27-29 October,
+09:00-18:00 IST, with three total first attempts/day, two/contact and INR 10/day
+reserved. Both timers first run at 27 October 09:00 IST. The site reopens at
+20:57:50 IST; complete recovery/pre-post backup acceptance ends at 21:02:47 IST.
+JCL's owner then saves subscription consent, verified server-side at 21:04 IST:
+setup/subscription true, service false, pairing revision 9 and Delivery 3 Read
+unchanged. JSK stays unconsented; Lakshmi's owner stays unpaired. No future budget
+row is manufactured. The primary checkout is synced to merged main while existing
+document edits are byte-preserved before scoped updates.
 
-After briefly requesting preservation when Edit is unavailable, the owner reports
-standardizing all greetings and resubmitting them. Latest authenticated GETs confirm
-all begin `Jai Mataji Sa.`; trial-start and payment are PENDING, and trial-ending is
-APPROVED, all Utility / English (`en`). The repository records the exact submitted
-bodies/IDs and per-template status, retaining the otherwise unchanged text and
-variables. No further wording edit is needed; remaining approvals, worker deployment,
-genuine subscription consent and a dated rollout remain separate. The agent makes
-no provider edit, sends no message and changes no production setting. See the
-[current provider wording](implementation/whatsapp-subscription-worker-20261026.md#owner-submission-ci-acceptance-and-greeting-decision).
+See the [actual deployment](implementation/whatsapp-subscription-release-deployment-20261026.md).
+The independent service command is tested/published in draft PR 29 (`5eda2cf4`),
+with nine focused tests passing; its template and operator-host acceptance remain
+pending. Workspace sender/customer acceptance follows. SMS stays FW-034. Backup
+health has only the existing low-disk warning; no new key-custody work is required.
 
-## Earlier subscription submission and greeting alignment checkpoint (26 October)
+## Subscription WhatsApp release staged and no-send readiness accepted (26 October)
 
-The owner submits all three English utility templates. Authenticated read-only
-Meta checks find trial-start `1715764376784445` and payment `1521214693146906`
-APPROVED, and trial-ending `39428452130134093` PENDING. The added greetings differ;
-the owner chooses `Jai Mataji Sa. ` consistently. The target review file is updated,
-but Meta refuses the API edit for missing business-account permission. The owner
-must edit/resubmit the existing bodies before exact-text/provider acceptance.
-No template is changed by the agent, no message is sent and production remains
-setup-only. Source `58cb5211` passes all eleven full checks in PR 27's
-[CI 40313601708](https://github.com/rajeshr188/rokkad/actions/runs/40313601708).
-See the [submission and wording record](implementation/whatsapp-subscription-worker-20261026.md#owner-submission-ci-acceptance-and-greeting-decision).
+Source `25709faf` fixes exact shared setup/subscription policy admission without
+changing the bounded subscription queue. Ten wrapper checks pass on Windows,
+local Linux and the actual host. Image `91a553785949` has 2,205 verified files,
+unchanged dependencies/static and no pending migrations under the restricted role.
+Both staged workers pass GET-only readiness in the actual hardened systemd sandbox.
+Exact image recovery/off-server verification and all 94 encrypted prepared/current
+input members pass using the existing key; no further owner key-custody task exists.
 
-## Subscription WhatsApp increment locally verified; provider creation blocked (26 October)
+The [review packet](implementation/whatsapp-subscription-release-preparation-20261026.md)
+prepares code-only or bounded shared-policy activation: the existing exact three
+business Workspaces, 27-29 October 09:00-18:00 IST, three total attempts/day,
+two/contact and INR 10/day. Subscription consent is still false; no choice is
+changed for an owner. Hosted exact-head checks remain the final source gate.
+Production source/policy/timers/history are unchanged at the 20:25 IST read-only
+check. Workspace acceptance planning is reconciled to current shared-schema/RLS;
+SMS remains FW-034 and service/customer dispatch remain later acceptance.
 
-The owner requests committing the pending disk-maintenance/Surepass documentation
-and proceeding with subscription messaging. Those four files are committed as
-`8b16b6b8`; implementation is isolated on `work/whatsapp-subscription-20261026`.
-JCL's accepted setup result supports development without waiting for JSK/Lakshmi.
-The bounded worker reuses native trial/payment/reminder sources and under-lock
-first-attempt dispatch, with three exact unsubmitted template drafts and inactive
-sender units. The full 270-test WhatsApp suite passes, with all 20 new queue tests
-rerun after the final one-attempt turn refinement; nine wrapper checks pass on
-Windows and isolated Linux. Migration drift and quality/documentation checks pass.
-Meta refuses template creation for missing business-account permission; no template
-or message is created. Browser control also fails to start. Owner-side creation
-of the exact three drafts remains the external prerequisite; see the
-[implementation and release boundary](implementation/whatsapp-subscription-worker-20261026.md).
-The approved setup rollout and all production sending/category controls are unchanged.
+## SMS deferred as FW-034; WhatsApp workflows resumed first (26 October)
+
+The owner explicitly shelves MSG91/SMS setup and prioritises WhatsApp completion.
+Provider choice, source `88cd64a5` / draft PR 28 and its 246-test acceptance are
+retained; all hosted checks for that PR now pass. No signup/code action is needed
+from the owner now, and no SMS account/funding/credential/registration is activated.
+
+The separate subscription candidate [PR 27](https://github.com/rajeshr188/rokkad/pull/27),
+head `6e2753c5`, also passes every hosted check. Fresh read-only Meta GETs now
+confirm all three exact standardized English utility templates APPROVED, including
+trial-start and payment; no template edit, permission change or message occurs.
+Approval evidence is now pushed as `0f0ac5bf`; its fresh hosted run is in progress.
+A separate local image passes nine offline Linux wrapper checks and verifies all
+2,205 packaged files, with no dependency or migration change. Host staging/recovery/
+reader binding and genuine category consent remain before release/activation,
+followed by reviewed service notices and Workspace sender onboarding. The two
+workers currently pin different policies, so preserve setup-only operation while
+preparing coordinated subscription activation. Fresh production reads at 20:02 IST
+confirm the live baseline and setup/receipt controls unchanged.
+SMS is not a prerequisite. See the
+[active completion sequence](plans/whatsapp-workflow-completion-20261026.md).
+
+## MSG91 selected for the SMS pilot; signup verification blocked (26 October)
+
+The owner selects MSG91 for the first phone-verification pilot. Its email signup
+is prepared with Rokkad's business contact, but reCAPTCHA connectivity fails twice
+and no email/mobile verification success or account creation is observed. Chrome
+is left at the form for the owner to complete verification directly. Public SMS
+pack and indicative DLT costs are recorded for review; no funding or paid sending
+is approved. See the [provider onboarding plan](plans/msg91-phone-verification-pilot.md).
+PR 28 remains a draft: hosted foundation/boundary/rates/quality checks pass, with
+the remaining checks still running at this checkpoint. Production is unchanged.
+
+## Three-number onboarding implemented locally; live SMS setup remains pending (26 October)
+
+The tested source is published as [draft PR 28](https://github.com/rajeshr188/rokkad/pull/28),
+commit `88cd64a5`, in `.worktrees/phone-onboarding-20261026`. Main's application
+source is restored to its original baseline; the full candidate is retained in
+that clean worktree/branch. Full hosted CI is running; initial quality checks pass.
+
+The owner accepts the investigated approach and requests implementation. The local
+candidate adds business contact/proposed WhatsApp numbers to both creation flows,
+pending/verified business sender status and a read-only exact Meta number check.
+Ordinary setup continues while connection is pending. Personal account SMS checks
+are self-only; customer SMS and inbound WhatsApp checks bind the exact scoped
+Party/contact and revisions. Separate append-only requested-document choices and
+authenticated STOP handling never infer consent from proof or restore withdrawal.
+
+Number/configuration changes invalidate evidence even when changed back. Two new
+customer evidence tables have forced RLS/registry/parent guards. A concrete MSG91
+Flow candidate uses one committed SMS claim before IO, bounded daily partitions
+and no automatic retry. The owner confirms no provider account exists. Live SMS,
+customer WhatsApp challenges and customer dispatch remain disabled; existing
+approved platform-owner rollout is unchanged. Final combined verification passes
+246 tests, schema-drift, Ruff/Black, import-boundary and documentation-link checks.
+Eight candidate migrations have
+not been applied to production. See the
+[implementation and rollout boundary](implementation/phone-verification-20261026.md).
+
+## WhatsApp login deferred; three-number verification investigated (26 October)
+
+At the owner's request, optional WhatsApp sign-in is recorded as FW-033 with no
+implementation/activation selected. Investigation separates the Workspace's
+business sender number, the signed-in owner/admin's personal number and each
+customer Party contact. Existing owner pairing and encrypted Workspace integration
+are reusable foundations; Company creation has no phone field, staff/customer
+challenge flows are absent, and SMS has no delivery provider.
+
+The [investigation](plans/phone-number-verification-20261026.md) proposes collecting
+the business number during creation and gating messaging on actual Meta sender
+verification/readiness. Admin proof binds to the account; customer SMS OTP or
+scoped inbound WhatsApp QR proves channel control at that time, with separate
+messaging consent. It establishes neither legal SIM ownership nor identity/KYC.
+Provider/SMS setup, current external-business onboarding/coexistence requirements
+and borrower-message eligibility remain separate acceptance. No source, OTP,
+customer message, account/permission, schema or production setting is changed.
+Current approved setup rollout and separate subscription work are preserved.
+## Repository and next rollout verified against live production (26 October, 16:54 IST)
+
+Fresh GitHub fetch confirms local `main` at `8b16b6b8`, one documentation commit
+ahead of remote `f851999f`, with no application difference from the deployed source.
+Main has verification-document edits; unrelated dirty worktrees remain preserved.
+Latest remote main CI succeeds. Draft PR 27 is the separate subscription worker
+candidate; hosted CI is still running after recorded local acceptance.
+
+Read-only production checks verify all 2,200 packaged files in each of web,
+monitoring and reports on image `7719ee8ea815`, zero restart counts, HTTPS 200 and
+no pending migrations. Setup policy/timer and receipt workers 1/2/3 are installed:
+the first setup run is 27 October 09:00 IST under the already approved 27-29 October
+setup-only cohort/caps. JCL is Read/setup opted in; JSK needs setup choice and
+Lakshmi's owner needs pairing/consent. Subscription/service/identity stay off.
+Backup health has only the disk warning, with 6.13 GiB free. No send, settings
+change, service start or deployment occurs in this audit. See the
+[verified repository and next rollout](implementation/repository-rollout-status-20261026.md).
+
+## WhatsApp business verification reconfirmed; badge page clarified (26 October)
+
+Read-only authenticated Meta inspection confirms Rokkad **Verified**, originally
+24 October, with the WhatsApp Business account use case selected in Security
+Center. The linked Meta Verified page is a separate subscription/badge surface;
+it says the portfolio has no profiles and needs an eligible profile to continue.
+No business-verification rejection is shown. No profile/account, purchase, settings
+change, deployment or sending activation occurs in this inspection. The separately
+approved 26 October deployment and 27-29 October setup controls remain as recorded
+below; the older staging hold is superseded.
+See the [setup reference](implementation/whatsapp-setup-reference.md).
 
 ## FW-009 approved Surepass counterproposal sent (26 October, 15:30 IST)
 

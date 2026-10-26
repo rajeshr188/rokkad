@@ -902,3 +902,21 @@ or fabricate receipt IDs. Invoice channels are independent of financial truth.
 Private retention/support references gate transport, without proving actual
 adoption. No schema or isolation bypass is added; actual JCL deployment and live
 acceptance remain pending. See [PW-05](../implementation/platform-whatsapp-pilot-pw05.md).
+
+## 20. Business, account and Party phone proof
+
+The [26 October decision](../adr/2026-10-26-phone-control-and-messaging-consent.md)
+separates Company business-sender metadata, global self-only account SMS evidence
+and directly owned forced-RLS Party phone/consent evidence. Phone proof grants no
+Workspace identity, role, login, recovery, billing, KYC or customer-message purpose.
+Creation and ordinary setup can continue while WhatsApp is pending. Current sender
+proof binds exact number/business/configuration revisions. Party challenges and
+choices bind exact Workspace/Party/contact/revision; edits and merges cannot carry
+proof into another subject. Existing owner enrollment restrictions remain intact.
+
+SMS delivery is a separate disabled candidate using explicit operator-selected
+scopes, restricted runtime roles and committed bounded claims before provider IO.
+Unknown claims never automatically retry. Customer callbacks retain Meta HMAC and
+explicit Workspace phone-ID checks; STOP records withdrawal independently of
+challenge consumption. Customer transport defaults off and requires channel and
+purpose acceptance, never a platform-sender fallback.
