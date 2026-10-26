@@ -7,6 +7,16 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+The exact service template is now approved: UI Active - Quality pending and API
+APPROVED, English UTILITY, exact four-variable body for `1588586743041966`.
+All three sender children pass actual hardened GET-only checks with read-only DB
+connections. Prospective service policy/mapping remain check-only; do not enable
+service under the current setup/subscription approval. Code-only switch/rollback
+inputs preserve the accepted rollout; 101 encrypted prepared members verify with
+the established key. Exact staged-image recovery and off-server ciphertext verification pass
+(30 OCI blobs); the code-only release awaits the final deployment decision. No new key
+or owner consent task exists for code-only preparation.
+
 The exact owner-approved service template is submitted on 27 October as
 `rokkad_service_update_v1` / `1588586743041966`, In review, English Utility,
 zero sends. Do not resubmit or infer approval/activation. Source `15ee6874`

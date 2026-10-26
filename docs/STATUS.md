@@ -7,6 +7,22 @@ tags: [status, architecture]
 
 # Status
 
+## Service template approved; all sender readiness checks pass (27 October)
+
+Meta now shows `rokkad_service_update_v1` / `1588586743041966` Active - Quality
+pending. Authenticated API checks verify APPROVED, English UTILITY and the exact
+four-variable BODY. Service, setup and subscription children all pass GET-only
+readiness inside the hardened systemd sandbox with restricted read-only DB
+connections. The temporary check policy is not installed for sending.
+
+The [code-only release packet](implementation/whatsapp-service-release-preparation-20261027.md)
+prepares the exact staged image and rollback inputs, preserving the current
+setup/subscription policy, mappings, dates, limits and owner choices. All 101
+prepared input members pass encrypted off-server download/decryption/hash checks
+using the established key. No migration, live switch, service activation or new
+message occurs. Exact candidate image recovery and off-server ciphertext verification now pass
+(30 OCI blobs). The code-only release is ready for a final deployment decision.
+
 ## Service template submitted; staged sender fully passes CI (27 October)
 
 The owner authorizes the exact submission. Meta creates `rokkad_service_update_v1`

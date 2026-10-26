@@ -1,5 +1,5 @@
 ---
-status: submitted-review-pending
+status: approved-not-activated
 owner: project
 updated: 2026-10-27
 tags: [whatsapp, service, template, acceptance]
@@ -7,6 +7,12 @@ related: [../plans/whatsapp-service-notices-20261026.md]
 ---
 
 # Service-notice template submitted to Meta
+
+Subsequent checkpoint: Meta shows Active - Quality pending; authenticated API
+readiness verifies APPROVED and the exact body. See the
+[release preparation](whatsapp-service-release-preparation-20261027.md). The
+In review observations below retain the original submission checkpoint. Service
+sending remains disabled.
 
 The owner explicitly approves submitting the prepared exact English utility
 template. WhatsApp Manager creates the following record on 27 October:
