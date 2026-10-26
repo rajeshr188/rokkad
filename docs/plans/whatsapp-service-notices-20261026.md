@@ -1,12 +1,33 @@
 ---
 status: planned
 owner: project
-updated: 2026-10-26
+updated: 2026-10-27
 tags: [whatsapp, service, workflow]
 related: [whatsapp-workflow-completion-20261026.md, ../implementation/platform-whatsapp-controls-pw04.md]
 ---
 
 # Reviewed Rokkad service notices
+
+Latest: the exact template is approved and actual hardened GET-only checks pass
+for service, setup and subscription senders. The
+[code-only release packet](../implementation/whatsapp-service-release-preparation-20261027.md)
+preserves the live owner rollout and does not activate service. Earlier template
+submission/preparation descriptions below retain their dated checkpoints. A real
+reviewed notice, genuine service consent and dated activation remain separate.
+
+Latest checkpoint: the owner-approved exact template is submitted as
+`1588586743041966` and Meta shows In review. Source `15ee6874` passes all
+hosted gates and independent host image/startup checks. See the
+[submission record](../implementation/whatsapp-service-template-submission-20261027.md).
+Earlier preparation descriptions below are historical; provider approval,
+actual credential-fed readiness and real service activation remain pending.
+
+27 October checkpoint: original command source `8c5d2e22` passes every hosted
+gate. The [exact-source Linux sender and hardened GET-only unit proposal](../implementation/whatsapp-reviewed-service-command-20261026.md)
+are implemented with 22 offline boundary tests passing on Windows/Linux; fresh
+CI and actual-host acceptance remain. Meta's four-variable utility editor is
+filled with the exact body/examples below and awaits submission confirmation.
+No genuine service source or service choice/activation is created.
 
 This is the next platform workflow after owner setup/subscription delivery.
 The reviewed notice model, signed confirmation, affected-Workspace/owner checks,

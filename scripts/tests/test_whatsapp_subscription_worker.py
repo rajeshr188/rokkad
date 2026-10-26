@@ -375,6 +375,26 @@ class SubscriptionWrapperTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.run_child(check=False, mutate=role)
 
+    def test_shared_service_policy_does_not_dispatch_announcements(self):
+        value = binding()
+        value["policy"]["purposes"].extend(["setup", "service"])
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "binding.json"
+            path.write_text(json.dumps(value))
+            self.assertEqual(worker.read_binding(path), value)
+        self.assertEqual(
+            json.loads(
+                worker.runtime_environment(value, live(value))[
+                    "PLATFORM_WHATSAPP_PILOT"
+                ]
+            ),
+            value["policy"],
+        )
+        commands, _ = self.run_child(check=False, value=value)
+        commands.assert_called_once_with(
+            "process_subscription_whatsapp", workspace_id=901, limit=10
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

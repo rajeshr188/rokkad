@@ -1,11 +1,67 @@
 ---
 status: active
 owner: project
-updated: 2026-10-26
+updated: 2026-10-27
 tags: [status, architecture]
 ---
 
 # Status
+
+## Service template approved; all sender readiness checks pass (27 October)
+
+Meta now shows `rokkad_service_update_v1` / `1588586743041966` Active - Quality
+pending. Authenticated API checks verify APPROVED, English UTILITY and the exact
+four-variable BODY. Service, setup and subscription children all pass GET-only
+readiness inside the hardened systemd sandbox with restricted read-only DB
+connections. The temporary check policy is not installed for sending.
+
+The [code-only release packet](implementation/whatsapp-service-release-preparation-20261027.md)
+prepares the exact staged image and rollback inputs, preserving the current
+setup/subscription policy, mappings, dates, limits and owner choices. All 101
+prepared input members pass encrypted off-server download/decryption/hash checks
+using the established key. No migration, live switch, service activation or new
+message occurs. Exact candidate image recovery and off-server ciphertext verification now pass
+(30 OCI blobs). The code-only release is ready for a final deployment decision.
+
+## Service template submitted; staged sender fully passes CI (27 October)
+
+The owner authorizes the exact submission. Meta creates `rokkad_service_update_v1`
+/ `1588586743041966`, English Utility, and shows In review with zero sends.
+All hosted checks pass for source `15ee6874` in CI 40397226966. Host image
+`f3889dc1714f` passes 2,209-file parity, 22 offline wrapper cases, unit syntax
+and restricted-role read-only startup. See the
+[actual submission record](implementation/whatsapp-service-template-submission-20261027.md).
+No service activation or production switch occurs. Actual provider approval,
+credential-fed readiness and a scoped real notice remain next; owner rollout
+stays unchanged.
+
+## Reviewed service sender prepared; live owner rollout preserved (27 October)
+
+Draft PR 29's original command source `8c5d2e22` passes every hosted gate in
+CI 40370919271, including the formerly deadlocked unchanged Loans export test.
+The separate exact-source Linux sender is now implemented; 22 combined
+service/subscription wrapper boundary tests pass on Windows and isolated Linux.
+The service check-only systemd proposal sends nothing and has no timer. New
+source still needs fresh hosted/actual-host release acceptance. See the
+[operator implementation](implementation/whatsapp-reviewed-service-command-20261026.md).
+
+Meta's English utility service-template form is prepared with the exact native
+four variables and fictional examples; submission confirmation remains pending.
+No real notice, template approval, service choice or service activation is claimed.
+The production read-only check at 02:01 IST confirms image `91a553785949`, all
+2,205 files on three readers, no pending migrations, no web token/dispatch, current
+JCL setup/subscription choices, successful receipt processing and the unchanged
+27-29 October shared limits. Backups are current; only the existing disk warning
+remains. SMS stays FW-034 and the primary checkout's existing edits are untouched.
+
+## Service command candidate refreshed after owner rollout (26 October)
+
+The independent exact service first-attempt command retains nine passing local
+restricted-role/RLS tests and no schema change. It is not deployed; the template
+is unsubmitted. The initial hosted Loans shard hits a database DDL deadlock in
+an unchanged legacy export test; other hosted checks pass. Refresh this branch
+with the accepted deployment records and require fresh full CI before merging.
+The approved owner setup/subscription release remains unaffected.
 
 ## Owner setup/subscription rollout deployed; JCL consent verified (26 October)
 

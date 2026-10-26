@@ -1,0 +1,31 @@
+{
+  "status": "draft-not-submitted",
+  "revision": "rokkad-owner-source-preview-1",
+  "templates": [
+    {
+      "purpose": "service",
+      "approved": false,
+      "submission": {
+        "name": "rokkad_service_update_v1",
+        "language": "en",
+        "category": "UTILITY",
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Jai Mataji Sa.Rokkad service notice: {{1}}. Impact period: {{2}} to {{3}}. Help: {{4}}. For assistance, email support@rokkad.com. Reply STOP to stop Rokkad WhatsApp messages.",
+            "example": {
+              "body_text": [
+                [
+                  "Scheduled maintenance may briefly interrupt Workspace settings",
+                  "29 Oct 2026, 14:00 IST",
+                  "29 Oct 2026, 14:10 IST",
+                  "https://rokkad.com/contact/"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
