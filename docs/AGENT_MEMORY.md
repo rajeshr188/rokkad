@@ -7,6 +7,20 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+The owner-approved PR 29 code-only deployment is COMPLETE: main merge
+`c2f193dd`, source `15ee6874`, exact image `f3889dc1714f`.
+All eleven hosted gates, 2209-file reader parity,
+89-table paused parity, installed owner sender checks,
+actual configuration recovery and pre/post remote backups pass. Site is open.
+JCL setup/subscription true, service false and pairing revision 9 are preserved;
+all current policy/mappings/limits and delivery history stay unchanged. No test
+or notice is generated. The service helper/check-only unit are installed inactive
+without a sending binding; approved service template is not sending authority.
+An outdated read-only consent assertion caused the first cutover to restore the
+prior release; corrected probe and same image then pass. No app source fix,
+database restore or migration occurred. Do not ask for deployment approval again.
+Continue Workspace-owned sender/customer onboarding; SMS stays deferred.
+
 The exact service template is now approved: UI Active - Quality pending and API
 APPROVED, English UTILITY, exact four-variable body for `1588586743041966`.
 All three sender children pass actual hardened GET-only checks with read-only DB

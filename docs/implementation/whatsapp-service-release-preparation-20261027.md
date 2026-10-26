@@ -1,5 +1,5 @@
 ---
-status: staged
+status: completed
 owner: project
 updated: 2026-10-27
 tags: [whatsapp, service, release, readiness]
@@ -7,6 +7,9 @@ related: [whatsapp-service-template-submission-20261027.md, ../plans/whatsapp-se
 ---
 
 # Reviewed service sender: code-only release preparation
+
+The owner-approved [code-only deployment](whatsapp-service-release-deployment-20261027.md) is complete. Preparation descriptions below retain their dated checkpoint; no service activation is included.
+
 
 The service template is approved and the independent sender passes GET-only
 acceptance in the actual hardened systemd sandbox. This prepares a code-only

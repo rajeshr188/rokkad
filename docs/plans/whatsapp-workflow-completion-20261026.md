@@ -7,6 +7,8 @@ tags: [whatsapp, workflows, rollout, onboarding]
 
 # Complete WhatsApp workflows first
 
+Latest: the [service code-only release is deployed](../implementation/whatsapp-service-release-deployment-20261027.md), with current owner rollout unchanged. Service sending stays disabled pending a real reviewed notice, genuine service consent and dated scope. Workspace-owned sender onboarding follows.
+
 The owner explicitly defers SMS/MSG91 setup as
 [FW-034](future-work.md#fw-034-sms-phone-verification-and-msg91-onboarding).
 SMS registration, funding and codes are not prerequisites for the WhatsApp work.
@@ -19,7 +21,7 @@ to release the existing platform-owner WhatsApp worker.
 | --- | --- | --- |
 | Rokkad → owner: requested setup guidance | JCL delivered/read, link and STOP/re-opt-in accepted; visible review/results and receipt workers deployed | Genuine JSK setup opt-in and Lakshmi owner pairing/choice; fresh reviewed requests only in the approved 27–29 October 09:00–18:00 IST window. Preserve the three/day, two/contact, INR 10/day ceilings and existing history. Do not repeat JCL as a test. |
 | Rokkad → owner: subscription messages | Native trial/payment/reminder sources; PR 27 worker/wrapper complete, with full hosted CI green | The [approved no-migration release is deployed](../implementation/whatsapp-subscription-release-deployment-20261026.md), including exact mappings, both actual sender checks and protected binding. JCL subscription consent is verified. Observe a new eligible native source during the approved window; JSK/Lakshmi choices stay separate. No historical backfill, manufactured trial or payment test. |
-| Rokkad → affected owners: service notices | Reviewed/signed affected-Workspace source, owner deduplication, category consent and budget controls already implemented | The [exact four-variable template and operator path](whatsapp-service-notices-20261026.md) are prepared; its planned name is absent in Meta. Obtain actual provider approval, complete bounded first-attempt wiring, then accept a separately scoped real notice. Do not create a fictional outage to test sending. |
+| Rokkad → affected owners: service notices | Reviewed source, exact first-attempt command and separate helper deployed; exact utility template approved | A real reviewed notice, genuine service consent and dated aggregate policy/binding acceptance remain. Service stays off under current owner policy. |
 | Workspace → its customers | Independent encrypted Workspace integration and scoped callbacks already exist; business-number/status/challenge candidate retained in PR 28 | Finish the WhatsApp-specific onboarding/identity/acceptance slice separately from deferred SMS. Reconcile the older acceptance plan to shared-schema forced RLS; verify actual business assets, callbacks, allowed use cases, customer WhatsApp proof/choice and bounded delivery. |
 
 Subscription messages cover exactly trial started, recorded Rokkad subscription
