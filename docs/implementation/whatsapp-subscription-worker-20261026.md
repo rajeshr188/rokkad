@@ -1,5 +1,5 @@
 ---
-status: locally-verified-provider-access-blocked
+status: verified-awaiting-provider-text-alignment
 owner: project
 updated: 2026-10-26
 tags: [whatsapp, subscription, worker, rollout]
@@ -13,12 +13,46 @@ and phone receipt succeed. JSK/Lakshmi setup adoption can continue independently
 completing it is not a prerequisite for subscription development. The existing
 dated setup rollout remains unchanged. This increment prepares subscription
 delivery locally; no production installation or outgoing message is performed.
-An attempt to submit only the three prepared
-templates is refused by Meta with HTTP 400/code 100: the runtime credential needs
+The initial attempt to submit only the three prepared templates is refused by
+Meta with HTTP 400/code 100: the runtime credential needs
 permission on the WhatsApp Business Account or its owner/shared business. Both
 browser-control runtimes also fail to start (`CreateProcessWithLogonW failed: 2`
-and trusted Node process exit). No template is created, and no sender permissions
-are broadened. Owner-side template creation remains the external prerequisite.
+and trusted Node process exit). That attempt creates no template and broadens no
+sender permissions. The owner subsequently creates all three manually; the current
+read-only result and chosen wording are recorded below. Production remains unchanged.
+
+## Owner submission, CI acceptance and greeting decision
+
+[PR 27](https://github.com/rajeshr188/rokkad/pull/27) remains a draft. Exact source
+`58cb52117eeeb5165d5207953b0d853060cc0291` passes all eleven required full-CI checks
+in [run 40313601708](https://github.com/rajeshr188/rokkad/actions/runs/40313601708).
+The documentation-only job is correctly skipped for this application diff.
+
+After the owner reports all three submitted on 26 October, authenticated Meta GETs
+verify English (`en`), utility category, BODY-only structure and unchanged example/
+parameter order. The observed provider state is:
+
+| Name | Meta ID | Observed review status | Observed beginning |
+| --- | --- | --- | --- |
+| `rokkad_trial_started_v1` | `1715764376784445` | APPROVED | `Jai Matajiri Sa.Your` |
+| `rokkad_payment_recorded_v1` | `1521214693146906` | APPROVED | `Jai Matajiri Sa.Rokkad` |
+| `rokkad_trial_ending_v1` | `39428452130134093` | PENDING | `Jai Mataji Sa.Your` |
+
+The owner explicitly chooses **Jai Mataji Sa.** consistently. The reviewed target
+artifact now starts each BODY with `Jai Mataji Sa. `, including one separating
+space; the remaining text and all three variables stay unchanged. Its
+`draft-not-submitted` / `approved: false` values describe this newly reviewed text
+revision, not absence of the three existing provider template identities. None of
+the currently observed bodies exactly matches that revision, including the pending
+template's missing space. Existing approvals must not be attached to new text.
+
+An API edit of the first exact known ID is also refused with HTTP 400/code 100 for
+the same business-account permission. It stops without editing any template or
+sending any message. The owner is asked to edit/resubmit the existing three bodies
+in WhatsApp Manager, preserving IDs/names/language and all other text; an unavailable
+Edit action on the pending template must be reported rather than deleting/recreating
+it. Recheck exact bodies and actual approvals afterwards. This decision does not
+change the live setup template, pairing revision, production consent or sender policy.
 
 ## Reused source and delivery contracts
 
@@ -57,7 +91,7 @@ trial dates, access, mandates, money or borrower records.
 
 The review artifact is
 [subscription-templates.json](../../deploy/whatsapp/subscription-templates.json).
-All three entries are **draft-not-submitted**, with `approved: false`. Each is an
+All three target revisions are **draft-not-submitted**, with `approved: false`. Each is an
 English BODY-only utility submission proposal, retaining the existing transport's
 three positional parameters:
 
@@ -76,13 +110,13 @@ and [BODY parameter reference](https://whatsapp.github.io/WhatsApp-Nodejs-SDK/ap
 inform this proposal; only actual provider review establishes approval/category.
 No current tariff or provider readiness is claimed by the drafts.
 
-To complete the blocked provider step, the account owner uses WhatsApp Manager for
-Rokkad's existing WhatsApp Business Account, creates each exact named template as
-**Utility / English (`en`)**, and copies its BODY and fictional examples from the
-linked JSON. Do not edit the existing setup template or grant broader runtime
-permissions to work around creation access. Record each assigned ID and actual
-review result; a requested category is not proof of approval. Creation itself
-does not authorize any send or replace per-Workspace subscription consent.
+Owner-side creation is complete for the IDs above. To complete text alignment,
+edit/resubmit those existing subscription templates as **Utility / English (`en`)**
+using the linked JSON's exact BODY. Do not edit the existing setup template or
+grant broader runtime permissions to work around provider access. Record actual
+review results; a requested category or approval of an earlier body is not proof
+of approval for this revision. Creation/editing itself does not authorize any send
+or replace per-Workspace subscription consent.
 
 ## Inactive operational wiring
 
