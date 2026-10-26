@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -65,7 +67,8 @@ class UserProfile(models.Model):
         upload_to="profile_pictures/", null=True, blank=True
     )
     social_profile_picture = models.URLField(max_length=200, null=True, blank=True)
-    phone_number = models.CharField(max_length=15, null=True, blank=True)
+    phone_number = models.CharField(max_length=16, null=True, blank=True)
+    phone_revision = models.PositiveBigIntegerField(default=1, editable=False)
     address = models.CharField(max_length=255, null=True, blank=True)
     ui_density = models.CharField(
         max_length=7, choices=Density.choices, default=Density.GUIDED
@@ -89,3 +92,26 @@ class UserProfile(models.Model):
     def set_workspace(self, workspace):
         self.workspace = workspace
         self.save()
+
+
+class AccountPhoneChallenge(models.Model):
+    """Self-only SMS channel proof; never a login or membership credential."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(CustomUser, on_delete=models.PROTECT)
+    phone = models.CharField(max_length=16)
+    phone_revision = models.PositiveBigIntegerField()
+    channel = models.CharField(max_length=8, default="SMS", editable=False)
+    code_digest = models.CharField(max_length=64)
+    issued_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    guesses = models.PositiveSmallIntegerField(default=0)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    delivery_state = models.CharField(max_length=12, default="queued")
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    provider_id = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["-issued_at"]
+        indexes = [models.Index(fields=["user", "issued_at"])]

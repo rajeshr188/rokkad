@@ -240,8 +240,11 @@ class NotifyV2FoundationTests(SimpleTestCase):
         "apps.tenant_apps.notify_v2.services.delivery_service._whatsapp_cloud_settings"
     )
     @patch("apps.tenant_apps.notify_v2.services.delivery_service.requests.post")
+    @patch(
+        "apps.tenant_apps.party.services.phone_verification.require_customer_whatsapp"
+    )
     def test_dispatch_batch_jobs_uses_whatsapp_cloud_when_configured(
-        self, mock_post, mock_cloud_settings
+        self, mock_customer_acceptance, mock_post, mock_cloud_settings
     ):
         mock_cloud_settings.return_value = {
             "api_version": "v20.0",
@@ -303,8 +306,11 @@ class NotifyV2FoundationTests(SimpleTestCase):
         "apps.tenant_apps.notify_v2.services.delivery_service._whatsapp_cloud_settings"
     )
     @patch("apps.tenant_apps.notify_v2.services.delivery_service.requests.post")
+    @patch(
+        "apps.tenant_apps.party.services.phone_verification.require_customer_whatsapp"
+    )
     def test_dispatch_batch_jobs_uses_whatsapp_cloud_template_payload_when_layout_key_present(
-        self, mock_post, mock_cloud_settings
+        self, mock_customer_acceptance, mock_post, mock_cloud_settings
     ):
         mock_cloud_settings.return_value = {
             "api_version": "v20.0",
@@ -1117,6 +1123,7 @@ class NotifyV2BatchWorkflowTests(SimpleTestCase):
         batch.mark_printed.assert_called_once_with()
         batch.mark_posted.assert_called_once_with()
 
+    @patch("apps.tenant_apps.notify_v2.views.business_phone_state", return_value={})
     @patch("apps.tenant_apps.notify_v2.views.render")
     @patch("apps.tenant_apps.notify_v2.views.assess_whatsapp_cloud_readiness")
     @patch("apps.tenant_apps.notify_v2.views._notify_settings_summary")
@@ -1138,6 +1145,7 @@ class NotifyV2BatchWorkflowTests(SimpleTestCase):
         mock_settings_summary,
         mock_readiness,
         mock_render,
+        mock_business_phone_state,
     ):
         mock_event_type_filter.return_value.count.return_value = 4
         mock_policy_filter.return_value.count.return_value = 3

@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 
 from .models import CustomUser, UserProfile
+from helpers.phone_verification import normalize_phone
 
 
 class CustomUserCreationForm(UserCreationForm):
@@ -23,6 +24,9 @@ class CustomUserChangeForm(UserChangeForm):
 
 
 class UserProfileForm(forms.ModelForm):
+    def clean_phone_number(self):
+        return normalize_phone(self.cleaned_data.get("phone_number"))
+
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
 

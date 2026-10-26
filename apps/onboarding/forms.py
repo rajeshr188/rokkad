@@ -7,6 +7,7 @@ from django.utils.translation import gettext_lazy as _
 from django.contrib.auth import get_user_model
 
 from apps.orgs.models import Company
+from helpers.phone_verification import normalize_phone
 
 User = get_user_model()
 
@@ -85,6 +86,12 @@ class CompanySetupForm(forms.ModelForm):
         ),
         help_text="This will be used to create your workspace",
     )
+    business_phone = forms.CharField(label="Business contact number", required=False)
+    whatsapp_phone = forms.CharField(
+        label="WhatsApp business sender number",
+        required=False,
+        help_text="Leave blank to use the business contact number. Your personal number is separate.",
+    )
 
     industry = forms.ChoiceField(
         choices=INDUSTRY_CHOICES,
@@ -106,7 +113,13 @@ class CompanySetupForm(forms.ModelForm):
 
     class Meta:
         model = Company
-        fields = ["name", "logo"]
+        fields = ["name", "business_phone", "whatsapp_phone", "logo"]
+
+    def clean_business_phone(self):
+        return normalize_phone(self.cleaned_data.get("business_phone"))
+
+    def clean_whatsapp_phone(self):
+        return normalize_phone(self.cleaned_data.get("whatsapp_phone"))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
