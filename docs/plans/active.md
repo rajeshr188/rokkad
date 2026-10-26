@@ -17,13 +17,18 @@ recorded in [Status](../STATUS.md).
 
 ## Current sequence
 
-**26 October owner-experience implementation, locally verified.** The owner approves a
-fresh worktree for visible setup review/confirmation and routine receipt matching.
-The focused code and disabled scheduler templates preserve today's consumed JCL
-allowance; 250 WhatsApp tests and three offline browser layouts pass. Hosted
-CI/review/merge precede any compatible deployment; broader setup scope
-and subscription activation follow as separate increments. See the
+**26 October owner experience integrated; next audience selected.** PR 23 passes
+all eleven hosted checks and merges visible review/confirmation and bounded
+no-send receipt reconciliation. Local acceptance covers 250 WhatsApp tests and
+six offline browser states. Production and the consumed JCL allowance remain
+unchanged; scheduler installation follows compatible release. See the
 [implementation record](../implementation/whatsapp-owner-experience-20261026.md).
+The owner selects existing Workspaces for a small next rollout. The
+[proposal](whatsapp-existing-workspaces-rollout-20261026.md) records JCL/JSK/Lakshmi,
+actual pairing/consent gaps, excluded test Workspaces and proposed dated count/
+spend controls. This audience decision does not approve those proposed controls
+or activate sending. Prepare compatible release and exact sender/recovery inputs
+before the dated activation decision; subscription wiring remains separate.
 
 **26 October release deployed.** PR 20 merges as `3f32c80d` after all eleven
 required checks pass. The owner approves deployment; all six migrations and the
