@@ -59,14 +59,24 @@ def live(value):
 
 
 class SubscriptionWrapperTests(unittest.TestCase):
-    def test_drafts_are_unapproved_and_match_native_parameter_order(self):
+    def test_provider_review_file_matches_native_parameter_order(self):
         drafts = json.loads(DRAFTS.read_text(encoding="utf-8"))
-        self.assertEqual(drafts["status"], "draft-not-submitted")
+        all_approved = all(row["approved"] for row in drafts["templates"])
+        self.assertEqual(
+            drafts["status"],
+            (
+                "provider-approved-not-activated"
+                if all_approved
+                else "provider-review-pending"
+            ),
+        )
         self.assertEqual(
             {row["purpose"] for row in drafts["templates"]}, {"trial", "paid", "ending"}
         )
         for row in drafts["templates"]:
-            self.assertFalse(row["approved"])
+            self.assertIn(row["provider_status"], {"APPROVED", "PENDING"})
+            self.assertEqual(row["approved"], row["provider_status"] == "APPROVED")
+            self.assertTrue(row["provider_id"].isdigit())
             body = row["submission"]["components"][0]
             self.assertEqual(row["submission"]["category"], "UTILITY")
             self.assertEqual(len(body["example"]["body_text"][0]), 3)

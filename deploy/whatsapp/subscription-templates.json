@@ -1,5 +1,5 @@
 {
-  "status": "draft-not-submitted",
+  "status": "provider-review-pending",
   "revision": "rokkad-owner-source-preview-1",
   "templates": [
     {
@@ -9,12 +9,24 @@
         "name": "rokkad_trial_started_v1",
         "language": "en",
         "category": "UTILITY",
-        "components": [{
-          "type": "BODY",
-          "text": "Jai Mataji Sa. Your Rokkad trial for {{1}} has started. Its recorded end is {{2}}. Review your Workspace subscription: {{3}}. For help, email support@rokkad.com. Reply STOP to stop Rokkad WhatsApp messages.",
-          "example": {"body_text": [["Example Workspace", "29 Oct 2026, 10:00 IST", "https://rokkad.com/w/example-workspace/settings/billing/"]]}
-        }]
-      }
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Jai Mataji Sa.Your Rokkad trial for {{1}} has started. Its recorded end is {{2}}. Review your Workspace subscription: {{3}}. For help, email support@rokkad.com. Reply STOP to stop Rokkad WhatsApp messages.",
+            "example": {
+              "body_text": [
+                [
+                  "Example Workspace",
+                  "29 Oct 2026, 10:00 IST",
+                  "https://rokkad.com/w/example-workspace/settings/billing/"
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "provider_id": "1715764376784445",
+      "provider_status": "PENDING"
     },
     {
       "purpose": "paid",
@@ -23,26 +35,51 @@
         "name": "rokkad_payment_recorded_v1",
         "language": "en",
         "category": "UTILITY",
-        "components": [{
-          "type": "BODY",
-          "text": "Jai Mataji Sa. Rokkad recorded your subscription payment of INR {{1}} for invoice {{2}}. Review your invoice: {{3}}. This confirms the recorded payment; your billing page shows the applicable access period. For help, email support@rokkad.com. Reply STOP to stop Rokkad WhatsApp messages.",
-          "example": {"body_text": [["1499.00", "EXAMPLE-2026-001", "https://rokkad.com/w/example-workspace/settings/billing/invoices/1/"]]}
-        }]
-      }
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Jai Mataji Sa.Rokkad recorded your subscription payment of INR {{1}} for invoice {{2}}. Review your invoice: {{3}}. This confirms the recorded payment; your billing page shows the applicable access period. For help, email support@rokkad.com. Reply STOP to stop Rokkad WhatsApp messages.",
+            "example": {
+              "body_text": [
+                [
+                  "1499.00",
+                  "EXAMPLE-2026-001",
+                  "https://rokkad.com/w/example-workspace/settings/billing/invoices/1/"
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "provider_id": "1521214693146906",
+      "provider_status": "PENDING"
     },
     {
       "purpose": "ending",
-      "approved": false,
+      "approved": true,
       "submission": {
         "name": "rokkad_trial_ending_v1",
         "language": "en",
         "category": "UTILITY",
-        "components": [{
-          "type": "BODY",
-          "text": "Jai Mataji Sa. Your Rokkad trial for {{1}} is due to end on {{2}}. Review your Workspace subscription: {{3}}. For help, email support@rokkad.com. Reply STOP to stop Rokkad WhatsApp messages.",
-          "example": {"body_text": [["Example Workspace", "29 Oct 2026, 10:00 IST", "https://rokkad.com/w/example-workspace/settings/billing/"]]}
-        }]
-      }
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Jai Mataji Sa.Your Rokkad trial for {{1}} is due to end on {{2}}. Review your Workspace subscription: {{3}}. For help, email support@rokkad.com. Reply STOP to stop Rokkad WhatsApp messages.",
+            "example": {
+              "body_text": [
+                [
+                  "Example Workspace",
+                  "29 Oct 2026, 10:00 IST",
+                  "https://rokkad.com/w/example-workspace/settings/billing/"
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "provider_id": "39428452130134093",
+      "provider_status": "APPROVED"
     }
-  ]
+  ],
+  "verified_on": "2026-10-26"
 }

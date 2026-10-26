@@ -7,7 +7,19 @@ tags: [status, architecture]
 
 # Status
 
-## Subscription templates submitted; greeting alignment pending (26 October)
+## Standardized subscription templates resubmitted; provider review pending (26 October)
+
+After briefly requesting preservation when Edit is unavailable, the owner reports
+standardizing all greetings and resubmitting them. Latest authenticated GETs confirm
+all begin `Jai Mataji Sa.`; trial-start and payment are PENDING, and trial-ending is
+APPROVED, all Utility / English (`en`). The repository records the exact submitted
+bodies/IDs and per-template status, retaining the otherwise unchanged text and
+variables. No further wording edit is needed; remaining approvals, worker deployment,
+genuine subscription consent and a dated rollout remain separate. The agent makes
+no provider edit, sends no message and changes no production setting. See the
+[current provider wording](implementation/whatsapp-subscription-worker-20261026.md#owner-submission-ci-acceptance-and-greeting-decision).
+
+## Earlier subscription submission and greeting alignment checkpoint (26 October)
 
 The owner submits all three English utility templates. Authenticated read-only
 Meta checks find trial-start `1715764376784445` and payment `1521214693146906`

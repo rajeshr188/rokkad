@@ -82,9 +82,10 @@ The owner selects implementation on 26 October, using JCL's successful setup
 result without waiting for every setup recipient. Its bounded queue, draft
 templates and inactive separate-sender wiring are locally verified in a separate
 worktree and all eleven full-CI checks pass on `58cb5211`. The owner creates the
-three templates; trial-start/payment are approved and trial-ending is pending.
-The owner chooses `Jai Mataji Sa. ` consistently. Owner-side text alignment and
-resubmission remain because the runtime credential cannot edit the templates. See the
+three templates and subsequently standardizes/resubmits all greetings. Latest GETs
+find trial-start/payment PENDING and trial-ending APPROVED, all Utility / `en`, with
+the common `Jai Mataji Sa.` prefix. The review artifact records actual submitted
+bodies/IDs/statuses; no further template edit is required. See the
 [implementation record](../implementation/whatsapp-subscription-worker-20261026.md).
 Production subscription communication remains disabled. Preserve these native sources:
 
