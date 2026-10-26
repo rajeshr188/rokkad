@@ -831,11 +831,13 @@ dispatch. Subscription consent, actual template approval and dated production
 activation remain separate. Historical captures never promote; administrative
 continuity extensions are not trial-ending sources. See the
 [subscription increment](implementation/whatsapp-subscription-worker-20261026.md).
-For these three subscription templates the owner chooses the exact greeting
-`Jai Mataji Sa. ` consistently, including a separating space. Existing Meta
-approvals apply only to their observed bodies; owner-submitted greetings differ
-and must be aligned/reapproved before binding the new target text. This does not
-authorize changing the existing live setup template or broader messaging.
+The owner subsequently standardizes and resubmits the three subscription templates,
+superseding the brief instruction to preserve differing active greetings. Latest
+Meta GETs confirm the common `Jai Mataji Sa.` prefix, immediately followed by the
+existing body. Preserve the exact submitted text; do not request another edit just
+to add spacing. Trial-start/payment are PENDING and trial-ending APPROVED at this
+checkpoint, all Utility / `en`. Provider status is distinct from deployment,
+per-Workspace subscription consent and dated sending activation.
 
 Routine platform WhatsApp receipt processing is independent of sending permission.
 Its worker selects exact pending provider/sender/recipient/time matches within one

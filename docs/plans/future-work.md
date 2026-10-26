@@ -1694,10 +1694,10 @@ delivery/read is sufficient to guide the next development increment while
 JSK/Lakshmi setup adoption continues independently. The owner selects an isolated
 subscription worker using native trial-start/paid-confirmation/current-reminder
 sources, exact draft templates and inactive sender wiring. Local acceptance passes;
-full CI passes on `58cb5211`. Owner-side creation is complete, with two templates
-approved and trial-ending pending at readback. The chosen `Jai Mataji Sa. ` prefix
-still needs owner-side edits/resubmission because API edits are permission-blocked;
-separate release activation remains.
+full CI passes on `58cb5211`. Owner-side creation and greeting standardization are
+complete; latest GETs find trial-start/payment PENDING after resubmission and
+trial-ending APPROVED, all Utility / `en`. The artifact records exact submitted
+IDs/bodies/statuses; remaining provider approvals and separate release activation remain.
 See the
 [implementation record](../implementation/whatsapp-subscription-worker-20261026.md).
 Production subscription sending remains disabled; the approved setup window is unchanged.

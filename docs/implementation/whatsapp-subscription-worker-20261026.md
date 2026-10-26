@@ -1,5 +1,5 @@
 ---
-status: verified-awaiting-provider-text-alignment
+status: provider-review-pending
 owner: project
 updated: 2026-10-26
 tags: [whatsapp, subscription, worker, rollout]
@@ -34,25 +34,32 @@ parameter order. The observed provider state is:
 
 | Name | Meta ID | Observed review status | Observed beginning |
 | --- | --- | --- | --- |
-| `rokkad_trial_started_v1` | `1715764376784445` | APPROVED | `Jai Matajiri Sa.Your` |
-| `rokkad_payment_recorded_v1` | `1521214693146906` | APPROVED | `Jai Matajiri Sa.Rokkad` |
-| `rokkad_trial_ending_v1` | `39428452130134093` | PENDING | `Jai Mataji Sa.Your` |
+| `rokkad_trial_started_v1` | `1715764376784445` | PENDING | `Jai Mataji Sa.Your` |
+| `rokkad_payment_recorded_v1` | `1521214693146906` | PENDING | `Jai Mataji Sa.Rokkad` |
+| `rokkad_trial_ending_v1` | `39428452130134093` | APPROVED | `Jai Mataji Sa.Your` |
 
-The owner explicitly chooses **Jai Mataji Sa.** consistently. The reviewed target
-artifact now starts each BODY with `Jai Mataji Sa. `, including one separating
-space; the remaining text and all three variables stay unchanged. Its
-`draft-not-submitted` / `approved: false` values describe this newly reviewed text
-revision, not absence of the three existing provider template identities. None of
-the currently observed bodies exactly matches that revision, including the pending
-template's missing space. Existing approvals must not be attached to new text.
+The initial readback finds trial-ending pending; a subsequent GET observes all
+three approved with differing greetings. An attempted API greeting edit is refused
+with HTTP 400/code 100 for the same business-account permission, without changing
+any template or sending a message. After briefly asking to preserve the active
+templates when Edit is unavailable, the owner subsequently reports standardizing
+all greetings and resubmitting them. This latest owner action supersedes that
+intermediate preservation instruction and the local draft's added space.
 
-An API edit of the first exact known ID is also refused with HTTP 400/code 100 for
-the same business-account permission. It stops without editing any template or
-sending any message. The owner is asked to edit/resubmit the existing three bodies
-in WhatsApp Manager, preserving IDs/names/language and all other text; an unavailable
-Edit action on the pending template must be reported rather than deleting/recreating
-it. Recheck exact bodies and actual approvals afterwards. This decision does not
-change the live setup template, pairing revision, production consent or sender policy.
+The latest authenticated GET confirms the table above: all three begin exactly
+`Jai Mataji Sa.`, immediately followed by the existing body. Trial-start and payment
+are PENDING for their revised text; trial-ending is APPROVED. The remaining text,
+IDs, names, English language, utility category, BODY-only structure, examples and
+three variables are unchanged. Preserve these submitted bodies; no further edit
+or resubmission is requested. Earlier approvals cannot approve a changed body.
+
+The repository review artifact records the exact submitted provider bodies/IDs
+and per-template `provider_status` / `approved` facts under **provider-review-pending**.
+These are dated provider observations, not runtime settings or sending authority.
+Application settings and the private release binding are not generated or installed
+by this file. The live setup template, pairing revision, consent and sender policy
+remain unchanged; subscription sending is a separate release/rollout decision after
+the remaining actual approvals and current readiness are verified.
 
 ## Reused source and delivery contracts
 
@@ -87,15 +94,16 @@ invoice status remains read-only. Existing receipt workers accept matching late
 evidence independently of sending permission. Delivery cannot change billing,
 trial dates, access, mandates, money or borrower records.
 
-## Exact draft templates
+## Exact submitted templates
 
 The review artifact is
 [subscription-templates.json](../../deploy/whatsapp/subscription-templates.json).
-All three target revisions are **draft-not-submitted**, with `approved: false`. Each is an
-English BODY-only utility submission proposal, retaining the existing transport's
+The records are **provider-review-pending**, with `approved` true only for an
+observed APPROVED body, and actual provider IDs/statuses. Each is an English BODY-only utility template,
+retaining the existing transport's
 three positional parameters:
 
-| Proposed name | Parameters in order |
+| Submitted name | Parameters in order |
 | --- | --- |
 | `rokkad_trial_started_v1` | Workspace name, accepted trial-end display, authenticated Workspace billing URL |
 | `rokkad_payment_recorded_v1` | INR amount, invoice number, authenticated invoice URL |
@@ -107,16 +115,12 @@ access. The existing `rokkad-owner-source-preview-1` revision binds parameter
 shape; exact provider name/ID/language/body are additionally pinned at release.
 Meta's [template guidance](https://whatsappbusiness.com/blog/manage-message-templates-whatsapp-business-api/)
 and [BODY parameter reference](https://whatsapp.github.io/WhatsApp-Nodejs-SDK/api-reference/types/component_object/)
-inform this proposal; only actual provider review establishes approval/category.
-No current tariff or provider readiness is claimed by the drafts.
-
-Owner-side creation is complete for the IDs above. To complete text alignment,
-edit/resubmit those existing subscription templates as **Utility / English (`en`)**
-using the linked JSON's exact BODY. Do not edit the existing setup template or
-grant broader runtime permissions to work around provider access. Record actual
-review results; a requested category or approval of an earlier body is not proof
-of approval for this revision. Creation/editing itself does not authorize any send
-or replace per-Workspace subscription consent.
+inform the parameter shape; actual provider GETs establish the recorded status/
+category/body. This record does not establish current pricing, sender health or
+production activation. Recheck the exact IDs, bodies and remaining approvals at release preparation.
+Preserve the submitted subscription templates and existing setup template; do not
+grant broader runtime permissions to work around creation/edit access. Approval
+does not authorize a send or replace per-Workspace subscription consent.
 
 ## Inactive operational wiring
 
@@ -172,8 +176,8 @@ Initial fixture runs exposed an inconsistent mocked clock across model defaults;
 the fixture now retains real source/enrollment timestamps and controls quiet hours
 separately. Source/queue tests are not production delivery evidence.
 
-Before activation, review and submit the exact template bodies, obtain actual
-APPROVED utility IDs and confirm current pricing. Then prepare a compatible
+Before activation, recheck the accepted exact template bodies/APPROVED utility IDs,
+sender health and current pricing. Then prepare a compatible
 source/image release, encrypted runtime/configuration recovery, exact cohort and
 owner choices, dated policy/count/spend ceilings, and actual hardened-unit GET-only
 readiness. Obtain the separate production release/rollout approval before installing
