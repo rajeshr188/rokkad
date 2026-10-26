@@ -10,6 +10,14 @@ related:
 
 # Complete useful WhatsApp delivery in Rokkad
 
+**26 October, 10:36 IST:** the owner confirms fresh setup Delivery 3 through the
+ordinary signed review at 10:33 IST. The existing dated sender makes one accepted
+attempt at 10:34 IST. Exact native no-send reconciliation and restricted readback
+verify authenticated Sent, Delivered and Read receipts. Today's one-attempt
+allowance is consumed, with INR 2.497100 reserved under INR 10 and no pricing hold;
+the reservation is not an invoice. No broader date/category or resend is enabled.
+See the [current delivery evidence](../implementation/whatsapp-setup-activation-20261026.md).
+
 **26 October, 07:07 IST:** the separately approved
 [integrated application release](../implementation/integrated-release-deployment-20261026.md)
 is live. Sender rebinding/recovery and read-only validation pass without dispatch.
