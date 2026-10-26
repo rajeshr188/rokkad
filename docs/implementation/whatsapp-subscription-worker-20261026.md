@@ -8,6 +8,12 @@ related: [../plans/whatsapp-existing-workspaces-rollout-20261026.md, ../adr/2026
 
 # Subscription WhatsApp worker and template review
 
+**Later deployment:** the owner approves the dated shared setup/subscription
+rollout. Source `25709faf` / main `4b9f2ef5` is deployed with full host/recovery/
+backup acceptance; JCL saves genuine subscription consent. See the
+[actual deployment](whatsapp-subscription-release-deployment-20261026.md).
+The local-only/pending-release descriptions below retain implementation history.
+
 The owner selects this implementation after JCL's authenticated setup delivery/read
 and phone receipt succeed. JSK/Lakshmi setup adoption can continue independently;
 completing it is not a prerequisite for subscription development. The existing
