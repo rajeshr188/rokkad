@@ -7,6 +7,23 @@ tags: [status, architecture]
 
 # Status
 
+## Subscription WhatsApp increment locally verified; provider creation blocked (26 October)
+
+The owner requests committing the pending disk-maintenance/Surepass documentation
+and proceeding with subscription messaging. Those four files are committed as
+`8b16b6b8`; implementation is isolated on `work/whatsapp-subscription-20261026`.
+JCL's accepted setup result supports development without waiting for JSK/Lakshmi.
+The bounded worker reuses native trial/payment/reminder sources and under-lock
+first-attempt dispatch, with three exact unsubmitted template drafts and inactive
+sender units. The full 270-test WhatsApp suite passes, with all 20 new queue tests
+rerun after the final one-attempt turn refinement; nine wrapper checks pass on
+Windows and isolated Linux. Migration drift and quality/documentation checks pass.
+Meta refuses template creation for missing business-account permission; no template
+or message is created. Browser control also fails to start. Owner-side creation
+of the exact three drafts remains the external prerequisite; see the
+[implementation and release boundary](implementation/whatsapp-subscription-worker-20261026.md).
+The approved setup rollout and all production sending/category controls are unchanged.
+
 ## FW-009 approved Surepass counterproposal sent (26 October, 15:30 IST)
 
 Gmail confirms the approved reply was sent from admin@rokkad.com to

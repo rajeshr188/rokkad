@@ -46,6 +46,17 @@ purposes distinct from Workspace-owned borrower notices.
 
 ## Platform owner WhatsApp
 
+Subscription increment (26 October): owner-selected local work reuses committed
+trial-start/paid-confirmation intents and the current trial-ending scheduler in a
+bounded explicit-Workspace first-attempt worker. Consent must be subscription-specific;
+setup acceptance supports development without requiring every setup recipient first.
+Historical confirmations/previews never backfill or promote, and scheduled work
+never retries an existing attempt. Trial reminders follow current canonical access,
+not administrative continuity extensions. Exact template drafts and inactive sender
+wiring pass local acceptance and await separately reviewed provider/release activation;
+production subscription sending remains off. See the
+[implementation record](../implementation/whatsapp-subscription-worker-20261026.md).
+
 Current checkpoint (26 October): the owner confirms fresh JCL setup Delivery 3
 under revision-9 setup-only consent. The dated sender makes one accepted attempt;
 authenticated delivery/read and the owner's phone receipt are accepted. Today's

@@ -824,6 +824,14 @@ check and worker invocation; coordinate image rebinding, retained policy and
 encrypted sender recovery when changing web images. An app release never extends
 its cohort, cap or date. See the
 [integrated release preparation](implementation/integrated-release-preparation-20261026.md).
+The owner selects subscription worker implementation after JCL setup acceptance;
+JSK/Lakshmi adoption need not block that development. Reuse native committed
+trial/payment sources and current-trial reminders, with bounded first-attempt-only
+dispatch. Subscription consent, actual template approval and dated production
+activation remain separate. Historical captures never promote; administrative
+continuity extensions are not trial-ending sources. See the
+[subscription increment](implementation/whatsapp-subscription-worker-20261026.md).
+
 Routine platform WhatsApp receipt processing is independent of sending permission.
 Its worker selects exact pending provider/sender/recipient/time matches within one
 explicit Workspace and reuses native durable reconciliation. It needs no outbound

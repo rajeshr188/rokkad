@@ -183,6 +183,9 @@ jobs:
         run: >-
           sudo -- "$(command -v python)" -m unittest discover
           -s scripts/tests -p test_publish_whatsapp_privacy_journal.py
+      - name: Check inactive subscription WhatsApp sender boundaries
+        if: matrix.suite == 'foundation'
+        run: python -m unittest scripts.tests.test_whatsapp_subscription_worker
       - name: Check CI selection and complete shard assignment safeguards
         if: matrix.suite == 'foundation'
         run: python -m unittest scripts.test_ci_changes scripts.test_ci_loan_tests
