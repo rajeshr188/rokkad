@@ -7,6 +7,18 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+On 26 October the owner accepts three-number onboarding: collect business contact
+and optional distinct WhatsApp sender without blocking ordinary setup; verify
+personal account numbers separately; use requested SMS for general customer phone
+confirmation and a Workspace-sender challenge for WhatsApp specifically. Consent
+is independent and number/subject/configuration changes invalidate prior proof,
+including change-back. Existing owner pairing and deferred WhatsApp login stay
+separate. The [local implementation](implementation/phone-verification-20261026.md)
+prepares MSG91 Flow with committed bounded claims; no SMS account/registration is
+ready and all new live flags default off. Production release, external-business
+Meta acceptance and a new dated SMS pilot remain separate. Never use a shared
+generic verified flag or route customer traffic through the platform sender.
+
 Surepass's 26 October 13:19 IST reply from Gaurav states DigiLocker charges apply
 only to successful responses and asks for our expected price/wallet amount.
 This does not establish one charge per completed retrieval or reconcile earlier
@@ -519,6 +531,16 @@ Physical print, source-book and hardware acceptance are separate from unit tests
 Individual collateral identity is not established by a description/photo alone.
 
 ## Billing, notifications and private data
+
+The owner explicitly shelves optional WhatsApp login as FW-033 on 26 October and
+requests investigation of business/admin/customer number verification. The
+[proposal](plans/phone-number-verification-20261026.md) distinguishes channel
+control, business sender authority/readiness, recipient consent and legal identity.
+Existing owner pairing is not staff/customer verification or login enrollment;
+SMS has no delivery provider. New sender onboarding and customer challenges remain
+unimplemented proposals; do not change the approved setup rollout or auto-verify
+other contacts from a matching number. Phone possession cannot set KYC/roles or
+override borrower-message eligibility.
 
 The owner explicitly approves both the reviewed WhatsApp application release and
 27-29 October existing-Workspace setup rollout on 26 October. Image `7719ee8ea815`

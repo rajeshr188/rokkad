@@ -263,8 +263,9 @@
                         <td>{{ contact.label|default:"-" }}</td>
                         <td>{{ contact|contact_display }}</td>
                         <td>{{ contact.is_primary|yesno:"Yes,No" }}</td>
-                        <td>{{ contact.is_verified|yesno:"Yes,No" }}</td>
+                        <td>{% if contact.contact_type == 'PHONE' or contact.contact_type == 'MOBILE' or contact.contact_type == 'WHATSAPP' %}{% translate "See channel checks" %}{% else %}{{ contact.is_verified|yesno:"Yes,No" }}{% endif %}</td>
                         <td class="text-end">
+                            {% if can_edit_customer %}{% if contact.contact_type == 'PHONE' or contact.contact_type == 'MOBILE' or contact.contact_type == 'WHATSAPP' %}<a class="btn btn-sm btn-outline-primary" href="{% url 'workspace_party:party_customer_phone' request.workspace.slug party.pk contact.pk %}">{% translate "Phone checks & choices" %}</a>{% endif %}{% endif %}
                             {% if can_edit_customer %}<a class="btn btn-sm btn-outline-secondary" href="{% if user_workspace %}{% url 'workspace_slug_party_detail' workspace_slug=user_workspace.slug pk=party.pk %}{% else %}{% url 'party:party_detail' party.pk %}{% endif %}?tab=contacts&edit_contact={{ contact.pk }}"><i class="bi bi-pencil"></i></a>{% endif %}
                             {% if can_edit_customer %}<form method="post" action="{% url 'workspace_party:party_contact_delete' request.workspace.slug party.pk contact.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button></form>{% endif %}
                         </td>

@@ -7,8 +7,11 @@ from .portal import PartyPortalAccess
 from .relationship import PartyRelationship
 from .role import PartyRole, PartyRoleType
 from .sandbox_kyc import PartySandboxKYCSession, PartySandboxKYCUsage
+from .phone_verification import PartyContactConsent, PartyPhoneChallenge
 
 __all__ = [
+    "PartyContactConsent",
+    "PartyPhoneChallenge",
     "PartySandboxKYCSession",
     "PartySandboxKYCUsage",
     "Party",

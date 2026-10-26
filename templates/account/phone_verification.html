@@ -1,0 +1,16 @@
+{% extends 'base_global.html' %}
+{% block title %}Personal phone confirmation{% endblock %}
+{% block mgmt_content %}
+<section class="container py-3" hx-history="false">
+<h1 class="h3">Confirm your personal phone</h1>
+<p><a href="{% url 'userprofile_update' request.user.profile.pk %}">Edit your personal contact details</a></p>
+<p>This number belongs to your account and is separate from a Workspace's business sender. Phone confirmation does not change your login or permissions.</p>
+<p><strong>Saved personal number:</strong> {{ phone_state.number|default:'Not provided' }}<br>
+<strong>SMS control:</strong> {% if phone_state.sms_verified_at %}Confirmed {{ phone_state.sms_verified_at }}{% else %}Not confirmed{% endif %}</p>
+{% if not sms_ready %}<p class="alert alert-info">SMS confirmation is awaiting provider setup. You can continue using Rokkad.</p>{% endif %}
+<form method="post" class="card card-body mb-3">{% csrf_token %}<input type="hidden" name="action" value="request">{{ phone_form.as_p }}<button type="submit" class="btn btn-primary"{% if not sms_ready %} disabled{% endif %}>Request SMS check</button></form>
+{% if challenge %}<p>Latest check: {{ challenge.delivery_state }}. Expires {{ challenge.expires_at }}.</p>
+<form method="post" class="card card-body mb-3">{% csrf_token %}<input type="hidden" name="action" value="confirm">{{ code_form.as_p }}<button type="submit" class="btn btn-primary">Confirm SMS code</button></form>{% endif %}
+<p>For personal WhatsApp confirmation and messages from Rokkad, use <a href="{% url 'platform_whatsapp_preferences' %}">WhatsApp preferences</a>. Existing owner pairing and your saved messaging choices remain separate.</p>
+<a href="{% url 'account_settings' %}">Back to account settings</a>
+</section>{% endblock %}

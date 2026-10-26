@@ -2,11 +2,16 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test import (
+    Client,
+    RequestFactory,
+    SimpleTestCase,
+    TestCase,
+    override_settings,
+)
 from django.urls import reverse
 
 from apps.orgs.models import Company, Membership, Role
-
 
 User = get_user_model()
 
@@ -84,10 +89,12 @@ class UserProfileEndpointSecurityTests(TestCase):
 
         self.assertRedirects(response, detail_url)
         self.user.profile.refresh_from_db()
-        self.assertEqual(self.user.profile.phone_number, "9876543210")
+        self.assertEqual(self.user.profile.phone_number, "+919876543210")
         self.assertEqual(self.user.profile.address, "Own profile")
 
-    def test_superuser_does_not_gain_cross_profile_access_through_self_service_route(self):
+    def test_superuser_does_not_gain_cross_profile_access_through_self_service_route(
+        self,
+    ):
         admin = User.objects.create_superuser(
             username="platform-admin",
             email="admin@example.com",
@@ -125,9 +132,9 @@ class UserProfileEndpointSecurityTests(TestCase):
         )
 
         workspace_ids = set(
-            response.context["form"].fields["workspace"].queryset.values_list(
-                "pk", flat=True
-            )
+            response.context["form"]
+            .fields["workspace"]
+            .queryset.values_list("pk", flat=True)
         )
         self.assertEqual(workspace_ids, {own_workspace.pk})
         self.assertNotIn(foreign_workspace.pk, workspace_ids)
@@ -176,7 +183,9 @@ class MutationTemplateContractTests(SimpleTestCase):
             source = template_path.read_text(encoding="utf-8")
             for fragment in forbidden_fragments:
                 if fragment in source:
-                    violations.append(f"{template_path.relative_to(template_root)}: {fragment}")
+                    violations.append(
+                        f"{template_path.relative_to(template_root)}: {fragment}"
+                    )
 
         self.assertEqual(violations, [])
 

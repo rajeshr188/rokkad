@@ -617,8 +617,12 @@ def party_contact_delete(request, pk, contact_pk):
     contact = get_object_or_404(PartyContactMethod, pk=contact_pk, party=party)
     from .services.contact_details import delete_contact
 
-    delete_contact(party=party, contact_id=contact.pk, actor=request.user)
-    messages.success(request, "Contact deleted.")
+    try:
+        delete_contact(party=party, contact_id=contact.pk, actor=request.user)
+    except ValidationError as exc:
+        messages.error(request, "; ".join(exc.messages))
+    else:
+        messages.success(request, "Contact deleted.")
     return redirect(_party_detail_url(request, party, "contacts"))
 
 

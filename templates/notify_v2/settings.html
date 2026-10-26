@@ -8,6 +8,7 @@
 <p>{% translate "Check the connection and message setup before sending customer notifications." %}</p>
 <section class="card card-body mb-3" aria-labelledby="whatsapp-heading">
   <h2 class="h5" id="whatsapp-heading">{% translate "WhatsApp connection" %}</h2>
+  <p><strong>{{ business_phone_state.label }}</strong> — {{ business_phone_state.sender_number|default:'Business number not provided' }}</p>
   <p><strong>{% if whatsapp_readiness.ready %}{% translate "Configuration checks passed" %}{% else %}{% translate "Setup needs attention" %}{% endif %}</strong></p>
   <p>{% translate "These checks do not send a message or prove customer delivery. Delivery evidence comes from each job and its provider callbacks." %}</p>
   {% if whatsapp_readiness.blockers %}<ul>{% for blocker in whatsapp_readiness.blockers %}<li class="text-break">{% translate blocker %}</li>{% endfor %}</ul>{% endif %}

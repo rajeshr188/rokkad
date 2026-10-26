@@ -7,6 +7,75 @@ tags: [status, architecture]
 
 # Status
 
+## Three-number onboarding implemented locally; live SMS setup remains pending (26 October)
+
+The owner accepts the investigated approach and requests implementation. The local
+candidate adds business contact/proposed WhatsApp numbers to both creation flows,
+pending/verified business sender status and a read-only exact Meta number check.
+Ordinary setup continues while connection is pending. Personal account SMS checks
+are self-only; customer SMS and inbound WhatsApp checks bind the exact scoped
+Party/contact and revisions. Separate append-only requested-document choices and
+authenticated STOP handling never infer consent from proof or restore withdrawal.
+
+Number/configuration changes invalidate evidence even when changed back. Two new
+customer evidence tables have forced RLS/registry/parent guards. A concrete MSG91
+Flow candidate uses one committed SMS claim before IO, bounded daily partitions
+and no automatic retry. The owner confirms no provider account exists. Live SMS,
+customer WhatsApp challenges and customer dispatch remain disabled; existing
+approved platform-owner rollout is unchanged. Final combined verification passes
+246 tests, schema-drift, Ruff/Black, import-boundary and documentation-link checks.
+Eight candidate migrations have
+not been applied to production. See the
+[implementation and rollout boundary](implementation/phone-verification-20261026.md).
+
+## WhatsApp login deferred; three-number verification investigated (26 October)
+
+At the owner's request, optional WhatsApp sign-in is recorded as FW-033 with no
+implementation/activation selected. Investigation separates the Workspace's
+business sender number, the signed-in owner/admin's personal number and each
+customer Party contact. Existing owner pairing and encrypted Workspace integration
+are reusable foundations; Company creation has no phone field, staff/customer
+challenge flows are absent, and SMS has no delivery provider.
+
+The [investigation](plans/phone-number-verification-20261026.md) proposes collecting
+the business number during creation and gating messaging on actual Meta sender
+verification/readiness. Admin proof binds to the account; customer SMS OTP or
+scoped inbound WhatsApp QR proves channel control at that time, with separate
+messaging consent. It establishes neither legal SIM ownership nor identity/KYC.
+Provider/SMS setup, current external-business onboarding/coexistence requirements
+and borrower-message eligibility remain separate acceptance. No source, OTP,
+customer message, account/permission, schema or production setting is changed.
+Current approved setup rollout and separate subscription work are preserved.
+## Repository and next rollout verified against live production (26 October, 16:54 IST)
+
+Fresh GitHub fetch confirms local `main` at `8b16b6b8`, one documentation commit
+ahead of remote `f851999f`, with no application difference from the deployed source.
+Main has verification-document edits; unrelated dirty worktrees remain preserved.
+Latest remote main CI succeeds. Draft PR 27 is the separate subscription worker
+candidate; hosted CI is still running after recorded local acceptance.
+
+Read-only production checks verify all 2,200 packaged files in each of web,
+monitoring and reports on image `7719ee8ea815`, zero restart counts, HTTPS 200 and
+no pending migrations. Setup policy/timer and receipt workers 1/2/3 are installed:
+the first setup run is 27 October 09:00 IST under the already approved 27-29 October
+setup-only cohort/caps. JCL is Read/setup opted in; JSK needs setup choice and
+Lakshmi's owner needs pairing/consent. Subscription/service/identity stay off.
+Backup health has only the disk warning, with 6.13 GiB free. No send, settings
+change, service start or deployment occurs in this audit. See the
+[verified repository and next rollout](implementation/repository-rollout-status-20261026.md).
+
+## WhatsApp business verification reconfirmed; badge page clarified (26 October)
+
+Read-only authenticated Meta inspection confirms Rokkad **Verified**, originally
+24 October, with the WhatsApp Business account use case selected in Security
+Center. The linked Meta Verified page is a separate subscription/badge surface;
+it says the portfolio has no profiles and needs an eligible profile to continue.
+No business-verification rejection is shown. No profile/account, purchase, settings
+change, deployment or sending activation occurs in this inspection. The separately
+approved 26 October deployment and 27-29 October setup controls remain as recorded
+below; the older staging hold is superseded.
+See the [setup reference](implementation/whatsapp-setup-reference.md).
+
 ## FW-009 approved Surepass counterproposal sent (26 October, 15:30 IST)
 
 Gmail confirms the approved reply was sent from admin@rokkad.com to
