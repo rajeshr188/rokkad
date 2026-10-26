@@ -104,7 +104,7 @@ def read_binding(path):
     subscription_purposes = purposes & {"trial", "paid", "ending"}
     if (
         not subscription_purposes
-        or not purposes <= {"setup", "trial", "paid", "ending"}
+        or not purposes <= {"setup", "trial", "paid", "ending", "service"}
         or set(value["templates"]) != subscription_purposes
         or not 1 <= len(value["policy"]["cohort"]) <= 3
     ):
