@@ -1,11 +1,37 @@
 ---
 status: active
 owner: project
-updated: 2026-10-26
+updated: 2026-10-27
 tags: [agents, context, architecture]
 ---
 
 # Agent Memory
+
+The exact service template is now approved: UI Active - Quality pending and API
+APPROVED, English UTILITY, exact four-variable body for `1588586743041966`.
+All three sender children pass actual hardened GET-only checks with read-only DB
+connections. Prospective service policy/mapping remain check-only; do not enable
+service under the current setup/subscription approval. Code-only switch/rollback
+inputs preserve the accepted rollout; 101 encrypted prepared members verify with
+the established key. Exact staged-image recovery and off-server ciphertext verification pass
+(30 OCI blobs); the code-only release awaits the final deployment decision. No new key
+or owner consent task exists for code-only preparation.
+
+The exact owner-approved service template is submitted on 27 October as
+`rokkad_service_update_v1` / `1588586743041966`, In review, English Utility,
+zero sends. Do not resubmit or infer approval/activation. Source `15ee6874`
+passes all hosted gates (CI 40397226966); staged host image `f3889dc1714f`
+passes 2,209-file parity, 22 wrapper cases, unit syntax and restricted read-only
+startup. Actual credential-fed readiness and real service scope remain next.
+
+27 October continuation: original service source `8c5d2e22` passes every hosted
+gate in CI 40370919271. The isolated PR 29 worktree now adds an exact-source,
+credential-fed Linux service sender and check-only unit; 22 service/subscription
+boundary tests pass on Windows and offline Linux. New source requires fresh
+hosted/actual-host acceptance. Meta's exact four-variable English utility form
+is filled, awaiting submission confirmation; never treat it as approved or active.
+The 02:01 IST restricted read-only production audit preserves the accepted image,
+JCL choices and all existing rollout limits. Service/customer sending stays off.
 
 Latest execution is complete: the owner-approved setup + subscription rollout
 is deployed as source `25709faf`, main merge `4b9f2ef5`, host image `91a553785949`.
