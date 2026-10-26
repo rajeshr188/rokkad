@@ -1,5 +1,5 @@
 ---
-status: locally-implemented
+status: deployed-code-only
 owner: project
 updated: 2026-10-27
 tags: [whatsapp, service, command]
@@ -7,6 +7,9 @@ related: [platform-whatsapp-controls-pw04.md, whatsapp-subscription-worker-20261
 ---
 
 # Exact reviewed service-notice first attempt
+
+The owner-approved [code-only deployment](whatsapp-service-release-deployment-20261027.md) is complete. Preparation descriptions below retain their dated checkpoint; no service activation is included.
+
 
 ## 27 October sender completion
 
