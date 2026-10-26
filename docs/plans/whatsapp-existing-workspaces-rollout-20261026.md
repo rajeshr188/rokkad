@@ -78,8 +78,16 @@ to consume a daily allowance. Missing consent or a missed window stays unsent.
 
 ## Separate subscription increment, still disabled
 
-Subscription communication remains disabled. Implement its bounded queue and
-operational wiring separately from setup rollout, preserving these native sources:
+The owner selects implementation on 26 October, using JCL's successful setup
+result without waiting for every setup recipient. Its bounded queue, draft
+templates and inactive separate-sender wiring are locally verified in a separate
+worktree and all eleven full-CI checks pass on `58cb5211`. The owner creates the
+three templates and subsequently standardizes/resubmits all greetings. Latest GETs
+find trial-start/payment PENDING and trial-ending APPROVED, all Utility / `en`, with
+the common `Jai Mataji Sa.` prefix. The review artifact records actual submitted
+bodies/IDs/statuses; no further template edit is required. See the
+[implementation record](../implementation/whatsapp-subscription-worker-20261026.md).
+Production subscription communication remains disabled. Preserve these native sources:
 
 - Trial confirmation from a newly committed `trial.started` event.
 - Paid confirmation from a genuinely captured payment and paid invoice.

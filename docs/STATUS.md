@@ -7,6 +7,89 @@ tags: [status, architecture]
 
 # Status
 
+## All subscription templates approved; activation remains separate (26 October)
+
+Fresh authenticated GETs confirm the exact three standardized English utility
+bodies APPROVED. The review JSON now records all three approvals after matching
+IDs, language, category, components and examples; no template or message POST
+occurs. PR 27 head `6e2753c5` passes every hosted check. SMS/MSG91 setup is deferred
+by the owner so WhatsApp workflows take priority. The installed setup policy must
+be preserved. The subscription wrapper now supports one exact shared setup/
+subscription policy without overriding web settings or dispatching setup sources;
+a separately reviewed activation still needs both image/policy-pinned wrappers. See the [release boundary](implementation/whatsapp-subscription-worker-20261026.md).
+
+## Standardized subscription templates resubmitted; provider review pending (26 October)
+
+After briefly requesting preservation when Edit is unavailable, the owner reports
+standardizing all greetings and resubmitting them. Latest authenticated GETs confirm
+all begin `Jai Mataji Sa.`; trial-start and payment are PENDING, and trial-ending is
+APPROVED, all Utility / English (`en`). The repository records the exact submitted
+bodies/IDs and per-template status, retaining the otherwise unchanged text and
+variables. No further wording edit is needed; remaining approvals, worker deployment,
+genuine subscription consent and a dated rollout remain separate. The agent makes
+no provider edit, sends no message and changes no production setting. See the
+[current provider wording](implementation/whatsapp-subscription-worker-20261026.md#owner-submission-ci-acceptance-and-greeting-decision).
+
+## Earlier subscription submission and greeting alignment checkpoint (26 October)
+
+The owner submits all three English utility templates. Authenticated read-only
+Meta checks find trial-start `1715764376784445` and payment `1521214693146906`
+APPROVED, and trial-ending `39428452130134093` PENDING. The added greetings differ;
+the owner chooses `Jai Mataji Sa. ` consistently. The target review file is updated,
+but Meta refuses the API edit for missing business-account permission. The owner
+must edit/resubmit the existing bodies before exact-text/provider acceptance.
+No template is changed by the agent, no message is sent and production remains
+setup-only. Source `58cb5211` passes all eleven full checks in PR 27's
+[CI 40313601708](https://github.com/rajeshr188/rokkad/actions/runs/40313601708).
+See the [submission and wording record](implementation/whatsapp-subscription-worker-20261026.md#owner-submission-ci-acceptance-and-greeting-decision).
+
+## Subscription WhatsApp increment locally verified; provider creation blocked (26 October)
+
+The owner requests committing the pending disk-maintenance/Surepass documentation
+and proceeding with subscription messaging. Those four files are committed as
+`8b16b6b8`; implementation is isolated on `work/whatsapp-subscription-20261026`.
+JCL's accepted setup result supports development without waiting for JSK/Lakshmi.
+The bounded worker reuses native trial/payment/reminder sources and under-lock
+first-attempt dispatch, with three exact unsubmitted template drafts and inactive
+sender units. The full 270-test WhatsApp suite passes, with all 20 new queue tests
+rerun after the final one-attempt turn refinement; nine wrapper checks pass on
+Windows and isolated Linux. Migration drift and quality/documentation checks pass.
+Meta refuses template creation for missing business-account permission; no template
+or message is created. Browser control also fails to start. Owner-side creation
+of the exact three drafts remains the external prerequisite; see the
+[implementation and release boundary](implementation/whatsapp-subscription-worker-20261026.md).
+The approved setup rollout and all production sending/category controls are unchanged.
+
+## FW-009 approved Surepass counterproposal sent (26 October, 15:30 IST)
+
+Gmail confirms the approved reply was sent from admin@rokkad.com to
+gaurav.kalra@surepass.io, cc techsupport@surepass.io. It proposes INR 3 per
+completed address retrieval including required calls and INR 5,000 initial wallet,
+requests exact failure/abandonment/422/repeat charges, taxes, validity/refund terms,
+and a technical discussion on onboarding, recovery and retention documents.
+Replies are requested at support@rokkad.com. These are explicitly non-binding
+negotiating targets, not a purchase, recharge or production agreement. See the
+[readiness record](plans/surepass-production-readiness.md); await their response.
+
+## Disk maintenance recorded as future work (26 October)
+
+The owner adds planned production disk maintenance to
+[FW-023](plans/future-work.md#fw-023-database-backup-capacity-after-closed-position-conversion):
+review current usage, then choose safe cleanup or additional capacity while
+preserving required backups. The last verified release check reports 6.15 GiB
+free with only the existing disk warning; no fresh inspection or remediation is
+performed by this documentation update. Maintenance remains unscheduled.
+
+## FW-009 Surepass commercial reply reviewed (26 October)
+
+Gaurav's 13:19 IST reply states successful-response charging and invites an
+expected price and pilot wallet amount. It does not confirm the total cost per
+completed journey, endpoint/repeat/422 treatment or a reduced wallet. Eligibility,
+retry/reconciliation and data-handling documents remain for discussion. The
+[readiness record](plans/surepass-production-readiness.md) distinguishes the new
+statement from unconfirmed terms. No response, purchase, code change or production
+enablement was made; the agreed workspace success-only charging policy stands.
+
 ## WhatsApp owner release deployed; approved setup window installed (26 October)
 
 The owner approves the reviewed release and 27-29 October setup scope. The
