@@ -50,6 +50,13 @@ cannot start merely because a new day arrives or the owner saves category choice
 
 ## Implementation and release sequence
 
+Preparation now verifies the exact source/image, encrypted recovery, separate
+candidate/rollback/future bindings, actual host unit/calendar syntax and GET-only
+provider readiness. Twelve fictional wrapper checks pass. See the
+[12:38 IST review packet](../implementation/whatsapp-owner-release-preparation-20261026.md).
+These inputs remain staged; neither application deployment nor this proposed
+window is activated by preparation.
+
 1. Completed: [PR 23](https://github.com/rajeshr188/rokkad/pull/23) merges the
    independently tested owner-feedback/routine-receipt increment after full CI.
 2. Prepare a compatible application release and verify the receipt unit on the
