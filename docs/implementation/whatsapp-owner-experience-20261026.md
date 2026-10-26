@@ -1,5 +1,5 @@
 ---
-status: integrated-awaiting-release
+status: deployed
 owner: project
 updated: 2026-10-26
 tags: [whatsapp, owner, usability, receipts, worktree]
@@ -12,6 +12,13 @@ The owner requests proceeding with the recommended focused increment after
 verifying clean main at `709bac33`. Work is isolated on
 `work/whatsapp-owner-experience-20261026` in its matching `.worktrees/` directory.
 The original main checkout and two older dirty worktrees remain preserved.
+
+## Deployment completed
+
+The owner approves deployment and the dated existing-Workspace setup rollout.
+The application and receipt workers are live; the first sender check is
+27 October 09:00 IST. See the [actual deployment and final acceptance](whatsapp-owner-release-deployment-20261026.md).
+Preparation/implementation checkpoints below retain their original context.
 
 ## Owner experience
 

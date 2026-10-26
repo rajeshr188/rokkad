@@ -1,29 +1,32 @@
 ---
-status: proposed-existing-workspaces
+status: approved-window-installed
 owner: project
 updated: 2026-10-26
 tags: [whatsapp, rollout, setup, subscription]
 related: [../implementation/whatsapp-owner-experience-20261026.md, ../implementation/whatsapp-setup-activation-20261026.md, platform-owner-whatsapp-phase1-20261014.md]
 ---
 
-# Next WhatsApp rollout for existing Workspaces
+# Existing-Workspace WhatsApp setup rollout
 
-The owner selects **Existing Workspaces in a small rollout first** on 26 October,
-after approving the owner-feedback/routine-receipt increment. This records the
-audience decision and a concrete next rollout proposal. It does not activate
-messages, approve these proposed dates/budgets or reset the completed allowance.
+The owner selects existing Workspaces for a small rollout, then explicitly
+approves **Deploy and approve dated rollout** after reviewing PR 25 on 26 October.
+The no-migration application/receipt release is live and these exact dated controls
+are installed. The first sender check is **27 October 09:00 IST**. See the
+[actual deployment and acceptance](../implementation/whatsapp-owner-release-deployment-20261026.md).
+Only genuine in-window owner requests may send; JCL's completed setup is not repeated.
 
 ## Existing business cohort and current readiness
 
 A restricted, database-enforced read-only inventory at **11:53 IST, 26 October**
-finds the following business candidates. Three additional active acceptance/test
-Workspaces are outside this proposed business cohort; active status alone is not
+finds the following business candidates; final acceptance at 13:19 IST confirms
+the same pairing/consent states. Three additional active acceptance/test
+Workspaces are outside this named business cohort; active status alone is not
 recipient permission.
 
 | Workspace | Binding | Current readiness | Required owner action |
 | --- | --- | --- | --- |
 | JCL | Workspace 1, canonical owner 1 | Verified revision 9, setup opted in; Delivery 3 delivered/read and once-per-pairing source already exists | Continue through the received link. No new request, artificial pairing revision or repeat setup message is needed. |
-| JSK | Workspace 2, canonical owner 1 | The same owner's account pairing is valid; JSK setup and subscription choices are false | Save JSK setup opt-in. If guidance is wanted, review/confirm one fresh request during a newly activated window. No re-pairing is needed while the sender binding remains current. |
+| JSK | Workspace 2, canonical owner 1 | The same owner's account pairing is valid; JSK setup and subscription choices are false | Save JSK setup opt-in. If guidance is wanted, review/confirm one fresh request during the approved window. No re-pairing is needed while the sender binding remains current. |
 | Lakshmi | Workspace 3, slug `lakshmipawnbroker`, canonical owner 4 | Owner has no platform WhatsApp pairing or category consent | That owner signs in, pairs their own WhatsApp number, saves setup opt-in and confirms a fresh request during an activated window. Another Workspace owner cannot consent or receive it on their behalf. |
 
 The excluded active test Workspaces are `rokkad-email-acceptance-test`,
@@ -31,51 +34,49 @@ The excluded active test Workspaces are `rokkad-email-acceptance-test`,
 global active-Workspace scan when dispatching. Recheck these exact canonical
 Workspace/owner bindings at release preparation and every attempt.
 
-## Proposed next setup window, not activated
+## Approved setup window, installed before its start
 
-| Control | Proposal for review |
+| Control | Approved value |
 | --- | --- |
 | Dates | 27–29 October 2026, 09:00–18:00 IST each day; no persistent catch-up or automatic extension. |
 | Purpose | Requested setup guidance only, through the existing approved English setup template and authenticated Workspace link. |
 | Named audience | The three exact business bindings above, conditional on current genuine pairing/consent and an explicit fresh source. Existing JCL history does not become a new source. |
 | Daily count | At most three first attempts across the cohort, and at most two per contact because one owner owns two of these Workspaces. These are pilot ceilings, not a promise to send each day. |
-| Spending | INR 10 per day maximum. Re-verify the current official tariff before preparing dated controls; a conservative reservation must fit the budget even when count capacity remains. No actual provider invoice cost is inferred. |
+| Spending | INR 10 per day conservative reservation cap. The official October tariff is rechecked and accepted through 29 October; a reservation must fit even when count capacity remains. No actual provider invoice cost is inferred. |
 | Source uniqueness | Preserve one setup request per Workspace/contact/enrollment revision. No replay, backfill, forced re-enrollment, source promotion or repeat confirmation to manufacture another message. |
 | Failure/uncertainty | Preserve the consumed first attempt/reservation. No automatic retry of rejected, accepted, failed or uncertain sends. |
-| Receipts | Enable the reviewed no-send receipt worker for the exact named Workspaces only after compatible release. Receipt processing can continue after the sending window closes. |
+| Receipts | Scoped no-send workers 1/2/3 are live after compatible release. Receipt processing continues after the sending window closes. |
 
-Today's 26 October one-attempt/INR 10 permission remains consumed and ends at
-18:00 IST. The current tariff acceptance also ends on 26 October. The proposal
-cannot start merely because a new day arrives or the owner saves category choices.
+The 26 October one-attempt/INR 10 allowance remains consumed and unchanged.
+The new approved policy starts on 27 October and accepts the unchanged official
+October tariff only through 29 October. The approved installation opens only at
+the named start; saved choices alone never create or authorize a message.
 
-## Implementation and release sequence
+## Completed preparation and installation
 
 Preparation now verifies the exact source/image, encrypted recovery, separate
 candidate/rollback/future bindings, actual host unit/calendar syntax and GET-only
 provider readiness. Twelve fictional wrapper checks pass. See the
 [12:38 IST review packet](../implementation/whatsapp-owner-release-preparation-20261026.md).
-These inputs remain staged; neither application deployment nor this proposed
-window is activated by preparation.
+The owner subsequently approves both scopes; the linked actual deployment record
+completes this sequence. Preparation alone did not activate sending.
 
 1. Completed: [PR 23](https://github.com/rajeshr188/rokkad/pull/23) merges the
    independently tested owner-feedback/routine-receipt increment after full CI.
-2. Prepare a compatible application release and verify the receipt unit on the
-   actual host before enabling any instance. Preserve all source/history and
-   verify existing evidence without sending a new smoke-test message.
-3. Adapt the separate sender wrapper, which currently asserts JCL/one attempt and
-   today's exact policy. Review the proposed three-Workspace bindings, bounded
-   first-attempt loop, dates/count/spend controls and timer together. Keep the
-   protected credential separate and renew encrypted configuration recovery.
-4. Recheck current sender/template/provider readiness, tariff and real owner
-   choices. Prepare exact candidate/rollback inputs and obtain the dated rollout
-   decision before installation/activation. These proposed values are not that
-   decision. Preserve the existing credential version unless an actual credential
-   change requires its documented rotation process.
-5. Owners create genuine fresh requests only during the activated window. Observe
-   actual authenticated delivery/read and usefulness; do not force messages merely
-   to consume a daily allowance. Missing consent or a missed window stays unsent.
+2. The compatible no-migration application release and actual-host receipt units
+   pass acceptance; all source/history and canonical financial facts are preserved.
+3. The installed sender pins the exact three Workspace/owner bindings and bounded
+   first-attempt loop. Dates/count/spend controls and timer match the approved
+   policy. The credential remains separate and active configuration recovery passes.
+4. Actual sender/template readiness, official tariff and owner choices are checked.
+   The owner explicitly approves the dated rollout; actual service sandbox checks
+   pass after aligning the writable directory. Credential/version are unchanged.
 
-## Separate subscription increment
+Owners next create genuine fresh requests only during the approved window. Observe
+actual authenticated delivery/read and usefulness; do not force messages merely
+to consume a daily allowance. Missing consent or a missed window stays unsent.
+
+## Separate subscription increment, still disabled
 
 Subscription communication remains disabled. Implement its bounded queue and
 operational wiring separately from setup rollout, preserving these native sources:
@@ -94,3 +95,6 @@ email receipts and canonical billing/access truth.
 
 Service announcements, staff inboxes, general OTPs and Workspace borrower traffic
 remain later work. The platform sender is not an alternative shop sender.
+
+At final acceptance, JCL remains Read; JSK is paired but not opted in, and Lakshmi's
+owner is unpaired. No new delivery/attempt or future-day budget is created.
