@@ -23,9 +23,11 @@ coordinated reader/static/sender switch complete at **07:07 IST**. Recovery,
 pre/post backups, paused financial/data parity and read-only pages pass. Identity
 features remain off, and the dated JCL setup permission is unchanged. See the
 [deployment record](../implementation/integrated-release-deployment-20261026.md).
-The next WhatsApp action is a fresh owner-confirmed request during today's
-09:00–18:00 IST window. Actual delivery and D00062's separately confirmed correction
-remain distinct work. The original checkpoint and other dirty worktrees are intact.
+The owner confirms today's fresh WhatsApp setup request at 10:33 IST. Its one
+scheduled attempt is accepted and authenticated Delivered/Read receipts are
+verified at 10:36 IST. Today's allowance is consumed; no additional send or date
+extension is approved. D00062's separately confirmed correction remains distinct
+work. The original checkpoint and other dirty worktrees are intact.
 
 **25 October repository checkpoint, completed.** The accumulated subscription,
 identity-sandbox and WhatsApp changes are preserved on
@@ -90,8 +92,9 @@ and encrypted custody/recovery. The owner genuinely pairs again and saves JCL
 setup-only choices at revision 9 after credential-version rotation. Dated intake
 and the sender timer are enabled; web retains no token and web dispatch remains
 off. The scope is JCL setup only, **26 October 09:00–18:00 IST**, one first attempt
-and **INR 10**. The next owner step is a fresh confirmed request during the window;
-no message is sent by activation and no earlier source or allowance is reset. See the
+and **INR 10**. The owner subsequently confirms fresh Delivery 3; its one scheduled
+attempt passes authenticated delivery/read acceptance at 10:36 IST. Today's
+allowance is consumed. No earlier source or allowance is reset. See the
 [current activation checkpoint](../implementation/whatsapp-setup-activation-20261026.md).
 
 Surepass attended retrieval/address saving is accepted by owner report. The

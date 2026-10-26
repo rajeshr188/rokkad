@@ -7,6 +7,24 @@ tags: [status, architecture]
 
 # Status
 
+## Today's JCL setup request delivered and read (26 October, 10:36 IST)
+
+The owner locates the preparation review below the workspace cards/saved history,
+reviews it and confirms the fresh request at **10:33:12 IST**. Delivery 3 is a new
+non-capture source for the genuine revision-9 pairing. The existing scheduled
+sender claims its sole attempt at **10:34:14 IST** and Meta accepts it with a real
+message ID. Native no-send reconciliation for this exact delivery matches
+authenticated Sent, Delivered and Read receipts; restricted readback confirms
+**Read**, verified at **10:36:07 IST**, with one attempt and no retry.
+
+Today's single-attempt allowance is consumed, with **INR 2.497100 reserved** under
+the INR 10 cap and no pricing hold. This is a reservation, not an invoice or actual
+charge. The two older sources/attempts remain intact. Setup-only consent, web-token
+absence, restricted sender and the 26 October deadline are unchanged. No broader
+messaging is activated. Browser control remains unavailable; the owner performs
+the signed preparation/confirmation on the ordinary account page. See the
+[activation and delivery record](implementation/whatsapp-setup-activation-20261026.md).
+
 ## Integrated six-migration release deployed (26 October, 07:07 IST)
 
 The owner approves the prepared release and maintenance pause. Production reopens
