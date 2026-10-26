@@ -1,0 +1,14 @@
+[Unit]
+Description=Rokkad WhatsApp receipt reconciliation for Workspace %i
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/docker exec rokkad-production-web-1 python manage.py reconcile_platform_whatsapp_receipts --workspace-id %i --limit 100
+TimeoutStartSec=90
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true

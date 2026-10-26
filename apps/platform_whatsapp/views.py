@@ -45,6 +45,7 @@ from .phones import normalize_phone
 def preferences(request):
     require_account_actor(request.user)
     code, result, error, setup_review = None, None, None, None
+    setup_confirmation = None
     enrollment = EnrollmentForm()
     status = 200
     try:
@@ -92,6 +93,10 @@ def preferences(request):
                 if not form.is_valid():
                     raise ValidationError("Review the setup message before confirming.")
                 row = confirm_setup(actor=request.user, **form.cleaned_data)
+                setup_confirmation = {
+                    "capture_only": row.capture_only,
+                    "workspace_slug": row.workspace.slug,
+                }
                 result = preview_delivery(
                     actor=request.user,
                     workspace_slug=row.workspace.slug,
@@ -146,6 +151,7 @@ def preferences(request):
             "pairing_code": code,
             "preview": result,
             "setup_review": setup_review,
+            "setup_confirmation": setup_confirmation,
             "error": error,
             "readiness": readiness(),
             "setup_requests_enabled": any(

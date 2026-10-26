@@ -17,6 +17,14 @@ recorded in [Status](../STATUS.md).
 
 ## Current sequence
 
+**26 October owner-experience implementation, locally verified.** The owner approves a
+fresh worktree for visible setup review/confirmation and routine receipt matching.
+The focused code and disabled scheduler templates preserve today's consumed JCL
+allowance; 250 WhatsApp tests and three offline browser layouts pass. Hosted
+CI/review/merge precede any compatible deployment; broader setup scope
+and subscription activation follow as separate increments. See the
+[implementation record](../implementation/whatsapp-owner-experience-20261026.md).
+
 **26 October release deployed.** PR 20 merges as `3f32c80d` after all eleven
 required checks pass. The owner approves deployment; all six migrations and the
 coordinated reader/static/sender switch complete at **07:07 IST**. Recovery,
