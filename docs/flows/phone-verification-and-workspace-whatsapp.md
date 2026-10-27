@@ -1,94 +1,88 @@
 ---
 status: local-candidate
 owner: project
-updated: 2026-10-26
+updated: 2026-10-27
 tags: [phone, onboarding, whatsapp, consent]
 ---
 
 # Phone checks and Workspace WhatsApp onboarding
 
-These flows implement the owner's accepted three-number direction. They are a
-local candidate, not a production deployment or a live SMS service.
+Draft PR 32 stages the WhatsApp-only workflows below. They are not deployed.
+SMS setup and WhatsApp login remain future work; mixed PR 28 is retained separately.
 
-| Number | Where to enter it | What confirms it | What confirmation does not do |
+| Number | Where it belongs | Current confirmation approach | What it does not establish |
 | --- | --- | --- | --- |
-| Shop/business contact and proposed sender | Create Workspace or Edit business profile | Meta verifies/registers the business number; the connection page reads back its exact verified number | Enable customer messaging, approve a lending use case or confirm staff personal numbers |
-| Administrator's personal contact | Personal profile / Account settings → Verify my personal phone | Requested SMS code on the signed-in account; existing owner WhatsApp pairing remains a separate available channel | Change login, recovery, roles, membership or messaging choices |
-| Customer contact | Customer → Contacts → Phone checks & choices | Requested SMS code for SMS control; customer-initiated WhatsApp challenge for WhatsApp control | Prove legal identity/SIM ownership, establish KYC or consent to later messages |
+| Business contact / proposed sender | Workspace creation or business profile | Meta number/WABA readback, exact callback and separately consented delivery test | Personal staff verification or permission for customer sending |
+| Administrator personal WhatsApp | Account WhatsApp preferences | Existing owner pairing with Rokkad | Shop sender ownership, staff authority or login |
+| Customer contact | Customer > Contacts > WhatsApp checks & choices | Customer sends an opaque challenge from that exact WhatsApp to the business | Identity/KYC, general SMS control or messaging consent |
 
 ## Workspace creation and connection
 
-Enter the business contact number and, if different, its proposed WhatsApp sender.
-India is the default country; international input uses a country code. Numbers
-may be supplied later. Ordinary Workspace creation, business setup, customer
-recordkeeping and lending readiness retain their existing rules while WhatsApp
-is pending. No new universal phone-verification gate is added.
+Enter a business contact number and, if different, its proposed WhatsApp sender.
+India is the default; international numbers use a country code. Numbers may be
+supplied later. Ordinary Workspace creation, setup and customer records remain
+available while WhatsApp is pending.
 
-Business setup displays the intended number and connection state. The authorised
-administrator follows the existing Workspace WhatsApp connection page. Register
-the actual business sender in Meta, entering provider codes directly there. Save
-that Workspace's connection, enable its authenticated callbacks, then choose
-**Check business number with Meta**. This performs a read-only identity check;
-it sends no WhatsApp message. A different number, unverified Meta result, changed
-business number or changed connection cannot produce a current verified state.
+An authorised administrator registers the business-owned sender in Meta and saves
+that Workspace's encrypted connection. Enable authenticated callbacks and choose
+**Check business number with Meta**. This read-only identity check sends nothing.
+Complete the exact callback handshake and a separately reviewed, one-run delivery
+test to the administrator's own currently paired personal WhatsApp. Matching
+authenticated delivered evidence is needed to pass the connection test. None of
+these steps activates customer messages.
 
-The Rokkad platform number is reserved for Rokkad-to-owner messages. It is not a
-fallback for customer messaging. Self-service external-business Embedded Signup
-is not implemented here; its current Meta eligibility/permissions and coexistence
-requirements remain a later onboarding increment.
+Rokkad's number remains reserved for platform-to-owner messages. Each Workspace
+uses its own business-owned sender. Cross-business Meta authorization and genuine
+App Review evidence remain separate; no self-service Embedded Signup is claimed.
 
-## Personal administrator number
+## Customer WhatsApp check
 
-Open Account settings → Verify my personal phone. Request a check for your own
-personal number and enter the six-digit Rokkad code on that account's page.
-Changing the personal profile number invalidates previous current proof, even
-if changed back. Other users and platform administrators cannot consume another
-account's proof through self-service routes.
+Staff with customer-edit authority open the exact customer's contact and select
+**WhatsApp checks & choices**. Record whether it is the customer's own number or
+an authorised representative's contact, and obtain an explicit request for a check.
+The Workspace must have current sender/callback/delivered-test evidence and be
+explicitly activated for customer-initiated checks. Otherwise the page shows pending.
 
-Existing canonical owners can continue using WhatsApp from Rokkad preferences
-for their personal WhatsApp pairing. This work neither broadens owner-message
-recipients to staff nor implements the deferred WhatsApp login feature.
+Choose **Prepare WhatsApp check** once. Ask the customer to send only the displayed
+`ROKKAD-CONTACT ...` line from that exact contact's WhatsApp to the displayed business
+number. The link pre-fills the message. It must be sent within 15 minutes. Reopening
+or refreshing the Rokkad page preserves the same challenge. No code is sent out by
+Rokkad. One successful check cannot verify other customers who share that number.
 
-## Customer phone and consent
+The authenticated callback checks business sender/configuration, customer number,
+challenge, Party/contact/revision, expiry and one-time use. Five guesses and bounded
+issuance limits apply. Stored evidence is keyed; old `is_verified` flags are not
+channel proof. This confirms WhatsApp access at that time, not legal identity.
 
-Authorised staff open the specific Party contact's **Phone checks & choices**.
-Explain the intended check and record whether the contact is the customer's own
-or an authorised family/representative contact. Obtain their explicit request.
-The SMS check sends only a phone-confirmation code; the attended customer enters
-or supplies this Rokkad code for the selected contact. Never request codes for
-Meta, government services or another account.
+## Separate messaging choice and STOP
 
-For WhatsApp, the business sender must first be checked and the channel accepted.
-The customer opens WhatsApp on the stated number and sends the single opaque
-challenge line to that business. Refreshing/reopening the status page does not
-generate another code. The authenticated Workspace callback matches its exact
-sender, recipient phone, challenge, contact and number/connection revisions.
+Explain: “This business may send documents I specifically request to this WhatsApp
+number. I can reply STOP to withdraw this choice.” Record the customer's explicit
+grant or withdrawal separately. The recorded purpose is `requested_documents`;
+it does not allow promotions, general loan notices or debt-collection messages.
+Saving a choice sends nothing. Customer sending remains closed pending review.
 
-SMS checks expire after five minutes; WhatsApp challenges after fifteen. Checks
-are one-use, have bounded guesses and issuance limits, and retain minimal proof.
-Neither a delivery receipt nor the old `is_verified` checkbox is channel proof.
-One shared phone's successful check does not verify every Party with that phone.
+Authenticated STOP records withdrawal for matching current contacts within this
+business, including shared/legacy-formatted contacts. It works while new checks
+are disabled, sends no reply and deduplicates the provider message ID. Repeating a
+phone check cannot restore a choice. A later grant requires a fresh explicit choice
+for that specific customer/contact. Other Workspaces and platform-owner choices
+are unchanged.
 
-Record the messaging choice separately for the named business, number, channel
-and **documents the customer specifically requests**. This narrow choice is not
-permission for promotions, general loan notices or debt collection. Verification
-does not choose a category or remove a withdrawal. Authenticated WhatsApp STOP
-records withdrawal for the business's known matching contacts without sending a
-reply. Duplicate callbacks do not create duplicate withdrawal events. A later
-grant must be an explicit customer choice.
+Changing a contact's number, type or customer invalidates its current proof and
+choice, even after change-back. Label/primary changes preserve the revision.
+History remains; ordinary deletion explains why a contact with evidence is retained.
 
-Number/type/Party changes invalidate the contact's current proof and choice.
-History remains; contacts with this evidence cannot be deleted through ordinary
-contact deletion. Editing a number preserves the old evidence without authorising
-messages to the new one. Routine label/primary changes retain the number revision.
+## Remaining live prerequisites and future work
 
-## What is still required for live use
+For JCL, complete actual cross-business app access, scoped credentials, the exact
+callback and approved connection-test template, then review a bounded live test.
+The customer-purpose policy review and explicit customer activation are separate
+steps after transport acceptance. Existing owner-message approvals do not cover them.
 
-SMS has no account or registered sender yet. The
-[implementation guide](../implementation/phone-verification-20261026.md) lists the
-candidate provider, disabled settings, registration work and bounded worker.
-Customer WhatsApp also remains disabled pending sender/callback/template and
-permitted-use acceptance. Rokkad's existing approved owner rollout is separate.
+MSG91 is selected only for a future SMS pilot. Personal/general customer SMS checks,
+Indian sender/template registration, credentials and paid sending are deferred.
+WhatsApp login is future work FW-033.
 
 See the [decision](../adr/2026-10-26-phone-control-and-messaging-consent.md) and
-[original investigation](../plans/phone-number-verification-20261026.md).
+[current implementation](../implementation/workspace-whatsapp-acceptance-20261027.md).

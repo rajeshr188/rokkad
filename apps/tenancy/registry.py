@@ -33,6 +33,8 @@ RLS_MIGRATION_BY_APP = {
 }
 # Models introduced after their app's original RLS rollout have their own gate.
 RLS_MIGRATION_BY_MODEL = {
+    "party.partyphonechallenge": "0008_phone_evidence_guards",
+    "party.partycontactconsent": "0008_phone_evidence_guards",
     "notify_v2.whatsappacceptancerun": "0007_acceptance_guards",
     "notify_v2.whatsappacceptanceresult": "0007_acceptance_guards",
     "party.partysandboxkycusage": "0006_sandbox_kyc_usage",

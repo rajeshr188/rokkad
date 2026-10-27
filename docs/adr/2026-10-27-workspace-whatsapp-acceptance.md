@@ -51,10 +51,19 @@ acceptance. Early stored callbacks reconcile without another send. Current
 readiness also requires unchanged configuration/business number and personal
 pairing evidence. Historical evidence remains available after invalidation.
 
+The customer continuation retains Party-owned, directly Workspace-scoped challenge
+and append-only requested-document choices without SMS. Its exact Workspace
+allowlist defaults empty and requires current sender, callback and delivered-test
+evidence. A customer initiates the opaque challenge; staff cannot turn that proof
+into consent. STOP works while new checks are off and covers matching shared
+contacts within the business. Phone/type/subject changes invalidate proof and
+choice even after change-back. Customer dispatch stays closed pending permitted-use
+and activation review; neither a template approval nor a saved choice opens it.
+
 This is a local candidate. It grants no Meta access, installs no credential,
 changes no production rollout and creates no live message. Meta access verification
-and App Review are separate external processes. Customer proof/consent/STOP
-workflows, exact permitted customer purposes and the first real bounded JCL test
+and App Review are separate external processes. The customer proof/consent/STOP
+workflows are staged; exact permitted customer purposes and the first real bounded JCL test
 remain separate acceptance steps. Do not promote old owner-message approvals to
 this customer sender or reuse Rokkad's platform number.
 

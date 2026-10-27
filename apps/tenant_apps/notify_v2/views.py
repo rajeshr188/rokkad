@@ -397,26 +397,75 @@ def whatsapp_cloud_webhook(request):
     ):
         return JsonResponse({"ok": False, "error": "invalid_object"}, status=400)
     configured_phone_id = credentials.phone_number_id if credentials else ""
-    callback_phone_ids = {
-        str(
-            ((change or {}).get("value") or {})
-            .get("metadata", {})
-            .get("phone_number_id")
-            or ""
-        ).strip()
-        for entry in payload.get("entry") or []
-        for change in (entry or {}).get("changes") or []
-    }
+    callback_phone_ids = set()
+    try:
+        entries = payload.get("entry")
+        if not isinstance(entries, list) or not entries:
+            raise ValueError
+        for entry in entries:
+            changes = entry.get("changes")
+            if not isinstance(changes, list) or not changes:
+                raise ValueError
+            for change in changes:
+                value = change.get("value")
+                callback_phone_ids.add(
+                    str(value.get("metadata", {}).get("phone_number_id") or "").strip()
+                )
+                for collection in ("messages", "statuses"):
+                    rows = value.get(collection, [])
+                    if not isinstance(rows, list) or any(
+                        not isinstance(row, dict) for row in rows
+                    ):
+                        raise ValueError
+                for message in value.get("messages", []):
+                    if message.get("type") == "text" and not isinstance(
+                        message.get("text"), dict
+                    ):
+                        raise ValueError
+    except AttributeError, TypeError, ValueError:
+        return JsonResponse({"ok": False, "error": "invalid_payload"}, status=400)
     if not configured_phone_id or callback_phone_ids != {configured_phone_id}:
         return JsonResponse(
             {"ok": False, "error": "phone_number_id_mismatch"}, status=403
         )
+    has_customer_messages = any(
+        change["value"].get("messages")
+        for entry in entries
+        for change in entry["changes"]
+    )
+    if has_customer_messages:
+        # The request already has atomic Workspace context. Match the sender's
+        # Company -> integration -> child lock order before receipt/job locks.
+        from apps.tenant_apps.party.services.phone_verification import _lock_sender
+
+        current = _lock_sender(workspace_id)
+        if (
+            not current
+            or current.phone_number_id != configured_phone_id
+            or current.configuration_revision != credentials.configuration_revision
+        ):
+            return JsonResponse(
+                {"ok": False, "error": "configuration_changed"}, status=409
+            )
     summary = process_whatsapp_cloud_webhook(
         payload,
         phone_number_id=configured_phone_id,
         signature_digest=supplied_signature.removeprefix("sha256="),
         configuration_revision=credentials.configuration_revision,
     )
+    from apps.tenant_apps.party.services.phone_verification import (
+        process_customer_phone_messages,
+    )
+
+    if has_customer_messages:
+        summary.update(
+            process_customer_phone_messages(
+                payload,
+                workspace_id=workspace_id,
+                phone_number_id=configured_phone_id,
+                configuration_revision=credentials.configuration_revision,
+            )
+        )
     return JsonResponse({"ok": True, **summary})
 
 

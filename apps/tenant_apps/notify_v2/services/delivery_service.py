@@ -431,6 +431,10 @@ def process_whatsapp_cloud_webhook(
 
 
 def dispatch_job(job: NotificationJob) -> bool:
+    from apps.orgs.models import Company
+    from apps.subscriptions.access_policy import require_business_write
+
+    require_business_write(Company.all_objects.get(pk=job.workspace_id))
     if job.channel == NotificationJob.Channel.WHATSAPP:
         from .whatsapp_acceptance import authorized_test_payload
 
@@ -438,10 +442,6 @@ def dispatch_job(job: NotificationJob) -> bool:
             authorized_test_payload(job)
         except RuntimeError:
             return False
-    from apps.orgs.models import Company
-    from apps.subscriptions.access_policy import require_business_write
-
-    require_business_write(Company.all_objects.get(pk=job.workspace_id))
     from apps.tenant_apps.loans.services.notice_delivery_readiness import (
         dispatch_with_transaction_review,
     )

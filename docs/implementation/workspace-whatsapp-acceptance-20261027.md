@@ -12,7 +12,8 @@ WhatsApp business-number/identity work from retained PR 28, keeping SMS and the
 mixed PR unchanged. Source is in `.worktrees/workspace-whatsapp-acceptance-20261027`.
 The [decision](../adr/2026-10-27-workspace-whatsapp-acceptance.md) defines the boundary.
 Application source `4645102e` is preserved in draft
-[PR 32](https://github.com/rajeshr188/rokkad/pull/32); hosted checks remain pending.
+[PR 32](https://github.com/rajeshr188/rokkad/pull/32). Its first CI run passes all
+other suites; one boundary regression is corrected in the continuation below.
 
 ## Implemented behavior
 
@@ -42,6 +43,48 @@ Application source `4645102e` is preserved in draft
 - Readiness reports missing current sender, callback and delivered-test evidence
   independently. Transport acceptance does not enable customer traffic.
 
+## Customer WhatsApp continuation
+
+The same candidate now extracts only Party's WhatsApp workflow from mixed PR 28:
+
+- Staff with existing Party edit and business-write authority can prepare a
+  requested challenge for an exact current Workspace/Party/contact/revision and
+  self/representative relationship. A keyed 128-bit opaque line expires after
+  15 minutes. The database stores its digest, not the line. Five attempts, a
+  one-minute interval, five checks/contact/hour and twenty checks/actor/hour bound
+  issuance/consumption. A newer check replaces an unconsumed older check.
+- `WORKSPACE_WHATSAPP_PHONE_CHALLENGE_WORKSPACE_IDS` defaults to `()`. Even an
+  allowlisted Workspace needs current sender identity, callback revision and
+  delivered connection-test evidence. The exact customer WhatsApp account must
+  initiate the challenge to that business sender. GET/refresh makes no challenge,
+  consent or provider call. No outbound acknowledgement is added.
+- Staff record the customer's separate explicit `requested_documents` choice,
+  text version `requested-documents-v1`, relationship and actor. It covers documents
+  specifically requested by the customer, not promotions, broad loan notices or
+  debt collection. It is not verification or permission to activate a use case.
+- Authenticated STOP records withdrawal for the current business's matching phone
+  contacts, including shared/legacy-formatted contacts and archived records. It
+  continues while new checks are disabled, deduplicates provider IDs, and does not
+  send a reply. Proof never clears withdrawal; a later explicit choice is required.
+- The callback validates payload shape and exact phone ID before dispatch, then
+  locks Company/integration before child receipts/jobs for mixed callbacks and
+  rechecks the authenticated configuration snapshot. A changed configuration cannot
+  consume proof or record a stale-secret opt-out in the new configuration.
+- Contact number/type/Party changes increment a database revision. Current proof
+  and consent are invalid after change-back or merge; history is retained. Two new
+  tables have forced RLS, composite Workspace parents, source/proof/append-only
+  guards and populated-downgrade protection. Registry count is 165. There are eight
+  total candidate migrations. Ordinary contact deletion explains retained history.
+- General customer dispatch remains closed. No SMS provider/helper, SMS delivery
+  fields, account-number flow or token is copied from PR 28. This staged workflow
+  cannot enable sending by setting the challenge allowlist or recording a choice.
+
+The first hosted boundary run had one error: a business-access test's minimal job
+was read for `channel` before the existing business-write guard. Restoring that
+guard's precedence fixes the regression and retains the WhatsApp permit boundary.
+The 43-test customer/webhook/access subset and eight-migration owner-settings
+rollback/replay pass. Broader regressions and refreshed CI are recorded below.
+
 ## Routes
 
 Canonical routes reverse through the `workspace_notify` namespace:
@@ -49,6 +92,7 @@ Canonical routes reverse through the `workspace_notify` namespace:
 - `/w/<slug>/notifications/settings/whatsapp-cloud/`
 - `/w/<slug>/notifications/settings/whatsapp-cloud/test/`
 - `/w/<slug>/notifications/webhooks/whatsapp/cloud/`
+- `/w/<slug>/parties/<party-id>/contacts/<contact-id>/verification/` (customer check/choice)
 
 The earlier JCL planning note used `/w/jcl/notify-v2/...`; that path came from
 the domain-scoped URL list, not the canonical Workspace namespace. It is corrected
@@ -79,6 +123,6 @@ package tests use their fully qualified module names to avoid ambiguous discover
 No production migration, deployment, JCL token, permission grant, callback mutation,
 template submission, payment method or real test is performed. App Review cannot
 claim an operational client flow from these local tests. Remaining work includes
-customer channel-proof/consent/STOP extraction, genuine Meta authorization,
+genuine Meta authorization, permitted customer-use review,
 an approved JCL connection-test template, reviewed test window/recipient/cost
 reservation, controlled delivery and honest App Review evidence.
