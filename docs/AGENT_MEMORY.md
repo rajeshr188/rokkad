@@ -11,7 +11,10 @@ tags: [agents, context, architecture]
 `work/workspace-whatsapp-acceptance-20261027` /
 `.worktrees/workspace-whatsapp-acceptance-20261027` implements a WhatsApp-only
 business-number/identity and controlled connection-test candidate. Main app source
-is unchanged. Do not merge the retained mixed SMS PR 28. Two new Workspace evidence
+is unchanged. Draft PR 32 is open (https://github.com/rajeshr188/rokkad/pull/32),
+application source 4645102e; hosted checks are pending. The boundary CI suite now
+explicitly runs Notify regression/acceptance modules. Do not merge the retained
+mixed SMS PR 28. Two new Workspace evidence
 tables, six owner migrations, forced RLS/composite/immutability guards, a signed
 separately consented own-number review, committed single claim, default-empty
 operator policy and exact recipient/configuration delivery matching are in place.

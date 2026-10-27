@@ -11,6 +11,8 @@ The isolated branch `work/workspace-whatsapp-acceptance-20261027` extracts
 WhatsApp business-number/identity work from retained PR 28, keeping SMS and the
 mixed PR unchanged. Source is in `.worktrees/workspace-whatsapp-acceptance-20261027`.
 The [decision](../adr/2026-10-27-workspace-whatsapp-acceptance.md) defines the boundary.
+Application source `4645102e` is preserved in draft
+[PR 32](https://github.com/rajeshr188/rokkad/pull/32); hosted checks remain pending.
 
 ## Implemented behavior
 
@@ -68,9 +70,11 @@ uses the latest claimed run; history remains unchanged.
 All six candidate migrations unapply/reapply successfully through
 `django_project.settings.migration`, hard-pinned by the local replay wrapper to
 `test_rokkad_workspace_wa_20261027`. Django checks and migration drift pass.
-Ruff/Black, supported-app imports, repository hygiene and 3322 documentation links
+Ruff/Black, supported-app imports, repository hygiene and documentation links
 pass. Windows Black's parallel invocation stalls and is stopped; the same quality
 check passes with `BLACK_NUM_WORKERS=1`. No test role has BYPASSRLS or superuser.
+The hosted boundary suite explicitly runs the Notify/acceptance modules; namespace
+package tests use their fully qualified module names to avoid ambiguous discovery.
 
 No production migration, deployment, JCL token, permission grant, callback mutation,
 template submission, payment method or real test is performed. App Review cannot
