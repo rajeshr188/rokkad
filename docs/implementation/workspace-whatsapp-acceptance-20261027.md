@@ -1,11 +1,17 @@
 ---
-status: local-candidate
+status: deployed-code-only
 owner: notify-v2
 updated: 2026-10-27
 tags: [whatsapp, onboarding, acceptance, testing]
 ---
 
 # Workspace WhatsApp connection-test candidate
+
+The WhatsApp-only code is now deployed through PR32 with eight migrations.
+Customer/test activation remains off; JCL scoped credentials/callback and a
+separately approved live test remain pending. See the
+[release record](workspace-whatsapp-code-release-20261027.md).
+Earlier candidate checkpoints below retain their historical context.
 
 The isolated branch `work/workspace-whatsapp-acceptance-20261027` extracts
 WhatsApp business-number/identity work from retained PR 28, keeping SMS and the

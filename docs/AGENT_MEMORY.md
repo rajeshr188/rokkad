@@ -7,6 +7,79 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+27 October accepted code-only production release: PR32 merged cdae10fc, exact
+source4d104935, image39b4905fca1b. All8 migrations applied, no pending schema;
+2229 hashes/readers, 89 original-data tables,15 financial samples,52 screens pass.
+Pre/post backups and exact encrypted actual configuration (104 members) verify;
+HTTPS200. Existing owner rollout/choices preserved, no new test/customer activation.
+Original missing REFERENCES on bootstrap Contact is fixed narrowly for migration
+owner. Ownership-preserving schema rehearsal succeeds; previous-image compatibility
+is only startup/read-only: old Company inserts lack new required fields, so future
+rollback must not reopen affected creation workflows without a tested correction.
+Three older scratch DBs archived/retired; latest privileges2 retained. JCL setup
+GET confirms empty integration/callbacks off. Two limited partner grants are owner-approved in call_b018bbcbb4084e49bfefee5d17b4e58d
+and confirmed in Meta: Rokkad phoneMessages+automaticphoneview and WABAtemplateview,
+JCL ownership retained. Existing platform runtime still has its original3 assets.
+Separate JCL WhatsApp Runtime Employee form is drafted, not created. Prepare that
+identity's limited asset assignment/credential, then callback and separate one-run
+test; do not repeat the completed partner grants. Existing platform token must not be expanded/reused.
+Root remains23db with pre-existing work preserved; docs recorded in isolated
+workspace-whatsapp-records worktree based on cdae. See release record before
+another rollout action. Earlier checkpoints below are historical.
+
+27 October cutover checkpoint: the first maintenance attempt rolls back safely to
+f3889dc1714f (HTTPS200, original schedules). Four additive migrations remain applied:
+Orgs0012/0013 and Notify0004/0005. Notify0006 fails atomically because bootstrap-owned
+platform_whatsapp_contact lacks REFERENCES for rokkad_prod_owner. Only that REFERENCES
+grant is added; no table ownership/runtime privilege change, DB restore or schema
+reversal. All failed-attempt evidence is retained in task/host attempt-1-preserved.
+The original scratch rehearsal stripped ownership/ACLs and missed this; use the
+fresh ownership-preserving rehearsal before retrying. switch-proof is refreshed
+for recreated baseline containers. PR32 is already merged; do not merge again.
+Same explicit deployment authorization remains valid; no customer/test activation.
+
+27 October deployment approval: user answers call_560628dce2c0401387a3b71f33e09b62
+with "Approve encrypted backups and code-only deployment". This explicitly covers
+the encrypted image and encrypted release/rollback configuration (existing runtime
+credentials/platform token), existing R2 bucket/prefix and unchanged recipient, PR32
+merge and eight-migration maintenance release. It excludes new JCL credentials,
+customer-check activation and any new sending. The earlier publication block is
+resolved: image download verification passes and all 105 prepared members decrypt
+and match with the established key. PR32 merges as cdae10fc98684a3a89bc6cfe8014a1b5c55e71e6.
+Exact source remains 4d104935, image39b4905fca1b. Authorization is recorded in the
+task's authorization.json. First cutover stops before maintenance because its
+non-secret prepared-inputs-verified.json receipt was only local; that receipt is
+copied to the private host directory. The same approved cutover resumes at the
+pre-release backup. Production acceptance is IN PROGRESS; consult task phase/logs
+before taking another deployment action. No repeated approval is needed for this
+same scope. Do not rerun publication or create another key.
+
+27 October ordered release preparation: user requests proceeding after green CI.
+PR 32 exact head 4d104935 has all eleven substantive gates green and is mergeable;
+it remains draft/unmerged. Host candidate image 39b4905fca1b matches all 2229 files.
+Eight pending migrations pass a production-schema-only scratch rehearsal with
+fictional legacy rows, runtime grants/forced RLS and previous-app/new-schema startup.
+The successful scratch DB is rokkad_wa_schema_20261027_4d104935b; the first scratch
+DB without the b suffix retains a live-wrapper target-mismatch diagnostic. No real
+business rows are copied. No production wrapper/protection is relaxed.
+Current source/rollback inputs and migration-aware cutover, page/financial probes,
+recovery/finalization helpers are prepared under .tmp/workspace-whatsapp-release-20261027.
+Private host directory is /home/rokkad/deploy/cutover-20260924/workspace-whatsapp-20261027-4d104935eb5e.
+Exact candidate-image recovery verifies 31 OCI blobs with the existing key; no new
+key/custody task. An initial recovery command is auto-review rejected, then permitted
+after proving the image contains no runtime credentials, DB or media. Actual R2
+publication is separately REJECTED because trusted user content does not explicitly
+authorize these artifacts/destination. Do not bypass. The prepared approval covers
+encrypted image and encrypted release/rollback config (existing runtime settings/
+platform sender credential), existing bucket rokkad-production-backups/releases/v1/,
+unchanged recipient, upload/download/decryption verification, then code-only release.
+No migration-owner/new JCL credentials, DB or media enter that configuration archive.
+Neither publish_candidate.py nor preserve_prepared.py has been executed. R2 publication,
+PR merge, production migration/deploy and all new sending remain unperformed.
+Preserve owner policy/current choices. New Meta grants/tokens and a live JCL test
+need separate concrete authorization; do not reuse older owner pilot approvals.
+See docs/implementation/workspace-whatsapp-release-preparation-20261027.md.
+
 27 October customer continuation: PR 32 now includes WhatsApp-only Party contact
 challenge/consent/STOP from retained PR 28, without SMS helpers/transports/account
 models. Two new Party tables bring the registry to 165 and candidate migrations to

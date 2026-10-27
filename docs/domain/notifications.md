@@ -44,9 +44,9 @@ records intent; delivery never determines membership acceptance or payment truth
 Shared Django account-security mail is a separate, still-captured path. Keep these
 purposes distinct from Workspace-owned borrower notices.
 
-## Workspace customer WhatsApp candidate
+## Workspace customer WhatsApp workflows
 
-The 27 October [candidate](../implementation/workspace-whatsapp-acceptance-20261027.md)
+The 27 October [implementation](../implementation/workspace-whatsapp-acceptance-20261027.md)
 keeps each business sender separate from Rokkad's owner sender. It stages a
 customer-initiated WhatsApp contact challenge and an independent, append-only
 requested-document choice. A contact's phone/type/Party revision is part of both;
