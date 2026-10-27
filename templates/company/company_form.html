@@ -9,6 +9,10 @@
 {% include 'components/forms/accessible.html#errors' %}
 <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}{% include "components/setup/journey_fields.html" %}
 <fieldset class="card card-body mb-3"><legend class="h5">{% translate "Business name" %}</legend>{% include 'components/forms/accessible.html#field' with field=form.name %}</fieldset>
+<fieldset class="card card-body mb-3"><legend class="h5">{% translate "Business phone numbers" %}</legend>
+{% include 'components/forms/accessible.html#field' with field=form.business_phone %}
+{% include 'components/forms/accessible.html#field' with field=form.whatsapp_phone %}
+<p class="small mb-0">{% translate "WhatsApp connection is optional during setup. Saving a number does not verify it or enable customer messages. You can continue and connect it later." %}</p></fieldset>
 <fieldset class="card card-body mb-3"><legend class="h5">{% translate "Optional appearance" %}</legend>{% include 'components/forms/accessible.html#field' with field=form.logo %}{% include 'components/forms/accessible.html#field' with field=form.theme %}</fieldset>
 <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" type="submit">{% if company %}{% if setup_journey %}{% translate "Save and continue" %}{% else %}{% translate "Save changes" %}{% endif %}{% else %}{% translate "Create workspace and continue" %}{% endif %}</button><a class="btn btn-outline-secondary" href="{% if company %}{% url 'workspace_slug_settings' company.slug %}{% else %}{% url 'app_workspaces' %}{% endif %}">{% translate "Cancel" %}</a></div>
 </form>

@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -14,8 +16,12 @@ def _inherit_workspace(instance, *parents):
     parent_workspace_id = next(iter(workspace_ids), None)
     if instance.workspace_id is None:
         instance.workspace_id = parent_workspace_id
-    elif parent_workspace_id is not None and instance.workspace_id != parent_workspace_id:
-        raise ValidationError("Notification record conflicts with its parent Workspace.")
+    elif (
+        parent_workspace_id is not None and instance.workspace_id != parent_workspace_id
+    ):
+        raise ValidationError(
+            "Notification record conflicts with its parent Workspace."
+        )
 
 
 class TimestampedModel(WorkspaceOwnedModel):
@@ -73,17 +79,36 @@ class WhatsAppCloudIntegration(TimestampedModel):
     """Workspace-owned Meta WhatsApp Cloud API configuration."""
 
     workspace = models.OneToOneField(
-        "orgs.Company", editable=False, on_delete=models.PROTECT,
-        related_name="whatsapp_cloud_integration"
+        "orgs.Company",
+        editable=False,
+        on_delete=models.PROTECT,
+        related_name="whatsapp_cloud_integration",
     )
     api_version = models.CharField(max_length=16, default="v20.0")
     phone_number_id = models.CharField(max_length=64)
+    business_account_id = models.CharField(max_length=64, blank=True)
     access_token_ciphertext = models.TextField()
     webhook_verify_token_ciphertext = models.TextField()
     app_secret_ciphertext = models.TextField()
+    configuration_revision = models.PositiveBigIntegerField(default=1, editable=False)
+    verified_phone = models.CharField(max_length=16, blank=True, editable=False)
+    verified_business_revision = models.PositiveBigIntegerField(
+        default=0, editable=False
+    )
+    verified_configuration_revision = models.PositiveBigIntegerField(
+        default=0, editable=False
+    )
+    identity_checked_at = models.DateTimeField(null=True, blank=True, editable=False)
+    callback_verified_revision = models.PositiveBigIntegerField(
+        default=0, editable=False
+    )
+    callback_verified_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_enabled = models.BooleanField(default=False)
     updated_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
         related_name="whatsapp_cloud_integrations_updated",
     )
 
@@ -96,6 +121,61 @@ class WhatsAppCloudIntegration(TimestampedModel):
     def save(self, *args, **kwargs):
         self.full_clean()
         return super().save(*args, **kwargs)
+
+
+class WhatsAppAcceptanceRun(WorkspaceOwnedModel):
+    """Frozen, explicitly consented test intent; only its one-time claim may change."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    integration = models.ForeignKey(WhatsAppCloudIntegration, on_delete=models.PROTECT)
+    configuration_revision = models.PositiveBigIntegerField()
+    business_revision = models.PositiveBigIntegerField()
+    phone_number_id = models.CharField(max_length=64)
+    sender_phone = models.CharField(max_length=16)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    contact = models.ForeignKey("platform_whatsapp.Contact", on_delete=models.PROTECT)
+    contact_revision = models.PositiveIntegerField()
+    recipient_phone = models.CharField(max_length=16)
+    template = models.ForeignKey("NotificationTemplate", on_delete=models.PROTECT)
+    template_version = models.PositiveIntegerField()
+    provider_template_id = models.CharField(max_length=64)
+    provider_payload = models.JSONField()
+    message_body = models.TextField()
+    job = models.OneToOneField("NotificationJob", on_delete=models.PROTECT)
+    consent_version = models.CharField(max_length=40, default="connection-test-v1")
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    expires_at = models.DateTimeField()
+    claimed_at = models.DateTimeField(null=True, editable=False)
+    reserved_inr = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+
+    class Meta:
+        ordering = ("-created_at",)
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=("id", "workspace"), name="notify_wa_run_scope"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(expires_at__gt=models.F("created_at")),
+                name="notify_wa_run_expiry",
+            ),
+        ]
+
+
+class WhatsAppAcceptanceResult(WorkspaceOwnedModel):
+    """Append-only submission evidence; no result after a claim means unknown."""
+
+    run = models.OneToOneField(WhatsAppAcceptanceRun, on_delete=models.PROTECT)
+    outcome = models.CharField(
+        max_length=12,
+        choices=(("accepted", "Accepted by Meta"), ("unknown", "Not confirmed")),
+    )
+    provider_message_id = models.CharField(max_length=150, blank=True)
+    diagnostic = models.CharField(max_length=160, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        default_permissions = ()
 
 
 class NotificationRenderer(models.TextChoices):
@@ -173,6 +253,7 @@ class NotificationRecipient(TimestampedModel):
         _inherit_workspace(self, self.party if self.party_id else None)
         return super().save(*args, **kwargs)
 
+
 class NotificationTemplate(TimestampedModel):
     Channel = NotificationChannel
     RendererType = NotificationRenderer
@@ -235,7 +316,9 @@ class NotificationBatch(TimestampedModel):
         null=True,
         blank=True,
     )
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.DRAFT
+    )
     job_count = models.PositiveIntegerField(default=0)
     selection_snapshot = models.JSONField(
         default=list,
@@ -254,7 +337,10 @@ class NotificationBatch(TimestampedModel):
         return self.name
 
     def get_absolute_url(self):
-        return reverse("workspace_notify:notify_v2_batch_detail", args=[self.workspace.slug, self.pk])
+        return reverse(
+            "workspace_notify:notify_v2_batch_detail",
+            args=[self.workspace.slug, self.pk],
+        )
 
     def save(self, *args, **kwargs):
         _inherit_workspace(self, self.event_type)
@@ -358,7 +444,9 @@ class NotificationJob(TimestampedModel):
         null=True,
         blank=True,
     )
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.QUEUED)
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.QUEUED
+    )
     scheduled_for = models.DateTimeField(null=True, blank=True)
     sent_at = models.DateTimeField(null=True, blank=True)
     provider_message_id = models.CharField(max_length=150, blank=True)
@@ -375,7 +463,8 @@ class NotificationJob(TimestampedModel):
             ),
             models.UniqueConstraint(
                 fields=["workspace", "provider_message_id"],
-                condition=models.Q(channel="WHATSAPP") & ~models.Q(provider_message_id=""),
+                condition=models.Q(channel="WHATSAPP")
+                & ~models.Q(provider_message_id=""),
                 name="notify_v2_unique_whatsapp_provider_id",
             ),
         ]
@@ -395,7 +484,9 @@ class NotificationJob(TimestampedModel):
         )
         return super().save(*args, **kwargs)
 
-    def _record_transition(self, *, to_status, message="", provider_payload=None, save=True):
+    def _record_transition(
+        self, *, to_status, message="", provider_payload=None, save=True
+    ):
         previous_status = self.status
         self.status = to_status
         self.attempt_count += 1
@@ -510,6 +601,7 @@ class WhatsAppCloudWebhookReceipt(WorkspaceOwnedModel):
         PROCESSED = "PROCESSED", "Processed"
         UNKNOWN_JOB = "UNKNOWN_JOB", "Unknown job"
 
+    configuration_revision = models.PositiveBigIntegerField(default=0, editable=False)
     event_key = models.CharField(max_length=64)
     payload_hash = models.CharField(max_length=64)
     phone_number_id = models.CharField(max_length=64)
@@ -525,7 +617,9 @@ class WhatsAppCloudWebhookReceipt(WorkspaceOwnedModel):
         on_delete=models.PROTECT,
         related_name="whatsapp_webhook_receipts",
     )
-    processing_status = models.CharField(max_length=16, choices=ProcessingStatus.choices)
+    processing_status = models.CharField(
+        max_length=16, choices=ProcessingStatus.choices
+    )
     duplicate_count = models.PositiveIntegerField(default=0)
     received_at = models.DateTimeField(auto_now_add=True)
     last_received_at = models.DateTimeField(auto_now=True)
@@ -533,7 +627,10 @@ class WhatsAppCloudWebhookReceipt(WorkspaceOwnedModel):
     class Meta:
         ordering = ("-received_at", "-pk")
         indexes = [
-            models.Index(fields=("processing_status", "received_at"), name="notify_wa_receipt_status_idx"),
+            models.Index(
+                fields=("processing_status", "received_at"),
+                name="notify_wa_receipt_status_idx",
+            ),
         ]
         constraints = [
             models.UniqueConstraint(

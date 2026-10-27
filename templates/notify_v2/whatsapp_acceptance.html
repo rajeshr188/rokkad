@@ -1,0 +1,27 @@
+{% extends 'base_tenant.html' %}
+{% load i18n %}
+{% block title %}{% translate "Test business WhatsApp connection" %}{% endblock %}
+{% block workspace_content %}
+<section class="setup-entry" hx-history="false">
+{% include 'notify_v2/_navigation.html' %}
+<h1 class="h3">{% translate "Test business WhatsApp connection" %}</h1>
+<p>{% translate "Test your Workspace's own sender using your personal paired number. Customer messaging remains off. Your existing Rokkad message choices stay separate." %}</p>
+<p><a href="{% url 'workspace_notify:notify_v2_whatsapp_cloud_integration' request.workspace.slug %}">{% translate "Connection settings" %}</a> · <a href="{% url 'platform_whatsapp_preferences' %}">{% translate "My personal WhatsApp pairing" %}</a></p>
+{{ form.non_field_errors }}
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="preview">
+  {% include 'components/forms/accessible.html#field' with field=form.template %}
+  <p>{% translate "Choose a Meta-approved utility connection-test template with a static text body. Reviewing checks Meta's sender and template records; it sends no message." %}</p>
+  <button class="btn btn-outline-primary" type="submit">{% translate "Check and preview test" %}</button>
+</form>
+{% if preview %}
+<section class="card card-body my-3"><h2 class="h5">{% translate "Review one test" %}</h2>
+<dl><dt>{% translate "Business sender" %}</dt><dd>{{ preview.sender_phone }}</dd><dt>{% translate "My recipient number" %}</dt><dd>{{ preview.recipient_phone }}</dd></dl>
+<p class="text-break">{{ preview.message_body }}</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="confirm">{{ confirmation.as_p }}
+<p>{% translate "Confirming records your request only. An operator must separately activate this exact test before its one attempt. Refreshing cannot send or retry it." %}</p>
+<button class="btn btn-primary" type="submit">{% translate "Confirm this test request" %}</button></form></section>
+{% elif confirmation.errors %}<div class="alert alert-warning">{{ confirmation.errors }}</div>{% endif %}
+<h2 class="h5 mt-4">{% translate "My recent connection tests" %}</h2>
+<ul>{% for run, state in runs %}<li>{{ run.created_at }} — {{ state }} <span class="small text-muted">({{ run.id }})</span></li>{% empty %}<li>{% translate "No test requested." %}</li>{% endfor %}</ul>
+</section>
+{% endblock %}

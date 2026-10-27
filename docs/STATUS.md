@@ -7,6 +7,36 @@ tags: [status, architecture]
 
 # Status
 
+## Workspace WhatsApp connection-test candidate verified locally (27 October)
+
+The isolated `work/workspace-whatsapp-acceptance-20261027` branch implements the
+[connection-test candidate](implementation/workspace-whatsapp-acceptance-20261027.md):
+optional business/sender numbers in both creation flows, pending setup display,
+database-controlled revisions, exact Meta phone/WABA identity checks, callback
+revision evidence and separately consented test preview/confirmation. A single
+operator-activated claim commits before the ordinary Notify provider boundary;
+generic dispatch, batch and retry cannot authorize it or customer traffic.
+Two new evidence tables have forced RLS, composite parent guards and immutable
+source/results. Exact authenticated delivered/read evidence is required. A newer
+claimed failure/unknown cannot inherit an older passed test.
+
+Validation: the **70-test focused suite passes** (196 seconds), followed by the
+additional latest-unknown regression plus two affected delivery reruns (**3 pass**).
+Owner-settings rollback/replay of all six new migrations on the isolated test DB,
+migration drift, Django checks, Ruff/Black, supported-app boundaries, repository
+hygiene and 3322 documentation links pass. All Meta calls are mocked; restricted
+NOSUPERUSER/NOBYPASSRLS tests cover claims, independent-connection visibility,
+concurrency, immutability and isolation. This is not live provider acceptance.
+
+Source is under `.worktrees/workspace-whatsapp-acceptance-20261027`; main retains
+the current production source. No deployment, live migration, JCL token/access
+grant, callback registration, test message or customer activation occurs. The
+operator test policy defaults empty. Owner sending policies/choices are unchanged;
+SMS remains deferred and the mixed PR 28 is untouched. Customer WhatsApp challenge,
+purpose-specific consent and STOP extraction remain the next code slice, alongside
+genuine Meta authorization and App Review evidence. Canonical JCL callback planning
+is corrected to `/w/jcl/notifications/webhooks/whatsapp/cloud/` before any registration.
+
 ## Cross-business app authorization checkpoint (27 October)
 
 Authenticated Rokkad Platform inspection finds both WhatsApp permissions at

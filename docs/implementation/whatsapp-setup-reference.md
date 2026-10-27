@@ -13,6 +13,12 @@ related:
 
 ## JCL customer sender established in Meta, 27 October
 
+The [local connection-test candidate](workspace-whatsapp-acceptance-20261027.md)
+now adds the business-number/identity and separately consented acceptance workflow
+on an isolated review branch. It is not deployed or configured for JCL yet.
+General customer sending stays off; customer proof/consent/STOP and genuine Meta
+authorization/delivery acceptance remain.
+
 JCL's dedicated business number ending **2536** has completed Meta phone
 verification. The final messaging-account creation is owner-approved and, at
 resumption, already complete. The newer WhatsApp Manager readback shows
