@@ -7,6 +7,86 @@ tags: [status, architecture]
 
 # Status
 
+## Cross-business app authorization checkpoint (27 October)
+
+Authenticated Rokkad Platform inspection finds both WhatsApp permissions at
+**Ready for testing**, and the dashboard still offers **Become a Tech Provider**.
+Its opened confirmation describes serving other business portfolios and lists
+business verification, access verification and App Review. It explicitly warns
+the Tech Provider identification cannot be reversed. The owner approves and the
+declaration is COMPLETE. Fresh UI removes the enrollment card and exposes the
+Review pages; this is identification, not completed provider approval. Verification
+confirms **Rokkad business Verified**. The owner approves the exact access form and
+submission completes on 27 October: Meta shows **Submitted / In review**. It says
+it will reach out within 5 days if more information is needed; this is not a
+guaranteed approval time. Do not resubmit or call access verification Verified.
+Meta's displayed completion deadline is **26 December 2026** to avoid app
+restrictions. The submitted form truthfully identifies SaaS Platform, Rokkad/JCL
+portfolios and current versus planned messaging. App Review draft **29207549582208937** remains
+**Not submitted**: both WhatsApp permissions and public_profile require allowed-use
+steps, with WhatsApp screen recordings/API tests, data-handling answers and reviewer
+instructions still ahead. No claim of customer delivery or review approval.
+The direct use-case
+onboarding panel is blank, so this dashboard dialog is the authoritative observed
+next step. Do not mistake existing app publication or JCL's Connected phone for
+cross-business production authorization. No new app, token, permission grant,
+callback, customer send or production change occurs. Review questions and approval
+are still ahead, not claimed complete. See the
+[authorization checkpoint](plans/workspace-whatsapp-cloud-integration-acceptance.md#cross-business-app-authorization-checkpoint).
+
+## JCL selected for Workspace customer messaging (27 October)
+
+The owner selects JCL and supplies a dedicated Indian business number ending
+2536, initially reporting no existing WhatsApp registration. Its subsequent Meta
+phone verification and Connected status are now established below. The earlier candidate ending 6981
+stays on personal WhatsApp Messenger with its existing Rokkad owner pairing;
+no app migration or pairing change is needed. Its current pairing may be considered
+for a separately consented acceptance test once the distinct JCL sender is ready.
+The owner approves creation and Commercial Terms: **J Champalal Pawn Brokers**
+is created as portfolio **1304699488403826**, with Rajesh Rathod /
+rajeshrathodh@gmail.com shown with Full control/Everything. No optional social
+asset or extra person is added. Direct Business settings works despite the
+generic home page's missing Page/Instagram notice. The separate WhatsApp profile
+form is prepared with the same display name and Finance and Banking category.
+The owner's subsequent attempt reports **2655102**, requesting contact details.
+Direct inspection finds legal name/address/business phone/website all blank and
+email Pending confirmation. The owner supplies **J Champalal Pawn Broker**
+(singular) and the Vellore shop address, with no website or public social Page.
+The owner approves public Page creation/Pages Policies and contact-profile save.
+On resumption the prepared Page already shows creation success. Approved address
+and phone are added; optional artwork, WhatsApp app linking and invitations are
+skipped. The [real JCL Page](https://www.facebook.com/profile.php?id=61595632123474)
+has the singular legal name, Pawn Shop category and contact bio. Meta accepts its
+actual URL in Business info and confirms **Changes saved**, with the truthful
+legal name/shop address/phone. Tax ID remains blank. Email confirmation and full
+business verification remain pending. This does not establish WhatsApp eligibility.
+The WhatsApp profile matches the singular legal name and Page URL. The owner
+approves the separate WhatsApp/Cloud API terms and retry. At resumption Meta is
+already at number entry, with Details completed. The dedicated Indian number is
+entered and Meta confirms a verification SMS to sender ending 2536. The verification
+window is handed off; the owner completes it directly and Meta confirms **Phone
+verification completed**. No code is requested/read/stored and no resend is made.
+The owner approves final account creation/WhatsApp terms. At resumption creation
+is already complete; no duplicate is attempted. Messaging account/WABA
+**1845603269778871** shows Approved and JCL portfolio ownership. The earlier
+presence asset **1839207803762347** shows Pending, but the later WhatsApp Manager
+readback explicitly shows **Connected**, phone-number ID **1395719510295537**.
+The messaging account has no payment method/currency; the last inspected business
+verification and email confirmation remain pending. Rokkad's JCL Workspace is not
+configured yet: scoped API authorization, callback setup and controlled delivery
+acceptance remain next. No token, app permission, runtime or customer send changes.
+At 05:28 IST, a restricted read-only production inventory under JCL's explicit
+RLS context confirms the active Workspace has no Workspace WhatsApp integration,
+active WhatsApp templates, WhatsApp jobs or authenticated status receipts. This
+does not affect its separate platform-to-owner enrollment or rollout.
+
+The [Workspace acceptance plan](plans/workspace-whatsapp-cloud-integration-acceptance.md)
+records this starting point. Existing credential storage/callback authentication
+is not delivered sender acceptance. The next implementation extracts WhatsApp
+identity/revision work from retained PR 28 and adds controlled acceptance evidence;
+SMS stays deferred. No production change, credential decryption, customer message
+or live sender configuration occurs during this inventory.
+
 ## Service sender code deployed; owner rollout preserved (27 October)
 
 Approved PR 29 merges as `c2f193dd` after all eleven hosted gates
