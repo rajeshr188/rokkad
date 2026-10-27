@@ -7,15 +7,15 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
-27 October appearance increment: active app layouts share a Light/Dark/System
-control backed by the browser's constrained `theme` key, default System. It is
-independent of account-owned Guided/Compact density and all Workspace authority.
-Use semantic `--rk-*`/Bootstrap variables for screen colors and locally pinned
-Bootstrap Icons 1.13.2 with decorative icons beside visible labels. Print and
-invoice paper colors remain light; Django admin keeps its native toggle. See
-[implementation and checks](implementation/icons-and-color-modes-20261027.md).
-The UI branch is isolated from the dirty root and does not deploy or activate
-messaging.
+27 October appearance release accepted: PR34 merges fc02ee77; production image
+6e68a524941f matches source ba2443cb, with 2,238 hashes per reader and no migrations.
+Light/Dark/System uses the browser's constrained theme key and stays independent
+of account-owned Guided/Compact density. Use semantic --rk/Bootstrap colors and
+locally pinned Bootstrap Icons 1.13.2 beside labelled actions. Print/invoice paper
+colors remain light; Django admin retains its native control. Exact image/config
+recovery, pre/post backups, canonical/financial parity and public browser/assets
+acceptance pass. WhatsApp configuration, choices and activation gates are unchanged;
+the dirty root stays preserved. See [release evidence](implementation/icons-color-mode-release-20261027.md).
 
 27 October customer continuation: PR 32 now includes WhatsApp-only Party contact
 challenge/consent/STOP from retained PR 28, without SMS helpers/transports/account
