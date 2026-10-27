@@ -1,5 +1,5 @@
 ---
-status: planned
+status: local-candidate
 owner: notify-v2
 updated: 2026-10-27
 tags: [notify-v2, whatsapp, tenancy, readiness, acceptance]
@@ -10,6 +10,26 @@ related:
 ---
 
 # Workspace WhatsApp Cloud integration acceptance
+
+## Local implementation checkpoint
+
+Branch `work/workspace-whatsapp-acceptance-20261027` now implements the
+business-number/identity and controlled-test portion below. It passes the
+70-test focused suite, followed by the additional latest-unknown regression and
+two affected delivery reruns. All six migrations pass owner-settings rollback /
+replay on a separate test DB. See the [implementation record](../implementation/workspace-whatsapp-acceptance-20261027.md)
+and [decision](../adr/2026-10-27-workspace-whatsapp-acceptance.md).
+The v1 test intentionally accepts only an approved utility template with a static
+matching body and the initiating administrator's own current pairing. It creates
+no customer/loan notice, sends only through a separately activated one-run worker
+policy and never enables general customer traffic. A newer claimed unknown or
+failed test supersedes older success for current readiness. Historical proof stays.
+
+This candidate is not merged or deployed; no JCL production credential, access
+grant, callback, message or activation is added. Customer channel challenge,
+purpose-specific consent and STOP must still be extracted from retained PR 28
+without its deferred SMS dependencies. Actual Meta authorization, the genuine
+JCL template/delivery exercise and truthful App Review evidence remain separate.
 
 ## First Workspace: JCL
 

@@ -7,6 +7,30 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+27 October implementation continuation: new isolated branch/worktree
+`work/workspace-whatsapp-acceptance-20261027` /
+`.worktrees/workspace-whatsapp-acceptance-20261027` implements a WhatsApp-only
+business-number/identity and controlled connection-test candidate. Main app source
+is unchanged. Do not merge the retained mixed SMS PR 28. Two new Workspace evidence
+tables, six owner migrations, forced RLS/composite/immutability guards, a signed
+separately consented own-number review, committed single claim, default-empty
+operator policy and exact recipient/configuration delivery matching are in place.
+Only the worker's process-local test permit can enter Notify WhatsApp dispatch;
+ordinary customer sending stays closed pending its own proof/consent/use-case slice.
+Callback enablement is separate from sending. Canonical namespace reversal uses
+`/w/jcl/notifications/webhooks/whatsapp/cloud/`; earlier notes saying `/notify-v2/`
+under `/w/jcl/` are corrected before any JCL registration. Preserve the existing
+platform callback and platform owner policies/choices.
+70 focused tests pass; the latest-unknown regression plus two affected delivery
+reruns also pass. Actual owner-settings test-DB rollback/replay, migration drift,
+Django checks, Ruff/Black, import boundaries, repository hygiene and docs pass.
+Local wrappers/evidence are under `.tmp/whatsapp-jcl-customer-20261027/`; the
+separate test database is `test_rokkad_workspace_wa_20261027`. No secret is copied
+into the worktree. Next: extract customer WhatsApp challenge/consent/STOP without
+SMS, prepare actual Meta authorization and honest review evidence. No deployment,
+live migration, token, access grant, callback write, message or activation occurs.
+See [implementation](implementation/workspace-whatsapp-acceptance-20261027.md).
+
 27 October app-authorization inspection: Rokkad Platform's authenticated dashboard
 still offers Become a Tech Provider. Its confirmation explicitly describes access
 to data owned by other business portfolios and requires business verification,
@@ -31,9 +55,9 @@ Both WhatsApp permissions previously showed Ready for testing,
 not evidence of approved cross-business production access. The direct Tech Provider
 onboarding panel renders blank; the dashboard entry exposes the actual dialog.
 Retain the existing app and separate JCL ownership. No new app, token, partner grant,
-callback or production setting is created. Next: complete the WhatsApp-only
-acceptance workflow and truthful App Review evidence while access verification
-is in review. Evidence in
+callback or production setting is created. The subsequent local acceptance
+candidate is recorded above; genuine App Review evidence and customer proof
+remain while access verification is in review. Evidence in
 `.tmp/whatsapp-jcl-customer-20261027/`: `tech-provider-verification.png`,
 `access-verification-draft.png`, `access-verification-submitted.png`,
 `app-review-requirements.png`.
