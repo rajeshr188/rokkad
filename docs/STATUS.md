@@ -7,7 +7,7 @@ tags: [status, architecture]
 
 # Status
 
-## Workspace WhatsApp code deployed; JCL scoped connection next (27 October)
+## Workspace WhatsApp deployed; JCL receive-only connected (27 October)
 
 PR32 is merged as `cdae10fc`; production image `39b4905fca1b` matches approved
 source `4d104935`. All eight migrations, 2,229 hashes per application reader,
@@ -22,27 +22,25 @@ startup/read-only behavior; new Workspace inserts need a tested forward correcti
 or explicit compatibility work before any future rollback opens those workflows.
 See the [release record](implementation/workspace-whatsapp-code-release-20261027.md).
 
-JCL's deployed setup form is verified empty with callbacks off. The owner approves
-the two limited partner grants in `call_b018bbcbb4084e49bfefee5d17b4e58d`; Meta confirms
-Rokkad has phone Messages/automatic read-only phone access and read-only template
-access, with JCL ownership retained. Existing platform runtime assets are unchanged.
-The owner also approves a separate Employee runtime and its three limited assets
-in `call_6b3946b5ef424533958dad45eac91005`. Meta creates JCL WA Runtime (`61596147831487`)
-and confirms only app Develop/test/insights, JCL Messages/phone-view and JCL
-template-view; no platform sender assets. The owner approves token creation/local
-custody and read-only checks in `call_3ef195fdf46c45ffb8d955b0f655cc77`. The token is
-generated once, saved under Windows CurrentUser encryption with owner/SYSTEM ACL,
-and verified for Rokkad Platform, SYSTEM_USER, 60 days (expiry 2026-12-26T16:17:05+05:30).
-Meta's API additionally reports `public_profile` alongside the two UI-selected
-WhatsApp permissions; this difference is documented. JCL account access, exact
-sender membership and number pass authenticated v26.0 GET checks. No templates exist.
-Production remains unchanged. Receive-only preflight verifies the existing
-encryption key, verified phone, empty subscriptions/integration/jobs and off gates;
-no new key/migration/restart is needed. The exact per-JCL callback plan and a
-static English Utility test template are fully prepared, not applied/submitted.
-Next is approval for these two concrete changes, then a separately authorised
-one-run live test and genuine App Review evidence. No repeat business registration, number creation or key
-custody task. Root pre-existing work is preserved; merged source is isolated.
+JCL's dedicated sender ending **2536** is now connected receive-only following
+the owner's explicit approval in `call_5fa49650715640faaf146a4590802bf1`.
+The two limited partner grants, separate Employee runtime and scoped 60-day token
+remain in place. Existing Workspace encryption protects its saved credentials;
+the sender and WABA membership pass Meta verification. The per-WABA subscription
+returns the exact JCL callback override and actual Meta handshake verifies current
+configuration revision1 at 11:21:44 UTC. The platform callback is unchanged.
+No restart, migration, payment change, job/run creation or message sending occurs.
+Acceptance policy and customer challenge allowlist remain empty; jobs/runs are zero.
+
+`jcl_connection_test_v1` is submitted as English Utility, template
+`2994205880924833`; Meta API currently reports **PENDING** with the exact approved
+static body. Connection readiness correctly remains blocked until a controlled
+test has authenticated delivered/read evidence. Next: template approval, a separately
+authorized bounded live test, then genuine App Review evidence. Encrypted recovery
+coverage passes: the remotely verified 11:22:35 UTC dump contains all three exact
+JCL credential ciphertexts. Readers are not restarted; existing low-disk warning
+is the only backup-health issue. No repeat registration or
+token generation. Root pre-existing work is preserved.
 
 ## Historical pre-approval preparation checkpoint (27 October)
 

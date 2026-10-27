@@ -6,7 +6,7 @@ tags: [whatsapp, workspace, deployment, migration, acceptance]
 related: [workspace-whatsapp-release-preparation-20261027.md, workspace-whatsapp-acceptance-20261027.md, ../plans/workspace-whatsapp-cloud-integration-acceptance.md]
 ---
 
-# Workspace WhatsApp workflows deployed; JCL connection remains pending
+# Workspace WhatsApp workflows deployed; JCL receive-only connected
 
 The owner approves encrypted image/configuration publication and the eight-migration
 code-only release in `call_560628dce2c0401387a3b71f33e09b62`.
@@ -20,9 +20,10 @@ Optional business contact and distinct WhatsApp sender collection, pending setup
 status, sender/callback checks, controlled connection-test workflow and customer
 challenge/consent/STOP code are installed. Ordinary setup can continue while
 WhatsApp is pending. These capabilities have separate activation gates: the
-connection-test policy and customer challenge allowlist remain empty, JCL has no
-integration credential, and general customer sending stays disabled. No SMS
-provider or login workflow is activated.
+connection-test policy and customer challenge allowlist remain empty, and general
+customer sending stays disabled. JCL's subsequent approved receive-only connection
+is recorded below; the controlled delivery test remains pending. No SMS provider
+or login workflow is activated.
 
 ## Verification
 
@@ -154,7 +155,64 @@ Private receipts: `jcl-token-authorization.json`, `jcl-token-custody.json`,
 `jcl-meta-readonly.json` and `jcl-installed-app-scopes.png` in the task evidence folder.
 No credential or token fingerprint is copied into repository documentation.
 
-## Receive-only connection and test template prepared, not applied
+## JCL receive-only connection and utility submission accepted
+
+The owner's two explicit approvals in `call_5fa49650715640faaf146a4590802bf1`
+authorize the prepared receive-only production connection and exact utility
+template submission, including existing private-R2 encrypted recovery coverage.
+They do not authorize a test/customer send or activation, restart, migration,
+billing/payment change or platform callback modification.
+
+Existing CompanyForm/control-plane audit saves only JCL's business contact and
+WhatsApp sender to its supplied dedicated number ending2536 (phone revision2).
+Existing integration services validate/encrypt the three credentials with the
+already configured Workspace key, using v26.0, WABA1845603269778871 and
+phone1395719510295537. The older local app-secret ciphertext cannot unlock in
+this process; no production mutation occurs on that failed attempt. The existing
+working Rokkad Platform secret is instead reused entirely inside restricted
+production memory/settings, without exposure or rotation. The JCL-only verify
+token is retained in Windows CurrentUser-encrypted owner/SYSTEM-only custody.
+The existing scoped JCL token is not regenerated or broadened.
+
+All writes use the restricted runtime, owner/settings authority, current business
+write policy, matching Workspace/RLS context and existing forms/services. Exact
+sender, verified phone status and WABA membership pass. Secret readback matches
+and database values are ciphertext. Configuration revision is1.
+
+The single WABA-specific subscribed_apps override succeeds. Provider readback
+identifies Rokkad Platform29073144055649491 and the exact JCL callback URL.
+The actual Meta verification GET records current callback revision1 at
+2026-10-27T11:21:44.467636+00:00; no synthetic verification proof is created.
+Rokkad's app-global platform callback is not written. The normal deployed setup
+page shows stored-secret placeholders, callbacks checked and sender verified.
+
+Meta accepts submission of `jcl_connection_test_v1`, ID2994205880924833,
+language `en`, category UTILITY. API readback reports PENDING with the exact
+approved single static body; no header/footer/buttons/variables are submitted.
+Submission is not approval and no local notification template/job is created.
+
+Post-connection checks confirm zero WhatsApp jobs and acceptance runs, empty
+acceptance policy/customer challenge allowlist, and unchanged disabled web
+platform dispatch. Readiness has exactly one blocker: current controlled test
+has no authenticated delivered/read evidence. Test/customer activation stays off.
+Next: await template approval, then prepare the explicit bounded test for review;
+do not infer sending authority from connection verification.
+
+Encrypted recovery coverage after the save is verified: operational dump
+`production-20261027T112235Z.dump` is remotely download-verified in the existing
+private R2 backup workflow. In-memory archive inspection confirms all three exact
+saved JCL credential ciphertexts are present; no plaintext credential is exposed.
+The established Workspace key recovery is preserved. The backup finishes at
+11:26:49 UTC, with web/monitoring/reports container identities/start times unchanged.
+Existing disk-below-warning-threshold is the only health issue (~6.46 GB free).
+No new key, bucket, restart, migration or sending activation is introduced.
+
+Local evidence: jcl-receive-install-result.json, jcl-receive-subscribe-result.json,
+jcl-receive-verify.json, jcl-meta-readonly.json, jcl-receive-authorization.json,
+jcl-receive-connected.png and jcl-template-submitted.png in the existing task
+folder. Earlier preparation sections describe historical state.
+
+## Historical receive-only connection and test template preparation
 
 Fresh read-only preflight confirms JCL's phone code status VERIFIED, zero app
 subscriptions, no saved integration or WhatsApp jobs, active owner settings/write

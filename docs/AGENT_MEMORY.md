@@ -7,6 +7,28 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+27 October accepted JCL receive-only connection: owner explicitly approves both
+installation/subscription and utility-template submission in
+call_5fa49650715640faaf146a4590802bf1. Business contact/sender ending2536 is saved
+through CompanyForm/control-plane audit (phone revision2); encrypted scoped JCL
+credentials use the existing Workspace key (configuration revision1). The existing
+Platform app secret is copied only within restricted production memory/settings;
+the old local secret copy could not unlock and is not used. The new JCL verify
+token has owner/SYSTEM-only CurrentUser-encrypted local custody. Exact Meta sender
+and WABA membership verification pass. WABA1845603269778871 subscription readback
+identifies app29073144055649491 with the exact /w/jcl/notifications/webhooks/whatsapp/cloud/
+override. Actual Meta handshake records callback revision1 at11:21:44.467636UTC.
+No app-global callback mutation, restart, migration, billing or platform-owner
+choice change. Test policy and customer challenge allowlist stay empty; jobs/runs0.
+Readiness correctly blocks pending controlled delivered/read test evidence.
+Meta template2994205880924833, jcl_connection_test_v1, en, UTILITY is submitted;
+API confirms PENDING with exact static body. No message is sent. Next is Meta
+template approval, then separately authorized bounded test; App Review evidence
+must remain genuine. Encrypted remote backup after the save passes; production-20261027T112235Z.dump
+contains all3 exact JCL credential ciphertexts, existing key recovery preserved.
+Readers do not restart; only existing low-disk warning remains. Earlier
+preparation/approval-pending entries are historical.
+
 Receive-only preparation after token acceptance: fresh preflight confirms
 phone code VERIFIED, no JCL subscriptions/integration/jobs, and existing Workspace
 encryption key roundtrip. No new key/migration/restart needed. Exact callback
