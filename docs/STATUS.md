@@ -7,20 +7,22 @@ tags: [status, architecture]
 
 # Status
 
-## Icons and Light / Dark / System appearance (27 October)
+## Icons and Light / Dark / System appearance live (27 October)
 
-The isolated `work/icons-color-mode-20261027` branch adds a shared appearance
-switcher across public/authenticated layouts and the customer portal. Browser
-preference defaults to System and remains independent of account density.
-Shared semantic surfaces, status colors, Select2 and print presentation support
-both modes. Bootstrap Icons 1.13.2 is served locally with its MIT license and
-checksums; active Font Awesome dependencies are removed. Seven JavaScript/asset
-checks and 104 offline page/theme/viewport combinations pass, with sampled text
-contrast, keyboard controls and mobile/desktop visual review.
-See [implementation and verification](implementation/icons-and-color-modes-20261027.md).
-No schema, business workflow, messaging permission or production deployment is
-part of this UI increment. The root checkout's pending operator documentation
-and WhatsApp work remain preserved.
+[PR 34](https://github.com/rajeshr188/rokkad/pull/34) is merged as `fc02ee77` after
+all eleven required CI checks pass. Production image `6e68a524941f` matches
+reviewed source `ba2443cb`; three readers verify 2,238 files and four scheduled
+mail readers align. No migrations or business-code changes are applied.
+The shared appearance switcher, local Bootstrap Icons and theme-aware surfaces
+are live across public, account, Workspace and portal layouts. Browser appearance
+remains independent of account density. Invoice previews and print stay readable.
+
+Local 104-case layout acceptance, 52 read-only production screens, 15 financial
+samples, canonical-table parity, five public assets and three public browser widths
+pass. Exact-image recovery, encrypted configuration recovery and pre/post remote
+backups verify. Existing WhatsApp policies/choices, JCL receive-only configuration
+and disabled customer/test gates remain unchanged. The dirty original checkout is
+preserved. See the [release and acceptance](implementation/icons-color-mode-release-20261027.md).
 
 ## Customer WhatsApp verification and consent staged (27 October)
 
