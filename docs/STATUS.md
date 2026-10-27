@@ -7,6 +7,21 @@ tags: [status, architecture]
 
 # Status
 
+## Icons and Light / Dark / System appearance (27 October)
+
+The isolated `work/icons-color-mode-20261027` branch adds a shared appearance
+switcher across public/authenticated layouts and the customer portal. Browser
+preference defaults to System and remains independent of account density.
+Shared semantic surfaces, status colors, Select2 and print presentation support
+both modes. Bootstrap Icons 1.13.2 is served locally with its MIT license and
+checksums; active Font Awesome dependencies are removed. Seven JavaScript/asset
+checks and 104 offline page/theme/viewport combinations pass, with sampled text
+contrast, keyboard controls and mobile/desktop visual review.
+See [implementation and verification](implementation/icons-and-color-modes-20261027.md).
+No schema, business workflow, messaging permission or production deployment is
+part of this UI increment. The root checkout's pending operator documentation
+and WhatsApp work remain preserved.
+
 ## Customer WhatsApp verification and consent staged (27 October)
 
 Draft [PR 32](https://github.com/rajeshr188/rokkad/pull/32) now also extracts the

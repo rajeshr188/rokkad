@@ -7,13 +7,13 @@
 <h1 class="h3">{% translate "Notification settings" %}</h1>
 <p>{% translate "Check the connection and message setup before sending customer notifications." %}</p>
 <section class="card card-body mb-3" aria-labelledby="whatsapp-heading">
-  <h2 class="h5" id="whatsapp-heading">{% translate "WhatsApp connection" %}</h2>
+  <h2 class="h5" id="whatsapp-heading"><i class="bi bi-whatsapp me-2" aria-hidden="true"></i>{% translate "WhatsApp connection" %}</h2>
   <p><strong>{% if whatsapp_readiness.ready %}{% translate "Connection test passed" %}{% else %}{% translate "Setup needs attention" %}{% endif %}</strong></p>
   <p>{% translate "These checks show the saved sender and connection-test results. Reading this page sends nothing. Customer messaging is not enabled." %}</p>
   {% if whatsapp_readiness.blockers %}<ul>{% for blocker in whatsapp_readiness.blockers %}<li class="text-break">{% translate blocker %}</li>{% endfor %}</ul>{% endif %}
   {% if can_manage_whatsapp %}<div><a class="btn btn-primary" href="{% url 'workspace_notify:notify_v2_whatsapp_cloud_integration' request.workspace.slug %}">{% translate "Configure workspace WhatsApp" %}</a></div>{% else %}<p>{% translate "Ask your workspace administrator to configure the connection." %}</p>{% endif %}
 </section>
-<section class="card card-body mb-3" aria-labelledby="message-heading"><h2 class="h5" id="message-heading">{% translate "Message setup" %}</h2>
+<section class="card card-body mb-3" aria-labelledby="message-heading"><h2 class="h5" id="message-heading"><i class="bi bi-chat-square-text me-2" aria-hidden="true"></i>{% translate "Message setup" %}</h2>
 <p>{% translate "Templates and policies decide how existing notification workflows render messages. Creating a customer or loan does not by itself send a notification." %}</p>
 <dl class="row"><dt class="col-sm-3">{% translate "Active event types" %}</dt><dd class="col-sm-3">{{ counts.event_types }}</dd><dt class="col-sm-3">{% translate "Active policies" %}</dt><dd class="col-sm-3">{{ counts.policies }}</dd><dt class="col-sm-3">{% translate "Active templates" %}</dt><dd class="col-sm-3">{{ counts.templates }}</dd><dt class="col-sm-3">{% translate "Active recipients" %}</dt><dd class="col-sm-3">{{ counts.recipients }}</dd></dl>
 {% if can_manage_admin_models %}<div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="{{ admin_urls.templates }}">{% translate "Manage Templates" %}</a><a class="btn btn-outline-secondary" href="{{ admin_urls.policies }}">{% translate "Manage Policies" %}</a><a class="btn btn-outline-secondary" href="{{ admin_urls.event_types }}">{% translate "Manage Event Types" %}</a><a class="btn btn-outline-secondary" href="{{ admin_urls.recipients }}">{% translate "Manage Recipients" %}</a></div>{% else %}<p>{% translate "Template administration requires an authorized staff account and a configured Workspace domain." %}</p>{% endif %}

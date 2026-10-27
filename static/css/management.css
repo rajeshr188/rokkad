@@ -30,14 +30,14 @@
 .mgmt-shell {
     display: flex;
     min-height: calc(100vh - 56px - 36px);
-    background: #f9fafb;
+    background: var(--rk-subtle);
 }
 
 .mgmt-sidebar {
     width: 248px;
     min-width: 248px;
-    background: #ffffff;
-    border-right: 1px solid #e5e7eb;
+    background: var(--rk-surface);
+    border-right: 1px solid var(--rk-border);
     padding: 1rem 0;
     position: sticky;
     top: 92px;
@@ -51,13 +51,13 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: #6b7280;
+    color: var(--rk-muted);
     padding: 0.85rem 1rem 0.35rem;
     line-height: 1.2;
 }
 
 .mgmt-section-title.workspace-name {
-    color: #0f766e;
+    color: var(--rk-link);
     letter-spacing: 0.04em;
 }
 
@@ -68,7 +68,7 @@
     min-height: 2.35rem;
     padding: 0.45rem 1rem;
     font-size: 0.875rem;
-    color: #374151;
+    color: var(--rk-muted);
     border-radius: 0.375rem;
     margin: 0.05rem 0.5rem;
     transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
@@ -79,27 +79,27 @@
     width: 1.1rem;
     flex: 0 0 1.1rem;
     text-align: center;
-    color: #6b7280;
+    color: var(--rk-muted);
 }
 
 .mgmt-nav-link:hover {
-    background: #eef2f7;
-    color: #111827;
+    background: var(--rk-accent-bg);
+    color: var(--rk-text);
 }
 
 .mgmt-nav-link:hover i {
-    color: #0f766e;
+    color: var(--rk-link);
 }
 
 .mgmt-nav-link.active {
-    background: #e7f5f2;
-    color: #0f513f;
+    background: var(--rk-accent-bg);
+    color: var(--rk-link);
     font-weight: 600;
     box-shadow: inset 3px 0 0 #0f766e;
 }
 
 .mgmt-nav-link.active i {
-    color: #0f766e;
+    color: var(--rk-link);
 }
 
 .mgmt-nav-link .badge {
@@ -108,7 +108,7 @@
 
 .mgmt-sidebar hr,
 .mgmt-offcanvas hr {
-    border-color: #e5e7eb;
+    border-color: var(--rk-border);
     margin: 0.75rem 1rem;
 }
 
@@ -116,11 +116,11 @@
     flex: 1;
     min-width: 0;
     padding: 1.75rem 2rem;
-    background: #f9fafb;
+    background: var(--rk-subtle);
 }
 
 .mgmt-kicker {
-    color: #6b7280;
+    color: var(--rk-muted);
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -128,8 +128,8 @@
 }
 
 .mgmt-setup-hero {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--rk-surface);
+    border: 1px solid var(--rk-border);
     border-radius: 0.5rem;
     box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
     padding: 1.25rem;
@@ -137,7 +137,7 @@
 
 .mgmt-setup-hero h1,
 .mgmt-setup-hero h2 {
-    color: #111827;
+    color: var(--rk-text);
 }
 
 .mgmt-setup-summary {
@@ -148,14 +148,14 @@
 }
 
 .mgmt-progress-value {
-    color: #0f766e;
+    color: var(--rk-link);
     font-size: 2rem;
     font-weight: 800;
     line-height: 1;
 }
 
 .mgmt-progress-track {
-    background: #e5e7eb;
+    background: var(--rk-accent-bg);
     border-radius: 999px;
     height: 0.625rem;
     overflow: hidden;
@@ -184,8 +184,8 @@
 }
 
 .mgmt-setup-task {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--rk-surface);
+    border: 1px solid var(--rk-border);
     border-radius: 0.5rem;
     box-shadow: 0 6px 18px rgba(15, 23, 42, 0.045);
     display: flex;
@@ -202,7 +202,7 @@
 }
 
 .mgmt-setup-task-title {
-    color: #111827;
+    color: var(--rk-text);
     font-size: 0.98rem;
     font-weight: 700;
     line-height: 1.25;
@@ -223,21 +223,21 @@
 }
 
 .mgmt-status-badge.done {
-    background: #ecfdf5;
-    border-color: #bbf7d0;
-    color: #166534;
+    background: var(--bs-success-bg-subtle);
+    border-color: var(--bs-success-border-subtle);
+    color: var(--bs-success-text-emphasis);
 }
 
 .mgmt-status-badge.check {
-    background: #f8fafc;
-    border-color: #cbd5e1;
-    color: #475569;
+    background: var(--rk-subtle);
+    border-color: var(--rk-control-border);
+    color: var(--rk-muted);
 }
 
 .mgmt-status-badge.todo {
-    background: #fffbeb;
-    border-color: #fde68a;
-    color: #92400e;
+    background: var(--bs-warning-bg-subtle);
+    border-color: var(--bs-warning-border-subtle);
+    color: var(--bs-warning-text-emphasis);
 }
 
 .mgmt-setup-task-action {
@@ -247,8 +247,8 @@
 
 .mgmt-workspace-hero {
     align-items: center;
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--rk-surface);
+    border: 1px solid var(--rk-border);
     border-radius: 0.5rem;
     box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
     display: flex;
@@ -266,14 +266,14 @@
 }
 
 .mgmt-summary-tile {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--rk-surface);
+    border: 1px solid var(--rk-border);
     border-radius: 0.5rem;
     padding: 1rem;
 }
 
 .mgmt-summary-value {
-    color: #111827;
+    color: var(--rk-text);
     font-size: 1.55rem;
     font-weight: 800;
     line-height: 1;
@@ -286,8 +286,8 @@
 }
 
 .mgmt-workspace-card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--rk-surface);
+    border: 1px solid var(--rk-border);
     border-radius: 0.5rem;
     box-shadow: 0 6px 18px rgba(15, 23, 42, 0.045);
     display: flex;
@@ -339,15 +339,15 @@
 }
 
 .mgmt-side-card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--rk-surface);
+    border: 1px solid var(--rk-border);
     border-radius: 0.5rem;
     box-shadow: 0 6px 18px rgba(15, 23, 42, 0.045);
 }
 
 .mgmt-empty-state {
-    background: #ffffff;
-    border: 1px dashed #cbd5e1;
+    background: var(--rk-surface);
+    border: 1px dashed var(--rk-control-border);
     border-radius: 0.5rem;
     padding: 3rem 1.5rem;
     text-align: center;
@@ -360,11 +360,11 @@
 }
 
 .mgmt-offcanvas {
-    background: #ffffff;
+    background: var(--rk-surface);
 }
 
 .mgmt-offcanvas .offcanvas-title {
-    color: #111827;
+    color: var(--rk-text);
 }
 
 @media (max-width: 991.98px) {
