@@ -94,9 +94,23 @@ and both Partners tabs show Rokkad with the exact partial permissions: phone ass
 account `1845603269778871` has Message templates (view only). JCL retains ownership.
 Full access/manage remain off. No token or message is created. The existing Rokkad
 WA Runtime still has only its original three platform assets; no JCL access is
-assigned to it. A new JCL WhatsApp Runtime form is prepared as Employee, owned by
-Rokkad, but is not submitted. Its separate runtime identity/limited asset grants
-require action-time approval. Subsequent JCL-specific credentials, current API-version validation,
+assigned to it. The owner next approves the separate runtime and three limited
+asset assignments in `call_6b3946b5ef424533958dad45eac91005`. Meta rejects the long
+name, then creates **JCL WA Runtime**, ID `61596147831487`, Employee, owned by Rokkad.
+Reloaded Assigned assets confirms exactly Rokkad Platform Develop app (automatic
+View insights/Test app), JCL phone Messages/automatic read-only phone, and JCL
+messaging-account read-only templates. No platform sender asset is selected.
+The first tab detaches during picker loading; a fresh tab reopens the same created
+identity without duplication, then the approved three-asset assignment succeeds.
+
+A token wizard is now staged for Rokkad Platform, 60 days, only
+`whatsapp_business_management` and `whatsapp_business_messaging`. Generate token
+has not been clicked. It also installs the app for this system user. A one-use
+encrypted browser handoff and CurrentUser DPAPI custody pass synthetic encryption
+roundtrips under the intended Windows login; no secret/plaintext file or new
+recovery-key custody is involved. Proposed token storage is a private Windows-local
+file outside the repository. Generation/app installation/custody require separate
+action-time approval. Subsequent JCL-specific credentials, current API-version validation,
 sender/callback acceptance, genuine template approval and a separately authorised
 one-run live test remain. Never reuse the platform sender's credential for JCL.
 Tech Provider access verification and App Review remain separate external gates;
@@ -108,6 +122,6 @@ record uses the isolated documentation branch based on `cdae10fc`.
 
 Private local evidence is `.tmp/workspace-whatsapp-release-20261027/`:
 `deployment-complete.json`, `live-status.json`, `schema-rehearsal.json`,
-`retry-permission.json`, `scratch-retirement.json`, `jcl-partner-grants.json`, recovery receipts and the
+`retry-permission.json`, `scratch-retirement.json`, `jcl-partner-grants.json`, `jcl-runtime-assets.json`, recovery receipts and the
 JCL deployed-screen/partner-draft captures. No credentials or full personal
 numbers enter repository documentation.

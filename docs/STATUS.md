@@ -26,8 +26,12 @@ JCL's deployed setup form is verified empty with callbacks off. The owner approv
 the two limited partner grants in `call_b018bbcbb4084e49bfefee5d17b4e58d`; Meta confirms
 Rokkad has phone Messages/automatic read-only phone access and read-only template
 access, with JCL ownership retained. Existing platform runtime assets are unchanged.
-A separate Employee identity, JCL WhatsApp Runtime, is drafted but not created.
-Next is its scoped runtime access/credential, callback/sender checks, then a
+The owner also approves a separate Employee runtime and its three limited assets
+in `call_6b3946b5ef424533958dad45eac91005`. Meta creates JCL WA Runtime (`61596147831487`)
+and confirms only app Develop/test/insights, JCL Messages/phone-view and JCL
+template-view; no platform sender assets. A 60-day, two-WhatsApp-scope token form is
+prepared but not generated. Secure local custody passes a synthetic roundtrip.
+Next is token approval/read-only verification, callback/sender checks, then a
 separately authorised one-run test and genuine App Review evidence. No repeat business registration, number creation or key
 custody task. Root pre-existing work is preserved; merged source is isolated.
 
