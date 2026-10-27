@@ -7,6 +7,10 @@ tags: [testing, browser, fixtures]
 
 # Offline browser layout verification
 
+The database-free [appearance check](icons-and-color-modes-20261027.md) also
+covers Light/Dark/System behavior, pinned icons and shared layouts at desktop
+and phone widths. Run its `ColorModeLayouts` class separately with test settings.
+
 Install runtime requirements and `requirements-browser.txt` in the developer
 environment, then `python -m playwright install chromium`. Use a disposable test
 database configured as in [testing and migrations](testing-and-migrations.md).

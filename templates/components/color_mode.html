@@ -1,0 +1,14 @@
+{% load i18n %}
+<div class="dropdown color-mode-switcher" data-color-mode-switcher hidden>
+  <button class="btn color-mode-toggle dropdown-toggle" id="color-mode-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+    <i class="bi bi-circle-half" data-color-mode-icon aria-hidden="true"></i>
+    <span class="visually-hidden">{% translate "Color mode" %}: </span>
+    <span data-color-mode-label>{% translate "System" %}</span>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end color-mode-menu" aria-labelledby="color-mode-toggle">
+    <li><h2 class="dropdown-header fs-6">{% translate "Appearance" %}</h2></li>
+    <li><button type="button" class="dropdown-item" data-bs-theme-value="light" aria-pressed="false"><i class="bi bi-sun" aria-hidden="true"></i><span>{% translate "Light" %}</span><i class="bi bi-check2 mode-check" aria-hidden="true"></i></button></li>
+    <li><button type="button" class="dropdown-item" data-bs-theme-value="dark" aria-pressed="false"><i class="bi bi-moon-stars" aria-hidden="true"></i><span>{% translate "Dark" %}</span><i class="bi bi-check2 mode-check" aria-hidden="true"></i></button></li>
+    <li><button type="button" class="dropdown-item" data-bs-theme-value="auto" aria-pressed="true"><i class="bi bi-circle-half" aria-hidden="true"></i><span>{% translate "System" %}</span><i class="bi bi-check2 mode-check" aria-hidden="true"></i></button></li>
+  </ul>
+</div>
