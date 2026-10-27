@@ -1,12 +1,12 @@
 .public-shell,
 .auth-shell {
-    background: #f7f8fa;
-    color: #172026;
+    background: var(--rk-subtle);
+    color: var(--rk-text);
 }
 
 .public-hero {
-    background: #f7f8fa;
-    border-bottom: 1px solid #e2e8f0;
+    background: var(--rk-subtle);
+    border-bottom: 1px solid var(--rk-border);
     padding: 5rem 0 4rem;
 }
 
@@ -18,7 +18,7 @@
 }
 
 .public-kicker {
-    color: #103f3a;
+    color: var(--rk-link);
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0;
@@ -27,7 +27,7 @@
 }
 
 .public-title {
-    color: #111827;
+    color: var(--rk-text);
     font-size: 4.2rem;
     font-weight: 800;
     letter-spacing: 0;
@@ -37,7 +37,7 @@
 }
 
 .public-lede {
-    color: #475569;
+    color: var(--rk-muted);
     font-size: 1.12rem;
     line-height: 1.75;
     margin-bottom: 2rem;
@@ -63,7 +63,7 @@
 }
 
 .public-proof-row {
-    border-top: 1px solid #d9e2ea;
+    border-top: 1px solid var(--rk-border);
     display: grid;
     gap: 1rem;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -72,13 +72,13 @@
 }
 
 .public-proof-label {
-    color: #64748b;
+    color: var(--rk-muted);
     font-size: 0.78rem;
     margin-bottom: 0.2rem;
 }
 
 .public-proof-value {
-    color: #111827;
+    color: var(--rk-text);
     font-size: 1.35rem;
     font-weight: 800;
 }
@@ -134,7 +134,7 @@
 }
 
 .public-metric-label {
-    color: #94a3b8;
+    color: var(--rk-muted);
     font-size: 0.72rem;
     margin-bottom: 0.4rem;
 }
@@ -146,15 +146,15 @@
 }
 
 .public-flow-list {
-    background: #f8fafc;
+    background: var(--rk-subtle);
     border-radius: 8px;
-    color: #111827;
+    color: var(--rk-text);
     padding: 1rem;
 }
 
 .public-flow-item {
     align-items: center;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--rk-border);
     display: grid;
     gap: 0.8rem;
     grid-template-columns: 34px minmax(0, 1fr) auto;
@@ -174,7 +174,7 @@
     align-items: center;
     background: #ccfbf1;
     border-radius: 8px;
-    color: #103f3a;
+    color: var(--rk-link);
     display: inline-flex;
     height: 34px;
     justify-content: center;
@@ -190,12 +190,12 @@
 }
 
 .public-flow-note {
-    color: #64748b;
+    color: var(--rk-muted);
     font-size: 0.82rem;
 }
 
 .public-flow-impact {
-    color: #103f3a;
+    color: var(--rk-link);
     font-size: 0.78rem;
     font-weight: 800;
     white-space: nowrap;
@@ -206,7 +206,7 @@
 }
 
 .public-section.alt {
-    background: #ffffff;
+    background: var(--rk-surface);
 }
 
 .public-section-header {
@@ -215,7 +215,7 @@
 }
 
 .public-section-title {
-    color: #111827;
+    color: var(--rk-text);
     font-size: 2rem;
     font-weight: 800;
     letter-spacing: 0;
@@ -223,7 +223,7 @@
 }
 
 .public-section-copy {
-    color: #64748b;
+    color: var(--rk-muted);
     font-size: 1rem;
     line-height: 1.7;
 }
@@ -235,22 +235,22 @@
 }
 
 .public-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: var(--rk-surface);
+    border: 1px solid var(--rk-border);
     border-radius: 8px;
     height: 100%;
     padding: 1.35rem;
 }
 
 .public-card.alt {
-    background: #f8fafc;
+    background: var(--rk-subtle);
 }
 
 .public-card-icon {
     align-items: center;
-    background: #e0f2fe;
+    background: var(--rk-accent-bg);
     border-radius: 8px;
-    color: #0369a1;
+    color: var(--rk-link);
     display: inline-flex;
     font-size: 1.15rem;
     height: 42px;
@@ -260,14 +260,14 @@
 }
 
 .public-card-title {
-    color: #111827;
+    color: var(--rk-text);
     font-size: 1.05rem;
     font-weight: 800;
     margin-bottom: 0.55rem;
 }
 
 .public-card-copy {
-    color: #64748b;
+    color: var(--rk-muted);
     line-height: 1.65;
     margin-bottom: 0;
 }
@@ -278,14 +278,14 @@
 }
 
 .public-price {
-    color: #111827;
+    color: var(--rk-text);
     font-size: 1.45rem;
     font-weight: 800;
     margin: 1.1rem 0;
 }
 
 .public-feature-list {
-    color: #475569;
+    color: var(--rk-muted);
     display: grid;
     gap: 0.6rem;
     list-style: none;
@@ -301,7 +301,7 @@
 }
 
 .public-feature-list li::before {
-    color: #103f3a;
+    color: var(--rk-link);
     content: "+";
     font-weight: 800;
 }
@@ -331,7 +331,7 @@
 }
 
 .public-impact-label {
-    color: #94a3b8;
+    color: var(--rk-muted);
     font-size: 0.9rem;
 }
 
@@ -398,15 +398,15 @@
 
 .auth-form-wrap {
     align-items: center;
-    background: #f7f8fa;
+    background: var(--rk-subtle);
     display: flex;
     justify-content: center;
     padding: 3rem 1.25rem;
 }
 
 .auth-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: var(--rk-surface);
+    border: 1px solid var(--rk-border);
     border-radius: 10px;
     box-shadow: 0 16px 44px rgba(15, 23, 42, 0.08);
     max-width: 430px;
@@ -415,14 +415,14 @@
 }
 
 .auth-card-title {
-    color: #111827;
+    color: var(--rk-text);
     font-size: 1.65rem;
     font-weight: 800;
     margin-bottom: 0.45rem;
 }
 
 .auth-card-copy {
-    color: #64748b;
+    color: var(--rk-muted);
     line-height: 1.6;
     margin-bottom: 1.5rem;
 }
@@ -435,7 +435,7 @@
 
 .auth-divider {
     align-items: center;
-    color: #94a3b8;
+    color: var(--rk-muted);
     display: flex;
     font-size: 0.78rem;
     font-weight: 700;
@@ -446,14 +446,14 @@
 
 .auth-divider::before,
 .auth-divider::after {
-    background: #e2e8f0;
+    background: var(--rk-accent-bg);
     content: "";
     flex: 1;
     height: 1px;
 }
 
 .auth-link-row {
-    color: #64748b;
+    color: var(--rk-muted);
     font-size: 0.92rem;
     margin-top: 1rem;
     text-align: center;

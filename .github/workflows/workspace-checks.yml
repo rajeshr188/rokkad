@@ -160,6 +160,9 @@ jobs:
         run: |
           python scripts/check_app_boundaries.py
           python -m unittest scripts.test_app_boundaries
+      - name: Check appearance preferences and pinned icon assets
+        if: matrix.suite == 'foundation'
+        run: node --test scripts/test_color_modes.cjs
       - name: Check loan preflight and payment retry interactions
         if: matrix.suite == 'foundation'
         run: >-

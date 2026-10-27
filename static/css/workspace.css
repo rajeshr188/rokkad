@@ -1,5 +1,5 @@
 .workspace-shell {
-    background: #f6f7f9;
+    background: var(--rk-subtle);
 }
 
 .workspace-context-bar {
@@ -41,8 +41,8 @@
 }
 
 .workspace-sidebar {
-    background: #ffffff;
-    border-right: 1px solid #dde3ea;
+    background: var(--rk-surface);
+    border-right: 1px solid var(--rk-border);
     max-height: calc(100vh - 70px);
     overflow-y: auto;
     position: sticky;
@@ -63,15 +63,15 @@
 }
 
 .workspace-identity {
-    background: #ecfdf5;
-    border: 1px solid #a7f3d0;
+    background: var(--rk-accent-bg);
+    border: 1px solid var(--rk-accent-border);
     border-radius: 8px;
     margin-bottom: 1rem;
     padding: 0.9rem;
 }
 
 .workspace-identity-kicker {
-    color: #065f46;
+    color: var(--rk-link);
     font-size: 0.72rem;
     font-weight: 800;
     letter-spacing: 0;
@@ -80,7 +80,7 @@
 }
 
 .workspace-identity-name {
-    color: #064e3b;
+    color: var(--rk-link);
     font-weight: 800;
     line-height: 1.25;
 }
@@ -88,7 +88,7 @@
 .workspace-identity-role {
     background: rgba(5, 150, 105, 0.14);
     border-radius: 999px;
-    color: #065f46;
+    color: var(--rk-link);
     display: inline-flex;
     font-size: 0.72rem;
     font-weight: 700;
@@ -106,7 +106,7 @@
 }
 
 .workspace-nav-section-title {
-    color: #64748b;
+    color: var(--rk-muted);
     font-size: 0.7rem;
     font-weight: 800;
     letter-spacing: 0;
@@ -118,7 +118,7 @@
 .workspace-nav-link {
     align-items: center;
     border-radius: 7px;
-    color: #334155;
+    color: var(--rk-muted);
     display: flex;
     font-size: 0.9rem;
     font-weight: 650;
@@ -131,7 +131,7 @@
 
 .workspace-nav-link:hover {
     background: #eef6ff;
-    color: #0f766e;
+    color: var(--rk-link);
 }
 
 .workspace-nav-link.active {
@@ -149,8 +149,8 @@
 }
 
 .workspace-sidebar-meta {
-    border-top: 1px solid #e2e8f0;
-    color: #64748b;
+    border-top: 1px solid var(--rk-border);
+    color: var(--rk-muted);
     font-size: 0.82rem;
     margin-top: 1rem;
     padding-top: 1rem;
@@ -186,14 +186,14 @@
 }
 
 .tenant-page-title {
-    color: #111827;
+    color: var(--rk-text);
     font-size: 1.45rem;
     font-weight: 800;
     margin-bottom: 0.25rem;
 }
 
 .tenant-page-subtitle {
-    color: #64748b;
+    color: var(--rk-muted);
     margin-bottom: 0;
 }
 
@@ -212,8 +212,8 @@
 
 .tenant-stat-card,
 .tenant-panel {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: var(--rk-surface);
+    border: 1px solid var(--rk-border);
     border-radius: 8px;
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
 }
@@ -237,13 +237,13 @@
 }
 
 .tenant-stat-label {
-    color: #64748b;
+    color: var(--rk-muted);
     font-size: 0.78rem;
     margin-bottom: 0.15rem;
 }
 
 .tenant-stat-value {
-    color: #111827;
+    color: var(--rk-text);
     font-size: 1.35rem;
     font-weight: 800;
 }
@@ -254,14 +254,14 @@
 
 .tenant-panel-header {
     align-items: center;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--rk-border);
     display: flex;
     justify-content: space-between;
     padding: 0.9rem 1rem;
 }
 
 .tenant-panel-title {
-    color: #111827;
+    color: var(--rk-text);
     font-size: 0.98rem;
     font-weight: 800;
     margin: 0;
@@ -278,10 +278,10 @@
 }
 
 .tenant-quick-action {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
+    background: var(--rk-surface);
+    border: 1px solid var(--rk-border);
     border-radius: 8px;
-    color: #111827;
+    color: var(--rk-text);
     display: block;
     min-height: 92px;
     padding: 0.95rem;
@@ -289,9 +289,9 @@
 }
 
 .tenant-quick-action:hover {
-    background: #f8fafc;
+    background: var(--rk-subtle);
     border-color: #99f6e4;
-    color: #0f766e;
+    color: var(--rk-link);
 }
 
 .tenant-quick-title {
@@ -300,7 +300,7 @@
 }
 
 .tenant-quick-copy {
-    color: #64748b;
+    color: var(--rk-muted);
     font-size: 0.82rem;
 }
 
@@ -311,19 +311,19 @@
 }
 
 .tenant-metric {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--rk-subtle);
+    border: 1px solid var(--rk-border);
     border-radius: 8px;
     padding: 0.9rem;
 }
 
 .tenant-metric-label {
-    color: #64748b;
+    color: var(--rk-muted);
     font-size: 0.78rem;
 }
 
 .tenant-metric-value {
-    color: #111827;
+    color: var(--rk-text);
     font-weight: 800;
 }
 
@@ -333,7 +333,7 @@
 }
 
 .tenant-empty-icon {
-    color: #94a3b8;
+    color: var(--rk-muted);
     font-size: 2.5rem;
     opacity: 0.7;
 }

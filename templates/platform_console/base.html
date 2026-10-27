@@ -6,12 +6,12 @@
   <div class="text-lg-end small"><span class="badge text-bg-dark">Platform administrator</span><div class="text-break mt-2">{{ request.user.email }}</div><a href="{% url 'app_workspaces' %}">Leave console</a></div>
 </div>
 <nav class="nav nav-pills gap-2 flex-wrap mb-4" aria-label="Platform navigation">
-  <a class="nav-link {% if section == 'overview' %}active{% endif %}" {% if section == 'overview' %}aria-current="page"{% endif %} href="{% url 'platform_console' %}">Overview</a>
-  <a class="nav-link {% if section == 'directory' %}active{% endif %}" {% if section == 'directory' %}aria-current="page"{% endif %} href="{% url 'platform_workspaces' %}">Workspaces</a>
-  <a class="nav-link {% if section == 'whatsapp' %}active{% endif %}" href="{% url 'platform_whatsapp_dashboard' %}">WhatsApp</a>
+  <a class="nav-link {% if section == 'overview' %}active{% endif %}" {% if section == 'overview' %}aria-current="page"{% endif %} href="{% url 'platform_console' %}"><i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Overview</a>
+  <a class="nav-link {% if section == 'directory' %}active{% endif %}" {% if section == 'directory' %}aria-current="page"{% endif %} href="{% url 'platform_workspaces' %}"><i class="bi bi-buildings me-1" aria-hidden="true"></i>Workspaces</a>
+  <a class="nav-link {% if section == 'whatsapp' %}active{% endif %}" href="{% url 'platform_whatsapp_dashboard' %}"><i class="bi bi-whatsapp me-1" aria-hidden="true"></i>WhatsApp</a>
   {% if user.is_staff %}<a class="nav-link" href="{% url 'admin:onboarding_progress_report' %}">Onboarding report</a>{% endif %}
-  <a class="nav-link {% if section == 'storage' %}active{% endif %}" href="{% url 'platform_storage' %}">Storage</a>
-  <a class="nav-link {% if section == 'guide' %}active{% endif %}" {% if section == 'guide' %}aria-current="page"{% endif %} href="{% url 'platform_guide' %}">Operator guide</a>
+  <a class="nav-link {% if section == 'storage' %}active{% endif %}" href="{% url 'platform_storage' %}"><i class="bi bi-device-hdd me-1" aria-hidden="true"></i>Storage</a>
+  <a class="nav-link {% if section == 'guide' %}active{% endif %}" {% if section == 'guide' %}aria-current="page"{% endif %} href="{% url 'platform_guide' %}"><i class="bi bi-book me-1" aria-hidden="true"></i>Operator guide</a>
   {% if user.is_staff %}<a class="nav-link" href="{% url 'admin:index' %}">Advanced admin</a>{% endif %}
 </nav>
 {% block console_content %}{% endblock %}

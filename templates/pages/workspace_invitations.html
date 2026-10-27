@@ -9,13 +9,13 @@
         <div class="d-flex align-items-left align-items-md-center flex-column flex-md-row pb-4 border-bottom">
             <div>
                 <h3 class="fw-bold mb-2">
-                    <i class="fas fa-envelope me-2"></i>Invitations
+                    <i aria-hidden="true" class="bi bi-envelope me-2"></i>Invitations
                 </h3>
                 <h5 class="text-muted">Manage your workspace invitations</h5>
             </div>
             <div class="ms-md-auto py-2 py-md-0">
                 <a href="{% url 'user_workspaces' %}" class="btn btn-outline-secondary btn-round">
-                    <i class="fas fa-arrow-left me-2"></i> Back to Workspaces
+                    <i aria-hidden="true" class="bi bi-arrow-left me-2"></i> Back to Workspaces
                 </a>
             </div>
         </div>
@@ -61,7 +61,7 @@
                                             {% if item.is_expired %}
                                                 <p class="mb-0">
                                                     <span class="badge bg-danger">
-                                                        <i class="fas fa-times me-1"></i> Expired
+                                                        <i aria-hidden="true" class="bi bi-x-lg me-1"></i> Expired
                                                     </span>
                                                 </p>
                                             {% else %}
@@ -83,7 +83,7 @@
                                                 <input type="hidden" name="action" value="accept">
                                                 <input type="hidden" name="invitation_id" value="{{ item.invitation.id }}">
                                                 <button type="submit" class="btn btn-success w-100">
-                                                    <i class="fas fa-check me-2"></i> Accept Invitation
+                                                    <i aria-hidden="true" class="bi bi-check-lg me-2"></i> Accept Invitation
                                                 </button>
                                             </form>
                                             <form method="post" style="flex: 1;">
@@ -91,7 +91,7 @@
                                                 <input type="hidden" name="action" value="decline">
                                                 <input type="hidden" name="invitation_id" value="{{ item.invitation.id }}">
                                                 <button type="submit" class="btn btn-outline-danger w-100">
-                                                    <i class="fas fa-times me-2"></i> Decline
+                                                    <i aria-hidden="true" class="bi bi-x-lg me-2"></i> Decline
                                                 </button>
                                             </form>
                                         </div>
@@ -104,7 +104,7 @@
                     </div>
                 {% else %}
                     <div class="alert alert-info">
-                        <i class="fas fa-check-circle me-2"></i>
+                        <i aria-hidden="true" class="bi bi-check-circle me-2"></i>
                         <strong>All caught up!</strong> You have no pending invitations.
                         <a href="{% url 'user_workspaces' %}" class="alert-link">
                             View your workspaces →
@@ -118,7 +118,7 @@
 
 <style>
 .invitations-list .card {
-    border: 1px solid #e0e0e0;
+    border: 1px solid var(--rk-border);
     transition: all 0.3s ease;
 }
 
