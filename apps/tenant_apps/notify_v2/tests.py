@@ -43,6 +43,35 @@ from apps.tenant_apps.notify_v2.views import (
 
 class NotifyV2FoundationTests(SimpleTestCase):
     def setUp(self):
+        # These tests isolate provider rendering after authorization. The real
+        # single-attempt permit and restricted-role gates are in test_acceptance.
+        from apps.tenant_apps.notify_v2.services.delivery_service import (
+            build_whatsapp_cloud_payload,
+        )
+
+        self.enterContext(
+            patch(
+                "apps.tenant_apps.notify_v2.services.whatsapp_acceptance.authorized_test_payload",
+                side_effect=lambda job: (
+                    build_whatsapp_cloud_payload(
+                        job=job, recipient_phone=job.event.recipient.phone, body=""
+                    )[0]
+                    if getattr(job.template, "layout_key", "")
+                    else {}
+                ),
+            )
+        )
+        self.enterContext(
+            patch(
+                "apps.tenant_apps.notify_v2.services.whatsapp_acceptance.receipt_matches_acceptance",
+                return_value=True,
+            )
+        )
+        self.enterContext(
+            patch(
+                "apps.tenant_apps.notify_v2.models.WhatsAppCloudIntegration.objects.filter"
+            )
+        )
         # The Loans guard has database/provider-boundary integration coverage in
         # test_transaction_reviews; these tests isolate provider rendering.
         self.enterContext(
@@ -466,6 +495,17 @@ class NotifyV2FoundationTests(SimpleTestCase):
 
 class NotifyV2WebhookTests(SimpleTestCase):
     def setUp(self):
+        self.enterContext(
+            patch(
+                "apps.tenant_apps.notify_v2.models.WhatsAppCloudIntegration.objects.filter"
+            )
+        )
+        self.enterContext(
+            patch(
+                "apps.tenant_apps.notify_v2.services.whatsapp_acceptance.receipt_matches_acceptance",
+                return_value=True,
+            )
+        )
         self.factory = RequestFactory()
         self.event_type = NotificationEventType(
             key="loan.whatsapp_status",
@@ -482,7 +522,7 @@ class NotifyV2WebhookTests(SimpleTestCase):
         self, mock_credentials
     ):
         mock_credentials.return_value = SimpleNamespace(
-            webhook_verify_token="verify-me"
+            webhook_verify_token="verify-me", configuration_revision=1
         )
         request = self.factory.get(
             "/notify-v2/webhooks/whatsapp/cloud/",
@@ -509,7 +549,9 @@ class NotifyV2WebhookTests(SimpleTestCase):
         self, mock_credentials, mock_process
     ):
         mock_credentials.return_value = SimpleNamespace(
-            app_secret="app-secret", phone_number_id="phone-123"
+            app_secret="app-secret",
+            phone_number_id="phone-123",
+            configuration_revision=1,
         )
         mock_process.return_value = {"received_statuses": 1, "matched_jobs": 1}
         payload = {
@@ -556,6 +598,7 @@ class NotifyV2WebhookTests(SimpleTestCase):
             payload,
             phone_number_id="phone-123",
             signature_digest=signature.removeprefix("sha256="),
+            configuration_revision=1,
         )
 
     @override_settings(
@@ -674,13 +717,27 @@ class NotifyV2WebhookProcessingTests(TestCase):
 
 
 class WhatsAppCloudReadinessTests(SimpleTestCase):
+    def setUp(self):
+        self.enterContext(
+            patch(
+                "apps.tenant_apps.notify_v2.services.whatsapp_onboarding.verified_workspace_sender",
+                return_value=True,
+            )
+        )
+        self.enterContext(
+            patch(
+                "apps.tenant_apps.notify_v2.services.whatsapp_acceptance.current_acceptance",
+                return_value=True,
+            )
+        )
+
     @override_settings(
         WHATSAPP_CLOUD_PHONE_NUMBER_ID="phone",
         WHATSAPP_CLOUD_ACCESS_TOKEN="token",
         WHATSAPP_CLOUD_WEBHOOK_VERIFY_TOKEN="verify",
         WHATSAPP_CLOUD_APP_SECRET="secret",
     )
-    def test_ready_when_configuration_and_reconciliation_are_clean(self):
+    def test_ready_when_current_acceptance_and_reconciliation_are_clean(self):
         receipts = MagicMock()
         receipts.filter.return_value.count.return_value = 0
         receipts.count.return_value = 3
@@ -691,7 +748,12 @@ class WhatsAppCloudReadinessTests(SimpleTestCase):
             ),
             patch(
                 "apps.tenant_apps.notify_v2.services.whatsapp_readiness.get_whatsapp_cloud_integration",
-                return_value=SimpleNamespace(is_enabled=True),
+                return_value=SimpleNamespace(
+                    is_enabled=True,
+                    callback_verified_at=True,
+                    callback_verified_revision=1,
+                    configuration_revision=1,
+                ),
             ),
             patch(
                 "apps.tenant_apps.notify_v2.services.whatsapp_readiness.get_whatsapp_cloud_credentials",

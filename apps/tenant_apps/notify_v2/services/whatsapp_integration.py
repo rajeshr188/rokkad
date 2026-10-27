@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
@@ -16,9 +16,11 @@ class WhatsAppIntegrationError(ValueError):
 class WhatsAppCloudCredentials:
     api_version: str
     phone_number_id: str
-    access_token: str
-    webhook_verify_token: str
-    app_secret: str
+    access_token: str = field(repr=False)
+    webhook_verify_token: str = field(repr=False)
+    app_secret: str = field(repr=False)
+    configuration_revision: int = 0
+    business_account_id: str = ""
 
 
 def _cipher():
@@ -28,7 +30,9 @@ def _cipher():
     try:
         return Fernet(key.encode())
     except (TypeError, ValueError) as exc:
-        raise ImproperlyConfigured("WORKSPACE_SECRET_ENCRYPTION_KEY is not a valid Fernet key.") from exc
+        raise ImproperlyConfigured(
+            "WORKSPACE_SECRET_ENCRYPTION_KEY is not a valid Fernet key."
+        ) from exc
 
 
 def _encrypt(value):
@@ -39,7 +43,9 @@ def _decrypt(value):
     try:
         return _cipher().decrypt(value.encode()).decode()
     except InvalidToken as exc:
-        raise WhatsAppIntegrationError("Workspace WhatsApp credentials cannot be decrypted.") from exc
+        raise WhatsAppIntegrationError(
+            "Workspace WhatsApp credentials cannot be decrypted."
+        ) from exc
 
 
 def get_whatsapp_cloud_integration(workspace_id):
@@ -51,6 +57,8 @@ def get_whatsapp_cloud_credentials(workspace_id, *, require_enabled=True):
     if integration is None or (require_enabled and not integration.is_enabled):
         return None
     return WhatsAppCloudCredentials(
+        configuration_revision=integration.configuration_revision,
+        business_account_id=integration.business_account_id,
         api_version=integration.api_version,
         phone_number_id=integration.phone_number_id,
         access_token=_decrypt(integration.access_token_ciphertext),
@@ -61,16 +69,31 @@ def get_whatsapp_cloud_credentials(workspace_id, *, require_enabled=True):
 
 @transaction.atomic
 def set_whatsapp_cloud_integration(
-    *, workspace_id, actor, api_version, phone_number_id, access_token="",
-    webhook_verify_token="", app_secret="", is_enabled=False,
+    *,
+    workspace_id,
+    actor,
+    api_version,
+    phone_number_id,
+    access_token="",
+    webhook_verify_token="",
+    app_secret="",
+    is_enabled=False,
+    business_account_id="",
 ):
-    integration = WhatsAppCloudIntegration.objects.select_for_update().filter(
-        workspace_id=workspace_id
-    ).first()
-    if integration is None and not all((access_token, webhook_verify_token, app_secret)):
-        raise WhatsAppIntegrationError("All three secrets are required for initial setup.")
+    integration = (
+        WhatsAppCloudIntegration.objects.select_for_update()
+        .filter(workspace_id=workspace_id)
+        .first()
+    )
+    if integration is None and not all(
+        (access_token, webhook_verify_token, app_secret)
+    ):
+        raise WhatsAppIntegrationError(
+            "All three secrets are required for initial setup."
+        )
     if integration is None:
         integration = WhatsAppCloudIntegration(workspace_id=workspace_id)
+    integration.business_account_id = business_account_id.strip()
     integration.api_version = api_version.strip()
     integration.phone_number_id = phone_number_id.strip()
     integration.is_enabled = is_enabled
@@ -85,11 +108,14 @@ def set_whatsapp_cloud_integration(
         raise WhatsAppIntegrationError("API version and phone-number ID are required.")
     integration.full_clean()
     integration.save()
+    integration.refresh_from_db()
     return integration
 
 
 __all__ = [
-    "WhatsAppCloudCredentials", "WhatsAppIntegrationError",
-    "get_whatsapp_cloud_credentials", "get_whatsapp_cloud_integration",
+    "WhatsAppCloudCredentials",
+    "WhatsAppIntegrationError",
+    "get_whatsapp_cloud_credentials",
+    "get_whatsapp_cloud_integration",
     "set_whatsapp_cloud_integration",
 ]

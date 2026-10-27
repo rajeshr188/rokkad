@@ -1,0 +1,27 @@
+{% extends 'base_tenant.html' %}
+{% block title %}Customer WhatsApp checks{% endblock %}
+{% block workspace_content %}
+<section class="container py-3" hx-history="false">
+  <h1 class="h3">WhatsApp check &amp; messaging choice</h1>
+  <p><strong>{{ party }}</strong> &mdash; {{ contact.value }}<br>Business: {{ request.workspace.name }}</p>
+  <p>A check confirms access to this WhatsApp number at that time. It does not confirm customer identity. Ordinary customer records remain available while checks are pending.</p>
+  <dl><dt>WhatsApp access</dt><dd>{{ wa_state.verified_at|default:'Not confirmed' }}</dd><dt>Requested-document choice</dt><dd>{{ wa_state.consent }}</dd></dl>
+  {% if not wa_ready %}<p class="alert alert-info">Customer WhatsApp checks are pending this business's accepted connection and activation.</p>{% endif %}
+  <h2 class="h5">1. Customer-requested WhatsApp check</h2>
+  <form method="post" class="card card-body mb-3">{% csrf_token %}<input type="hidden" name="action" value="request">{{ check_form.as_p }}<button type="submit" class="btn btn-primary" {% if not wa_ready %}disabled{% endif %}>Prepare WhatsApp check</button></form>
+  {% if wa_instructions %}
+  <div class="card card-body mb-3">
+    <h3 class="h6">Ask the customer to send the check</h3>
+    <p>From {{ contact.value }} in WhatsApp, send the line below alone to {{ sender_number }} before {{ wa_challenge.expires_at }}. A representative must use the displayed contact's WhatsApp. Opening this page again keeps the same check.</p>
+    <code class="text-break">{{ wa_instructions.line }}</code>
+    <p class="mt-2"><a href="{{ wa_instructions.url }}" target="_blank" rel="noreferrer noopener">Open WhatsApp with the check message</a></p>
+    <p>Return here after sending to check the result. This does not allow later messages.</p>
+  </div>
+  {% endif %}
+  <h2 class="h5">2. Record the separate messaging choice</h2>
+  <p>Explain to the customer: &ldquo;{{ request.workspace.name }} may send documents I specifically request to this WhatsApp number. I can reply STOP to withdraw this choice.&rdquo;</p>
+  <p>This choice does not permit promotions or debt-collection messages. Saving it sends nothing. Customer sending remains pending activation.</p>
+  <form method="post" class="card card-body mb-3">{% csrf_token %}<input type="hidden" name="action" value="consent">{{ consent_form.as_p }}<button type="submit" class="btn btn-primary">Record customer choice</button></form>
+  <a href="{% url 'workspace_slug_party_detail' request.workspace.slug party.pk %}?tab=contacts">Back to customer contacts</a>
+</section>
+{% endblock %}
