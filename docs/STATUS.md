@@ -9,7 +9,9 @@ tags: [status, architecture]
 
 ## Workspace WhatsApp connection-test candidate verified locally (27 October)
 
-The isolated `work/workspace-whatsapp-acceptance-20261027` branch implements the
+Draft [PR 32](https://github.com/rajeshr188/rokkad/pull/32), application source
+`4645102e`, is open; hosted checks are pending. The isolated
+`work/workspace-whatsapp-acceptance-20261027` branch implements the
 [connection-test candidate](implementation/workspace-whatsapp-acceptance-20261027.md):
 optional business/sender numbers in both creation flows, pending setup display,
 database-controlled revisions, exact Meta phone/WABA identity checks, callback
@@ -24,9 +26,11 @@ Validation: the **70-test focused suite passes** (196 seconds), followed by the
 additional latest-unknown regression plus two affected delivery reruns (**3 pass**).
 Owner-settings rollback/replay of all six new migrations on the isolated test DB,
 migration drift, Django checks, Ruff/Black, supported-app boundaries, repository
-hygiene and 3322 documentation links pass. All Meta calls are mocked; restricted
+hygiene and documentation links pass. All Meta calls are mocked; restricted
 NOSUPERUSER/NOBYPASSRLS tests cover claims, independent-connection visibility,
 concurrency, immutability and isolation. This is not live provider acceptance.
+The hosted boundary suite now explicitly includes the Notify regression and new
+acceptance modules; the existing CI selection remains conservative.
 
 Source is under `.worktrees/workspace-whatsapp-acceptance-20261027`; main retains
 the current production source. No deployment, live migration, JCL token/access
