@@ -29,10 +29,19 @@ access, with JCL ownership retained. Existing platform runtime assets are unchan
 The owner also approves a separate Employee runtime and its three limited assets
 in `call_6b3946b5ef424533958dad45eac91005`. Meta creates JCL WA Runtime (`61596147831487`)
 and confirms only app Develop/test/insights, JCL Messages/phone-view and JCL
-template-view; no platform sender assets. A 60-day, two-WhatsApp-scope token form is
-prepared but not generated. Secure local custody passes a synthetic roundtrip.
-Next is token approval/read-only verification, callback/sender checks, then a
-separately authorised one-run test and genuine App Review evidence. No repeat business registration, number creation or key
+template-view; no platform sender assets. The owner approves token creation/local
+custody and read-only checks in `call_3ef195fdf46c45ffb8d955b0f655cc77`. The token is
+generated once, saved under Windows CurrentUser encryption with owner/SYSTEM ACL,
+and verified for Rokkad Platform, SYSTEM_USER, 60 days (expiry 2026-12-26T16:17:05+05:30).
+Meta's API additionally reports `public_profile` alongside the two UI-selected
+WhatsApp permissions; this difference is documented. JCL account access, exact
+sender membership and number pass authenticated v26.0 GET checks. No templates exist.
+Production remains unchanged. Receive-only preflight verifies the existing
+encryption key, verified phone, empty subscriptions/integration/jobs and off gates;
+no new key/migration/restart is needed. The exact per-JCL callback plan and a
+static English Utility test template are fully prepared, not applied/submitted.
+Next is approval for these two concrete changes, then a separately authorised
+one-run live test and genuine App Review evidence. No repeat business registration, number creation or key
 custody task. Root pre-existing work is preserved; merged source is isolated.
 
 ## Historical pre-approval preparation checkpoint (27 October)

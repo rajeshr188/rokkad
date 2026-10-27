@@ -103,7 +103,7 @@ messaging-account read-only templates. No platform sender asset is selected.
 The first tab detaches during picker loading; a fresh tab reopens the same created
 identity without duplication, then the approved three-asset assignment succeeds.
 
-A token wizard is now staged for Rokkad Platform, 60 days, only
+Before the subsequent approval below, a token wizard is staged for Rokkad Platform, 60 days, only
 `whatsapp_business_management` and `whatsapp_business_messaging`. Generate token
 has not been clicked. It also installs the app for this system user. A one-use
 encrypted browser handoff and CurrentUser DPAPI custody pass synthetic encryption
@@ -115,6 +115,93 @@ sender/callback acceptance, genuine template approval and a separately authorise
 one-run live test remain. Never reuse the platform sender's credential for JCL.
 Tech Provider access verification and App Review remain separate external gates;
 no App Review submission is made by this release.
+
+## JCL token generated and read-only API acceptance
+
+Owner approval `call_3ef195fdf46c45ffb8d955b0f655cc77` covers generation, installation
+of Rokkad Platform for JCL WA Runtime, private Windows CurrentUser-encrypted custody
+and exact read-only Meta account/sender/template checks. The token is generated
+once. No plaintext token file, clipboard copy or chat exposure occurs. A one-use
+RSA/AES encrypted browser handoff is imported into DPAPI; local decryption verifies,
+file ACL is owner/SYSTEM only, and the transfer private key/envelope are removed.
+No new recovery key or user custody task is created. Production is unchanged.
+
+Meta's Installed apps details confirms the two requested WhatsApp permissions.
+`debug_token` confirms Rokkad Platform, valid SYSTEM_USER, 60-day actual duration
+and expiry **2026-12-26T16:17:05+05:30**. Its effective scope list also includes `public_profile`,
+although that permission was not selected in the wizard. Preserve this explicit
+difference between requested UI scopes and provider-reported scopes; do not claim
+the introspected token has only two entries. No additional permission is selected.
+
+Business Settings returns system-user ID `61596147831487`; authenticated `/me`
+returns API subject `122093613279538261`. Both names resolve to JCL WA Runtime,
+and introspection agrees with the API subject. The first operator check incorrectly
+requires ID equality and stops before business checks. Correct validation keeps
+both identifiers, requires expected app/type/validity/scopes, and verifies the exact
+JCL account and sender instead of equating the identifiers. Earlier masked diagnostics
+are retained. The capture helper also removes its obsolete EAA-prefix assumption;
+the value is accepted only from Meta's generated-token field and validated with Meta.
+
+Authenticated **GET-only v26.0** checks pass: JCL WABA `1845603269778871`, phone ID
+`1395719510295537`, exact dedicated number ending2536 and its membership in that
+account. The template list is empty with no next page. No app subscription/callback
+override, template submission, production credential installation or message occurs.
+Next prepare the receive-only Workspace connection and a genuine neutral utility
+test-template review; both remain separately approved external changes before a
+separately authorised one-run delivery test. Do not recreate sender/business assets.
+
+Private receipts: `jcl-token-authorization.json`, `jcl-token-custody.json`,
+`jcl-meta-readonly.json` and `jcl-installed-app-scopes.png` in the task evidence folder.
+No credential or token fingerprint is copied into repository documentation.
+
+## Receive-only connection and test template prepared, not applied
+
+Fresh read-only preflight confirms JCL's phone code status VERIFIED, zero app
+subscriptions, no saved integration or WhatsApp jobs, active owner settings/write
+authority and an existing valid Workspace encryption key. A synthetic encrypt/
+decrypt check succeeds. No new deployment key, migration or restart is required.
+The acceptance policy and customer challenge allowlist remain empty.
+
+The concrete receive-only plan saves the supplied business number ending2536 as
+JCL's business contact/sender, uses existing CompanyForm/control-plane audit and
+Workspace integration services, installs the scoped token plus existing Rokkad
+Platform app secret and a new JCL-only verify token with existing encrypted storage,
+then verifies the exact sender. It enables authenticated callbacks only.
+
+Meta's [official per-WABA override reference](https://www.postman.com/meta/whatsapp-business-platform/request/l6a09ow/override-callback-url)
+is inspected in its rendered Docs and Body tabs. The planned single WABA-specific
+POST is `/v26.0/1845603269778871/subscribed_apps`, with JSON `override_callback_uri`
+set to `https://rokkad.com/w/jcl/notifications/webhooks/whatsapp/cloud/` and
+`verify_token` set to the same new private value. Readback must retain existing
+subscriptions, identify Rokkad Platform and return that exact override. Actual
+Meta verification must record the current callback revision; do not self-create
+verification evidence. The app-global platform callback is preserved. Existing
+encrypted recovery coverage must include the saved scoped configuration.
+
+The public-only Rokkad form is prepared with v26.0 and exact WABA/phone IDs; all
+secret fields remain blank and callbacks remain off. An earlier checkbox action
+lands on empty-secret validation; a restricted server recheck confirms nothing
+is saved and zero WhatsApp jobs/receipts/templates exist. A clean GET draft is
+retained; do not repeat the failed interaction blindly or claim it enabled callbacks.
+
+JCL's Meta template form is also prepared as English, Utility/Default,
+`jcl_connection_test_v1`, with one static body only:
+
+> You requested a WhatsApp connection test for J Champalal Pawn Broker on Rokkad. This is the test message. Reply STOP to stop WhatsApp messages from this business.
+
+Header/footer/buttons/variables are absent. The live preview matches and Submit
+for review is enabled, but is NOT clicked. Meta can reject/reclassify this proposed
+category; approval is not guaranteed and a changed category must not pass the
+utility-only application gate. This is a requested technical check for the acting
+administrator, not a loan/customer notice or sending authority.
+
+Both next changes await concrete owner approval: production receive-only
+installation/subscription, and template submission to Meta. No billing/payment,
+test/customer activation, job/run creation or message is included. Real delivery
+still requires a separately reviewed, dated one-run test after connection and
+template acceptance. Private staged inputs are `jcl-receive-only-plan.json`,
+`jcl-test-template-draft.json`, `jcl-connection-prerequisites.json`,
+`jcl-receive-preparation.json` and the two draft screenshots in the task folder.
 
 The root checkout retains pre-existing work at `23db5061`; no reset/clean is run.
 Merged application source is in the pinned acceptance worktree; this release
