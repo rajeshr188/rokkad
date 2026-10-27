@@ -7,6 +7,40 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+Receive-only preparation after token acceptance: fresh preflight confirms
+phone code VERIFIED, no JCL subscriptions/integration/jobs, and existing Workspace
+encryption key roundtrip. No new key/migration/restart needed. Exact callback
+override JSON verified against Meta's rendered official Postman reference:
+POST1845603269778871/subscribed_apps with override_callback_uri + verify_token;
+preserve app-global platform callback and disabled send gates. Public-only Rokkad
+draft has v26.0/WABA/phone IDs, secrets blank/callbacks off. One checkbox interaction
+shows empty-secret validation; server recheck proves no save or job. Clean draft
+retained, do not blindly repeat that input. JCL Meta English utility template
+jcl_connection_test_v1 is fully drafted (one static BODY, no header/footer/buttons/
+variables); Submit for review enabled but NOT clicked. Plan+template public JSON
+and proof hashes saved as jcl-receive-preparation.json in task folder. Both actual
+production receive-only install/subscription and template submission await new
+concrete approval. Last token approval explicitly preserves production unchanged.
+
+27 October JCL token checkpoint: owner approves call_3ef195fdf46c45ffb8d955b0f655cc77.
+The token IS GENERATED once and saved/roundtrip-verified under Windows CurrentUser
+DPAPI in AppData Local Rokkad/workspace-whatsapp/jcl-runtime-token-20261027.dpapi,
+with owner/SYSTEM ACL only. Do not generate again or reuse the platform token.
+Meta Installed apps confirms Rokkad Platform for JCL WA Runtime61596147831487 and
+the two selected WhatsApp scopes. Introspection confirms valid SYSTEM_USER,
+app29073144055649491, exactly60days, expiry 2026-12-26T16:17:05+05:30. API additionally
+reports public_profile despite only two UI-selected permissions; record that fact.
+Business Settings ID61596147831487 and /me API ID122093613279538261 differ; both
+resolve to JCL WA Runtime, and introspection agrees with /me. Do not require these
+different identifiers to be equal. Exact WABA1845603269778871 and phone1395719510295537
+(ending2536) pass authenticated v26.0 GET checks. Template list is empty, no truncation.
+Encrypted browser handoff writes no plaintext; one-use private key/envelope removed.
+No production JCL credential, callback, subscription, template or message is created.
+Next prepare receive-only scoped config and genuine neutral utility template review;
+production installation/subscription and template submission need concrete approval.
+Evidence: jcl-token-custody.json, jcl-meta-readonly.json, jcl-installed-app-scopes.png
+under the workspace-whatsapp-release-20261027 task folder. Earlier entries historical.
+
 27 October accepted code-only production release: PR32 merged cdae10fc, exact
 source4d104935, image39b4905fca1b. All8 migrations applied, no pending schema;
 2229 hashes/readers, 89 original-data tables,15 financial samples,52 screens pass.
