@@ -83,7 +83,12 @@ The first hosted boundary run had one error: a business-access test's minimal jo
 was read for `channel` before the existing business-write guard. Restoring that
 guard's precedence fixes the regression and retains the WhatsApp permit boundary.
 The 43-test customer/webhook/access subset and eight-migration owner-settings
-rollback/replay pass. Broader regressions and refreshed CI are recorded below.
+rollback/replay pass. The broader **276-test suite passes** in 380 seconds
+across Party, Notify acceptance/delivery/webhooks/access/isolation, Workspace
+registry and subscription access policy. Application source `2cfb048c` is pushed
+to PR 32; hosted CI is running. Ruff/Black, Django checks, migration drift,
+1403 tracked Python import boundaries, hygiene and all-current documentation
+(3330 links / 891 files) pass. All provider calls remain mocked.
 
 ## Routes
 
@@ -100,6 +105,27 @@ before any JCL Meta callback is configured. Preserve Rokkad's existing app-globa
 platform webhook. A JCL-specific override still needs exact API authorization.
 
 ## Verification and release
+
+Authenticated browser recheck after the customer regression run confirms Rokkad
+business **Verified**, Tech Provider access verification **In review**, and App
+Review draft **29207549582208937 Not submitted**. The latter still lists both
+WhatsApp permissions and public_profile. No form is resubmitted or permission
+changed. Meta's current text says access review typically takes around five
+business days and may request more information; this is not guaranteed approval.
+Read-only screenshots are retained under `.tmp/whatsapp-jcl-customer-20261027/` as
+`verification-recheck-customer-candidate.png` and
+`app-review-recheck-customer-candidate.png`. The unfinished App Review tab is kept.
+
+The next live sequence is: finish cross-business authorization and genuine App
+Review preparation, review a code-only deployment with the eight owner migrations
+and sending disabled, install only JCL-scoped credentials, verify the exact JCL
+callback without replacing the platform callback, then prepare an approved static
+test template and a new exact recipient/date/budget policy. Live test sending needs
+its own approval. Match delivery evidence before separately activating attended
+customer checks; permissible customer purposes and customer sending require their
+own acceptance. Existing platform-owner approvals cannot authorize these steps.
+After retained evidence exists, roll back the application compatibly rather than
+undoing guarded evidence migrations.
 
 Focused tests run against a separate local test database using owner-backed test
 settings. Adversarial queries, immutability and the real sender transaction tests

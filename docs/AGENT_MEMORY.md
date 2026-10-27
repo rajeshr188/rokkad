@@ -20,10 +20,17 @@ callbacks lock Company/integration before receipt/job locks. Current configurati
 is rechecked after HMAC snapshot. Malformed callback shapes return 400. The original
 CI boundary error is corrected by keeping business-write checks before the private
 WhatsApp permit guard; all other original hosted suites passed. 43 focused tests
-and eight-migration isolated rollback/replay pass; broader verification follows.
+and eight-migration isolated rollback/replay pass. The broader 276-test suite
+passes in 380 seconds; source `2cfb048c` is pushed to draft PR 32 and hosted CI
+is running. Ruff/Black, Django/migration drift, imports, hygiene and 3330 links
+in 891 current docs pass.
 No deployment, live access grant, token, callback or message is authorised by this
 coding increment. Continue genuine Meta authorisation and controlled JCL acceptance
 after review; do not duplicate the submitted access-verification form.
+The browser recheck after the customer suite still confirms business Verified,
+access In review and App Review Not submitted. Screenshots are in the existing
+task folder with `*-recheck-customer-candidate.png` names; the App Review tab is
+kept for continuation. No new Meta permissions or forms are changed.
 
 27 October implementation continuation: new isolated branch/worktree
 `work/workspace-whatsapp-acceptance-20261027` /

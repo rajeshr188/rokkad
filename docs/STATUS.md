@@ -32,9 +32,17 @@ Initial PR 32 CI passed all other suites; boundary had one error because the new
 dispatch guard read the channel before the existing business-write check. The
 continuation restores that check's precedence; its regression passes. The 43-test
 customer/webhook/access subset passes and all eight migrations pass owner-settings
-rollback/replay on the isolated test DB. Broader regressions and refreshed CI follow.
+rollback/replay on the isolated test DB. **276 broader regressions pass** in 380 seconds, covering Party, Notify,
+connection acceptance, callbacks, access policy and the RLS registry. Ruff/Black,
+Django checks, migration drift, import boundaries, hygiene and all-current docs
+checks pass. Application source `2cfb048c` is pushed; refreshed hosted CI is running.
 See the [workflow](flows/phone-verification-and-workspace-whatsapp.md) and
 [implementation](implementation/workspace-whatsapp-acceptance-20261027.md).
+
+Fresh authenticated Meta recheck after the test run still shows Rokkad business
+Verified, access verification In review and App Review Not submitted. No repeated
+business registration or access submission is needed. Genuine client authorization,
+review evidence, deployment and a separately approved live JCL test remain.
 
 ## Workspace WhatsApp connection-test candidate verified locally (27 October)
 
