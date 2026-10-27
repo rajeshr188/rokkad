@@ -79,4 +79,4 @@ not a rerun of financial or permission workflows or a complete accessibility aud
 Ignored evidence is under `outputs/icons-color-mode-20261027/`, including 52
 screenshots, rendered HTML and `results.json`. Desktop and mobile screenshots
 were visually inspected. This increment is prepared on
-`work/icons-color-mode-20261027`; production deployment remains a separate step.
+`work/icons-color-mode-20261027`; the subsequent [production release](icons-color-mode-release-20261027.md) is accepted.
