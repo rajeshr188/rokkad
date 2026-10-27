@@ -20,9 +20,16 @@ Three older scratch DBs archived/retired; latest privileges2 retained. JCL setup
 GET confirms empty integration/callbacks off. Two limited partner grants are owner-approved in call_b018bbcbb4084e49bfefee5d17b4e58d
 and confirmed in Meta: Rokkad phoneMessages+automaticphoneview and WABAtemplateview,
 JCL ownership retained. Existing platform runtime still has its original3 assets.
-Separate JCL WhatsApp Runtime Employee form is drafted, not created. Prepare that
-identity's limited asset assignment/credential, then callback and separate one-run
-test; do not repeat the completed partner grants. Existing platform token must not be expanded/reused.
+Owner approves separate runtime+limited assets in call_6b3946b5ef424533958dad45eac91005.
+Meta creates JCL WA Runtime Employee61596147831487 and readback confirms exactly
+app29073144055649491 Develop(autoTest/Insights), phone1839207803762347 Messages/
+autoPhoneView, WABA1845603269778871 TemplateView. No platform sender assets. Long
+name JCL WhatsApp Runtime was rejected; shorter name succeeds, no duplicate created.
+Token wizard staged with60days and only whatsapp_business_management/messaging;
+no token generated. One-use encrypted handoff/CurrentUserDPAPI synthetic test passes
+under Windowsrajes. Ask action-time token+app-install/local-custody approval before
+Generate token. Do not repeat partner grants/system-user creation/asset assignment.
+Then read-only exactJCLMeta checks, callback and separately approved live test remain. Existing platform token must not be expanded/reused.
 Root remains23db with pre-existing work preserved; docs recorded in isolated
 workspace-whatsapp-records worktree based on cdae. See release record before
 another rollout action. Earlier checkpoints below are historical.
