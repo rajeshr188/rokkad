@@ -7,6 +7,149 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+27 October customer continuation: PR 32 now includes WhatsApp-only Party contact
+challenge/consent/STOP from retained PR 28, without SMS helpers/transports/account
+models. Two new Party tables bring the registry to 165 and candidate migrations to
+eight. The exact Workspace allowlist defaults empty; challenge issuance/consumption
+requires current sender, callback revision and delivered connection acceptance.
+Choices are independent append-only requested-document evidence. STOP is processed
+even when challenges are off, covers matching shared/legacy-formatted contacts and
+deduplicates provider IDs. Current contact/source revision is mandatory; changing
+back cannot restore proof/choice. No customer dispatch path is opened. Mixed inbound
+callbacks lock Company/integration before receipt/job locks. Current configuration
+is rechecked after HMAC snapshot. Malformed callback shapes return 400. The original
+CI boundary error is corrected by keeping business-write checks before the private
+WhatsApp permit guard; all other original hosted suites passed. 43 focused tests
+and eight-migration isolated rollback/replay pass. The broader 276-test suite
+passes in 380 seconds; source `2cfb048c` is pushed to draft PR 32 and hosted CI
+is running. Ruff/Black, Django/migration drift, imports, hygiene and 3330 links
+in 891 current docs pass.
+No deployment, live access grant, token, callback or message is authorised by this
+coding increment. Continue genuine Meta authorisation and controlled JCL acceptance
+after review; do not duplicate the submitted access-verification form.
+The browser recheck after the customer suite still confirms business Verified,
+access In review and App Review Not submitted. Screenshots are in the existing
+task folder with `*-recheck-customer-candidate.png` names; the App Review tab is
+kept for continuation. No new Meta permissions or forms are changed.
+
+27 October implementation continuation: new isolated branch/worktree
+`work/workspace-whatsapp-acceptance-20261027` /
+`.worktrees/workspace-whatsapp-acceptance-20261027` implements a WhatsApp-only
+business-number/identity and controlled connection-test candidate. Main app source
+is unchanged. Draft PR 32 is open (https://github.com/rajeshr188/rokkad/pull/32),
+initial application source 4645102e; current customer continuation and CI outcome are above. The boundary CI suite now
+explicitly runs Notify regression/acceptance modules. Do not merge the retained
+mixed SMS PR 28. Two new Workspace evidence
+tables, six owner migrations, forced RLS/composite/immutability guards, a signed
+separately consented own-number review, committed single claim, default-empty
+operator policy and exact recipient/configuration delivery matching are in place.
+Only the worker's process-local test permit can enter Notify WhatsApp dispatch;
+ordinary customer sending stays closed pending its own proof/consent/use-case slice.
+Callback enablement is separate from sending. Canonical namespace reversal uses
+`/w/jcl/notifications/webhooks/whatsapp/cloud/`; earlier notes saying `/notify-v2/`
+under `/w/jcl/` are corrected before any JCL registration. Preserve the existing
+platform callback and platform owner policies/choices.
+70 focused tests pass; the latest-unknown regression plus two affected delivery
+reruns also pass. Actual owner-settings test-DB rollback/replay, migration drift,
+Django checks, Ruff/Black, import boundaries, repository hygiene and docs pass.
+Local wrappers/evidence are under `.tmp/whatsapp-jcl-customer-20261027/`; the
+separate test database is `test_rokkad_workspace_wa_20261027`. No secret is copied
+into the worktree. The customer WhatsApp-only extraction is staged above. Next: actual Meta
+authorization and honest review evidence. No deployment,
+live migration, token, access grant, callback write, message or activation occurs.
+See [implementation](implementation/workspace-whatsapp-acceptance-20261027.md).
+
+27 October app-authorization inspection: Rokkad Platform's authenticated dashboard
+still offers Become a Tech Provider. Its confirmation explicitly describes access
+to data owned by other business portfolios and requires business verification,
+access verification and App Review. It warns the Tech Provider identification
+cannot be reversed. The owner subsequently approves the declaration
+(`call_1021c3fa0ae64c74b080e689dfce38c7`); the agent clicks it and fresh UI removes
+the enrollment card and exposes Review / Verification / App Review. Declaration
+is COMPLETE, not provider approval; do not repeat it. Verification confirms
+Rokkad portfolio 1758180855292885 is Verified. Access verification is separate:
+its form is prepared with SaaS Platform, managed portfolios Rokkad
+and JCL, https://rokkad.com/ and a truthful explanation distinguishing planned
+client messaging from current platform-to-owner sending. The owner explicitly
+approves submission (`call_aca413cd6c754e45bb25b0ae69dbbaf7`); Submit verification
+is clicked once and Meta confirms Submitted / In review on 27 October. Meta says
+it will reach out within 5 days if more information is needed; this is not an
+approval deadline or Verified result. Do not submit again. Meta sets deadline
+26 December 2026 to avoid app restrictions. App Review draft 29207549582208937
+is Not submitted and requests both WhatsApp permissions plus public_profile;
+it needs allowed-use descriptions, screencasts/API tests, data handling and reviewer
+instructions. Do not certify missing workflows or submit invented evidence.
+Both WhatsApp permissions previously showed Ready for testing,
+not evidence of approved cross-business production access. The direct Tech Provider
+onboarding panel renders blank; the dashboard entry exposes the actual dialog.
+Retain the existing app and separate JCL ownership. No new app, token, partner grant,
+callback or production setting is created. The subsequent local acceptance
+candidate is recorded above; genuine App Review evidence and customer proof
+remain while access verification is in review. Evidence in
+`.tmp/whatsapp-jcl-customer-20261027/`: `tech-provider-verification.png`,
+`access-verification-draft.png`, `access-verification-submitted.png`,
+`app-review-requirements.png`.
+
+The owner selects JCL as the first Workspace-to-customer WhatsApp Workspace on
+27 October and then chooses a dedicated JCL business number. The earlier proposed
+personal number ending 6981 is withdrawn as a shop-sender candidate; it stays on
+regular WhatsApp Messenger with the existing Rokkad owner pairing. No personal
+account migration/coexistence investigation is needed. The owner supplies the
+dedicated Indian JCL number ending 2536, initially reporting no WhatsApp account.
+Its subsequent Meta phone verification and Connected status are recorded below.
+The owner confirms JCL has no Meta business portfolio. Browser access recovers
+through a fresh tab in the same Chrome browser; only Rokkad is listed in its
+portfolio selector. With the owner's explicit creation/Commercial Terms approval,
+J Champalal Pawn Brokers is CREATED as portfolio 1304699488403826, administrator
+Rajesh Rathod / rajeshrathodh@gmail.com with Full access Everything. Optional
+social assets and invitations are skipped. Its generic home page requires a
+Page/Instagram profile, but direct Business settings works.
+Tab 816827507 prepares a new WhatsApp profile with the same display name and
+Finance and Banking category. The owner's subsequent setup attempt shows error
+2655102 requesting business contact information. Fresh inspection confirms legal
+name, address, business phone and website are blank; email is Pending confirmation.
+The CAPTCHA is now visible but expired. The owner supplies exact legal name
+J Champalal Pawn Broker (singular), Vellore shop address/PIN 632001, and confirms
+no website or public social Page. The owner approves public Page creation,
+Pages Policies and contact-profile save. On resumption tab 816827522 already
+shows Page creation success; do not create a duplicate. Page setup is completed
+with approved address/phone, exact singular legal name, Pawn Shop category and
+contact bio; optional artwork, WhatsApp-app linking and invitations are skipped.
+Actual URL https://www.facebook.com/profile.php?id=61595632123474 is accepted
+in JCL Business info and Changes saved is confirmed. Tax ID stays blank; email
+remains Pending confirmation and business Unverified. This is contact-profile
+acceptance, not proven WhatsApp eligibility. Tab 816827507 now has singular
+WhatsApp display name and actual Page URL. The owner explicitly approves the
+separate WhatsApp/Cloud API terms and retry. On resumption the UI is already past
+Details and at number entry; do not repeat that completed step. Add a new number
+is selected and the dedicated Indian number is entered. Meta then confirms a
+verification SMS sent to the correct number ending 2536; tab 816827507 is handed
+off at Verify your phone number. The owner completes the code directly and Meta
+now confirms Phone verification completed. No code is requested/read/stored by
+the agent and no resend is made. The final Create a new Messaging account form
+is prepared as J Champalal Pawn Broker, Asia/Kolkata. The owner approves Finish
+and its WhatsApp/Cloud API terms. On resumption account creation is already
+complete; do not click/recreate. Messaging account/WABA 1845603269778871 is Approved,
+owned by JCL portfolio 1304699488403826. Presence asset 1839207803762347 initially
+shows Pending, but the later WhatsApp Manager phone list shows Connected and
+explicit phone-number ID 1395719510295537. Do not confuse these IDs. No payment
+method/currency exists on the messaging-account summary; business Unverified and
+profile email Pending confirmation remain the last inspected state. Rokkad's JCL
+Workspace still has no integration; API authorization/webhook/identity and
+controlled delivery acceptance remain next. The earlier contact
+error no longer blocks reaching number verification; full eligibility is unproven.
+Do not copy Rokkad's address/site or infer a lending-policy rejection from this
+contact-detail error. No customer message, token, app permission or Rokkad runtime
+setting is created by this account completion. Do not recreate the portfolio
+or re-request its creation approval.
+Preserve personal pairing/consent and Rokkad's assets.
+Never substitute Rokkad's platform sender ending 0839. A 05:28 IST read-only audit
+finds JCL active but no Workspace integration, active WhatsApp templates, jobs or
+status receipts. Existing platform-to-owner pairing/consent/history are separate.
+Continue the [Workspace acceptance plan](plans/workspace-whatsapp-cloud-integration-acceptance.md)
+without restarting SMS. Current credential/configuration readiness is not a
+delivered acceptance test; PR 28 identity work also needs the controlled test flow.
+
 The owner-approved PR 29 code-only deployment is COMPLETE: main merge
 `c2f193dd`, source `15ee6874`, exact image `f3889dc1714f`.
 All eleven hosted gates, 2209-file reader parity,

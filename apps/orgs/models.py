@@ -22,6 +22,7 @@ class CompanyManager(models.Manager):
     def get_queryset(self):
         return super().get_queryset().filter(lifecycle_state="ACTIVE")
 
+
 class Company(models.Model):
     class LifecycleState(models.TextChoices):
         ACTIVE = "ACTIVE", _("Active")
@@ -33,6 +34,9 @@ class Company(models.Model):
     schema_name = models.CharField(max_length=63, unique=True, db_index=True)
     slug = models.SlugField(max_length=63, unique=True, db_index=True)
     name = models.CharField(_("Name"), max_length=200, unique=True)
+    business_phone = models.CharField(max_length=16, blank=True)
+    whatsapp_phone = models.CharField(max_length=16, blank=True)
+    phone_revision = models.PositiveBigIntegerField(default=1, editable=False)
     theme = ColorField(default="#FF0000")
     logo = models.ImageField(upload_to="company_logos/", null=True, blank=True)
     members = models.ManyToManyField(
@@ -63,8 +67,12 @@ class Company(models.Model):
     lifecycle_changed_at = models.DateTimeField(default=timezone.now)
     lifecycle_reason = models.TextField(blank=True)
     loan_workflow = models.CharField(
-        max_length=10, default="EXTENDED",
-        choices=[("EXTENDED", "Separate approval and disbursal"), ("SIMPLE", "Owner review and disburse")],
+        max_length=10,
+        default="EXTENDED",
+        choices=[
+            ("EXTENDED", "Separate approval and disbursal"),
+            ("SIMPLE", "Owner review and disburse"),
+        ],
     )
 
     objects = CompanyManager()  # Use custom manager
@@ -92,9 +100,12 @@ class Company(models.Model):
         if not self.slug:
             self.slug = slugify(self.schema_name or self.name)[:63]
         if self.pk:
-            original_slug = type(self).all_objects.filter(pk=self.pk).values_list(
-                "slug", flat=True
-            ).first()
+            original_slug = (
+                type(self)
+                .all_objects.filter(pk=self.pk)
+                .values_list("slug", flat=True)
+                .first()
+            )
             if original_slug is not None and self.slug != original_slug:
                 raise ValidationError("Workspace slug is immutable after creation.")
         super().save(*args, **kwargs)
@@ -156,7 +167,11 @@ class Membership(models.Model):
         # ]
 
     def save(self, *args, **kwargs):
-        from apps.orgs.services.workspace_roles import ensure_workspace_role, seed_workspace_roles
+        from apps.orgs.services.workspace_roles import (
+            ensure_workspace_role,
+            seed_workspace_roles,
+        )
+
         with transaction.atomic():
             seed_workspace_roles(self.company_id)
             ensure_workspace_role(self.company_id, self.role_id)
@@ -167,12 +182,20 @@ class Membership(models.Model):
 
 
 class WorkspaceRole(models.Model):
-    workspace = models.ForeignKey("Company", on_delete=models.PROTECT, related_name="local_roles")
-    role = models.ForeignKey("Role", on_delete=models.PROTECT, related_name="workspace_roles")
+    workspace = models.ForeignKey(
+        "Company", on_delete=models.PROTECT, related_name="local_roles"
+    )
+    role = models.ForeignKey(
+        "Role", on_delete=models.PROTECT, related_name="workspace_roles"
+    )
     revision = models.PositiveIntegerField(default=1)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["workspace", "role"], name="orgs_workspace_role_unique")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["workspace", "role"], name="orgs_workspace_role_unique"
+            )
+        ]
 
     def __str__(self):
         return self.role.name
@@ -180,11 +203,18 @@ class WorkspaceRole(models.Model):
 
 class WorkspaceRoleGrant(models.Model):
     workspace = models.ForeignKey("Company", on_delete=models.PROTECT, related_name="+")
-    workspace_role = models.ForeignKey(WorkspaceRole, on_delete=models.CASCADE, related_name="grants")
+    workspace_role = models.ForeignKey(
+        WorkspaceRole, on_delete=models.CASCADE, related_name="grants"
+    )
     permission = models.ForeignKey(Permission, on_delete=models.PROTECT)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["workspace_role", "permission"], name="orgs_workspace_role_grant_unique")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["workspace_role", "permission"],
+                name="orgs_workspace_role_grant_unique",
+            )
+        ]
 
 
 class Role(models.Model):
@@ -244,11 +274,17 @@ class CompanyInvitation(AbstractBaseInvitation):
         ]
 
     def save(self, *args, **kwargs):
-        from apps.orgs.services.workspace_roles import ensure_workspace_role, role_grant_fingerprint
+        from apps.orgs.services.workspace_roles import (
+            ensure_workspace_role,
+            role_grant_fingerprint,
+        )
+
         with transaction.atomic():
             if self._state.adding:
                 ensure_workspace_role(self.company_id, self.role_id)
-                self.role_fingerprint = role_grant_fingerprint(self.company_id, self.role_id)
+                self.role_fingerprint = role_grant_fingerprint(
+                    self.company_id, self.role_id
+                )
             super().save(*args, **kwargs)
 
     @classmethod
@@ -290,7 +326,9 @@ class CompanyInvitation(AbstractBaseInvitation):
                     **kwargs,
                 )
         except IntegrityError:
-            raise ValidationError("This email address is already invited for this company.")
+            raise ValidationError(
+                "This email address is already invited for this company."
+            )
         return instance
 
     def key_expired(self):
@@ -310,17 +348,24 @@ class CompanyInvitation(AbstractBaseInvitation):
 
     def send_invitation(self, request, **kwargs):
         from apps.platform_mail.services import enqueue_invitation
+
         return enqueue_invitation(self)
 
     def __str__(self):
         return f"Invited: {self.email} Status: {self.lifecycle_state()} "
 
 
-
-
 class CompanyPreferenceModel(models.Model):
     """Retained legacy raw values; no registry, defaults or deserialization."""
-    section = models.CharField("Section Name", max_length=150, db_index=True, blank=True, null=True, default=None)
+
+    section = models.CharField(
+        "Section Name",
+        max_length=150,
+        db_index=True,
+        blank=True,
+        null=True,
+        default=None,
+    )
     name = models.CharField("Name", max_length=150, db_index=True)
     raw_value = models.TextField("Raw Value", null=True, blank=True)
 
@@ -332,4 +377,8 @@ class CompanyPreferenceModel(models.Model):
 
 # Import AuditLog model to make it discoverable by migrations
 from apps.orgs.audit import AuditLog  # noqa: E402, F401
-from apps.orgs.storage_models import StorageInventoryRun, StorageInventoryObject, WorkspaceStorageUsage  # noqa: E402, F401
+from apps.orgs.storage_models import (
+    StorageInventoryRun,
+    StorageInventoryObject,
+    WorkspaceStorageUsage,
+)  # noqa: E402, F401

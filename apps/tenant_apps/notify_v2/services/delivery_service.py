@@ -141,38 +141,45 @@ def _send_via_whatsapp_cloud(
     if not config["phone_number_id"] or not config["access_token"]:
         raise RuntimeError("WhatsApp Cloud API is not enabled for this workspace.")
 
-    request_payload, message_mode = build_whatsapp_cloud_payload(
-        job=job, recipient_phone=recipient_phone, body=body
-    )
+    from .whatsapp_acceptance import authorized_test_payload
+
+    request_payload = authorized_test_payload(job)
+    message_mode = "template"
     url = f"https://graph.facebook.com/{config['api_version']}/{config['phone_number_id']}/messages"
-    response = requests.post(
-        url,
-        headers={
-            "Authorization": f"Bearer {config['access_token']}",
-            "Content-Type": "application/json",
-        },
-        json=request_payload,
-        timeout=20,
-    )
+    try:
+        response = requests.post(
+            url,
+            headers={
+                "Authorization": f"Bearer {config['access_token']}",
+                "Content-Type": "application/json",
+            },
+            json=request_payload,
+            timeout=(5, 15),
+            allow_redirects=False,
+        )
+    except requests.RequestException:
+        raise RuntimeError(
+            "Meta acceptance is unknown. No automatic retry is allowed."
+        ) from None
     try:
         payload = response.json()
     except ValueError:
         payload = {}
 
-    status_code = getattr(response, "status_code", 200)
-    if status_code >= 400:
-        error_message = (
-            payload.get("error", {}).get("message")
-            or getattr(response, "text", "")
-            or "Unknown error"
+    status_code = response.status_code
+    if not isinstance(payload, dict) or not 200 <= status_code < 300:
+        raise RuntimeError(
+            "Meta did not confirm acceptance of this test. No automatic retry is allowed."
         )
-        raise RuntimeError(f"WhatsApp Cloud API error: {error_message}")
-
     messages = payload.get("messages") or []
     message_id = (
         messages[0].get("id") if messages and isinstance(messages[0], dict) else ""
     )
-    return str(message_id or ""), message_mode
+    if not isinstance(message_id, str) or not message_id or len(message_id) > 150:
+        raise RuntimeError(
+            "Meta returned no valid message ID. Acceptance is unknown; do not retry."
+        )
+    return message_id, message_mode
 
 
 @dataclass(slots=True)
@@ -320,7 +327,11 @@ def _record_webhook_status(
 
 @transaction.atomic
 def process_whatsapp_cloud_webhook(
-    payload: dict, *, phone_number_id: str, signature_digest: str
+    payload: dict,
+    *,
+    phone_number_id: str,
+    signature_digest: str,
+    configuration_revision: int = 0,
 ) -> dict:
     summary = {
         "received_statuses": 0,
@@ -356,6 +367,7 @@ def process_whatsapp_cloud_webhook(
                     workspace_id=workspace_id,
                     event_key=payload_hash,
                     defaults={
+                        "configuration_revision": configuration_revision,
                         "payload_hash": payload_hash,
                         "phone_number_id": phone_number_id,
                         "provider_message_id": message_id,
@@ -387,6 +399,11 @@ def process_whatsapp_cloud_webhook(
                     summary["unknown_message_ids"].append(message_id)
                     continue
 
+                from .whatsapp_acceptance import receipt_matches_acceptance
+
+                if not receipt_matches_acceptance(job, receipt):
+                    summary["unknown_message_ids"].append(message_id)
+                    continue
                 error_messages = []
                 for error in status_event.get("errors") or []:
                     if isinstance(error, dict) and error.get("message"):
@@ -418,6 +435,13 @@ def dispatch_job(job: NotificationJob) -> bool:
     from apps.subscriptions.access_policy import require_business_write
 
     require_business_write(Company.all_objects.get(pk=job.workspace_id))
+    if job.channel == NotificationJob.Channel.WHATSAPP:
+        from .whatsapp_acceptance import authorized_test_payload
+
+        try:
+            authorized_test_payload(job)
+        except RuntimeError:
+            return False
     from apps.tenant_apps.loans.services.notice_delivery_readiness import (
         dispatch_with_transaction_review,
     )

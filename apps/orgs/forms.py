@@ -1,3 +1,4 @@
+from helpers.phone_numbers import normalize_phone
 from django.db import transaction
 from django import forms
 from django.utils.text import slugify
@@ -43,14 +44,11 @@ class ArchiveWorkspaceForm(forms.Form):
 
 class CustomCleanEmailMixin:
     def validate_invitation(self, email):
-        if (
-            Invitation.objects.filter(
-                email__iexact=email,
-                status=Invitation.Status.PENDING,
-                accepted=False,
-            )
-            .exists()
-        ):
+        if Invitation.objects.filter(
+            email__iexact=email,
+            status=Invitation.Status.PENDING,
+            accepted=False,
+        ).exists():
             raise AlreadyInvited
         elif Invitation.objects.filter(
             email__iexact=email,
@@ -133,19 +131,20 @@ class CompanyInvitationForm(forms.ModelForm):
                 initial=self.company,
                 widget=forms.HiddenInput(),
             )
-        self.fields["role"].help_text = _("Choose the access this person needs. Permissions come from this workspace's saved role settings.")
-        self.fields["email"].widget.attrs.update({"class": "form-control", "autocomplete": "email"})
+        self.fields["role"].help_text = _(
+            "Choose the access this person needs. Permissions come from this workspace's saved role settings."
+        )
+        self.fields["email"].widget.attrs.update(
+            {"class": "form-control", "autocomplete": "email"}
+        )
 
     def validate_invitation(self, email, company):
-        if (
-            Invitation.objects.filter(
-                email__iexact=email,
-                company=company,
-                status=Invitation.Status.PENDING,
-                accepted=False,
-            )
-            .exists()
-        ):
+        if Invitation.objects.filter(
+            email__iexact=email,
+            company=company,
+            status=Invitation.Status.PENDING,
+            accepted=False,
+        ).exists():
             raise AlreadyInvited
         elif Invitation.objects.filter(
             email__iexact=email,
@@ -251,11 +250,19 @@ class CompanyForm(forms.ModelForm):
     name = forms.CharField(label=_("Business Name"), required=True)
     logo = forms.ImageField(label=_("Logo"), required=False)
     theme = forms.CharField(label=_("Theme"), required=False, widget=ColorInput)
+    business_phone = forms.CharField(label=_("Business contact number"), required=False)
+    whatsapp_phone = forms.CharField(
+        label=_("WhatsApp business sender number"),
+        required=False,
+        help_text=_(
+            "Leave blank to use the business contact number. This is separate from your personal number."
+        ),
+    )
     # theme = forms.CharField(label=_("Theme"), required=False, widget=forms.TextInput(attrs={'type': 'color'}))
 
     class Meta:
         model = Company
-        fields = ("name", "logo", "theme")
+        fields = ("name", "business_phone", "whatsapp_phone", "logo", "theme")
         # widgets = {
         #     "theme": ColorWidget,
         # }
@@ -265,8 +272,14 @@ class CompanyForm(forms.ModelForm):
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-control"
         self.fields["name"].widget.attrs["autocomplete"] = "organization"
+        for name in ("business_phone", "whatsapp_phone"):
+            self.fields[name].widget.attrs.update(
+                {"inputmode": "tel", "autocomplete": "tel"}
+            )
         self.fields["theme"].label = _("Brand colour")
-        self.fields["logo"].help_text = _("Optional. If a submission fails, select the new image again before saving.")
+        self.fields["logo"].help_text = _(
+            "Optional. If a submission fails, select the new image again before saving."
+        )
 
     def clean_name(self):
         name = self.cleaned_data.get("name")
@@ -275,8 +288,7 @@ class CompanyForm(forms.ModelForm):
             if self.instance.pk:
                 # Allow the current instance's name
                 if (
-                    Company.all_objects
-                    .filter(name=name)
+                    Company.all_objects.filter(name=name)
                     .exclude(pk=self.instance.pk)
                     .exists()
                 ):
@@ -290,6 +302,12 @@ class CompanyForm(forms.ModelForm):
                         "Company with this name already exists."
                     )
         return name
+
+    def clean_business_phone(self):
+        return normalize_phone(self.cleaned_data.get("business_phone"))
+
+    def clean_whatsapp_phone(self):
+        return normalize_phone(self.cleaned_data.get("whatsapp_phone"))
 
     def clean(self):
         cleaned_data = super().clean()
@@ -308,7 +326,9 @@ class MembershipForm(forms.ModelForm):
 
 
 class MembershipRoleForm(forms.Form):
-    role = forms.ChoiceField(label=_("Role"), widget=forms.Select(attrs={"class": "form-select"}))
+    role = forms.ChoiceField(
+        label=_("Role"), widget=forms.Select(attrs={"class": "form-select"})
+    )
 
     def __init__(self, *args, roles, **kwargs):
         super().__init__(*args, **kwargs)

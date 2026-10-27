@@ -8,8 +8,8 @@
 <p>{% translate "Check the connection and message setup before sending customer notifications." %}</p>
 <section class="card card-body mb-3" aria-labelledby="whatsapp-heading">
   <h2 class="h5" id="whatsapp-heading">{% translate "WhatsApp connection" %}</h2>
-  <p><strong>{% if whatsapp_readiness.ready %}{% translate "Configuration checks passed" %}{% else %}{% translate "Setup needs attention" %}{% endif %}</strong></p>
-  <p>{% translate "These checks do not send a message or prove customer delivery. Delivery evidence comes from each job and its provider callbacks." %}</p>
+  <p><strong>{% if whatsapp_readiness.ready %}{% translate "Connection test passed" %}{% else %}{% translate "Setup needs attention" %}{% endif %}</strong></p>
+  <p>{% translate "These checks show the saved sender and connection-test results. Reading this page sends nothing. Customer messaging is not enabled." %}</p>
   {% if whatsapp_readiness.blockers %}<ul>{% for blocker in whatsapp_readiness.blockers %}<li class="text-break">{% translate blocker %}</li>{% endfor %}</ul>{% endif %}
   {% if can_manage_whatsapp %}<div><a class="btn btn-primary" href="{% url 'workspace_notify:notify_v2_whatsapp_cloud_integration' request.workspace.slug %}">{% translate "Configure workspace WhatsApp" %}</a></div>{% else %}<p>{% translate "Ask your workspace administrator to configure the connection." %}</p>{% endif %}
 </section>

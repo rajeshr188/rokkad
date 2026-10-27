@@ -12,6 +12,13 @@ related:
 
 # Business, administrator and customer phone verification
 
+**27 October scope:** the owner defers SMS setup and chooses WhatsApp first.
+Draft PR 32 now extracts business-number onboarding and customer WhatsApp
+challenge/consent/STOP into a separate candidate. Mixed PR 28's account/customer
+SMS workflows remain retained future work. See the
+[current implementation](../implementation/workspace-whatsapp-acceptance-20261027.md).
+Neither candidate is a production activation.
+
 **26 October implementation update:** the owner accepts collecting business
 numbers without blocking ordinary setup, separate personal administrator proof,
 customer SMS/WhatsApp channel checks, independent consent and fresh verification
