@@ -1,5 +1,5 @@
 ---
-status: local-candidate
+status: deployed-code-only
 owner: notify-v2
 updated: 2026-10-27
 tags: [notify-v2, whatsapp, tenancy, readiness, acceptance]
@@ -10,6 +10,12 @@ related:
 ---
 
 # Workspace WhatsApp Cloud integration acceptance
+
+The WhatsApp-only code is now deployed through PR32 with eight migrations.
+Customer/test activation remains off; JCL scoped credentials/callback and a
+separately approved live test remain pending. See the
+[release record](../implementation/workspace-whatsapp-code-release-20261027.md).
+Earlier candidate checkpoints below retain their historical context.
 
 ## Local implementation checkpoint
 

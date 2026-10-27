@@ -13,9 +13,9 @@ related:
 
 ## JCL customer sender established in Meta, 27 October
 
-The [local connection-test candidate](workspace-whatsapp-acceptance-20261027.md)
+The [connection-test implementation](workspace-whatsapp-acceptance-20261027.md)
 now adds the business-number/identity and separately consented acceptance workflow
-on an isolated review branch. It is not deployed or configured for JCL yet.
+through PR32 as a code-only release. It is deployed but not configured for JCL yet.
 Customer proof/consent/STOP is now staged in that candidate with an empty
 Workspace challenge allowlist. General customer sending stays off; genuine Meta
 authorization, permitted-use review and delivery acceptance remain.

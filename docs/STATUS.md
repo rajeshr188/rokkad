@@ -7,6 +7,62 @@ tags: [status, architecture]
 
 # Status
 
+## Workspace WhatsApp deployed; JCL receive-only connected (27 October)
+
+PR32 is merged as `cdae10fc`; production image `39b4905fca1b` matches approved
+source `4d104935`. All eight migrations, 2,229 hashes per application reader,
+89 original-data table comparisons, 15 financial samples and 52 read-only screens
+pass. Encrypted image/configuration recovery and pre/post remote backups verify.
+HTTPS is 200. Existing owner policy/pairing/choices remain unchanged. Customer/test
+sending stays off, acceptance policy and customer challenge allowlist are empty.
+
+The first cutover's narrow REFERENCES prerequisite is corrected and the successful
+rehearsal preserves original ownership/ACLs. Prior-image rollback checks cover
+startup/read-only behavior; new Workspace inserts need a tested forward correction
+or explicit compatibility work before any future rollback opens those workflows.
+See the [release record](implementation/workspace-whatsapp-code-release-20261027.md).
+
+JCL's dedicated sender ending **2536** is now connected receive-only following
+the owner's explicit approval in `call_5fa49650715640faaf146a4590802bf1`.
+The two limited partner grants, separate Employee runtime and scoped 60-day token
+remain in place. Existing Workspace encryption protects its saved credentials;
+the sender and WABA membership pass Meta verification. The per-WABA subscription
+returns the exact JCL callback override and actual Meta handshake verifies current
+configuration revision1 at 11:21:44 UTC. The platform callback is unchanged.
+No restart, migration, payment change, job/run creation or message sending occurs.
+Acceptance policy and customer challenge allowlist remain empty; jobs/runs are zero.
+
+`jcl_connection_test_v1` is submitted as English Utility, template
+`2994205880924833`; Meta API currently reports **PENDING** with the exact approved
+static body. Connection readiness correctly remains blocked until a controlled
+test has authenticated delivered/read evidence. Next: template approval, a separately
+authorized bounded live test, then genuine App Review evidence. Encrypted recovery
+coverage passes: the remotely verified 11:22:35 UTC dump contains all three exact
+JCL credential ciphertexts. Readers are not restarted; existing low-disk warning
+is the only backup-health issue. No repeat registration or
+token generation. Root pre-existing work is preserved.
+
+## Historical pre-approval preparation checkpoint (27 October)
+
+All eleven substantive CI gates pass at PR 32 head `4d104935`; the PR remains draft
+and mergeable. The owner requests proceeding in the recommended release/connection/
+controlled-test order. The candidate host image `39b4905fca1b` matches 2,229 source
+files and passes restricted read-only preflight. All eight migrations pass a
+production-schema-only scratch rehearsal with fictional records, including new
+table RLS/defaults and previous-app/new-schema rollback startup. Exact image
+recovery verifies 31 OCI blobs using the established key. Candidate/rollback inputs
+and migration-aware probes are staged; main source and live readers are unchanged.
+
+Automatic approval review rejects off-server publication because the particular
+image/configuration artifacts and existing R2 destination need explicit user
+authorization. The concrete backup request is prepared; nothing is published to
+R2, merged, migrated or deployed in production. See the
+[release preparation](implementation/workspace-whatsapp-release-preparation-20261027.md).
+Existing owner policy/choices remain unchanged; test/customer sending and new
+customer checks stay off. Resume at the artifact-publication approval, then finish
+the code-only release before JCL-scoped credentials/callback and a separately
+approved live test. Do not repeat business registration, sender creation or key custody.
+
 ## Customer WhatsApp verification and consent staged (27 October)
 
 Draft [PR 32](https://github.com/rajeshr188/rokkad/pull/32) now also extracts the

@@ -1,5 +1,5 @@
 ---
-status: local-candidate
+status: deployed-code-only
 owner: project
 updated: 2026-10-27
 tags: [phone, onboarding, whatsapp, consent]
@@ -7,7 +7,13 @@ tags: [phone, onboarding, whatsapp, consent]
 
 # Phone checks and Workspace WhatsApp onboarding
 
-Draft PR 32 stages the WhatsApp-only workflows below. They are not deployed.
+The WhatsApp-only code is now deployed through PR32 with eight migrations.
+Customer/test activation remains off; JCL scoped credentials/callback and a
+separately approved live test remain pending. See the
+[release record](../implementation/workspace-whatsapp-code-release-20261027.md).
+Earlier candidate checkpoints below retain their historical context.
+
+PR32 installs the WhatsApp-only workflows below; live activation is separate.
 SMS setup and WhatsApp login remain future work; mixed PR 28 is retained separately.
 
 | Number | Where it belongs | Current confirmation approach | What it does not establish |
