@@ -17,7 +17,7 @@
     <label class="form-label fw-semibold" for="party-search">{% translate "Find a customer or party" %}</label>
     <div class="d-flex gap-2">
       <input id="party-search" class="form-control" type="search" name="q" value="{{ query }}" aria-describedby="party-search-help" autocomplete="off">
-      <button class="btn btn-primary" type="submit">{% translate "Search" %}</button>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i>{% translate "Search" %}</button>
     </div>
     <p id="party-search-help" class="form-text">{% translate "Search by name, code, phone, email, PAN or GSTIN." %}</p>
     <div class="row g-3 align-items-end">

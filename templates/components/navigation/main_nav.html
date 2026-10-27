@@ -1,63 +1,23 @@
 {% load static %}
 {% load i18n %}
 
-<style>
-.modern-nav {
-    background: linear-gradient(90deg, #111827 0%, #1f2937 55%, #0f172a 100%);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-.modern-nav .navbar-brand {
-    font-weight: 700;
-    letter-spacing: 0.01em;
-}
-.modern-nav .nav-pill {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 999px;
-    padding: 0.35rem 0.75rem;
-    color: #f9fafb;
-}
-.modern-nav .nav-pill:hover,
-.modern-nav .nav-pill:focus {
-    background: rgba(255, 255, 255, 0.16);
-    color: #fff;
-}
-.modern-nav .dropdown-menu {
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
-}
-.modern-nav .dropdown-item i {
-    width: 1.1rem;
-}
-.modern-nav .user-chip {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: #334155;
-    color: #fff;
-    font-size: 0.8rem;
-    font-weight: 700;
-}
-</style>
-
-<nav class="navbar navbar-expand-lg navbar-dark modern-nav" aria-label="{% translate 'Main navigation' %}">
+<nav class="navbar navbar-expand-lg modern-nav" aria-label="{% translate 'Main navigation' %}">
     <div class="container-fluid px-3 px-lg-4">
         <a class="navbar-brand" href="{% if request.workspace %}{% url 'workspace_slug_dashboard' workspace_slug=request.workspace.slug %}{% elif user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}">
             {% include 'components/brand.html' %}
         </a>
 
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="{% translate 'Toggle navigation' %}">
-            <span class="navbar-toggler-icon"></span>
-        </button>
+        <div class="d-flex align-items-center gap-2 ms-auto order-lg-last ms-lg-3">
+            {% include "components/color_mode.html" %}
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="{% translate 'Toggle navigation' %}">
+                <span class="navbar-toggler-icon" aria-hidden="true"></span>
+            </button>
+        </div>
 
         <div class="collapse navbar-collapse" id="navbarNav">
             <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
                 {% if user.is_authenticated %}
-                    {% if user.is_active and user.is_superuser %}<li class="nav-item"><a class="nav-link nav-pill" href="{% url 'platform_console' %}">Platform console</a></li>{% endif %}
+                    {% if user.is_active and user.is_superuser %}<li class="nav-item"><a class="nav-link nav-pill" href="{% url 'platform_console' %}"><i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Platform console</a></li>{% endif %}
                     {% include 'components/navigation/workspace_switcher.html' with workspace_switcher_variant="navbar" %}
 
                     <li class="nav-item dropdown">
@@ -73,8 +33,8 @@
                         </ul>
                     </li>
                 {% else %}
-                    <li class="nav-item"><a class="nav-link" href="{% url 'pricing' %}">Trial &amp; pricing</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'faq' %}">FAQ</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'pricing' %}"><i class="bi bi-tags me-1" aria-hidden="true"></i>Trial &amp; pricing</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'faq' %}"><i class="bi bi-question-circle me-1" aria-hidden="true"></i>FAQ</a></li>
                     <li class="nav-item">
                         <a class="nav-link nav-pill" href="{% url 'account_login' %}"><i aria-hidden="true" class="bi bi-box-arrow-in-right me-1"></i>{% translate "Sign In" %}</a>
                     </li>

@@ -1,0 +1,20 @@
+{
+  "package": "bootstrap-icons",
+  "version": "1.13.2",
+  "source": "https://github.com/twbs/icons/releases/tag/v1.13.2",
+  "license": "MIT",
+  "assets": {
+    "bootstrap-icons.css": {
+      "sha256": "60da58893ec6f16edabdac4f79a10dd73151010407782e90236286db0ee71992"
+    },
+    "fonts/bootstrap-icons.woff": {
+      "sha256": "24929e8a44da027588f833d4e82240ee734bd65bf962b08b0545af58a9ce80fa"
+    },
+    "fonts/bootstrap-icons.woff2": {
+      "sha256": "2b7689746f87e0beeae25338bc021dd2515c2f6f003f3d3d064d878d380b2150"
+    },
+    "LICENSE": {
+      "sha256": "0fb3e11bd57e896c5a512afd64864d28a37de45d19835016c87ca1ad19ead969"
+    }
+  }
+}

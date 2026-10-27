@@ -204,7 +204,7 @@
 {% if invoice.status == 'paid' %}{% include 'platform_mail/status.html' with delivery=invoice.email_delivery mail_workspace=invoice.subscription.company %}{% endif %}
 {% include "subscriptions/_navigation.html" %}
 <div class="container py-5">
-    <div class="invoice-container">
+    <div class="invoice-container" data-bs-theme="light">
         <!-- Invoice Header -->
         <div class="invoice-header">
             <div>
@@ -438,13 +438,13 @@
         <!-- Action Buttons -->
         <div class="action-buttons">
             <a href="{% url 'workspace_subscriptions:invoice-pdf' workspace_slug=request.workspace.slug pk=invoice.id %}" class="btn btn-primary">
-                <i class="fas fa-download"></i> Download PDF
+                <i aria-hidden="true" class="bi bi-download"></i> Download PDF
             </a>
             <a href="{% url 'workspace_subscriptions:dashboard' workspace_slug=request.workspace.slug %}" class="btn btn-outline-secondary">
-                <i class="fas fa-arrow-left"></i> Back to Subscription
+                <i aria-hidden="true" class="bi bi-arrow-left"></i> Back to Subscription
             </a>
             <button class="btn btn-outline-secondary" onclick="window.print()">
-                <i class="fas fa-print"></i> Print
+                <i aria-hidden="true" class="bi bi-printer"></i> Print
             </button>
         </div>
     </div>
