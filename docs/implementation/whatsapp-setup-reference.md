@@ -16,8 +16,9 @@ related:
 The [local connection-test candidate](workspace-whatsapp-acceptance-20261027.md)
 now adds the business-number/identity and separately consented acceptance workflow
 on an isolated review branch. It is not deployed or configured for JCL yet.
-General customer sending stays off; customer proof/consent/STOP and genuine Meta
-authorization/delivery acceptance remain.
+Customer proof/consent/STOP is now staged in that candidate with an empty
+Workspace challenge allowlist. General customer sending stays off; genuine Meta
+authorization, permitted-use review and delivery acceptance remain.
 
 JCL's dedicated business number ending **2536** has completed Meta phone
 verification. The final messaging-account creation is owner-approved and, at

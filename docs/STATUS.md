@@ -7,10 +7,39 @@ tags: [status, architecture]
 
 # Status
 
+## Customer WhatsApp verification and consent staged (27 October)
+
+Draft [PR 32](https://github.com/rajeshr188/rokkad/pull/32) now also extracts the
+WhatsApp-only customer workflow from retained mixed PR 28. Authorised Party staff
+can prepare a requested 15-minute opaque challenge for one contact/revision and
+record a separate append-only `requested_documents` choice. Refreshing is read-only.
+The exact authenticated sender/configuration callback consumes a matching challenge
+once. STOP remains processed when new checks are disabled, covers matching shared
+and legacy-formatted contacts within that Workspace, and is idempotent by provider
+message ID. Re-pairing does not restore consent. Number/type/subject changes invalidate
+current proof and choice, including change-back; retained evidence prevents ordinary
+contact deletion and populated schema downgrade.
+
+The challenge Workspace allowlist defaults empty. It also requires current Meta
+sender identity, callback revision and delivered connection-test acceptance. Customer
+sending remains closed at Notify's existing private test-permit boundary. No SMS
+account, transport, fields or personal-number workflow is brought in from PR 28.
+Two additional Party evidence tables have forced RLS, registry coverage, composite
+Workspace parents, immutable sources and one-way proof guards (165 registered models;
+eight total candidate migrations). Owner messages and production are unchanged.
+
+Initial PR 32 CI passed all other suites; boundary had one error because the new
+dispatch guard read the channel before the existing business-write check. The
+continuation restores that check's precedence; its regression passes. The 43-test
+customer/webhook/access subset passes and all eight migrations pass owner-settings
+rollback/replay on the isolated test DB. Broader regressions and refreshed CI follow.
+See the [workflow](flows/phone-verification-and-workspace-whatsapp.md) and
+[implementation](implementation/workspace-whatsapp-acceptance-20261027.md).
+
 ## Workspace WhatsApp connection-test candidate verified locally (27 October)
 
 Draft [PR 32](https://github.com/rajeshr188/rokkad/pull/32), application source
-`4645102e`, is open; hosted checks are pending. The isolated
+`4645102e`, established the connection-test portion; the continuation above records its CI result and customer extension. The isolated
 `work/workspace-whatsapp-acceptance-20261027` branch implements the
 [connection-test candidate](implementation/workspace-whatsapp-acceptance-20261027.md):
 optional business/sender numbers in both creation flows, pending setup display,
@@ -36,9 +65,9 @@ Source is under `.worktrees/workspace-whatsapp-acceptance-20261027`; main retain
 the current production source. No deployment, live migration, JCL token/access
 grant, callback registration, test message or customer activation occurs. The
 operator test policy defaults empty. Owner sending policies/choices are unchanged;
-SMS remains deferred and the mixed PR 28 is untouched. Customer WhatsApp challenge,
-purpose-specific consent and STOP extraction remain the next code slice, alongside
-genuine Meta authorization and App Review evidence. Canonical JCL callback planning
+SMS remains deferred and the mixed PR 28 is untouched. The customer WhatsApp
+challenge/consent/STOP extraction is now staged above; genuine Meta authorization
+and App Review evidence remain separate. Canonical JCL callback planning
 is corrected to `/w/jcl/notifications/webhooks/whatsapp/cloud/` before any registration.
 
 ## Cross-business app authorization checkpoint (27 October)

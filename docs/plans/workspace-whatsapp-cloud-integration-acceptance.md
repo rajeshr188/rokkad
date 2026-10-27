@@ -27,8 +27,11 @@ failed test supersedes older success for current readiness. Historical proof sta
 
 This candidate is not merged or deployed; no JCL production credential, access
 grant, callback, message or activation is added. Customer channel challenge,
-purpose-specific consent and STOP must still be extracted from retained PR 28
-without its deferred SMS dependencies. Actual Meta authorization, the genuine
+purpose-specific consent and STOP are now extracted in the same PR 32 continuation
+without deferred SMS dependencies. The exact Workspace challenge allowlist defaults
+empty, requires delivered connection acceptance and cannot enable customer sending.
+The continuation has 43 focused tests passing, eight migrations replayed and 165
+registered protected models; broader regressions and CI remain to be recorded. Actual Meta authorization, the genuine
 JCL template/delivery exercise and truthful App Review evidence remain separate.
 
 ## First Workspace: JCL

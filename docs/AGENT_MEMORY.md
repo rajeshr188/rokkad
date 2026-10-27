@@ -7,12 +7,30 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+27 October customer continuation: PR 32 now includes WhatsApp-only Party contact
+challenge/consent/STOP from retained PR 28, without SMS helpers/transports/account
+models. Two new Party tables bring the registry to 165 and candidate migrations to
+eight. The exact Workspace allowlist defaults empty; challenge issuance/consumption
+requires current sender, callback revision and delivered connection acceptance.
+Choices are independent append-only requested-document evidence. STOP is processed
+even when challenges are off, covers matching shared/legacy-formatted contacts and
+deduplicates provider IDs. Current contact/source revision is mandatory; changing
+back cannot restore proof/choice. No customer dispatch path is opened. Mixed inbound
+callbacks lock Company/integration before receipt/job locks. Current configuration
+is rechecked after HMAC snapshot. Malformed callback shapes return 400. The original
+CI boundary error is corrected by keeping business-write checks before the private
+WhatsApp permit guard; all other original hosted suites passed. 43 focused tests
+and eight-migration isolated rollback/replay pass; broader verification follows.
+No deployment, live access grant, token, callback or message is authorised by this
+coding increment. Continue genuine Meta authorisation and controlled JCL acceptance
+after review; do not duplicate the submitted access-verification form.
+
 27 October implementation continuation: new isolated branch/worktree
 `work/workspace-whatsapp-acceptance-20261027` /
 `.worktrees/workspace-whatsapp-acceptance-20261027` implements a WhatsApp-only
 business-number/identity and controlled connection-test candidate. Main app source
 is unchanged. Draft PR 32 is open (https://github.com/rajeshr188/rokkad/pull/32),
-application source 4645102e; hosted checks are pending. The boundary CI suite now
+initial application source 4645102e; current customer continuation and CI outcome are above. The boundary CI suite now
 explicitly runs Notify regression/acceptance modules. Do not merge the retained
 mixed SMS PR 28. Two new Workspace evidence
 tables, six owner migrations, forced RLS/composite/immutability guards, a signed
@@ -29,8 +47,8 @@ reruns also pass. Actual owner-settings test-DB rollback/replay, migration drift
 Django checks, Ruff/Black, import boundaries, repository hygiene and docs pass.
 Local wrappers/evidence are under `.tmp/whatsapp-jcl-customer-20261027/`; the
 separate test database is `test_rokkad_workspace_wa_20261027`. No secret is copied
-into the worktree. Next: extract customer WhatsApp challenge/consent/STOP without
-SMS, prepare actual Meta authorization and honest review evidence. No deployment,
+into the worktree. The customer WhatsApp-only extraction is staged above. Next: actual Meta
+authorization and honest review evidence. No deployment,
 live migration, token, access grant, callback write, message or activation occurs.
 See [implementation](implementation/workspace-whatsapp-acceptance-20261027.md).
 
