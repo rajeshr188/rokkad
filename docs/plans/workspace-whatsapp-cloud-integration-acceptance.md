@@ -1,7 +1,7 @@
 ---
 status: deployed-code-only
 owner: notify-v2
-updated: 2026-10-27
+updated: 2026-10-28
 tags: [notify-v2, whatsapp, tenancy, readiness, acceptance]
 related:
   - ../adr/2026-08-13-workspace-owned-whatsapp-cloud-integrations.md
@@ -12,8 +12,15 @@ related:
 # Workspace WhatsApp Cloud integration acceptance
 
 The WhatsApp-only code is now deployed through PR32 with eight migrations.
-Customer/test activation remains off; JCL scoped credentials/callback and a
-separately approved live test remain pending. See the
+JCL's scoped receive-only connection, approved static test template and prepaid
+billing are verified. Two separately authorized single attempts are consumed and
+held without delivery; the diagnostic response confirms Meta error10, missing
+effective granular permission to send for JCL's WABA. Existing scopes/UI Messages
+are present, while Tech Provider access remains In review and App Review is not
+submitted. No broad grant or more sending is enabled. Complete the
+[truthful Meta review pack](../implementation/whatsapp-meta-review-preparation-20261028.md)
+and reconcile client authorization before another separately approved test.
+Customer/test activation stays off. See the
 [release record](../implementation/workspace-whatsapp-code-release-20261027.md).
 Earlier candidate checkpoints below retain their historical context.
 
