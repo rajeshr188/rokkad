@@ -7,6 +7,39 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+28 October diagnostic run is CONSUMED with a confirmed Meta authorization
+rejection. Owner approves call_a4a72d247c9c43cbafec26476a833b9a, one fresh run before
+18IST, additional INR10 reservation. UI creates run d58f15ae-b31f-486d-839e-
+02d32beeceda /job2. Existing worker claims17:24:16IST, observer delegates exactly
+ONE unchanged POST and safely captures HTTP400/code10: no WhatsApp granular send
+permission for this WABA. No provider ID/receipt/delivery; jobFAILED attempt1,
+result conservatively UNKNOWN, never mutate/reset it. First run stays held and
+unchanged. Total application reservations20.00, not proof of actual Meta charges.
+Both persistent send gates stay empty; probe/requests/settings restored; no site
+restart, migration, new token, extra grant or customer activation.
+Read-only scope recheck valid; Messages is ALREADY checked on runtime's JCL phone,
+WABA has template-view only with no messaging switch in that dialog. No narrower
+unchecked send switch identified. Assigned-users GET denied100; do not broaden
+business scopes/full control solely for diagnosis. Root class is confirmed missing
+effective authorization; exact backend resource-grant correction remains unproven.
+Current Meta business verification RokkadVerified, Tech Provider accessInReview,
+App Review29207549582208937NotSubmitted. Both WhatsApp rows ReadyForTesting;
+messaging review form says required API test calls Completed. This is not delivery
+or AdvancedAccess approval. Clear client-access/review gates and reconcile Meta's
+UI/API mismatch before requesting another test. No more live probes now.
+Review pack drafted at docs/implementation/whatsapp-meta-review-preparation-
+20261028.md with truthful limited descriptions, missing recording/reviewer access,
+processor-country verification and permanent diagnostic follow-up. No submission
+or allowed-usage agreement accepted. Owner answers call_970a787...: no national-
+security Meta-data disclosures in12months, none of listed request processes;
+entered in unsubmitted Meta draft with prior confirmed controller RajeshRathod
+sole proprietor operatingRokkad, India, and processorsYes based on hosted services.
+Owner call_fa610538... confirms no other providers/people. Processor dialog requires
+service category+ALL processing/remote-access countries; entries NOTsaved rather
+than guessing. Verify technical roles/countries including recovery-key-only custody.
+Screenshots and redacted provider trace stay in private task folder. Earlier
+unknown-cause, zero-run and pending-billing entries below are historical.
+
 28 October first JCL controlled test is CONSUMED and HELD. User approves
 call_47e2fd9cada1497b8f0fbbacf1518d42, one attempt before18IST with INR10 application
 reservation. Normal UI explicit consent/confirmation creates frozen run

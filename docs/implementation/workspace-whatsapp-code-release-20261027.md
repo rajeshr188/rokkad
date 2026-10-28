@@ -25,6 +25,58 @@ customer sending stays disabled. JCL's subsequent approved receive-only connecti
 is recorded below; the controlled delivery test remains pending. No SMS provider
 or login workflow is activated.
 
+## 28 October diagnostic attempt identifies permission error10
+
+Owner approval `call_a4a72d247c9c43cbafec26476a833b9a` authorizes one new diagnostic
+run, not a retry of the consumed first run. Normal UI consent/confirmation creates
+`d58f15ae-b31f-486d-839e-02d32beeceda`, job2. Restricted preflight checks its exact
+facts and verifies the first run remains unchanged. Existing send_acceptance
+claims at2026-10-28T11:54:16.751869+00:00 (17:24:16IST), reserves10.00, and the
+process-local observer delegates exactly one unchanged frozen request.
+
+The safely retained provider response is HTTP400, code10, OAuthException,
+reporting missing WhatsApp granular sending permission for this business account.
+The Meta trace identifier remains in private evidence. No message ID/receipt is
+confirmed. The immutable result remains conservatively unknown, job FAILED with
+attempt_count1; both consumed claims are held without retry. Total application
+reservations are20.00, not a statement of actual Meta charges. The requests
+observer and settings override are restored; persistent send gates remain off.
+
+Fresh read-only checks confirm the token's two WhatsApp scopes, exact JCL account/
+sender and approved template. Meta UI still shows Messages checked on JCL's phone
+and template-view on its messaging account. That latter dialog offers only
+template-view/manage switches; no additional narrow send switch is found. A
+read-only assigned-users query is denied100, so no business-management permission
+is added for diagnostics. No token regeneration or full-control grant is made.
+Effective sending authorization is conclusively missing, but the exact backend
+grant correction is not established merely by the UI. Meta's Rokkad business is
+Verified; Tech Provider access is In review; App Review draft29207549582208937 is
+Not submitted. Both WhatsApp permission rows say Ready for testing. The messaging
+review form's API-call prerequisite says Completed; this is not delivery proof.
+
+The [review pack](whatsapp-meta-review-preparation-20261028.md) is prepared locally.
+No genuine recording/reviewer access is falsely claimed, no allowed-usage
+agreement accepted and no final submission made. Owner answers in
+call_970a787addda49bdb893afd7120e236e confirm No national-security Meta-data
+disclosures in12months and None of the listed request processes. Those are
+entered in the unsubmitted Meta draft, with the prior confirmed controller
+Rajesh Rathod/sole proprietorship Rokkad, India, and processorsYes for the hosted
+services. Owner call_fa6105385f594a3d877f64fee0321d56 confirms no additional outside
+providers/people. Each processor requires service category and all processing/
+remote-access countries; no provider entry is saved without verified coverage.
+No new policy is adopted through this form preparation.
+
+Next complete accurate review evidence and the existing external access process,
+then reconcile effective JCL permissions before considering another explicitly
+approved test. Do not send more messages merely to repeat a known permission
+failure. Preserve both held attempts and keep customer workflows gated off.
+
+Evidence: jcl-diagnostic-send-authorization-20261028.json,
+jcl-diagnostic-single-worker-invoked-20261028.json,
+jcl-diagnostic-send-result-20261028.json, jcl-meta-readonly.json,
+jcl-assigned-tasks-20261028.json, jcl-meta-access-review-checkpoint-20261028.json
+and the two held-test/review screenshots in the private task folder.
+
 ## 28 October first controlled attempt: unknown and held
 
 The owner explicitly approves the exact JCL test in

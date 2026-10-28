@@ -7,6 +7,35 @@ tags: [status, architecture]
 
 # Status
 
+## 28 October JCL diagnostic confirms Meta sending-authorization rejection
+
+The separately approved diagnostic run `d58f15ae-b31f-486d-839e-02d32beeceda`
+(job2) makes exactly one observed POST at17:24:16IST. Meta returns **HTTP400,
+code10: missing WhatsApp granular permission to send for JCL's WABA**. No provider
+message ID or delivery receipt is returned. Both tests are consumed/held, each
+with one attempt and INR10 application reservation; the original run is unchanged.
+No automatic retry or further test is authorized. Persistent send policy and
+customer allowlist stay empty, with no restart, migration or new credentials.
+
+The existing token scopes and dashboard Messages grant are already present;
+no narrower unchecked send switch is identified. The confirmed failure class is
+effective Meta authorization, not a proven funding or business-verification error.
+The exact backend grant correction still needs reconciliation with Meta.
+Rokkad business verification is Verified; Tech Provider access remains **In review**;
+App Review29207549582208937 is **Not submitted**. WhatsApp permission rows show
+Ready for testing, and the messaging form says API test calls Completed. These
+are not approved cross-business sending access or delivered acceptance.
+
+The [review preparation pack](implementation/whatsapp-meta-review-preparation-20261028.md)
+contains draft descriptions and evidence requirements. Owner-confirmed No national-
+security disclosures / None of listed request processes are entered in the
+unsubmitted draft, along with the prior controller/country and processorsYes.
+No policies are invented, no allowed-usage agreement accepted, no final submission
+made and no processor entry saved without verified categories/country coverage.
+Next finish the truthful App Review pack and existing Tech Provider review, then
+verify effective JCL authorization before another separately approved live test.
+Earlier checkpoints below are historical; customer sending remains disabled.
+
 ## 28 October first JCL test held; diagnostic follow-up prepared
 
 The owner approves one dated test in `call_47e2fd9cada1497b8f0fbbacf1518d42`.
