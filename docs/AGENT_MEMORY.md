@@ -7,6 +7,51 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+28 October first JCL controlled test is CONSUMED and HELD. User approves
+call_47e2fd9cada1497b8f0fbbacf1518d42, one attempt before18IST with INR10 application
+reservation. Normal UI explicit consent/confirmation creates frozen run
+ed4fd5b8-98b5-411c-9d13-a2e55b1d41e3 /job1. Exact process-local worker invokes
+existing send_acceptance once, claims17:08:55IST, reserves10.00, then records
+UNKNOWN (jobFAILED, attempt_count1), no provider message ID, no receipt. It is NOT
+delivered. First run must never resend; its local invocation marker also refuses
+reentry. Web policy restored empty, customer challenge allowlist empty, no restart,
+migration or owner-choice change. Read-only repeat at17:14IST confirms same hold.
+Meta GET diagnosis: phone CONNECTED/CLOUD_API/VERIFIED; WABA review APPROVED and
+currencyINR; WABA/APP messaging AVAILABLE. Overall/business/phone LIMITED with
+business not_verified141010 and pending display-name information. SIP errors
+138024/138025 concern calling, not the text workflow: do not enable SIP. LIMITED
+is not proof of the rejection cause; do not claim business verification is a
+confirmed hard block. Existing sender discards the error response's code/details;
+original numeric code cannot be reconstructed from the saved generic failure.
+A process-local SingleMetaPostProbe is prepared, seven synthetic checks pass,
+zero network calls. It delegates one exact frozen request unchanged, blocks
+reentry/wrong destination, and captures bounded/redacted provider diagnostics.
+No second request/run/message exists. Fresh normal UI diagnostic review shows
+same2536->6981/body, unchecked consent, and old unknown run. Proposed next step
+needs NEW explicit authority for one new diagnostic run, same approved static
+body, additional INR10 reservation, before18IST28Oct. First stays held; no auto
+retry, customer activation, app deployment or restart. Do not generate another
+token/number or treat health limitations as a diagnosed root cause.
+Evidence first authorization/send/verify results, jcl-test-health-20261028.json,
+jcl_meta_response_probe.py and jcl-diagnostic-test-proposal-20261028.json in task
+folder. All earlier no-run/billing-pending notes below are historical.
+
+28 October funding check: owner reports adding JCL payment method/funds. The
+exact JCL payment account2114985565786963 shows Manual payment INR100.00 Funded,
+available funds INR99.99, currency INR, owner-saved billing name JChampalal and
+shop address. This confirms prepaid funding, not an independently inspected
+stored card/autopay mandate. Tax ID is blank and Verify tax info remains visible;
+no tax claim/certification, payment, fund transfer or billing edit by agent.
+Fresh existing-template/sender/callback/pairing preview passes at11:33:50UTC;
+template/event already exist, jobs/runs0, pairing revision9, config1/business2,
+test policy/customer allowlist empty. Normal UI timed review is refreshed, exact
+static body2536->6981 displayed, consent unchecked, No test requested. Funding
+prerequisite is cleared. Next request exact authority to confirm and make ONE
+JCL test attempt on28Oct before18:00IST, proposed INR10 application reservation,
+no automatic retry and process-local exact-run policy only. No send is authorized
+yet; do not reuse prior platform-owner approvals. Evidence jcl-billing-funded-
+20261028.json/png and jcl-test-funded-preview-20261028.png in existing task folder.
+
 28 October controlled JCL test preparation is complete, not sent. User says
 proceed with preparing the bounded test. Existing restricted owner/Workspace
 authority and unchanged WhatsApp service hashes are checked against the subsequent
