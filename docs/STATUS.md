@@ -7,6 +7,22 @@ tags: [status, architecture]
 
 # Status
 
+## Origination paper/direct coupling investigated (28 October)
+
+The owner asks why old/current entry still distinguishes paper and ordinary
+loans. Source review confirms the necessary boundary is actual payout status,
+already used in the shared screen, while two form vocabularies/handlers, mode-
+specific terms/calculation handling, entry-default fallback and narrower recorded
+agreement support remain coupled to internal paper/direct routing. Canonical
+loan/item rows, draft revisions/media and saved-contract servicing are already
+shared; do not repeat the earlier consolidation or infer a separate loan type.
+
+The [current coupling review](implementation/loan-origination-coupling-review-20261028.md)
+records concrete source evidence, necessary financial/number/permission/coverage
+boundaries and a proposed common-editor increment. This is investigation only;
+no application change, test run, production inspection or customer mutation is
+performed. Existing unrelated working-tree changes are retained.
+
 ## 28 October JCL diagnostic confirms Meta sending-authorization rejection
 
 The separately approved diagnostic run `d58f15ae-b31f-486d-839e-02d32beeceda`
