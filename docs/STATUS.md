@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-27
+updated: 2026-10-28
 tags: [status, architecture]
 ---
 
@@ -33,10 +33,25 @@ No restart, migration, payment change, job/run creation or message sending occur
 Acceptance policy and customer challenge allowlist remain empty; jobs/runs are zero.
 
 `jcl_connection_test_v1` is submitted as English Utility, template
-`2994205880924833`; Meta API currently reports **PENDING** with the exact approved
-static body. Connection readiness correctly remains blocked until a controlled
-test has authenticated delivered/read evidence. Next: template approval, a separately
-authorized bounded live test, then genuine App Review evidence. Encrypted recovery
+`2994205880924833`; the 28 October 16:50 IST read-only Meta check confirms
+**APPROVED**, category UTILITY, language en, with the exact static body unchanged.
+The existing scoped token and exact sender/WABA checks pass. PR33's substantive
+hosted CI checks pass at `cbed138e`; its documentation check is skipped.
+The user then authorizes test preparation. JCL-only local event-type/template1
+now bind that exact approved static template, with audit. Fresh service and normal
+UI previews pass for sender2536 to the owner's paired personal recipient6981
+(pairing revision9, configuration1/business2). Consent remains unchecked and no
+test request/job/run/message exists. Send policy/customer allowlist remain empty.
+
+The remaining operational prerequisite is JCL's own Meta billing: payment
+account2114985565786963 has no payment method and incomplete billing name/address/
+currency. No billing change or charge occurs; earlier platform funding is not
+evidence of JCL funding. The exact JCL billing page is open for the owner to
+complete directly. Next verify billing, refresh the signed review, obtain exact
+dated one-test approval (proposed INR10 reservation), then confirm/send once and
+verify authenticated delivered/read evidence. Customer sending remains disabled.
+Preparation uses the subsequently accepted UI image6e68a524/sourceba2443cb;
+critical WhatsApp service hashes match and no restart or migration is needed. Encrypted recovery
 coverage passes: the remotely verified 11:22:35 UTC dump contains all three exact
 JCL credential ciphertexts. Readers are not restarted; existing low-disk warning
 is the only backup-health issue. No repeat registration or

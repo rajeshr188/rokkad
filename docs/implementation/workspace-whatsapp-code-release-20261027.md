@@ -1,7 +1,7 @@
 ---
 status: deployed-code-only
 owner: project
-updated: 2026-10-27
+updated: 2026-10-28
 tags: [whatsapp, workspace, deployment, migration, acceptance]
 related: [workspace-whatsapp-release-preparation-20261027.md, workspace-whatsapp-acceptance-20261027.md, ../plans/workspace-whatsapp-cloud-integration-acceptance.md]
 ---
@@ -24,6 +24,46 @@ connection-test policy and customer challenge allowlist remain empty, and genera
 customer sending stays disabled. JCL's subsequent approved receive-only connection
 is recorded below; the controlled delivery test remains pending. No SMS provider
 or login workflow is activated.
+
+## 28 October controlled-test preview prepared; JCL billing pending
+
+Following the user's request to proceed, the existing restricted runtime validates
+owner/settings/business-write authority, exact JCL connection revisions and the
+personal recipient's current pairing. The initial pin to the prior image stops
+before any production write because a later UI-only release is already deployed.
+Its accepted release evidence (sourceba2443cb/image6e68a524) and unchanged critical
+WhatsApp service hashes are checked before proceeding. No deployment is made.
+
+JCL-only event type1 (`notify.whatsapp.connection_test`, GENERAL) and template1
+bind the exact Meta-approved template2994205880924833, `jcl_connection_test_v1`,
+language en, category UTILITY, single static body. Existing model validation,
+matching Workspace/RLS context and SETTINGS_UPDATE audit apply. Existing
+preview_acceptance makes fresh sender/template GETs and succeeds. Normal deployed
+UI displays sender ending2536, initiating owner's personal recipient ending6981,
+the unchanged exact body, unchecked one-test consent and No test requested.
+Pairing revision9, configuration1 and business revision2 remain current. There
+are zero WhatsApp jobs/acceptance runs; web send policy and customer allowlist
+remain empty. No confirm_acceptance or send_acceptance call occurs.
+
+Read-only Meta inspection finds JCL payment account2114985565786963 owned under
+portfolio1304699488403826, with no payment method and incomplete billing business
+name/address/currency. The page displays $0.00 but has an empty currency field;
+do not infer a saved USD selection or treat earlier Rokkad funds as JCL funding.
+No card/billing/tax input, agreement, payment, charge or account change is made.
+The exact JCL billing page and test review remain open for user completion.
+
+Next: the owner completes JCL's own billing directly in Meta; verify readiness,
+refresh the signed15-minute preview and request exact dated single-attempt
+authority with proposed INR10 application reservation. Dates/run ID stay unset,
+consent remains unrecorded and the operator worker remains unactivated. On a later
+explicit approval, create one frozen run through the existing workflow and allow
+only its exact process-local worker policy. Any failure/unknown claim is held,
+never automatically retried. Delivery proof must authenticate before acceptance;
+customer sending and owner-message choices stay separate.
+
+Private evidence: `jcl-test-prepared-20261028.json`,
+`jcl-test-plan-20261028.json`, `jcl-test-preview-20261028.png` and
+`jcl-billing-not-ready-20261028.png` in the existing task folder.
 
 ## Verification
 
