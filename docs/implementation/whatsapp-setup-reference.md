@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-26
+updated: 2026-10-27
 tags: [whatsapp, meta, ownership, setup, reference]
 related:
   - ../plans/platform-whatsapp-sender-setup-20261014.md
@@ -10,6 +10,62 @@ related:
 ---
 
 # Rokkad WhatsApp setup: pieces, ownership and purpose
+
+## JCL customer sender established in Meta, 27 October
+
+The [connection-test implementation](workspace-whatsapp-acceptance-20261027.md)
+now adds the business-number/identity and separately consented acceptance workflow
+through PR32 as a code-only release. It is deployed but not configured for JCL yet.
+Customer proof/consent/STOP is now staged in that candidate with an empty
+Workspace challenge allowlist. General customer sending stays off; genuine Meta
+authorization, permitted-use review and delivery acceptance remain.
+
+JCL's dedicated business number ending **2536** has completed Meta phone
+verification. The final messaging-account creation is owner-approved and, at
+resumption, already complete. The newer WhatsApp Manager readback shows
+**Connected**. This completes Meta account/number setup, not the Rokkad Workspace
+integration or a customer-message acceptance test.
+
+| Piece | Identity/current fact | Purpose |
+|---|---|---|
+| JCL business portfolio | J Champalal Pawn Brokers, `1304699488403826` | Owns JCL's assets; separate from the Rokkad portfolio |
+| JCL legal business | J Champalal Pawn Broker (singular) | Exact owner-supplied legal name stored with the real Vellore shop contact details |
+| JCL Facebook Page | [Public business contact Page](https://www.facebook.com/profile.php?id=61595632123474) | Accurate public business presence; this real URL is accepted and saved in Meta Business info |
+| JCL messaging account / WABA | `1845603269778871`, Approved | Holds messaging templates/payment methods; no payment method or currency is configured |
+| JCL WhatsApp presence asset | `1839207803762347` | Separate Business Suite asset; initial summary shows Pending |
+| JCL Cloud phone-number ID | `1395719510295537`, latest Manager status Connected | Identifies the dedicated sender ending 2536 |
+| JCL administrator | Rajesh Rathod; business contact rajeshrathodh@gmail.com | Current creator has full control; email confirmation remains pending at last inspection |
+| JCL Rokkad connection | Not yet configured | Still needs scoped app authorization, encrypted credentials, explicit Workspace callback and identity/delivery acceptance |
+
+JCL's business verification remains Unverified at last inspection; WABA Approved
+and phone Connected do not replace that status or approve every customer use case.
+No customer message, token, permission grant, payment or Rokkad runtime change is
+made by this completion. Personal WhatsApp ending 6981 and Rokkad's platform
+sender ending 0839 retain their existing separate purposes. Follow the
+[current JCL acceptance checkpoint](../plans/workspace-whatsapp-cloud-integration-acceptance.md#created-account-and-sender-acceptance-checkpoint)
+for the next work; do not restart completed portfolio/Page/phone creation.
+
+### Rokkad app access to JCL's separately owned account
+
+On 27 October Rokkad Platform's dashboard still offers **Become a Tech Provider**.
+The opened dialog expressly covers serving other business portfolios, lists
+business/access verification and App Review, and warns the identification cannot
+be reversed. The owner approves and the final declaration is completed. Review
+pages appear and confirm Rokkad business **Verified**. Separate access verification
+is submitted with the owner's explicit approval on 27 October. Meta confirms
+**Submitted / In review**, saying it will reach out within 5 days if more
+information is needed. That is not a guaranteed approval time. The displayed
+completion deadline is **26 December 2026**. Do not resubmit the accepted form.
+App Review draft `29207549582208937` is **Not submitted**, with permission usage,
+screen recordings/API tests, data handling and reviewer access still to complete.
+Both WhatsApp permissions previously showed Ready for testing; production
+cross-business approval is not established by the declaration.
+This is the next authorization checkpoint for the existing shared app, not a
+reason to move JCL into Rokkad's WABA or create a custom app per Workspace.
+No token or partner permission is granted. Rokkad's platform callback remains
+unchanged; the intended JCL callback is
+`https://rokkad.com/w/jcl/notifications/webhooks/whatsapp/cloud/`, not yet configured
+in Meta. See the [checkpoint](../plans/workspace-whatsapp-cloud-integration-acceptance.md#cross-business-app-authorization-checkpoint).
 
 ## Current production and next rollout, verified 26 October at 16:54 IST
 

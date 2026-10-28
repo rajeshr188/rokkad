@@ -44,6 +44,19 @@ records intent; delivery never determines membership acceptance or payment truth
 Shared Django account-security mail is a separate, still-captured path. Keep these
 purposes distinct from Workspace-owned borrower notices.
 
+## Workspace customer WhatsApp workflows
+
+The 27 October [implementation](../implementation/workspace-whatsapp-acceptance-20261027.md)
+keeps each business sender separate from Rokkad's owner sender. It stages a
+customer-initiated WhatsApp contact challenge and an independent, append-only
+requested-document choice. A contact's phone/type/Party revision is part of both;
+shared numbers do not share proof. Authenticated STOP withdraws choices for matching
+contacts in that business, even while new checks are disabled. A later phone check
+cannot restore consent. Challenges require separately activated Workspace scope and
+delivered business-connection evidence. Customer dispatch remains closed: template
+approval, proof and choice do not establish permitted use or activate sending. No
+loan state, accounting fact, SMS provider or platform-owner category is changed.
+
 ## Platform owner WhatsApp
 
 Subscription delivery is now deployed at source `25709faf`, with exact
