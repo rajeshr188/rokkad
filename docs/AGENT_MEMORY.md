@@ -1,11 +1,45 @@
 ---
 status: active
 owner: project
-updated: 2026-10-27
+updated: 2026-10-28
 tags: [agents, context, architecture]
 ---
 
 # Agent Memory
+
+28 October controlled JCL test preparation is complete, not sent. User says
+proceed with preparing the bounded test. Existing restricted owner/Workspace
+authority and unchanged WhatsApp service hashes are checked against the subsequent
+accepted UI release (sourceba2443cb, image6e68a524; original39b490 pin stops before
+any write, then accepted release metadata and hashes are verified). Local JCL
+event-type1 notify.whatsapp.connection_test and template1 bind the exact approved
+Meta template2994205880924833, en, static UTILITY; audit SETTINGS_UPDATE records
+preparation. Fresh provider preview passes, sender2536, personal recipient6981,
+pairing revision9, config1/business2/current callback. Normal Rokkad UI displays
+exact sender/recipient/body with consent unchecked and No test requested. Jobs/
+runs0, no send policy/customer allowlist change. Do not confirm or send yet.
+Final read-only billing check identifies JCL payment account2114985565786963:
+no payment method, no spending, incomplete name/address/currency billing profile.
+Displayed $0.00 is not proof of a saved USD currency (currency field is empty).
+Do not treat earlier Rokkad funding as JCL funding or copy its legal/tax details.
+JCL billing page and test preview remain open for user handoff; no billing write,
+card entry, charge, restart or migration. Next owner completes JCL billing directly
+in Meta; verify it, refresh signed15-minute review, request exact dated one-attempt
+consent/authority with proposed INR10 application reservation, then confirm/run
+only that test and authenticate delivery. Keep dates/run ID unset until approval.
+Evidence jcl-test-prepared-20261028.json, jcl-test-plan-20261028.json,
+jcl-test-preview-20261028.png, jcl-billing-not-ready-20261028.png in task folder.
+
+28 October read-only progress check: Meta API confirms template2994205880924833
+jcl_connection_test_v1 is APPROVED, language en, category UTILITY, with its exact
+approved static body unchanged (checked11:20:48UTC /16:50IST). Existing scoped JCL
+token remains valid and exact sender/WABA membership checks pass. PR33 head
+cbed138e hosted substantive CI checks all pass; documentation check is skipped.
+No production setting, local notification template, job/run or message is created
+by this check. Template approval clears the provider-review prerequisite only.
+Next prepare local test-template binding and one bounded controlled test for
+explicit approval; customer/test sending remains disabled. Earlier PENDING notes
+are historical.
 
 27 October accepted JCL receive-only connection: owner explicitly approves both
 installation/subscription and utility-template submission in
