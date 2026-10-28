@@ -25,6 +25,54 @@ customer sending stays disabled. JCL's subsequent approved receive-only connecti
 is recorded below; the controlled delivery test remains pending. No SMS provider
 or login workflow is activated.
 
+## 28 October first controlled attempt: unknown and held
+
+The owner explicitly approves the exact JCL test in
+`call_47e2fd9cada1497b8f0fbbacf1518d42`: one attempt before18:00IST, sender2536,
+personal recipient6981, unchanged approved static body and INR10 application
+reservation. Normal signed UI consent/confirmation creates frozen run
+`ed4fd5b8-98b5-411c-9d13-a2e55b1d41e3`, job1. Restricted preflight verifies the
+exact actor/Workspace/revisions/template/payload and zero prior attempts. The
+existing send_acceptance worker uses only a process-local policy; no deployment,
+restart, migration or permanent activation is made.
+
+Claim commits at2026-10-28T11:38:55.490314+00:00 (17:08:55IST), reserving10.00.
+The single provider attempt returns no confirmed acceptance. The existing service
+records submission outcome unknown, job FAILED/attempt_count1, no provider message
+ID and no receipt. The old run is held and cannot resend, enforced by its durable
+claim and the local one-invocation marker. Read-only recheck confirms the hold.
+Readiness stays false. INR10 is an application reservation, not evidence of an
+actual Meta charge. Persistent send policy/customer allowlist stay empty.
+
+Read-only JCL phone health shows CONNECTED/CLOUD_API/VERIFIED. Account review is
+APPROVED, currency INR; WABA and app messaging availability are AVAILABLE. Overall
+health is LIMITED: business not_verified (141010) and display-name information.
+These limitations are not proof of the specific failure cause. SIP warnings
+138024/138025 concern calling and require no action for this text-message test.
+The current sender deliberately discards the Meta error body/code and retains a
+generic safe failure. The original detailed response is therefore unavailable;
+do not claim legal verification, funding or App Review caused this rejection.
+
+A diagnostic observer is staged locally for a separately approved fresh run.
+It returns the original response unchanged, delegates exactly one allowlisted
+frozen payload, rejects reentry/destination changes and retains only bounded,
+redacted error metadata. Seven synthetic checks pass with zero network calls,
+including token/phone/email/URL redaction and malformed/error field handling.
+It cannot send by itself and makes no application/deployment change. A fresh
+normal signed UI review is prepared with consent unchecked; the old unknown run
+stays visible. No new run, confirmation, retry or message is created.
+
+The proposed next action needs new exact approval: one fresh diagnostic test of
+the same body2536->6981 before18:00IST28October, additional INR10 application
+reservation, no automatic retry and process-local policy/observer only. Preserve
+the consumed first run and all customer/platform-owner boundaries.
+
+Evidence: jcl-test-send-authorization-20261028.json,
+jcl-test-single-worker-invoked-20261028.json, jcl-test-send-result-20261028.json,
+jcl-test-verify-result-20261028.json, jcl-test-health-20261028.json,
+jcl_meta_response_probe.py and jcl-diagnostic-test-proposal-20261028.json in the
+existing private task folder. Earlier prepared/no-send checkpoints are historical.
+
 ## 28 October controlled-test preview prepared; JCL billing pending
 
 Following the user's request to proceed, the existing restricted runtime validates

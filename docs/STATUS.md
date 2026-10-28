@@ -7,6 +7,35 @@ tags: [status, architecture]
 
 # Status
 
+## 28 October first JCL test held; diagnostic follow-up prepared
+
+The owner approves one dated test in `call_47e2fd9cada1497b8f0fbbacf1518d42`.
+Normal UI consent/confirmation creates run `ed4fd5b8-98b5-411c-9d13-a2e55b1d41e3`
+and job1. The existing single-run worker claims it at17:08:55IST, reserves INR10.00
+and makes one attempt. Meta does not confirm acceptance: submission **UNKNOWN**,
+job FAILED, attempt_count1, no provider message ID and no delivery receipt.
+The claim is consumed and cannot retry; current readiness remains false.
+Persistent test policy and customer allowlist remain empty; no restart, migration,
+customer activation or existing platform-owner choice change occurs.
+
+JCL funding is verified (INR100 manual payment Funded, INR99.99 available at check).
+Meta's read-only diagnosis shows CONNECTED/CLOUD_API/VERIFIED phone, APPROVED WABA,
+and messaging AVAILABLE for WABA/app. Phone/business health is LIMITED, mentioning
+business verification/display-name limits. Those observations do not establish
+the cause of the rejected request. Calling/SIP warnings are unrelated; no SIP
+setup is needed. The current sender discarded Meta's detailed error code, leaving
+only the generic failure; do not guess a legal/payment/permissions root cause.
+
+A process-local response observer is prepared and passes seven synthetic checks
+with zero network calls. It preserves the existing exact payload/one-time claim,
+allows only one provider call, and redacts tokens/numbers/emails/URLs from bounded
+diagnostics. A fresh same-message UI review is prepared with unchecked consent;
+the original unknown run remains visible. **No second run or send is created.**
+Next request fresh explicit approval for one new diagnostic test before18:00IST
+today with an additional INR10 application reservation. Do not reuse the consumed
+approval, resend the old job, activate customers or claim successful integration.
+Earlier zero-run and billing-pending checkpoints below are historical.
+
 ## Workspace WhatsApp deployed; JCL receive-only connected (27 October)
 
 PR32 is merged as `cdae10fc`; production image `39b4905fca1b` matches approved
@@ -43,13 +72,18 @@ UI previews pass for sender2536 to the owner's paired personal recipient6981
 (pairing revision9, configuration1/business2). Consent remains unchecked and no
 test request/job/run/message exists. Send policy/customer allowlist remain empty.
 
-The remaining operational prerequisite is JCL's own Meta billing: payment
-account2114985565786963 has no payment method and incomplete billing name/address/
-currency. No billing change or charge occurs; earlier platform funding is not
-evidence of JCL funding. The exact JCL billing page is open for the owner to
-complete directly. Next verify billing, refresh the signed review, obtain exact
-dated one-test approval (proposed INR10 reservation), then confirm/send once and
-verify authenticated delivered/read evidence. Customer sending remains disabled.
+The owner completes JCL billing. A fresh read-only view of payment account
+2114985565786963 confirms manual payment INR100.00 **Funded**, **INR99.99 available**,
+INR currency and saved business name/address. The GST prompt remains visible; no
+tax certification or billing change is made by the agent. This is prepaid funding
+evidence, not inspection of a stored card/autopay mandate.
+
+Fresh sender/template/callback/pairing checks and the normal timed UI preview pass;
+local records already exist, jobs/runs remain zero and sending gates stay empty.
+Next request exact one-test consent/send authority for 28 October before18:00IST,
+proposed INR10 application reservation, no retry, then confirm and send through
+only that run's process-local worker. Nothing has been confirmed or sent yet;
+customer sending remains disabled. Existing owner-message choices stay unchanged.
 Preparation uses the subsequently accepted UI image6e68a524/sourceba2443cb;
 critical WhatsApp service hashes match and no restart or migration is needed. Encrypted recovery
 coverage passes: the remotely verified 11:22:35 UTC dump contains all three exact
