@@ -1,11 +1,296 @@
 ---
 status: active
 owner: project
-updated: 2026-10-27
+updated: 2026-10-28
 tags: [status, architecture]
 ---
 
 # Status
+
+## 28 October JCL diagnostic confirms Meta sending-authorization rejection
+
+The separately approved diagnostic run `d58f15ae-b31f-486d-839e-02d32beeceda`
+(job2) makes exactly one observed POST at17:24:16IST. Meta returns **HTTP400,
+code10: missing WhatsApp granular permission to send for JCL's WABA**. No provider
+message ID or delivery receipt is returned. Both tests are consumed/held, each
+with one attempt and INR10 application reservation; the original run is unchanged.
+No automatic retry or further test is authorized. Persistent send policy and
+customer allowlist stay empty, with no restart, migration or new credentials.
+
+The existing token scopes and dashboard Messages grant are already present;
+no narrower unchecked send switch is identified. The confirmed failure class is
+effective Meta authorization, not a proven funding or business-verification error.
+The exact backend grant correction still needs reconciliation with Meta.
+Rokkad business verification is Verified; Tech Provider access remains **In review**;
+App Review29207549582208937 is **Not submitted**. WhatsApp permission rows show
+Ready for testing, and the messaging form says API test calls Completed. These
+are not approved cross-business sending access or delivered acceptance.
+
+The [review preparation pack](implementation/whatsapp-meta-review-preparation-20261028.md)
+contains draft descriptions and evidence requirements. Owner-confirmed No national-
+security disclosures / None of listed request processes are entered in the
+unsubmitted draft, along with the prior controller/country and processorsYes.
+No policies are invented, no allowed-usage agreement accepted, no final submission
+made and no processor entry saved without verified categories/country coverage.
+Next finish the truthful App Review pack and existing Tech Provider review, then
+verify effective JCL authorization before another separately approved live test.
+Earlier checkpoints below are historical; customer sending remains disabled.
+
+## 28 October first JCL test held; diagnostic follow-up prepared
+
+The owner approves one dated test in `call_47e2fd9cada1497b8f0fbbacf1518d42`.
+Normal UI consent/confirmation creates run `ed4fd5b8-98b5-411c-9d13-a2e55b1d41e3`
+and job1. The existing single-run worker claims it at17:08:55IST, reserves INR10.00
+and makes one attempt. Meta does not confirm acceptance: submission **UNKNOWN**,
+job FAILED, attempt_count1, no provider message ID and no delivery receipt.
+The claim is consumed and cannot retry; current readiness remains false.
+Persistent test policy and customer allowlist remain empty; no restart, migration,
+customer activation or existing platform-owner choice change occurs.
+
+JCL funding is verified (INR100 manual payment Funded, INR99.99 available at check).
+Meta's read-only diagnosis shows CONNECTED/CLOUD_API/VERIFIED phone, APPROVED WABA,
+and messaging AVAILABLE for WABA/app. Phone/business health is LIMITED, mentioning
+business verification/display-name limits. Those observations do not establish
+the cause of the rejected request. Calling/SIP warnings are unrelated; no SIP
+setup is needed. The current sender discarded Meta's detailed error code, leaving
+only the generic failure; do not guess a legal/payment/permissions root cause.
+
+A process-local response observer is prepared and passes seven synthetic checks
+with zero network calls. It preserves the existing exact payload/one-time claim,
+allows only one provider call, and redacts tokens/numbers/emails/URLs from bounded
+diagnostics. A fresh same-message UI review is prepared with unchecked consent;
+the original unknown run remains visible. **No second run or send is created.**
+Next request fresh explicit approval for one new diagnostic test before18:00IST
+today with an additional INR10 application reservation. Do not reuse the consumed
+approval, resend the old job, activate customers or claim successful integration.
+Earlier zero-run and billing-pending checkpoints below are historical.
+
+## Workspace WhatsApp deployed; JCL receive-only connected (27 October)
+
+PR32 is merged as `cdae10fc`; production image `39b4905fca1b` matches approved
+source `4d104935`. All eight migrations, 2,229 hashes per application reader,
+89 original-data table comparisons, 15 financial samples and 52 read-only screens
+pass. Encrypted image/configuration recovery and pre/post remote backups verify.
+HTTPS is 200. Existing owner policy/pairing/choices remain unchanged. Customer/test
+sending stays off, acceptance policy and customer challenge allowlist are empty.
+
+The first cutover's narrow REFERENCES prerequisite is corrected and the successful
+rehearsal preserves original ownership/ACLs. Prior-image rollback checks cover
+startup/read-only behavior; new Workspace inserts need a tested forward correction
+or explicit compatibility work before any future rollback opens those workflows.
+See the [release record](implementation/workspace-whatsapp-code-release-20261027.md).
+
+JCL's dedicated sender ending **2536** is now connected receive-only following
+the owner's explicit approval in `call_5fa49650715640faaf146a4590802bf1`.
+The two limited partner grants, separate Employee runtime and scoped 60-day token
+remain in place. Existing Workspace encryption protects its saved credentials;
+the sender and WABA membership pass Meta verification. The per-WABA subscription
+returns the exact JCL callback override and actual Meta handshake verifies current
+configuration revision1 at 11:21:44 UTC. The platform callback is unchanged.
+No restart, migration, payment change, job/run creation or message sending occurs.
+Acceptance policy and customer challenge allowlist remain empty; jobs/runs are zero.
+
+`jcl_connection_test_v1` is submitted as English Utility, template
+`2994205880924833`; the 28 October 16:50 IST read-only Meta check confirms
+**APPROVED**, category UTILITY, language en, with the exact static body unchanged.
+The existing scoped token and exact sender/WABA checks pass. PR33's substantive
+hosted CI checks pass at `cbed138e`; its documentation check is skipped.
+The user then authorizes test preparation. JCL-only local event-type/template1
+now bind that exact approved static template, with audit. Fresh service and normal
+UI previews pass for sender2536 to the owner's paired personal recipient6981
+(pairing revision9, configuration1/business2). Consent remains unchecked and no
+test request/job/run/message exists. Send policy/customer allowlist remain empty.
+
+The owner completes JCL billing. A fresh read-only view of payment account
+2114985565786963 confirms manual payment INR100.00 **Funded**, **INR99.99 available**,
+INR currency and saved business name/address. The GST prompt remains visible; no
+tax certification or billing change is made by the agent. This is prepaid funding
+evidence, not inspection of a stored card/autopay mandate.
+
+Fresh sender/template/callback/pairing checks and the normal timed UI preview pass;
+local records already exist, jobs/runs remain zero and sending gates stay empty.
+Next request exact one-test consent/send authority for 28 October before18:00IST,
+proposed INR10 application reservation, no retry, then confirm and send through
+only that run's process-local worker. Nothing has been confirmed or sent yet;
+customer sending remains disabled. Existing owner-message choices stay unchanged.
+Preparation uses the subsequently accepted UI image6e68a524/sourceba2443cb;
+critical WhatsApp service hashes match and no restart or migration is needed. Encrypted recovery
+coverage passes: the remotely verified 11:22:35 UTC dump contains all three exact
+JCL credential ciphertexts. Readers are not restarted; existing low-disk warning
+is the only backup-health issue. No repeat registration or
+token generation. Root pre-existing work is preserved.
+
+## Historical pre-approval preparation checkpoint (27 October)
+
+All eleven substantive CI gates pass at PR 32 head `4d104935`; the PR remains draft
+and mergeable. The owner requests proceeding in the recommended release/connection/
+controlled-test order. The candidate host image `39b4905fca1b` matches 2,229 source
+files and passes restricted read-only preflight. All eight migrations pass a
+production-schema-only scratch rehearsal with fictional records, including new
+table RLS/defaults and previous-app/new-schema rollback startup. Exact image
+recovery verifies 31 OCI blobs using the established key. Candidate/rollback inputs
+and migration-aware probes are staged; main source and live readers are unchanged.
+
+Automatic approval review rejects off-server publication because the particular
+image/configuration artifacts and existing R2 destination need explicit user
+authorization. The concrete backup request is prepared; nothing is published to
+R2, merged, migrated or deployed in production. See the
+[release preparation](implementation/workspace-whatsapp-release-preparation-20261027.md).
+Existing owner policy/choices remain unchanged; test/customer sending and new
+customer checks stay off. Resume at the artifact-publication approval, then finish
+the code-only release before JCL-scoped credentials/callback and a separately
+approved live test. Do not repeat business registration, sender creation or key custody.
+
+## Customer WhatsApp verification and consent staged (27 October)
+
+Draft [PR 32](https://github.com/rajeshr188/rokkad/pull/32) now also extracts the
+WhatsApp-only customer workflow from retained mixed PR 28. Authorised Party staff
+can prepare a requested 15-minute opaque challenge for one contact/revision and
+record a separate append-only `requested_documents` choice. Refreshing is read-only.
+The exact authenticated sender/configuration callback consumes a matching challenge
+once. STOP remains processed when new checks are disabled, covers matching shared
+and legacy-formatted contacts within that Workspace, and is idempotent by provider
+message ID. Re-pairing does not restore consent. Number/type/subject changes invalidate
+current proof and choice, including change-back; retained evidence prevents ordinary
+contact deletion and populated schema downgrade.
+
+The challenge Workspace allowlist defaults empty. It also requires current Meta
+sender identity, callback revision and delivered connection-test acceptance. Customer
+sending remains closed at Notify's existing private test-permit boundary. No SMS
+account, transport, fields or personal-number workflow is brought in from PR 28.
+Two additional Party evidence tables have forced RLS, registry coverage, composite
+Workspace parents, immutable sources and one-way proof guards (165 registered models;
+eight total candidate migrations). Owner messages and production are unchanged.
+
+Initial PR 32 CI passed all other suites; boundary had one error because the new
+dispatch guard read the channel before the existing business-write check. The
+continuation restores that check's precedence; its regression passes. The 43-test
+customer/webhook/access subset passes and all eight migrations pass owner-settings
+rollback/replay on the isolated test DB. **276 broader regressions pass** in 380 seconds, covering Party, Notify,
+connection acceptance, callbacks, access policy and the RLS registry. Ruff/Black,
+Django checks, migration drift, import boundaries, hygiene and all-current docs
+checks pass. Application source `2cfb048c` is pushed; refreshed hosted CI is running.
+See the [workflow](flows/phone-verification-and-workspace-whatsapp.md) and
+[implementation](implementation/workspace-whatsapp-acceptance-20261027.md).
+
+Fresh authenticated Meta recheck after the test run still shows Rokkad business
+Verified, access verification In review and App Review Not submitted. No repeated
+business registration or access submission is needed. Genuine client authorization,
+review evidence, deployment and a separately approved live JCL test remain.
+
+## Workspace WhatsApp connection-test candidate verified locally (27 October)
+
+Draft [PR 32](https://github.com/rajeshr188/rokkad/pull/32), application source
+`4645102e`, established the connection-test portion; the continuation above records its CI result and customer extension. The isolated
+`work/workspace-whatsapp-acceptance-20261027` branch implements the
+[connection-test candidate](implementation/workspace-whatsapp-acceptance-20261027.md):
+optional business/sender numbers in both creation flows, pending setup display,
+database-controlled revisions, exact Meta phone/WABA identity checks, callback
+revision evidence and separately consented test preview/confirmation. A single
+operator-activated claim commits before the ordinary Notify provider boundary;
+generic dispatch, batch and retry cannot authorize it or customer traffic.
+Two new evidence tables have forced RLS, composite parent guards and immutable
+source/results. Exact authenticated delivered/read evidence is required. A newer
+claimed failure/unknown cannot inherit an older passed test.
+
+Validation: the **70-test focused suite passes** (196 seconds), followed by the
+additional latest-unknown regression plus two affected delivery reruns (**3 pass**).
+Owner-settings rollback/replay of all six new migrations on the isolated test DB,
+migration drift, Django checks, Ruff/Black, supported-app boundaries, repository
+hygiene and documentation links pass. All Meta calls are mocked; restricted
+NOSUPERUSER/NOBYPASSRLS tests cover claims, independent-connection visibility,
+concurrency, immutability and isolation. This is not live provider acceptance.
+The hosted boundary suite now explicitly includes the Notify regression and new
+acceptance modules; the existing CI selection remains conservative.
+
+Source is under `.worktrees/workspace-whatsapp-acceptance-20261027`; main retains
+the current production source. No deployment, live migration, JCL token/access
+grant, callback registration, test message or customer activation occurs. The
+operator test policy defaults empty. Owner sending policies/choices are unchanged;
+SMS remains deferred and the mixed PR 28 is untouched. The customer WhatsApp
+challenge/consent/STOP extraction is now staged above; genuine Meta authorization
+and App Review evidence remain separate. Canonical JCL callback planning
+is corrected to `/w/jcl/notifications/webhooks/whatsapp/cloud/` before any registration.
+
+## Cross-business app authorization checkpoint (27 October)
+
+Authenticated Rokkad Platform inspection finds both WhatsApp permissions at
+**Ready for testing**, and the dashboard still offers **Become a Tech Provider**.
+Its opened confirmation describes serving other business portfolios and lists
+business verification, access verification and App Review. It explicitly warns
+the Tech Provider identification cannot be reversed. The owner approves and the
+declaration is COMPLETE. Fresh UI removes the enrollment card and exposes the
+Review pages; this is identification, not completed provider approval. Verification
+confirms **Rokkad business Verified**. The owner approves the exact access form and
+submission completes on 27 October: Meta shows **Submitted / In review**. It says
+it will reach out within 5 days if more information is needed; this is not a
+guaranteed approval time. Do not resubmit or call access verification Verified.
+Meta's displayed completion deadline is **26 December 2026** to avoid app
+restrictions. The submitted form truthfully identifies SaaS Platform, Rokkad/JCL
+portfolios and current versus planned messaging. App Review draft **29207549582208937** remains
+**Not submitted**: both WhatsApp permissions and public_profile require allowed-use
+steps, with WhatsApp screen recordings/API tests, data-handling answers and reviewer
+instructions still ahead. No claim of customer delivery or review approval.
+The direct use-case
+onboarding panel is blank, so this dashboard dialog is the authoritative observed
+next step. Do not mistake existing app publication or JCL's Connected phone for
+cross-business production authorization. No new app, token, permission grant,
+callback, customer send or production change occurs. Review questions and approval
+are still ahead, not claimed complete. See the
+[authorization checkpoint](plans/workspace-whatsapp-cloud-integration-acceptance.md#cross-business-app-authorization-checkpoint).
+
+## JCL selected for Workspace customer messaging (27 October)
+
+The owner selects JCL and supplies a dedicated Indian business number ending
+2536, initially reporting no existing WhatsApp registration. Its subsequent Meta
+phone verification and Connected status are now established below. The earlier candidate ending 6981
+stays on personal WhatsApp Messenger with its existing Rokkad owner pairing;
+no app migration or pairing change is needed. Its current pairing may be considered
+for a separately consented acceptance test once the distinct JCL sender is ready.
+The owner approves creation and Commercial Terms: **J Champalal Pawn Brokers**
+is created as portfolio **1304699488403826**, with Rajesh Rathod /
+rajeshrathodh@gmail.com shown with Full control/Everything. No optional social
+asset or extra person is added. Direct Business settings works despite the
+generic home page's missing Page/Instagram notice. The separate WhatsApp profile
+form is prepared with the same display name and Finance and Banking category.
+The owner's subsequent attempt reports **2655102**, requesting contact details.
+Direct inspection finds legal name/address/business phone/website all blank and
+email Pending confirmation. The owner supplies **J Champalal Pawn Broker**
+(singular) and the Vellore shop address, with no website or public social Page.
+The owner approves public Page creation/Pages Policies and contact-profile save.
+On resumption the prepared Page already shows creation success. Approved address
+and phone are added; optional artwork, WhatsApp app linking and invitations are
+skipped. The [real JCL Page](https://www.facebook.com/profile.php?id=61595632123474)
+has the singular legal name, Pawn Shop category and contact bio. Meta accepts its
+actual URL in Business info and confirms **Changes saved**, with the truthful
+legal name/shop address/phone. Tax ID remains blank. Email confirmation and full
+business verification remain pending. This does not establish WhatsApp eligibility.
+The WhatsApp profile matches the singular legal name and Page URL. The owner
+approves the separate WhatsApp/Cloud API terms and retry. At resumption Meta is
+already at number entry, with Details completed. The dedicated Indian number is
+entered and Meta confirms a verification SMS to sender ending 2536. The verification
+window is handed off; the owner completes it directly and Meta confirms **Phone
+verification completed**. No code is requested/read/stored and no resend is made.
+The owner approves final account creation/WhatsApp terms. At resumption creation
+is already complete; no duplicate is attempted. Messaging account/WABA
+**1845603269778871** shows Approved and JCL portfolio ownership. The earlier
+presence asset **1839207803762347** shows Pending, but the later WhatsApp Manager
+readback explicitly shows **Connected**, phone-number ID **1395719510295537**.
+The messaging account has no payment method/currency; the last inspected business
+verification and email confirmation remain pending. Rokkad's JCL Workspace is not
+configured yet: scoped API authorization, callback setup and controlled delivery
+acceptance remain next. No token, app permission, runtime or customer send changes.
+At 05:28 IST, a restricted read-only production inventory under JCL's explicit
+RLS context confirms the active Workspace has no Workspace WhatsApp integration,
+active WhatsApp templates, WhatsApp jobs or authenticated status receipts. This
+does not affect its separate platform-to-owner enrollment or rollout.
+
+The [Workspace acceptance plan](plans/workspace-whatsapp-cloud-integration-acceptance.md)
+records this starting point. Existing credential storage/callback authentication
+is not delivered sender acceptance. The next implementation extracts WhatsApp
+identity/revision work from retained PR 28 and adds controlled acceptance evidence;
+SMS stays deferred. No production change, credential decryption, customer message
+or live sender configuration occurs during this inventory.
 
 ## Service sender code deployed; owner rollout preserved (27 October)
 
