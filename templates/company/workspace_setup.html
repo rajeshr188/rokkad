@@ -10,6 +10,10 @@
 {% endblock %}
 {% block mgmt_content %}<section class="business-journey" hx-history="false">
 {% include 'components/setup/account_verification.html' %}
+<section class="card card-body mb-3"><h2 class="h5">{% translate "Business WhatsApp" %}</h2>
+<p><strong>{{ business_phone_state.label }}</strong><br>{% translate "Business contact" %}: {{ business_phone_state.business_number|default:'Not provided' }}<br>{% translate "Proposed sender" %}: {{ business_phone_state.sender_number|default:'Not provided' }}</p>
+<p>{% translate "Continue ordinary business setup while WhatsApp is pending. Your personal number and customer phone checks are separate." %}</p>
+<a href="{% url 'workspace_notify:notify_v2_whatsapp_cloud_integration' company.slug %}">{% translate "Review business WhatsApp connection" %}</a></section>
 {% if activation_required %}<div class="alert alert-info" role="status"><p>{% translate "You can finish business setup before choosing access. Start an available trial or activate a plan before recording loans." %}</p><a href="{% url 'workspace_subscriptions:plan-list' company.slug %}?setup_step={{ journey.step }}&amp;setup_path={{ journey.path }}">{% translate "Choose free trial or monthly" %}</a></div>{% endif %}
 <nav aria-label="{% translate 'Setup steps' %}" class="mb-4"><ol class="setup-stepper list-unstyled">
 {% for tab in journey.tabs %}<li><a href="{{ tab.url }}" {% if tab.current %}aria-current="step"{% endif %}><span class="setup-step-number" aria-hidden="true">{{ tab.number }}</span><span>{{ tab.title }}</span></a></li>{% endfor %}

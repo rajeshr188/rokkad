@@ -6,7 +6,7 @@
 {% setup_navigation_context as setup_journey %}{% include "components/setup/journey_navigation.html" %}
 {% navigation_actions as actions %}
 <section hx-history="false">
-<header class="app-heading"><div><h1>{% translate "Metal rates" %}</h1><p>{% translate "Record a market quote, or open an earlier quote to review its history." %}</p></div>{% if 'data.create' in actions %}<a class="btn btn-primary" {% url 'workspace_rates:rate_create' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Add Rate" %}</a>{% endif %}</header>
+<header class="app-heading"><div><h1>{% translate "Metal rates" %}</h1><p>{% translate "Record a market quote, or open an earlier quote to review its history." %}</p></div>{% if 'data.create' in actions %}<a class="btn btn-primary" {% url 'workspace_rates:rate_create' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{% translate "Add Rate" %}</a>{% endif %}</header>
 {% include 'rates/_navigation.html' %}
 <section class="card card-body mb-3" aria-labelledby="daily-prices-title">
 <h2 class="h5" id="daily-prices-title">Today's lending prices</h2>

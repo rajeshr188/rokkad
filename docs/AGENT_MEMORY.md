@@ -1,11 +1,22 @@
 ---
 status: active
 owner: project
-updated: 2026-10-28
+updated: 2026-10-31
 tags: [agents, context, architecture]
 ---
 
 # Agent Memory
+
+31 October owner authorizes preserving the experiment, reconciling local main
+with GitHub main and propagating that baseline into the two active work branches.
+Experiment is committed at 91dbe9e0 before integration. Three preserve branches
+retain main30f6b719, preparation4725b36e and experiment91dbe9e0. Main merges
+origin/main4b608384 without rewriting either history; application source matches
+GitHub while the newer local WhatsApp diagnostics/operational docs remain. Main
+does not receive the preparation implementation or the simplicity experiment.
+No push, production deployment, business writes or message sending is authorized.
+Use .worktrees/main-reconciliation-20261031 for local main. Root remains the
+shared-preparation working branch; experiment has its separate worktree.
 
 28 October diagnostic run is CONSUMED with a confirmed Meta authorization
 rejection. Owner approves call_a4a72d247c9c43cbafec26476a833b9a, one fresh run before
@@ -254,6 +265,16 @@ PR merge, production migration/deploy and all new sending remain unperformed.
 Preserve owner policy/current choices. New Meta grants/tokens and a live JCL test
 need separate concrete authorization; do not reuse older owner pilot approvals.
 See docs/implementation/workspace-whatsapp-release-preparation-20261027.md.
+
+27 October appearance release accepted: PR34 merges fc02ee77; production image
+6e68a524941f matches source ba2443cb, with 2,238 hashes per reader and no migrations.
+Light/Dark/System uses the browser's constrained theme key and stays independent
+of account-owned Guided/Compact density. Use semantic --rk/Bootstrap colors and
+locally pinned Bootstrap Icons 1.13.2 beside labelled actions. Print/invoice paper
+colors remain light; Django admin retains its native control. Exact image/config
+recovery, pre/post backups, canonical/financial parity and public browser/assets
+acceptance pass. WhatsApp configuration, choices and activation gates are unchanged;
+the dirty root stays preserved. See [release evidence](implementation/icons-color-mode-release-20261027.md).
 
 27 October customer continuation: PR 32 now includes WhatsApp-only Party contact
 challenge/consent/STOP from retained PR 28, without SMS helpers/transports/account

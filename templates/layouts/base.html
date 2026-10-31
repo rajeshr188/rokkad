@@ -6,17 +6,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="{% static 'js/color-modes.js' %}"></script>
     <title>{% block title %}Rokkad - Multi-Tenant SaaS{% endblock %}</title>
     
     <!-- Bootstrap CSS from CDN -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     
-    <!-- Font Awesome Icons from CDN -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    
+    <!-- Pinned, locally served Bootstrap Icons (MIT). -->
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons-1.13.2/bootstrap-icons.css' %}">
+
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'admin/css/vendor/select2/select2.min.css' %}">
@@ -33,6 +31,7 @@
     <link rel="stylesheet" href="{% static 'css/accessible-ui.css' %}">
     <link rel="stylesheet" href="{% static 'css/app-shell.css' %}">
     <link rel="stylesheet" href="{% static 'css/ui-density.css' %}">
+    <link rel="stylesheet" href="{% static 'css/color-modes.css' %}">
     {% if user.is_authenticated %}<script src="{% static 'js/ui-density.js' %}" defer></script>{% endif %}
 </head>
 <body class="{% block body_class %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
