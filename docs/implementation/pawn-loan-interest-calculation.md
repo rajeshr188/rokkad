@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-09-30
+updated: 2026-10-31
 tags: [loans, interest, accrual, repayment, capitalization, internals]
 related:
   - ../domain/loans-regulatory-setup-and-policy.md
@@ -286,10 +286,15 @@ supported.
 
 ## 11. Release-Day Catch-Up
 
-Full release first requires every completed period to be finalized. It then
-previews the current partial period and adds its newly recognized interest to
-the settlement. Confirmation persists that partial calculation as immutable
-release-catch-up accrual evidence before the release receipt.
+For simple native policy-1/policy-2 contracts, full release previews all pending
+completed periods plus the current partial period without writing records.
+Confirmation finalizes the completed periods, including zero-net periods covered
+by upfront interest, inside the same locked transaction as closing. It recomputes
+the quote and persists the partial calculation as immutable release-catch-up
+evidence before the release receipt. Failure rolls back the new period records.
+Completed charges remain after release reversal; its paired partial catch-up
+reverses with release. Compound contracts retain explicit prerequisites. See the
+[full-closing decision](../adr/2026-10-31-full-closing-completed-interest.md).
 
 Example:
 

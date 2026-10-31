@@ -96,6 +96,11 @@ Published native reversed-period correction guards remain in place; this slice
 does not invent a replacement recognition or make a retained renewal successor
 disappear. Recorded cumulative and opening correction contracts remain unchanged.
 
+The [31 October full-closing decision](2026-10-31-full-closing-completed-interest.md)
+supersedes the older-contract manual prerequisite for full closing of simple
+native policy-1/policy-2 loans only. Renewal, auction and compound prerequisites
+retain the boundaries described above.
+
 Scheduled allocation remains bounded by frozen capacity. Shared monthly native
 renewal/auction collections can include interest beyond the original schedule;
 the full recognized collection is retained in the source event, while schedule

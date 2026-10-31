@@ -7,6 +7,71 @@ tags: [status, architecture]
 
 # Status
 
+## Closing fix independently applied to main (31 October)
+
+At the owner's request, local main takes only closing fix `f881a6af` from
+`work/shared-loan-preparation-20261028`. The closing service and two affected
+test files have identical pre-fix content on main and the source branch.
+Application and guide patches apply unchanged; the two progress-document
+conflicts retain main's prior history plus the isolated closing records below.
+Shared preparation, transfer, submission and origination experiments remain
+outside main. All 74 main-specific checks pass (220.160s): partial-month policy,
+closing HTTP workflows and shared settlement continuation. They run from this
+main worktree against the separate disposable local database
+`test_rokkad_closing_main_20261031`, initialized through test settings. Ruff,
+repository hygiene, 1,404-file app boundaries, all 3,362 current-document links
+and whitespace checks pass. The earlier 131/17 results below belong to the
+source preparation branch; counts overlap and are not added. No push, deployment
+or production financial write is performed.
+
+## Full closing automatically saves completed simple native periods (31 October)
+
+The owner authorizes fixing the diagnosed closing prerequisite. Local full-
+release preparation now includes unfinalized completed simple native policy-1/
+policy-2 periods in its read-only quote. The existing locked atomic writer saves
+those periods, including zero-net advance coverage, before recalculating and
+recording the closing. Failed closing rolls back the new period evidence; exact
+retries do not charge twice. Original contracts, amounts, rounding and advance
+semantics are retained. Current and completed-recording closings share the fix.
+Renewal, auction, compound, opening and recorded-cumulative boundaries retain
+their existing behavior. No migration or policy conversion is required.
+
+All 131 selected regression checks pass (334.329s), covering closing HTTP flows,
+grouped/current/completed releases, concessions, settlement continuation and
+opening release. The final updated 17-check focused suite also passes (8.734s);
+these overlapping counts are not added. Coverage includes authentic policy-1
+full-month/started-week origins, zero-net recognition, failed-close rollback,
+multiple unpaid periods, retry/reversal, release-only staff permission and the
+retained compound prerequisite. The completed-recording HTTP test no longer
+manually finalizes before review. Tests use only the disposable local database
+`test_rokkad_simplicity_checks_20261030`. Changed-Python Ruff, changed-test Black
+formatting, repository hygiene, 1,417-file app boundaries, all 3,415 current docs
+links and whitespace checks pass.
+The [decision](adr/2026-10-31-full-closing-completed-interest.md) and staff/technical
+guides describe the change. No production financial record, deployment, push or
+message is performed; production remains on its existing code.
+The owner subsequently requests committing this fix, its tests and documentation
+on `work/shared-loan-preparation-20261028`. The recorded validation above applies
+to the committed implementation; this checkpoint adds no runtime changes.
+
+## Two JSK closing blockers inspected read-only (31 October)
+
+At the owner's request, restricted-runtime production inspection of WH02151
+(19186) and WH02184 (19317) reproduces the completed-period finalization error
+for 31 October. Both are native policy-1 origination contracts with only their
+disbursal event and no finalized accruals. Their completed first periods are
+fully covered by saved upfront interest, so each missing completed charge has
+zero newly recognized interest. WH02151 is simple/full-month; WH02184 is
+simple/started-weeks. Automatic recognition excludes both saved contracts, while
+settlement preparation gates on the existence of any pending completed period,
+including a zero-net period. WH02151 also previews current partial-period
+interest; WH02184 has no extra calculated interest through the selected date.
+This establishes a closing workflow limitation, not evidence of an unpaid first
+month. The database transaction is repeatable-read/read-only under the runtime
+role with no superuser/RLS bypass. Private exact terms, periods and balances are
+retained in `.tmp/loan-closing-inspection-20261031/contracts.private.json`.
+No accrual, payment, release, production code or configuration is changed.
+
 ## Local main reconciled with GitHub; experiments remain separate (31 October)
 
 The owner authorizes local reconciliation and propagation into the two active

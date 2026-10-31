@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-17
+updated: 2026-10-31
 tags: [loans, releases, operator-guide]
 ---
 
@@ -37,10 +37,17 @@ activity and other actual blockers still need reconciliation. Single-loan curren
 release retains its ordinary authorized interest concession. The remaining steps
 below describe a current combined payment covering several loans.
 
+For simple native loans, closing includes unsaved completed interest periods in
+the quote and finalizes them automatically only when the closing is confirmed.
+This includes periods fully covered by upfront interest, which add no extra cash.
+There is no separate accrual step for these full closings. Original saved terms
+and the actual settlement date determine the amount; review alone saves nothing.
+
 Review each loan's principal, interest, fees, exact settlement and collateral photos/
-identifiers. An active loan can still be blocked by incomplete accruals, financial
-integrity, physical verification or custody rules. Resolve the stated blocker, or
-remove the loan. No full batch total is presented while a selected loan is blocked.
+identifiers. An active loan can still be blocked by compound-interest accrual
+prerequisites, financial integrity, physical verification or custody rules.
+Resolve the stated blocker, or remove the loan. No full batch total is presented
+while a selected loan is blocked.
 
 For each loan, select its borrower or another collector. For another collector, enter
 their name, relationship and how their authority to collect was confirmed. Confirm
