@@ -1,10 +1,15 @@
 ---
-status: active
+status: retired
 owner: girvi
 updated: 2026-06-18
 tags: [girvi, models, domain]
 related: [README.md, architecture.md, workflows.md, ../../domain/girvi.md, ../../adr/2026-07-05-girvi-series-number-sequence.md, ../../plans/girvi-number-sequence-migration-plan.md]
 ---
+
+> Retired application reference. Girvi is not a runnable supported app.
+> Use [Loans journeys](../../flows/loan-journey.md) and the
+> [current constitution](../../constitution.md). The material below is historical.
+
 
 # Girvi Models
 

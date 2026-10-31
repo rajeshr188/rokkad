@@ -22,7 +22,7 @@ list of stale milestones. Earlier priorities are [archived](archive/context/2026
 5. Complete selected-deployment privacy, backup/restore and operational acceptance
    before production. Physical phone/camera and printer checks remain deferred.
 
-Follow the [current sequence](plans/active.md#current-sequence): PR 20 is merged
+Follow the [current sequence](archive/context/2026-10-31/plans/active.md#current-sequence): PR 20 is merged
 and the owner-approved [six-migration release](implementation/integrated-release-deployment-20261026.md)
 is deployed at 07:07 IST on 26 October. Subscription journey and the older
 lifecycle/density/staff work are live; identity features remain off and customer

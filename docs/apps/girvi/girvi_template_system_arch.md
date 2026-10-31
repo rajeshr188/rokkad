@@ -1,3 +1,7 @@
+> Retired application reference. Girvi is not a runnable supported app.
+> Use [Loans journeys](../../flows/loan-journey.md) and the
+> [current constitution](../../constitution.md). The material below is historical.
+
 I traced Girvi’s complete loan-ticket composition path. Its printing flexibility comes from two separate layers:
 
 ```text
