@@ -37,7 +37,7 @@ class SettlementPreparation:
 
 
 def prepare_loan_settlement(loan, *, operation, effective_date, lock=False, occurred_at=None):
-    """Read current facts, retaining opening bounds and legacy period prerequisites.
+    """Read settlement facts, retaining opening bounds and frozen period rules.
 
     This does not certify collateral, authorize an action, or execute a supplied
     recognition plan. A writer must revalidate inside its own atomic aggregate lock.
@@ -62,10 +62,18 @@ def _settlement_facts(loan, *, operation, effective_date, lock):
     periods = (continuation.recognition.calculation if continuation.recognition.adapter == "NATIVE_PERIODS" else
         preview_pawn_loan_accruals(loan.pk, as_of_date=effective_date))
     completed = tuple(row for row in periods if not row.is_partial)
-    if completed and not started_month_charge_allowed(loan.policy_snapshot):
+    if completed and not (started_month_charge_allowed(loan.policy_snapshot) or
+            _full_release_finalizes_periods(continuation, operation)):
         raise ValueError("Finalize every completed interest period before " + OPERATIONS[operation] + ".")
     partial = periods[-1] if periods and periods[-1].is_partial else None
     return SettlementPreparation(continuation, completed, partial, None)
+
+
+def _full_release_finalizes_periods(continuation, operation):
+    """Closing may save simple native periods without changing their calculation."""
+    contract = continuation.contract
+    return (operation == "FULL_RELEASE" and contract.interest_method == "SIMPLE" and
+        contract.profile in {"native-event-fold/1", "native-monthly-policy/2"})
 
 
 def _recognize_settlement_interest(loan, *, operation, effective_date, actor, request_key, occurred_at=None):
@@ -81,6 +89,13 @@ def _recognize_settlement_interest(loan, *, operation, effective_date, actor, re
     if preparation.recorded_collection:
         from .recorded_collections import recognize_collection_interest
         recognition = recognize_collection_interest(loan, effective_date, actor=actor, request_key=request_key)
+    elif _full_release_finalizes_periods(preparation.continuation, operation):
+        from .pawn_interest import _persist_accrual_preview
+        # Fresh facts were calculated above under this command's aggregate lock.
+        # Save zero-net periods too: they retain evidence of advance consumption.
+        # The release writer owns only the paired incomplete-period catch-up.
+        for period in preparation.completed_period_accruals:
+            _persist_accrual_preview(loan, period, actor=actor)
     elif preparation.continuation.contract.origin_kind != "MIGRATION_OPENING":
         from .pawn_interest import recognize_due_monthly_interest
         recognize_due_monthly_interest(loan, effective_date, actor=actor, include_partial=False)

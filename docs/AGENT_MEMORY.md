@@ -7,6 +7,41 @@ tags: [agents, context, architecture]
 
 # Agent Memory
 
+31 October owner authorizes applying only closing fix f881a6af to local main
+independently of shared preparation and origination experiments. The existing
+main worktree receives the isolated fix/tests/docs; its prior history remains.
+The root preparation branch retains its original commit and stays checked out.
+All74 main-specific policy/closing/settlement checks pass in a separate fresh
+disposable local test database; static/boundary/docs checks also pass. No push
+or deployment. Main-specific verification is recorded in Status.
+
+31 October owner requests fixing full closing after the read-only diagnosis
+below. Local settlement_preparation allows automatic completed-period evidence
+for FULL_RELEASE of simple native policy1/2 contracts. Its authorized locked
+writer uses the existing accrual primitive, including zero-net upfront coverage,
+then recomputes settlement; no browser-supplied calculation is executed. Original
+calculator/version/date/rounding rules remain frozen. Completed charges survive
+release reversal; paired partial catch-up still reverses with release. Current
+and completed-recording close share this behavior. Compound/renewal/auction and
+opening/recorded-cumulative paths retain their existing boundaries. No migration,
+production write/deployment or push. Final verification is recorded in Status;
+decision is docs/adr/2026-10-31-full-closing-completed-interest.md.
+Owner subsequently requests committing this bounded fix/tests/docs on
+work/shared-loan-preparation-20261028; push and deployment remain pending.
+
+31 October owner-requested read-only production closing diagnosis: JSK WH02151
+(19186) and WH02184 (19317) are native policy-1 origins, not migration openings.
+Only disbursal events exist; neither has finalized accruals. At31Oct each has a
+completed first period fully covered by saved one-month advance: newly recognized
+completed interest is ZERO. The settlement gate still blocks any completed
+preview when started_month_charge_allowed is false. This helper admits only
+policy2/simple/full-month; WH02151 is policy1/full-month, WH02184 policy1/started-
+weeks. Preserve frozen period/rounding/advance semantics in any future workflow
+fix; do not promote versions or interpret this error as unpaid first-month cash.
+Restricted-role repeatable-read/read-only inspection reproduces both errors;
+no business write or runtime change. Exact private evidence is ignored under
+.tmp/loan-closing-inspection-20261031/contracts.private.json.
+
 31 October owner authorizes preserving the experiment, reconciling local main
 with GitHub main and propagating that baseline into the two active work branches.
 Experiment is committed at 91dbe9e0 before integration. Three preserve branches

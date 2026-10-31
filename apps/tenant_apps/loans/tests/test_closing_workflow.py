@@ -795,13 +795,9 @@ class ClosingWorkflowTests(batch_fixtures.ReleaseBatchTests):
                     ).blockers
                 ],
             )
-            with self.assertRaisesMessage(ValueError, "Finalize every completed"):
-                preview_pawn_loan_full_release(loan.pk, as_of_date=actual)
-            from apps.tenant_apps.loans.services.pawn_interest import (
-                finalize_pawn_loan_accrual,
-            )
-
-            finalize_pawn_loan_accrual(loan.pk, period_number=1, actor=self.owner)
+            # Review must include unsaved periods without asking staff to accrue.
+            preview_pawn_loan_full_release(loan.pk, as_of_date=actual)
+            self.assertFalse(loan.interest_accruals.exists())
             initial = self.client.get(self.entry(), {"purpose": "PAPER", "loans": ids})
             self.assertIsNone(initial.context["header"]["closure_date"].value())
             payload = dict(
@@ -815,6 +811,7 @@ class ClosingWorkflowTests(batch_fixtures.ReleaseBatchTests):
             page = self.client.post(self.entry(), payload)
             self.assertEqual(len(page.context["rows"]), 2)
             self.assertFalse(PawnLoanRelease.objects.exists())
+            self.assertFalse(loan.interest_accruals.exists())
             payload.update(
                 action="complete",
                 confirmed="on",

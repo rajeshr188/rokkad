@@ -226,6 +226,12 @@ Full release uses a current quote and actual collection. Authorized interest
 concessions require a reason; this facility does not waive principal, capitalized
 principal or fees. Handovers and settlement commit together with retry guards.
 
+Simple native contracts, including retained policy-1 full-month and started-week
+agreements, include missing completed interest periods in the closing quote.
+Confirmation saves those periods and the closing together; periods covered by
+upfront interest add no new cash. Review does not finalize interest. The same
+behavior applies to recording a completed settlement on its actual date.
+
 - Counter batch: up to 20 loans under one combined collection.
 - Paper closure entry: up to 50 per submission, no daily cap; actual date defaults
   to today and each loan carries actual collection, payer and recipient. The
