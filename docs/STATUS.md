@@ -45,6 +45,11 @@ tests, installed dependency pins/pip compatibility, 1,404-file app boundaries,
 The expanded local baseline and each removal batch have separate results there;
 counts from overlapping selections must not be added as distinct coverage.
 No baseline or cleanup assertion failure may be hidden by deleting its test.
+The baseline and post-removal selection both pass all 88 Django checks. Fourteen
+verified unused source files are removed; 58 Node checks, three synthetic camera
+browser scenarios and the local image build pass. The camera fixture's missing
+initialization also reproduced on unchanged main and is corrected separately.
+Dependency verification and local retention review follow this bounded batch.
 
 ## Outstanding acceptance and boundaries
 

@@ -46,8 +46,28 @@ preserved originals/reading copies pass after reconciliation.
 
 ## Removal and retention boundaries
 
-Candidate utilities, private helpers and UI assets need caller/discovery checks
-and affected regressions before removal. Intentional public re-exports, Django
+The [source-removal manifest](project-cleanup-20261031.removals.json) records the
+exact 14 removed files, 96,109 bytes, source revision, hashes and fresh reference
+checks. These are five unused Python utilities/decorator modules, the unregistered
+duplicate permission-tag implementation, five disconnected JS/CSS assets and
+three unused templates. The active pages permission library and camera/photo
+implementations remain unchanged. No model or migration changes.
+
+After removal all 88 Django checks pass again (8.912s), all 58 selected Node checks
+pass, and the local application image builds successfully. The synthetic camera
+script initially fails identically on unchanged main: set_content fires
+DOMContentLoaded before injected scripts, so the collateral handler is never
+initialized. The test-only checkpoint `ed8772ff` replays ordinary page-load
+initialization without changing product code or assertions. All three browser
+camera scenarios then pass, including capture/cancellation/race/upload fallback.
+CI now includes the existing six customer-photo Node checks.
+
+The old _base.html/tenant.html shells remain because historical navigation tests
+still consume them; retiring those fixtures and retargeting their coverage belongs
+in its own test-organization change. The three small private helpers remain to
+avoid unrelated whole-file formatting of financial/control-plane services.
+The intake migration compatibility helper and all fonts remain protected.
+Intentional public re-exports, Django
 discovery hooks, historical calculators, migrations, import formats, bookmark
 redirects, current photos/fonts and financial evidence remain protected.
 Dependency changes require separate installation/schema/image verification.
