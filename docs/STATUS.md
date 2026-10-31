@@ -1,11 +1,24 @@
 ---
 status: active
 owner: project
-updated: 2026-10-28
+updated: 2026-10-31
 tags: [status, architecture]
 ---
 
 # Status
+
+## Local main reconciled with GitHub; experiments remain separate (31 October)
+
+The owner authorizes local reconciliation and propagation into the two active
+working branches. Local main merges GitHub main `4b608384`, retaining the two
+local documentation commits and newer WhatsApp operational records alongside the
+accepted appearance release. Application source on main matches GitHub main.
+The shared-preparation implementation at `4725b36e` and the experiment checkpoint
+`91dbe9e0` remain outside main. Three `preserve/*-before-reconciliation-20261031`
+branches retain the original main, preparation and experiment tips. This merge
+does not select the simplicity proposal or authorize publication/deployment.
+Updated main is the baseline to propagate into the working branches, followed by
+their relevant local integration checks. No production changes or remote push.
 
 ## Origination paper/direct coupling investigated (28 October)
 
@@ -156,6 +169,23 @@ Existing owner policy/choices remain unchanged; test/customer sending and new
 customer checks stay off. Resume at the artifact-publication approval, then finish
 the code-only release before JCL-scoped credentials/callback and a separately
 approved live test. Do not repeat business registration, sender creation or key custody.
+
+## Icons and Light / Dark / System appearance live (27 October)
+
+[PR 34](https://github.com/rajeshr188/rokkad/pull/34) is merged as `fc02ee77` after
+all eleven required CI checks pass. Production image `6e68a524941f` matches
+reviewed source `ba2443cb`; three readers verify 2,238 files and four scheduled
+mail readers align. No migrations or business-code changes are applied.
+The shared appearance switcher, local Bootstrap Icons and theme-aware surfaces
+are live across public, account, Workspace and portal layouts. Browser appearance
+remains independent of account density. Invoice previews and print stay readable.
+
+Local 104-case layout acceptance, 52 read-only production screens, 15 financial
+samples, canonical-table parity, five public assets and three public browser widths
+pass. Exact-image recovery, encrypted configuration recovery and pre/post remote
+backups verify. Existing WhatsApp policies/choices, JCL receive-only configuration
+and disabled customer/test gates remain unchanged. The dirty original checkout is
+preserved. See the [release and acceptance](implementation/icons-color-mode-release-20261027.md).
 
 ## Customer WhatsApp verification and consent staged (27 October)
 

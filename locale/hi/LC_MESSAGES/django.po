@@ -4392,3 +4392,23 @@ msgstr "प्रवेश करें"
 
 msgid "Business lending terms"
 msgstr "व्यवसाय की ऋण शर्तें"
+
+#: templates/components/color_mode.html
+msgid "Color mode"
+msgstr "रंग मोड"
+
+#: templates/components/color_mode.html
+msgid "Appearance"
+msgstr "दिखावट"
+
+#: templates/components/color_mode.html
+msgid "Light"
+msgstr "हल्का"
+
+#: templates/components/color_mode.html
+msgid "Dark"
+msgstr "गहरा"
+
+#: templates/components/color_mode.html
+msgid "System"
+msgstr "डिवाइस के अनुसार"

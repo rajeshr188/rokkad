@@ -160,6 +160,9 @@ jobs:
         run: |
           python scripts/check_app_boundaries.py
           python -m unittest scripts.test_app_boundaries
+      - name: Check appearance preferences and pinned icon assets
+        if: matrix.suite == 'foundation'
+        run: node --test scripts/test_color_modes.cjs
       - name: Check loan preflight and payment retry interactions
         if: matrix.suite == 'foundation'
         run: >-
@@ -229,6 +232,13 @@ jobs:
           apps.configuration.tests.test_legacy_preference_retention
           apps.configuration.tests.test_workspace_preferences_view
           apps.tenant_apps.notify_v2.test_delivery_credentials
+          apps.tenant_apps.notify_v2.tests
+          apps.tenant_apps.notify_v2.tests_access
+          apps.tenant_apps.notify_v2.tests_whatsapp_integration
+          apps.tenant_apps.notify_v2.test_reference_ui
+          apps.tenant_apps.notify_v2.test_workspace_isolation
+          apps.tenant_apps.notify_v2.test_rls
+          apps.tenant_apps.notify_v2.test_acceptance
       - name: Recurring billing and platform mail regressions
         if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'billing' }}
         run: >-

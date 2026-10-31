@@ -14,6 +14,7 @@
                 <span class="portal-brand-subtitle">{% trans "Customer portal" %}</span>
             </a>
             <div class="portal-topbar-actions">
+                {% include "components/color_mode.html" %}
                 <span class="portal-identity-pill">
                     <i class="bi bi-person-badge" aria-hidden="true"></i>
                     {% firstof portal_party_name portal_workspace_name "Customer access pending" %}

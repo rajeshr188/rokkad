@@ -6,7 +6,7 @@
 <section class="loan-directory" aria-labelledby="loan-directory-title" hx-history="false">
   <div class="app-heading directory-heading">
     <h1 id="loan-directory-title">{% translate "Loans" %}</h1>
-    {% if can_create_loans %}<a class="btn btn-primary" href="{% counter_url 'workspace_loans:pawn_loan_create' request.workspace.slug from_page=True %}">{% translate "New loan" %}</a>{% endif %}
+    {% if can_create_loans %}<a class="btn btn-primary" href="{% counter_url 'workspace_loans:pawn_loan_create' request.workspace.slug from_page=True %}"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{% translate "New loan" %}</a>{% endif %}
   </div>
 
   {% if not readiness.ready %}<div class="alert alert-warning"><strong>Setup required for new lending.</strong> {{ readiness.message }}

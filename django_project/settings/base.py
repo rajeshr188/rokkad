@@ -466,3 +466,9 @@ PLATFORM_WHATSAPP_RETENTION_REFERENCE = env(
     "PLATFORM_WHATSAPP_RETENTION_REFERENCE", default=""
 )
 PLATFORM_WHATSAPP_SUPPORT_MONITOR = env("PLATFORM_WHATSAPP_SUPPORT_MONITOR", default="")
+
+# Only an operator-installed exact, dated single-test policy can authorize a test.
+# Never read a broad activation switch or install a schedule for customer traffic.
+WORKSPACE_WHATSAPP_ACCEPTANCE_POLICY = {}
+# Attended customer-initiated checks only; sending has a separate closed boundary.
+WORKSPACE_WHATSAPP_PHONE_CHALLENGE_WORKSPACE_IDS = ()
