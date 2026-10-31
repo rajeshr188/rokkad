@@ -21,7 +21,9 @@ plans; shelving an idea must not hide a release blocker.
 
 ## Current review: 31 October 2026
 
-The owner selects the ordered [project cleanup](../implementation/project-cleanup-20261031.md):
+The ordered [project cleanup](../implementation/project-cleanup-20261031.md) is
+locally implemented and verified, including all 3,188 Loans checks, 140 additional
+checks, clean-image/schema/static and browser gates. It covers
 regression/CI coverage, preserved current guidance, verified unused-code removal,
 separate dependency verification and individual local retention review. Current
 [Status](../STATUS.md) distinguishes main from production and unmerged branches.
@@ -29,6 +31,12 @@ FW-032 c80b0d22 is committed separately and remains unmerged; the rejected broad
 experience experiment is preserved at ffa1c2e8. Neither is production acceptance.
 The former dated WhatsApp window has expired; no old send/retry authority revives.
 All existing task identifiers and their detailed acceptance limits remain below.
+
+Cleanup maintenance follow-up retains the old navigation shell fixtures until
+their tests are deliberately retargeted, the three tiny private helper candidates
+until their service-file cleanup is selected, and 21 clean merged worktree
+candidates until active-use and recovery acceptance. Existing compatibility,
+historical calculation/import formats and financial evidence remain supported.
 
 ## Current review: 24 October 2026
 

@@ -49,7 +49,13 @@ The baseline and post-removal selection both pass all 88 Django checks. Fourteen
 verified unused source files are removed; 58 Node checks, three synthetic camera
 browser scenarios and the local image build pass. The camera fixture's missing
 initialization also reproduced on unchanged main and is corrected separately.
-Dependency verification and local retention review follow this bounded batch.
+The separate dependency checkpoint 8a7a9052 removes MPTT and its orphaned helper
+with all 63 surviving package versions unchanged. Complete CI discovery passes
+all 3,188 Loans checks across three independent PostgreSQL shards; the separate
+clean-image cleanup/isolation selection passes 140 checks. Fresh schema, no drift,
+restricted startup, owner rejection and manifest collection also pass. The
+metadata-only local retention review keeps all 46 worktrees and 64 branches.
+The cleanup is ready for branch review and hosted CI, with no main/production change.
 
 ## Outstanding acceptance and boundaries
 

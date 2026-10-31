@@ -1,7 +1,7 @@
 ---
 status: retired
 owner: girvi
-updated: 2026-06-18
+updated: 2026-10-31
 tags: [girvi, app-docs, overview]
 related: [architecture.md, models.md, workflows.md, userflows.md, refactor-plan.md, url-compatibility-matrix.md, ../../domain/girvi.md]
 ---

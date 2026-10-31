@@ -1,7 +1,7 @@
 ---
 status: retired
 owner: girvi
-updated: 2026-07-06
+updated: 2026-10-31
 tags: [girvi, refactor, plan]
 related: [README.md, architecture.md, models.md, workflows.md, url-compatibility-matrix.md, ../../plans/active.md, ../../plans/girvi-release-accrual-hardening.md, ../../STATUS.md]
 ---

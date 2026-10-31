@@ -1,7 +1,7 @@
 ---
 status: retired
 owner: girvi
-updated: 2026-08-04
+updated: 2026-10-31
 tags: [girvi, architecture, django]
 related: [README.md, models.md, workflows.md, userflows.md, refactor-plan.md, ../../adr/girvi-flow-boundaries-with-dea.md]
 ---

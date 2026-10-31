@@ -1,7 +1,7 @@
 ---
 status: retired
 owner: girvi
-updated: 2026-06-20
+updated: 2026-10-31
 tags: [girvi, workflows, backend]
 related: [README.md, architecture.md, models.md, userflows.md, refactor-plan.md]
 ---

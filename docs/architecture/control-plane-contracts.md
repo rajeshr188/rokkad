@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: project
-updated: 2026-10-15
+updated: 2026-10-31
 tags: [architecture, saas, control-plane, workspace, rls, rbac, billing]
 related:
   - saas-control-plane-architecture-audit.md
@@ -40,7 +40,11 @@ entitlement are separate checks. Passing one never implies passing another.
 
 ### Repository evidence behind the lock
 
-| Area | Current evidence and constraint |
+This table records the original audit baseline, not today's package inventory.
+Later accepted decisions and the current implementation supersede transitional
+dependencies such as Guardian; the authority contracts below remain normative.
+
+| Area | Audit-baseline evidence and constraint |
 |---|---|
 | Resolution | Phase 1 implements explicit Domain/path candidates only, rejects conflicts for every actor, validates Membership, and establishes matching request/RLS context. Subscription enforcement is a later middleware stage. |
 | Fallbacks | `apps/orgs/tenant_context.py` resolves requests only from `request.workspace`; profile preference has a separate navigation-only resolver, and context processors do not infer authority from profile or `request.tenant`. |

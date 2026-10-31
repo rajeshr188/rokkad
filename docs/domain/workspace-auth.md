@@ -1,7 +1,7 @@
 ---
 status: superseded
 owner: project
-updated: 2026-06-17
+updated: 2026-10-31
 tags: [domain, workspace, auth, authorization]
 related: [../flows/workspace-onboarding.md, ../implementation/tenant-seeding.md, ../implementation/dynamic-preferences.md]
 ---

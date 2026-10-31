@@ -121,6 +121,10 @@ in that archive are historical, never permission to repeat an operation.
 - Loan CI discovers every test occurrence and balances complete classes; timing
   cannot select omissions. Docs-only selection is narrow and fails to full checks
   when history or change classification is uncertain.
+  Use scripts/ci_loan_tests.py for complete Loans verification: the 31 October
+  multi-label direct invocation found 1,943 combined tests, while the existing
+  explicit-top-level CI discovery proves 3,188 Loans occurrences. Do not label a
+  smaller direct selection as complete-suite evidence without comparing discovery.
 - F401 findings can be intentional exports or signal registration. Django discovers
   apps, commands, templates, settings and formats dynamically. Inspect callers and
   clean-install compatibility before removing modules or dependencies.

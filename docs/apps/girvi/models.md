@@ -1,7 +1,7 @@
 ---
 status: retired
 owner: girvi
-updated: 2026-06-18
+updated: 2026-10-31
 tags: [girvi, models, domain]
 related: [README.md, architecture.md, workflows.md, ../../domain/girvi.md, ../../adr/2026-07-05-girvi-series-number-sequence.md, ../../plans/girvi-number-sequence-migration-plan.md]
 ---

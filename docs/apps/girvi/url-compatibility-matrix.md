@@ -1,7 +1,7 @@
 ---
 status: retired
 owner: girvi
-updated: 2026-07-15
+updated: 2026-10-31
 tags: [girvi, urls, compatibility, p6]
 related: [README.md, workflows.md, refactor-plan.md, ../../STATUS.md]
 ---

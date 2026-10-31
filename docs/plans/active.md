@@ -9,8 +9,10 @@ tags: [plans, active]
 
 ## Current sequence
 
-The owner selects a bounded project cleanup on an isolated main-based branch.
-Follow the [cleanup record](../implementation/project-cleanup-20261031.md):
+The bounded cleanup is implemented and locally verified on its isolated branch.
+See the [cleanup record](../implementation/project-cleanup-20261031.md) and
+[acceptance](../implementation/project-cleanup-20261031.acceptance.json).
+The completed local sequence is:
 
 1. Establish the existing baseline and add missing relevant CI selections.
 2. Preserve current guidance byte-for-byte, shorten current-state documents and
@@ -20,7 +22,8 @@ Follow the [cleanup record](../implementation/project-cleanup-20261031.md):
 5. Review local worktree/artifact retention separately; preserve unmerged work,
    untracked/ignored evidence, active processes and recovery checkpoints.
 
-main stays unchanged while cleanup is verified. FW-032 c80b0d22, experiment
+Next review the branch, then use hosted CI before any selected integration.
+main stays unchanged. FW-032 c80b0d22, experiment
 ffa1c2e8 and preparation f881a6af remain preserved and unmerged. The prior
 [active-plan chronology](../archive/context/2026-10-31/plans/active.md) is historical.
 
