@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-26
+updated: 2026-10-31
 tags: [plans, future-work, ideas]
 related: [active.md, completed.md, ../ROADMAP.md, ../STATUS.md]
 ---
@@ -18,6 +18,17 @@ designs and decisions stay in their linked plans and ADRs. The older
 [backlog](backlog.md) is historical input to review, not a second current idea queue.
 Release requirements such as production media verification stay in their acceptance
 plans; shelving an idea must not hide a release blocker.
+
+## Current review: 31 October 2026
+
+The owner selects the ordered [project cleanup](../implementation/project-cleanup-20261031.md):
+regression/CI coverage, preserved current guidance, verified unused-code removal,
+separate dependency verification and individual local retention review. Current
+[Status](../STATUS.md) distinguishes main from production and unmerged branches.
+FW-032 c80b0d22 is committed separately and remains unmerged; the rejected broad
+experience experiment is preserved at ffa1c2e8. Neither is production acceptance.
+The former dated WhatsApp window has expired; no old send/retry authority revives.
+All existing task identifiers and their detailed acceptance limits remain below.
 
 ## Current review: 24 October 2026
 
@@ -47,7 +58,7 @@ The next WhatsApp setup rollout is explicitly held staged by the owner. Identity
 retrieval/address save is accepted only for the attended self-test; uncharged
 usage tracking is local and paid metering still needs durable dispatch/delivery.
 The current repository task preserves these changes as a reviewed candidate and
-runs integration checks; see the [active sequence](active.md#current-sequence).
+runs integration checks; see the [active sequence](../archive/context/2026-10-31/plans/active.md#current-sequence).
 No fresh production/provider inspection or external activation is implied.
 
 This review reconciles all 32 existing entries with maintained/remote `main`
@@ -107,7 +118,7 @@ software release does not itself correct a customer loan.
 ### Recommended attention order
 
 The repository checkpoint, integration and owner-approved full-source release are
-complete. The [active sequence](active.md#current-sequence) records the deployed
+complete. The [active sequence](../archive/context/2026-10-31/plans/active.md#current-sequence) records the deployed
 result. The possible next items below retain their individual selection/approval
 boundaries; no new correction, purchase, cleanup or identity activation is inferred.
 
