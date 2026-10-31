@@ -1,3 +1,10 @@
+---
+status: retired
+owner: project
+updated: 2026-10-31
+tags: [girvi, historical-reference]
+---
+
 > Retired application reference. Girvi is not a runnable supported app.
 > Use [Loans journeys](../../flows/loan-journey.md) and the
 > [current constitution](../../constitution.md). The material below is historical.

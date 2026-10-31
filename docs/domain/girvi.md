@@ -1,12 +1,16 @@
 ---
-status: active
+status: retired
 owner: project
-updated: 2026-06-17
+updated: 2026-10-31
 tags: [domain, girvi, loans]
 related: [../flows/girvi-loan-lifecycle.md, ../implementation/girvi-services.md, ../flows/dea-posting-flow.md]
 ---
 
 # Girvi
+
+> Historical reference. Girvi is retired. Use the [current Loans journey](../flows/loan-journey.md)
+> and [constitution](../constitution.md). Old states, services and DEA relationships
+> below describe the former application and do not define current Loans behavior.
 
 Girvi manages pledged-loan operations: given loans, taken loans, collateral, custody, release, repayment, renewal, repledge, auction, sale, and loan documents.
 

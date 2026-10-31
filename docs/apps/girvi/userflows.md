@@ -1,7 +1,7 @@
 ---
 status: retired
 owner: girvi
-updated: 2026-06-18
+updated: 2026-10-31
 tags: [girvi, userflows, htmx]
 related: [README.md, architecture.md, workflows.md]
 ---

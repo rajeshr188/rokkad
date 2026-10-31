@@ -24,6 +24,14 @@
       "bytes": 11090,
       "sha256": "98700a0d53151e7713b06f8266049612dac5d3d1d77dfdc6fd5f595a03e1e6d5",
       "archive_sha256": "3641dfdb00277e25e28093903dd9037c46b80cfc19f05888f72f838bf6688674"
+    },
+    {
+      "source": "docs/ROADMAP.md",
+      "original": "docs/archive/context/2026-10-31/ROADMAP.md.source.txt",
+      "archive": "docs/archive/context/2026-10-31/ROADMAP.md",
+      "bytes": 2803,
+      "sha256": "ab8cd0ecd08f77dd793f6b663cd97f7a8be4d80eb2d0052239d8362a4a13ebaa",
+      "archive_sha256": "ac35f2b33c81c385b9eddc179f4f6897c7d7eb7526ff7e50bdef340d5a3b8a71"
     }
   ]
 }
