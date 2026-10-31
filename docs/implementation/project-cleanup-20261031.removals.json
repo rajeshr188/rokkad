@@ -1,0 +1,139 @@
+{
+  "source_commit": "80d12c14d947f4cd3ec884453c4eb45a535e02bf",
+  "scope": "Explicit unused source files only; no migrations, models, records, fonts, backups or worktrees",
+  "files": [
+    {
+      "path": "apps/onboarding/decorators.py",
+      "bytes": 2930,
+      "sha256": "ff56e30d3a12135a89a217ef9276a9b09ee5acf4814a3d73801e1abab2776966",
+      "reference_terms": [
+        "onboarding_required",
+        "onboarding_optional",
+        "apps.onboarding.decorators"
+      ],
+      "tracked_runtime_test_references": []
+    },
+    {
+      "path": "apps/subscriptions/decorators.py",
+      "bytes": 1295,
+      "sha256": "6f36afe49bc9bf0ad5caba336e744fbe0fe16978cd0470219253a03954064d5f",
+      "reference_terms": [
+        "subscription_feature_required",
+        "apps.subscriptions.decorators"
+      ],
+      "tracked_runtime_test_references": []
+    },
+    {
+      "path": "apps/tenant_apps/utils/friendlyid.py",
+      "bytes": 5017,
+      "sha256": "187db7764f50068c26da82d9ecf5ba5415ad1f73dd0ee3d0889f3566fcfa15d6",
+      "reference_terms": [
+        "friendlyid",
+        "FRIENDLY_ID_"
+      ],
+      "tracked_runtime_test_references": []
+    },
+    {
+      "path": "apps/tenant_apps/utils/custom_layout_object.py",
+      "bytes": 604,
+      "sha256": "eb42d5ad2c912c0ad6d236037ddb750ae2441fd5b3742ae70684d89916fff1aa",
+      "reference_terms": [
+        "custom_layout_object"
+      ],
+      "tracked_runtime_test_references": []
+    },
+    {
+      "path": "apps/tenant_apps/utils/htmx_utils.py",
+      "bytes": 5103,
+      "sha256": "139c0a08385d11cb5102bb23642f3f98f2c17c11c50470a719801e677e6660f0",
+      "reference_terms": [
+        "htmx_utils",
+        "for_htmx",
+        "make_get_request"
+      ],
+      "tracked_runtime_test_references": []
+    },
+    {
+      "path": "django_project/templatetags/permissions.py",
+      "bytes": 6435,
+      "sha256": "0a695d49c3a0aab2215bffed4fc699409fde9ef40559562f2c2d0e1d302e8534",
+      "reference_terms": [
+        "django_project.templatetags.permissions"
+      ],
+      "tracked_runtime_test_references": []
+    },
+    {
+      "path": "static/js/moment.js",
+      "bytes": 58823,
+      "sha256": "e6208c616594ea57f2eb2abefd891a6906592615ca82cb245e7b6d6339203856",
+      "reference_terms": [
+        "js/moment.js",
+        "moment.js"
+      ],
+      "tracked_runtime_test_references": []
+    },
+    {
+      "path": "static/js/webcapture.v1.js",
+      "bytes": 11143,
+      "sha256": "a9655768015d7eadbb471edd5cb9fc604c46eb6ccaa3cd870696e754a0cd6123",
+      "reference_terms": [
+        "webcapture.v1.js"
+      ],
+      "tracked_runtime_test_references": []
+    },
+    {
+      "path": "static/js/dialog.js",
+      "bytes": 683,
+      "sha256": "8af78bed43edeb686abc0cc0a10c61ff1cc8143cc0fc734b8e4bdebcfee5d839",
+      "reference_terms": [
+        "js/dialog.js"
+      ],
+      "tracked_runtime_test_references": []
+    },
+    {
+      "path": "static/css/dashboard.css",
+      "bytes": 779,
+      "sha256": "e87c559459440db3e4756ac874184631f10cf010c62d9f623737fb8ee5efe88f",
+      "reference_terms": [
+        "css/dashboard.css"
+      ],
+      "tracked_runtime_test_references": []
+    },
+    {
+      "path": "static/css/landing.css",
+      "bytes": 733,
+      "sha256": "9aedc9a387053f665c12c5b3e79590cc6ba1095cb8d3aff9515f20c4e4127f98",
+      "reference_terms": [
+        "css/landing.css"
+      ],
+      "tracked_runtime_test_references": []
+    },
+    {
+      "path": "templates/pages/maxx_files_upload.html",
+      "bytes": 323,
+      "sha256": "698b24203c1030de97de6b585f778657dc24f524d4276562b742dd81eeeb3647",
+      "reference_terms": [
+        "pages/maxx_files_upload.html"
+      ],
+      "tracked_runtime_test_references": []
+    },
+    {
+      "path": "templates/admin/preview_template.html",
+      "bytes": 1509,
+      "sha256": "3567e2d1d44c271d14a1d04cae0e15e92b1fb0402f646205561038b388b4a6d6",
+      "reference_terms": [
+        "admin/preview_template.html"
+      ],
+      "tracked_runtime_test_references": []
+    },
+    {
+      "path": "templates/loans/pawn/_paper_series_selection.html",
+      "bytes": 732,
+      "sha256": "82231e16b4b02089e1847a6efc1924499a323e1b37dafd0f8db75c9304fa67ea",
+      "reference_terms": [
+        "_paper_series_selection.html"
+      ],
+      "tracked_runtime_test_references": []
+    }
+  ]
+}
