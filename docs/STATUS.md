@@ -11,6 +11,24 @@ This page records current source/release distinctions and selected work. Complet
 dated history and its exact originals are preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md).
 
+## Owner-report CI correction (1 November)
+
+PRs #36 and #37 failed the same owner-report checks after the month rolled over.
+The unchanged baseline reproduces all four failures on 1 November and passes all
+16 OwnerReportTests under a 31 October clock. The fixture used today minus eight
+days while assertions expected current-month activity. Calendar-month reporting
+correctly excluded those October sources from November's daybook.
+
+Baseline fix a6f96d4d pins the test clock before creating trial and history data.
+All assertions, previous-month coverage, reporting selectors and financial rules
+remain unchanged. All 29 owner-report module checks pass on the fixed baseline,
+including a second run with an outer 1 January 2027 clock. Ruff/Black and its
+current-document checks pass. Cleanup incorporates this fix without restoring
+superseded status prose or changing preserved historical snapshots. Exact-head
+hosted verification remains pending. The merged cleanup also passes all 29 module
+checks, Ruff/Black, its 721 current-document links and whitespace checks. Neither
+PR is merged into main or deployed.
+
 ## Local source and preserved work
 
 - The main project folder is on main at 3b2c5b6d, clean at cleanup start. It includes
