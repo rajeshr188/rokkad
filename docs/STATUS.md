@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-31
+updated: 2026-11-01
 tags: [status, architecture]
 ---
 
@@ -16,14 +16,16 @@ dated history and its exact originals are preserved in the
 - The main project folder is on main at 3b2c5b6d, clean at cleanup start. It includes
   the independently applied full-closing fix; its 74 selected main-specific checks
   passed before this cleanup. It is four commits ahead of the last fetched
-  origin/main. No new remote fetch or production inspection is implied.
+  origin/main. The publication preflight fetch confirms the same remote baseline;
+  no fresh production inspection is implied.
 - work/project-cleanup-20261031 is isolated in its own worktree from that baseline.
   The owner authorizes regression coverage, documentation reconciliation, bounded
   unused-code removal, dependency review and separately reviewed local retention.
 - FW-032 is committed at c80b0d22 on its separate branch. Broad experience experiment
   ffa1c2e8 and shared preparation f881a6af remain preserved and unmerged. Their local
   previews do not establish main or production behavior.
-- No cleanup push, merge or production deployment is authorized. Obtain deployment
+- The owner authorizes baseline and cleanup PR publication and hosted CI. Root
+  main stays unchanged while these branches are reviewed. Obtain deployment
   approval after an exact candidate passes its release checks.
 
 ## Last recorded production state
@@ -56,6 +58,10 @@ clean-image cleanup/isolation selection passes 140 checks. Fresh schema, no drif
 restricted startup, owner rejection and manifest collection also pass. The
 metadata-only local retention review keeps all 46 worktrees and 64 branches.
 The cleanup is ready for branch review and hosted CI, with no main/production change.
+GitHub main lacks the four existing local-main commits, so a separate baseline
+review branch starts at 3b2c5b6d. Its formatting-only cdfd3e09 preserves the exact
+settlement-preparation Python AST. Cleanup incorporates that review baseline,
+retaining this current summary and the original 31 October historical snapshots.
 
 ## Outstanding acceptance and boundaries
 

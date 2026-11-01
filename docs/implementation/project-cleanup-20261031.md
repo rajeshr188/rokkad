@@ -9,8 +9,8 @@ tags: [cleanup, repository, regression, preservation]
 
 The owner accepts the read-only review and its ordered implementation. The branch
 `work/project-cleanup-20261031` starts from local main `3b2c5b6d` in a separate
-worktree. The root project remains on main. No push, merge, deployment, provider
-call or production-data change is included.
+worktree. The root project remains on main. The initial local verification includes no push, merge, deployment, provider
+call or production-data change. Later owner-authorized publication is recorded below.
 
 ## Baseline and CI coverage
 
@@ -154,3 +154,20 @@ All changes are local to the cleanup branch. The root main checkout stays clean
 at 3b2c5b6d; preserved FW-032, experience and preparation branches retain their
 original tips. Full hosted CI and release acceptance remain prerequisites to a
 later integration/deployment decision. No push, merge or deployment is performed.
+
+## PR preparation, 1 November
+
+The owner authorizes the next review/publication/hosted-CI step. A fresh fetch
+confirms GitHub main is still behind local main by four commits. The existing
+full-closing fix and operational records therefore receive a separate baseline
+PR from review/main-baseline-20261031, with cleanup reviewed on top of that branch.
+The root main checkout and preserved experiment branches remain unchanged.
+
+The baseline quality preflight catches a pre-existing Black failure in
+settlement_preparation.py. Formatting-only cdfd3e09 preserves its exact Python
+AST compared with 3b2c5b6d; cleanup incorporates that baseline without a new
+financial behavior change. The documentation conflict retains the concise current
+Status plus the publication authorization; all original chronology stays in the
+checksum-bound snapshots. Initial local acceptance remains bound to code revision
+8a7a9052; hosted CI will verify the exact published branch heads. No production
+deployment, provider call or business-data write is included.
