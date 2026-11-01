@@ -7,6 +7,15 @@ tags: [status, architecture]
 
 # Status
 
+## 31 October baseline review preparation
+
+The owner authorizes publishing the existing local-main baseline and isolated
+cleanup for PR review and hosted CI. The baseline review starts at 3b2c5b6d;
+Black formatting of settlement_preparation.py preserves its exact Python AST.
+Root main and the preserved origination branches are unchanged. No deployment,
+provider call or business-data write is included.
+
+
 ## Closing fix independently applied to main (31 October)
 
 At the owner's request, local main takes only closing fix `f881a6af` from
