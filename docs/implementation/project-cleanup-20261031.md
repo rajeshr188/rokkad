@@ -171,3 +171,11 @@ Status plus the publication authorization; all original chronology stays in the
 checksum-bound snapshots. Initial local acceptance remains bound to code revision
 8a7a9052; hosted CI will verify the exact published branch heads. No production
 deployment, provider call or business-data write is included.
+
+Publication is held before any push: automatic approval review rejects git push
+to origin because it requires explicit confirmation of the external destination
+and branch publication. The target is github.com/rajeshr188/rokkad; the two planned
+branches are review/main-baseline-20261031 and work/project-cleanup-20261031.
+No PR or hosted run is created. The final combined quality comparison against
+origin/main passes Ruff and Black for all seven changed Python files; 3,129 local
+links and all 26 preserved originals/reading copies also pass.

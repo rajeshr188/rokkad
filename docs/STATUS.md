@@ -27,6 +27,9 @@ dated history and its exact originals are preserved in the
 - The owner authorizes baseline and cleanup PR publication and hosted CI. Root
   main stays unchanged while these branches are reviewed. Obtain deployment
   approval after an exact candidate passes its release checks.
+- Publication is held: automatic approval review rejected pushing to origin
+  because explicit confirmation of the external destination/branches was missing.
+  No push or PR exists; obtain that narrow confirmation before publication.
 
 ## Last recorded production state
 
