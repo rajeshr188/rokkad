@@ -27,9 +27,10 @@ dated history and its exact originals are preserved in the
 - The owner authorizes baseline and cleanup PR publication and hosted CI. Root
   main stays unchanged while these branches are reviewed. Obtain deployment
   approval after an exact candidate passes its release checks.
-- Publication is held: automatic approval review rejected pushing to origin
-  because explicit confirmation of the external destination/branches was missing.
-  No push or PR exists; obtain that narrow confirmation before publication.
+- On 1 November the owner explicitly approves publishing both review branches
+  to github.com/rajeshr188/rokkad and opening PRs with hosted CI in the background.
+  This resolves the initial publication-approval hold. Root main stays available
+  for the next organization review; integration and deployment remain separate.
 
 ## Last recorded production state
 
