@@ -1,11 +1,30 @@
 ---
 status: active
 owner: project
-updated: 2026-10-31
+updated: 2026-11-01
 tags: [status, architecture]
 ---
 
 # Status
+
+## Owner-report CI month-boundary fixture correction (1 November)
+
+Both published PRs, #36 (baseline) and #37 (cleanup), failed the same four
+owner-report checks on 1 November. The unchanged baseline reproduces the exact
+three failures and one error locally; all 16 OwnerReportTests pass with a
+31 October clock. The shared fixture used today minus eight days while those
+assertions expected current-calendar-month activity. On 1 November its payout
+and receipt correctly belong to October, outside the default November daybook.
+
+The bounded fix pins the owner-report test clock before preparing the trial and
+loan history. Reporting selectors, financial calculations, download limits and
+all original assertions remain unchanged. The existing preceding-month test
+continues to verify carried principal without another payout. All 29 checks in
+test_owner_reports pass in the dedicated disposable local database
+`test_rokkad_owner_report_ci_20261101`, through test settings; a second 29-check run with an outer clock of 1 January
+2027 also passes. Ruff and changed-file Black pass, as do all 982 local links
+in the baseline current-document check and whitespace checks.
+Publication and hosted verification follow; no merge, deployment or production write is performed.
 
 ## 31 October baseline review preparation
 
