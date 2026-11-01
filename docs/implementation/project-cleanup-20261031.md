@@ -176,6 +176,12 @@ Publication is held before any push: automatic approval review rejects git push
 to origin because it requires explicit confirmation of the external destination
 and branch publication. The target is github.com/rajeshr188/rokkad; the two planned
 branches are review/main-baseline-20261031 and work/project-cleanup-20261031.
-No PR or hosted run is created. The final combined quality comparison against
+That rejected attempt creates no PR or hosted run. The final quality comparison against
 origin/main passes Ruff and Black for all seven changed Python files; 3,129 local
 links and all 26 preserved originals/reading copies also pass.
+
+On 1 November the owner explicitly confirms publication of both named branches
+to github.com/rajeshr188/rokkad and authorizes their PRs and hosted CI. The initial
+approval hold is resolved. CI can run in the background while the root checkout
+stays on unchanged main for the next project-organization review. No merge or
+production deployment is included in this publication step.
