@@ -1,11 +1,267 @@
 ---
 status: active
 owner: project
-updated: 2026-10-27
+updated: 2026-11-01
 tags: [status, architecture]
 ---
 
 # Status
+
+## Owner-report CI month-boundary fixture correction (1 November)
+
+Both published PRs, #36 (baseline) and #37 (cleanup), failed the same four
+owner-report checks on 1 November. The unchanged baseline reproduces the exact
+three failures and one error locally; all 16 OwnerReportTests pass with a
+31 October clock. The shared fixture used today minus eight days while those
+assertions expected current-calendar-month activity. On 1 November its payout
+and receipt correctly belong to October, outside the default November daybook.
+
+The bounded fix pins the owner-report test clock before preparing the trial and
+loan history. Reporting selectors, financial calculations, download limits and
+all original assertions remain unchanged. The existing preceding-month test
+continues to verify carried principal without another payout. All 29 checks in
+test_owner_reports pass in the dedicated disposable local database
+`test_rokkad_owner_report_ci_20261101`, through test settings; a second 29-check run with an outer clock of 1 January
+2027 also passes. Ruff and changed-file Black pass, as do all 982 local links
+in the baseline current-document check and whitespace checks.
+Publication and hosted verification follow; no merge, deployment or production write is performed.
+
+## 31 October baseline review preparation
+
+The owner authorizes publishing the existing local-main baseline and isolated
+cleanup for PR review and hosted CI. The baseline review starts at 3b2c5b6d;
+Black formatting of settlement_preparation.py preserves its exact Python AST.
+Root main and the preserved origination branches are unchanged. No deployment,
+provider call or business-data write is included.
+
+
+## Closing fix independently applied to main (31 October)
+
+At the owner's request, local main takes only closing fix `f881a6af` from
+`work/shared-loan-preparation-20261028`. The closing service and two affected
+test files have identical pre-fix content on main and the source branch.
+Application and guide patches apply unchanged; the two progress-document
+conflicts retain main's prior history plus the isolated closing records below.
+Shared preparation, transfer, submission and origination experiments remain
+outside main. All 74 main-specific checks pass (220.160s): partial-month policy,
+closing HTTP workflows and shared settlement continuation. They run from this
+main worktree against the separate disposable local database
+`test_rokkad_closing_main_20261031`, initialized through test settings. Ruff,
+repository hygiene, 1,404-file app boundaries, all 3,362 current-document links
+and whitespace checks pass. The earlier 131/17 results below belong to the
+source preparation branch; counts overlap and are not added. No push, deployment
+or production financial write is performed.
+
+## Full closing automatically saves completed simple native periods (31 October)
+
+The owner authorizes fixing the diagnosed closing prerequisite. Local full-
+release preparation now includes unfinalized completed simple native policy-1/
+policy-2 periods in its read-only quote. The existing locked atomic writer saves
+those periods, including zero-net advance coverage, before recalculating and
+recording the closing. Failed closing rolls back the new period evidence; exact
+retries do not charge twice. Original contracts, amounts, rounding and advance
+semantics are retained. Current and completed-recording closings share the fix.
+Renewal, auction, compound, opening and recorded-cumulative boundaries retain
+their existing behavior. No migration or policy conversion is required.
+
+All 131 selected regression checks pass (334.329s), covering closing HTTP flows,
+grouped/current/completed releases, concessions, settlement continuation and
+opening release. The final updated 17-check focused suite also passes (8.734s);
+these overlapping counts are not added. Coverage includes authentic policy-1
+full-month/started-week origins, zero-net recognition, failed-close rollback,
+multiple unpaid periods, retry/reversal, release-only staff permission and the
+retained compound prerequisite. The completed-recording HTTP test no longer
+manually finalizes before review. Tests use only the disposable local database
+`test_rokkad_simplicity_checks_20261030`. Changed-Python Ruff, changed-test Black
+formatting, repository hygiene, 1,417-file app boundaries, all 3,415 current docs
+links and whitespace checks pass.
+The [decision](adr/2026-10-31-full-closing-completed-interest.md) and staff/technical
+guides describe the change. No production financial record, deployment, push or
+message is performed; production remains on its existing code.
+The owner subsequently requests committing this fix, its tests and documentation
+on `work/shared-loan-preparation-20261028`. The recorded validation above applies
+to the committed implementation; this checkpoint adds no runtime changes.
+
+## Two JSK closing blockers inspected read-only (31 October)
+
+At the owner's request, restricted-runtime production inspection of WH02151
+(19186) and WH02184 (19317) reproduces the completed-period finalization error
+for 31 October. Both are native policy-1 origination contracts with only their
+disbursal event and no finalized accruals. Their completed first periods are
+fully covered by saved upfront interest, so each missing completed charge has
+zero newly recognized interest. WH02151 is simple/full-month; WH02184 is
+simple/started-weeks. Automatic recognition excludes both saved contracts, while
+settlement preparation gates on the existence of any pending completed period,
+including a zero-net period. WH02151 also previews current partial-period
+interest; WH02184 has no extra calculated interest through the selected date.
+This establishes a closing workflow limitation, not evidence of an unpaid first
+month. The database transaction is repeatable-read/read-only under the runtime
+role with no superuser/RLS bypass. Private exact terms, periods and balances are
+retained in `.tmp/loan-closing-inspection-20261031/contracts.private.json`.
+No accrual, payment, release, production code or configuration is changed.
+
+## Local main reconciled with GitHub; experiments remain separate (31 October)
+
+The owner authorizes local reconciliation and propagation into the two active
+working branches. Local main merges GitHub main `4b608384`, retaining the two
+local documentation commits and newer WhatsApp operational records alongside the
+accepted appearance release. Application source on main matches GitHub main.
+The shared-preparation implementation at `4725b36e` and the experiment checkpoint
+`91dbe9e0` remain outside main. Three `preserve/*-before-reconciliation-20261031`
+branches retain the original main, preparation and experiment tips. This merge
+does not select the simplicity proposal or authorize publication/deployment.
+Updated main is the baseline to propagate into the working branches, followed by
+their relevant local integration checks. No production changes or remote push.
+
+## Origination paper/direct coupling investigated (28 October)
+
+The owner asks why old/current entry still distinguishes paper and ordinary
+loans. Source review confirms the necessary boundary is actual payout status,
+already used in the shared screen, while two form vocabularies/handlers, mode-
+specific terms/calculation handling, entry-default fallback and narrower recorded
+agreement support remain coupled to internal paper/direct routing. Canonical
+loan/item rows, draft revisions/media and saved-contract servicing are already
+shared; do not repeat the earlier consolidation or infer a separate loan type.
+
+The [current coupling review](implementation/loan-origination-coupling-review-20261028.md)
+records concrete source evidence, necessary financial/number/permission/coverage
+boundaries and a proposed common-editor increment. This is investigation only;
+no application change, test run, production inspection or customer mutation is
+performed. Existing unrelated working-tree changes are retained.
+
+## 28 October JCL diagnostic confirms Meta sending-authorization rejection
+
+The separately approved diagnostic run `d58f15ae-b31f-486d-839e-02d32beeceda`
+(job2) makes exactly one observed POST at17:24:16IST. Meta returns **HTTP400,
+code10: missing WhatsApp granular permission to send for JCL's WABA**. No provider
+message ID or delivery receipt is returned. Both tests are consumed/held, each
+with one attempt and INR10 application reservation; the original run is unchanged.
+No automatic retry or further test is authorized. Persistent send policy and
+customer allowlist stay empty, with no restart, migration or new credentials.
+
+The existing token scopes and dashboard Messages grant are already present;
+no narrower unchecked send switch is identified. The confirmed failure class is
+effective Meta authorization, not a proven funding or business-verification error.
+The exact backend grant correction still needs reconciliation with Meta.
+Rokkad business verification is Verified; Tech Provider access remains **In review**;
+App Review29207549582208937 is **Not submitted**. WhatsApp permission rows show
+Ready for testing, and the messaging form says API test calls Completed. These
+are not approved cross-business sending access or delivered acceptance.
+
+The [review preparation pack](implementation/whatsapp-meta-review-preparation-20261028.md)
+contains draft descriptions and evidence requirements. Owner-confirmed No national-
+security disclosures / None of listed request processes are entered in the
+unsubmitted draft, along with the prior controller/country and processorsYes.
+No policies are invented, no allowed-usage agreement accepted, no final submission
+made and no processor entry saved without verified categories/country coverage.
+Next finish the truthful App Review pack and existing Tech Provider review, then
+verify effective JCL authorization before another separately approved live test.
+Earlier checkpoints below are historical; customer sending remains disabled.
+
+## 28 October first JCL test held; diagnostic follow-up prepared
+
+The owner approves one dated test in `call_47e2fd9cada1497b8f0fbbacf1518d42`.
+Normal UI consent/confirmation creates run `ed4fd5b8-98b5-411c-9d13-a2e55b1d41e3`
+and job1. The existing single-run worker claims it at17:08:55IST, reserves INR10.00
+and makes one attempt. Meta does not confirm acceptance: submission **UNKNOWN**,
+job FAILED, attempt_count1, no provider message ID and no delivery receipt.
+The claim is consumed and cannot retry; current readiness remains false.
+Persistent test policy and customer allowlist remain empty; no restart, migration,
+customer activation or existing platform-owner choice change occurs.
+
+JCL funding is verified (INR100 manual payment Funded, INR99.99 available at check).
+Meta's read-only diagnosis shows CONNECTED/CLOUD_API/VERIFIED phone, APPROVED WABA,
+and messaging AVAILABLE for WABA/app. Phone/business health is LIMITED, mentioning
+business verification/display-name limits. Those observations do not establish
+the cause of the rejected request. Calling/SIP warnings are unrelated; no SIP
+setup is needed. The current sender discarded Meta's detailed error code, leaving
+only the generic failure; do not guess a legal/payment/permissions root cause.
+
+A process-local response observer is prepared and passes seven synthetic checks
+with zero network calls. It preserves the existing exact payload/one-time claim,
+allows only one provider call, and redacts tokens/numbers/emails/URLs from bounded
+diagnostics. A fresh same-message UI review is prepared with unchecked consent;
+the original unknown run remains visible. **No second run or send is created.**
+Next request fresh explicit approval for one new diagnostic test before18:00IST
+today with an additional INR10 application reservation. Do not reuse the consumed
+approval, resend the old job, activate customers or claim successful integration.
+Earlier zero-run and billing-pending checkpoints below are historical.
+
+## Workspace WhatsApp deployed; JCL receive-only connected (27 October)
+
+PR32 is merged as `cdae10fc`; production image `39b4905fca1b` matches approved
+source `4d104935`. All eight migrations, 2,229 hashes per application reader,
+89 original-data table comparisons, 15 financial samples and 52 read-only screens
+pass. Encrypted image/configuration recovery and pre/post remote backups verify.
+HTTPS is 200. Existing owner policy/pairing/choices remain unchanged. Customer/test
+sending stays off, acceptance policy and customer challenge allowlist are empty.
+
+The first cutover's narrow REFERENCES prerequisite is corrected and the successful
+rehearsal preserves original ownership/ACLs. Prior-image rollback checks cover
+startup/read-only behavior; new Workspace inserts need a tested forward correction
+or explicit compatibility work before any future rollback opens those workflows.
+See the [release record](implementation/workspace-whatsapp-code-release-20261027.md).
+
+JCL's dedicated sender ending **2536** is now connected receive-only following
+the owner's explicit approval in `call_5fa49650715640faaf146a4590802bf1`.
+The two limited partner grants, separate Employee runtime and scoped 60-day token
+remain in place. Existing Workspace encryption protects its saved credentials;
+the sender and WABA membership pass Meta verification. The per-WABA subscription
+returns the exact JCL callback override and actual Meta handshake verifies current
+configuration revision1 at 11:21:44 UTC. The platform callback is unchanged.
+No restart, migration, payment change, job/run creation or message sending occurs.
+Acceptance policy and customer challenge allowlist remain empty; jobs/runs are zero.
+
+`jcl_connection_test_v1` is submitted as English Utility, template
+`2994205880924833`; the 28 October 16:50 IST read-only Meta check confirms
+**APPROVED**, category UTILITY, language en, with the exact static body unchanged.
+The existing scoped token and exact sender/WABA checks pass. PR33's substantive
+hosted CI checks pass at `cbed138e`; its documentation check is skipped.
+The user then authorizes test preparation. JCL-only local event-type/template1
+now bind that exact approved static template, with audit. Fresh service and normal
+UI previews pass for sender2536 to the owner's paired personal recipient6981
+(pairing revision9, configuration1/business2). Consent remains unchecked and no
+test request/job/run/message exists. Send policy/customer allowlist remain empty.
+
+The owner completes JCL billing. A fresh read-only view of payment account
+2114985565786963 confirms manual payment INR100.00 **Funded**, **INR99.99 available**,
+INR currency and saved business name/address. The GST prompt remains visible; no
+tax certification or billing change is made by the agent. This is prepaid funding
+evidence, not inspection of a stored card/autopay mandate.
+
+Fresh sender/template/callback/pairing checks and the normal timed UI preview pass;
+local records already exist, jobs/runs remain zero and sending gates stay empty.
+Next request exact one-test consent/send authority for 28 October before18:00IST,
+proposed INR10 application reservation, no retry, then confirm and send through
+only that run's process-local worker. Nothing has been confirmed or sent yet;
+customer sending remains disabled. Existing owner-message choices stay unchanged.
+Preparation uses the subsequently accepted UI image6e68a524/sourceba2443cb;
+critical WhatsApp service hashes match and no restart or migration is needed. Encrypted recovery
+coverage passes: the remotely verified 11:22:35 UTC dump contains all three exact
+JCL credential ciphertexts. Readers are not restarted; existing low-disk warning
+is the only backup-health issue. No repeat registration or
+token generation. Root pre-existing work is preserved.
+
+## Historical pre-approval preparation checkpoint (27 October)
+
+All eleven substantive CI gates pass at PR 32 head `4d104935`; the PR remains draft
+and mergeable. The owner requests proceeding in the recommended release/connection/
+controlled-test order. The candidate host image `39b4905fca1b` matches 2,229 source
+files and passes restricted read-only preflight. All eight migrations pass a
+production-schema-only scratch rehearsal with fictional records, including new
+table RLS/defaults and previous-app/new-schema rollback startup. Exact image
+recovery verifies 31 OCI blobs using the established key. Candidate/rollback inputs
+and migration-aware probes are staged; main source and live readers are unchanged.
+
+Automatic approval review rejects off-server publication because the particular
+image/configuration artifacts and existing R2 destination need explicit user
+authorization. The concrete backup request is prepared; nothing is published to
+R2, merged, migrated or deployed in production. See the
+[release preparation](implementation/workspace-whatsapp-release-preparation-20261027.md).
+Existing owner policy/choices remain unchanged; test/customer sending and new
+customer checks stay off. Resume at the artifact-publication approval, then finish
+the code-only release before JCL-scoped credentials/callback and a separately
+approved live test. Do not repeat business registration, sender creation or key custody.
 
 ## Icons and Light / Dark / System appearance live (27 October)
 

@@ -1,13 +1,23 @@
 ---
-status: local-candidate
+status: deployed-code-only
 owner: project
-updated: 2026-10-27
+updated: 2026-10-28
 tags: [phone, onboarding, whatsapp, consent]
 ---
 
 # Phone checks and Workspace WhatsApp onboarding
 
-Draft PR 32 stages the WhatsApp-only workflows below. They are not deployed.
+The WhatsApp-only code is deployed through PR32 with eight migrations. JCL's
+separately approved receive-only connection is installed, and its static test
+template is approved. On 28 October two separately approved attempts are consumed
+and held without delivery; the diagnostic confirms Meta permission error10.
+Persistent test policy and customer activation remain off. Complete the existing
+access/review process and reconcile effective sending permission before reviewing
+another separately authorized test. Do not repeat sender setup or resend a held
+attempt. See the [release and diagnostic record](../implementation/workspace-whatsapp-code-release-20261027.md).
+Earlier candidate checkpoints retain their historical context.
+
+PR32 installs the WhatsApp-only workflows below; live activation is separate.
 SMS setup and WhatsApp login remain future work; mixed PR 28 is retained separately.
 
 | Number | Where it belongs | Current confirmation approach | What it does not establish |
@@ -75,10 +85,12 @@ History remains; ordinary deletion explains why a contact with evidence is retai
 
 ## Remaining live prerequisites and future work
 
-For JCL, complete actual cross-business app access, scoped credentials, the exact
-callback and approved connection-test template, then review a bounded live test.
-The customer-purpose policy review and explicit customer activation are separate
-steps after transport acceptance. Existing owner-message approvals do not cover them.
+For JCL, scoped credentials, receive-only callback and approved template are
+already installed. Both 28 October attempts remain held; current transport
+acceptance is not delivered. Complete cross-business access/App Review and verify
+effective sending permission before proposing another bounded test. Customer-
+purpose policy review and explicit customer activation remain separate after
+transport acceptance. Existing owner-message approvals do not cover them.
 
 MSG91 is selected only for a future SMS pilot. Personal/general customer SMS checks,
 Indian sender/template registration, credentials and paid sending are deferred.

@@ -19,8 +19,14 @@ Preparation separates recorded debt, completed native periods and paired termina
 catch-up. Recorded cumulative recognition is included in its collection balance;
 opening catch-up starts at the accepted checkpoint. Native period previews use
 their saved item principal/rates, advance coverage and policy rounding. Legacy
-period calculation remains a compatible fallback, with its completed-period
-finalization prerequisite.
+period calculation remains a compatible fallback. Since the 31 October full-
+closing fix, simple native policy-1/policy-2 full release includes pending
+completed periods in its quote and saves them in the authorized closing
+transaction, including zero-net periods covered by advance interest. Preview is
+read-only; the saved contract version, period boundaries and calculator remain
+unchanged. Renewal, auction and compound contracts retain their existing
+completed-period prerequisites. See the
+[full-closing decision](../adr/2026-10-31-full-closing-completed-interest.md).
 
 Modern native simple/full-month renewal and auction automatically recognize
 completed monthly periods during the authorized atomic command. This matches
