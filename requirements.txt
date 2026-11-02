@@ -18,7 +18,6 @@ django-htmx==1.19.0
 django-import-export==4.4.1
 django-invitations==2.1.0
 django-money==3.6.0
-django-mptt==0.16.0
 django-phonenumber-field==8.0.0
 django-redis==5.4.0
 django-render-block==0.10
