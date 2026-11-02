@@ -11,6 +11,37 @@ This page records current source/release distinctions and selected work. Complet
 dated history and its exact originals are preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md).
 
+## Release candidate verified; deployment awaits approval (2 November)
+
+Code PRs36/37/38 are merged; the main project folder fast-forwards cleanly to
+GitHub main 34bb81e6. PR38 head ce1c552c passes full hosted run 41415794915 and its
+merge tree is identical. The register-lending design and earlier origination
+experiments remain separate and paused/unmerged.
+
+The [release preparation record](implementation/release-preparation-20261102.md)
+binds local image 88906372cbe1 and imported host image 0556cb6cec01 to the verified
+archive, identical filesystem-layer digests/runtime configuration and all 2,129
+packaged source hashes. All 63 runtime pins match without MPTT; no migrations are
+pending. Local 81 and exact-image 141 selected checks, fresh schema, drift,
+restricted startup, owner rejection, static preparation and local image recovery
+pass. Staged production acceptance passes 31 read-only screens and 15 financial/
+policy/grace samples on one shared snapshot. Counts are overlapping, not added.
+
+The initially critical disk/backup state is resolved through two explicit owner
+approvals: exactly 8 obsolete images removed without force/parent pruning, then
+one existing age-encrypted operational backup to the private approved R2 prefix.
+Current/rollback images, containers, volumes, media, source folders and retained
+backups are not targeted by cleanup. Fresh production-20261102T091700Z.dump is
+rehashed locally and its encrypted-download receipt verifies; health returns OK.
+The release record retains the original hold, approval boundaries and proofs.
+
+Candidate/rollback wiring is prepared, not installed. Production remains on
+source ba2443cb/image 6e68a524941f; live reader identities/restarts are unchanged.
+Deployment approval must include encrypted candidate/configuration preservation
+to releases/v1/, normal pre/post operational backups, a brief coordinated
+maintenance switch and read-only verification. No provider activation, message,
+financial correction, migration or database restore is proposed.
+
 ## Authorized integration and release preparation (2 November)
 
 The owner authorizes integrating the three completed changes, aligning local
@@ -22,8 +53,7 @@ and merges as 5d027bca. Both exact heads pass full hosted CI (41282205401 /
 3fe61bee; the baseline merge tree also equals its original tested head. No
 assertion or required check is bypassed, and normal merge ancestry is preserved.
 
-The closed-source display fix is integrated with that baseline on its own branch
-for publication, full CI and subsequent authorized merge. All 81 selected local
+The closed-source display fix is merged through PR38 as 34bb81e6 after full CI. All 81 selected local
 integration checks pass (closed reading, archive and owner reports), together with
 Python quality, 719 current-document links and all 26 preserved originals/reading
 copies. Counts from overlapping earlier runs are not added. Its two documentation
@@ -70,8 +100,8 @@ intercepted; unrelated external hyperscript is blocked, so this is closed-page
 reading acceptance rather than shared-script acceptance. No application endpoint
 or provider is called by browser checks.
 
-Full hosted verification of this integrated display-fix head is tracked by its
-PR checks. Only the display fix and its acceptance documentation differ from
+Full hosted verification of integrated display-fix head ce1c552c passes in
+run 41415794915, and PR38 is merged. Only the display fix and its acceptance documentation differ from
 the merged baseline. Production promotion remains held for owner approval.
 
 ## Owner-report CI correction (1 November)
@@ -92,8 +122,8 @@ checks, Ruff/Black, its 721 current-document links and whitespace checks. Both P
 
 ## Local source and preserved work
 
-- main is the integration/default branch. The root project stays on main; it
-  will fast-forward to the final integrated remote result after the display PR.
+- main is the integration/default branch. The clean root project matches GitHub
+  after code integration at 34bb81e6; this release record is a separate docs PR.
 - Baseline and cleanup histories remain preserved through normal merge commits.
   Original source acceptance and historical snapshots are unchanged.
 - The unmerged register-lending review and earlier origination experiments retain
