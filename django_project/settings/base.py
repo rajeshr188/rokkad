@@ -51,7 +51,6 @@ SHARED_APPS = [
     "crispy_forms",
     "crispy_bootstrap5",
     "debug_toolbar",
-    "mptt",
     "phonenumber_field",
     "django_tables2",
     "django_filters",

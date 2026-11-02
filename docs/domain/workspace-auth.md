@@ -1,12 +1,18 @@
 ---
-status: active
+status: superseded
 owner: project
-updated: 2026-06-17
+updated: 2026-10-31
 tags: [domain, workspace, auth, authorization]
 related: [../flows/workspace-onboarding.md, ../implementation/tenant-seeding.md, ../implementation/dynamic-preferences.md]
 ---
 
 # Workspace, Auth, Authorization
+
+> Historical reference. Use the normative [control-plane contracts](../architecture/control-plane-contracts.md)
+> and [dependency policy](../implementation/dependency-policy.md). References below
+> to Contact/Girvi, schema deletion and Company.hard_delete are superseded; current
+> Company.delete rejects ordinary erasure, and archive/restore use the audited
+> lifecycle service. The original explanation remains for historical context.
 
 Workspace/company management controls tenant context, team membership, permissions, invitations, onboarding, workspace switching, middleware safety, and dynamic preferences.
 

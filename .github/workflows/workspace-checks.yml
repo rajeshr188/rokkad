@@ -173,6 +173,7 @@ jobs:
           scripts/test_routine_loan_editor.cjs
           scripts/test_loan_directory.cjs scripts/test_counter_entry.cjs
           scripts/test_workspace_dashboard.cjs
+          scripts/test_customer_photo.cjs
           scripts/test_checkout_confirmation.js scripts/test_recurring_checkout.js
       - name: Check isolated billing rehearsal helpers
         if: matrix.suite == 'foundation'
@@ -210,6 +211,15 @@ jobs:
             exit 1
           fi
           grep 'tenancy.E020' owner-check.log
+      - name: Preferences, storage, setup and generic-import regressions
+        if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'foundation' }}
+        run: >-
+          python manage.py test --settings django_project.settings.test --noinput
+          accounts.test_density
+          apps.orgs.test_storage_cleanup apps.orgs.test_storage_inventory
+          apps.onboarding.tests_setup_checklist apps.onboarding.tests_setup_state
+          apps.tenant_apps.utils.importing.tests
+          django_project.test_shell_render_smoke
       - name: Boundary and first-loan checks
         if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'boundary' }}
         run: >-

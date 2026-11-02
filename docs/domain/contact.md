@@ -1,12 +1,16 @@
 ---
-status: active
+status: retired
 owner: project
-updated: 2026-06-18
+updated: 2026-10-31
 tags: [domain, contact]
 related: [../implementation/contact-model-migration.md, ../domain/girvi.md, party.md, ../adr/2026-06-18-party-domain-model.md]
 ---
 
 # Contact
+
+> Historical reference. Contact is retired; [Party](party.md) is the canonical
+> identity owner. The old bridge/migration direction below is retained history,
+> not a current plan to recreate Contact or its DEA integration.
 
 The contact app currently manages `Customer` records, addresses, contact methods, documents, pictures, and account-related identity data.
 

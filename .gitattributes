@@ -14,3 +14,6 @@ static/vendor/bootstrap-icons-1.13.2/** -text
 # Frozen export bytes must survive Windows checkout unchanged.
 apps/tenant_apps/loans/tests/fixtures/opening-export-v1-active.jsonl -text
 apps/tenant_apps/loans/tests/fixtures/opening-export-v1-servicing.jsonl -text
+
+# Checksum-bound cleanup snapshots.
+docs/archive/context/2026-10-31/** -text

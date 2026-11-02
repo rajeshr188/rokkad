@@ -1,0 +1,10 @@
+{
+  "source": "61fe612a1e37e744afd0a7e72d92ed4b555a4620",
+  "scope": "Read-only local Git/ignored-file inventory; no pruning or business-file inspection",
+  "registered_worktrees": 46,
+  "local_branches": 64,
+  "clean_merged_candidates": 21,
+  "dirty_worktrees": 3,
+  "worktrees_with_ignored_non_cache_content": 16,
+  "decision": "Retain all worktrees/branches; no current/ignored recovery evidence removed"
+}

@@ -30,7 +30,7 @@ applied through **24 November 00:00 IST**, with six seats and preserved trial da
 The temporary-access notice was an access-policy precedence defect, not a missing
 payment. The one-file fix is deployed and verified: valid paid access now supplies
 the status/expiry ahead of a plain extension. JCL/Lakshmi keep their extensions.
-See [Status](../STATUS.md#fw-019-first-live-jsk-payment-accepted-paid-access-display-fixed-25-october).
+See [Status](../archive/context/2026-10-31/STATUS.md#fw-019-first-live-jsk-payment-accepted-paid-access-display-fixed-25-october).
 
 | Acceptance | Current result | Next action |
 | --- | --- | --- |

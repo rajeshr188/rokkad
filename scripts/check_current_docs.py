@@ -22,6 +22,7 @@ SOURCES = (
     "docs/implementation/repository-cleanup-review-20261016.md",
     "docs/implementation/browser-layout-verification.md",
     "docs/archive/context/2026-10-17/INDEX.md",
+    "docs/archive/context/2026-10-31/INDEX.md",
     "docs/archive/reference/README.md",
     "docs/apps/dea/README.md",
     "scripts/fixtures/bootstrap-5.3.8/README.md",

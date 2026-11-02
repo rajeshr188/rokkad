@@ -1,12 +1,17 @@
 ---
-status: active
+status: retired
 owner: project
-updated: 2026-08-07
+updated: 2026-10-31
 tags: [domain, accounting, dea]
 related: [../flows/dea-posting-flow.md, ../implementation/dea-vouchers.md, ../implementation/dependency-policy.md, party.md, ../adr/2026-06-18-party-domain-model.md]
 ---
 
 # Accounting / DEA
+
+> Historical reference. DEA, tenant Accounting and Standalone Accounting are retired.
+> The [current constitution](../constitution.md) defines Loans-owned immutable
+> operational evidence without a general ledger. The original material below
+> does not authorize restoring accounting integration or deferred outboxes.
 
 DEA is the accounting core. It owns charts/accounts, accounting documents, vouchers, voucher lines, journal entries, posting rules, opening balances, and period controls.
 
