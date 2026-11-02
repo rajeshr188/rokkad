@@ -9,18 +9,23 @@ tags: [plans, active]
 
 ## Current sequence
 
-The owner authorizes completing integration and release-candidate verification:
+Code PRs36/37/38 are merged with full hosted CI. The root project is on clean
+main and aligned with GitHub after code integration. The
+[verified release candidate](../implementation/release-preparation-20261102.md)
+passes source/image, dependencies, fresh-schema/runtime and staged restricted
+read-only production acceptance. Approved targeted cleanup and an approved
+fresh encrypted backup resolve the initial capacity/backup hold.
 
-1. Baseline PR36 and cleanup PR37 are merged after full hosted CI and exact-tree
-   verification. Preserve the [cleanup acceptance](../implementation/project-cleanup-20261031.md).
-2. Publish, verify and merge the bounded imported closed-loan display correction.
-3. Align local main, freeze the integrated candidate and verify source, image,
-   dependencies, migration/runtime compatibility and focused read-only journeys.
-4. Present the concrete candidate for owner approval before deployment.
+1. Obtain explicit deployment approval for the exact candidate, encrypted image/
+   configuration preservation and normal pre/post operational backups.
+2. After recovery verification, perform the coordinated code/static/reader switch,
+   verify read-only journeys and preserve the current-image rollback path.
+3. Record actual deployment and recovery/backup acceptance; no database restore,
+   financial repair or provider activation is included.
 
-The register-lending setup/import-mapping review is paused and remains separate.
+The register-lending setup/import-mapping review remains paused and separate.
 FW-032 c80b0d22, experiment ffa1c2e8 and preparation f881a6af stay preserved and
-unmerged. No release step authorizes a production financial correction or send.
+unmerged. No RA policy choice is applied by this release.
 
 ## Work that remains separate
 
