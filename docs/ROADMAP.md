@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-26
+updated: 2026-10-31
 tags: [roadmap, planning]
 ---
 
@@ -22,26 +22,25 @@ list of stale milestones. Earlier priorities are [archived](archive/context/2026
 5. Complete selected-deployment privacy, backup/restore and operational acceptance
    before production. Physical phone/camera and printer checks remain deferred.
 
-Follow the [current sequence](plans/active.md#current-sequence): PR 20 is merged
-and the owner-approved [six-migration release](implementation/integrated-release-deployment-20261026.md)
-is deployed at 07:07 IST on 26 October. Subscription journey and the older
-lifecycle/density/staff work are live; identity features remain off and customer
-correction remains separate.
-JSK's first live monthly payment/access/receipt is
-accepted and public monthly billing/routine receipts are activated. Actual renewal,
-failure recovery and settlement acceptance remain open. WhatsApp's attended JCL
-pilot passes. Its pairing/queue web release and separate sender are now deployed
-under the owner's 26 October JCL-only setup window, 09:00–18:00 IST, one first
-attempt / INR 10 after a fresh owner-confirmed request. Broader categories and
-future dates remain separate decisions.
-Identity paid metering requires durable dispatch/delivery evidence and provider
-terms before pricing or activation. The
-[attention order](plans/future-work.md#recommended-attention-order) retains the
-remaining release, continuity and measurement boundaries.
-The selected mail/headroom cleanup is complete. Exact-image recovery acceptance
-and full pre/post backups pass for the WhatsApp release; current health retains
-the below-8-GiB disk warning. Broader capacity work remains measurement-led. Optional license scoping and other
-owner-deferred features remain shelved.
-The register update does not resume them or authorize deployment.
+Follow the [current sequence](plans/active.md#current-sequence) and
+[current source/release distinctions](STATUS.md). The owner selects the bounded
+[31 October cleanup](implementation/project-cleanup-20261031.md); the unmerged
+origination experiments remain preserved rather than entering main with cleanup.
+
+The last recorded production release is the
+[27 October appearance release](implementation/icons-color-mode-release-20261027.md).
+Local closing and cleanup work are not production deployments. Older release and
+operational details are preserved in the [roadmap snapshot](archive/context/2026-10-31/ROADMAP.md).
+
+Billing retains renewal/failure/settlement acceptance after its verified first
+payment and public monthly activation. Workspace WhatsApp retains the 28 October
+Meta authorization blocker; all earlier send windows have expired. Identity paid
+metering still requires durable dispatch/delivery evidence and commercial terms.
+See [future work](plans/future-work.md) for their dated evidence and acceptance limits.
+
+The earlier mail/headroom cleanup is completed work; historical disk readings do
+not establish current server health. Broader capacity work remains measurement-led.
+Optional license scoping and other owner-deferred features remain shelved.
+This cleanup does not resume them or authorize deployment.
 General-ledger accounting, inventory,
 sales/purchase and retired Girvi/Contact/Notify modules are not current delivery.

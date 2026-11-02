@@ -1,12 +1,17 @@
 ---
-status: active
+status: retired
 owner: project
-updated: 2026-06-17
+updated: 2026-10-31
 tags: [domain, inventory, sales, purchase]
 related: [../flows/inventory-sales-purchase-flow.md, ../domain/accounting.md]
 ---
 
 # Inventory, Sales, Purchase
+
+> Historical reference. Generic Product/Inventory/Sales/Purchase and their DEA
+> integration are outside the supported application. Loans retains its own
+> collateral/custody evidence; use [current Loans journeys](../flows/loan-journey.md)
+> and the [constitution](../constitution.md). The former design remains below.
 
 The inventory/product domain manages catalog records, item attributes, stock movements, purchases, sales, and future accounting integration.
 

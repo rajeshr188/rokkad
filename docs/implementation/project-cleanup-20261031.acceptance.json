@@ -1,0 +1,69 @@
+{
+  "date": "2026-10-31",
+  "scope": "Local cleanup verification; overlapping selections are not summed as unique coverage; no hosted CI, merge or deployment",
+  "code_revision": "8a7a90523bbe30a95dab3907abb971cb9b2258e1",
+  "source_base": "3b2c5b6d",
+  "image": "sha256:5a90ae525f8a0ddda8e745e74c16baec59b4e1d5cde78e142545d73257505168",
+  "loans": {
+    "discovered_occurrences": 3188,
+    "coverage_sha256": "aec084506925026c302561c2f4ef0b38331a23dd6df23a18f15520f992534dd0",
+    "shards": [
+      {
+        "shard": 1,
+        "tests": 1106,
+        "seconds": 1947.622,
+        "result": "OK"
+      },
+      {
+        "shard": 2,
+        "tests": 1020,
+        "seconds": 2045.64,
+        "result": "OK"
+      },
+      {
+        "shard": 3,
+        "tests": 1062,
+        "seconds": 2020.681,
+        "result": "OK"
+      }
+    ]
+  },
+  "other_checks": {
+    "cleanup_and_isolation_django": 140,
+    "pre_and_post_prune_django": [
+      88,
+      88
+    ],
+    "javascript": 58,
+    "repository_and_ci_guards": 20,
+    "camera_browser_scenarios": 3,
+    "actual_page_browser_methods": 3,
+    "documentation_contract_tests": 4
+  },
+  "runtime_dependencies": {
+    "remaining": 63,
+    "removed": [
+      "django-js-asset",
+      "django-mptt"
+    ],
+    "surviving_versions_and_markers_unchanged": true,
+    "requirements_lock_sha256": "6e77ae5758cd3fc1620ba05d973801e966386959f61939d172e6267500030d61",
+    "clean_install_and_pip_check": "PASS"
+  },
+  "schema_and_runtime": {
+    "fresh_migrations": "PASS",
+    "migration_drift": "none",
+    "restricted_startup": "PASS",
+    "owner_startup": "rejected with tenancy.E020",
+    "static_collection": {
+      "sources": 244,
+      "postprocessed": 684
+    }
+  },
+  "preservation": {
+    "new_exact_originals": 4,
+    "total_checked_originals": 26,
+    "all_local_branches_and_worktrees_retained": true,
+    "main_and_preserved_review_branches_unchanged": true
+  }
+}

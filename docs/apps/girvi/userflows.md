@@ -1,10 +1,15 @@
 ---
-status: active
+status: retired
 owner: girvi
-updated: 2026-06-18
+updated: 2026-10-31
 tags: [girvi, userflows, htmx]
 related: [README.md, architecture.md, workflows.md]
 ---
+
+> Retired application reference. Girvi is not a runnable supported app.
+> Use [Loans journeys](../../flows/loan-journey.md) and the
+> [current constitution](../../constitution.md). The material below is historical.
+
 
 # Girvi Userflows
 

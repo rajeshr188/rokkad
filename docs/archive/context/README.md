@@ -12,6 +12,11 @@ corrected. Historical architecture and "next" steps are not active instructions.
 Use [current documentation](../../README.md), [Status](../../STATUS.md) and
 [Agent memory](../../AGENT_MEMORY.md) first.
 
+## 2026-10-31 current guidance reconciliation
+
+[Snapshot index](2026-10-31/INDEX.md) preserves the full pre-cleanup memory,
+Status and active plan with exact originals, rebased reading copies and hashes.
+
 ## 2026-10-17 repository cleanup
 
 [Snapshot index](2026-10-17/INDEX.md) retains all five context documents, including
