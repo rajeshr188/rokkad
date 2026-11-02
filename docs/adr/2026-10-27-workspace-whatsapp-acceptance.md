@@ -1,11 +1,18 @@
 ---
-status: accepted-for-local-implementation
+status: accepted
 owner: notify-v2
 updated: 2026-10-27
 tags: [whatsapp, workspace, acceptance, consent, rls]
 ---
 
 # Workspace WhatsApp connection acceptance
+
+**Later acceptance checkpoint, 28 October:** JCL is connected receive-only and its
+static template is approved. Two separately approved tests are consumed/held,
+with no delivery; the diagnostic identifies Meta sending-authorization error10.
+Keep test/customer gates off and preserve both attempts. The dated implementation
+scope below remains historical. Current acceptance and next steps are in the
+[release/diagnostic record](../implementation/workspace-whatsapp-code-release-20261027.md).
 
 Business number collection, Meta phone proof, authenticated callbacks, transport
 acceptance and permission to message customers are separate facts. A saved
@@ -60,8 +67,8 @@ contacts within the business. Phone/type/subject changes invalidate proof and
 choice even after change-back. Customer dispatch stays closed pending permitted-use
 and activation review; neither a template approval nor a saved choice opens it.
 
-This is a local candidate. It grants no Meta access, installs no credential,
-changes no production rollout and creates no live message. Meta access verification
+The code is deployed through PR32; its deployment grants no Meta access, installs
+no JCL credential and creates no live message. New activation gates remain empty. Meta access verification
 and App Review are separate external processes. The customer proof/consent/STOP
 workflows are staged; exact permitted customer purposes and the first real bounded JCL test
 remain separate acceptance steps. Do not promote old owner-message approvals to

@@ -2,7 +2,7 @@
 
 import csv
 import io
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -248,6 +248,14 @@ class OwnerReportTests(WorkspaceTestCase):
 
     def setUp(self):
         super().setUp()
+        # Current-month assertions need the eight-day-old fixture in this month.
+        # Use a stable clock before creating both the trial and the loan history.
+        self.enterContext(
+            patch(
+                "django.utils.timezone.now",
+                return_value=datetime(2026, 10, 31, 12, tzinfo=timezone.utc),
+            )
+        )
         self.start_active_trial()
         self.prepare_history()
         # prepare_history retains its seed disbursal as a storage fixture. Give

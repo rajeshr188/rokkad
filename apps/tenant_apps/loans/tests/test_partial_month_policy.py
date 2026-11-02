@@ -327,7 +327,13 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
         self.addCleanup(clock.stop)
 
     def originate(
-        self, *, method="STARTED_WEEKS", minimum=True, advance=1, activate=True
+        self,
+        *,
+        method="STARTED_WEEKS",
+        minimum=True,
+        advance=1,
+        activate=True,
+        legacy=False,
     ):
         original = create_pawn_loan_economic_policy
 
@@ -343,8 +349,21 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
                 )
             )
 
-        with patch.object(
-            fixtures, "create_pawn_loan_economic_policy", side_effect=create
+        from apps.tenant_apps.loans.services import pawn_lifecycle
+
+        build = pawn_lifecycle._approval_payload
+
+        def approval(*args, **kwargs):
+            payload = build(*args, **kwargs)
+            if legacy:
+                payload["collateral_economics"]["policy_version"] = 1
+            return payload
+
+        with (
+            patch.object(
+                fixtures, "create_pawn_loan_economic_policy", side_effect=create
+            ),
+            patch.object(pawn_lifecycle, "_approval_payload", side_effect=approval),
         ):
             self.make_loan(method="LATEST_APPRAISAL", age_days=0, activate=activate)
 
@@ -443,7 +462,7 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
         self.assertEqual(periods[0].recognized_interest, Decimal("20"))
         self.assertEqual(periods[1].recognized_interest, Decimal("4.67"))
 
-    def test_non_full_month_settlement_keeps_explicit_completed_period_finalization(
+    def test_non_full_month_renewal_and_auction_keep_explicit_period_finalization(
         self,
     ):
         from apps.tenant_apps.loans.services import finalize_pawn_loan_accrual
@@ -458,7 +477,7 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
             return_value=timezone.make_aware(datetime(2026, 9, 8, 10)),
         ):
             count = self.loan.loan_events.count()
-            for operation in ("FULL_RELEASE", "RENEWAL", "AUCTION"):
+            for operation in ("RENEWAL", "AUCTION"):
                 with self.assertRaisesMessage(
                     ValueError, "Finalize every completed interest period"
                 ):
@@ -466,6 +485,13 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
                         self.loan, operation=operation, effective_date=day
                     )
             self.assertEqual(self.loan.loan_events.count(), count)
+            self.assertFalse(self.loan.interest_accruals.exists())
+            prepared = prepare_loan_settlement(
+                self.loan, operation="FULL_RELEASE", effective_date=day
+            )
+            self.assertEqual(
+                prepared.balance_before_catch_up.interest_outstanding, Decimal("20")
+            )
             self.assertFalse(self.loan.interest_accruals.exists())
             finalize_pawn_loan_accrual(self.loan.pk, period_number=1, actor=self.actor)
             for operation in ("FULL_RELEASE", "RENEWAL", "AUCTION"):
@@ -482,9 +508,7 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
     def test_weekly_release_persists_exact_event_and_retries_without_double_charge(
         self,
     ):
-        from apps.tenant_apps.loans.models import LoanNumberSequence
         from apps.tenant_apps.loans.services import (
-            finalize_pawn_loan_accrual,
             release_pawn_loan_in_full,
         )
         from apps.tenant_apps.loans.services.pawn_release import (
@@ -492,18 +516,11 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
         )
 
         self.originate()
-        LoanNumberSequence.objects.create(
-            series=self.loan.series,
-            document_kind="PAWN_LOAN_RELEASE",
-            prefix="REL-",
-            width=5,
-            maximum_number=10000,
-        )
+        self.release_sequence()
         with patch(
             "django.utils.timezone.now",
             return_value=timezone.make_aware(datetime(2026, 9, 8, 10)),
         ):
-            finalize_pawn_loan_accrual(self.loan.pk, period_number=1, actor=self.actor)
             preview = preview_pawn_loan_full_release(self.loan.pk)
             self.assertEqual(preview.release_day_catch_up_interest, Decimal("4.67"))
             result = release_pawn_loan_in_full(
@@ -528,3 +545,223 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
             Decimal(catch_up.loan_event.payload["accrual"]["period_fraction"]),
             Decimal(7) / 30,
         )
+
+    def release_sequence(self):
+        from apps.tenant_apps.loans.models import LoanNumberSequence
+
+        return LoanNumberSequence.objects.create(
+            series=self.loan.series,
+            document_kind="PAWN_LOAN_RELEASE",
+            prefix="REL-",
+            width=5,
+            maximum_number=10000,
+        )
+
+    def test_legacy_full_month_closing_saves_advance_period_atomically(self):
+        from copy import deepcopy
+        from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
+        from apps.tenant_apps.loans.services import (
+            release_pawn_loan_in_full,
+            reverse_pawn_loan_event,
+        )
+        from apps.tenant_apps.loans.services.pawn_release import (
+            PawnReleaseError,
+            preview_pawn_loan_full_release,
+        )
+
+        self.originate(method="FULL_MONTH", minimum=False, legacy=True)
+        self.assertEqual(self.loan.policy_snapshot.policy_version, 1)
+        policy = (
+            type(self.loan.policy_snapshot)
+            .objects.values()
+            .get(pk=self.loan.policy_snapshot_id)
+        )
+        payout = deepcopy(self.loan.disbursal_snapshot.evidence)
+        origin = list(self.loan.loan_events.values_list("pk", "payload_fingerprint"))
+        sequence = self.release_sequence()
+        with patch(
+            "django.utils.timezone.now",
+            return_value=timezone.make_aware(datetime(2026, 9, 8, 10)),
+        ):
+            quote = preview_pawn_loan_full_release(self.loan.pk)
+            self.assertEqual(quote.minimum_settlement, Decimal("1020"))
+            self.assertEqual(quote.completed_period_accruals[0].recognized_interest, 0)
+            self.assertEqual(quote.release_day_catch_up_interest, Decimal("20"))
+            self.assertFalse(self.loan.interest_accruals.exists())
+            command = dict(request_key="legacy-full-close", actor=self.actor)
+            with self.assertRaisesMessage(PawnReleaseError, "current total due"):
+                release_pawn_loan_in_full(
+                    self.loan.pk, settlement_amount="1000", **command
+                )
+            self.assertFalse(self.loan.interest_accruals.exists())
+            self.assertFalse(self.loan.releases.exists())
+            self.assertEqual(
+                list(self.loan.loan_events.values_list("pk", "payload_fingerprint")),
+                origin,
+            )
+            sequence.refresh_from_db()
+            self.assertEqual(sequence.next_number, 1)
+            result = release_pawn_loan_in_full(
+                self.loan.pk, settlement_amount="1020", **command
+            )
+            retry = release_pawn_loan_in_full(
+                self.loan.pk, settlement_amount="1020", **command
+            )
+            self.assertEqual(retry.release.pk, result.release.pk)
+            self.assertEqual(self.loan.interest_accruals.count(), 2)
+            first = self.loan.interest_accruals.get(period_number=1)
+            self.assertEqual(first.recognized_interest, 0)
+            self.assertIsNone(first.loan_event_id)
+            self.assertEqual(first.lines.get().advance_interest_applied, Decimal("20"))
+            reverse_pawn_loan_event(
+                result.loan_event.pk, reason="Correct handover", actor=self.actor
+            )
+            self.assertEqual(
+                get_pawn_loan_balance(
+                    self.loan.pk, as_of_date=date(2026, 9, 8)
+                ).total_due,
+                Decimal("1000"),
+            )
+            self.assertEqual(
+                preview_pawn_loan_full_release(self.loan.pk).minimum_settlement,
+                Decimal("1020"),
+            )
+        self.loan.refresh_from_db()
+        self.assertEqual(self.loan.disbursal_snapshot.evidence, payout)
+        self.assertEqual(
+            type(self.loan.policy_snapshot)
+            .objects.values()
+            .get(pk=self.loan.policy_snapshot_id),
+            policy,
+        )
+
+    def test_weekly_closing_on_first_period_end_needs_no_extra_cash(self):
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.models import Permission
+        from apps.orgs.models import Membership, Role
+        from apps.tenancy.testing import workspace_role_permissions
+        from apps.tenant_apps.loans.services import release_pawn_loan_in_full
+        from apps.tenant_apps.loans.services.pawn_release import (
+            preview_pawn_loan_full_release,
+        )
+
+        self.originate(legacy=True)
+        self.release_sequence()
+        closer = get_user_model().objects.create_user(username="release-only")
+        role = Role.objects.create(name="Release without separate accrual")
+        Membership.objects.create(company=self.tenant, user=closer, role=role)
+        workspace_role_permissions(role, self.tenant).set(
+            Permission.objects.filter(
+                content_type__app_label="orgs",
+                content_type__model="company",
+                codename__in=["data_view", "loan_release"],
+            )
+        )
+        with patch(
+            "django.utils.timezone.now",
+            return_value=timezone.make_aware(datetime(2026, 8, 31, 10)),
+        ):
+            quote = preview_pawn_loan_full_release(self.loan.pk)
+            self.assertEqual(quote.minimum_settlement, Decimal("1000"))
+            self.assertIsNone(quote.release_day_accrual)
+            self.assertFalse(self.loan.interest_accruals.exists())
+            result = release_pawn_loan_in_full(
+                self.loan.pk,
+                settlement_amount="1000",
+                request_key="weekly-first-period-end",
+                actor=closer,
+            )
+        first = self.loan.interest_accruals.get()
+        self.assertEqual(first.recognized_interest, 0)
+        self.assertEqual(first.lines.get().advance_interest_applied, Decimal("20"))
+        self.assertEqual(result.release.interest_amount, 0)
+        self.assertEqual(
+            self.loan.loan_events.filter(event_kind="INTEREST_ACCRUAL").count(), 0
+        )
+
+    def test_compound_closing_retains_explicit_completed_period_prerequisite(self):
+        from apps.tenant_apps.loans.services import (
+            approve_pawn_loan,
+            disburse_pawn_loan,
+        )
+        from apps.tenant_apps.loans.services.pawn_release import (
+            preview_pawn_loan_full_release,
+        )
+
+        self.originate(activate=False)
+        create_pawn_loan_economic_policy(
+            workspace=self.tenant,
+            license=self.loan.license,
+            valuation_method="LATEST_APPRAISAL",
+            maximum_ltv_ratio=Decimal("0.8"),
+            interest_method="COMPOUND",
+            partial_month_method="STARTED_WEEKS",
+            advance_interest_periods=0,
+            actor=self.actor,
+        )
+        approve_pawn_loan(self.loan.pk, actor=self.actor)
+        disburse_pawn_loan(self.loan.pk, effective_date=self.today, actor=self.actor)
+        with patch(
+            "django.utils.timezone.now",
+            return_value=timezone.make_aware(datetime(2026, 9, 8, 10)),
+        ):
+            with self.assertRaisesMessage(ValueError, "Finalize every completed"):
+                preview_pawn_loan_full_release(self.loan.pk)
+        self.assertFalse(self.loan.interest_accruals.exists())
+
+    def test_closing_recognizes_multiple_unpaid_completed_periods_once(self):
+        from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
+        from apps.tenant_apps.loans.services import (
+            release_pawn_loan_in_full,
+            reverse_pawn_loan_event,
+        )
+        from apps.tenant_apps.loans.services.pawn_release import (
+            preview_pawn_loan_full_release,
+        )
+
+        self.originate(method="ACTUAL_DAYS", advance=0, legacy=True)
+        self.release_sequence()
+        with patch(
+            "django.utils.timezone.now",
+            return_value=timezone.make_aware(datetime(2026, 9, 30, 10)),
+        ):
+            quote = preview_pawn_loan_full_release(self.loan.pk)
+            self.assertEqual(quote.minimum_settlement, Decimal("1040"))
+            self.assertEqual(len(quote.completed_period_accruals), 2)
+            self.assertFalse(self.loan.interest_accruals.exists())
+            original_events = self.loan.loan_events.count()
+            with self.assertRaisesMessage(ValueError, "current total due"):
+                release_pawn_loan_in_full(
+                    self.loan.pk,
+                    settlement_amount="1041",
+                    request_key="unpaid-periods-mismatch",
+                    actor=self.actor,
+                )
+            self.assertFalse(self.loan.interest_accruals.exists())
+            self.assertEqual(self.loan.loan_events.count(), original_events)
+            command = dict(
+                settlement_amount="1040", request_key="unpaid-periods", actor=self.actor
+            )
+            result = release_pawn_loan_in_full(self.loan.pk, **command)
+            release_pawn_loan_in_full(self.loan.pk, **command)
+            self.assertEqual(self.loan.interest_accruals.count(), 2)
+            self.assertEqual(result.release.interest_amount, Decimal("40"))
+            self.assertEqual(
+                get_pawn_loan_balance(
+                    self.loan.pk, as_of_date=date(2026, 9, 30)
+                ).total_due,
+                0,
+            )
+            reverse_pawn_loan_event(
+                result.loan_event.pk, reason="Correct release", actor=self.actor
+            )
+            self.assertEqual(
+                get_pawn_loan_balance(
+                    self.loan.pk, as_of_date=date(2026, 9, 30)
+                ).total_due,
+                Decimal("1040"),
+            )
+            self.assertEqual(
+                preview_pawn_loan_full_release(self.loan.pk).minimum_settlement,
+                Decimal("1040"),
+            )
