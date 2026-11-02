@@ -1,11 +1,23 @@
 ---
 status: active
 owner: project
-updated: 2026-10-31
+updated: 2026-11-02
 tags: [agents, context, architecture]
 ---
 
 # Agent Memory
+
+2 November owner authorizes the bounded closed-source readability fix on isolated
+fix/closed-source-details-20261101, based on reviewed baseline a6f96d4d. Main and
+the register-lending review remain separate. Closed details display preserved
+amounts/inline jewellery and supplied normalized collateral without treating old
+stored amounts as verified original principal, current debt or collected cash.
+Use an explicit source_sections sequence for the grouped template loop: the
+source_groups mapping has an items key which masks dict.items in Django lookup.
+Keep that mapping compatible with archive consumers. Both closed-position storage
+versions and exact source exports remain supported; no financial mutation,
+current lending setup, migration or production repair is required. See Status
+for verification and integration state.
 
 31 October owner authorizes applying only closing fix f881a6af to local main
 independently of shared preparation and origination experiments. The existing

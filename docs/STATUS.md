@@ -1,11 +1,48 @@
 ---
 status: active
 owner: project
-updated: 2026-11-01
+updated: 2026-11-02
 tags: [status, architecture]
 ---
 
 # Status
+
+## Closed imported-loan source details restored locally (2 November)
+
+The owner authorizes the bounded H02892 readability correction. Isolated branch
+`fix/closed-source-details-20261101` starts from reviewed baseline a6f96d4d.
+The project folder remains on main, and the register-lending design remains
+separate. No production record, setting, migration or deployment is changed.
+
+The closed-position page now shows the retained source amount and inline
+collateral description prominently, and normalized collateral when supplied.
+Original principal remains unknown when the accepted position does not establish
+it; a stored source amount is not promoted to original principal, present debt
+or release cash. Source weights remain distinct from established measurements.
+Loan, payment, release and setup fields remain expandable. An explicit ordered
+section list avoids Django resolving the dictionary's items key as its iterator;
+the existing source_groups mapping remains unchanged for archive consumers.
+
+All eight new display regressions pass, with 52 total selected checks covering
+both embedded and compact closed evidence, archive browsing/permissions,
+restricted-role reading, unknown/zero facts, escaped text and unchanged source
+exports. They use the dedicated disposable local test database
+`test_rokkad_owner_report_ci_20261101` through test settings. The original viewer
+fails six of the initial seven display checks; the fix resolves them without
+rewriting stored evidence. Formatting preserves the exact changed-file ASTs.
+Ruff/Black, 982 current-document links, 1,404 tracked-file app boundaries and
+whitespace checks pass. The actual fictional Django page passes offline rendering
+at 1280, 390 and 320 pixels before and after expanding source groups, with no
+horizontal overflow or browser errors. Desktop/phone screenshots are visually
+reviewed under ignored outputs/closed-source-details-20261102/. All traffic is
+intercepted; unrelated external hyperscript is blocked, so this is closed-page
+reading acceptance rather than shared-script acceptance. No application endpoint
+or provider is called by browser checks.
+
+Both earlier PRs [36](https://github.com/rajeshr188/rokkad/pull/36) and
+[37](https://github.com/rajeshr188/rokkad/pull/37) pass their exact-head hosted runs
+(41282205401 / 41282270734). They remain separate from this new local fix; no merge
+or deployment is performed here.
 
 ## Owner-report CI month-boundary fixture correction (1 November)
 
