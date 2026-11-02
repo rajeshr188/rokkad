@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-31
+updated: 2026-11-02
 tags: [plans, active]
 ---
 
@@ -9,23 +9,18 @@ tags: [plans, active]
 
 ## Current sequence
 
-The bounded cleanup is implemented and locally verified on its isolated branch.
-See the [cleanup record](../implementation/project-cleanup-20261031.md) and
-[acceptance](../implementation/project-cleanup-20261031.acceptance.json).
-The completed local sequence is:
+The owner authorizes completing integration and release-candidate verification:
 
-1. Establish the existing baseline and add missing relevant CI selections.
-2. Preserve current guidance byte-for-byte, shorten current-state documents and
-   mark retired application guidance consistently.
-3. Remove only verified unused utilities/UI assets in small, checked commits.
-4. Review dependencies separately, with clean-install, migration and image gates.
-5. Review local worktree/artifact retention separately; preserve unmerged work,
-   untracked/ignored evidence, active processes and recovery checkpoints.
+1. Baseline PR36 and cleanup PR37 are merged after full hosted CI and exact-tree
+   verification. Preserve the [cleanup acceptance](../implementation/project-cleanup-20261031.md).
+2. Publish, verify and merge the bounded imported closed-loan display correction.
+3. Align local main, freeze the integrated candidate and verify source, image,
+   dependencies, migration/runtime compatibility and focused read-only journeys.
+4. Present the concrete candidate for owner approval before deployment.
 
-Next review the branch, then use hosted CI before any selected integration.
-main stays unchanged. FW-032 c80b0d22, experiment
-ffa1c2e8 and preparation f881a6af remain preserved and unmerged. The prior
-[active-plan chronology](../archive/context/2026-10-31/plans/active.md) is historical.
+The register-lending setup/import-mapping review is paused and remains separate.
+FW-032 c80b0d22, experiment ffa1c2e8 and preparation f881a6af stay preserved and
+unmerged. No release step authorizes a production financial correction or send.
 
 ## Work that remains separate
 

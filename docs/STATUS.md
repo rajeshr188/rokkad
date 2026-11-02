@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-01
+updated: 2026-11-02
 tags: [status, architecture]
 ---
 
@@ -10,6 +10,69 @@ tags: [status, architecture]
 This page records current source/release distinctions and selected work. Complete
 dated history and its exact originals are preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md).
+
+## Authorized integration and release preparation (2 November)
+
+The owner authorizes integrating the three completed changes, aligning local
+main and verifying a release candidate, with explicit approval before deployment.
+Baseline [PR 36](https://github.com/rajeshr188/rokkad/pull/36) merges as 7881e17e;
+cleanup [PR 37](https://github.com/rajeshr188/rokkad/pull/37) is retargeted to main
+and merges as 5d027bca. Both exact heads pass full hosted CI (41282205401 /
+41282270734). The retargeted cleanup merge tree exactly equals its tested tree
+3fe61bee; the baseline merge tree also equals its original tested head. No
+assertion or required check is bypassed, and normal merge ancestry is preserved.
+
+The closed-source display fix is integrated with that baseline on its own branch
+for publication, full CI and subsequent authorized merge. All 81 selected local
+integration checks pass (closed reading, archive and owner reports), together with
+Python quality, 719 current-document links and all 26 preserved originals/reading
+copies. Counts from overlapping earlier runs are not added. Its two documentation
+conflicts preserve this concise summary and all original historical snapshots.
+The broader register-lending review at d0acf50d remains separate and paused,
+as do FW-032 c80b0d22, experience experiment ffa1c2e8 and shared preparation
+f881a6af. New RA rounding/valuation choices are not applied by this release.
+
+Production remains source ba2443cb/image 6e68a524941f. A 2 November read-only check
+confirms all three long-running readers use that image and the two inspected
+source files match the accepted 27 October release. No restart, migration,
+financial/custody change, provider activation or message is included in preparation.
+
+## Closed imported-loan source details (2 November)
+
+The owner authorizes the bounded H02892 readability correction. Isolated branch
+`fix/closed-source-details-20261101` preserves fix 5601d9c2 and now incorporates
+merged baseline/cleanup main 5d027bca.
+The project folder remains on main, and the register-lending design remains
+separate. No production record, setting, migration or deployment is changed.
+
+The closed-position page now shows the retained source amount and inline
+collateral description prominently, and normalized collateral when supplied.
+Original principal remains unknown when the accepted position does not establish
+it; a stored source amount is not promoted to original principal, present debt
+or release cash. Source weights remain distinct from established measurements.
+Loan, payment, release and setup fields remain expandable. An explicit ordered
+section list avoids Django resolving the dictionary's items key as its iterator;
+the existing source_groups mapping remains unchanged for archive consumers.
+
+All eight new display regressions pass, with 52 total selected checks covering
+both embedded and compact closed evidence, archive browsing/permissions,
+restricted-role reading, unknown/zero facts, escaped text and unchanged source
+exports. They use the dedicated disposable local test database
+`test_rokkad_owner_report_ci_20261101` through test settings. The original viewer
+fails six of the initial seven display checks; the fix resolves them without
+rewriting stored evidence. Formatting preserves the exact changed-file ASTs.
+Ruff/Black, 982 current-document links, 1,404 tracked-file app boundaries and
+whitespace checks pass. The actual fictional Django page passes offline rendering
+at 1280, 390 and 320 pixels before and after expanding source groups, with no
+horizontal overflow or browser errors. Desktop/phone screenshots are visually
+reviewed under ignored outputs/closed-source-details-20261102/. All traffic is
+intercepted; unrelated external hyperscript is blocked, so this is closed-page
+reading acceptance rather than shared-script acceptance. No application endpoint
+or provider is called by browser checks.
+
+Full hosted verification of this integrated display-fix head is tracked by its
+PR checks. Only the display fix and its acceptance documentation differ from
+the merged baseline. Production promotion remains held for owner approval.
 
 ## Owner-report CI correction (1 November)
 
@@ -24,35 +87,22 @@ All assertions, previous-month coverage, reporting selectors and financial rules
 remain unchanged. All 29 owner-report module checks pass on the fixed baseline,
 including a second run with an outer 1 January 2027 clock. Ruff/Black and its
 current-document checks pass. Cleanup incorporates this fix without restoring
-superseded status prose or changing preserved historical snapshots. Exact-head
-hosted verification remains pending. The merged cleanup also passes all 29 module
-checks, Ruff/Black, its 721 current-document links and whitespace checks. Neither
-PR is merged into main or deployed.
+superseded status prose or changing preserved historical snapshots. Both exact-head hosted runs now pass. The merged cleanup also passes all 29 module
+checks, Ruff/Black, its 721 current-document links and whitespace checks. Both PRs are now merged into main; neither is deployed.
 
 ## Local source and preserved work
 
-- The main project folder is on main at 3b2c5b6d, clean at cleanup start. It includes
-  the independently applied full-closing fix; its 74 selected main-specific checks
-  passed before this cleanup. It is four commits ahead of the last fetched
-  origin/main. The publication preflight fetch confirms the same remote baseline;
-  no fresh production inspection is implied.
-- work/project-cleanup-20261031 is isolated in its own worktree from that baseline.
-  The owner authorizes regression coverage, documentation reconciliation, bounded
-  unused-code removal, dependency review and separately reviewed local retention.
-- FW-032 is committed at c80b0d22 on its separate branch. Broad experience experiment
-  ffa1c2e8 and shared preparation f881a6af remain preserved and unmerged. Their local
-  previews do not establish main or production behavior.
-- The owner authorizes baseline and cleanup PR publication and hosted CI. Root
-  main stays unchanged while these branches are reviewed. Obtain deployment
-  approval after an exact candidate passes its release checks.
-- On 1 November the owner explicitly approves publishing both review branches
-  to github.com/rajeshr188/rokkad and opening PRs with hosted CI in the background.
-  This resolves the initial publication-approval hold. Root main stays available
-  for the next organization review; integration and deployment remain separate.
+- main is the integration/default branch. The root project stays on main; it
+  will fast-forward to the final integrated remote result after the display PR.
+- Baseline and cleanup histories remain preserved through normal merge commits.
+  Original source acceptance and historical snapshots are unchanged.
+- The unmerged register-lending review and earlier origination experiments retain
+  their own branches. They are outside this release and are not production features.
 
 ## Last recorded production state
 
-These are dated release records, not a fresh 31 October production verification.
+The 2 November read-only identity check is recorded above. The following records
+retain the broader acceptance completed for that release.
 The [27 October appearance release](implementation/icons-color-mode-release-20261027.md)
 records source ba2443cb/image 6e68a524941f with reader, financial/data parity,
 read-only screens, recovery and backups accepted. The earlier
@@ -79,11 +129,9 @@ all 3,188 Loans checks across three independent PostgreSQL shards; the separate
 clean-image cleanup/isolation selection passes 140 checks. Fresh schema, no drift,
 restricted startup, owner rejection and manifest collection also pass. The
 metadata-only local retention review keeps all 46 worktrees and 64 branches.
-The cleanup is ready for branch review and hosted CI, with no main/production change.
-GitHub main lacks the four existing local-main commits, so a separate baseline
-review branch starts at 3b2c5b6d. Its formatting-only cdfd3e09 preserves the exact
-settlement-preparation Python AST. Cleanup incorporates that review baseline,
-retaining this current summary and the original 31 October historical snapshots.
+Cleanup and its baseline are now merged as recorded above. Formatting-only
+cdfd3e09 preserves the original settlement-preparation AST. The original
+31 October snapshots and acceptance manifests remain unchanged.
 
 ## Outstanding acceptance and boundaries
 
