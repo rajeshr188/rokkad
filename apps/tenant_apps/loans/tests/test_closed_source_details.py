@@ -1,0 +1,229 @@
+"""Closed-loan reading preserves source meaning without current lending setup."""
+
+from copy import deepcopy
+
+from django.test import override_settings
+from django.urls import reverse
+
+from apps.tenancy.testing import WorkspaceTestCase
+from apps.tenant_apps.data_portability.tests.test_loan_archive import (
+    document as archive_document,
+)
+from apps.tenant_apps.loans import models as m
+from apps.tenant_apps.loans.services.archive import accept_evidence
+from apps.tenant_apps.loans.services.closed_position_portability import (
+    parse_closed_position_file,
+)
+from apps.tenant_apps.loans.services.history_contract import digest
+from . import test_closed_position_admission as closed
+from . import test_compact_closed_position as compact
+from . import test_recorded_history as recorded
+from . import test_recorded_origination as origin
+
+
+@override_settings(ROOT_URLCONF="django_project.workspace_urls")
+class ClosedSourceDetailTests(WorkspaceTestCase):
+    setup_tenant = classmethod(origin.RecordedOriginationTests.setup_tenant.__func__)
+    make_snapshot = origin.RecordedOriginationTests.make_snapshot
+    prepare_history = recorded.RecordedHistoryTests.prepare_history
+    prepare_position = closed.ClosedPositionAdmissionTests.prepare_position
+    admit_position = closed.ClosedPositionAdmissionTests.admit_position
+    restricted = compact.CompactClosedPositionTests.restricted
+    admit_legacy = compact.CompactClosedPositionTests.admit_legacy
+
+    @classmethod
+    def get_test_schema_name(cls):
+        return "closed-source-details"
+
+    def setUp(self):
+        super().setUp()
+        self.prepare_position()
+        self.client = self.make_workspace_client()
+        self.client.force_login(self.actor)
+
+    def retain_source(
+        self,
+        *,
+        amount="26000",
+        inline="Two old gold bangles",
+        items=False,
+        collateral=None,
+    ):
+        self.document["source"]["loan_id"] = "girvi_loan:10"
+        source = archive_document()
+        source["source"].update(self.document["source"])
+        source["facts"].update(
+            loan_number="P-0010",
+            borrower_reference=self.document["loan"]["borrower_reference"],
+            opened_on=None,
+            closed_on=None,
+            original_principal=None,
+            reported_balance="0",
+            collateral=collateral,
+        )
+
+        def row(table, pk, **facts):
+            return dict(
+                source=dict(
+                    source_system=source["source"]["system"],
+                    table=table,
+                    id=pk,
+                    external_id=f"{table}:{pk}",
+                ),
+                facts=facts,
+            )
+
+        source["source_records"] = [
+            row(
+                "girvi_loan",
+                "10",
+                loan_amount=amount,
+                item_desc=inline,
+                interest_type="SIMPLE",
+                tenure=3,
+                series_id="2",
+                nested=dict(private_marker="Do not promote nested evidence"),
+            ),
+            row("girvi_release", "20", loan_id="10", release_id="OLD-RELEASE-20"),
+            row("girvi_loanpayment", "30", loan_id="10", payment_amount="1200"),
+            row("girvi_series", "2", license_id="3", name="Old register"),
+            row("girvi_license", "3", license_number="OLD-LICENCE-3"),
+        ]
+        if items:
+            source["source_records"].append(
+                row(
+                    "girvi_loanitem",
+                    "40",
+                    loan_id="10",
+                    itemdesc="Separate source ring",
+                    weight="7.250",
+                    purity="75",
+                    loanamount="5000",
+                )
+            )
+        self.document["retained_evidence"] = source
+        evidence = accept_evidence(
+            workspace_id=self.tenant.pk,
+            actor=self.actor,
+            document=source,
+            expected_sha256=digest(source),
+            confirmed=True,
+        )
+        self.mapping["evidence_id"] = evidence.public_id
+        return evidence
+
+    def detail(self, loan):
+        return self.client.get(
+            reverse(
+                "workspace_loans:pawn_loan_detail", args=[self.tenant.slug, loan.pk]
+            )
+        )
+
+    def test_inline_description_and_source_amount_are_visible_without_item_rows(self):
+        evidence = self.retain_source()
+        loan, _, _ = self.admit_position()
+        before = deepcopy(evidence.document)
+        events = list(loan.loan_events.values_list("pk", "payload_fingerprint"))
+        with self.restricted():
+            response = self.detail(loan)
+        self.assertContains(response, "Stored loan amount (source)")
+        self.assertContains(response, "26000")
+        self.assertContains(response, "Two old gold bangles")
+        self.assertContains(response, "not verified original principal")
+        self.assertContains(
+            response, 'Original principal</dt><dd class="col-sm-8">Unknown'
+        )
+        for value in ("OLD-RELEASE-20", "1200", "OLD-LICENCE-3", "SIMPLE"):
+            self.assertContains(response, value)
+        self.assertNotContains(response, "Do not promote nested evidence")
+        self.assertFalse(loan.collateral_items.exists())
+        loan.refresh_from_db()
+        evidence.refresh_from_db()
+        self.assertIsNone(loan.principal_amount)
+        self.assertEqual(evidence.document, before)
+        self.assertEqual(
+            list(loan.loan_events.values_list("pk", "payload_fingerprint")), events
+        )
+        exported = self.client.post(
+            reverse(
+                "workspace_portability:loan_export", args=[self.tenant.slug, loan.pk]
+            )
+        )
+        self.assertEqual(exported.status_code, 200)
+        self.assertEqual(parse_closed_position_file(exported.content)[0], self.document)
+
+    def test_separate_source_items_do_not_hide_other_source_groups(self):
+        self.retain_source(items=True)
+        loan, _, _ = self.admit_position()
+        response = self.detail(loan)
+        for value in (
+            "Separate source ring",
+            "7.250",
+            "26000",
+            "Two old gold bangles",
+            "OLD-RELEASE-20",
+            "OLD-LICENCE-3",
+        ):
+            self.assertContains(response, value)
+
+    def test_original_embedded_source_profile_displays_the_same_details(self):
+        self.retain_source()
+        loan, _, _ = self.admit_legacy()
+        response = self.detail(loan)
+        self.assertContains(response, "Stored loan amount (source)")
+        self.assertContains(response, "26000")
+        self.assertContains(response, "Two old gold bangles")
+        self.assertContains(response, "OLD-RELEASE-20")
+        self.assertIsNone(loan.principal_amount)
+
+    def test_normalized_collateral_remains_readable_without_raw_item_rows(self):
+        self.retain_source(
+            inline=None,
+            collateral=[
+                dict(
+                    description="Known source chain",
+                    quantity=2,
+                    gross_weight=None,
+                    net_weight="8.50",
+                )
+            ],
+        )
+        loan, _, _ = self.admit_position()
+        response = self.detail(loan)
+        self.assertContains(response, "Known source chain")
+        self.assertContains(response, "8.50")
+        self.assertContains(response, "Not established")
+
+    def test_zero_source_amount_is_not_hidden_as_unknown(self):
+        self.retain_source(amount="0")
+        loan, _, _ = self.admit_position()
+        response = self.detail(loan)
+        self.assertContains(response, "Stored loan amount (source)")
+        self.assertEqual(response.context["source_details"]["stored_amount"], "0")
+        self.assertIsNone(loan.principal_amount)
+
+    def test_missing_source_values_do_not_invent_amounts_or_collateral(self):
+        self.retain_source(amount=None, inline=None)
+        loan, _, _ = self.admit_position()
+        response = self.detail(loan)
+        self.assertNotContains(response, "Stored loan amount (source)")
+        self.assertContains(response, "Collateral details are not established")
+        self.assertIsNone(response.context["source_details"]["stored_amount"])
+        self.assertIsNone(loan.principal_amount)
+
+    def test_source_text_is_escaped(self):
+        self.retain_source(inline='<script>alert("source")</script>')
+        loan, _, _ = self.admit_position()
+        response = self.detail(loan)
+        self.assertContains(response, "&lt;script&gt;")
+        self.assertNotContains(response, '<script>alert("source")</script>')
+
+    def test_closed_position_without_retained_source_keeps_unknown_terms(self):
+        loan, _, _ = self.admit_position()
+        response = self.detail(loan)
+        self.assertContains(response, "accepted zero-debt position")
+        self.assertContains(response, "Earlier financial history unavailable")
+        self.assertNotContains(response, "Stored loan amount (source)")
+        self.assertNotContains(response, "Retained source records")
+        self.assertEqual(loan.state, "CLOSED")
+        self.assertFalse(m.LoanRiskSnapshot.objects.filter(loan=loan).exists())

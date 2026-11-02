@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-31
+updated: 2026-11-02
 tags: [agents, context, architecture]
 ---
 
@@ -60,6 +60,13 @@ in that archive are historical, never permission to repeat an operation.
   choice; its attempted removal was reverted by the owner.
 
 ## Monitoring, imports and documents
+
+- Closed-position reading displays retained source amounts and inline/normalized
+  jewellery without treating stored amounts as verified original principal, debt
+  or release cash. Both embedded and compact evidence remain supported. Use the
+  explicit source_sections sequence for grouped template iteration: the mapping
+  has an items key that masks dict.items in Django. Preserve source_groups for
+  archive consumers and exact source exports.
 
 - Financial reads use canonical loan evidence and frozen contracts. Monitoring is
   a projection, never the owner of balances. Preserve assessment timestamps,
