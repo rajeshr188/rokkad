@@ -58,7 +58,9 @@ in that archive are historical, never permission to repeat an operation.
   reader. Display messages are for people and must not determine workflow state.
 - Draft preparation shares `save_draft_with_photos` and
   `persist_draft_collateral`; preserve their atomic photo compensation and item
-  identity guarantees across prospective and completed-payout entry.
+  identity guarantees across prospective and completed-payout entry. They are
+  internal implementation helpers imported from `services.pawn_drafts`, not
+  package-facade APIs.
 - Routine completed-payout draft saves and the routine entry's photo-bound
   preview/admission command selection are handled in
   `web/recording_preparations.py`; keep them separate from archive and correction

@@ -78,21 +78,24 @@ represent a production workspace. Full CI remains deferred until final review.
    templates and tests for pending payout, completed payout, retained native
    earlier payout and opening import. The route and evidence boundaries are
    recorded above and in the [workflow chooser](../flows/loan-workflow-choice.md).
-2. Give the existing shared draft persistence/photo helpers a small stable
-   interface. Preserve item identities, audits, transactions, locks, revisions and
-   media compensation. Keep workflow-specific checks in their current commands.
-3. Replace message-wording readiness inference with structured results from the
-   existing effective-term reader. Keep final authoritative validation.
-4. Separate routine completed-payout preparation from archive/history/correction
-   orchestration incrementally; consolidate common fields and Save/Review. Keep
-   existing URLs, signed requests, retained profiles and recovery readers.
-5. Finish simplifying the remaining ordinary origination code, end-to-end
-   workflow and documentation before running full CI. Desktop/phone layout review
-   is complete. Focused regression checks may run for individual changes. Defer
-   the complete multi-suite and
-   three-shard Loans CI until the simplification is ready for final review; then
-   run it once against the complete branch before integration. Old experiment
-   counts do not validate new changes against current main.
+2. **Complete (6 November):** Share the existing draft/photo persistence helpers
+   between preparation paths while preserving item identity, audits, transactions,
+   locks, revisions and media compensation. Keep these implementation helpers in
+   their owning service module instead of exporting them from the package facade.
+3. **Complete (6 November):** Replace message-wording readiness inference with
+   structured results from the existing effective-term reader. Keep final
+   authoritative validation.
+4. **Complete (6 November):** Separate routine completed-payout preparation from
+   archive/history/correction orchestration; share ordinary fields and Save/Review
+   presentation while retaining existing URLs, signed requests, retained profiles,
+   recovery readers, and purpose-specific confirmation commands.
+5. **Cleanup complete (6 November); integration gate open:** The acceptance matrix
+   below maps to focused coverage, and the canonical journey now describes the
+   shared review already in place. Desktop/phone rendering has been reviewed. The
+   focused run passed 178 Django tests across the listed origination, payout,
+   review, draft and photo suites. Run the existing full multi-suite workflow and
+   all three complete Loans shards once; this is the remaining pre-integration
+   verification gate.
 
 ## Acceptance
 
@@ -107,6 +110,22 @@ ordinary field and action presentation, and keep prospective lending distinct
 from recording a completed payout. Docs should explain that flow from canonical
 workflows and current implementation without repeating the same details across
 multiple pages.
+
+| Acceptance path | Existing focused coverage |
+|---|---|
+| Pending new loan: save/review, current approval and one payout | `test_routine_entry.py`, `test_origination_review.py` |
+| Same-day and older completed payout: actual dates and payment, no fictional approval or second payout | `test_routine_entry.py`, `test_recorded_origination.py` |
+| Existing draft whose payout already happened | `test_recording_preparations.py`, `test_completed_payout_review.py` |
+| Retained native approval with earlier payout | `test_earlier_payout.py` |
+| Inherited terms, saved policy evidence and genuine exceptions | `test_paper_entry_simplification.py`, `test_multi_item_paper.py` |
+| Preparer/authorized-staff handoff and workspace/operation authority | `test_origination_review.py`, `test_recording_preparations.py`, `test_earlier_payout.py` |
+| Stale edits, review refresh, repeated confirmation and recovery | `test_origination_review.py`, `test_recording_preparations.py`, `test_routine_entry.py` |
+| Photo identity, upload failure, validation failure and rollback | `test_pawn_draft_service.py`, `test_recording_preparations.py`, `test_routine_entry.py` |
+| New loan, Edit draft and completed-payout screen layout on desktop/phone | Synthetic Django-rendered screenshots at 1440px and 390px; no horizontal overflow observed |
+
+Opening-position and full-history imports remain separately reviewed admission
+paths; they are linked from the workflow chooser rather than added to routine
+entry choices.
 
 Use test settings and uniquely named disposable databases. Do not target preview
 or business databases. Preserve [canonical preparation](../adr/2026-10-20-canonical-loan-preparation-and-review.md)
