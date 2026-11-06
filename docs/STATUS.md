@@ -52,6 +52,16 @@ No UI change was indicated. The isolated fixtures have no current Rates records
 and use generated licence identifiers, so the unavailable-price warning and long
 series label are test-data artifacts. Full CI remains deferred.
 
+The active-plan checklist now marks the persistence, structured-readiness and
+routine-orchestration slices complete. The canonical loan journey no longer
+describes shared review as future work. The low-level shared persistence helpers
+remain internal to their owning service module and are not exported by the Loans
+service package facade. Final focused acceptance passed 178 Django tests across
+nine origination/payout modules and 52 browser-controller tests. Documentation
+links, preserved archives, repository hygiene, dependency pins and the changed
+Python file's Ruff check passed. Full multi-suite CI and all three complete Loans
+shards remain the pre-integration gate; no full-CI result is claimed here.
+
 The workflow chooser now starts with a route table for prospective lending,
 already-completed payouts, saved drafts, retained native approvals with an earlier
 payout, opening-position imports and complete-history imports. Completed source

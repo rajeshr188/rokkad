@@ -32,8 +32,6 @@ from .pawn_drafts import (
     UpdatePawnDraftCommand,
     create_pawn_draft,
     create_pawn_draft_with_photos,
-    persist_draft_collateral,
-    save_draft_with_photos,
     update_pawn_draft,
     update_pawn_draft_with_photos,
 )
@@ -290,8 +288,6 @@ __all__ = (
     "UpdatePawnDraftCommand",
     "create_pawn_draft",
     "create_pawn_draft_with_photos",
-    "persist_draft_collateral",
-    "save_draft_with_photos",
     "DEFAULT_PRODUCTS",
     "LoanProductCatalogError",
     "seed_default_loan_products",
