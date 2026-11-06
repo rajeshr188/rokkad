@@ -103,7 +103,7 @@ def create_pawn_draft_with_photos(
     actor=None,
     submission_id=None,
 ) -> PawnLoan:
-    return _save_draft_with_photos(
+    return save_draft_with_photos(
         lambda: create_pawn_draft(command, actor=actor, submission_id=submission_id),
         photos=photos,
         actor=actor,
@@ -117,14 +117,15 @@ def update_pawn_draft_with_photos(
     photos: tuple[DraftCollateralPhotoInput, ...] = (),
     actor=None,
 ) -> PawnLoan:
-    return _save_draft_with_photos(
+    return save_draft_with_photos(
         lambda: update_pawn_draft(loan_id, command, actor=actor),
         photos=photos,
         actor=actor,
     )
 
 
-def _save_draft_with_photos(save_draft, *, photos, actor):
+def save_draft_with_photos(save_draft, *, photos, actor):
+    """Save a draft and its current photos atomically, compensating failed uploads."""
     photos = tuple(photos)
     for photo in photos:
         if photo.upload:
@@ -406,7 +407,7 @@ def update_pawn_draft(
             "ltv_override_reason",
         ]
     )
-    persisted = _persist_draft_collateral(loan, collateral)
+    persisted = persist_draft_collateral(loan, collateral)
     after = _draft_snapshot(loan, tuple(persisted))
     LoanChangeLog.objects.create(
         loan=loan,
@@ -419,7 +420,7 @@ def update_pawn_draft(
     return loan
 
 
-def _persist_draft_collateral(loan, collateral):
+def persist_draft_collateral(loan, collateral):
     """Write validated ordinary draft rows while preserving item/photo identity."""
     existing = {
         item.pk: item
