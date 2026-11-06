@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-02
+updated: 2026-11-06
 tags: [status, architecture]
 ---
 
@@ -10,6 +10,52 @@ tags: [status, architecture]
 This page records current source/release distinctions and selected work. Complete
 dated history and its exact originals are preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md).
+
+## Origination simplification started (5 November)
+
+The selected continuation now has a dedicated worktree from main `f5c09a1b` at
+`.worktrees/origination-simplification-20261105`. The preserved historical
+origination, completion and register-design branches remain separate. Initial
+source tracing confirms canonical loan/item rows, shared draft revisions and
+transactional photo persistence are already present. The first implementation
+slice gives the existing effective paper-term reader structured agreement issue
+codes and uses those codes for UI readiness; human-facing messages remain display
+text. The shared photo compensation and collateral persistence helpers now have
+public service names used by both preparation workflows, with behavior unchanged.
+Routine completed-payout draft saving is moved into its existing web module,
+separate from archive/correction dispatch, with behavior unchanged. Focused Django
+tests now pass: 119 tests across paper-entry simplification, routine entry, saved
+preparations, draft service and submission modules, using an isolated disposable
+database. The interface increment gives both routine editor purposes common
+customer, register, product, loan-date, tenure and Save/Review presentation while
+retaining their underlying field names, authority checks and payout semantics.
+Common actions are translated only for routine completed-payout preparation;
+archive and origination-correction dispatch remain outside that mapping. Tenure
+is not copied between prospective and actual-agreement modes; switching back to a
+prospective form restores its dated setup default. The browser-controller suite,
+Black, current-doc link checks, archive integrity and repository hygiene checks
+also pass. The interpreter is the
+shared root `.venv314`; `python` and `py` do not
+discover it automatically from this worktree. See the
+[origination plan](plans/loan-origination-simplification-20261105.md).
+Per the owner's direction on 6 November, defer the expensive full CI workflow
+until the origination code, end-to-end workflow, documentation and UI cleanup are
+complete. Focused regression checks may run for individual changes; run the full
+multi-suite workflow and all three Loans shards once at final review, before
+integration. This branch is not ready to integrate yet.
+
+The workflow chooser now starts with a route table for prospective lending,
+already-completed payouts, saved drafts, retained native approvals with an earlier
+payout, opening-position imports and complete-history imports. Completed source
+agreements without retained Rokkad approval share one factual route regardless
+of payout date; retained native approvals keep their specialist review. Detailed
+authority and evidence rules remain in their canonical journey/import documents.
+The historical recording view now delegates the routine new-entry writer/photo
+selection to `web/recording_preparations.py`; archive, saved-preparation and
+origination-correction dispatch remain separate. This is a routing-only
+refactor. After it, 119 focused Django tests pass on unique disposable database
+`test_rokkad_origination_flow_20261106_01` and all 5 browser-controller tests
+pass. Full CI remains deferred until final review.
 
 ## Release candidate verified; deployment awaits approval (2 November)
 

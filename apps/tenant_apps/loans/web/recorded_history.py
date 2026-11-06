@@ -297,7 +297,7 @@ class PaperHistoryForm(forms.Form):
         self.source_license_resolved = False
         if not auto_source_license:
             self.fields["source_license_from_setup"].widget = forms.HiddenInput()
-        item_sources, item_messages = [], []
+        item_sources, item_messages, item_agreement_issues = [], [], []
         self.itemized = (self.routine or itemized_archive) and (
             not self.is_bound or "collateral-TOTAL_FORMS" in self.data
         )
@@ -412,6 +412,9 @@ class PaperHistoryForm(forms.Form):
                                 )
                                 item_sources.extend(defaults["sources"])
                                 item_messages.extend(defaults["messages"])
+                                item_agreement_issues.extend(
+                                    defaults.get("agreement_issues", ())
+                                )
                                 item["rate"] = str(defaults["values"].get("rate", ""))
                                 data[prefix + "interest_rate_override"] = item["rate"]
                             actual.append(item)
@@ -483,6 +486,12 @@ class PaperHistoryForm(forms.Form):
                     )
                     self.terms["messages"] = list(
                         dict.fromkeys(self.terms["messages"] + item_messages)
+                    )
+                    self.terms["agreement_issues"] = tuple(
+                        dict.fromkeys(
+                            self.terms.get("agreement_issues", ())
+                            + tuple(item_agreement_issues)
+                        )
                     )
                     preferred = preferred_paper_product(workspace=workspace, day=day)
                     if not data.get("product_version_id") and preferred:
@@ -1008,6 +1017,16 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
         if post is not None
         else request.GET.get("archive")
     )
+    if (
+        post is not None
+        and post.get("routine_entry")
+        and not archive_id
+        and not origination_correction
+    ):
+        post["action"] = {"review": "preview", "save": "save_draft"}.get(
+            post.get("action"), post.get("action")
+        )
+        request.POST = post
     archive, initial, initial_rows, snapshots = None, {}, [], []
     initial_collateral = []
     draft_items = []
@@ -1323,58 +1342,17 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
                     or post.get("action") == "save_draft"
                 )
             ):
-                if post.get("action") == "preview":
-                    request.loans_workspace_access.require("data.edit")
-                from apps.tenant_apps.loans.services.recording_preparations import (
-                    save_recording_preparation,
-                )
+                from .recording_preparations import save_preparation_from_entry
 
-                actual = [
-                    row
-                    for row in collateral
-                    if row.cleaned_data and not row.cleaned_data.get("DELETE")
-                ]
-                saved = save_recording_preparation(
+                return save_preparation_from_entry(
+                    request,
                     workspace=workspace,
                     actor=actor,
+                    draft=draft,
+                    prepared=prepared,
+                    collateral=collateral,
                     data=data,
                     intent_token=intent,
-                    draft_id=draft.pk if prepared else None,
-                    expected_revision=post.get("preparation_revision"),
-                    item_ids=tuple(
-                        row.cleaned_data.get("collateral_item_id") for row in actual
-                    ),
-                    photos=tuple(
-                        (index, row.cleaned_data["photograph"])
-                        for index, row in enumerate(actual, 1)
-                        if row.cleaned_data.get("photograph")
-                    ),
-                )
-                messages.success(
-                    request,
-                    "Draft saved. The completed payout has not been recorded or paid again.",
-                )
-                if not request.loans_workspace_access.can("data.edit"):
-                    messages.info(
-                        request,
-                        "An editor can continue this draft. Your role can create loans but cannot edit saved loans.",
-                    )
-                target = reverse(
-                    (
-                        "workspace_loans:pawn_loan_update"
-                        if request.loans_workspace_access.can("data.edit")
-                        else "workspace_loans:pawn_loan_detail"
-                    ),
-                    kwargs={"workspace_slug": workspace.slug, "pk": saved.pk},
-                )
-                return redirect(
-                    target
-                    + (
-                        "?review=1"
-                        if post.get("action") == "preview"
-                        and request.loans_workspace_access.can("data.edit")
-                        else ""
-                    )
                 )
             if archive:
                 from apps.tenant_apps.loans.services.archive_admission import (
@@ -1390,22 +1368,9 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
                 preview, admit = preview_recorded_history, admit_recorded_history
                 extra = dict(draft_id=draft.pk) if draft else {}
                 if routine_editor and collateral is not None and not prepared:
-                    from apps.tenant_apps.loans.services.recorded_entry_photos import (
-                        preview_recorded_entry,
-                        admit_recorded_entry,
-                    )
+                    from .recording_preparations import routine_recording_commands
 
-                    preview, admit = preview_recorded_entry, admit_recorded_entry
-                    actual = [
-                        row
-                        for row in collateral
-                        if row.cleaned_data and not row.cleaned_data.get("DELETE")
-                    ]
-                    extra["photos"] = tuple(
-                        (index, row.cleaned_data["photograph"])
-                        for index, row in enumerate(actual, start=1)
-                        if row.cleaned_data.get("photograph")
-                    )
+                    preview, admit, extra = routine_recording_commands(collateral)
                 if origination_correction:
                     extra["correction_reason"] = correction_reason
             if post.get("action") == "confirm":

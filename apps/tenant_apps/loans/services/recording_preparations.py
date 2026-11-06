@@ -17,10 +17,10 @@ from apps.tenant_apps.party.models import Party
 from .action_access import require_workspace_action
 from .pawn_drafts import (
     DraftCollateralPhotoInput,
-    _persist_draft_collateral,
+    persist_draft_collateral,
     _draft_snapshot,
     _require_unconnected_preparation,
-    _save_draft_with_photos,
+    save_draft_with_photos,
 )
 from .recorded_history import _digest, _intent, validate_input
 from .recorded_items import contract_items
@@ -106,7 +106,7 @@ def save_recording_preparation(
         DraftCollateralPhotoInput(item_id, uploads.get(index))
         for index, item_id in enumerate(ids, 1)
     )
-    return _save_draft_with_photos(
+    return save_draft_with_photos(
         lambda: _save(
             workspace=workspace,
             actor=actor,
@@ -283,7 +283,7 @@ def _save(
             setattr(item, name, value)
         item.full_clean()
         items.append(item)
-    items = _persist_draft_collateral(loan, items)
+    items = persist_draft_collateral(loan, items)
     m.LoanChangeLog.objects.create(
         loan=loan,
         event_kind="DRAFT_CREATED" if created else "DRAFT_UPDATED",

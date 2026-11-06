@@ -1,4 +1,5 @@
 """Service-owned loan write workflows."""
+
 from .license_series import (
     LicenseSeriesError,
     activate_license,
@@ -31,6 +32,8 @@ from .pawn_drafts import (
     UpdatePawnDraftCommand,
     create_pawn_draft,
     create_pawn_draft_with_photos,
+    persist_draft_collateral,
+    save_draft_with_photos,
     update_pawn_draft,
     update_pawn_draft_with_photos,
 )
@@ -287,6 +290,8 @@ __all__ = (
     "UpdatePawnDraftCommand",
     "create_pawn_draft",
     "create_pawn_draft_with_photos",
+    "persist_draft_collateral",
+    "save_draft_with_photos",
     "DEFAULT_PRODUCTS",
     "LoanProductCatalogError",
     "seed_default_loan_products",
@@ -461,5 +466,15 @@ __all__ = (
     "save_funding_loan_draft_inputs",
     "render_loan_license_register_pdf",
 )
-from .risk_snapshots import RiskSnapshotRefreshError, rebuild_current_risk_snapshots, reassess_pawn_loans_batch, refresh_loan_risk_snapshot
-from .product_catalog import activate_product_version, create_product_version_draft, retire_product_version, seed_default_loan_products
+from .risk_snapshots import (
+    RiskSnapshotRefreshError,
+    rebuild_current_risk_snapshots,
+    reassess_pawn_loans_batch,
+    refresh_loan_risk_snapshot,
+)
+from .product_catalog import (
+    activate_product_version,
+    create_product_version_draft,
+    retire_product_version,
+    seed_default_loan_products,
+)

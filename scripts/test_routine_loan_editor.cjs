@@ -55,12 +55,85 @@ test('saved completed-payout review uses ordinary POST and redirect without inte
   vm.runInNewContext(fs.readFileSync('static/js/loan-entry.js', 'utf8'), {
     document: {querySelector: () => root, addEventListener: (name, callback) => {callbacks[name] = callback;}},
   });
-  for (const action of ['preview', 'save_draft', 'confirm']) {
+  for (const action of ['review', 'save', 'preview', 'save_draft', 'confirm']) {
     let prevented = false;
     callbacks.submit({target: form, submitter: {value: action},
       preventDefault() {prevented = true;}, stopImmediatePropagation() {throw new Error('unexpected interception');}});
     assert.equal(prevented, false, action);
   }
+});
+
+test('purpose switch carries entered fields and retains the selected photo input', async () => {
+  const listeners = {};
+  const photoName = 'collateral-0-photograph';
+  const file = {name: 'chain.jpg'};
+  const photoInput = {name: photoName, files: {length: 1, 0: file}};
+  const selection = {name: 'entry_selection', value: 'paper'};
+  const fields = new Map([
+    ['entry_mode', 'direct'], ['entry_selection', 'paper'],
+    ['entry_values', '{"direct":{"borrower":"42"}}'],
+    ['borrower', '42'], ['series', '7'], ['tenure_months', '9'],
+    [photoName, file],
+  ]);
+  class FormDataFake {
+    constructor() { this.values = new Map(fields); }
+    set(name, value) { this.values.set(name, value); }
+    delete(name) { this.values.delete(name); }
+    get(name) { return this.values.get(name); }
+    has(name) { return this.values.has(name); }
+  }
+  const form = {dataset: {}, getAttribute: () => '/fictional-entry/',
+    querySelectorAll: selector => selector === 'input[type=file]' ? [photoInput] : []};
+  const entryStatus = {textContent: ''};
+  let activeRoot;
+  const root = {
+    matches: () => true,
+    contains: () => true,
+    querySelector: selector => selector === '#new-loan-form' ? form
+      : selector === '[name=entry_selection]' ? selection
+      : selector === '[name=entry_mode]' ? {value: 'direct'}
+      : selector === '[data-entry-status]' ? entryStatus : null,
+    replaceWith: replacement => { activeRoot = replacement; },
+  };
+  activeRoot = root;
+  const restored = [];
+  const replacementPhoto = {name: photoName, replaceWith: input => restored.push(input)};
+  const replacementStatus = {textContent: 'Updated'};
+  const replacement = {
+    querySelectorAll: selector => selector === 'input[type=file]' ? [replacementPhoto] : [],
+    querySelector: selector => selector === '[data-entry-status]' ? replacementStatus : null,
+  };
+  let submitted, resolveFetch;
+  const context = {
+    AbortController,
+    DOMParser: class {parseFromString() { return {querySelector: () => replacement}; }},
+    Event,
+    FormData: FormDataFake,
+    document: {
+      querySelector: () => activeRoot,
+      addEventListener: (name, callback) => { (listeners[name] ||= []).push(callback); },
+      dispatchEvent: event => { for (const callback of listeners[event.type] || []) callback(event); },
+    },
+    fetch: (url, options) => {
+      submitted = {url, body: options.body};
+      return new Promise(resolve => { resolveFetch = resolve; });
+    },
+    window: {},
+  };
+  vm.runInNewContext(fs.readFileSync('static/js/loan-entry.js', 'utf8'), context);
+  listeners.change[0]({target: selection});
+  assert.equal(submitted.url, '/fictional-entry/');
+  assert.equal(submitted.body.get('action'), 'entry_change');
+  assert.equal(submitted.body.get('entry_selection'), 'paper');
+  assert.equal(submitted.body.get('borrower'), '42');
+  assert.equal(submitted.body.get('series'), '7');
+  assert.equal(submitted.body.get('tenure_months'), '9');
+  assert.equal(submitted.body.has(photoName), false, 'photos stay in the live input, not the switch request');
+
+  resolveFetch({ok: true, text: async () => '<server-rendered-editor>'});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(activeRoot, replacement);
+  assert.deepEqual(restored, [photoInput], 'the exact selected file input moves into the replacement editor');
 });
 
 test('completed amounts discard stale replies and expose a retry after failure without losing input', async () => {

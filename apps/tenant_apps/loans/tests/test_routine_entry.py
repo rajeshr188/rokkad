@@ -76,8 +76,31 @@ class RoutineEntryTests(WorkspaceTestCase):
 
     def test_both_purposes_share_editor_search_items_camera_and_summary(self):
         client, path = self._entry_client()
+        expected_names = {
+            "direct": {
+                "customer": "borrower",
+                "series": "series",
+                "product": "product_version",
+                "loan_date": "loan_date",
+                "tenure": "tenure_months",
+            },
+            "paper": {
+                "customer": "borrower_id",
+                "series": "series_id",
+                "product": "product_version_id",
+                "loan_date": "date",
+                "tenure": "tenure",
+            },
+        }
         for purpose in ("direct", "paper"):
             page = client.get(path + "?entry=" + purpose)
+            self.assertEqual(
+                {
+                    name: field.name
+                    for name, field in page.context["entry_fields"].items()
+                },
+                expected_names[purpose],
+            )
             if purpose == "direct":
                 self.assertNotContains(page, "data-paper-additional-details")
             self.assertTemplateUsed(page, "loans/pawn/routine_entry.html")
@@ -94,6 +117,9 @@ class RoutineEntryTests(WorkspaceTestCase):
             )
             self.assertContains(page, "+ Add customer")
             self.assertContains(page, "loans/collateral_camera.js", count=1)
+            self.assertContains(page, 'name="action" value="save"')
+            if purpose == "direct" or page.context["can_review_completed"]:
+                self.assertContains(page, 'name="action" value="review"')
         paper = client.get(path + "?entry=paper")
         self.assertEqual(paper.context["form"]["tenure"].value(), 12)
         self.assertEqual(
@@ -374,9 +400,33 @@ class RoutineEntryTests(WorkspaceTestCase):
         result = client.post(path, data)
         self.assertContains(result, "data-paper-agreement-attention")
         self.assertTrue(result.context["paper_additional_open"])
+        self.assertTrue(result.context["paper_agreement_missing"])
         self.assertIsNone(result.context["review"])
         self.assertEqual(
             result.context["formset"][1]["allocated_principal"].value(), "4000"
+        )
+
+    def test_agreement_readiness_does_not_depend_on_message_wording(self):
+        from unittest.mock import patch
+
+        from apps.tenant_apps.loans.services.paper_entry_terms import paper_entry_terms
+
+        client, path = self._entry_client()
+        data = self.paper_facts(client.get(path + "?entry=paper"))
+
+        def changed_wording(**kwargs):
+            result = paper_entry_terms(**kwargs)
+            result["messages"] = ["Translated setup guidance"]
+            return result
+
+        with patch(
+            "apps.tenant_apps.loans.services.paper_entry_terms.paper_entry_terms",
+            side_effect=changed_wording,
+        ):
+            response = client.post(path, data)
+        self.assertFalse(response.context["paper_agreement_missing"])
+        self.assertIsNotNone(
+            response.context["review"], response.context["form"].errors
         )
 
     def license_evidence(self, **overrides):
@@ -560,6 +610,22 @@ class RoutineEntryTests(WorkspaceTestCase):
         )
         self.assertEqual(result.context["form"]["number"].value(), "P-X")
         self.assertEqual(m.PawnLoan.objects.count(), count)
+
+    def test_paper_actual_tenure_does_not_replace_direct_default_on_mode_switch(self):
+        client, path = self._entry_client()
+        page = client.get(path + "?entry=paper")
+        data = self.paper_facts(page)
+        data.update(
+            action="entry_change",
+            entry_selection="direct",
+            entry_values="{}",
+            exceptions="on",
+            exception_reason="Actual paper agreement",
+            tenure="3",
+        )
+        switched = client.post(path, data)
+        self.assertEqual(switched.context["entry_purpose"], "direct")
+        self.assertEqual(switched.context["form"]["tenure_months"].value(), "12")
 
     def test_invalid_item_retains_entered_facts_and_does_not_allocate_number(self):
         client, path = self._entry_client()

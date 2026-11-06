@@ -1,11 +1,29 @@
 ---
 status: active
 owner: project
-updated: 2026-10-23
+updated: 2026-11-06
 tags: [loans, workflow, roles]
 ---
 
 # Choose a loan workflow
+
+## Choose the entry that matches the facts
+
+| What happened | Start here | What the action means |
+|---|---|---|
+| You are preparing a new loan and have not paid the borrower | **Loans → New loan**; keep payout as not yet paid | Save an unnumbered draft, then review and confirm through the Workspace's approval/payout workflow. Preparation alone creates no debt or payment. |
+| The borrower was already paid today or earlier and this loan is not yet recorded | **Loans → New loan**; set “Has the money already been paid?” to **Yes — payout already completed** | Record the original agreement and the payout that already happened. Confirmation does not approve a new loan or pay again. |
+| A Rokkad draft exists, but its payout already happened | Open that draft and choose **Record completed payout** | Complete the existing draft while preserving its identities, photos and history. Do not start a second loan. |
+| A Rokkad approval exists, and the borrower was already paid on the loan date | Open that loan and choose **Record an earlier payout** | Review and record the actual payout against retained approval evidence; this specialist path preserves the original approval and does not pay again. |
+| You are bringing in a source loan's opening balance and available evidence | Use [legacy opening import](legacy-opening-import.md) | Admit the scoped opening position with source lineage; this is not ordinary new lending or a claim that missing earlier events are known. |
+| You need to preserve a complete source transaction history | Use [complete-history import](loans-history-import.md) | Stage, validate and reconcile the supported history before its separate commit. |
+
+Same-day and older completed payouts use the same completed-fact route when no
+Rokkad approval is being retained. A loan with native approval evidence uses the
+specialist earlier-payout review above. Enter the actual source date and payment
+evidence; do not move an old payout to today to make it fit current lending rules.
+For the full journey and its boundaries, see [The loan journey](loan-journey.md)
+and [earlier payout evidence](earlier-payout-and-daily-prices.md).
 
 The loan detail page places a **Check before continuing** summary before the next
 action: customer, loan date, tenure, principal, advance interest, deducted fees and
