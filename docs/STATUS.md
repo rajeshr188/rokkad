@@ -44,6 +44,14 @@ complete. Focused regression checks may run for individual changes; run the full
 multi-suite workflow and all three Loans shards once at final review, before
 integration. This branch is not ready to integrate yet.
 
+The rendered UI review is complete: New loan, Edit draft and completed-payout
+entry were captured from synthetic test fixtures at 1440px desktop and 390px
+phone widths. Each document width matched its viewport; no horizontal overflow
+appeared, and the Save/Review actions remained visible at the end of each flow.
+No UI change was indicated. The isolated fixtures have no current Rates records
+and use generated licence identifiers, so the unavailable-price warning and long
+series label are test-data artifacts. Full CI remains deferred.
+
 The workflow chooser now starts with a route table for prospective lending,
 already-completed payouts, saved drafts, retained native approvals with an earlier
 payout, opening-position imports and complete-history imports. Completed source

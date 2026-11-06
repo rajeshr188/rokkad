@@ -67,7 +67,12 @@ browser adapter retains entered fields and selected file inputs during supported
 purpose/review swaps. The remaining field-name translation is justified by
 different prospective versus actual-agreement validation. Do not add another
 common form abstraction unless a concrete duplicated rule with identical behavior
-is identified. Full CI remains deferred until final review.
+is identified. The rendered New loan, Edit draft and completed-payout screens were
+reviewed at 1440px desktop and 390px phone widths. All document widths match their
+viewports, the Save/Review actions remain visible at the end, and no visual fix was
+indicated. Synthetic fixtures lack current Rates records and use generated licence
+identifiers, so their unavailable-price warning and long series label do not
+represent a production workspace. Full CI remains deferred until final review.
 
 1. **Complete (6 November):** Trace current models, forms, routes, services,
    templates and tests for pending payout, completed payout, retained native
@@ -81,9 +86,10 @@ is identified. Full CI remains deferred until final review.
 4. Separate routine completed-payout preparation from archive/history/correction
    orchestration incrementally; consolidate common fields and Save/Review. Keep
    existing URLs, signed requests, retained profiles and recovery readers.
-5. Finish simplifying the ordinary origination code, end-to-end workflow,
-   documentation and desktop/phone UI before running full CI. Focused regression
-   checks may run for individual changes. Defer the complete multi-suite and
+5. Finish simplifying the remaining ordinary origination code, end-to-end
+   workflow and documentation before running full CI. Desktop/phone layout review
+   is complete. Focused regression checks may run for individual changes. Defer
+   the complete multi-suite and
    three-shard Loans CI until the simplification is ready for final review; then
    run it once against the complete branch before integration. Old experiment
    counts do not validate new changes against current main.
