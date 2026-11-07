@@ -76,9 +76,10 @@ mobile. Optional photograph and item-rate controls remain collapsed. At 390px,
 the item detail and weight fields use paired columns; labels and controls fit,
 though the fields are compact. The saved agreement review keeps key terms and
 amounts visible, starts calculation/provenance and repeated details collapsed,
-and keeps approval separate from payout. Its collateral-rate table is dense at
-390px and needs horizontal scrolling; a stacked mobile item summary is a useful
-follow-up. The New loan card now states the Workspace's path and no longer offers
+and keeps approval separate from payout. Its collateral-rate table was dense at
+390px and needed horizontal scrolling. It now switches to stacked collateral
+rows below the medium breakpoint, showing the same item facts; the desktop table
+remains unchanged. The New loan card now states the Workspace's path and no longer offers
 a per-loan override. No blocking UI problem was found during the previous visual
 review; the updated card and Workspace setting still need a live visual check.
 
