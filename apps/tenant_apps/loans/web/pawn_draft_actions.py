@@ -369,13 +369,13 @@ def _draft_submission_redirect(request, loan, *, created):
         if created:
             messages.info(
                 request,
-                f"{loan.display_reference} saved. Check the agreement before confirming payout.",
+                f"{loan.display_reference} saved. Review the agreement before continuing.",
             )
         else:
             messages.info(
                 request,
                 f"{loan.display_reference} was already saved; this repeated form applied no changes. "
-                "Check the saved agreement before confirming payout, or use Edit draft to edit it.",
+                "Review the saved agreement before continuing, or use Edit draft to edit it.",
             )
         return redirect(
             "workspace_loans:pawn_loan_review_disburse",

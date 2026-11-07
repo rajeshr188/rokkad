@@ -11,6 +11,26 @@ This page records current source/release distinctions and selected work. Complet
 dated history and its exact originals are preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md).
 
+## Origination screen simplification (7 November)
+
+The interactive loan creation walkthrough identified unnecessary repeated rates,
+an always-open borrower debt breakdown, repeated loan facts on review, and
+borrower contact details shown inline. The Guided/Compact preference is now
+removed across the application, including its account setting, shell controls,
+saved profile field, and density styles. One consistent default presentation
+applies across pages. Existing debt keeps its total and any completeness warning
+visible while its breakdown is collapsed. Review keeps core agreement terms
+visible and puts personal details, calculation evidence, term provenance, and the
+repeated loan/collateral summary behind disclosures. Approval and payout actions
+remain separate and unchanged. Migration 0004 removes the obsolete preference
+column. Manual browser review of New loan and an existing saved agreement review
+is complete on desktop and at a 390px mobile viewport. Mobile save/review actions
+remain reachable, optional photo and item-rate controls are collapsed, and the
+collateral fields fit in paired columns. The review's item-rate table is dense
+and horizontally scrolls on mobile; a stacked item summary is a useful follow-up.
+No blocking visual issue was found.
+See the [scoped visibility plan](plans/loan-entry-default-visibility-20261107.md).
+
 ## Origination simplification integrated; scoped-default UI follow-up (7 November)
 
 The completed simplification was built in

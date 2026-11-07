@@ -65,7 +65,7 @@
         </div>
       </form>
       <p class="small text-body-secondary mt-3 mb-0">{% translate "Saving records the collection, marks the collateral returned and closes this loan." %}</p>
-      <details class="mt-3" data-guidance-disclosure {% if ui_density != 'compact' %}open{% endif %}><summary>{% translate "Finding the release memo" %}</summary><p class="small mb-0">{% translate "The release memo is available from the loan's release history." %}</p></details>
+      <details class="mt-3" data-guidance-disclosure open><summary>{% translate "Finding the release memo" %}</summary><p class="small mb-0">{% translate "The release memo is available from the loan's release history." %}</p></details>
     </div></section>
     {% endif %}
   </div>{% include "loans/pawn/_loan_summary.html" %}</div>

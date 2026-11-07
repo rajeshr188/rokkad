@@ -1,13 +1,19 @@
 {% load loans_display %}
 <div class="border rounded p-3 bg-body-tertiary" data-borrower-result="{{ party.pk }}">
-<div class="d-flex flex-wrap justify-content-between gap-2"><strong>Existing debt in this workspace</strong><a href="{% url 'workspace_party:party_detail' request.workspace.slug party.pk %}?tab=loans" target="_blank" rel="noopener">View borrower loans</a></div>
-<div class="small text-muted">{{ count }} active loan{{ count|pluralize }} · Balances as of {{ as_of|date:"d/m/Y" }}</div>
-{% if unavailable %}<p class="text-warning mb-0 mt-2">{{ unavailable }} loan balance{{ unavailable|pluralize }} unavailable. The complete total cannot be shown.</p>
-{% else %}<div class="row g-2 mt-1"><div class="col-6 col-lg-3"><div class="small text-muted">Principal</div><strong>₹{{ totals.principal|indian_money }}</strong></div><div class="col-6 col-lg-3"><div class="small text-muted">Interest pending</div><strong>₹{{ totals.interest|indian_money }}</strong></div><div class="col-6 col-lg-3"><div class="small text-muted">Fees</div><strong>₹{{ totals.fees|indian_money }}</strong></div><div class="col-6 col-lg-3"><div class="small text-muted">Total outstanding</div><strong>₹{{ totals.total|indian_money }}</strong></div></div>{% endif %}
-<p class="small text-body-secondary mt-2 mb-0">Includes eligible pending interest. Excludes this new loan.</p>
-<details class="small mt-2"><summary>Balance basis</summary>
-{% if khata.active_count %}<div class="small mt-2">{{ khata.active_count }} active khata{{ khata.active_count|pluralize }}: accrued unpaid interest {% if khata.interest != None %}INR {{ khata.interest|indian_money }}{% else %}Unavailable{% endif %} (included in total).</div>{% endif %}
-<div class="small text-muted mt-2">Includes eligible pending interest for supported ordinary loans and accrued unpaid khata interest. Excludes this new loan and unused khata limits. Amounts are calculated as of the date shown; nothing is posted by this check.</div>
-</details>
-{% if recorded_only %}<p class="small text-warning mb-0 mt-2">{{ recorded_only }} ordinary loan{{ recorded_only|pluralize }} use{{ recorded_only|pluralize:"s," }} recorded debt only because of {{ recorded_only|pluralize:"its,their" }} saved agreement. This total may exclude further interest on those loans.</p>{% endif %}
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+    <div>
+      <strong>Existing debt in this workspace</strong>
+      <div class="small text-muted">{{ count }} active loan{{ count|pluralize }} · balances as of {{ as_of|date:"d/m/Y" }}</div>
+    </div>
+    {% if unavailable %}<strong class="text-warning">Balance unavailable</strong>{% else %}<strong>Total outstanding: ₹{{ totals.total|indian_money }}</strong>{% endif %}
+  </div>
+  {% if unavailable %}<p class="small text-warning mt-2 mb-0">{{ unavailable }} loan balance{{ unavailable|pluralize }} unavailable, so a complete total cannot be shown.</p>{% endif %}
+  <details class="small mt-2">
+    <summary>Balance details</summary>
+    {% if not unavailable %}<div class="row g-2 mt-1"><div class="col-6 col-lg-4"><div class="text-muted">Principal</div><strong>₹{{ totals.principal|indian_money }}</strong></div><div class="col-6 col-lg-4"><div class="text-muted">Interest pending</div><strong>₹{{ totals.interest|indian_money }}</strong></div><div class="col-6 col-lg-4"><div class="text-muted">Fees</div><strong>₹{{ totals.fees|indian_money }}</strong></div></div>{% endif %}
+    <p class="text-body-secondary mt-2 mb-0">Includes eligible pending interest for supported ordinary loans and accrued unpaid khata interest. Excludes this new loan and unused khata limits. Amounts are calculated as of the date shown; nothing is posted by this check.</p>
+    {% if khata.active_count %}<p class="mt-2 mb-0">{{ khata.active_count }} active khata{{ khata.active_count|pluralize }}: accrued unpaid interest {% if khata.interest != None %}₹{{ khata.interest|indian_money }}{% else %}unavailable{% endif %} (included in total).</p>{% endif %}
+    <a class="d-inline-block mt-2" href="{% url 'workspace_party:party_detail' request.workspace.slug party.pk %}?tab=loans" target="_blank" rel="noopener">View borrower loans</a>
+  </details>
+  {% if recorded_only %}<p class="small text-warning mt-2 mb-0">{{ recorded_only }} ordinary loan{{ recorded_only|pluralize }} use{{ recorded_only|pluralize:"s," }} recorded debt only because of {{ recorded_only|pluralize:"its,their" }} saved agreement. This total may exclude further interest on those loans.</p>{% endif %}
 </div>

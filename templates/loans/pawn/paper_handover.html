@@ -5,7 +5,7 @@
   <a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}">Back to loan {{ loan.loan_number }}</a>
   <h1 class="h3 mt-3">Confirm customer handover</h1>
   <p>This loan is already financially closed. Enter the actual jewellery handover confirmed by supporting records. Its financial settlement stays unchanged.</p>
-  <details data-guidance-disclosure {% if ui_density != 'compact' %}open{% endif %}><summary>Reviewing handover evidence</summary><p>The next review shows the actual date, recipient, supporting reference and each item. Check those facts before confirming; the time you record the handover is retained separately.</p></details>
+  <details data-guidance-disclosure open><summary>Reviewing handover evidence</summary><p>The next review shows the actual date, recipient, supporting reference and each item. Check those facts before confirming; the time you record the handover is retained separately.</p></details>
   <form method="post">{% csrf_token %}{{ form.non_field_errors }}
     {% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
     <button class="btn btn-primary" name="action" value="preview">Review handover</button>

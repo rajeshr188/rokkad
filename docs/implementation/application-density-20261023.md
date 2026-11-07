@@ -1,5 +1,5 @@
 ---
-status: implemented-local
+status: retired
 owner: project
 updated: 2026-10-23
 tags: [accounts, loans, ux, preferences, verification]
@@ -7,6 +7,11 @@ related: [../adr/2026-10-23-personal-application-density.md, loan-lifecycle-reco
 ---
 
 # FW-031: Guided and Compact across the application
+
+> **Retired 7 November 2026:** The owner requested one consistent application
+> presentation and removal of Guided/Compact everywhere. The preference control,
+> account setting, endpoint, profile field and density styles were removed. The
+> current decision is in [ADR 2026-11-07](../adr/2026-11-07-remove-application-density-choice.md).
 
 This work was called FW-029 on the older local checkpoint. Current main already
 uses FW-029 for larger report exports; integration preserves that published entry
