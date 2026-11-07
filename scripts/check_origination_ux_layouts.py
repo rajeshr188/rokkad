@@ -40,7 +40,7 @@ class RoutineOriginationLayouts(RoutineEditorTests):
         pages["agreement-review"] = page.content.decode()
         records["agreement-review"] = {"url": path}
         edit = reverse("loans:pawn_loan_update", args=[loan.pk])
-            layouts.read(self, self.client, edit, "draft-edit", pages, records)
+        layouts.read(self, self.client, edit, "draft-edit", pages, records)
         data = self._payload(self.license, self.series)
         data.pop("collateral-0-photograph")
         data.update(
