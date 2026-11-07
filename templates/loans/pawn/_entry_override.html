@@ -1,6 +1,1 @@
-{% if loan %}<p class="small mb-3" data-payout-status>Payout: <strong>{% if recording_preparation %}Already completed{% else %}Pending{% endif %}</strong></p>{% else %}
-<p class="small mb-3" data-entry-override>
-  Workspace payout: <strong data-entry-label>{% if entry_purpose == 'paper' %}Already completed{% else %}Pending{% endif %}</strong>
-  {% if can_manage_loan_setup %}&middot; <a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}#workspace-entry-path" aria-label="Change Workspace payout default">Change</a>{% endif %}
-</p>
-{% endif %}
+{% if loan %}<p class="small mb-3" data-payout-status>Payout: <strong>{% if recording_preparation %}Already completed{% else %}Pending{% endif %}</strong></p>{% endif %}

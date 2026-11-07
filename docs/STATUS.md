@@ -52,27 +52,30 @@ desktop table. This is presentation-only; financial data and payout actions are
 unchanged. A fresh mobile visual check remains pending because the local preview
 browser session needs sign-in.
 
-The Workspace New loan path is summarized at the top of lending setup, with
-direct links from setup navigation and a compact inline New loan note for
-authorized owners.
-The copy states that staff do not switch paths on individual loans and that the
-setting is not evidence of payment. Focused verification passes 56 tests across
-lending setup, routine entry and origination review. The open local browser preview still serves the
+The Workspace New loan path is summarized at the top of lending setup, with a
+direct link from setup navigation for authorized owners. The New loan form no
+longer repeats the default or links to its setting; the completed-payout form
+uses a purpose-specific heading. The setting remains separate from actual
+approval and payment evidence. Before this last presentation-only change,
+focused verification passed 56 tests across lending setup, routine entry and
+origination review. Those tests were not rerun for the latest template change.
+The open local browser preview still serves the
 older checkout. The current worktree was reviewed live at `127.0.0.1:8001` using
 the isolated test database: the pending-payout and completed-payout Workspace
-defaults, New loan path, and single Workspace setup dropdown were visible.
+defaults and single Workspace setup dropdown were visible.
 No setting or loan was saved during review. The shared local database lacks the
 existing `orgs_company.business_phone` column and was not migrated.
-The New loan status now follows production's compact “Payout: Pending · Change”
-presentation, but “Change” opens the Workspace default; this branch does not
-restore a per-loan selector. Production's current JCL form still has that
-per-loan selector, while the previously approved Workspace scope remains in
-effect here.
+After owner feedback, the New loan form no longer repeats the Workspace payout
+default or links to its setting. The Workspace default remains in lending setup.
+The completed-payout form has a distinct “Record completed payout” heading so
+operators can recognize that path without a repeated status block. This preserves
+the approved Workspace scope and does not add a per-loan selector.
 The completed-payout screen's long introductory instruction was also shortened;
 section links and the review/save actions remain unchanged.
 The preview server is running, but the existing browser session has expired and
-the New loan route redirects to sign-in; visually check the compact note after
-the owner signs in locally. No loan or Workspace data was changed.
+the New loan route redirects to sign-in; the latest entry-heading change still
+needs a local visual check after the owner signs in. No loan or Workspace data
+was changed.
 
 ## Origination simplification integrated; Workspace entry-path follow-up (7 November)
 

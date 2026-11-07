@@ -26,10 +26,9 @@ configuration blocks ordinary creation and requires explicit Workspace setup.
 
 ## Acceptance
 
-- The New loan page identifies the Workspace path in a compact inline note,
-  without a large card or per-loan switch.
-- The summary distinguishes preparing a loan with payout pending from recording
-  facts after a payout already happened.
+- Ordinary New loan entry does not repeat the Workspace default or offer a
+  per-loan switch.
+- The completed-payout form identifies its purpose in the page heading.
 - The setting is available in Workspace lending setup only.
 - License and register preferences remain preserved for their non-entry purposes.
 - Existing drafts do not acquire a new choice, and pending approval/payout,
@@ -43,6 +42,9 @@ Workspace-scoped, matching the real JCL/JSK versus Lakshmi operating patterns.
 This follow-up removes the switch and makes stale route parameters ineffective.
 Existing preferences remain intact; consistent legacy paths supply a single
 Workspace route until an owner saves the new default. Mixed paths are blocked.
+The Workspace default and its change link remain in lending setup only. The
+ordinary New loan form no longer repeats that setting; completed-payout entry
+uses a distinct page heading instead of a repeated status card or row.
 
 ## Follow-up: simplify the creation and review screens
 
@@ -79,15 +81,15 @@ amounts visible, starts calculation/provenance and repeated details collapsed,
 and keeps approval separate from payout. Its collateral-rate table was dense at
 390px and needed horizontal scrolling. It now switches to stacked collateral
 rows below the medium breakpoint, showing the same item facts; the desktop table
-remains unchanged. The New loan card now states the Workspace's path and no longer offers
-a per-loan override. No blocking UI problem was found during the previous visual
-review; the updated card and Workspace setting still need a live visual check.
+remains unchanged. The previous visual review predates removal of the New loan
+status row and the completed-payout heading. These latest changes still need a
+live visual check after local sign-in.
 
 ## Workspace setting visibility
 
 The setup page now shows the current Workspace New loan path before the detailed
-terms review, with a direct link to change it. Setup navigation and the compact
-New loan path note link owners to the same Workspace setting. The setting copy says staff
+terms review, with a direct link to change it. Setup navigation links authorized
+owners to the same Workspace setting. The setting copy says staff
 do not choose a path on each loan and clarifies that the preference is not payment
 evidence. Conflicting legacy paths are shown as a setup issue rather than as a
 per-loan choice. The setting form is initialized from the resolved Workspace path.
@@ -101,13 +103,11 @@ navigation link and single Workspace dropdown were reviewed in lending setup.
 No setting or loan was saved during review. The old `127.0.0.1:8000` preview
 continues to serve the older checkout. The shared local development database is
 missing the existing `orgs_company.business_phone` column; no migration was run
-against it. After owner feedback that the New loan path card still took too much
-space, it was replaced with a compact “Workspace payout: Pending · Change”
-status. Production JCL uses a compact per-loan payout disclosure; this link opens
-the Workspace default, preserving the approved Workspace scope. The existing browser session has
-expired and the preview redirects to sign-in, so this last layout adjustment
-still needs an authenticated visual check. The local server is running; no loan
-or Workspace data was changed.
+against it. After owner feedback that the New loan form did not need to repeat
+the Workspace default, the status row and settings link were removed from new
+entry. “Record completed payout” now identifies the completed-payout form;
+ordinary entry remains “New loan.” The Workspace default and change link remain
+in lending setup. No loan or Workspace data was changed.
 
 The completed-payout screen's introductory helper was shortened to “Enter the
 agreed loan details. Review or save a draft.” Its section navigation and all

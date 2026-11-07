@@ -1,6 +1,6 @@
 {% extends "base_tenant.html" %}
 {% load loans_display static i18n counter_navigation %}
-{% block title %}{% if loan %}Edit {{ loan.display_reference }}{% else %}New loan{% endif %}{% endblock %}
+{% block title %}{% if loan %}Edit {{ loan.display_reference }}{% elif entry_purpose == 'paper' %}Record completed payout{% else %}New loan{% endif %}{% endblock %}
 {% block workspace_content %}
 <div class="loan-entry" hx-history="false" data-new-loan-entry data-routine-loan-editor data-entry-purpose="{{ entry_purpose }}" {% if entry_purpose == 'paper' and reviewing_preparation %}data-paper-review{% endif %}>
   {% if entry_purpose == 'paper' %}<div data-paper-entry-heading {% if reviewing_preparation %}hidden{% endif %}>{% endif %}
