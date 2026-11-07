@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-06
+updated: 2026-11-07
 tags: [agents, context, architecture]
 ---
 
@@ -74,6 +74,10 @@ in that archive are historical, never permission to repeat an operation.
   `entry_presentation.py` is the field/state adapter; retain separate prospective
   and actual-agreement validation and confirmation commands. Do not transfer
   actual paper tenure into prospective draft defaults when users switch purpose.
+- New-loan purpose defaults are scoped series, then licence, then Workspace.
+  Present the resolved path clearly and keep "Change for this loan" optional.
+  The default and any per-loan choice are routing preferences, never proof that a
+  payout happened; current factual admission and payment rules remain authoritative.
 - Guided/Compact is an explicit personal account density preference across the
   application. Required facts, amounts, warnings and confirmations remain visible.
   It conveys no authority or inferred experience. Keep the loan detail Tabs/Classic

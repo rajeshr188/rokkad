@@ -1,11 +1,15 @@
 ---
-status: in-progress
+status: complete
 owner: loans
 updated: 2026-11-07
 tags: [loans, origination, simplification]
 ---
 
 # Finish ordinary loan preparation incrementally
+
+Integrated into `main` on 7 November 2026 as `3ce25989` (PR #40). Its exact-head
+hosted run 42329829079 passed all required checks. The follow-up UI default
+visibility slice is tracked in [active work](active.md).
 
 Use `work/origination-simplification-20261105` from current main in
 `.worktrees/origination-simplification-20261105`. It starts at `f5c09a1b`; the
@@ -101,7 +105,8 @@ verification checklist below.
    run 42326157422 subsequently passed dependency/quality, all three Loans shards,
    foundation, boundary, rates, billing, portability and aggregate CI. Documentation
    checks were skipped because this was not a docs-only change. Integration review
-   remains open; the PR is draft and unmerged.
+   was completed by merging PR #40 as `3ce25989` after hosted run 42329829079
+   passed all required checks.
 
 ## Acceptance
 
