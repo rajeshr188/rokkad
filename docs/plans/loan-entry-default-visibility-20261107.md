@@ -102,8 +102,9 @@ No setting or loan was saved during review. The old `127.0.0.1:8000` preview
 continues to serve the older checkout. The shared local development database is
 missing the existing `orgs_company.business_phone` column; no migration was run
 against it. After owner feedback that the New loan path card still took too much
-space, it was replaced with a compact inline status and a short “Change” link
-(accessible name: “Manage Workspace default”). The existing browser session has
+space, it was replaced with a compact “Workspace payout: Pending · Change”
+status. Production JCL uses a compact per-loan payout disclosure; this link opens
+the Workspace default, preserving the approved Workspace scope. The existing browser session has
 expired and the preview redirects to sign-in, so this last layout adjustment
 still needs an authenticated visual check. The local server is running; no loan
 or Workspace data was changed.
