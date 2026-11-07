@@ -1,8 +1,8 @@
 {% if loan %}<p class="small mb-3" data-payout-status>Payout: <strong>{% if recording_preparation %}Already completed{% else %}Pending{% endif %}</strong></p>{% else %}
-<div class="border rounded bg-body p-3 mb-3" data-entry-override>
-  <span class="small text-body-secondary d-block">{% if entry_purpose_is_workspace_default %}Workspace entry path{% else %}Historical entry path{% endif %}</span>
-  <strong data-entry-label>{% if entry_purpose == 'paper' %}Record a payout already completed{% else %}Prepare a loan; payout not yet made{% endif %}</strong>
-  <p class="small text-body-secondary mt-2 mb-0">{% if entry_purpose == 'paper' %}This path records the actual agreement and payment facts. It does not pay the borrower again.{% else %}Use the simple completion action only after checking the agreement and actually paying the borrower. This setting does not confirm payment.{% endif %}</p>
-  {% if not loan and can_manage_loan_setup %}<a class="small d-inline-block mt-2" href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}#workspace-entry-path">Manage Workspace default</a>{% endif %}
-</div>
+<p class="small text-body-secondary mb-3" data-entry-override>
+  <strong class="text-body">{% if entry_purpose_is_workspace_default %}Workspace path{% else %}Historical path{% endif %}:</strong>
+  <span data-entry-label>{% if entry_purpose == 'paper' %}Record a payout already completed{% else %}Prepare a loan; payout not yet made{% endif %}</span>.
+  {% if entry_purpose == 'paper' %}Actual facts only; no second payout.{% else %}Complete only after checking the agreement and paying the borrower; this setting is not payment confirmation.{% endif %}
+  {% if can_manage_loan_setup %}<a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}#workspace-entry-path" aria-label="Manage Workspace default">Change</a>{% endif %}
+</p>
 {% endif %}

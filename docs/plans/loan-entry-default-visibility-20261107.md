@@ -26,7 +26,8 @@ configuration blocks ordinary creation and requires explicit Workspace setup.
 
 ## Acceptance
 
-- The New loan page identifies the Workspace path without a per-loan switch.
+- The New loan page identifies the Workspace path in a compact inline note,
+  without a large card or per-loan switch.
 - The summary distinguishes preparing a loan with payout pending from recording
   facts after a payout already happened.
 - The setting is available in Workspace lending setup only.
@@ -84,8 +85,8 @@ review; the updated card and Workspace setting still need a live visual check.
 ## Workspace setting visibility
 
 The setup page now shows the current Workspace New loan path before the detailed
-terms review, with a direct link to change it. Setup navigation and the New loan
-path card link owners to the same Workspace setting. The setting copy says staff
+terms review, with a direct link to change it. Setup navigation and the compact
+New loan path note link owners to the same Workspace setting. The setting copy says staff
 do not choose a path on each loan and clarifies that the preference is not payment
 evidence. Conflicting legacy paths are shown as a setup issue rather than as a
 per-loan choice. The setting form is initialized from the resolved Workspace path.
@@ -99,5 +100,9 @@ navigation link and single Workspace dropdown were reviewed in lending setup.
 No setting or loan was saved during review. The old `127.0.0.1:8000` preview
 continues to serve the older checkout. The shared local development database is
 missing the existing `orgs_company.business_phone` column; no migration was run
-against it. The current-worktree isolated preview is available for further owner
-review.
+against it. After owner feedback that the New loan path card still took too much
+space, it was replaced with a compact inline status and a short “Change” link
+(accessible name: “Manage Workspace default”). The existing browser session has
+expired and the preview redirects to sign-in, so this last layout adjustment
+still needs an authenticated visual check. The local server is running; no loan
+or Workspace data was changed.
