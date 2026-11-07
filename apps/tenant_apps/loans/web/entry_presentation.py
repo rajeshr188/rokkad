@@ -9,12 +9,15 @@ from apps.tenant_apps.loans.services.entry_purpose import (
     new_loan_entry_purpose as default_entry_purpose,
 )
 
-COMMON = (
-    ("borrower", "borrower_id"),
-    ("series", "series_id"),
-    ("product_version", "product_version_id"),
-    ("loan_date", "date"),
-)
+ENTRY_FIELD_NAMES = {
+    "customer": {"direct": "borrower", "paper": "borrower_id"},
+    "series": {"direct": "series", "paper": "series_id"},
+    "product": {"direct": "product_version", "paper": "product_version_id"},
+    "loan_date": {"direct": "loan_date", "paper": "date"},
+    # The label is shared, while its default and actual agreement stay purpose-specific.
+    "tenure": {"direct": "tenure_months", "paper": "tenure"},
+}
+CROSS_MODE_FIELDS = ("customer", "series", "product", "loan_date")
 ITEM_FACTS = (
     "description",
     "quantity",
@@ -119,10 +122,10 @@ def entry_presentation(request):
         }
         state[source] = values
         target = dict(state.get(purpose, {})) if purpose != source else dict(values)
-        for native, paper in COMMON:
-            target[paper if purpose == "paper" else native] = values.get(
-                paper if source == "paper" else native, ""
-            )
+        for semantic_name in CROSS_MODE_FIELDS:
+            source_name = ENTRY_FIELD_NAMES[semantic_name][source]
+            target_name = ENTRY_FIELD_NAMES[semantic_name][purpose]
+            target[target_name] = values.get(source_name, "")
         # Current physical item facts win; mode-specific rates/appraisals stay retained.
         try:
             count = max(0, min(100, int(values.get("collateral-TOTAL_FORMS", "0"))))
@@ -156,8 +159,6 @@ def entry_presentation(request):
             target.setdefault("source_license_from_setup", "on")
             target.setdefault("events-TOTAL_FORMS", "1")
             target.setdefault("events-INITIAL_FORMS", "0")
-        else:
-            target.setdefault("tenure_months", values.get("tenure", ""))
         data = QueryDict("", mutable=True)
         data.update(target)
         request.POST = data
@@ -179,3 +180,11 @@ def presentation_errors(form, formset=None):
             row._errors = ErrorDict()
         formset._errors = [ErrorDict() for row in formset]
         formset._non_form_errors = formset.error_class()
+
+
+def common_entry_fields(form, purpose):
+    """Expose shared routine-editor concepts over purpose-specific form fields."""
+    return {
+        semantic_name: form[ENTRY_FIELD_NAMES[semantic_name][purpose]]
+        for semantic_name in ENTRY_FIELD_NAMES
+    }

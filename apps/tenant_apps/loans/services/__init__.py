@@ -1,4 +1,5 @@
 """Service-owned loan write workflows."""
+
 from .license_series import (
     LicenseSeriesError,
     activate_license,
@@ -461,5 +462,15 @@ __all__ = (
     "save_funding_loan_draft_inputs",
     "render_loan_license_register_pdf",
 )
-from .risk_snapshots import RiskSnapshotRefreshError, rebuild_current_risk_snapshots, reassess_pawn_loans_batch, refresh_loan_risk_snapshot
-from .product_catalog import activate_product_version, create_product_version_draft, retire_product_version, seed_default_loan_products
+from .risk_snapshots import (
+    RiskSnapshotRefreshError,
+    rebuild_current_risk_snapshots,
+    reassess_pawn_loans_batch,
+    refresh_loan_risk_snapshot,
+)
+from .product_catalog import (
+    activate_product_version,
+    create_product_version_draft,
+    retire_product_version,
+    seed_default_loan_products,
+)

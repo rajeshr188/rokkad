@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-02
+updated: 2026-11-07
 tags: [status, architecture]
 ---
 
@@ -10,6 +10,88 @@ tags: [status, architecture]
 This page records current source/release distinctions and selected work. Complete
 dated history and its exact originals are preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md).
+
+## Origination simplification started (5 November)
+
+The selected continuation now has a dedicated worktree from main `f5c09a1b` at
+`.worktrees/origination-simplification-20261105`. The preserved historical
+origination, completion and register-design branches remain separate. Initial
+source tracing confirms canonical loan/item rows, shared draft revisions and
+transactional photo persistence are already present. The first implementation
+slice gives the existing effective paper-term reader structured agreement issue
+codes and uses those codes for UI readiness; human-facing messages remain display
+text. The shared photo compensation and collateral persistence helpers now have
+public service names used by both preparation workflows, with behavior unchanged.
+Routine completed-payout draft saving is moved into its existing web module,
+separate from archive/correction dispatch, with behavior unchanged. Focused Django
+tests now pass: 119 tests across paper-entry simplification, routine entry, saved
+preparations, draft service and submission modules, using an isolated disposable
+database. The interface increment gives both routine editor purposes common
+customer, register, product, loan-date, tenure and Save/Review presentation while
+retaining their underlying field names, authority checks and payout semantics.
+Common actions are translated only for routine completed-payout preparation;
+archive and origination-correction dispatch remain outside that mapping. Tenure
+is not copied between prospective and actual-agreement modes; switching back to a
+prospective form restores its dated setup default. The browser-controller suite,
+Black, current-doc link checks, archive integrity and repository hygiene checks
+also pass. The interpreter is the
+shared root `.venv314`; `python` and `py` do not
+discover it automatically from this worktree. See the
+[origination plan](plans/loan-origination-simplification-20261105.md).
+The code, end-to-end workflow, documentation and UI cleanup are complete. At the
+6-7 November local final review, all three Loans shards passed (3,200 tests),
+along with focused origination (178), foundation (88), boundary (494), billing
+(352), and rates (43) suites, plus 52 browser-controller tests. Documentation,
+archive integrity, repository hygiene, dependency pins and the changed-file Ruff
+check also passed. The app-boundary scanner passed for 1,399 tracked Python files,
+and its four guard tests passed. The broad portability suite was stopped after
+about 79 minutes without a summary; its first attempt used the wrong test-root
+option, and the corrected attempt remained incomplete. Its isolated synthetic
+volume test passed in 501 seconds: it writes and verifies 26,649 temporary JSON
+chunks. The rest of the suite includes database-backed import, archive and
+concurrency cases. Repository-wide Ruff/Black checks were also interrupted for
+slow local I/O. Hosted CI was not run. Keep the integration gate open until the
+remaining verification is completed or explicitly waived.
+
+The rendered UI review is complete: New loan, Edit draft and completed-payout
+entry were captured from synthetic test fixtures at 1440px desktop and 390px
+phone widths. Each document width matched its viewport; no horizontal overflow
+appeared, and the Save/Review actions remained visible at the end of each flow.
+No UI change was indicated. The isolated fixtures have no current Rates records
+and use generated licence identifiers, so the unavailable-price warning and long
+series label are test-data artifacts. Hosted verification is complete as
+recorded below.
+
+The active-plan checklist now marks the persistence, structured-readiness and
+routine-orchestration slices complete. The canonical loan journey no longer
+describes shared review as future work. The low-level shared persistence helpers
+remain internal to their owning service module and are not exported by the Loans
+service package facade. Final focused acceptance passed 178 Django tests across
+nine origination/payout modules and 52 browser-controller tests. All three complete
+Loans shards then passed locally (3,200 tests); foundation (88), boundary (494),
+billing (352) and rates (43) suites passed. The corrected portability suite was
+stopped after about 79 minutes without a result; its 26,649-file synthetic volume
+case passed by itself in 501 seconds. The app-boundary scan passed for 1,399
+tracked Python files and all four boundary guard tests passed. Repository-wide
+Ruff/Black checks did not complete locally. Hosted run 42326157422 on PR #40
+completed successfully on 7 November: dependency/quality checks, all three Loans
+shards, foundation, boundary, rates, billing, portability and aggregate CI passed.
+Documentation checks were skipped as expected because this was not a docs-only
+change. The PR remains draft and unmerged; integration review is the remaining
+gate.
+
+The workflow chooser now starts with a route table for prospective lending,
+already-completed payouts, saved drafts, retained native approvals with an earlier
+payout, opening-position imports and complete-history imports. Completed source
+agreements without retained Rokkad approval share one factual route regardless
+of payout date; retained native approvals keep their specialist review. Detailed
+authority and evidence rules remain in their canonical journey/import documents.
+The historical recording view now delegates the routine new-entry writer/photo
+selection to `web/recording_preparations.py`; archive, saved-preparation and
+origination-correction dispatch remain separate. This is a routing-only
+refactor. After it, 119 focused Django tests pass on unique disposable database
+`test_rokkad_origination_flow_20261106_01` and all 5 browser-controller tests
+pass. Full CI remains deferred until final review.
 
 ## Release candidate verified; deployment awaits approval (2 November)
 

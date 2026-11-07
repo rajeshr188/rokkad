@@ -157,9 +157,7 @@ class RecordingPreparationTests(WorkspaceTestCase):
         client.force_login(staff)
         page = client.get(path + "?entry=paper")
         self.assertNotContains(page, ">Review loan</button>")
-        values = dict(
-            self.paper_facts(page), action="save_draft", prepare_completed="1"
-        )
+        values = dict(self.paper_facts(page), action="save", prepare_completed="1")
         saved = client.post(path, values)
         self.assertEqual(saved.status_code, 302)
         loan = m.PawnLoan.objects.exclude(recording_preparation={}).get()
@@ -198,7 +196,7 @@ class RecordingPreparationTests(WorkspaceTestCase):
         workspace_role_permissions(role, self.tenant).set(permissions)
         client.force_login(staff)
         page = client.get(path + "?entry=paper")
-        values = dict(self.paper_facts(page), action="preview", prepare_completed="1")
+        values = dict(self.paper_facts(page), action="review", prepare_completed="1")
         saved = client.post(path, values)
         self.assertEqual(saved.status_code, 302)
         with patch(
