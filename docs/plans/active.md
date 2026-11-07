@@ -26,11 +26,12 @@ its latest exact-head hosted run 42329829079 passed all required checks, includi
 all three Loans shards and portability. Main's separate operational and release
 records remain in the root checkout and are not copied into this feature branch.
 
-The Workspace entry-path follow-up now summarizes the resolved route before the
-long terms review and links directly to its setting. Its copy no longer implies a
-per-loan choice. Lending setup (10 tests), routine entry (33 tests) and
-origination review (13 tests) pass (56 total). Desktop live review of both
-Workspace routes and setup controls is complete on the current worktree at
+The Workspace entry-path follow-up keeps the default in lending setup; the New
+loan form no longer repeats it. Completed-payout entry uses a distinct heading,
+with no per-loan switch. Lending setup (10 tests), routine entry (33 tests) and
+origination review (13 tests) passed (56 total) before the latest
+presentation-only change. Desktop live review of both Workspace routes and setup
+controls was completed on the current worktree at
 `127.0.0.1:8001` against the isolated test database.
 The browser tab on `127.0.0.1:8000` still serves the older checkout. The shared
 local database's `business_phone` schema gap remains untouched.

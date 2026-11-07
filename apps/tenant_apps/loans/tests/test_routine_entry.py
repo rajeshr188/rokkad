@@ -149,9 +149,8 @@ class RoutineEntryTests(WorkspaceTestCase):
         self.set_entry_path("DIRECT")
         client, path = self._entry_client()
         configured = client.get(path)
-        self.assertContains(configured, "Workspace payout:")
-        self.assertContains(configured, "Pending")
-        self.assertContains(configured, 'aria-label="Change Workspace payout default"')
+        self.assertContains(configured, "New loan")
+        self.assertNotContains(configured, "Workspace payout:")
         self.assertNotContains(configured, "Change for this loan")
         self.assertNotContains(configured, 'name="entry_selection"')
         self.assertNotContains(configured, "Selected for this loan")
@@ -172,22 +171,22 @@ class RoutineEntryTests(WorkspaceTestCase):
             "override for this loan",
         ):
             self.assertNotContains(configured, retired)
-        self.assertContains(configured, "data-entry-override")
+        self.assertNotContains(configured, "data-entry-override")
 
     def test_entry_query_cannot_override_workspace_default(self):
         self.set_entry_path("DIRECT")
         client, path = self._entry_client()
         query_page = client.get(path + "?entry=paper")
         self.assertEqual(query_page.context["entry_purpose"], "direct")
-        self.assertContains(query_page, "Workspace payout:")
-        self.assertContains(query_page, "Pending")
+        self.assertContains(query_page, "New loan")
+        self.assertNotContains(query_page, "Workspace payout:")
         self.assertNotContains(query_page, 'name="entry_selection"')
 
         self.set_entry_path("PAPER")
         paper_page = client.get(path)
         self.assertEqual(paper_page.context["entry_purpose"], "paper")
-        self.assertContains(paper_page, "Workspace payout:")
-        self.assertContains(paper_page, "Already completed")
+        self.assertContains(paper_page, "Record completed payout")
+        self.assertNotContains(paper_page, "Workspace payout:")
         self.assertNotContains(paper_page, 'name="entry_selection"')
 
     def test_known_activity_is_visible_and_missing_transaction_fields_still_block(self):
