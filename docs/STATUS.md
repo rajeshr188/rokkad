@@ -43,11 +43,15 @@ The code, end-to-end workflow, documentation and UI cleanup are complete. At the
 along with focused origination (178), foundation (88), boundary (494), billing
 (352), and rates (43) suites, plus 52 browser-controller tests. Documentation,
 archive integrity, repository hygiene, dependency pins and the changed-file Ruff
-check also passed. The broad portability suite was stopped after about 79 minutes
-without a summary; its first attempt used the wrong test-root option, and the
-corrected attempt remained incomplete. Repository-wide Ruff/Black checks were
-also interrupted for slow local I/O. Hosted CI was not run. Keep the integration
-gate open until the remaining verification is completed or explicitly waived.
+check also passed. The app-boundary scanner passed for 1,399 tracked Python files,
+and its four guard tests passed. The broad portability suite was stopped after
+about 79 minutes without a summary; its first attempt used the wrong test-root
+option, and the corrected attempt remained incomplete. Its isolated synthetic
+volume test passed in 501 seconds: it writes and verifies 26,649 temporary JSON
+chunks. The rest of the suite includes database-backed import, archive and
+concurrency cases. Repository-wide Ruff/Black checks were also interrupted for
+slow local I/O. Hosted CI was not run. Keep the integration gate open until the
+remaining verification is completed or explicitly waived.
 
 The rendered UI review is complete: New loan, Edit draft and completed-payout
 entry were captured from synthetic test fixtures at 1440px desktop and 390px
@@ -65,9 +69,11 @@ service package facade. Final focused acceptance passed 178 Django tests across
 nine origination/payout modules and 52 browser-controller tests. All three complete
 Loans shards then passed locally (3,200 tests); foundation (88), boundary (494),
 billing (352) and rates (43) suites passed. The corrected portability suite was
-stopped after about 79 minutes without a result, and repository-wide Ruff/Black
-checks did not complete. Hosted CI remains deferred; the integration gate is still
-open, and no full-CI result is claimed here.
+stopped after about 79 minutes without a result; its 26,649-file synthetic volume
+case passed by itself in 501 seconds. The app-boundary scan passed for 1,399
+tracked Python files and all four boundary guard tests passed. Repository-wide
+Ruff/Black checks did not complete. Hosted CI remains deferred; the integration
+gate is still open, and no full-CI result is claimed here.
 
 The workflow chooser now starts with a route table for prospective lending,
 already-completed payouts, saved drafts, retained native approvals with an earlier
