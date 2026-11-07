@@ -115,6 +115,12 @@ class PaperEntrySimplificationTests(WorkspaceTestCase):
         self.client = self.make_workspace_client()
         self.client.force_login(self.actor)
         self.path = reverse("workspace_loans:pawn_loan_create", args=[self.tenant.slug])
+        m.LoanEntryPreference.objects.update_or_create(
+            workspace=self.tenant,
+            license=None,
+            series=None,
+            defaults={"purpose": "PAPER", "updated_by": self.actor},
+        )
         product = m.LoanProduct.objects.create(
             workspace=self.tenant, code="PAPER-FLEX", name="Flexible partial payment"
         )

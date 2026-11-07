@@ -41,6 +41,15 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
         data.update(request_key="17", **changes)
         return self.client.post(reverse("loans:pawn_draft_amounts"), data)
 
+    def setUp(self):
+        super().setUp()
+        m.LoanEntryPreference.objects.update_or_create(
+            workspace=self.tenant,
+            license=None,
+            series=None,
+            defaults={"purpose": "DIRECT", "updated_by": self.owner},
+        )
+
     def test_save_missing_appraisal_or_price_or_excess_ltv_then_approval_stays_blocked(
         self,
     ):
@@ -206,7 +215,7 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
         self.assertContains(page, "data-live-amounts")
         self.assertContains(page, "Recalculate")
         self.assertNotContains(page, "Check amounts")
-        self.assertContains(page, "Review loan")
+        self.assertContains(page, "Save, approve and record payout")
         self.assertContains(page, "Save draft")
 
     def test_live_amounts_reject_foreign_scope_and_require_csrf(self):
@@ -352,8 +361,7 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
         choices = dict(
             LoanEntryPreferenceForm(workspace=self.tenant).fields["purpose"].choices
         )
-        self.assertEqual(set(choices), {"INHERIT", "DIRECT", "PAPER"})
-        self.assertEqual(choices["INHERIT"], "Follow broader default")
+        self.assertEqual(set(choices), {"DIRECT", "PAPER"})
 
     def test_staff_review_submission_only_saves_draft_and_never_grants_payout(self):
         loan, _, _, _ = self.start_review()
