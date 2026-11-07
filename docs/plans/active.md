@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-06
+updated: 2026-11-07
 tags: [plans, active]
 ---
 
@@ -21,10 +21,11 @@ Focused post-refactor checks pass: 119 Django tests on a unique disposable local
 database and 5 browser-controller tests. The rendered New loan, Edit draft and
 completed-payout editor were reviewed at 1440px desktop and 390px phone widths;
 all fit their viewports without horizontal overflow, and no UI change was needed.
-Per the owner's direction, defer full CI until the remaining workflow and
-documentation cleanup is ready for final review; then run it once before
-integration. Main's separate operational and release records remain in the root
-checkout and are not copied into this feature branch.
+Per the owner's direction, hosted CI was run after the workflow and
+documentation cleanup. PR #40 run 42326157422 passed all required checks,
+including all three Loans shards and portability. The PR remains draft and
+unmerged for final integration review. Main's separate operational and release
+records remain in the root checkout and are not copied into this feature branch.
 
 The register-lending setup/import-mapping review remains paused and separate.
 FW-032 c80b0d22, experiment ffa1c2e8 and preparation f881a6af stay preserved and
