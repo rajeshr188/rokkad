@@ -7,6 +7,21 @@ tags: [status, architecture]
 
 # Status
 
+## New loan duplicate-submit guards (7 November)
+
+The routine New loan form locks after the browser accepts its first submit,
+disables the action buttons, and announces progress with an accessible status
+message. The signed submission identity remains available for a retry if the
+response is lost. On the server, Workspace-level serialization and the unique
+submission identity return the previously created loan on replay. The one-step
+completion retry is now covered explicitly: replaying the same form identity
+returns the same loan and leaves exactly one disbursal event. The browser suite
+also verifies that a second submit is blocked and that the chosen action is
+preserved. Six focused Django submission/recovery tests and seven browser
+controller tests pass. Native form submission remains appropriate for the
+multipart photo upload and existing redirect/recovery flow; HTMX is not needed
+for duplicate protection or progress feedback.
+
 ## One-step owner origination (7 November)
 
 The simple Workspace workflow now completes a new current loan from the New loan

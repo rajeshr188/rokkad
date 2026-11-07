@@ -128,9 +128,9 @@ class RoutineEntryTests(WorkspaceTestCase):
             self.assertContains(page, "+ Add customer")
             self.assertContains(page, "loans/collateral_camera.js", count=1)
             self.assertContains(page, 'name="action" value="save"')
-            if (
-                purpose == "paper" and page.context["can_review_completed"]
-            ) or (purpose == "direct" and not page.context["can_complete_new_loan"]):
+            if (purpose == "paper" and page.context["can_review_completed"]) or (
+                purpose == "direct" and not page.context["can_complete_new_loan"]
+            ):
                 self.assertContains(page, 'name="action" value="review"')
         self.set_entry_path("PAPER")
         paper = client.get(path + "?entry=paper")

@@ -647,7 +647,9 @@ class PawnDisbursalForm(forms.Form):
 
 class PawnImmediateCompletionForm(PawnDisbursalForm):
     confirmed = forms.BooleanField(
-        label=_("I reviewed this agreement and have paid the borrower the amount shown."),
+        label=_(
+            "I reviewed this agreement and have paid the borrower the amount shown."
+        ),
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
     )
 

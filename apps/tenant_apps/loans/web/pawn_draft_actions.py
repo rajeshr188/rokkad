@@ -318,9 +318,11 @@ def pawn_loan_create(request):
     )
     can_complete_new_loan = _can_review_payout(request)
     completion_form = PawnImmediateCompletionForm(
-        request.POST
-        if request.method == "POST" and request.POST.get("action") == "complete"
-        else None,
+        (
+            request.POST
+            if request.method == "POST" and request.POST.get("action") == "complete"
+            else None
+        ),
         initial={"effective_date": timezone.localdate()},
     )
     economics_preview = None

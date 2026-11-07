@@ -177,7 +177,7 @@ retain their meaning; new graph support requires an explicit version when needed
 
 - The first reviewed increment limited Guided / Compact to New loan entry. After
   accepting its local implementation, the owner resumes
-  [FW-031](future-work.md#fw-031-broader-guided--compact-experience), extending it
+  [FW-031](future-work.md#fw-031-broader-guided--compact-experience-retired), extending it
   to final review, corrections, servicing, release and handover with an application
   preference. The [personal density decision](../adr/2026-10-23-personal-application-density.md)
   supersedes the earlier entry-only/browser-storage restriction.
