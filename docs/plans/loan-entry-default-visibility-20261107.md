@@ -106,3 +106,7 @@ space, it was replaced with a compact inline status and a short “Change” lin
 expired and the preview redirects to sign-in, so this last layout adjustment
 still needs an authenticated visual check. The local server is running; no loan
 or Workspace data was changed.
+
+The completed-payout screen's introductory helper was shortened to “Enter the
+agreed loan details. Review or save a draft.” Its section navigation and all
+review/save/approval/payout actions remain unchanged.
