@@ -63,7 +63,11 @@ the isolated test database: the pending-payout and completed-payout Workspace
 defaults, New loan path, and single Workspace setup dropdown were visible.
 No setting or loan was saved during review. The shared local database lacks the
 existing `orgs_company.business_phone` column and was not migrated.
-The large New loan path card was subsequently condensed after owner feedback.
+The New loan status now follows production's compact “Payout: Pending · Change”
+presentation, but “Change” opens the Workspace default; this branch does not
+restore a per-loan selector. Production's current JCL form still has that
+per-loan selector, while the previously approved Workspace scope remains in
+effect here.
 The completed-payout screen's long introductory instruction was also shortened;
 section links and the review/save actions remain unchanged.
 The preview server is running, but the existing browser session has expired and
