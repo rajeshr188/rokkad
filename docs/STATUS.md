@@ -45,6 +45,13 @@ and horizontally scrolls on mobile; a stacked item summary is a useful follow-up
 No blocking visual issue was found.
 See the [Workspace entry-path plan](plans/loan-entry-default-visibility-20261107.md).
 
+The agreement review now uses stacked collateral rows below the Bootstrap medium
+breakpoint, avoiding horizontal scrolling on phones. Each row shows the same
+description, metal, quantity, net weight, principal and monthly rate as the
+desktop table. This is presentation-only; financial data and payout actions are
+unchanged. A fresh mobile visual check remains pending because the local preview
+browser session needs sign-in.
+
 The Workspace New loan path is summarized at the top of lending setup, with
 direct links from setup navigation and a compact inline New loan note for
 authorized owners.
