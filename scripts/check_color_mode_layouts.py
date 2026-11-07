@@ -87,7 +87,6 @@ class ColorModeLayouts(SimpleTestCase):
                 "request": request,
                 "user": request.user,
                 "workspace": workspace,
-                "ui_density": "guided",
                 "csrf_token": "fictional-layout-csrf",
                 "workspace_can_write": True,
                 "can_create_parties": True,
@@ -280,9 +279,7 @@ class ColorModeLayouts(SimpleTestCase):
         page.locator("html[data-bs-theme='light']").wait_for()
         choose("dark")
         self.assertEqual(search.input_value(), "Keep this unsaved value")
-        self.assertEqual(
-            page.locator("html").get_attribute("data-ui-density"), "guided"
-        )
+        self.assertIsNone(page.locator("html").get_attribute("data-ui-density"))
         page.locator(".select2-selection").click()
         self.assertTrue(page.locator(".select2-dropdown").is_visible())
         page.keyboard.press("Escape")

@@ -16,7 +16,7 @@ recurring flow in fictional Workspaces. It does not activate production billing.
 The preserved database remains `rokkad_baseline_rehearsal_billing_20260927`.
 A restricted-role, repeatable-read/read-only schema review at **16:33 IST** finds
 **102 pending migrations** against today's worktree. No Subscriptions or platform
-mail model columns are missing. Newer account `UserProfile.ui_density`, WhatsApp,
+mail model columns are missing. Newer account profile fields, WhatsApp,
 Loans and other application schema are absent; the uncommitted Party sandbox table
 is also absent. The September statement of zero pending migrations below is historical.
 Do not launch today's whole web app against this database or apply all current

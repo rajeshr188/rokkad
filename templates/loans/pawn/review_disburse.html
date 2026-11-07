@@ -2,7 +2,7 @@
 {% load static i18n %}
 {% block title %}{% translate "Review loan" %} &middot; {{ loan.display_reference }}{% endblock %}
 {% block workspace_content %}
-<div hx-history="false">
+<div hx-history="false" data-origination-review>
 <div class="mb-4"><a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}">&larr; {{ loan.display_reference }}</a>
 <h1 class="h3 mt-2">{% translate "Review loan" %}</h1>
 <p>{% if can_confirm %}{% translate "Confirm only after paying the customer. This records payment and activates the loan; it does not send a bank transfer." %}{% else %}{% translate "Check the agreement before approval. Payout will be recorded separately by authorized staff." %}{% endif %}</p></div>
@@ -20,8 +20,8 @@
 <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}">{% translate "Back to loan" %}</a></div>
 </form></div>{% else %}<div class="card card-body mb-3"><h2 class="h5">{% if available %}Ready for approval{% else %}Needs attention{% endif %}</h2>{% if available and can_approve %}<form method="post" action="{% url 'workspace_loans:pawn_loan_approve' request.workspace.slug loan.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Approve loan</button></form>{% elif available %}<p>An authorized approver can complete the next step. This draft has not been approved or paid.</p>{% endif %}{% if can_edit_loan %}<a class="mt-2" href="{% url 'workspace_loans:pawn_loan_update' request.workspace.slug loan.pk %}">Edit draft</a>{% endif %}</div>{% endif %}
 <p class="small">{% translate "If the terms or rates changed, refresh the review and check the amounts again before confirming." %} <a href="{% url 'workspace_loans:pawn_loan_review_disburse' request.workspace.slug loan.pk %}">{% translate "Refresh review" %}</a></p>
-<details data-guidance-disclosure {% if ui_density != 'compact' %}open{% endif %}><summary>{% translate "Documents after payout" %}</summary><p class="small">{% translate "After payment is recorded, open the loan documents to download or print them." %}</p></details>
-</div>{% include "loans/pawn/_loan_summary.html" %}</div>
+<details data-guidance-disclosure><summary>{% translate "Documents after payout" %}</summary><p class="small">{% translate "After payment is recorded, open the loan documents to download or print them." %}</p></details>
+</div><details class="mb-3"><summary>Loan and collateral details</summary><div class="mt-3">{% include "loans/pawn/_loan_summary.html" %}</div></details></div>
 </div>
 <script src="{% static 'js/form-errors.js' %}"></script>
 {% endblock %}

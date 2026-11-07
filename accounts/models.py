@@ -43,10 +43,6 @@ class CustomUser(AbstractUser):
 
 
 class UserProfile(models.Model):
-    class Density(models.TextChoices):
-        GUIDED = "guided", _("Guided")
-        COMPACT = "compact", _("Compact")
-
     user = models.OneToOneField(
         CustomUser, on_delete=models.CASCADE, related_name="profile"
     )
@@ -67,18 +63,6 @@ class UserProfile(models.Model):
     social_profile_picture = models.URLField(max_length=200, null=True, blank=True)
     phone_number = models.CharField(max_length=15, null=True, blank=True)
     address = models.CharField(max_length=255, null=True, blank=True)
-    ui_density = models.CharField(
-        max_length=7, choices=Density.choices, default=Density.GUIDED
-    )
-
-    class Meta:
-        constraints = [
-            models.CheckConstraint(
-                condition=models.Q(ui_density__in=["guided", "compact"]),
-                name="accounts_profile_ui_density_valid",
-            ),
-        ]
-
     def __str__(self):
         return f"Profile for {self.user.email}"
 

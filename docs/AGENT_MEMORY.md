@@ -78,10 +78,10 @@ in that archive are historical, never permission to repeat an operation.
   Present the resolved path clearly and keep "Change for this loan" optional.
   The default and any per-loan choice are routing preferences, never proof that a
   payout happened; current factual admission and payment rules remain authoritative.
-- Guided/Compact is an explicit personal account density preference across the
-  application. Required facts, amounts, warnings and confirmations remain visible.
-  It conveys no authority or inferred experience. Keep the loan detail Tabs/Classic
-  choice; its attempted removal was reverted by the owner.
+- The Guided/Compact application-view preference was removed on 7 November 2026.
+  Keep one consistent presentation across pages. It never affected authority or
+  financial facts. Loan detail Tabs/Classic remains a separate, still-supported
+  navigation preference.
 
 ## Monitoring, imports and documents
 
