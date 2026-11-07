@@ -57,6 +57,8 @@ defaults, New loan path, and single Workspace setup dropdown were visible.
 No setting or loan was saved during review. The shared local database lacks the
 existing `orgs_company.business_phone` column and was not migrated.
 The large New loan path card was subsequently condensed after owner feedback.
+The completed-payout screen's long introductory instruction was also shortened;
+section links and the review/save actions remain unchanged.
 The preview server is running, but the existing browser session has expired and
 the New loan route redirects to sign-in; visually check the compact note after
 the owner signs in locally. No loan or Workspace data was changed.
