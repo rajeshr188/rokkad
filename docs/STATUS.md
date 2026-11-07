@@ -7,6 +7,20 @@ tags: [status, architecture]
 
 # Status
 
+## One-step owner origination (7 November)
+
+The simple Workspace workflow now completes a new current loan from the New loan
+form in one explicit action: save the agreement, record current approval and record
+actual payout together. The operator enters the payment date and confirms the
+borrower was actually paid. Save draft remains available. The separate workflow
+keeps approval and payout in distinct stages. SIMPLE is now the default for new
+workspaces; migration 0014 changes existing unrecorded EXTENDED defaults and adds
+a system audit row for each change. Workspaces with a recorded workflow change are
+preserved. Historical workflows did not audit an owner who selected EXTENDED while
+EXTENDED was already the default, so that case cannot be distinguished from an
+automatic default and follows the migration to SIMPLE. Owners can select separate
+approval and payout afterward. Completed-payout admission remains a separate
+actual-facts path and cannot create another payout through this action.
 This page records current source/release distinctions and selected work. Complete
 dated history and its exact originals are preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md).
@@ -29,9 +43,20 @@ remain reachable, optional photo and item-rate controls are collapsed, and the
 collateral fields fit in paired columns. The review's item-rate table is dense
 and horizontally scrolls on mobile; a stacked item summary is a useful follow-up.
 No blocking visual issue was found.
-See the [scoped visibility plan](plans/loan-entry-default-visibility-20261107.md).
+See the [Workspace entry-path plan](plans/loan-entry-default-visibility-20261107.md).
 
-## Origination simplification integrated; scoped-default UI follow-up (7 November)
+The Workspace New loan path is now summarized at the top of lending setup, with
+direct links from setup navigation and the New loan card for authorized owners.
+The copy states that staff do not switch paths on individual loans and that the
+setting is not evidence of payment. Focused verification passes 56 tests across
+lending setup, routine entry and origination review. The open local browser preview still serves the
+older checkout. The current worktree was reviewed live at `127.0.0.1:8001` using
+the isolated test database: the pending-payout and completed-payout Workspace
+defaults, New loan path card, and single Workspace setup dropdown were visible.
+No setting or loan was saved during review. The shared local database lacks the
+existing `orgs_company.business_phone` column and was not migrated.
+
+## Origination simplification integrated; Workspace entry-path follow-up (7 November)
 
 The completed simplification was built in
 `.worktrees/origination-simplification-20261105` from main `f5c09a1b` and merged
@@ -118,11 +143,22 @@ refactor. After it, 119 focused Django tests pass on unique disposable database
 pass. The complete change is integrated into main as 3ce25989; hosted CI passed
 on exact PR head 8bff8b9f in run 42329829079.
 
-The follow-up New loan presentation makes the resolved payout-path default
-prominent and retains an optional per-loan override. The underlying resolver
-continues to apply register, then licence, then Workspace preferences. This
-presentation does not treat a default as payment evidence or change financial
-confirmation.
+The follow-up moves the New loan payout-history path to one Workspace-wide
+default. Ordinary New loan screens no longer expose a per-loan path switch;
+license and register scopes continue to govern numbering and economic terms.
+Existing scoped entry preferences are consolidated only when they agree on one
+effective Workspace path; mixed configurations stop the migration for explicit
+resolution. The default remains a navigation choice, never payment evidence,
+and does not change financial confirmation.
+
+The active follow-up now uses one New loan payout-history route per Workspace.
+Ordinary entry ignores stale per-loan route parameters. Existing scoped setup and
+package data remain unchanged; until an owner saves a Workspace default, legacy
+settings supply the path only when all active registers agree. Conflicting legacy
+paths block ordinary creation and direct the owner to Workspace lending setup.
+This changes no migration, approval, payout, numbering, terms, archive, or
+correction command. Live browser review of the updated setting and entry card
+remains before this slice is complete.
 
 ## Release candidate verified; deployment awaits approval (2 November)
 

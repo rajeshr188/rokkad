@@ -10,6 +10,10 @@ from apps.tenant_apps.loans.models import (
 )
 
 
+class WorkspaceEntryPathConflict(ValueError):
+    """Legacy scoped settings disagree; an owner must choose one Workspace path."""
+
+
 def default_entry_purpose(*, workspace, series_id=None, license_id=None):
     """Compatibility reader; current servicing must choose its own action purpose."""
     return _entry_purpose(
@@ -21,13 +25,42 @@ def default_entry_purpose(*, workspace, series_id=None, license_id=None):
 
 
 def new_loan_entry_purpose(*, workspace, series_id=None, license_id=None):
-    """Independent preference for New loan presentation only."""
-    return _entry_purpose(
-        workspace=workspace,
-        series_id=series_id,
-        license_id=license_id,
-        use_operational=True,
+    """Return one Workspace route, retaining consistent legacy setup as fallback."""
+    from apps.tenant_apps.loans.models import current_tenant_workspace_id
+
+    if current_tenant_workspace_id() != workspace.pk:
+        raise ValueError("Select the matching Workspace.")
+    preference = LoanEntryPreference.objects.filter(
+        workspace=workspace, license__isnull=True, series__isnull=True
+    ).first()
+    if preference and preference.purpose in {"DIRECT", "PAPER"}:
+        return preference.purpose
+
+    # Old scoped configuration remains stored for portability and history. Until
+    # an owner saves a Workspace default, allow it to supply that one default only
+    # if every currently available register resolves to the same route.
+    from apps.tenant_apps.loans.selectors.series import running_series
+
+    series_ids = list(
+        running_series(workspace).values_list("pk", flat=True)
     )
+    contexts = [(series_id, None) for series_id in series_ids] or [(None, None)]
+    purposes = {
+        _entry_purpose(
+            workspace=workspace,
+            series_id=series_id,
+            license_id=license_id,
+            use_operational=True,
+        )
+        for series_id, license_id in contexts
+    }
+    if len(purposes) > 1:
+        raise WorkspaceEntryPathConflict(
+            "This Workspace has different legacy entry paths across its active "
+            "registers. Ask the Workspace owner to choose one New loan path in "
+            "lending setup before creating another loan."
+        )
+    return purposes.pop()
 
 
 def _entry_purpose(*, workspace, series_id, license_id, use_operational):

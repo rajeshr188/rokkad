@@ -74,10 +74,14 @@ in that archive are historical, never permission to repeat an operation.
   `entry_presentation.py` is the field/state adapter; retain separate prospective
   and actual-agreement validation and confirmation commands. Do not transfer
   actual paper tenure into prospective draft defaults when users switch purpose.
-- New-loan purpose defaults are scoped series, then licence, then Workspace.
-  Present the resolved path clearly and keep "Change for this loan" optional.
-  The default and any per-loan choice are routing preferences, never proof that a
-  payout happened; current factual admission and payment rules remain authoritative.
+- The New loan payout-history path is one Workspace-wide default. License and
+  register scopes still govern numbering and economic terms, not whether staff
+  prepare a pending payout or record a completed one. Do not offer a per-loan
+  route switch in ordinary entry. The Workspace default is a navigation choice,
+  never proof that a payout happened; current factual admission and payment rules
+  remain authoritative. Archive, old-series, and incomplete-history admission
+  routes retain their distinct evidence rules.
+- SIMPLE loan workflow saves a new current loan, approves it and records actual payout in one explicit confirmed action; Save draft remains available. EXTENDED retains separate approval and payout. The simple workflow is the default. Migration 0014 preserves audited workflow choices and records automatic default updates; historical no-change EXTENDED selections cannot be distinguished from the old default.
 - The Guided/Compact application-view preference was removed on 7 November 2026.
   Keep one consistent presentation across pages. It never affected authority or
   financial facts. Loan detail Tabs/Classic remains a separate, still-supported

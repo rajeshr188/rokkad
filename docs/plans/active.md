@@ -13,9 +13,11 @@ The integrated [loan origination simplification](loan-origination-simplification
 is on main as `3ce25989`. The active [scoped entry-default visibility
 slice](loan-entry-default-visibility-20261107.md) is on
 `work/origination-entry-default-visibility-20261107` from that main head. Keep
-origination code and documentation changes in this worktree. The scoped New loan
-default already follows register, licence, then Workspace; this slice makes the
-resolved route easier to see while keeping per-loan overrides optional and factual.
+origination code and documentation changes in this worktree. The New loan
+payout-history path is being consolidated to one Workspace-wide default.
+Ordinary entry has no per-loan path switch; license and register scopes remain
+available for numbering and economic terms. The default remains separate from
+actual approval and payment facts.
 
 Focused post-refactor checks passed: 119 Django tests on a unique disposable local
 database and 5 browser-controller tests. New loan, Edit draft and completed-payout
@@ -24,10 +26,28 @@ its latest exact-head hosted run 42329829079 passed all required checks, includi
 all three Loans shards and portability. Main's separate operational and release
 records remain in the root checkout and are not copied into this feature branch.
 
+The Workspace entry-path follow-up now summarizes the resolved route before the
+long terms review and links directly to its setting. Its copy no longer implies a
+per-loan choice. Lending setup (10 tests), routine entry (33 tests) and
+origination review (13 tests) pass (56 total). Desktop live review of both
+Workspace routes and setup controls is complete on the current worktree at
+`127.0.0.1:8001` against the isolated test database.
+The browser tab on `127.0.0.1:8000` still serves the older checkout. The shared
+local database's `business_phone` schema gap remains untouched.
+
 The register-lending setup/import-mapping review remains paused and separate.
 FW-032 c80b0d22, experiment ffa1c2e8 and preparation f881a6af stay preserved and
 unmerged. No RA policy choice is applied by this feature.
 
+## New loan completion
+
+The active origination increment adds one explicit New loan action for the simple
+Workspace workflow: save, approve and record the actual payout in one transaction.
+The payment date and an affirmative payment confirmation are required. Save draft
+stays available, and the separate workflow remains a Workspace choice. Migration
+0014 makes SIMPLE the default for new workspaces and updates existing workspaces
+without an audit record for an owner workflow change; audited selections are kept.
+See [workflow choice](../flows/loan-workflow-choice.md) and [Status](../STATUS.md).
 ## Work that remains separate
 
 - New deployment requires candidate verification and explicit owner approval.

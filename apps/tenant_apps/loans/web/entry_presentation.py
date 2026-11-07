@@ -6,6 +6,7 @@ from django.forms.utils import ErrorDict
 from django.http import QueryDict
 
 from apps.tenant_apps.loans.services.entry_purpose import (
+    WorkspaceEntryPathConflict,
     new_loan_entry_purpose as default_entry_purpose,
 )
 
@@ -35,36 +36,23 @@ EXCLUDED = {
     "review_token",
     "confirm_review",
     "direct_layout",
+    "entry_mode",
+    "entry_selection",
 }
 
 
 def entry_presentation(request):
-    """Return purpose and form state. Only entry_change may apply a new default."""
+    """Return the Workspace-selected entry path and retain posted form values."""
     posted = request.method == "POST"
-    source = (
-        request.POST.get("entry_mode", "direct") if posted else request.GET.get("entry")
-    )
-    source = source if source in ("paper", "direct") else "direct"
-    # Already-open trial forms must remain read-only; the layout is no longer selectable.
-    layout_change = posted and request.POST.get("action") == "layout_change"
-    changing = posted and request.POST.get("action") in (
-        "entry_change",
-        "layout_change",
-    )
-    selection = (
-        request.POST.get("entry_selection", "auto")
-        if posted
-        else request.GET.get("entry", "auto")
-    )
-    if selection not in ("auto", "paper", "direct"):
-        selection = "auto"
+    # The selected route is a Workspace setting. Old query/form values are
+    # ignored so a stale browser URL cannot override that setting.
+    source = "direct"
+    changing = posted and request.POST.get("action") in ("entry_change", "layout_change")
     old_series = (
         request.POST.get("include_old_series")
         if posted
         else request.GET.get("include_old_series")
     ) in ("on", "true", "True", "1")
-    if old_series and (source == "paper" or selection == "paper"):
-        selection = "paper"
     archive = (
         request.POST.get("archive_evidence_id")
         if posted
@@ -72,7 +60,7 @@ def entry_presentation(request):
     )
     purpose, error = source, ""
     series = (
-        request.POST.get("series_id" if source == "paper" else "series")
+        request.POST.get("series") or request.POST.get("series_id")
         if posted
         else request.GET.get("series")
     )
@@ -83,19 +71,24 @@ def entry_presentation(request):
             running_series(request.loans_workspace).values_list("pk", flat=True)[:2]
         )
         series = choices[0] if len(choices) == 1 else None
-    if archive:
+    if archive or old_series:
         purpose = "paper"
         changing = False
-    elif not posted or (changing and not layout_change):
+        workspace_default = False
+        entry_path_blocked = False
+    else:
         try:
-            configured = default_entry_purpose(
-                workspace=request.loans_workspace, series_id=series
-            )
-            purpose = selection if selection != "auto" else configured.lower()
-        except ValueError, TypeError:
-            error = (
-                "Select a series in this Workspace before applying its entry setting."
-            )
+            purpose = default_entry_purpose(workspace=request.loans_workspace).lower()
+            workspace_default = True
+            entry_path_blocked = False
+        except WorkspaceEntryPathConflict as exc:
+            purpose = "direct"
+            error = str(exc)
+            workspace_default = False
+            entry_path_blocked = True
+    # Form-field names differ between the two factual entry paths. Use the
+    # configured route when retaining values after a register change.
+    source = purpose
 
     state = {}
     try:
@@ -112,7 +105,7 @@ def entry_presentation(request):
                         and isinstance(value, str)
                         and key not in EXCLUDED
                     }
-    except ValueError, TypeError:
+    except (ValueError, TypeError):
         pass
     if changing:
         values = {
@@ -150,8 +143,8 @@ def entry_presentation(request):
                 "collateral-MIN_NUM_FORMS": "1",
                 "collateral-MAX_NUM_FORMS": "100",
                 "entry_mode": purpose,
-                "entry_selection": selection,
-                "action": "layout_change" if layout_change else "entry_change",
+                "entry_selection": "auto",
+                "action": "entry_change",
             }
         )
         if purpose == "paper":
@@ -163,7 +156,9 @@ def entry_presentation(request):
         data.update(target)
         request.POST = data
     return purpose, {
-        "entry_selection": selection,
+        "entry_selection": "auto",
+        "entry_purpose_is_workspace_default": workspace_default,
+        "entry_path_blocked": entry_path_blocked,
         "entry_values": json.dumps(state),
         "direct_new_entry": purpose == "direct",
         "entry_changing": changing,

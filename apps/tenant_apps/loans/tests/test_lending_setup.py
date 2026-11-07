@@ -154,6 +154,14 @@ class LendingSetupTests(WorkspaceTestCase):
             default_entry_purpose(workspace=self.tenant, series_id=self.series.pk),
             "PAPER",
         )
+        # Legacy scope preferences remain readable, but the new setting is
+        # Workspace-wide and overrides them for ordinary New loan navigation.
+        m.LoanEntryPreference.objects.create(
+            workspace=self.tenant,
+            license=self.license,
+            series=self.series,
+            purpose="PAPER",
+        )
         args = self.reviewed("entry", purpose="DIRECT")
         review, result, token = self.save(args)
         self.assertTrue(review["entry_preference"])
@@ -166,23 +174,9 @@ class LendingSetupTests(WorkspaceTestCase):
                 "already_saved"
             ]
         )
-        self.assertEqual(m.LoanEntryPreference.objects.count(), 1)
+        self.assertEqual(m.LoanEntryPreference.objects.count(), 2)
         self.assertEqual(
             servicing_default(workspace=self.tenant, series_id=self.series.pk), "PAPER"
-        )
-        self.save(
-            self.reviewed(
-                "entry", license=self.license, series=self.series, purpose="PAPER"
-            )
-        )
-        self.assertEqual(
-            default_entry_purpose(workspace=self.tenant, series_id=self.series.pk),
-            "PAPER",
-        )
-        self.save(
-            self.reviewed(
-                "entry", license=self.license, series=self.series, purpose="INHERIT"
-            )
         )
         self.assertEqual(
             default_entry_purpose(workspace=self.tenant, series_id=self.series.pk),
@@ -344,8 +338,12 @@ class LendingSetupTests(WorkspaceTestCase):
             self.original.economic_policy.pk,
         )
         for item in page.context["narrow_forms"]:
-            self.assertEqual(item["form"]["series"].value(), self.series.pk)
-            self.assertEqual(item["form"]["license"].value(), self.license.pk)
+            if item["kind"] == "entry":
+                self.assertIsNone(item["form"]["series"].value())
+                self.assertIsNone(item["form"]["license"].value())
+            else:
+                self.assertEqual(item["form"]["series"].value(), self.series.pk)
+                self.assertEqual(item["form"]["license"].value(), self.license.pk)
         self.assertEqual(
             page.context["configuration_form"]["series"].value(), self.series.pk
         )
@@ -355,7 +353,8 @@ class LendingSetupTests(WorkspaceTestCase):
             "entry-effective_from": "2026-10-17",
         }
         review = self.client.post(url, payload)
-        self.assertContains(review, "This changes only today's initial New loan screen")
+        self.assertContains(review, "one default for every new loan in this Workspace")
+        self.assertContains(review, "Staff do not choose a different path on each loan")
         self.assertFalse(m.LoanEntryPreference.objects.exists())
         row = next(
             item for item in review.context["narrow_forms"] if item["kind"] == "entry"
@@ -400,9 +399,7 @@ class LendingSetupTests(WorkspaceTestCase):
         from . import test_pawn_recovery as fixtures
 
         self.save(
-            self.reviewed(
-                "entry", license=self.license, series=self.series, purpose="DIRECT"
-            )
+            self.reviewed("entry", purpose="DIRECT")
         )
         before = list(m.LoanEntryPreference.objects.values())
         content = recovery.export_archive(workspace=self.tenant, actor=self.owner)
@@ -471,9 +468,7 @@ class LendingSetupTests(WorkspaceTestCase):
         original = m.PawnLoan.objects.values().get(pk=loan.pk)
         before = review_values(loan)
         self.save(
-            self.reviewed(
-                "entry", license=self.license, series=self.series, purpose="DIRECT"
-            )
+            self.reviewed("entry", purpose="DIRECT")
         )
         self.assertEqual(review_values(loan), before)
         self.assertEqual(m.PawnLoan.objects.values().get(pk=loan.pk), original)

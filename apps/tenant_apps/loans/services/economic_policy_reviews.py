@@ -230,8 +230,10 @@ def preview_economic_change(*, workspace, actor, kind, values):
             "purpose",
         }:
             raise ValueError(
-                "Entry preferences apply now and change only the screen default."
+                "The Workspace entry default applies now and changes only the New loan path."
             )
+        if values.get("license") or values.get("series"):
+            raise ValueError("New loan entry defaults apply to the whole Workspace.")
         candidate_entry = m.LoanEntryPreference(
             workspace=workspace,
             license=license,
@@ -241,13 +243,15 @@ def preview_economic_change(*, workspace, actor, kind, values):
         )
         # The current scope may already have a row; uniqueness is enforced on save.
         candidate_entry.full_clean(validate_unique=False, validate_constraints=False)
-        from .entry_purpose import new_loan_entry_purpose as default_entry_purpose
-
-        previous = default_entry_purpose(
-            workspace=workspace,
-            license_id=license.pk if license else None,
-            series_id=series.pk if series else None,
+        from .entry_purpose import (
+            WorkspaceEntryPathConflict,
+            new_loan_entry_purpose,
         )
+
+        try:
+            previous = new_loan_entry_purpose(workspace=workspace)
+        except WorkspaceEntryPathConflict:
+            previous = "MIXED"
         changes.append(
             dict(
                 field="Default New loan screen",

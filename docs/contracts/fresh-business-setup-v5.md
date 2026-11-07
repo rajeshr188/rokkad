@@ -25,7 +25,10 @@ The preference applies to current presentation. It is not historical lending
 authority, contractual repayment behaviour, a current monitoring policy or a
 source financial transaction. Explicit INHERIT intentionally follows the broader
 preference even when legacy financial configuration at that scope contains a
-different entry default. Financial-policy fields remain retained evidence.
+different entry default. Financial-policy fields remain retained evidence. The
+current New loan screen uses one Workspace-wide path. Imported scoped preference
+rows remain preserved package data; if no Workspace path has been saved, they
+supply the route only when active registers resolve consistently.
 
 Export selects version 5 whenever an independent preference exists. Exact
 Workspace recovery retains its separate complete schema-bound model inventory;

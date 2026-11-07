@@ -647,6 +647,13 @@ class PawnDisbursalForm(forms.Form):
         self.fields["effective_date"].widget.attrs["class"] = "form-control"
 
 
+class PawnImmediateCompletionForm(PawnDisbursalForm):
+    confirmed = forms.BooleanField(
+        label=_("I reviewed this agreement and have paid the borrower the amount shown."),
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
+
+
 class PawnRepaymentForm(forms.Form):
     recording_purpose = forms.ChoiceField(
         label=_("Payment entry"),

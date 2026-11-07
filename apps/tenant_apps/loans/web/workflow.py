@@ -36,7 +36,7 @@ class WorkflowForm(forms.Form):
         label="Loan workflow",
         choices=[
             ("EXTENDED", "Separate approval and disbursal"),
-            ("SIMPLE", "Complete approval and payout together"),
+            ("SIMPLE", "Save, approve and record payout together"),
         ],
         widget=forms.RadioSelect,
     )
