@@ -95,15 +95,14 @@ evidence. Conflicting legacy paths are shown as a setup issue rather than as a
 per-loan choice. The setting form is initialized from the resolved Workspace path.
 
 The lending setup suite (10 tests), routine entry suite (33 tests), and origination
-review suite (13 tests) pass on the isolated test database. A live desktop review
-of the current worktree now runs at
-`http://127.0.0.1:8001` against that isolated test database. Both Workspace
-defaults were reviewed in the actual New loan form, and the setting summary,
-navigation link and single Workspace dropdown were reviewed in lending setup.
-No setting or loan was saved during review. The old `127.0.0.1:8000` preview
-continues to serve the older checkout. The shared local development database is
-missing the existing `orgs_company.business_phone` column; no migration was run
-against it. After owner feedback that the New loan form did not need to repeat
+review suite (13 tests) passed before the latest presentation edits. The earlier
+`127.0.0.1:8001` preview was serving the old per-loan template. It has been
+restarted from this worktree with test settings and `test_rokkad_shared_dev`. An
+authenticated read-only request to New loan returned 200 without a Workspace
+payout row or per-loan `entry_selection`. The browser still needs sign-in and
+refresh for visual review. The shared local development database is missing the
+existing `orgs_company.business_phone` column; no migration was run against it.
+After owner feedback that the New loan form did not need to repeat
 the Workspace default, the status row and settings link were removed from new
 entry. “Record completed payout” now identifies the completed-payout form;
 ordinary entry remains “New loan.” The Workspace default and change link remain

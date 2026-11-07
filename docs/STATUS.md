@@ -59,12 +59,13 @@ uses a purpose-specific heading. The setting remains separate from actual
 approval and payment evidence. Before this last presentation-only change,
 focused verification passed 56 tests across lending setup, routine entry and
 origination review. Those tests were not rerun for the latest template change.
-The open local browser preview still serves the
-older checkout. The current worktree was reviewed live at `127.0.0.1:8001` using
-the isolated test database: the pending-payout and completed-payout Workspace
-defaults and single Workspace setup dropdown were visible.
-No setting or loan was saved during review. The shared local database lacks the
-existing `orgs_company.business_phone` column and was not migrated.
+The earlier port `8001` preview also served the old per-loan template, despite
+the branch source being current. It has been restarted from this worktree with
+test settings and `test_rokkad_shared_dev`. An authenticated read-only request to
+the New loan page returned 200 with no Workspace payout row and no per-loan
+`entry_selection`. The browser still needs a sign-in and refresh for visual
+review. The shared local development database lacks `orgs_company.business_phone`
+and was not migrated.
 After owner feedback, the New loan form no longer repeats the Workspace payout
 default or links to its setting. The Workspace default remains in lending setup.
 The completed-payout form has a distinct “Record completed payout” heading so
