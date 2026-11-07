@@ -14,6 +14,12 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
     def setUp(self):
         super().setUp()
         self.path = reverse("workspace_loans:pawn_loan_create", args=[self.tenant.slug])
+        m.LoanEntryPreference.objects.update_or_create(
+            workspace=self.tenant,
+            license=None,
+            series=None,
+            defaults={"purpose": "DIRECT", "updated_by": self.owner},
+        )
         self.client.get(self.path + "?entry=direct")
 
     def capture(self, name, response):
@@ -133,6 +139,12 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         self.assertEqual(m.PawnLoan.objects.count(), 0)
 
     def test_paper_form_does_not_expose_direct_layout_controls(self):
+        m.LoanEntryPreference.objects.update_or_create(
+            workspace=self.tenant,
+            license=None,
+            series=None,
+            defaults={"purpose": "PAPER", "updated_by": self.owner},
+        )
         page = self.client.get(self.path + "?entry=paper")
         self.assertNotContains(page, 'name="direct_layout"')
         self.assertNotContains(page, "data-direct-item-fields")

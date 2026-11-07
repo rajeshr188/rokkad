@@ -51,6 +51,12 @@ class RecordingPreparationTests(WorkspaceTestCase):
 
     def setUp(self):
         fixtures.MultiItemPaperTests.setUp(self)
+        m.LoanEntryPreference.objects.update_or_create(
+            workspace=self.tenant,
+            license=None,
+            series=None,
+            defaults={"purpose": "PAPER", "updated_by": self.actor},
+        )
         self.data["recording_mode"] = "TRANSACTION_ENTRY"
         self.initial_loan_count = m.PawnLoan.objects.count()
 
