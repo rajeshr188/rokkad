@@ -45,16 +45,21 @@ and horizontally scrolls on mobile; a stacked item summary is a useful follow-up
 No blocking visual issue was found.
 See the [Workspace entry-path plan](plans/loan-entry-default-visibility-20261107.md).
 
-The Workspace New loan path is now summarized at the top of lending setup, with
-direct links from setup navigation and the New loan card for authorized owners.
+The Workspace New loan path is summarized at the top of lending setup, with
+direct links from setup navigation and a compact inline New loan note for
+authorized owners.
 The copy states that staff do not switch paths on individual loans and that the
 setting is not evidence of payment. Focused verification passes 56 tests across
 lending setup, routine entry and origination review. The open local browser preview still serves the
 older checkout. The current worktree was reviewed live at `127.0.0.1:8001` using
 the isolated test database: the pending-payout and completed-payout Workspace
-defaults, New loan path card, and single Workspace setup dropdown were visible.
+defaults, New loan path, and single Workspace setup dropdown were visible.
 No setting or loan was saved during review. The shared local database lacks the
 existing `orgs_company.business_phone` column and was not migrated.
+The large New loan path card was subsequently condensed after owner feedback.
+The preview server is running, but the existing browser session has expired and
+the New loan route redirects to sign-in; visually check the compact note after
+the owner signs in locally. No loan or Workspace data was changed.
 
 ## Origination simplification integrated; Workspace entry-path follow-up (7 November)
 
