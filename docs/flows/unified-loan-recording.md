@@ -136,26 +136,24 @@ license reference without authorizing new lending. LS-02 introduces no schema
 migration; its controlled release remains separate from local verification. See the
 [delivery record](../implementation/completed-payout-admission-ld03.md).
 
-The shared-entry extension (UR-19–22) uses a current standing entry-purpose default
-in Calculation policies: Workspace business default, optional license override,
-then optional series override. Inherit uses the broader default; absent setup stays
-direct. The ordinary New loan screen allows an explicit per-transaction switch.
-Changing this preference does not change any saved agreement or native approval.
+The shared-entry extension (UR-19–22) introduced a current standing entry-purpose
+default. The current direction is one Workspace-wide path for ordinary New loans;
+register and license scopes continue to govern terms and numbering. The page shows
+whether this Workspace prepares loans before payout or records already completed
+payouts. It does not offer a per-transaction switch. The default does not change
+any saved agreement or native approval.
 
 The local [business lending terms simplification](../implementation/business-lending-terms-20261017.md)
-adds an independent New loan screen preference in that setup page. It takes
-precedence at its Workspace/licence/register scope, with explicit INHERIT and the
-retained policy value as a compatibility fallback when no preference exists.
-Changing it creates no financial-policy/rate revision and does not change the
-initial mode of repayment or closing. Number assignment is unchanged.
+introduced an independent New loan screen preference in that setup page. Its
+current use is Workspace-wide. Changing it creates no financial-policy/rate
+revision and does not change the initial mode of repayment or closing. Number
+assignment is unchanged.
 
-UR-23 applies that preference through the ordinary Series field. The compact
-**Entry: From paper / Direct in Rokkad — Change** control shows the result; use
-Change only when this transaction needs a different purpose. There is no second
-series selector. Switching retains entered facts and each purpose's details; with
-JavaScript it also retains selected photographs. Without JavaScript, open Change
-and use Apply entry choice after selecting the series; select photographs again
-after a switch. A purpose change saves no loan and requires a fresh paper review.
+UR-23 originally applied the preference through the ordinary Series field and
+offered a one-loan change. That per-loan choice has been removed. Changing the
+register updates its numbering and terms while retaining the Workspace's entry
+path. Archive and earlier-register admission continue to use their historical
+recording route and evidence rules.
 
 LO-02 now gives routine direct and paper entry one New loan layout: searchable
 customer, series/product/date/tenure, shared item controls and entered-facts summary.
@@ -214,9 +212,8 @@ simplification; production rollout remains separate.
 
 ## Current routine paper workflow (UR-15–18, local)
 
-1. Open **New loan**, select the series and check **Entry: From paper**. Use Change
-   if needed. Record this loan's original
-   number, date, principal and collateral. Select the series and review its dated
+1. Open **New loan** in a Workspace configured for completed payouts. Record this
+   loan's original number, date, principal and collateral. Select the series and review its dated
    standing agreement and calculated proceeds. Expand Different paper terms when
    needed; confirm physical cash only when known.
 2. Add known dated total receipts. Choose outstanding or financially closed. A

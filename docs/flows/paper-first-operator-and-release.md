@@ -104,18 +104,10 @@ Check paper transactions remains a separate optional review; borrower reminders
 retain coverage checks. Broader source corrections and reduced-principal opening
 admission remain later slices. This is local implementation, not deployment.
 
-Use ordinary **New loan** for each original numbered paper agreement. Select the
-series and check **Entry: From paper**; use the compact Change control for an
-exception. The ordinary Series field supplies the entry default, without another
-series chooser. Switching retains typed facts and purpose-specific details; with
-JavaScript, selected photographs are retained when returning to direct entry.
-Without JavaScript, use Apply entry choice after selecting the series and reselect
-photographs after a purpose change. Changing purpose saves no loan and removes
-any old paper review, so review the final facts again.
-
-A standing purpose default can be selected in economic setup at
-Workspace, license or series scope; the most specific explicit choice wins. Staff
-can switch to Create and pay now for this action. Record the borrower, original
+Use ordinary **New loan** for each original numbered paper agreement in a Workspace
+configured for completed payouts. The Workspace entry path is shown on the form;
+staff do not switch payout history per loan. License and series still determine
+the correct numbering and lending terms. Record the borrower, original
 date/number and book/page reference. Add each collateral item with its actual
 principal; Rokkad adds these amounts to the loan total. Each item retains its own
 agreed monthly rate. Select the series to load its dated standing

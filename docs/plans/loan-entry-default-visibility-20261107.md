@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: complete
 owner: loans
 updated: 2026-11-07
 tags: [loans, origination, user-flow]
@@ -14,33 +14,34 @@ worktree.
 ## Decision
 
 JCL and JSK normally prepare loans before payout; Lakshmi normally records loans
-after payout. Use each Workspace's configured default for the common route. Keep
-licence and series overrides for mixed processes within a Workspace. Do not make
-staff answer a required routing question on every loan.
+after payout. Set one entry path for each Workspace. Do not make staff answer a
+routing question on every loan or retain a one-loan override in ordinary entry.
+License and register scopes continue to govern numbering and economic terms.
 
-The existing resolver already applies series, then licence, then Workspace
-preferences. The entry page should show that resolved path clearly and retain an
-optional **Change for this loan** action. Any default or one-loan override is only
-a navigation preference; it is not proof of payment and does not change financial
-authority or confirmation.
+Any Workspace default is only a navigation preference; it is not proof of payment
+and does not change financial authority or confirmation. Existing scoped defaults
+and portable package data remain unchanged. Until the owner saves a Workspace
+default, consistent existing scopes can supply the one Workspace route; a mixed
+configuration blocks ordinary creation and requires explicit Workspace setup.
 
 ## Acceptance
 
-- The New loan page clearly identifies the active path as its configured default
-  or as a one-loan choice.
+- The New loan page identifies the Workspace path without a per-loan switch.
 - The summary distinguishes preparing a loan with payout pending from recording
   facts after a payout already happened.
-- The override is optional and explains that it applies to one loan only.
-- Register, licence and Workspace precedence stays unchanged.
+- The setting is available in Workspace lending setup only.
+- License and register preferences remain preserved for their non-entry purposes.
 - Existing drafts do not acquire a new choice, and pending approval/payout,
   completed-payout admission, numbering, permissions and evidence stay unchanged.
 
 ## Progress
 
-The routine entry override summary now describes the resolved mode in a visible
-card. Expanding it explains the scoped preference and gives explicit per-loan
-options. The focused routine-entry regression passed in disposable database
-`test_rokkad_origination_entry_visibility_20261107_01`. Browser review remains.
+The initial implementation showed the resolved mode in a visible card and kept
+an optional one-loan switch. The direction was then clarified: the entry path is
+Workspace-scoped, matching the real JCL/JSK versus Lakshmi operating patterns.
+This follow-up removes the switch and makes stale route parameters ineffective.
+Existing preferences remain intact; consistent legacy paths supply a single
+Workspace route until an owner saves the new default. Mixed paths are blocked.
 
 ## Follow-up: simplify the creation and review screens
 
@@ -76,6 +77,27 @@ though the fields are compact. The saved agreement review keeps key terms and
 amounts visible, starts calculation/provenance and repeated details collapsed,
 and keeps approval separate from payout. Its collateral-rate table is dense at
 390px and needs horizontal scrolling; a stacked mobile item summary is a useful
-follow-up. The resolved payout-path card appears on each new loan and offers
-“Change for this loan” as an optional override to the configured default, not a
-required question. No blocking UI problem was found.
+follow-up. The New loan card now states the Workspace's path and no longer offers
+a per-loan override. No blocking UI problem was found during the previous visual
+review; the updated card and Workspace setting still need a live visual check.
+
+## Workspace setting visibility
+
+The setup page now shows the current Workspace New loan path before the detailed
+terms review, with a direct link to change it. Setup navigation and the New loan
+path card link owners to the same Workspace setting. The setting copy says staff
+do not choose a path on each loan and clarifies that the preference is not payment
+evidence. Conflicting legacy paths are shown as a setup issue rather than as a
+per-loan choice. The setting form is initialized from the resolved Workspace path.
+
+The lending setup suite (10 tests), routine entry suite (33 tests), and origination
+review suite (13 tests) pass on the isolated test database. A live desktop review
+of the current worktree now runs at
+`http://127.0.0.1:8001` against that isolated test database. Both Workspace
+defaults were reviewed in the actual New loan form, and the setting summary,
+navigation link and single Workspace dropdown were reviewed in lending setup.
+No setting or loan was saved during review. The old `127.0.0.1:8000` preview
+continues to serve the older checkout. The shared local development database is
+missing the existing `orgs_company.business_phone` column; no migration was run
+against it. The current-worktree isolated preview is available for further owner
+review.

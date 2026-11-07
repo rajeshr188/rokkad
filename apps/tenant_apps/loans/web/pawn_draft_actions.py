@@ -28,6 +28,7 @@ from apps.tenant_apps.loans.forms import (
     PawnDraftForm,
     PawnDraftSplitForm,
     PawnTransitionReasonForm,
+    PawnImmediateCompletionForm,
 )
 from apps.tenant_apps.loans.models import PawnCollateralItem, PawnLoan
 from apps.tenant_apps.loans.services.origination_settings import (
@@ -59,6 +60,7 @@ from apps.tenant_apps.loans.services.draft_submissions import (
     new_draft_submission,
     saved_draft_submission,
     submit_new_draft,
+    submit_and_complete_new_loan,
 )
 from .routine_entry import routine_entry_context
 
@@ -213,6 +215,17 @@ def pawn_loan_create(request):
 
     selected, presentation = entry_presentation(request)
     request.loan_entry_presentation = presentation
+    if presentation["entry_path_blocked"]:
+        return render(
+            request,
+            "loans/pawn/entry_path_setup_required.html",
+            {
+                "message": presentation["entry_change_error"],
+                "can_manage_loan_setup": request.loans_workspace_access.can(
+                    "workspace.settings.manage"
+                ),
+            },
+        )
     if selected == "paper":
         from .recorded_history import paper_history_entry
 
@@ -303,6 +316,13 @@ def pawn_loan_create(request):
             "can_override_interest": request.loans_workspace_access.can("loan.approve")
         },
     )
+    can_complete_new_loan = _can_review_payout(request)
+    completion_form = PawnImmediateCompletionForm(
+        request.POST
+        if request.method == "POST" and request.POST.get("action") == "complete"
+        else None,
+        initial={"effective_date": timezone.localdate()},
+    )
     economics_preview = None
     if request.method == "GET" or (presentation["entry_changing"] and not token):
         token = new_draft_submission(
@@ -320,6 +340,7 @@ def pawn_loan_create(request):
         and formset.is_valid()
     ):
         command = _create_command(request.loans_workspace.pk, form, formset)
+        loan = None
         try:
             if request.POST.get("action") == "preview":
                 economics_preview = resolve_pawn_draft_economics(
@@ -331,7 +352,15 @@ def pawn_loan_create(request):
                     ltv_override_ratio=command.ltv_override_ratio,
                     ltv_override_reason=command.ltv_override_reason,
                 )
-                loan = None
+            elif request.POST.get("action") == "complete":
+                if completion_form.is_valid():
+                    loan, created = submit_and_complete_new_loan(
+                        command,
+                        photos=_draft_photo_inputs(formset),
+                        actor=request.user,
+                        token=token,
+                        effective_date=completion_form.cleaned_data["effective_date"],
+                    )
             else:
                 loan, created = submit_new_draft(
                     command,
@@ -343,6 +372,16 @@ def pawn_loan_create(request):
             _add_pawn_draft_error(form, formset, exc)
         else:
             if loan is not None:
+                if request.POST.get("action") == "complete":
+                    messages.success(
+                        request,
+                        f"{loan.display_reference} saved, approved and paid out. You can now print its documents.",
+                    )
+                    return redirect(
+                        "workspace_loans:pawn_loan_detail",
+                        pk=loan.pk,
+                        workspace_slug=request.workspace.slug,
+                    )
                 return _draft_submission_redirect(request, loan, created=created)
     return render(
         request,
@@ -351,6 +390,11 @@ def pawn_loan_create(request):
             "form": form,
             "entry_purpose": "direct",
             "formset": formset,
+            "completion_form": completion_form,
+            "can_complete_new_loan": can_complete_new_loan,
+            "can_manage_loan_setup": request.loans_workspace_access.can(
+                "workspace.settings.manage"
+            ),
             "economics_preview": economics_preview,
             "submission_token": token,
             "photos_required": collateral_photos_required(request.loans_workspace.pk),
@@ -369,13 +413,13 @@ def _draft_submission_redirect(request, loan, *, created):
         if created:
             messages.info(
                 request,
-                f"{loan.display_reference} saved. Review the agreement before continuing.",
+                f"{loan.display_reference} saved. Check the agreement before confirming payout.",
             )
         else:
             messages.info(
                 request,
                 f"{loan.display_reference} was already saved; this repeated form applied no changes. "
-                "Review the saved agreement before continuing, or use Edit draft to edit it.",
+                "Check the saved agreement before confirming payout, or use Edit draft to edit it.",
             )
         return redirect(
             "workspace_loans:pawn_loan_review_disburse",

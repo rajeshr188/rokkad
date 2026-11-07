@@ -128,20 +128,26 @@ class LendingTermsAmendForm(LendingScopeForm):
 class LoanEntryPreferenceForm(LendingScopeForm):
     purpose = forms.ChoiceField(
         choices=(
-            ("INHERIT", "Follow broader default"),
-            ("DIRECT", "Payout not yet made"),
-            ("PAPER", "Payout already completed"),
+            ("DIRECT", "New loan; payout not yet made"),
+            ("PAPER", "Record loans whose payout is already completed"),
         ),
-        label="Default New loan screen",
+        label="New loan entry path",
     )
-    groups = (("Scope", ("license", "series")), ("Entry preference", ("purpose",)))
+    groups = (("Workspace default for every new loan", ("purpose",)),)
 
     def __init__(self, *args, **kwargs):
-        kwargs["initial"] = dict(
-            kwargs.get("initial") or {}, effective_from=timezone.localdate()
-        )
+        initial = dict(kwargs.get("initial") or {})
+        initial.update(license=None, series=None, effective_from=timezone.localdate())
+        kwargs["initial"] = initial
         super().__init__(*args, **kwargs)
-        self.fields["effective_from"].widget = forms.HiddenInput()
+        for name in ("license", "series", "effective_from"):
+            self.fields[name].widget = forms.HiddenInput()
+
+    def clean(self):
+        data = super().clean()
+        data["license"] = None
+        data["series"] = None
+        return data
 
 
 class LendingTermsPreviewForm(LendingScopeForm):

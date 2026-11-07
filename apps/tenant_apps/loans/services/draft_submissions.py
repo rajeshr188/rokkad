@@ -64,3 +64,50 @@ def submit_new_draft(command, *, actor, token, photos=()):
         return existing, False
     loan = create_pawn_draft_with_photos(command, photos=photos, actor=actor, submission_id=submission_id)
     return loan, True
+
+
+def submit_and_complete_new_loan(
+    command, *, actor, token, effective_date, photos=()
+):
+    """Create, approve and record a current payout as one atomic user action."""
+    from .loan_workflow import make_review, review_and_disburse
+
+    stored_files = []
+    try:
+        with transaction.atomic():
+            loan, created = submit_new_draft(
+                command, actor=actor, token=token, photos=photos
+            )
+            if not created and loan.state == "ACTIVE":
+                return loan, False
+            if not created:
+                raise ValueError(
+                    "This form was already saved. Open the saved loan and review it before confirming payout."
+                )
+            stored_files = [
+                (photo.file.storage, photo.file.name)
+                for item in loan.collateral_items.all()
+                for photo in item.photos.all()
+                if photo.file and photo.file.name
+            ]
+            _, review_token = make_review(
+                loan, actor=actor, effective_date=effective_date
+            )
+            review_and_disburse(
+                loan.pk,
+                actor=actor,
+                effective_date=effective_date,
+                token=review_token,
+            )
+            loan.refresh_from_db()
+            return loan, created
+    except Exception:
+        # Media storage is external to the transaction. Remove photo files whose
+        # rows rolled back if approval or payout validation fails afterward.
+        for storage, name in stored_files:
+            try:
+                storage.delete(name)
+            except Exception:
+                # Keep the business error intact if the media backend is also down.
+                pass
+        raise

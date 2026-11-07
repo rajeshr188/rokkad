@@ -108,16 +108,13 @@ interest are distinct amounts.
 
 ## 3. Draft, approve, print and disburse
 
-In the combined workflow, routine New loan offers **Review loan** as the primary action.
-It saves one unnumbered draft and opens the common agreement/amounts review.
-**Confirm payout** records approval and actual payout together, atomically; no debt
-is created by preparing that review. **Save draft** remains available for later
-work. Combined completion requires both approval and payout permissions; ownership
-powers are not needed. EXTENDED retains separate approval/payout and permissions,
-allowing handoffs or the same authorized person across stages. Paper entry uses
-the same summary but finishes with **Record completed payout**, preserving actual
-dates, agreed terms and known history without approving or paying again.
-
+In the simple workflow, routine New loan offers **Save, approve and record payout**
+for staff with data view, approval and payout permissions. It saves the agreement,
+records current approval and records the actual payout in one transaction, after
+the operator enters the payment date and confirms that payment happened. **Save
+draft** remains available when preparation should stop before payment. Separate
+workflow keeps approval and payout as distinct stages for workspaces that need
+handoffs. Completed paper entry uses the same summary but finishes with **Record completed payout**, preserving actual terms and dates without approving or paying again.
 Calculated-metal and lower-of valuation require positive INR pure-metal buying
 quotes within the Workspace's configured maximum age (seven days by default),
 in that same Workspace for each consumed metal. A price
@@ -317,7 +314,7 @@ label. They retain source closure claims and unknown facts, not active balances.
 Customers may start new lending in a new series while leaving existing paper
 loans outside Rokkad. Then portfolio totals describe the digitized portion only.
 Old paper loans can be entered through the ordinary New loan screen with the
-series standing purpose and terms, actual item amounts, dates and later receipts
+Workspace's completed-payout entry path, series terms, actual item amounts, dates and later receipts
 or closure. Different-rate principal receipts need the staff's actual item split.
 A complete supported closed history can become an ordinary closed loan after
 reconciliation. General arbitrary Excel loan uploads remain separately bounded;

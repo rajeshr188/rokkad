@@ -68,10 +68,10 @@ class Company(models.Model):
     lifecycle_reason = models.TextField(blank=True)
     loan_workflow = models.CharField(
         max_length=10,
-        default="EXTENDED",
+        default="SIMPLE",
         choices=[
             ("EXTENDED", "Separate approval and disbursal"),
-            ("SIMPLE", "Owner review and disburse"),
+            ("SIMPLE", "Save, approve and record payout together"),
         ],
     )
 
