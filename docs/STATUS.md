@@ -11,13 +11,16 @@ This page records current source/release distinctions and selected work. Complet
 dated history and its exact originals are preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md).
 
-## Origination simplification started (5 November)
+## Origination simplification integrated; scoped-default UI follow-up (7 November)
 
-The selected continuation now has a dedicated worktree from main `f5c09a1b` at
-`.worktrees/origination-simplification-20261105`. The preserved historical
-origination, completion and register-design branches remain separate. Initial
-source tracing confirms canonical loan/item rows, shared draft revisions and
-transactional photo persistence are already present. The first implementation
+The completed simplification was built in
+`.worktrees/origination-simplification-20261105` from main `f5c09a1b` and merged
+into main as `3ce25989` (PR #40) on 7 November after exact-head hosted CI passed.
+The active follow-up is on `work/origination-entry-default-visibility-20261107`
+in the same worktree. The preserved historical origination, completion and
+register-design branches remain separate. Initial source tracing confirms
+canonical loan/item rows, shared draft revisions and transactional photo
+persistence are already present. The first implementation
 slice gives the existing effective paper-term reader structured agreement issue
 codes and uses those codes for UI readiness; human-facing messages remain display
 text. The shared photo compensation and collateral persistence helpers now have
@@ -50,8 +53,10 @@ option, and the corrected attempt remained incomplete. Its isolated synthetic
 volume test passed in 501 seconds: it writes and verifies 26,649 temporary JSON
 chunks. The rest of the suite includes database-backed import, archive and
 concurrency cases. Repository-wide Ruff/Black checks were also interrupted for
-slow local I/O. Hosted CI was not run. Keep the integration gate open until the
-remaining verification is completed or explicitly waived.
+slow local I/O. Hosted runs 42326157422 and 42329829079 on PR #40 passed
+dependency/quality, all three Loans shards, foundation, boundary, rates, billing,
+portability and aggregate CI. Documentation checks were skipped because each run
+included code changes. PR #40 merged into main on 7 November as 3ce25989.
 
 The rendered UI review is complete: New loan, Edit draft and completed-payout
 entry were captured from synthetic test fixtures at 1440px desktop and 390px
@@ -73,12 +78,11 @@ billing (352) and rates (43) suites passed. The corrected portability suite was
 stopped after about 79 minutes without a result; its 26,649-file synthetic volume
 case passed by itself in 501 seconds. The app-boundary scan passed for 1,399
 tracked Python files and all four boundary guard tests passed. Repository-wide
-Ruff/Black checks did not complete locally. Hosted run 42326157422 on PR #40
-completed successfully on 7 November: dependency/quality checks, all three Loans
-shards, foundation, boundary, rates, billing, portability and aggregate CI passed.
-Documentation checks were skipped as expected because this was not a docs-only
-change. The PR remains draft and unmerged; integration review is the remaining
-gate.
+Ruff/Black checks did not complete locally. Hosted runs 42326157422 and
+42329829079 on PR #40 passed dependency/quality, all three Loans shards,
+foundation, boundary, rates, billing, portability and aggregate CI. Documentation
+checks were skipped because each run included code changes. PR #40 merged into
+main on 7 November as 3ce25989.
 
 The workflow chooser now starts with a route table for prospective lending,
 already-completed payouts, saved drafts, retained native approvals with an earlier
@@ -91,7 +95,14 @@ selection to `web/recording_preparations.py`; archive, saved-preparation and
 origination-correction dispatch remain separate. This is a routing-only
 refactor. After it, 119 focused Django tests pass on unique disposable database
 `test_rokkad_origination_flow_20261106_01` and all 5 browser-controller tests
-pass. Full CI remains deferred until final review.
+pass. The complete change is integrated into main as 3ce25989; hosted CI passed
+on exact PR head 8bff8b9f in run 42329829079.
+
+The follow-up New loan presentation makes the resolved payout-path default
+prominent and retains an optional per-loan override. The underlying resolver
+continues to apply register, then licence, then Workspace preferences. This
+presentation does not treat a default as payment evidence or change financial
+confirmation.
 
 ## Release candidate verified; deployment awaits approval (2 November)
 

@@ -9,22 +9,19 @@ tags: [plans, active]
 
 ## Current sequence
 
-The only active feature work in this checkout is the [loan origination
-simplification](loan-origination-simplification-20261105.md), on
-`work/origination-simplification-20261105` from main `f5c09a1b`. Keep all
-origination code and documentation changes in this worktree. The feature remains
-unintegrated. Its common editor and purpose-switching state adapter already cover
-the overlap between prospective and completed entry; keep their validation and
-confirmation commands separate.
+The integrated [loan origination simplification](loan-origination-simplification-20261105.md)
+is on main as `3ce25989`. The active [scoped entry-default visibility
+slice](loan-entry-default-visibility-20261107.md) is on
+`work/origination-entry-default-visibility-20261107` from that main head. Keep
+origination code and documentation changes in this worktree. The scoped New loan
+default already follows register, licence, then Workspace; this slice makes the
+resolved route easier to see while keeping per-loan overrides optional and factual.
 
-Focused post-refactor checks pass: 119 Django tests on a unique disposable local
-database and 5 browser-controller tests. The rendered New loan, Edit draft and
-completed-payout editor were reviewed at 1440px desktop and 390px phone widths;
-all fit their viewports without horizontal overflow, and no UI change was needed.
-Per the owner's direction, hosted CI was run after the workflow and
-documentation cleanup. PR #40 run 42326157422 passed all required checks,
-including all three Loans shards and portability. The PR remains draft and
-unmerged for final integration review. Main's separate operational and release
+Focused post-refactor checks passed: 119 Django tests on a unique disposable local
+database and 5 browser-controller tests. New loan, Edit draft and completed-payout
+screens were reviewed at 1440px desktop and 390px phone widths. PR #40 is merged;
+its latest exact-head hosted run 42329829079 passed all required checks, including
+all three Loans shards and portability. Main's separate operational and release
 records remain in the root checkout and are not copied into this feature branch.
 
 The register-lending setup/import-mapping review remains paused and separate.

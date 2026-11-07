@@ -134,8 +134,24 @@ class RoutineEntryTests(WorkspaceTestCase):
 
     def test_routine_entry_keeps_risk_and_book_assurance_out_of_preparation(self):
         client, path = self._entry_client()
+        configured = client.get(path)
+        self.assertContains(configured, "Default for this entry")
+        self.assertContains(configured, "Prepare a loan; payout not yet made")
+        self.assertContains(
+            configured, "register, then licence, then Workspace"
+        )
+        self.assertContains(configured, "Change for this loan")
         for purpose in ("direct", "paper"):
             page = client.get(path + "?entry=" + purpose)
+            self.assertContains(page, "Selected for this loan")
+            self.assertContains(
+                page,
+                (
+                    "Prepare a loan; payout not yet made"
+                    if purpose == "direct"
+                    else "Record a payout already completed"
+                ),
+            )
             for title in (
                 "Customer and loan",
                 "Collateral and principal",
