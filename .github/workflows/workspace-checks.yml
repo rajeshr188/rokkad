@@ -215,7 +215,7 @@ jobs:
         if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'foundation' }}
         run: >-
           python manage.py test --settings django_project.settings.test --noinput
-          accounts.test_density
+          accounts.tests
           apps.orgs.test_storage_cleanup apps.orgs.test_storage_inventory
           apps.onboarding.tests_setup_checklist apps.onboarding.tests_setup_state
           apps.tenant_apps.utils.importing.tests
