@@ -89,13 +89,15 @@ represent a production workspace. Full CI remains deferred until final review.
    archive/history/correction orchestration; share ordinary fields and Save/Review
    presentation while retaining existing URLs, signed requests, retained profiles,
    recovery readers, and purpose-specific confirmation commands.
-5. **Cleanup complete (6 November); integration gate open:** The acceptance matrix
-   below maps to focused coverage, and the canonical journey now describes the
-   shared review already in place. Desktop/phone rendering has been reviewed. The
-   focused run passed 178 Django tests across the listed origination, payout,
-   review, draft and photo suites. Run the existing full multi-suite workflow and
-   all three complete Loans shards once; this is the remaining pre-integration
-   verification gate.
+5. **Cleanup complete (6 November); local verification partial (7 November):**
+   The acceptance matrix below maps to focused coverage, and the canonical journey
+   describes the shared review already in place. Desktop/phone rendering has been
+   reviewed. Focused acceptance passed 178 Django tests; all three complete Loans
+   shards passed locally (3,200 tests). Foundation (88), boundary (494), billing
+   (352) and rates (43) suites also passed. The corrected portability suite was
+   stopped after about 79 minutes without a summary. Repository-wide Ruff/Black
+   checks did not complete because of slow local I/O. Hosted CI remains deferred;
+   finish the remaining verification or explicitly waive it before integration.
 
 ## Acceptance
 

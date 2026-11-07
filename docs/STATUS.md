@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-06
+updated: 2026-11-07
 tags: [status, architecture]
 ---
 
@@ -38,11 +38,16 @@ also pass. The interpreter is the
 shared root `.venv314`; `python` and `py` do not
 discover it automatically from this worktree. See the
 [origination plan](plans/loan-origination-simplification-20261105.md).
-Per the owner's direction on 6 November, defer the expensive full CI workflow
-until the origination code, end-to-end workflow, documentation and UI cleanup are
-complete. Focused regression checks may run for individual changes; run the full
-multi-suite workflow and all three Loans shards once at final review, before
-integration. This branch is not ready to integrate yet.
+The code, end-to-end workflow, documentation and UI cleanup are complete. At the
+6-7 November local final review, all three Loans shards passed (3,200 tests),
+along with focused origination (178), foundation (88), boundary (494), billing
+(352), and rates (43) suites, plus 52 browser-controller tests. Documentation,
+archive integrity, repository hygiene, dependency pins and the changed-file Ruff
+check also passed. The broad portability suite was stopped after about 79 minutes
+without a summary; its first attempt used the wrong test-root option, and the
+corrected attempt remained incomplete. Repository-wide Ruff/Black checks were
+also interrupted for slow local I/O. Hosted CI was not run. Keep the integration
+gate open until the remaining verification is completed or explicitly waived.
 
 The rendered UI review is complete: New loan, Edit draft and completed-payout
 entry were captured from synthetic test fixtures at 1440px desktop and 390px
@@ -57,10 +62,12 @@ routine-orchestration slices complete. The canonical loan journey no longer
 describes shared review as future work. The low-level shared persistence helpers
 remain internal to their owning service module and are not exported by the Loans
 service package facade. Final focused acceptance passed 178 Django tests across
-nine origination/payout modules and 52 browser-controller tests. Documentation
-links, preserved archives, repository hygiene, dependency pins and the changed
-Python file's Ruff check passed. Full multi-suite CI and all three complete Loans
-shards remain the pre-integration gate; no full-CI result is claimed here.
+nine origination/payout modules and 52 browser-controller tests. All three complete
+Loans shards then passed locally (3,200 tests); foundation (88), boundary (494),
+billing (352) and rates (43) suites passed. The corrected portability suite was
+stopped after about 79 minutes without a result, and repository-wide Ruff/Black
+checks did not complete. Hosted CI remains deferred; the integration gate is still
+open, and no full-CI result is claimed here.
 
 The workflow chooser now starts with a route table for prospective lending,
 already-completed payouts, saved drafts, retained native approvals with an earlier
