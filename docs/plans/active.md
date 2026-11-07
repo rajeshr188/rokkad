@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-02
+updated: 2026-11-07
 tags: [plans, active]
 ---
 
@@ -9,23 +9,27 @@ tags: [plans, active]
 
 ## Current sequence
 
-Code PRs36/37/38 are merged with full hosted CI. The root project is on clean
-main and aligned with GitHub after code integration. The
-[verified release candidate](../implementation/release-preparation-20261102.md)
-passes source/image, dependencies, fresh-schema/runtime and staged restricted
-read-only production acceptance. Approved targeted cleanup and an approved
-fresh encrypted backup resolve the initial capacity/backup hold.
+The only active feature work in this checkout is the [loan origination
+simplification](loan-origination-simplification-20261105.md), on
+`work/origination-simplification-20261105` from main `f5c09a1b`. Keep all
+origination code and documentation changes in this worktree. The feature remains
+unintegrated. Its common editor and purpose-switching state adapter already cover
+the overlap between prospective and completed entry; keep their validation and
+confirmation commands separate.
 
-1. Obtain explicit deployment approval for the exact candidate, encrypted image/
-   configuration preservation and normal pre/post operational backups.
-2. After recovery verification, perform the coordinated code/static/reader switch,
-   verify read-only journeys and preserve the current-image rollback path.
-3. Record actual deployment and recovery/backup acceptance; no database restore,
-   financial repair or provider activation is included.
+Focused post-refactor checks pass: 119 Django tests on a unique disposable local
+database and 5 browser-controller tests. The rendered New loan, Edit draft and
+completed-payout editor were reviewed at 1440px desktop and 390px phone widths;
+all fit their viewports without horizontal overflow, and no UI change was needed.
+Per the owner's direction, hosted CI was run after the workflow and
+documentation cleanup. PR #40 run 42326157422 passed all required checks,
+including all three Loans shards and portability. The PR remains draft and
+unmerged for final integration review. Main's separate operational and release
+records remain in the root checkout and are not copied into this feature branch.
 
 The register-lending setup/import-mapping review remains paused and separate.
 FW-032 c80b0d22, experiment ffa1c2e8 and preparation f881a6af stay preserved and
-unmerged. No RA policy choice is applied by this release.
+unmerged. No RA policy choice is applied by this feature.
 
 ## Work that remains separate
 

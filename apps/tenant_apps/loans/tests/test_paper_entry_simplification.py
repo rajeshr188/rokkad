@@ -84,6 +84,22 @@ class PaperEntrySimplificationTests(WorkspaceTestCase):
             any("saved valuation fallback" in message for message in result["messages"])
         )
 
+    def test_reference_gap_is_not_an_agreement_readiness_issue(self):
+        from unittest.mock import patch
+
+        with patch(
+            "apps.tenant_apps.loans.services.paper_entry_terms.paper_valuation_reference",
+            return_value=None,
+        ):
+            result = paper_entry_terms(
+                workspace=self.tenant,
+                series=self.series,
+                day=self.day,
+                metal="GOLD",
+            )
+        self.assertIsNone(result["reference"])
+        self.assertEqual(result["agreement_issues"], ())
+
     setup_tenant = classmethod(origins.RecordedOriginationTests.setup_tenant.__func__)
     make_snapshot = origins.RecordedOriginationTests.make_snapshot
     prepare_history = histories.RecordedHistoryTests.prepare_history
@@ -415,6 +431,7 @@ class PaperEntrySimplificationTests(WorkspaceTestCase):
         )
         self.assertNotIn("advance_months", terms["values"])
         self.assertTrue(terms["messages"])
+        self.assertIn("UNSUPPORTED_CALCULATION_POLICY", terms["agreement_issues"])
         values = self.facts()
         response = self.client.post(self.path, values)
         self.assertTrue(response.context["form"].errors)

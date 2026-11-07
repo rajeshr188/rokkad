@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-02
+updated: 2026-11-06
 tags: [agents, context, architecture]
 ---
 
@@ -54,6 +54,26 @@ in that archive are historical, never permission to repeat an operation.
   permission checks within the current entry experience. Preserve actual-fact
   admission, saved recording input, submission identity and photo recovery.
   Unmerged preparation/FW-032 experiments are not capabilities shipped on main.
+- Paper-entry readiness uses structured issue codes from the effective-term
+  reader. Display messages are for people and must not determine workflow state.
+- Draft preparation shares `save_draft_with_photos` and
+  `persist_draft_collateral`; preserve their atomic photo compensation and item
+  identity guarantees across prospective and completed-payout entry. They are
+  internal implementation helpers imported from `services.pawn_drafts`, not
+  package-facade APIs.
+- Routine completed-payout draft saves and the routine entry's photo-bound
+  preview/admission command selection are handled in
+  `web/recording_preparations.py`; keep them separate from archive and correction
+  dispatch in the historical recording view. Shared confirmation still calls the
+  selected existing financial command.
+- Purpose-switch browser swaps retain entered values and move the selected file
+  input into the replacement editor. A full page reload still requires selecting
+  photos again; the UI warns about that boundary.
+- The shared routine editor presents customer, register, product, loan date,
+  tenure and Save/Review concepts over workflow-specific field names and actions.
+  `entry_presentation.py` is the field/state adapter; retain separate prospective
+  and actual-agreement validation and confirmation commands. Do not transfer
+  actual paper tenure into prospective draft defaults when users switch purpose.
 - Guided/Compact is an explicit personal account density preference across the
   application. Required facts, amounts, warnings and confirmations remain visible.
   It conveys no authority or inferred experience. Keep the loan detail Tabs/Classic
@@ -119,6 +139,9 @@ in that archive are historical, never permission to repeat an operation.
 - Python 3.14/PostgreSQL 16 are the development/CI baseline. Runtime, development
   and browser requirements have separate exact pins/locks. Do not upgrade packages
   during cleanup or freeze developer extras into runtime dependencies.
+- Worktrees share the repository-root `.venv314`; invoke it by its relative path
+  from a worktree. Django resolves `.env` from that worktree's `BASE_DIR`, so load
+  the root `.env` into the test process when needed; never copy or print secrets.
 - Migrations use django_project.settings.migration and owner credentials only.
   Web/workers use restricted runtime credentials. Tests use
   django_project.settings.test and a uniquely named disposable local database;

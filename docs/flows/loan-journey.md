@@ -69,7 +69,11 @@ original agreement/number/source with standing defaults or explained exceptions.
 Known paper receipts/closure are optional. Paper photos are current captures,
 not proof of original-day approval. Changing purpose preserves facts and, with
 JavaScript, selected files; after an uploaded page reload staff select files again.
-Final shared review/confirmation remains the next LO-03 slice.
+New loan and Edit draft use the shared Save/Review presentation. Review shows the
+saved agreement before the configured approval/payout action. Pending lending
+still requires current authorization and a real payout; completed-payout entry
+records actual historical facts and never approves or pays again. The detailed
+entry choices and handoffs are in [Choose a loan workflow](loan-workflow-choice.md).
 
 Setup connects current licences, loan/release numbering series, active product
 versions, economics, metal interest policies, reference buying prices and print

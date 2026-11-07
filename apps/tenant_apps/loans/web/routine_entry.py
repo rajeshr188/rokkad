@@ -8,13 +8,10 @@ from apps.tenant_apps.loans.services.number_allocation import preview_number
 
 
 def routine_entry_context(request, form, *, purpose):
-    names = (
-        ("borrower", "series", "product_version", "loan_date", "tenure_months")
-        if purpose == "direct"
-        else ("borrower_id", "series_id", "product_version_id", "tenure")
-    )
+    from .entry_presentation import common_entry_fields
+
     return dict(
-        loan_details_fields=[form[name] for name in names],
+        entry_fields=common_entry_fields(form, purpose),
         routine_editor=True,
         **(_paper_number_context(form) if purpose == "paper" else {}),
         **(_paper_agreement_context(form) if purpose == "paper" else {}),
@@ -124,13 +121,10 @@ def _paper_agreement_context(form):
     term_names = ("rate", "advance_months", "document_charge", "exception_reason")
     missing_tenure = form.terms is not None and defaults.get("tenure") is None
     # A percentage fee awaits the entered principal; that is not missing setup.
-    # Item-specific setup messages also matter when the first item's rate exists.
+    # Item-specific rate issues are included by PaperHistoryForm.
     missing_agreement = form.terms is not None and (
         any(defaults.get(name) is None for name in ("rate", "tenure", "advance_months"))
-        or any(
-            not message.startswith("Choose the saved valuation fallback/reference;")
-            for message in form.terms.get("messages", [])
-        )
+        or bool(form.terms.get("agreement_issues"))
     )
     terms_open = (
         missing_agreement

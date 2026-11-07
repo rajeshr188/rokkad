@@ -1,6 +1,10 @@
 """Form state for the existing editor's saved completed-payout preparations."""
 
+from django.contrib import messages
 from django.http import QueryDict
+from django.shortcuts import redirect
+from django.urls import reverse
+
 from apps.tenant_apps.loans.services.draft_preparation import recording_data
 
 
@@ -61,3 +65,89 @@ def preparation_review_post(initial, collateral, events):
                     put(f"{prefix}-{index}-{key}", value)
     post["action"] = "review_saved"
     return post
+
+
+def save_preparation_from_entry(
+    request,
+    *,
+    workspace,
+    actor,
+    draft,
+    prepared,
+    collateral,
+    data,
+    intent_token,
+):
+    """Persist the routine editor's unconfirmed completed-payout draft."""
+    post = request.POST
+    if post.get("action") == "preview":
+        request.loans_workspace_access.require("data.edit")
+    from apps.tenant_apps.loans.services.recording_preparations import (
+        save_recording_preparation,
+    )
+
+    actual = [
+        row
+        for row in collateral
+        if row.cleaned_data and not row.cleaned_data.get("DELETE")
+    ]
+    saved = save_recording_preparation(
+        workspace=workspace,
+        actor=actor,
+        data=data,
+        intent_token=intent_token,
+        draft_id=draft.pk if prepared else None,
+        expected_revision=post.get("preparation_revision"),
+        item_ids=tuple(row.cleaned_data.get("collateral_item_id") for row in actual),
+        photos=tuple(
+            (index, row.cleaned_data["photograph"])
+            for index, row in enumerate(actual, 1)
+            if row.cleaned_data.get("photograph")
+        ),
+    )
+    messages.success(
+        request,
+        "Draft saved. The completed payout has not been recorded or paid again.",
+    )
+    if not request.loans_workspace_access.can("data.edit"):
+        messages.info(
+            request,
+            "An editor can continue this draft. Your role can create loans but cannot edit saved loans.",
+        )
+    target = reverse(
+        (
+            "workspace_loans:pawn_loan_update"
+            if request.loans_workspace_access.can("data.edit")
+            else "workspace_loans:pawn_loan_detail"
+        ),
+        kwargs={"workspace_slug": workspace.slug, "pk": saved.pk},
+    )
+    return redirect(
+        target
+        + (
+            "?review=1"
+            if post.get("action") == "preview"
+            and request.loans_workspace_access.can("data.edit")
+            else ""
+        )
+    )
+
+
+def routine_recording_commands(collateral):
+    """Select routine completed-entry writers and bind current photos to review."""
+    from apps.tenant_apps.loans.services.recorded_entry_photos import (
+        preview_recorded_entry,
+        admit_recorded_entry,
+    )
+
+    actual = [
+        row
+        for row in collateral
+        if row.cleaned_data and not row.cleaned_data.get("DELETE")
+    ]
+    photos = tuple(
+        (index, row.cleaned_data["photograph"])
+        for index, row in enumerate(actual, start=1)
+        if row.cleaned_data.get("photograph")
+    )
+    return preview_recorded_entry, admit_recorded_entry, {"photos": photos}
