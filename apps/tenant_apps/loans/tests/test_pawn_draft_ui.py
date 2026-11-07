@@ -1279,7 +1279,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertContains(response, "Series (license / register)")
         self.assertContains(
             response,
-            "The selected series determines the regulatory license",
+            "Selected automatically; check it matches the loan date.",
         )
         self.assertContains(response, "django-select2")
 

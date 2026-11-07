@@ -71,6 +71,9 @@ default or links to its setting. The Workspace default remains in lending setup.
 The completed-payout form has a distinct “Record completed payout” heading so
 operators can recognize that path without a repeated status block. This preserves
 the approved Workspace scope and does not add a per-loan selector.
+The New loan series helper is shortened: the one-usable-series case now says
+“Selected automatically; check it matches the loan date.” The fuller numbering
+preview and reservation explanation remains behind Numbering details.
 The completed-payout screen's long introductory instruction was also shortened;
 section links and the review/save actions remain unchanged.
 The preview server is running, but the existing browser session has expired and
