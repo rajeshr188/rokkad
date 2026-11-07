@@ -1,7 +1,7 @@
 ---
 status: in-progress
 owner: loans
-updated: 2026-11-06
+updated: 2026-11-07
 tags: [loans, origination, simplification]
 ---
 
@@ -72,7 +72,8 @@ reviewed at 1440px desktop and 390px phone widths. All document widths match the
 viewports, the Save/Review actions remain visible at the end, and no visual fix was
 indicated. Synthetic fixtures lack current Rates records and use generated licence
 identifiers, so their unavailable-price warning and long series label do not
-represent a production workspace. Full CI remains deferred until final review.
+represent a production workspace. Hosted CI completion is recorded in the final
+verification checklist below.
 
 1. **Complete (6 November):** Trace current models, forms, routes, services,
    templates and tests for pending payout, completed payout, retained native
@@ -89,15 +90,18 @@ represent a production workspace. Full CI remains deferred until final review.
    archive/history/correction orchestration; share ordinary fields and Save/Review
    presentation while retaining existing URLs, signed requests, retained profiles,
    recovery readers, and purpose-specific confirmation commands.
-5. **Cleanup complete (6 November); local verification partial (7 November):**
+5. **Cleanup and hosted verification complete (7 November):**
    The acceptance matrix below maps to focused coverage, and the canonical journey
    describes the shared review already in place. Desktop/phone rendering has been
    reviewed. Focused acceptance passed 178 Django tests; all three complete Loans
    shards passed locally (3,200 tests). Foundation (88), boundary (494), billing
    (352) and rates (43) suites also passed. The corrected portability suite was
-   stopped after about 79 minutes without a summary. Repository-wide Ruff/Black
-   checks did not complete because of slow local I/O. Hosted CI remains deferred;
-   finish the remaining verification or explicitly waive it before integration.
+   stopped locally after about 79 minutes without a summary, and repository-wide
+   Ruff/Black checks did not complete because of slow local I/O. Hosted PR #40
+   run 42326157422 subsequently passed dependency/quality, all three Loans shards,
+   foundation, boundary, rates, billing, portability and aggregate CI. Documentation
+   checks were skipped because this was not a docs-only change. Integration review
+   remains open; the PR is draft and unmerged.
 
 ## Acceptance
 

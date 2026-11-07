@@ -59,7 +59,8 @@ phone widths. Each document width matched its viewport; no horizontal overflow
 appeared, and the Save/Review actions remained visible at the end of each flow.
 No UI change was indicated. The isolated fixtures have no current Rates records
 and use generated licence identifiers, so the unavailable-price warning and long
-series label are test-data artifacts. Full CI remains deferred.
+series label are test-data artifacts. Hosted verification is complete as
+recorded below.
 
 The active-plan checklist now marks the persistence, structured-readiness and
 routine-orchestration slices complete. The canonical loan journey no longer
@@ -72,8 +73,12 @@ billing (352) and rates (43) suites passed. The corrected portability suite was
 stopped after about 79 minutes without a result; its 26,649-file synthetic volume
 case passed by itself in 501 seconds. The app-boundary scan passed for 1,399
 tracked Python files and all four boundary guard tests passed. Repository-wide
-Ruff/Black checks did not complete. Hosted CI remains deferred; the integration
-gate is still open, and no full-CI result is claimed here.
+Ruff/Black checks did not complete locally. Hosted run 42326157422 on PR #40
+completed successfully on 7 November: dependency/quality checks, all three Loans
+shards, foundation, boundary, rates, billing, portability and aggregate CI passed.
+Documentation checks were skipped as expected because this was not a docs-only
+change. The PR remains draft and unmerged; integration review is the remaining
+gate.
 
 The workflow chooser now starts with a route table for prospective lending,
 already-completed payouts, saved drafts, retained native approvals with an earlier
