@@ -137,9 +137,7 @@ class RoutineEntryTests(WorkspaceTestCase):
         configured = client.get(path)
         self.assertContains(configured, "Default for this entry")
         self.assertContains(configured, "Prepare a loan; payout not yet made")
-        self.assertContains(
-            configured, "register, then licence, then Workspace"
-        )
+        self.assertContains(configured, "register, then licence, then Workspace")
         self.assertContains(configured, "Change for this loan")
         for purpose in ("direct", "paper"):
             page = client.get(path + "?entry=" + purpose)
