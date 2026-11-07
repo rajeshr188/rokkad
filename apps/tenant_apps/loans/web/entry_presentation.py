@@ -47,7 +47,10 @@ def entry_presentation(request):
     # The selected route is a Workspace setting. Old query/form values are
     # ignored so a stale browser URL cannot override that setting.
     source = "direct"
-    changing = posted and request.POST.get("action") in ("entry_change", "layout_change")
+    changing = posted and request.POST.get("action") in (
+        "entry_change",
+        "layout_change",
+    )
     old_series = (
         request.POST.get("include_old_series")
         if posted
@@ -105,7 +108,7 @@ def entry_presentation(request):
                         and isinstance(value, str)
                         and key not in EXCLUDED
                     }
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         pass
     if changing:
         values = {

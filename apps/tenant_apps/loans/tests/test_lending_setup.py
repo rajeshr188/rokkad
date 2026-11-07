@@ -398,9 +398,7 @@ class LendingSetupTests(WorkspaceTestCase):
         from apps.tenant_apps.loans.services import pawn_recovery as recovery
         from . import test_pawn_recovery as fixtures
 
-        self.save(
-            self.reviewed("entry", purpose="DIRECT")
-        )
+        self.save(self.reviewed("entry", purpose="DIRECT"))
         before = list(m.LoanEntryPreference.objects.values())
         content = recovery.export_archive(workspace=self.tenant, actor=self.owner)
         checksum = hashlib.sha256(content).hexdigest()
@@ -467,9 +465,7 @@ class LendingSetupTests(WorkspaceTestCase):
         )
         original = m.PawnLoan.objects.values().get(pk=loan.pk)
         before = review_values(loan)
-        self.save(
-            self.reviewed("entry", purpose="DIRECT")
-        )
+        self.save(self.reviewed("entry", purpose="DIRECT"))
         self.assertEqual(review_values(loan), before)
         self.assertEqual(m.PawnLoan.objects.values().get(pk=loan.pk), original)
         self.assertEqual(

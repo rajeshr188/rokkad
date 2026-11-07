@@ -148,7 +148,8 @@ class RoutineOriginationLayouts(RoutineEditorTests):
             )
             self.assertTrue(page.locator("[data-agreement-key-rules]").is_visible())
             page.screenshot(
-                path=str(layouts.OUT / f"single-view-review-{width}.png"), full_page=True
+                path=str(layouts.OUT / f"single-view-review-{width}.png"),
+                full_page=True,
             )
             record["review_facts_and_confirmation_preserved"] = True
         if label not in {"direct-entry", "draft-edit", "draft-errors"}:

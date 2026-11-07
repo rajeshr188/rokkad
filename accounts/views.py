@@ -8,7 +8,6 @@ from apps.orgs.tenant_context import resolve_preferred_workspace
 from .forms import UserProfileForm
 from .models import UserProfile
 
-
 # views.py
 
 

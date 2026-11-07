@@ -41,9 +41,7 @@ def new_loan_entry_purpose(*, workspace, series_id=None, license_id=None):
     # if every currently available register resolves to the same route.
     from apps.tenant_apps.loans.selectors.series import running_series
 
-    series_ids = list(
-        running_series(workspace).values_list("pk", flat=True)
-    )
+    series_ids = list(running_series(workspace).values_list("pk", flat=True))
     contexts = [(series_id, None) for series_id in series_ids] or [(None, None)]
     purposes = {
         _entry_purpose(
