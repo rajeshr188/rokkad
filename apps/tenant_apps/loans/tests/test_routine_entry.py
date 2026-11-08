@@ -49,6 +49,17 @@ class RoutineEntryTests(WorkspaceTestCase):
             defaults={"purpose": purpose},
         )
 
+    def _entry_client(self):
+        from django.urls import reverse
+
+        self.configure()
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        return client, reverse(
+            "workspace_loans:pawn_loan_create", args=[self.tenant.slug]
+        )
+
     @classmethod
     def get_test_schema_name(cls):
         return "routine-entry-lo02"

@@ -44,7 +44,7 @@ class RecordingPreparationTests(WorkspaceTestCase):
     prepare_history = fixtures.MultiItemPaperTests.prepare_history
     row = fixtures.MultiItemPaperTests.row
     configure = fixtures.MultiItemPaperTests.configure
-    _entry_client = fixtures.MultiItemPaperTests._entry_client
+    _entry_client = routines.RoutineEntryTests._entry_client
     _direct_entry_facts = fixtures.MultiItemPaperTests._direct_entry_facts
     paper_facts = routines.RoutineEntryTests.paper_facts
     photo = routines.RoutineEntryTests.photo
