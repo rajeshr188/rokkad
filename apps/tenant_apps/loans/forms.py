@@ -143,9 +143,7 @@ class PawnDraftForm(forms.Form):
     )
     series = LoanSeriesChoiceField(
         label=_("Series (license / register)"),
-        help_text=_(
-            "The selected series determines the regulatory license and loan-number sequence."
-        ),
+        help_text=_("Choose the series for the license and loan number."),
         queryset=LoanSeries.objects.none(),
         widget=s2forms.Select2Widget(
             attrs={"data-placeholder": "Search by license number or series"},
@@ -271,9 +269,9 @@ class PawnDraftForm(forms.Form):
                     break
             if len(candidates) == 1:
                 self.initial["series"] = candidates[0]
-                self.fields[
-                    "series"
-                ].help_text += " Selected automatically because only one series is currently usable. Review it for your loan date."
+                self.fields["series"].help_text = _(
+                    "Selected automatically; check it matches the loan date."
+                )
         if "product_version" not in self.initial:
             candidates = list(
                 self.fields["product_version"]
@@ -645,6 +643,15 @@ class PawnDisbursalForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["effective_date"].widget.attrs["class"] = "form-control"
+
+
+class PawnImmediateCompletionForm(PawnDisbursalForm):
+    confirmed = forms.BooleanField(
+        label=_(
+            "I reviewed this agreement and have paid the borrower the amount shown."
+        ),
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
 
 
 class PawnRepaymentForm(forms.Form):

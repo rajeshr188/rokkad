@@ -21,7 +21,9 @@ action before detailed terms; the worked example is optional. Monitoring readine
 is shown separately from lending readiness and requires staff to save an applicable
 policy. It does not claim evidence completeness or a fresh portfolio assessment.
 For earlier paper/imported loans, review when standing terms actually applied;
-choosing the paper setup path does not change a series's entry default.
+choosing the paper setup path does not change the Workspace's New loan entry path.
+Set whether ordinary New loans are prepared before payout or recorded after payout
+in the Workspace lending setup.
 
 From My Workspaces, choose **Set up your business**. The existing creation service
 creates the Workspace and Owner membership, then opens that business's setup page.

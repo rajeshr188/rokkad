@@ -21,6 +21,7 @@ from apps.tenant_apps.loans.models import PawnLoan, LoanNumberSequence
 from apps.tenant_apps.loans.services.draft_submissions import (
     new_draft_submission,
     saved_draft_submission,
+    submit_and_complete_new_loan,
     submit_new_draft,
 )
 from apps.tenant_apps.loans.services import (
@@ -129,6 +130,32 @@ class DraftSubmissionTests(WorkspaceTestCase):
         )
         self.assertEqual(loan.created_by, self.owner)
         self.assertFalse(loan.loan_events.exists())
+
+    @patch("django.utils.timezone.localdate", return_value=date(2026, 7, 18))
+    def test_one_step_completion_retry_does_not_record_another_payout(self, _today):
+        Company.objects.filter(pk=self.tenant.pk).update(loan_workflow="SIMPLE")
+        first, created = submit_and_complete_new_loan(
+            self.command,
+            actor=self.owner,
+            token=self.token,
+            effective_date=self.command.loan_date,
+            photos=(photo(),),
+        )
+        self.assertTrue(created)
+        self.assertEqual(first.state, "ACTIVE")
+        self.assertEqual(first.loan_events.filter(event_kind="DISBURSAL").count(), 1)
+
+        replay, created_again = submit_and_complete_new_loan(
+            self.command,
+            actor=self.owner,
+            token=self.token,
+            effective_date=self.command.loan_date,
+            photos=(photo(),),
+        )
+        self.assertFalse(created_again)
+        self.assertEqual(replay.pk, first.pk)
+        self.assertEqual(PawnLoan.objects.count(), 1)
+        self.assertEqual(replay.loan_events.filter(event_kind="DISBURSAL").count(), 1)
 
     def test_changed_payload_on_used_form_returns_existing_without_applying_changes(
         self,

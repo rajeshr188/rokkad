@@ -41,6 +41,15 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
         data.update(request_key="17", **changes)
         return self.client.post(reverse("loans:pawn_draft_amounts"), data)
 
+    def setUp(self):
+        super().setUp()
+        m.LoanEntryPreference.objects.update_or_create(
+            workspace=self.tenant,
+            license=None,
+            series=None,
+            defaults={"purpose": "DIRECT", "updated_by": self.owner},
+        )
+
     def test_save_missing_appraisal_or_price_or_excess_ltv_then_approval_stays_blocked(
         self,
     ):
@@ -206,7 +215,7 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
         self.assertContains(page, "data-live-amounts")
         self.assertContains(page, "Recalculate")
         self.assertNotContains(page, "Check amounts")
-        self.assertContains(page, "Review loan")
+        self.assertContains(page, "Save, approve and record payout")
         self.assertContains(page, "Save draft")
 
     def test_live_amounts_reject_foreign_scope_and_require_csrf(self):
@@ -352,8 +361,7 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
         choices = dict(
             LoanEntryPreferenceForm(workspace=self.tenant).fields["purpose"].choices
         )
-        self.assertEqual(set(choices), {"INHERIT", "DIRECT", "PAPER"})
-        self.assertEqual(choices["INHERIT"], "Follow broader default")
+        self.assertEqual(set(choices), {"DIRECT", "PAPER"})
 
     def test_staff_review_submission_only_saves_draft_and_never_grants_payout(self):
         loan, _, _, _ = self.start_review()
@@ -394,38 +402,32 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
             loan.collateral_items.get().description, "Staff corrected description"
         )
 
-    def test_account_density_spans_entry_edit_and_review_without_changing_facts(self):
-        saved = self.client.post(reverse("set_ui_density"), {"ui_density": "compact"})
-        self.assertEqual(saved.status_code, 302)
+    def test_origination_uses_one_application_view_without_changing_loan_facts(self):
         page = self.client.get(reverse("loans:pawn_loan_create") + "?entry=direct")
-        self.assertContains(page, 'data-ui-density="compact"')
-        self.assertContains(page, 'data-density-mode="guided"')
-        self.assertContains(page, 'data-density-mode="compact"')
+        self.assertNotContains(page, "data-ui-density")
+        self.assertNotContains(page, "data-density-control")
         self.assertNotContains(page, "data-guidance-key=")
         loan, _, _, review = self.start_review()
-        self.assertContains(review, 'data-ui-density="compact"')
-        self.assertContains(review, "data-density-control")
+        self.assertNotContains(review, "data-ui-density")
+        self.assertNotContains(review, "data-density-control")
         self.assertContains(review, "Confirm payout")
         self.assertContains(review, "9,800")
         self.assertContains(review, "Gold chain")
         self.assertContains(review, "data-guidance-disclosure")
         edit = self.client.get(reverse("loans:pawn_loan_update", args=[loan.pk]))
-        self.assertContains(edit, 'data-ui-density="compact"')
-        self.assertContains(edit, "data-density-control")
+        self.assertNotContains(edit, "data-ui-density")
+        self.assertNotContains(edit, "data-density-control")
         self.assertEqual(loan.state, "DRAFT")
         self.assertFalse(loan.loan_events.exists())
 
-    def test_density_does_not_grant_loan_creation_to_a_viewer(self):
-        viewer = get_user_model().objects.create_user(username="density-viewer")
+    def test_viewer_cannot_create_loan(self):
+        viewer = get_user_model().objects.create_user(username="viewer")
         role, _ = Role.objects.get_or_create(name="Viewer")
         Membership.objects.create(user=viewer, company=self.tenant, role=role)
         self.client.force_login(viewer)
-        for mode in ("compact", "guided"):
-            saved = self.client.post(reverse("set_ui_density"), {"ui_density": mode})
-            self.assertEqual(saved.status_code, 302)
-            self.assertEqual(
-                self.client.get(reverse("loans:pawn_loan_create")).status_code, 403
-            )
+        self.assertEqual(
+            self.client.get(reverse("loans:pawn_loan_create")).status_code, 403
+        )
         self.assertFalse(m.PawnLoan.objects.exists())
 
 

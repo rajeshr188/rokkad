@@ -47,8 +47,8 @@ Mandatory independent approval is deferred. The broader proposed Workspace choic
 is to allow authorized staff across stages or require different people, including
 preventing a preparer from approving their own draft. Define the preparer/reviewer
 identity after edits, reapproval and corrections, and decide independently whether
-payout requires a third person before implementing that rule. Guided / Compact
-remains a personal presentation preference, independent of operational authority.
+payout requires a third person before implementing that rule. Presentation
+preferences are independent of operational authority.
 
 This increment authorizes local implementation and verification only. Deployment,
 production role/workflow changes, customer corrections and messaging remain

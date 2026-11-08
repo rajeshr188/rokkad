@@ -5,12 +5,14 @@ const {readFileSync} = require('node:fs');
 const vm = require('node:vm');
 const source = readFileSync('static/js/pawn-draft-submit.js', 'utf8');
 
-function harness(withReview = false, existingDraft = false) {
+function harness(withReview = false, existingDraft = false, withCompletion = false) {
   const status = {hidden: true, textContent: ''};
   const save = {name: 'action', value: 'save', textContent: 'Save draft', disabled: false};
   const preview = {name: 'action', value: 'preview', textContent: 'Preview economics', disabled: false};
   const review = {name: 'action', value: 'review', textContent: 'Review loan', disabled: false};
-  const buttons = withReview ? [review, save, preview] : [save, preview];
+  const complete = {name: 'action', value: 'complete', textContent: 'Save, approve and record payout', disabled: false};
+  const buttons = withCompletion ? [complete, ...(withReview ? [review] : []), save, preview]
+    : withReview ? [review, save, preview] : [save, preview];
   const fields = [{name: 'borrower', value: '4'}, {name: 'submission_token', value: 'same-form-reference'},
     {name: 'photograph', files: ['camera-photo.jpg']}];
   const form = {
@@ -30,7 +32,7 @@ function harness(withReview = false, existingDraft = false) {
     form.submit(event);
     return event;
   }
-  return {form, status, save, preview, review, window, submit};
+  return {form, status, save, preview, review, complete, window, submit};
 }
 
 test('saving locks buttons and preserves action, identity and photograph input', () => {
@@ -46,6 +48,18 @@ test('saving locks buttons and preserves action, identity and photograph input',
   assert.deepEqual(h.form.fields.find(row => row.name === 'photograph').files, ['camera-photo.jpg']);
   assert.equal(h.submit().defaultPrevented, true);
   assert.equal(h.submit(null).defaultPrevented, true);
+  assert.equal(h.form.fields.filter(row => row.name === 'action').length, 1);
+});
+
+test('one-step completion locks repeat submits and announces the payout action', () => {
+  const h = harness(false, false, true);
+  h.submit(h.complete);
+  assert.equal(h.complete.disabled, true);
+  assert.equal(h.save.disabled, true);
+  assert.equal(h.complete.textContent, 'Completing loan…');
+  assert.match(h.status.textContent, /agreement, approval and confirmed payout together/);
+  assert.equal(h.form.fields.find(row => row.name === 'action').value, 'complete');
+  assert.equal(h.submit(h.complete).defaultPrevented, true);
   assert.equal(h.form.fields.filter(row => row.name === 'action').length, 1);
 });
 

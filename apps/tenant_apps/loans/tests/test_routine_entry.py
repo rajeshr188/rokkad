@@ -39,6 +39,26 @@ class RoutineEntryTests(WorkspaceTestCase):
 
     def setUp(self):
         fixtures.MultiItemPaperTests.setUp(self)
+        self.set_entry_path("PAPER")
+
+    def set_entry_path(self, purpose):
+        m.LoanEntryPreference.objects.update_or_create(
+            workspace=self.tenant,
+            license=None,
+            series=None,
+            defaults={"purpose": purpose},
+        )
+
+    def _entry_client(self):
+        from django.urls import reverse
+
+        self.configure()
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        return client, reverse(
+            "workspace_loans:pawn_loan_create", args=[self.tenant.slug]
+        )
 
     @classmethod
     def get_test_schema_name(cls):
@@ -92,7 +112,8 @@ class RoutineEntryTests(WorkspaceTestCase):
                 "tenure": "tenure",
             },
         }
-        for purpose in ("direct", "paper"):
+        self.set_entry_path("DIRECT")
+        for purpose in ("direct",):
             page = client.get(path + "?entry=" + purpose)
             self.assertEqual(
                 {
@@ -118,8 +139,11 @@ class RoutineEntryTests(WorkspaceTestCase):
             self.assertContains(page, "+ Add customer")
             self.assertContains(page, "loans/collateral_camera.js", count=1)
             self.assertContains(page, 'name="action" value="save"')
-            if purpose == "direct" or page.context["can_review_completed"]:
+            if (purpose == "paper" and page.context["can_review_completed"]) or (
+                purpose == "direct" and not page.context["can_complete_new_loan"]
+            ):
                 self.assertContains(page, 'name="action" value="review"')
+        self.set_entry_path("PAPER")
         paper = client.get(path + "?entry=paper")
         self.assertEqual(paper.context["form"]["tenure"].value(), 12)
         self.assertEqual(
@@ -133,32 +157,48 @@ class RoutineEntryTests(WorkspaceTestCase):
         self.assertNotContains(paper, "data-rate-readiness-panel")
 
     def test_routine_entry_keeps_risk_and_book_assurance_out_of_preparation(self):
+        self.set_entry_path("DIRECT")
         client, path = self._entry_client()
-        for purpose in ("direct", "paper"):
-            page = client.get(path + "?entry=" + purpose)
-            for title in (
-                "Customer and loan",
-                "Collateral and principal",
-                "Agreed terms",
-                "Loan amounts",
-            ):
-                self.assertContains(page, title)
-            for retired in (
-                "Current monitoring policy",
-                "Saved setup reference",
-                "Additional details",
-                "Optional paper-book verification",
-                "Use series setup",
-                "override for this loan",
-            ):
-                self.assertNotContains(page, retired)
-            self.assertContains(page, "data-entry-override >")
-            self.assertContains(page, 'name="entry_selection"')
-            if purpose == "paper":
-                self.assertContains(page, 'type="hidden" name="confirmed_history"')
-                self.assertContains(page, "Add existing payments or closure")
-                self.assertContains(page, "Include earlier registers")
-                self.assertNotContains(page, "Earlier or inactive register")
+        configured = client.get(path)
+        self.assertContains(configured, "New loan")
+        self.assertNotContains(configured, "Workspace payout:")
+        self.assertNotContains(configured, "Change for this loan")
+        self.assertNotContains(configured, 'name="entry_selection"')
+        self.assertNotContains(configured, "Selected for this loan")
+        self.assertNotContains(configured, "register, then licence, then Workspace")
+        for title in (
+            "Customer and loan",
+            "Collateral and principal",
+            "Agreed terms",
+            "Loan amounts",
+        ):
+            self.assertContains(configured, title)
+        for retired in (
+            "Current monitoring policy",
+            "Saved setup reference",
+            "Additional details",
+            "Optional paper-book verification",
+            "Use series setup",
+            "override for this loan",
+        ):
+            self.assertNotContains(configured, retired)
+        self.assertNotContains(configured, "data-entry-override")
+
+    def test_entry_query_cannot_override_workspace_default(self):
+        self.set_entry_path("DIRECT")
+        client, path = self._entry_client()
+        query_page = client.get(path + "?entry=paper")
+        self.assertEqual(query_page.context["entry_purpose"], "direct")
+        self.assertContains(query_page, "New loan")
+        self.assertNotContains(query_page, "Workspace payout:")
+        self.assertNotContains(query_page, 'name="entry_selection"')
+
+        self.set_entry_path("PAPER")
+        paper_page = client.get(path)
+        self.assertEqual(paper_page.context["entry_purpose"], "paper")
+        self.assertContains(paper_page, "Record completed payout")
+        self.assertNotContains(paper_page, "Workspace payout:")
+        self.assertNotContains(paper_page, 'name="entry_selection"')
 
     def test_known_activity_is_visible_and_missing_transaction_fields_still_block(self):
         client, path = self._entry_client()
@@ -575,57 +615,31 @@ class RoutineEntryTests(WorkspaceTestCase):
             result.context["form"].fields["tenure"].widget.attrs["readonly"]
         )
 
-    def test_switch_preserves_common_rows_deletion_and_number_without_financial_write(
+    def test_entry_form_cannot_override_workspace_path_and_preserves_fields(
         self,
     ):
+        self.set_entry_path("DIRECT")
         client, path = self._entry_client()
-        original = client.get(path + "?entry=direct")
+        original = client.get(path)
         data = self._direct_entry_facts(original)
         data.update(**{"collateral-TOTAL_FORMS": "2", "collateral-1-DELETE": "on"})
         count = m.PawnLoan.objects.count()
-        paper = client.post(path, data)
-        self.assertNotContains(paper, 'id="draft-errors"')
-        back = paper.context["form"].data.dict()
-        back.update(
-            entry_mode="paper",
-            entry_selection="direct",
-            action="entry_change",
-            entry_values=paper.context["entry_values"],
-            number="P-X",
-            source_reference="Paper book",
-        )
-        direct = client.post(path, back)
-        again = direct.context["form"].data.dict()
-        again.update(
-            entry_mode="direct",
-            entry_selection="paper",
-            action="entry_change",
-            entry_values=direct.context["entry_values"],
-        )
-        result = client.post(path, again)
+        result = client.post(path, data)
+        self.assertEqual(result.context["entry_purpose"], "direct")
         self.assertEqual(result.context["formset"].total_form_count(), 2)
         self.assertEqual(result.context["formset"][1]["DELETE"].value(), True)
         self.assertEqual(
             result.context["formset"][0]["description"].value(), "Retained chain"
         )
-        self.assertEqual(result.context["form"]["number"].value(), "P-X")
         self.assertEqual(m.PawnLoan.objects.count(), count)
 
-    def test_paper_actual_tenure_does_not_replace_direct_default_on_mode_switch(self):
+    def test_workspace_path_is_not_changed_by_stale_query_or_form_values(self):
+        self.set_entry_path("PAPER")
         client, path = self._entry_client()
-        page = client.get(path + "?entry=paper")
-        data = self.paper_facts(page)
-        data.update(
-            action="entry_change",
-            entry_selection="direct",
-            entry_values="{}",
-            exceptions="on",
-            exception_reason="Actual paper agreement",
-            tenure="3",
-        )
-        switched = client.post(path, data)
-        self.assertEqual(switched.context["entry_purpose"], "direct")
-        self.assertEqual(switched.context["form"]["tenure_months"].value(), "12")
+        page = client.get(path + "?entry=direct")
+        self.assertEqual(page.context["entry_purpose"], "paper")
+        self.assertEqual(page.context["form"]["tenure"].value(), 12)
+        self.assertNotContains(page, 'name="entry_selection"')
 
     def test_invalid_item_retains_entered_facts_and_does_not_allocate_number(self):
         client, path = self._entry_client()

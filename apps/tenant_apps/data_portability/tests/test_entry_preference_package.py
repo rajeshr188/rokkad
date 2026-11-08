@@ -68,6 +68,10 @@ class EntryPreferencePackageTests(OpeningImportFixture):
             restored = loans.LoanSeries.objects.get()
             self.assertEqual(default_entry_purpose(workspace=self.b), "PAPER")
             self.assertEqual(
-                default_entry_purpose(workspace=self.b, series_id=restored.pk), "DIRECT"
+                default_entry_purpose(workspace=self.b, series_id=restored.pk), "PAPER"
             )
+            scoped = loans.LoanEntryPreference.objects.get(
+                workspace=self.b, series=restored
+            )
+            self.assertEqual(scoped.purpose, "DIRECT")
             self.assertEqual(self.restore(exported, review).pk, receipt.pk)

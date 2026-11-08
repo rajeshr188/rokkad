@@ -36,8 +36,4 @@ def profile(request):
 
 @login_required
 def account_settings(request):
-    from accounts.forms import DensityPreferenceForm
-    from accounts.context_processors import presentation_preferences
-
-    form = DensityPreferenceForm(initial=presentation_preferences(request))
-    return render(request, "company/account_settings.html", {"density_form": form})
+    return render(request, "company/account_settings.html")

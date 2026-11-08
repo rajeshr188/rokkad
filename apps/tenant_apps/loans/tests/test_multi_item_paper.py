@@ -499,7 +499,7 @@ class MultiItemPaperTests(WorkspaceTestCase):
         loan.refresh_from_db()
         self.assertEqual(loan.tenure_months, 3)
 
-    def test_shared_form_dated_defaults_add_rows_without_javascript_and_explicit_direct_override(
+    def test_shared_form_dated_defaults_add_rows_without_javascript_and_uses_workspace_path(
         self,
     ):
         from django.urls import reverse
@@ -508,13 +508,19 @@ class MultiItemPaperTests(WorkspaceTestCase):
         client = self.make_workspace_client()
         client.force_login(self.actor)
         self.configure(default_entry_purpose="PAPER")
+        m.LoanEntryPreference.objects.update_or_create(
+            workspace=self.tenant,
+            license=None,
+            series=None,
+            defaults={"purpose": "PAPER", "updated_by": self.actor},
+        )
         path = reverse("workspace_loans:pawn_loan_create", args=[self.tenant.slug])
         response = client.get(path)
         self.assertContains(response, "collateral-0-allocated_principal")
         self.assertEqual(response.context["entry_purpose"], "paper")
         direct = client.get(path + "?entry=direct")
-        self.assertEqual(direct.context["entry_purpose"], "direct")
-        self.assertContains(direct, "submission_token")
+        self.assertEqual(direct.context["entry_purpose"], "paper")
+        self.assertContains(direct, "intent_token")
         form = dict(
             self.data,
             routine_entry="on",
@@ -575,6 +581,12 @@ class MultiItemPaperTests(WorkspaceTestCase):
         from django.urls import reverse
 
         self.configure()
+        m.LoanEntryPreference.objects.update_or_create(
+            workspace=self.tenant,
+            license=None,
+            series=None,
+            defaults={"purpose": "DIRECT", "updated_by": self.actor},
+        )
         self.start_active_trial()
         client = self.make_workspace_client()
         client.force_login(self.actor)
@@ -609,107 +621,41 @@ class MultiItemPaperTests(WorkspaceTestCase):
             },
         )
 
-    def test_entry_purpose_roundtrip_preserves_facts_and_native_details_without_posting(
+    def test_stale_entry_selection_cannot_override_workspace_path_or_save(
         self,
     ):
         client, path = self._entry_client()
-        original = client.get(path + "?entry=direct")
+        original = client.get(path + "?entry=paper")
         count = m.PawnLoan.objects.count()
         data = self._direct_entry_facts(original)
-        paper = client.post(path, data)
-        self.assertEqual(paper.status_code, 200)
-        self.assertEqual(paper.context["entry_purpose"], "paper")
+        direct = client.post(path, data)
+        self.assertEqual(direct.status_code, 200)
+        self.assertEqual(direct.context["entry_purpose"], "direct")
         self.assertEqual(
-            str(paper.context["form"]["borrower_id"].value()),
+            str(direct.context["form"]["borrower"].value()),
             str(self.data["borrower_id"]),
         )
-        self.assertEqual(str(paper.context["form"]["date"].value()), str(self.day))
-        self.assertEqual(
-            paper.context["formset"][0]["allocated_principal"].value(), "6000"
-        )
-        self.assertNotContains(paper, "Use the standing entry default for series")
-        self.assertNotContains(paper, 'id="entry-default-series"')
-        back = paper.context["form"].data.dict()
-        back.update(
-            entry_mode="paper",
-            entry_selection="direct",
-            action="entry_change",
-            entry_values=paper.context["entry_values"],
-            intent_token=paper.context["intent_token"],
-        )
-        direct = client.post(path, back)
-        self.assertEqual(direct.context["entry_purpose"], "direct")
-        self.assertEqual(direct.context["form"]["tenure_months"].value(), "9")
-        self.assertEqual(
-            direct.context["formset"][0]["latest_appraised_value"].value(), "777"
-        )
-        self.assertEqual(
-            direct.context["formset"][0]["interest_rate_override"].value(), "1.9"
-        )
-        self.assertEqual(
-            direct.context["submission_token"], original.context["submission_token"]
-        )
+        self.assertNotContains(direct, 'name="entry_selection"')
         self.assertEqual(m.PawnLoan.objects.count(), count)
 
-    def test_ordinary_series_applies_default_but_explicit_override_stays_direct(self):
+    def test_workspace_path_overrides_legacy_series_default(self):
         client, path = self._entry_client()
         self.configure(
             license=self.series.license,
             series=self.series,
             default_entry_purpose="PAPER",
         )
-        original = client.get(path + "?entry=direct")
-        data = self._direct_entry_facts(original)
-        data["entry_selection"] = "auto"
-        self.assertEqual(client.post(path, data).context["entry_purpose"], "paper")
-        data["entry_selection"] = "direct"
-        self.assertEqual(client.post(path, data).context["entry_purpose"], "direct")
+        original = client.get(path + "?entry=paper")
+        self.assertEqual(original.context["entry_purpose"], "direct")
+        self.assertNotContains(original, 'name="entry_selection"')
 
     def test_entry_change_refuses_foreign_series_and_does_not_save(self):
         client, path = self._entry_client()
         original = client.get(path + "?entry=direct")
         data = self._direct_entry_facts(original)
-        data.update(series="999999", entry_selection="auto")
+        data.update(series="999999", entry_selection="auto", action="preview")
         count = m.PawnLoan.objects.count()
         response = client.post(path, data)
-        self.assertContains(response, "Select a series in this Workspace")
         self.assertEqual(response.context["entry_purpose"], "direct")
+        self.assertTrue(response.context["form"].errors)
         self.assertEqual(m.PawnLoan.objects.count(), count)
-
-    def test_paper_fields_and_receipt_rows_survive_purpose_roundtrip(self):
-        client, path = self._entry_client()
-        original = client.get(path + "?entry=direct")
-        paper = client.post(path, self._direct_entry_facts(original))
-        data = paper.context["form"].data.dict()
-        data.update(
-            entry_mode="paper",
-            entry_selection="direct",
-            action="entry_change",
-            entry_values=paper.context["entry_values"],
-            intent_token=paper.context["intent_token"],
-            number="P-X",
-            source_reference="Actual paper book",
-            exceptions="on",
-            exception_reason="Actual agreement",
-            document_charge="24",
-            **{
-                "events-0-kind": "PAYMENT",
-                "events-0-date": str(self.day),
-                "events-0-amount": "200",
-                "events-0-reference": "Book receipt",
-            },
-        )
-        direct = client.post(path, data)
-        back = direct.context["form"].data.dict()
-        back.update(
-            entry_mode="direct",
-            entry_selection="paper",
-            action="entry_change",
-            entry_values=direct.context["entry_values"],
-        )
-        result = client.post(path, back)
-        self.assertEqual(
-            result.context["form"]["source_reference"].value(), "Actual paper book"
-        )
-        self.assertEqual(result.context["form"]["document_charge"].value(), "24")
-        self.assertEqual(result.context["rows"][0]["reference"].value(), "Book receipt")

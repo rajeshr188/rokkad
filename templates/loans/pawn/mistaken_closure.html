@@ -5,7 +5,7 @@
 <h1 class="h3">Correct mistaken closure · {{ loan.display_reference }}</h1>
 <p>{{ loan.borrower.display_name }} ({{ loan.borrower.party_code }}) · Original agreement {{ loan.loan_date|date:"d/m/Y" }}</p>
 <p>Use this review when no settlement money was received and the identified items never left your custody.</p>
-<details data-guidance-disclosure {% if ui_density != 'compact' %}open{% endif %}><summary>How the history is kept</summary><p>The original closure and any mistaken later handover stay in history.</p></details>
+<details data-guidance-disclosure open><summary>How the history is kept</summary><p>The original closure and any mistaken later handover stay in history.</p></details>
 <form method="post" novalidate>{% csrf_token %}
   {{ form.non_field_errors }}
   {% for field in form %}{% if field.name != 'confirmed' %}{% if field.is_hidden %}{{ field }}{% else %}{% include "components/forms/accessible.html#field" %}{% endif %}{% endif %}{% endfor %}
