@@ -32,30 +32,23 @@ are a current preview; approval still validates the latest evidence. On approved
 loans, the breakdown comes from frozen approval evidence rather than current rates.
 An unavailable breakdown is shown explicitly, not replaced with guessed deductions.
 
-An owner opens Settings > Loan workflow (also linked in Loan setup). Choose
-Complete approval and payout together for a combined authorized-staff action, or Separate approval and
-disbursal for separate operations. Save the choice explicitly. Adding staff does
-not change it. Existing Workspaces retain separate operations until changed.
+An owner opens Settings > Loan workflow (also linked in Loan setup). The simple
+workflow is the default: one authorized action saves the new agreement, approves
+it and records the actual payout. Choose **Separate approval and disbursal** when
+your Workspace needs those responsibilities as distinct steps. The owner can
+change the setting at any time; adding staff does not change it or grant permissions.
+Existing recorded workflow choices are retained. Existing workspaces that still
+had the automatic separate-step default were switched to the simple default.
 
-In combined mode, staff need data view, approval and payout permissions. Use
-**Review loan** from New loan. This saves one draft/reference and
-opens its agreement review without creating debt. Check customer, original date,
-series/number, tenure, item principals/rates, advance interest, deducted fees and
-net amount to pay. Confirm the reviewed payment date and actual payment, then use
-**Confirm payout**. Approval and payout are recorded atomically. **Save draft**
-remains available when preparation should stop before payment; a saved draft can
-use its existing Review and disburse action later. A repeated creation form does
-not apply edited inputs; use Edit draft on the saved loan instead.
-The local [routine editor consolidation](../implementation/origination-ux-20261018.md)
-also provides **Save and review** from Edit draft. Preparers can review the
-agreement without acquiring approval or payout authority; final actions follow
-their actual permissions. Direct entry automatically shows
-the server-calculated Loan amounts below collateral; **Recalculate** retries a
-failed estimate without saving. Incomplete or changed fields withhold old amounts.
-Appraisal-only lending explains the staff-appraisal basis beside the field;
-price-based lending shows compact price readiness and expands any problem. Neither action alone approves or
-pays the loan. Its permanent number is assigned at approval; printing is available
-only after approval, even if payment will be recorded separately.
+In the simple workflow, staff need data view, approval and payout permissions.
+On New loan, check the agreement and calculated amounts, enter the actual payment
+date, confirm that you reviewed the agreement and paid the borrower, then choose
+**Save, approve and record payout**. Draft creation, current approval and actual
+payout evidence are committed together. **Save draft** remains available when
+preparation should stop before payment; the existing review action can complete a
+saved draft later. A repeated creation form does not apply edited inputs; use Edit
+draft on the saved loan instead. If the payment already happened before recording,
+use the completed-payout route instead of creating a new current payout.
 This records payment; it does not transfer money. Success opens the active loan;
 Print/PDF remains available separately. A changed review or a review older than
 one hour must be refreshed; repeated submission does not record a second disbursal.
@@ -105,9 +98,7 @@ previous approval history remains intact. See [Metal prices](metal-rate-entry.md
 If a workflow changes while a review page is open, the combined submission checks
 the current setting and rejects it when separate operations are required.
 
-The original workflow setting uses orgs.0006 and its operation permissions use
-orgs.0007. This staff-delegation increment adds no migrations or new grants;
-no runtime web/worker role receives migration authority.
+The workflow setting is introduced by orgs.0006 and the owner default/data migration by orgs.0014; operation permissions use orgs.0007. Migration 0014 preserves workspaces with recorded workflow changes and records its automatic updates. It adds no grants; no runtime web/worker role receives migration authority.
 
 The local [one-loan LTV exception](../adr/2026-10-19-loan-ltv-exceptions.md) is an
 optional advanced section in the ordinary direct editor. Only separately

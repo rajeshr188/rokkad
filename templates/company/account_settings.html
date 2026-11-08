@@ -15,20 +15,6 @@
                         and independent from your profile details.
                     </p>
 
-                    <section id="application-density" class="border rounded p-3 mb-4" aria-labelledby="density-title">
-                        <h2 class="h5" id="density-title">{% translate "Application density" %}</h2>
-                        <p class="small">{% translate "Guided shows routine explanations. Compact reduces spacing and collapses optional guidance. Amounts, warnings, required evidence and confirmations stay visible." %}</p>
-                        <p class="small text-body-secondary">{% translate "Your choice applies across Workspaces and devices. You can change it from the switch above any Workspace page." %}</p>
-                        <form method="post" action="{% url 'set_ui_density' %}" data-density-control>
-                            {% csrf_token %}
-                            <fieldset><legend class="visually-hidden">{% translate "Application density" %}</legend>
-                                {{ density_form.ui_density.errors }}
-                                {% for radio in density_form.ui_density %}<div class="form-check">{{ radio.tag }}<label class="form-check-label" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label></div>{% endfor %}
-                            </fieldset>
-                            <button type="submit" class="btn btn-primary mt-2">{% translate "Save application view" %}</button>
-                            <span class="small ms-2" data-density-status role="status" aria-live="polite"></span>
-                        </form>
-                    </section>
                     <div class="list-group">
                         <a href="{% url 'platform_whatsapp_preferences' %}" class="list-group-item list-group-item-action py-3">{% trans "WhatsApp from Rokkad" %}</a>
                         <a href="{% url 'profile' %}" class="list-group-item list-group-item-action py-3">Profile and personal details</a>

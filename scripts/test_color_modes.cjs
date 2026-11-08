@@ -90,7 +90,7 @@ test('denied storage still allows a manual choice for this page and ignores OS c
 test('another tab updates the preference; clearing it resumes System; unrelated storage is ignored', () => {
   const f = fixture(); f.ready();
   f.stored('dark'); assert.equal(f.attributes['data-bs-theme'], 'dark');
-  f.stored('light', 'ui-density'); assert.equal(f.attributes['data-bs-theme'], 'dark');
+  f.stored('light', 'unrelated-preference'); assert.equal(f.attributes['data-bs-theme'], 'dark');
   f.stored('light', 'theme', {}); assert.equal(f.attributes['data-bs-theme'], 'dark');
   f.stored(null, null); assert.equal(f.attributes['data-color-mode'], 'auto');
   f.os(true); assert.equal(f.attributes['data-bs-theme'], 'dark');

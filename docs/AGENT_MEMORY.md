@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-06
+updated: 2026-11-07
 tags: [agents, context, architecture]
 ---
 
@@ -74,10 +74,18 @@ in that archive are historical, never permission to repeat an operation.
   `entry_presentation.py` is the field/state adapter; retain separate prospective
   and actual-agreement validation and confirmation commands. Do not transfer
   actual paper tenure into prospective draft defaults when users switch purpose.
-- Guided/Compact is an explicit personal account density preference across the
-  application. Required facts, amounts, warnings and confirmations remain visible.
-  It conveys no authority or inferred experience. Keep the loan detail Tabs/Classic
-  choice; its attempted removal was reverted by the owner.
+- The New loan payout-history path is one Workspace-wide default. License and
+  register scopes still govern numbering and economic terms, not whether staff
+  prepare a pending payout or record a completed one. Do not offer a per-loan
+  route switch in ordinary entry. The Workspace default is a navigation choice,
+  never proof that a payout happened; current factual admission and payment rules
+  remain authoritative. Archive, old-series, and incomplete-history admission
+  routes retain their distinct evidence rules.
+- SIMPLE loan workflow saves a new current loan, approves it and records actual payout in one explicit confirmed action; Save draft remains available. EXTENDED retains separate approval and payout. The simple workflow is the default. Migration 0014 preserves audited workflow choices and records automatic default updates; historical no-change EXTENDED selections cannot be distinguished from the old default.
+- The Guided/Compact application-view preference was removed on 7 November 2026.
+  Keep one consistent presentation across pages. It never affected authority or
+  financial facts. Loan detail Tabs/Classic remains a separate, still-supported
+  navigation preference.
 
 ## Monitoring, imports and documents
 

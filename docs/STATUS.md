@@ -7,17 +7,105 @@ tags: [status, architecture]
 
 # Status
 
+## New loan duplicate-submit guards (7 November)
+
+The routine New loan form locks after the browser accepts its first submit,
+disables the action buttons, and announces progress with an accessible status
+message. The signed submission identity remains available for a retry if the
+response is lost. On the server, Workspace-level serialization and the unique
+submission identity return the previously created loan on replay. The one-step
+completion retry is now covered explicitly: replaying the same form identity
+returns the same loan and leaves exactly one disbursal event. The browser suite
+also verifies that a second submit is blocked and that the chosen action is
+preserved. Six focused Django submission/recovery tests and seven browser
+controller tests pass. Native form submission remains appropriate for the
+multipart photo upload and existing redirect/recovery flow; HTMX is not needed
+for duplicate protection or progress feedback.
+
+## One-step owner origination (7 November)
+
+The simple Workspace workflow now completes a new current loan from the New loan
+form in one explicit action: save the agreement, record current approval and record
+actual payout together. The operator enters the payment date and confirms the
+borrower was actually paid. Save draft remains available. The separate workflow
+keeps approval and payout in distinct stages. SIMPLE is now the default for new
+workspaces; migration 0014 changes existing unrecorded EXTENDED defaults and adds
+a system audit row for each change. Workspaces with a recorded workflow change are
+preserved. Historical workflows did not audit an owner who selected EXTENDED while
+EXTENDED was already the default, so that case cannot be distinguished from an
+automatic default and follows the migration to SIMPLE. Owners can select separate
+approval and payout afterward. Completed-payout admission remains a separate
+actual-facts path and cannot create another payout through this action.
 This page records current source/release distinctions and selected work. Complete
 dated history and its exact originals are preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md).
 
-## Origination simplification started (5 November)
+## Origination screen simplification (7 November)
 
-The selected continuation now has a dedicated worktree from main `f5c09a1b` at
-`.worktrees/origination-simplification-20261105`. The preserved historical
-origination, completion and register-design branches remain separate. Initial
-source tracing confirms canonical loan/item rows, shared draft revisions and
-transactional photo persistence are already present. The first implementation
+The interactive loan creation walkthrough identified unnecessary repeated rates,
+an always-open borrower debt breakdown, repeated loan facts on review, and
+borrower contact details shown inline. The Guided/Compact preference is now
+removed across the application, including its account setting, shell controls,
+saved profile field, and density styles. One consistent default presentation
+applies across pages. Existing debt keeps its total and any completeness warning
+visible while its breakdown is collapsed. Review keeps core agreement terms
+visible and puts personal details, calculation evidence, term provenance, and the
+repeated loan/collateral summary behind disclosures. Approval and payout actions
+remain separate and unchanged. Migration 0004 removes the obsolete preference
+column. Manual browser review of New loan and an existing saved agreement review
+is complete on desktop and at a 390px mobile viewport. Mobile save/review actions
+remain reachable, optional photo and item-rate controls are collapsed, and the
+collateral fields fit in paired columns. The review's item-rate table is dense
+and horizontally scrolls on mobile; a stacked item summary is a useful follow-up.
+No blocking visual issue was found.
+See the [Workspace entry-path plan](plans/loan-entry-default-visibility-20261107.md).
+
+The agreement review now uses stacked collateral rows below the Bootstrap medium
+breakpoint, avoiding horizontal scrolling on phones. Each row shows the same
+description, metal, quantity, net weight, principal and monthly rate as the
+desktop table. This is presentation-only; financial data and payout actions are
+unchanged. A fresh mobile visual check remains pending because the local preview
+browser session needs sign-in.
+
+The Workspace New loan path is summarized at the top of lending setup, with a
+direct link from setup navigation for authorized owners. The New loan form no
+longer repeats the default or links to its setting; the completed-payout form
+uses a purpose-specific heading. The setting remains separate from actual
+approval and payment evidence. Before this last presentation-only change,
+focused verification passed 56 tests across lending setup, routine entry and
+origination review. Those tests were not rerun for the latest template change.
+The earlier port `8001` preview also served the old per-loan template, despite
+the branch source being current. It has been restarted from this worktree with
+test settings and `test_rokkad_shared_dev`. An authenticated read-only request to
+the New loan page returned 200 with no Workspace payout row and no per-loan
+`entry_selection`. The browser still needs a sign-in and refresh for visual
+review. The shared local development database lacks `orgs_company.business_phone`
+and was not migrated.
+After owner feedback, the New loan form no longer repeats the Workspace payout
+default or links to its setting. The Workspace default remains in lending setup.
+The completed-payout form has a distinct “Record completed payout” heading so
+operators can recognize that path without a repeated status block. This preserves
+the approved Workspace scope and does not add a per-loan selector.
+The New loan series helper is shortened: the one-usable-series case now says
+“Selected automatically; check it matches the loan date.” The fuller numbering
+preview and reservation explanation remains behind Numbering details.
+The completed-payout screen's long introductory instruction was also shortened;
+section links and the review/save actions remain unchanged.
+The preview server is running, but the existing browser session has expired and
+the New loan route redirects to sign-in; the latest entry-heading change still
+needs a local visual check after the owner signs in. No loan or Workspace data
+was changed.
+
+## Origination simplification integrated; Workspace entry-path follow-up (7 November)
+
+The completed simplification was built in
+`.worktrees/origination-simplification-20261105` from main `f5c09a1b` and merged
+into main as `3ce25989` (PR #40) on 7 November after exact-head hosted CI passed.
+The active follow-up is on `work/origination-entry-default-visibility-20261107`
+in the same worktree. The preserved historical origination, completion and
+register-design branches remain separate. Initial source tracing confirms
+canonical loan/item rows, shared draft revisions and transactional photo
+persistence are already present. The first implementation
 slice gives the existing effective paper-term reader structured agreement issue
 codes and uses those codes for UI readiness; human-facing messages remain display
 text. The shared photo compensation and collateral persistence helpers now have
@@ -50,8 +138,10 @@ option, and the corrected attempt remained incomplete. Its isolated synthetic
 volume test passed in 501 seconds: it writes and verifies 26,649 temporary JSON
 chunks. The rest of the suite includes database-backed import, archive and
 concurrency cases. Repository-wide Ruff/Black checks were also interrupted for
-slow local I/O. Hosted CI was not run. Keep the integration gate open until the
-remaining verification is completed or explicitly waived.
+slow local I/O. Hosted runs 42326157422 and 42329829079 on PR #40 passed
+dependency/quality, all three Loans shards, foundation, boundary, rates, billing,
+portability and aggregate CI. Documentation checks were skipped because each run
+included code changes. PR #40 merged into main on 7 November as 3ce25989.
 
 The rendered UI review is complete: New loan, Edit draft and completed-payout
 entry were captured from synthetic test fixtures at 1440px desktop and 390px
@@ -73,12 +163,11 @@ billing (352) and rates (43) suites passed. The corrected portability suite was
 stopped after about 79 minutes without a result; its 26,649-file synthetic volume
 case passed by itself in 501 seconds. The app-boundary scan passed for 1,399
 tracked Python files and all four boundary guard tests passed. Repository-wide
-Ruff/Black checks did not complete locally. Hosted run 42326157422 on PR #40
-completed successfully on 7 November: dependency/quality checks, all three Loans
-shards, foundation, boundary, rates, billing, portability and aggregate CI passed.
-Documentation checks were skipped as expected because this was not a docs-only
-change. The PR remains draft and unmerged; integration review is the remaining
-gate.
+Ruff/Black checks did not complete locally. Hosted runs 42326157422 and
+42329829079 on PR #40 passed dependency/quality, all three Loans shards,
+foundation, boundary, rates, billing, portability and aggregate CI. Documentation
+checks were skipped because each run included code changes. PR #40 merged into
+main on 7 November as 3ce25989.
 
 The workflow chooser now starts with a route table for prospective lending,
 already-completed payouts, saved drafts, retained native approvals with an earlier
@@ -91,7 +180,25 @@ selection to `web/recording_preparations.py`; archive, saved-preparation and
 origination-correction dispatch remain separate. This is a routing-only
 refactor. After it, 119 focused Django tests pass on unique disposable database
 `test_rokkad_origination_flow_20261106_01` and all 5 browser-controller tests
-pass. Full CI remains deferred until final review.
+pass. The complete change is integrated into main as 3ce25989; hosted CI passed
+on exact PR head 8bff8b9f in run 42329829079.
+
+The follow-up moves the New loan payout-history path to one Workspace-wide
+default. Ordinary New loan screens no longer expose a per-loan path switch;
+license and register scopes continue to govern numbering and economic terms.
+Existing scoped entry preferences are consolidated only when they agree on one
+effective Workspace path; mixed configurations stop the migration for explicit
+resolution. The default remains a navigation choice, never payment evidence,
+and does not change financial confirmation.
+
+The active follow-up now uses one New loan payout-history route per Workspace.
+Ordinary entry ignores stale per-loan route parameters. Existing scoped setup and
+package data remain unchanged; until an owner saves a Workspace default, legacy
+settings supply the path only when all active registers agree. Conflicting legacy
+paths block ordinary creation and direct the owner to Workspace lending setup.
+This changes no migration, approval, payout, numbering, terms, archive, or
+correction command. Live browser review of the updated setting and entry card
+remains before this slice is complete.
 
 ## Release candidate verified; deployment awaits approval (2 November)
 

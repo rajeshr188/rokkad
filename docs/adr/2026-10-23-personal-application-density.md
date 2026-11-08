@@ -1,9 +1,10 @@
 ---
-status: accepted
+status: superseded
 owner: project
 updated: 2026-10-23
 tags: [accounts, loans, presentation, preferences]
 related: [../plans/future-work.md, ../architecture/control-plane-contracts.md]
+superseded_by: [2026-11-07-remove-application-density-choice.md]
 ---
 
 # Personal application density
@@ -39,3 +40,7 @@ cross-tab synchronization framework or per-screen override is needed.
 Accounts migration 0003 adds the field and database constraint. It is global
 personal state, not a Workspace-owned table or a servicing-bundle change. The
 account and Workspace identity/authority contracts remain separate.
+
+**Superseded 7 November 2026:** The owner requested one consistent application
+presentation and removal of the Guided/Compact choice everywhere. Migration 0004
+drops the preference field; see the replacement decision linked above.

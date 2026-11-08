@@ -66,7 +66,7 @@ requirement; production remains unchanged.
 
 Broader origination/final-review guidance, servicing/correction/release/handover
 coverage and a global preference were initially deferred under
-[FW-031](../plans/future-work.md#fw-031-broader-guided--compact-experience).
+[FW-031](../plans/future-work.md#fw-031-broader-guided--compact-experience-retired).
 The owner subsequently accepts the local increment and resumes that work. The
 account-wide preference supersedes the original browser-local entry choice.
 

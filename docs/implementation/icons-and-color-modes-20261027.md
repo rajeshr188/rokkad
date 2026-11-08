@@ -13,7 +13,7 @@ is available to visitors and signed-in users, including the customer portal, and
 stays reachable while mobile navigation is collapsed. System is the default.
 The existing browser `theme` key stores only `light`, `dark` or `auto`; invalid
 values fall back to System. It contains no actor or Workspace identifiers and
-does not change the account's separate Guided/Compact density preference.
+does not change loan workflow or business settings.
 
 The script runs before styles to resolve the initial theme. System follows OS
 changes; an explicit choice overrides them. Same-origin tabs receive preference

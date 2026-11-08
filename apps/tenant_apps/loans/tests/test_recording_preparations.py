@@ -44,13 +44,19 @@ class RecordingPreparationTests(WorkspaceTestCase):
     prepare_history = fixtures.MultiItemPaperTests.prepare_history
     row = fixtures.MultiItemPaperTests.row
     configure = fixtures.MultiItemPaperTests.configure
-    _entry_client = fixtures.MultiItemPaperTests._entry_client
+    _entry_client = routines.RoutineEntryTests._entry_client
     _direct_entry_facts = fixtures.MultiItemPaperTests._direct_entry_facts
     paper_facts = routines.RoutineEntryTests.paper_facts
     photo = routines.RoutineEntryTests.photo
 
     def setUp(self):
         fixtures.MultiItemPaperTests.setUp(self)
+        m.LoanEntryPreference.objects.update_or_create(
+            workspace=self.tenant,
+            license=None,
+            series=None,
+            defaults={"purpose": "PAPER", "updated_by": self.actor},
+        )
         self.data["recording_mode"] = "TRANSACTION_ENTRY"
         self.initial_loan_count = m.PawnLoan.objects.count()
 

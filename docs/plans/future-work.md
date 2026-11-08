@@ -194,7 +194,7 @@ separate; the original audit is retained as before-change evidence.
 | FW-028 | Evaluate Codex Cloud for Rokkad development and PR review | Recorded at owner request, 19 October; unscheduled | Owner selects a bounded cloud-development pilot | Benefits and initial setup captured; no repository connection, environment, review automation or cloud task configured |
 | FW-029 | Larger owner-report exports | Monthly/summary background delivered on 21 October; wider detailed exports unscheduled | Production latency triggers the approved background monthly/summary boundary | JCL's full statements exceed the web limit; ageing retains 1,000-loan and other detailed downloads 10,000-row bounds |
 | FW-030 | Dashboard/report read efficiency | First measured slice deployed, 22 October | Measure request/concurrency and residual source cost before selecting another slice | Imported overview N+1 removed; no persistent projection, full due-queue paging or extra worker introduced |
-| FW-031 | Broader Guided / Compact experience and application density preference | Deployed in the approved six-migration release, 26 October 07:07 IST | Observe normal use and retain accessible required facts | Personal preference spans entry/review/corrections/servicing/release/handover; action permissions stay unchanged |
+| FW-031 | Broader Guided / Compact experience and application density preference | Retired at owner request, 7 November 2026; removed from the app | No follow-up; see the replacement decision | One application presentation; migration 0004 removes the saved personal preference |
 | FW-032 | Single-click New loan completion within the combined workflow | Recorded at owner request, 23 October; unscheduled | Owner explicitly resumes after reviewing the same-screen agreement and payout confirmation | One final Save and record payout action; no third workflow mode; preserve permissions, financial confirmation, atomic completion and retry protection |
 | FW-033 | Optional WhatsApp login for existing owners and staff | Recorded at owner request, 26 October; unscheduled | Owner selects an authentication design/release after reviewing account-number binding and provider requirements | Preserve email/username/password fallback; dedicated authentication challenges/template, budget and account linking are not implemented or activated |
 | FW-034 | SMS phone verification and MSG91 onboarding | Deferred at owner request, 26 October; WhatsApp workflows take priority | Owner explicitly resumes SMS setup after reviewing provider/DLT costs and pilot scope | MSG91 remains the selected candidate; PR 28 and 246-test implementation are preserved. Signup, DLT, funding, credentials and live SMS stay on hold |
@@ -274,7 +274,7 @@ does not constitute human review or evidence that money was paid.
 
 Keep Save draft and the existing separate review/confirmation journey available.
 EXTENDED retains its staged handoffs. Do not introduce a third Workspace workflow
-mode, automatically grant staff permissions or tie authority to Guided / Compact.
+mode, automatically grant staff permissions or tie authority to display settings.
 Mandatory independent approval and named staff roles remain separate future work.
 
 The final command must require ordinary creation/data-view authority, approval,
@@ -300,47 +300,19 @@ visible-value binding and failure/retry behavior before coding.
 one final action after reviewing the same-screen amounts; missing/revoked grants,
 changed terms and missing evidence cannot post; double submission and injected
 payout failure preserve the exactly-once/atomic guarantees. Verify keyboard,
-desktop/phone and Guided / Compact behavior while keeping required facts visible.
+desktop/phone behavior while keeping required facts visible.
 
 References: [current staff-completion decision](../adr/2026-10-23-authorized-staff-loan-completion.md),
 [workflow guide](../flows/loan-workflow-choice.md), and FW-026 above.
 **Outcome:** captured only; no additional application or production change.
 
-## FW-031: Broader Guided / Compact experience
+## FW-031: Broader Guided / Compact experience (retired)
 
-**Current:** merged in [PR 16](https://github.com/rajeshr188/rokkad/pull/16) and
-[deployed on 26 October at 07:07 IST](../implementation/integrated-release-deployment-20261026.md)
-with the owner's explicit approval. The original deferred direction and subsequent
-local acceptance below are historical checkpoints.
-
-Initially, on 23 October the owner clarifies that the entry-only restriction was made in a
-hurry and asks to retain wider scope as future work. Finish the currently agreed
-New loan entry preference and lifecycle fixes first. Later review Guided / Compact
-across the full origination experience, including final review; consider its
-extension to corrections, servicing, release and handover through an application-
-wide density preference. This is recorded direction, not current implementation
-scope or a scheduled task.
-
-Use the same forms, commands, required facts, warnings and financial review in
-both presentations. Density must never become a different accounting workflow,
-permission level or automatic assumption of experience. Review scope, accessible
-disclosure behavior and authenticated preference persistence before adopting a
-global setting. Keep the present browser-local, user-keyed New loan choice distinct
-from a future cross-device application preference. See the
-[current consolidation scope](loan-lifecycle-consolidation-20261023.md).
-
-The owner subsequently reviews and accepts the running local implementation and
-explicitly resumes this work, requesting a combined commit. The
-[accepted density decision](../adr/2026-10-23-personal-application-density.md)
-uses the existing personal UserProfile, one self-only preference route and shared
-shell controls. My account also supports the ordinary form without JavaScript.
-Compact collapses optional explanations; monetary facts, source uncertainty,
-required fields, errors and confirmations stay visible. The old browser-local
-choice is retired without automatically changing the broader account setting.
-The [implementation record](../implementation/application-density-20261023.md)
-documents the completed local scope, 77-test acceptance, two additional exact
-recovery cases, browser checks and real loopback preference verification.
-Production deployment is completed in the later checkpoint above.
+This preference shipped in PR 16 and was removed at the owner's request on
+7 November 2026. One consistent application presentation is now used everywhere;
+the saved account field, account setting, shell control, endpoint and density
+styles are removed. See the [replacement decision](../adr/2026-11-07-remove-application-density-choice.md)
+and the [historical implementation record](../implementation/application-density-20261023.md).
 
 ## FW-030: Dashboard/report read efficiency
 

@@ -12,6 +12,10 @@ The cumulative loan changes below are live on 9 October at 15:53 IST. See the
 [verified release](../implementation/loan-ui-and-servicing-release-20261009.md);
 earlier dated verification sections remain historical evidence.
 
+The current New loan payout-history route is Workspace-wide. Older sections below
+that describe license/register entry defaults or a per-loan override record the
+earlier implementation and are superseded for ordinary New loan entry.
+
 ## Editable paper-number and reference defaults (9 October, deployed)
 
 The owner requests both paper identity fields start with the selected series' next
