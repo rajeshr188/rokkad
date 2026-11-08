@@ -61,6 +61,11 @@ in that archive are historical, never permission to repeat an operation.
   identity guarantees across prospective and completed-payout entry. They are
   internal implementation helpers imported from `services.pawn_drafts`, not
   package-facade APIs.
+- The shared-layout native/HTMX form guard is pending-request feedback only.
+  Preserve submit action values, form/file inputs and custom workflow guards;
+  keep downloads and dedicated controllers explicitly exempt where navigation
+  or request ownership differs. Server-side identity, authorization and replay
+  protection remain action-specific and authoritative.
 - Routine completed-payout draft saves and the routine entry's photo-bound
   preview/admission command selection are handled in
   `web/recording_preparations.py`; keep them separate from archive and correction

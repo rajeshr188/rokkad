@@ -16,6 +16,8 @@ Accepted and historical architecture decisions live here.
 
 ## Current ADRs
 
+- [Shared pending-submission protection](2026-11-08-shared-form-submission-guard.md): native/HTMX pending-request feedback with explicit exclusions; server-side identities and authorization remain authoritative.
+
 - [Independent paper loans and renewal](2026-10-03-independent-paper-loans-and-renewal.md): one paper loan at a time, closing evidence without invented handovers, and ordinary subsequent renewal.
 
 - [Loan transaction coverage](2026-10-03-loan-transaction-completeness.md): scoped paper confirmations, provisional monitoring and guarded reminder delivery.
