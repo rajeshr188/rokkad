@@ -12,7 +12,7 @@
     <a class="btn btn-outline-primary mb-3" href="{% url 'workspace_portability:guided_template' workspace_slug=request.workspace.slug %}"><i class="bi bi-download me-1" aria-hidden="true"></i>Download Excel template</a>
     <a class="btn btn-outline-primary mb-3" href="{% url 'workspace_portability:guided_template' workspace_slug=request.workspace.slug %}?profile=outstanding-register/2">Active checkpoint template</a>
     <a class="btn btn-outline-primary mb-3" href="{% url 'workspace_portability:guided_template' workspace_slug=request.workspace.slug %}?profile=closed-register/1">Closed loans template</a>
-    <h2 class="h5">2. Upload for review</h2><form method="post" enctype="multipart/form-data" data-import-submit>{% csrf_token %}
+    <h2 class="h5">2. Upload for review</h2><form method="post" enctype="multipart/form-data">{% csrf_token %}
       {{ form.non_field_errors }}{% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}<div class="form-text">{{ field.help_text }}</div></div>{% endfor %}
       <button class="btn btn-primary" type="submit">Upload and match customers</button><p class="small text-muted mt-2 mb-0">Uploading creates a private review. It does not create loans or disburse money.</p>
     </form></div></section></div>
@@ -23,5 +23,5 @@
   {% for batch in batches %}<tr><td><a href="{% url 'workspace_portability:guided_batch' workspace_slug=request.workspace.slug batch_id=batch.public_id %}">{{ batch.source_key }} — {{ batch.source_name }}</a></td><td>{{ batch.created_at|date:'d/m/Y H:i' }}</td><td>{{ batch.get_state_display }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No register imports yet.</td></tr>{% endfor %}</tbody></table></div>
   <nav aria-label="Import history">{% if batches.has_previous %}<a href="?page={{ batches.previous_page_number }}">Previous</a>{% endif %} <span>Page {{ batches.number }} of {{ batches.paginator.num_pages }}</span> {% if batches.has_next %}<a href="?page={{ batches.next_page_number }}">Next</a>{% endif %}</nav>
   <p class="small mt-4"><a href="{% url 'workspace_portability:opening_list' workspace_slug=request.workspace.slug %}">Operator-prepared openings</a> · <a href="{% url 'workspace_portability:loan_upload' workspace_slug=request.workspace.slug %}">Complete-history imports</a> · <a href="{% url 'workspace_portability:archive_list' workspace_slug=request.workspace.slug %}">Closed-history archive</a></p>
-</div><script src="{% static 'js/guided-import-submit.js' %}"></script>
+</div>
 {% endblock %}

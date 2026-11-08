@@ -9,6 +9,13 @@ tags: [plans, active]
 
 ## Current sequence
 
+The latest integrated loan-entry change is on main at `8aad3d19` (PR #41).
+The active isolated follow-up is `work/form-submit-guard-20261108`, based on
+that commit. It adds shared native/HTMX pending-request feedback, with explicit
+opt-outs for downloads and the dedicated New loan draft controller. It does not
+change financial commands or make server actions idempotent. The origination
+worktree remains preserved separately; this cross-app guard is a distinct review.
+
 The integrated [loan origination simplification](loan-origination-simplification-20261105.md)
 is on main as `3ce25989`. The active [scoped entry-default visibility
 slice](loan-entry-default-visibility-20261107.md) is on
