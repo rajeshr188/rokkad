@@ -169,6 +169,7 @@ jobs:
           node --test scripts/test_pawn_rate_readiness.cjs
           scripts/test_pawn_draft_amounts.cjs
           scripts/test_pawn_draft_submit.cjs
+          scripts/test_form_submit_guard.cjs
           scripts/test_borrower_outstanding.js
           scripts/test_routine_loan_editor.cjs
           scripts/test_loan_directory.cjs scripts/test_counter_entry.cjs

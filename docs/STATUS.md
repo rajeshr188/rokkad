@@ -7,6 +7,18 @@ tags: [status, architecture]
 
 # Status
 
+## Shared form submission feedback (8 November)
+
+An isolated follow-up from integrated main `8aad3d19` adds a shared browser guard
+for ordinary native POST and submitted HTMX writes. It prevents repeat clicks
+while a request is pending, preserves the selected submit action, and restores
+controls after HTMX responses or browser back/forward navigation. Downloads and
+the dedicated New loan draft controller opt out; the guided-import handler that
+disabled submit controls before serialization is removed. This guard is UI
+feedback only: server identities, replay checks, permissions and business rules
+remain authoritative. Focused local verification and hosted CI are pending on
+`work/form-submit-guard-20261108`; see the [implementation note](implementation/form-submission-protection-20261108.md).
+
 ## New loan duplicate-submit guards (7 November)
 
 The routine New loan form locks after the browser accepts its first submit,
