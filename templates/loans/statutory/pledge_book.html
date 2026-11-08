@@ -9,7 +9,7 @@
 {% csrf_token %}<input type="hidden" name="request_key" value="{{ request_key }}">
 {{ form.non_field_errors }}
 <div class="row g-3">{% for field in form %}<div class="col-md-4">{{ field.label_tag }} {{ field }}{{ field.errors }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}</div>{% endfor %}</div>
-<div class="d-flex flex-wrap gap-2 mt-3">{% if can_export %}<button class="btn btn-primary" type="submit" name="format" value="pdf">Download PDF</button>{% endif %}<button class="btn btn-outline-secondary" type="submit">View entries</button></div>
+<div class="d-flex flex-wrap gap-2 mt-3">{% if can_export %}<button class="btn btn-primary" type="submit" name="format" value="pdf" data-submit-guard="off">Download PDF</button>{% endif %}<button class="btn btn-outline-secondary" type="submit">View entries</button></div>
 <p class="form-text mb-0 mt-2">Compact layouts save paper and have ordinary PDF page numbers. Reports over 1,000 entries are prepared in the background; their private download remains available for 24 hours. Original spacious layouts support up to 100 entries and retain room for handwriting. Neither download opens a physical book or assigns permanent book pages.</p>
 </form>
 {% if recent_reports %}<details class="mb-4"><summary>Your recent PDFs</summary><ul class="mt-2">{% for job in recent_reports %}<li><a href="{% url 'workspace_loans:pledge_book_report_status' request.workspace.slug job.public_id %}">{{ job.created_at|date:"d/m/Y H:i" }} &middot; {{ job.parameters.start }} to {{ job.parameters.end }} &middot; {% if job.status == 'READY' %}Ready to download{% elif job.status == 'QUEUED' or job.status == 'RUNNING' %}Preparing{% else %}Needs attention{% endif %}</a></li>{% endfor %}</ul></details>{% endif %}
@@ -17,7 +17,7 @@
 {% if report %}
 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
 <h2 class="h5 mb-0">{{ report.pending_count }} eligible entries for {{ report.license.license_number }}</h2>
-{% if can_export %}<button class="btn btn-outline-primary" type="submit" form="pledge-book-filters" name="format" value="pdf">Download selected layout PDF</button>{% endif %}
+{% if can_export %}<button class="btn btn-outline-primary" type="submit" form="pledge-book-filters" name="format" value="pdf" data-submit-guard="off">Download selected layout PDF</button>{% endif %}
 </div>
 {% if report.pending_count > report.entries|length %}<p class="alert alert-info">Showing the first {{ report.entries|length }} entries. Download PDF includes all {{ report.pending_count }} eligible entries in the selected scope.</p>{% endif %}
 <p class="small text-body-secondary">Activity through {{ report.cutoff|date:"d/m/Y" }}, using records available at generation time. Late-recorded events are included. No permanent page numbers have been assigned.</p>
