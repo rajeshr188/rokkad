@@ -1,10 +1,17 @@
 name: Workspace RLS checks
+run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.recovery_check == 'draft-review-caption' && 'Recovery draft review verification' || 'Workspace RLS checks' }}
 
 on:
   pull_request:
   push:
     branches: [main, rls-mvp, work/loan-servicing-contract-ld01]
   workflow_dispatch:
+    inputs:
+      recovery_check:
+        description: Recovery-only follow-up; normal/default CI remains complete
+        type: choice
+        default: all
+        options: [all, draft-review-caption]
 
 permissions:
   contents: read
@@ -111,18 +118,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - suite: foundation
-          - suite: boundary
-          - suite: billing
-          - suite: rates
-          - suite: portability
-          - suite: loans
-            shard: 1
-          - suite: loans
-            shard: 2
-          - suite: loans
-            shard: 3
+        # Only an explicit manual recovery follow-up may run the corrected case.
+        # PRs, pushes, and default manual dispatches retain the complete matrix.
+        include: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.recovery_check == 'draft-review-caption' && '[{"suite":"recovery-draft-caption"}]' || '[{"suite":"foundation"},{"suite":"boundary"},{"suite":"billing"},{"suite":"rates"},{"suite":"portability"},{"suite":"loans","shard":1},{"suite":"loans","shard":2},{"suite":"loans","shard":3}]') }}
     services:
       postgres:
         image: postgres:16-bookworm
@@ -296,6 +294,11 @@ jobs:
       - name: Loans regressions
         if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'loans' }}
         run: python scripts/ci_loan_tests.py --shard ${{ matrix.shard }} --shards 3
+      - name: Corrected recovery draft review assertion
+        if: matrix.suite == 'recovery-draft-caption'
+        run: >-
+          python manage.py test --settings django_project.settings.test --noinput
+          apps.tenant_apps.loans.tests.test_pawn_draft_ui.PawnDraftUiTests.test_staff_can_create_view_and_correct_a_draft_only
       - name: Build application image (never publish)
         if: matrix.suite == 'foundation'
         run: docker build -t rokkad-ci .
@@ -313,7 +316,7 @@ jobs:
             -e CLOUDFLARE_R2_SECRET_KEY -e CLOUDFLARE_R2_BUCKET_ENDPOINT \
             rokkad-ci python scripts/start_web.py python manage.py collectstatic --noinput
   result:
-    name: CI result
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.recovery_check == 'draft-review-caption' && 'Targeted recovery verification' || 'CI result' }}
     if: always()
     needs: [changes, documentation, python-quality, foundation]
     runs-on: ubuntu-latest
