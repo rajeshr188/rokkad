@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-02
+updated: 2026-11-13
 tags: [status, architecture]
 ---
 
@@ -22,6 +22,18 @@ Hosted run `43418380882` identified a permission-test fixture that implicitly
 expected the former EXTENDED default. It now explicitly starts EXTENDED before
 attempting forbidden SIMPLE changes, matching main's fixture and preserving
 the assertion that blocked setup requests cannot change the saved workflow.
+
+The complete density-reference scan also identified two Loans UX tests that
+called the removed preference route. Their verification now matches main's
+single-view and viewer-denial checks while preserving the recovery source's
+earlier entry/review flow. Only verification/documentation files change after
+`2964af5a`; the already-rehearsed runtime artifact remains frozen and any final
+acceptance must explicitly prove that source difference contains no application
+or migration change. Never relabel the frozen image as a later source build.
+All 42 focused verification checks now pass against frozen image `e88a1702536a`
+using the corrected verification modules and an isolated synthetic database.
+Both frozen images and their matching static sets pass independent off-host
+download/decryption/hash verification; complete hosted acceptance remains.
 
 This page records current source/release distinctions and selected work. Complete
 dated history and its exact originals are preserved in the
