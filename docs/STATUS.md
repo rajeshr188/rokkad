@@ -18,6 +18,11 @@ and appearance acceptance with the removed Guided/Compact preference; no
 application or lending behavior changes. Hosted acceptance and off-host image
 custody remain required. No production application deployment is authorized here.
 
+Hosted run `43418380882` identified a permission-test fixture that implicitly
+expected the former EXTENDED default. It now explicitly starts EXTENDED before
+attempting forbidden SIMPLE changes, matching main's fixture and preserving
+the assertion that blocked setup requests cannot change the saved workflow.
+
 This page records current source/release distinctions and selected work. Complete
 dated history and its exact originals are preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md).
