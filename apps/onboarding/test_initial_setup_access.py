@@ -198,6 +198,7 @@ class InitialBusinessSetupAccessTests(TestCase):
         self.assertNotEqual(response.url, self.url("workspace_subscriptions:plan-list"))
 
     def test_expired_cancelled_and_restricted_workspaces_do_not_get_setup_writes(self):
+        Company.objects.filter(pk=self.workspace.pk).update(loan_workflow="EXTENDED")
         plan = Plan.objects.create(name="Initial test trial", tier="starter", price=0)
         subscription = Subscription.objects.create(
             company=self.workspace,
