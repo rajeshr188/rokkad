@@ -7,6 +7,17 @@ tags: [status, architecture]
 
 # Status
 
+## Compatible recovery release source (13 November)
+
+This branch is based on deployed source `ce1c552c`, with compatibility for main's
+accounts 0004 / orgs 0014 schema and workflow defaults. It is a separate recovery
+release source, not a feature for integration into main. The synthetic upgrade,
+post-write fallback, photo preservation, RLS and exact pre-release restore
+rehearsal passed for `653c93a4`. This follow-up only aligns the hosted test list
+and appearance acceptance with the removed Guided/Compact preference; no
+application or lending behavior changes. Hosted acceptance and off-host image
+custody remain required. No production application deployment is authorized here.
+
 This page records current source/release distinctions and selected work. Complete
 dated history and its exact originals are preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md).
