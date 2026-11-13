@@ -118,7 +118,6 @@ TEMPLATES = [
                 "django.template.context_processors.debug",
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
-                "accounts.context_processors.presentation_preferences",
                 "django.contrib.messages.context_processors.messages",
                 "apps.orgs.context_processors.theme_processor",
                 # UI/UX enhancements
