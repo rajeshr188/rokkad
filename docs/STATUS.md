@@ -35,6 +35,17 @@ using the corrected verification modules and an isolated synthetic database.
 Both frozen images and their matching static sets pass independent off-host
 download/decryption/hash verification; complete hosted acceptance remains.
 
+Full validation run `43423577870` passed all suites except one obsolete caption
+assertion among 1,020 tests in Loans shard 2. The frozen SIMPLE workflow correctly
+offers the owner "Review and disburse". Main already removes the obsolete
+"Review loan" caption assertion from this draft-only scenario; the same one-line
+correction retains every draft, photograph, permission and no-posting assertion.
+A fixed, explicitly manual recovery follow-up runs the complete affected test
+with normal schema/runtime checks; its result has a distinct targeted name.
+Ordinary PR/push/default manual CI retains all eight application jobs. Acceptance
+must combine the unchanged-runtime full-run evidence with this corrected test;
+do not describe the original failed full run as successful.
+
 This page records current source/release distinctions and selected work. Complete
 dated history and its exact originals are preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md).

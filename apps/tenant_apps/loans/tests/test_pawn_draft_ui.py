@@ -1315,7 +1315,6 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertContains(detail, "data-loan-dates")
         self.assertContains(detail, "Draft created")
         self.assertContains(detail, loan.loan_date.strftime("%d/%m/%Y"))
-        self.assertContains(detail, "Review loan")
         self.assertContains(detail, "Capture collateral photograph")
         self.assertContains(detail, 'capture="environment"')
         self.assertContains(detail, f"{photo_url}?inline=1")
