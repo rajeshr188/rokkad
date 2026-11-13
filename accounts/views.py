@@ -2,45 +2,11 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
-from django.views.decorators.cache import never_cache
-from django.http import JsonResponse
-from django.utils.http import url_has_allowed_host_and_scheme
 
 from apps.orgs.tenant_context import resolve_preferred_workspace
 
-from .forms import DensityPreferenceForm, UserProfileForm
+from .forms import UserProfileForm
 from .models import UserProfile
-
-
-@login_required
-@require_POST
-@never_cache
-def set_ui_density(request):
-    """Save only the authenticated actor's presentation choice."""
-    form = DensityPreferenceForm(request.POST)
-    wants_json = request.headers.get("Accept") == "application/json"
-    if not form.is_valid():
-        if wants_json:
-            return JsonResponse({"error": "Choose Guided or Compact."}, status=400)
-        return render(
-            request, "company/account_settings.html", {"density_form": form}, status=400
-        )
-    density = form.cleaned_data["ui_density"]
-    profile, _ = UserProfile.objects.get_or_create(user=request.user)
-    # A narrow update cannot overwrite a concurrent Workspace/profile edit.
-    UserProfile.objects.filter(pk=profile.pk, user=request.user).update(
-        ui_density=density
-    )
-    if wants_json:
-        return JsonResponse({"ui_density": density})
-    messages.success(request, "Application density saved for your account.")
-    target = request.POST.get("next", "")
-    if not url_has_allowed_host_and_scheme(
-        target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
-    ):
-        target = "account_settings"
-    return redirect(target)
-
 
 # views.py
 

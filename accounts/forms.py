@@ -79,11 +79,3 @@ class UserProfileForm(forms.ModelForm):
 
 class SwitchWorkspaceForm(forms.Form):
     workspace_id = forms.IntegerField(label="Workspace ID", required=True)
-
-
-class DensityPreferenceForm(forms.Form):
-    ui_density = forms.ChoiceField(
-        label="Application density",
-        choices=UserProfile.Density.choices,
-        widget=forms.RadioSelect(attrs={"class": "form-check-input"}),
-    )
