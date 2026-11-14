@@ -17,6 +17,13 @@ The earlier Workspace-routing baseline remains in the
 
 ## Product and ownership
 
+- Immediate loan completion must sign the persisted draft representation. Django
+  can retain an input Decimal such as `0.90` after save while PostgreSQL returns
+  `0.900000`; string-valued LTV contract evidence then falsely changes on reload.
+  Refresh before the internal review, retain complete contract/authority checks,
+  and test direct exception completion as well as the separate draft/review path.
+  See the [local investigation](implementation/immediate-ltv-review-fix-20261114.md).
+
 - Simplification covers operator journeys and internal engineering/architecture.
   Remove proven redundant routes, wrappers, representations and build/runtime
   machinery in small verified changes. Fewer files alone is not acceptance:
