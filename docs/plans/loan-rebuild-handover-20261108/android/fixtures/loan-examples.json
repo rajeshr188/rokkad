@@ -1,0 +1,272 @@
+{
+  "contract": "pawn-prototype/1.0",
+  "calculation_profile": "DAILY_SIMPLE_365_V1",
+  "currency": "INR",
+  "note": "Fictional deterministic test inputs, not recommended lending terms. kinds define test adapters, not runtime API schemas.",
+  "cases": [
+    {
+      "id": "interest-same-day",
+      "kind": "interest",
+      "input": {
+        "principal": "10000.00",
+        "annual_rate": "0.36500000",
+        "start": "2026-11-01",
+        "end": "2026-11-01"
+      },
+      "expected": {
+        "days": 0,
+        "interest": "0.00",
+        "debt": "10000.00"
+      }
+    },
+    {
+      "id": "interest-ten-days",
+      "kind": "interest",
+      "input": {
+        "principal": "10000.00",
+        "annual_rate": "0.36500000",
+        "start": "2026-11-01",
+        "end": "2026-11-11"
+      },
+      "expected": {
+        "days": 10,
+        "interest": "100.00",
+        "debt": "10100.00"
+      }
+    },
+    {
+      "id": "interest-maturity",
+      "kind": "interest",
+      "input": {
+        "principal": "10000.00",
+        "annual_rate": "0.36500000",
+        "start": "2026-11-01",
+        "end": "2026-12-01"
+      },
+      "expected": {
+        "days": 30,
+        "interest": "300.00",
+        "debt": "10300.00"
+      }
+    },
+    {
+      "id": "daily-rounding",
+      "kind": "interest",
+      "input": {
+        "principal": "10000.00",
+        "annual_rate": "0.24000000",
+        "start": "2026-11-01",
+        "end": "2026-12-01"
+      },
+      "expected": {
+        "days": 30,
+        "daily_charge": "6.58",
+        "interest": "197.40",
+        "debt": "10197.40"
+      }
+    },
+    {
+      "id": "leap-year-fixed-denominator",
+      "kind": "interest",
+      "input": {
+        "principal": "10000.00",
+        "annual_rate": "0.36500000",
+        "start": "2028-02-28",
+        "end": "2028-03-01"
+      },
+      "expected": {
+        "days": 2,
+        "interest": "20.00",
+        "debt": "10020.00"
+      }
+    },
+    {
+      "id": "zero-rate",
+      "kind": "interest",
+      "input": {
+        "principal": "10000.00",
+        "annual_rate": "0.00000000",
+        "start": "2026-11-01",
+        "end": "2026-12-01"
+      },
+      "expected": {
+        "days": 30,
+        "interest": "0.00",
+        "debt": "10000.00"
+      }
+    },
+    {
+      "id": "partial-repayment",
+      "kind": "servicing",
+      "input": {
+        "principal": "10000.00",
+        "annual_rate": "0.36500000",
+        "start": "2026-11-01",
+        "end": "2026-12-01",
+        "payments": [
+          {
+            "date": "2026-11-11",
+            "amount": "1100.00"
+          }
+        ]
+      },
+      "expected": {
+        "allocations": [
+          {
+            "interest": "100.00",
+            "principal": "1000.00"
+          }
+        ],
+        "remaining_principal": "9000.00",
+        "unpaid_interest": "180.00",
+        "debt": "9180.00"
+      }
+    },
+    {
+      "id": "partial-interest-only",
+      "kind": "servicing",
+      "input": {
+        "principal": "10000.00",
+        "annual_rate": "0.36500000",
+        "start": "2026-11-01",
+        "end": "2026-12-01",
+        "payments": [
+          {
+            "date": "2026-11-11",
+            "amount": "50.00"
+          }
+        ]
+      },
+      "expected": {
+        "allocations": [
+          {
+            "interest": "50.00",
+            "principal": "0.00"
+          }
+        ],
+        "remaining_principal": "10000.00",
+        "unpaid_interest": "250.00",
+        "debt": "10250.00"
+      }
+    },
+    {
+      "id": "maturity-due-today",
+      "kind": "delinquency",
+      "input": {
+        "principal": "10000.00",
+        "annual_rate": "0.36500000",
+        "start": "2026-11-01",
+        "maturity": "2026-12-01",
+        "as_of": "2026-12-01",
+        "payments": []
+      },
+      "expected": {
+        "dpd": 0,
+        "overdue": "0.00",
+        "due_today": "10300.00",
+        "debt": "10300.00"
+      }
+    },
+    {
+      "id": "maturity-next-day",
+      "kind": "delinquency",
+      "input": {
+        "principal": "10000.00",
+        "annual_rate": "0.36500000",
+        "start": "2026-11-01",
+        "maturity": "2026-12-01",
+        "as_of": "2026-12-02",
+        "payments": []
+      },
+      "expected": {
+        "dpd": 1,
+        "overdue": "10300.00",
+        "post_maturity_interest": "10.00",
+        "debt": "10310.00"
+      }
+    },
+    {
+      "id": "ltv-breach-without-shortfall",
+      "kind": "risk",
+      "input": {
+        "exposure": "10300.00",
+        "eligible_value": "12500.00",
+        "reference_ltv": "0.80000000"
+      },
+      "expected": {
+        "ltv_percent": "82.40",
+        "headroom": "-300.00",
+        "shortfall": "0.00",
+        "reference_breach": true
+      }
+    },
+    {
+      "id": "ltv-equality",
+      "kind": "risk",
+      "input": {
+        "exposure": "10000.00",
+        "eligible_value": "12500.00",
+        "reference_ltv": "0.80000000"
+      },
+      "expected": {
+        "ltv_percent": "80.00",
+        "headroom": "0.00",
+        "shortfall": "0.00",
+        "reference_breach": false
+      }
+    },
+    {
+      "id": "full-shortfall",
+      "kind": "risk",
+      "input": {
+        "exposure": "10300.00",
+        "eligible_value": "9000.00",
+        "reference_ltv": "0.80000000"
+      },
+      "expected": {
+        "ltv_percent": "114.44",
+        "headroom": "-3100.00",
+        "shortfall": "1300.00",
+        "reference_breach": true
+      }
+    },
+    {
+      "id": "valuation-last-valid-day",
+      "kind": "freshness",
+      "input": {
+        "observed_on": "2026-11-01",
+        "as_of": "2026-11-08",
+        "max_age_days": 7
+      },
+      "expected": {
+        "usable": true
+      }
+    },
+    {
+      "id": "valuation-stale",
+      "kind": "freshness",
+      "input": {
+        "observed_on": "2026-11-01",
+        "as_of": "2026-11-09",
+        "max_age_days": 7
+      },
+      "expected": {
+        "usable": false,
+        "reason": "STALE_APPRAISAL"
+      }
+    },
+    {
+      "id": "future-valuation",
+      "kind": "freshness",
+      "input": {
+        "observed_on": "2026-11-10",
+        "as_of": "2026-11-09",
+        "max_age_days": 7
+      },
+      "expected": {
+        "usable": false,
+        "reason": "FUTURE_APPRAISAL"
+      }
+    }
+  ]
+}

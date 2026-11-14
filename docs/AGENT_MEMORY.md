@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-07
+updated: 2026-11-14
 tags: [agents, context, architecture]
 ---
 
@@ -13,6 +13,31 @@ holds durable rules; the full previous chronology is preserved in the
 in that archive are historical, never permission to repeat an operation.
 
 ## Product and ownership
+
+- Current synthetic development uses the isolated `rokkad-dev` Compose database
+  and media volumes, with ignored `.env.container` and owner/runtime separation.
+  See the [14 November baseline](implementation/development-baseline-20261114.md).
+  Preserve the old shared development database; its earlier 118-pending-migration
+  finding is not authorization to upgrade it. Local fixture credentials stay private.
+  The narrow documentation-index CI improvement is committed and locally verified.
+  On 14 November the owner explicitly approves pushing only
+  `docs/development-consolidation-20261114` to private `rajeshr188/rokkad`, with no
+  PR or hosted CI yet. This resolves the earlier automatic publication-scope hold
+  for the branch-only push. Verify no existing PR would trigger synchronize CI.
+  PR creation, CI dispatch, merge and deployment remain outside that approval.
+  Local commits do not imply push, PR, integration or deployment.
+  Subsequently, after the recommendation to publish the combined CI work for one
+  full validation, the owner says to proceed. The selected scope is the existing
+  `work/ci-fixture-deduplication-20261114` branch to the same private repository,
+  one PR against main and its normal full CI run. Keep the UI branch separate;
+  merge and deployment remain outside this step. Read Status and exact task
+  receipts for actual publication and hosted results.
+
+- Separate Django web and standalone Kotlin/Compose Android loan prototypes have
+  handover specifications dated 8 November. They are not implemented capabilities
+  or replacements for maintained Rokkad. If pursued, use separate repositories,
+  synthetic data and the documented fictional prototype profile; do not reinterpret
+  current customer contracts.
 
 - Rokkad is shared-schema pawn-lending SaaS. Party, Loans, Rates and Notify v2
   are the supported business apps. DEA/accounting, Girvi, Contact, Product and
@@ -112,6 +137,10 @@ in that archive are historical, never permission to repeat an operation.
   See [portability](architecture/data-portability.md).
 - Generic model import must not bypass reviewed Loans admission. Preserve original
   customer/source/media evidence, explicit gaps, reconciliation and actor authority.
+- Discretionary portability expansion is frozen following the 7 November audit.
+  The recommended customer-surface and fixture-extraction changes are not implemented.
+  Preserve existing formats, reviewed financial admission, retained evidence and
+  recovery paths; see [the audit](architecture/data-portability-redundancy-audit-20261107.md).
 - Khata, funding and pawn are distinct supported capabilities with their own
   boundaries. Templates may be selected dynamically; do not remove them based only
   on a literal-reference search.
@@ -146,9 +175,35 @@ in that archive are historical, never permission to repeat an operation.
 - Never print credentials, raw recovery keys, customer dumps or private media.
   Ignored outputs, backups, exports and snapshots can be irreplaceable evidence.
   Prior access/transfer approvals are specific to their destinations and scopes.
+- The historical application has a separately verified offline restoration.
+  Its Linode retirement was still pending in the 5 November record; do not remove
+  shared DNS/mail or other instances. See
+  [legacy preservation](implementation/legacy-offline-preservation-20261105.md).
 
 ## Development and repository practice
 
+- The owner expects proactive commit/push/pull/PR/retirement recommendations at
+  each meaningful task stage. Follow the active Git/worktree rules in AGENTS.md:
+  account for existing dirty/local-only work first, keep one coherent active task
+  branch, add checkouts only for real isolation, and report uncommitted/local/
+  pushed/merged/deployed states separately. Keep preserved history/recovery refs;
+  a low active branch/worktree target never authorizes discarding unfinished work.
+- The production PostgreSQL and Caddy containers retain historical rehearsal
+  names. They serve the live database and HTTPS; do not retire their whole
+  containers/volume as obsolete rehearsals. Individual old database copies need
+  their own reference/recovery review. The [13 November diagnosis](implementation/production-oom-and-cleanup-assessment-20261113.md)
+  identifies eight web OOM kills overlapping daily storage reconciliation through
+  `docker exec` sharing the web cgroup. On 13 November the approved inventory
+  helper `/etc/rokkad/run-storage-inventory.py` replaced that service command;
+  its disposable container has 512 MiB, no extra swap and half a CPU. Actor,
+  image/configuration and timer are unchanged; cancellation and real-run
+  acceptance passed without another web OOM. Its encrypted release-configuration
+  supplement is outside hourly expiry; ordinary hourly backups do not capture
+  these systemd/helper files. Preserve/review this reader at each release.
+  Four explicitly approved local September archive duplicates were expired;
+  their five R2 recovery objects and local manifest remain protected. Keep
+  current runtime resources until the other seven incidents and full workload
+  are measured. This approval does not authorize another cleanup batch.
 - Python 3.14/PostgreSQL 16 are the development/CI baseline. Runtime, development
   and browser requirements have separate exact pins/locks. Do not upgrade packages
   during cleanup or freeze developer extras into runtime dependencies.
@@ -159,11 +214,73 @@ in that archive are historical, never permission to repeat an operation.
   Web/workers use restricted runtime credentials. Tests use
   django_project.settings.test and a uniquely named disposable local database;
   never share one database between competing suites or test business databases.
+- Image rollback requires a compatible schema and write contract. The
+  [13 November origination recovery rehearsal](implementation/origination-upgrade-recovery-rehearsal-20261113.md)
+  proves original-image incompatibility after accounts 0004 and no exact reversal
+  of orgs 0014 defaults. The local compatibility recovery branch is a distinct
+  release source, not a main feature. Preserve subsequent customer writes;
+  pre-release database restore is a pre-reopen recovery path, not automatic
+  rollback after activity resumes.
+- Production has applied accounts 0004 and orgs 0014 in the
+  [13 November deployment](implementation/origination-production-cutover-20261113.md).
+  The original pre-upgrade image is not an image-only rollback for the current
+  schema. A migration role's privileged schema/RLS capability does not imply
+  SELECT on every retained legacy table: use the existing backup read path with
+  forced read-only SQL for complete fingerprints, not blanket grants. Financial
+  parity payloads need deterministic outer Workspace ordering. Production smoke
+  checks must respect real subscription restrictions; owner status is not a
+  commercial write bypass. Observe a slow active backup through genuine remote
+  completion instead of inventing acceptance or blindly starting another dump.
+- Desktop and server Docker archive readers can select different image manifests.
+  The [13 November cutover preparation](implementation/origination-production-cutover-20261113.md)
+  verifies an explicit streamed Docker-manifest import retaining all configuration
+  and layer blobs; bind actual server image IDs to source, complete runtime
+  configuration and ordered layers. A local config digest is not necessarily the
+  server manifest ID. Do not silently substitute images or overwrite occupied
+  tags. Derived operational configuration exports need their own payload/destination
+  authorization; approval of the original snapshot does not automatically include
+  a newly generated packet. Preserve the final quiesced backup before migration;
+  background writers reopening also ends the pre-write restore boundary.
+- The [13 November release-readiness check](implementation/release-readiness-20261113.md)
+  restored the explicitly approved real encrypted snapshot into disposable local
+  Docker, compared all table/sequence fingerprints and restricted-role reads,
+  then removed that customer-data volume. Plaintext customer dumps/configuration
+  must not enter the synced repository; encrypted transfer approval is specific
+  to its payload and private destination. Configuration capture preserves the
+  approved 127 files and current static assets, not exhaustive new-host bootstrap.
+  The final recovery branch follows main's existing permission-test fixture by
+  explicitly choosing EXTENDED before proving forbidden SIMPLE requests cannot
+  change it. Keep fixture corrections separate from business-rule changes.
+  Its later full recovery run had one obsolete UI-caption assertion; the exact
+  main correction and complete hosted scenario follow-up passed. Acceptance
+  retains the failed full run and combines its other passing cases with that
+  follow-up, using explicit verification-only Git-tree equivalence. Never call
+  the old run green or relabel the frozen runtime image as a later test commit.
 - Migration tests restore the full original leaf graph. Fresh migration-seeded
   roles are not equivalent to a flushed/reused database missing those seeds.
 - Loan CI discovers every test occurrence and balances complete classes; timing
   cannot select omissions. Docs-only selection is narrow and fails to full checks
   when history or change classification is uncertain.
+  A local 14 November extension permits reduced PR coverage only for five exact
+  loan-detail presentation paths listed in the [CI guide](implementation/container-and-ci.md#ci).
+  It retains foundation, boundary, portability, all three Loans shards and existing
+  native/imported browser cases; only billing and Rates are omitted. Code pushes,
+  manual runs and any unmapped/shared/financial/migration/RLS path stay full.
+  Quality and selector/result/shard guards run independently of the selected
+  matrix; the final result validates the complete plan and required statuses.
+  Manual/uncertain-history runs include browser acceptance. This is a local
+  checkpoint, not hosted acceptance or permission to publish; read Status.
+  Shared portability setup now uses `LoanHistoryFixture`, `LegacyOpeningFixture`
+  and `PortabilityConcurrencyFixture`; original parent test suites remain. Four
+  fixture-reuse children supply only their own scenarios, guarded by
+  `test_fixture_discovery.py`. The dated identity map accounts for 77 removed
+  repeats and one new guard. Other inheritance variants have distinct setup/
+  configuration and are not blanket deduplication candidates. Read Status for
+  integration state; this local test-only change does not authorize hosted CI.
+  The navigation index `docs/README.md` now joins eligible prose checkpoints;
+  root agent instructions, architecture/domain contracts, executable changes,
+  JSON/hash files and checkout attributes retain full checks. The selector change
+  itself requires full CI. Batch local edits before publishing the final PR head.
   Use scripts/ci_loan_tests.py for complete Loans verification: the 31 October
   multi-label direct invocation found 1,943 combined tests, while the existing
   explicit-top-level CI discovery proves 3,188 Loans occurrences. Do not label a
@@ -180,6 +297,13 @@ in that archive are historical, never permission to repeat an operation.
 - Worktree retirement requires a verified recovery checkpoint plus review of
   untracked/ignored contents and active processes. No blanket git clean, recursive
   artifact deletion or pruning of preserved/dirty worktrees.
+- The [14 November retirement](implementation/worktree-retirement-20261114.md)
+  preserves all branch/stash history, the root's uncommitted files and a complete
+  Git-object recovery packet, including eleven unreferenced commits. Consult its
+  progress register and archive dependencies before further cleanup. The older
+  consolidation's expanded folders are expired; its compact artifact archives
+  remain dependencies. Keep paused experiments as refs/evidence and do not merge
+  historical variants or apply old stashes merely because they were recovered.
 - Windows PowerShell previously exhausted memory. Prefer cmd.exe. The sandboxed
   cleanup baseline also had severe local file-I/O delays; use bounded logs and
   direct local test access rather than repeatedly launching the same suite.
