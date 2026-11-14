@@ -631,29 +631,6 @@ def started_month_charge_allowed(policy):
     )
 
 
-def monthly_collection_balance(loan, on):
-    from dataclasses import replace
-
-    balance = get_pawn_loan_balance(loan, as_of_date=on)
-    extra = sum(
-        (
-            row.recognized_interest
-            for row in preview_pawn_loan_accruals(loan.pk, as_of_date=on)
-        ),
-        Decimal("0"),
-    )
-    return replace(
-        balance,
-        interest_outstanding=balance.interest_outstanding + extra,
-        current_interest_outstanding=balance.current_interest_outstanding
-        + (Decimal("0") if on > balance.due_date else extra),
-        overdue_interest_outstanding=balance.overdue_interest_outstanding
-        + (extra if on > balance.due_date else Decimal("0")),
-        total_due=balance.total_due + extra,
-        closure_ready=balance.closure_ready and extra == 0,
-    )
-
-
 def recognize_due_monthly_interest(loan, on, *, actor, include_partial=True):
     """Native monthly recognition inside an authorized, locked repayment command."""
     if started_month_charge_allowed(loan.policy_snapshot):
@@ -818,16 +795,6 @@ def _partial_fraction(
         cutoff_days=policy.partial_month_cutoff_days,
         lower_fraction=policy.partial_month_lower_fraction,
     )
-
-
-def _capitalized_boundaries(loan):
-    return {
-        int(event.payload["capitalization"]["through_period_number"])
-        for event in loan.loan_events.filter(
-            event_kind=TransactionKind.INTEREST_CAPITALIZATION.value
-        )
-        if event.payload.get("capitalization")
-    }
 
 
 def build_pawn_accrual_detail(preview, policy):
