@@ -19,19 +19,15 @@ in that archive are historical, never permission to repeat an operation.
   See the [14 November baseline](implementation/development-baseline-20261114.md).
   Preserve the old shared development database; its earlier 118-pending-migration
   finding is not authorization to upgrade it. Local fixture credentials stay private.
-  The narrow documentation-index CI improvement is committed and locally verified.
-  On 14 November the owner explicitly approves pushing only
-  `docs/development-consolidation-20261114` to private `rajeshr188/rokkad`, with no
-  PR or hosted CI yet. This resolves the earlier automatic publication-scope hold
-  for the branch-only push. Verify no existing PR would trigger synchronize CI.
-  PR creation, CI dispatch, merge and deployment remain outside that approval.
-  Local commits do not imply push, PR, integration or deployment.
-  Subsequently, after the recommendation to publish the combined CI work for one
-  full validation, the owner says to proceed. The selected scope is the existing
-  `work/ci-fixture-deduplication-20261114` branch to the same private repository,
-  one PR against main and its normal full CI run. Keep the UI branch separate;
-  merge and deployment remain outside this step. Read Status and exact task
-  receipts for actual publication and hosted results.
+  The documentation/CI consolidation is integrated through PR #43 after the owner
+  proceeds with publication, full validation and then integration. Earlier
+  branch-only/PR holds in dated records are historical for this completed stack.
+  Read Status and its linked runs for exact source and acceptance identities.
+  The documentation task ref is retired only after its history is verified in
+  main; retire the integrated CI ref after its prose follow-up lands. Preserve
+  the separate local UI checkpoint and compatible recovery checkout. Local
+  commits, pushes, merges and pulls remain distinct from deployment; this CI/docs
+  integration does not authorize a production operation.
 
 - Separate Django web and standalone Kotlin/Compose Android loan prototypes have
   handover specifications dated 8 November. They are not implemented capabilities
@@ -261,22 +257,23 @@ in that archive are historical, never permission to repeat an operation.
 - Loan CI discovers every test occurrence and balances complete classes; timing
   cannot select omissions. Docs-only selection is narrow and fails to full checks
   when history or change classification is uncertain.
-  A local 14 November extension permits reduced PR coverage only for five exact
+  The 14 November extension permits reduced PR coverage only for five exact
   loan-detail presentation paths listed in the [CI guide](implementation/container-and-ci.md#ci).
   It retains foundation, boundary, portability, all three Loans shards and existing
   native/imported browser cases; only billing and Rates are omitted. Code pushes,
   manual runs and any unmapped/shared/financial/migration/RLS path stay full.
   Quality and selector/result/shard guards run independently of the selected
   matrix; the final result validates the complete plan and required statuses.
-  Manual/uncertain-history runs include browser acceptance. This is a local
-  checkpoint, not hosted acceptance or permission to publish; read Status.
+  Manual/uncertain-history runs include browser acceptance. Full hosted PR
+  acceptance is recorded in Status; the reduced UI route has selector/gate and
+  local native/imported browser acceptance, not its own hosted UI exercise yet.
   Shared portability setup now uses `LoanHistoryFixture`, `LegacyOpeningFixture`
   and `PortabilityConcurrencyFixture`; original parent test suites remain. Four
   fixture-reuse children supply only their own scenarios, guarded by
   `test_fixture_discovery.py`. The dated identity map accounts for 77 removed
   repeats and one new guard. Other inheritance variants have distinct setup/
   configuration and are not blanket deduplication candidates. Read Status for
-  integration state; this local test-only change does not authorize hosted CI.
+  integration state and action-specific publication/validation authorization.
   The navigation index `docs/README.md` now joins eligible prose checkpoints;
   root agent instructions, architecture/domain contracts, executable changes,
   JSON/hash files and checkout attributes retain full checks. The selector change

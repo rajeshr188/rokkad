@@ -7,6 +7,42 @@ tags: [status, architecture]
 
 # Status
 
+## CI consolidation integrated and verified (14 November)
+
+[PR #43](https://github.com/rajeshr188/rokkad/pull/43) is merged as `607093ef` using
+a merge commit, preserving the individual documentation and CI commits. Its exact
+head `1c3d7f2d` passed [full PR run 43572185920](https://github.com/rajeshr188/rokkad/actions/runs/43572185920)
+on attempt 1: all eight database jobs, 5,137 Django cases, quality/CI guards and
+the final result. All three Loans audits retain the same 3,205-case coverage hash.
+GitHub's tested merge tree equals the published branch tree.
+
+The owner's subsequent proceed authorizes this integration and normal local
+fast-forward/retirement. Local main is fast-forwarded to `607093ef`.
+This is the CI/source checkpoint; later prose-only merges can advance the Git
+head without changing that source. Verify origin/main for the current Git head.
+[Main push run 43576912206](https://github.com/rajeshr188/rokkad/actions/runs/43576912206)
+also passes on attempt 1, including all eight database jobs, quality and the
+final result. The merged source tree equals the accepted PR source tree. This
+prose-only record uses the existing CI branch after the full main run finishes,
+so it cannot cancel that full validation; no new branch/worktree is created.
+No production deployment, migration, configuration or data operation occurs.
+
+The documentation branch `docs/development-consolidation-20261114` is retired
+locally/remotely after exact-head, ancestor and open-PR checks. Its `7feace0e`
+history remains reachable from main. The integrated CI task ref is eligible for
+retirement after this prose record lands. UI `f7c88771`, compatible recovery
+`7f0721aa`, paused references and all three stashes remain. Only these two
+completed task refs are retirement candidates; do not prune historical holds.
+Receipts stay under ignored `.tmp/ci-integration-20261114/`.
+
+The accepted PR's combined portability/WhatsApp job selects 950 cases versus
+1,026 on previous main: 77 repeated executions removed plus one new guard. Its
+job elapsed falls from 22:36 to 15:36 in this single uncontrolled comparison;
+the eight database jobs sum to 116.17 minutes versus 127.12. These elapsed figures
+are not invoices or guaranteed savings. Current Loans timings cover all 3,205
+cases/370 classes and are preserved for later profiling; no timing profile,
+volume lane or schema optimization is included in this integration.
+
 ## Combined CI publication prepared (14 November)
 
 After the recommendation to review and publish one final CI revision for full
