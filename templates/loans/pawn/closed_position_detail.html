@@ -14,8 +14,8 @@
  <dt class="col-sm-4">Original loan date</dt><dd class="col-sm-8">{{ loan.loan_date|date:"d/m/Y"|default:"Unknown" }}</dd>
  <dt class="col-sm-4">Closure date</dt><dd class="col-sm-8">{{ closed_on|date:"d/m/Y"|default:"Unknown" }}</dd>
  <dt class="col-sm-4">Original principal</dt><dd class="col-sm-8">{% if loan.principal_amount != None %}₹{{ loan.principal_amount|indian_money }}{% else %}Unknown{% endif %}</dd>
- {% if source_details and source_details.stored_amount != None %}<dt class="col-sm-4">Stored loan amount (source)</dt><dd class="col-sm-8 text-break">{{ source_details.stored_amount }}<div class="small text-body-secondary">Preserved source value; not verified original principal, current debt or the amount collected at release.</div></dd>{% endif %}
- <dt class="col-sm-4">Monthly interest rate</dt><dd class="col-sm-8">{% if loan.monthly_interest_rate != None %}{{ loan.monthly_interest_rate }}%{% else %}Unknown{% endif %}</dd>
+ {% if source_details and source_details.stored_amount != None %}<dt class="col-sm-4">Stored loan amount (source)</dt><dd class="col-sm-8 text-break">{{ source_details.stored_amount|indian_money }}<div class="small text-body-secondary">Preserved source value; not verified original principal, current debt or the amount collected at release.</div></dd>{% endif %}
+ <dt class="col-sm-4">Monthly interest rate</dt><dd class="col-sm-8">{% if loan.monthly_interest_rate != None %}{{ loan.monthly_interest_rate|compact_decimal }}%{% else %}Unknown{% endif %}</dd>
  <dt class="col-sm-4">Agreed tenure</dt><dd class="col-sm-8">{% if loan.tenure_months %}{{ loan.tenure_months }} months{% else %}Unknown{% endif %}</dd>
  <dt class="col-sm-4">Entered into Rokkad</dt><dd class="col-sm-8">{{ loan.created_at|date:"d/m/Y, H:i T" }}</dd>
 </dl>
@@ -27,7 +27,7 @@
  {% if source_details.inline_collateral %}<h3 class="h6">Description from source</h3><p class="text-break" style="white-space:pre-wrap">{{ source_details.inline_collateral }}</p>{% endif %}
  {% if source_details.collateral == None %}<p>{% if source_details.inline_collateral %}Separate item measurements are not established in the supplied summary.{% else %}Collateral details are not established in the supplied summary. Any retained item fields appear below.{% endif %}</p>
  {% elif source_details.collateral %}<div class="table-responsive"><table class="table"><thead><tr><th scope="col">Description</th><th scope="col">Quantity</th><th scope="col">Net weight (g)</th><th scope="col">Gross weight (g)</th></tr></thead><tbody>
- {% for item in source_details.collateral %}<tr><td class="text-break">{{ item.description }}</td><td>{{ item.quantity|default_if_none:"Not recorded" }}</td><td>{{ item.net_weight|default_if_none:"Not established" }}</td><td>{{ item.gross_weight|default_if_none:"Not established" }}</td></tr>{% endfor %}
+ {% for item in source_details.collateral %}<tr><td class="text-break">{{ item.description }}</td><td>{{ item.quantity|default_if_none:"Not recorded" }}</td><td>{{ item.net_weight|default_if_none:"Not established"|compact_decimal }}</td><td>{{ item.gross_weight|default_if_none:"Not established"|compact_decimal }}</td></tr>{% endfor %}
  </tbody></table></div>{% else %}<p>The supplied summary explicitly lists no collateral items.</p>{% endif %}
  {% if source_details.source_groups.items %}<details><summary>Item details from source ({{ source_details.source_groups.items|length }})</summary><div class="mt-3">{% include 'data_portability/_archive_source_fields.html' with records=source_details.source_groups.items %}</div></details>{% endif %}
 </section>

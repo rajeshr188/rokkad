@@ -8,10 +8,18 @@ from apps.tenant_apps.loans.selectors.risk import get_pawn_loan_risk_assessment
 
 
 class RiskAssessmentTests(SimpleTestCase):
-    policy = RiskPolicy("policy-v1", 30, 1, 90, Decimal("0.70"), Decimal("0.75"), Decimal("0.90"))
+    policy = RiskPolicy(
+        "policy-v1", 30, 1, 90, Decimal("0.70"), Decimal("0.75"), Decimal("0.90")
+    )
 
     def assess(self, **overrides):
-        values = dict(as_of_date=date(2026, 8, 11), maturity_date=date(2026, 9, 10), days_past_due=0, ltv_ratio=Decimal("0.60"), policy=self.policy)
+        values = dict(
+            as_of_date=date(2026, 8, 11),
+            maturity_date=date(2026, 9, 10),
+            days_past_due=0,
+            ltv_ratio=Decimal("0.60"),
+            policy=self.policy,
+        )
         values.update(overrides)
         return assess_pawn_loan_risk(**values)
 
@@ -34,9 +42,22 @@ class RiskAssessmentTests(SimpleTestCase):
         self.assertEqual(result.severity, "HIGH")
         self.assertIn("VALUATION_UNKNOWN", self.assess(ltv_ratio=None).flags)
 
+    def test_display_rounding_does_not_change_the_actual_ltv_threshold(self):
+        below = self.assess(ltv_ratio=Decimal("0.899999"))
+        self.assertIn("Monitoring LTV 90.00% triggered ltv breach.", below.explanations)
+        self.assertIn("LTV_BREACH", below.flags)
+        self.assertNotIn("LTV_CRITICAL", below.flags)
+        at_limit = self.assess(ltv_ratio=Decimal("0.90"))
+        self.assertIn("LTV_CRITICAL", at_limit.flags)
+        self.assertNotEqual(below.fingerprint, at_limit.fingerprint)
+
     def test_cure_and_fingerprint_are_deterministic(self):
-        first = self.assess(days_past_due=0, ltv_ratio=Decimal("0.60"), maturity_date=date(2027, 8, 11))
-        second = self.assess(days_past_due=0, ltv_ratio=Decimal("0.60"), maturity_date=date(2027, 8, 11))
+        first = self.assess(
+            days_past_due=0, ltv_ratio=Decimal("0.60"), maturity_date=date(2027, 8, 11)
+        )
+        second = self.assess(
+            days_past_due=0, ltv_ratio=Decimal("0.60"), maturity_date=date(2027, 8, 11)
+        )
         self.assertEqual(first.flags, ())
         self.assertEqual(first.severity, "LOW")
         self.assertEqual(first.fingerprint, second.fingerprint)
@@ -52,22 +73,41 @@ class RiskAssessmentTests(SimpleTestCase):
     @patch("apps.tenant_apps.loans.selectors.risk.get_pawn_loan_delinquency")
     @patch("apps.tenant_apps.loans.selectors.risk.resolve_monitoring_policy")
     @patch("apps.tenant_apps.loans.selectors.risk.get_pawn_loan_financial_inputs")
-    @patch("apps.tenant_apps.loans.selectors.risk.current_tenant_workspace_id", return_value=7)
+    @patch(
+        "apps.tenant_apps.loans.selectors.risk.current_tenant_workspace_id",
+        return_value=7,
+    )
     def test_selector_uses_schedule_maturity_not_nonexistent_loan_field(
-        self, _workspace, get_inputs, resolve_policy,
-        delinquency, exposure, collateral,
+        self,
+        _workspace,
+        get_inputs,
+        resolve_policy,
+        delinquency,
+        exposure,
+        collateral,
     ):
-        loan = SimpleNamespace(pk=11, license_id=3, policy_snapshot_id=None,
-            _prefetched_objects_cache={"transaction_reviews": (), "loan_events": ()})
-        get_inputs.return_value = SimpleNamespace(loan=loan,
+        loan = SimpleNamespace(
+            pk=11,
+            license_id=3,
+            policy_snapshot_id=None,
+            _prefetched_objects_cache={"transaction_reviews": (), "loan_events": ()},
+        )
+        get_inputs.return_value = SimpleNamespace(
+            loan=loan,
             require=lambda loan_id, as_of_date: None,
             schedule=SimpleNamespace(maturity_date=date(2026, 12, 31)),
-            transaction_coverage=SimpleNamespace(complete=True))
+            transaction_coverage=SimpleNamespace(complete=True),
+        )
         resolve_policy.return_value = SimpleNamespace(
-            pk=2, version=1, compliance_profile="pilot",
-            maturity_warning_days=30, dpd_watch_threshold=1,
-            dpd_substandard_threshold=90, ltv_warning_ratio=Decimal("0.70"),
-            ltv_breach_ratio=Decimal("0.80"), ltv_critical_ratio=Decimal("0.90"),
+            pk=2,
+            version=1,
+            compliance_profile="pilot",
+            maturity_warning_days=30,
+            dpd_watch_threshold=1,
+            dpd_substandard_threshold=90,
+            ltv_warning_ratio=Decimal("0.70"),
+            ltv_breach_ratio=Decimal("0.80"),
+            ltv_critical_ratio=Decimal("0.90"),
         )
         delinquency.return_value = SimpleNamespace(
             assessment=SimpleNamespace(days_past_due=0), overdue_variance=False

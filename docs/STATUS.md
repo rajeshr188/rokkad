@@ -25,8 +25,13 @@ financial/authority/evidence contracts. Current entry-flow guidance is corrected
 
 Work is local on `work/pawn-simplification-batch-20261114`, in the same checkout.
 The audit documentation at `6bf6f692` and verified LTV fix at `56cb723f` are
-retained together. Next: audit displayed decimal precision, then PS-01 through
-PS-05 in order. Image cleanup can join only after independent package/startup/docs
+retained together. The decimal-display audit is locally verified: 19 display/
+monitoring cases plus seven risk/live-HTML checks pass, and six before/after risk
+examples preserve exact decisions and fingerprints. Current LTV uses at most two
+percentage places, configured limits retain their source precision, and visible
+money/weights/rates use appropriate existing formatters without rounding inputs
+or immutable records. Next: PS-01 through PS-05 in order. Image cleanup can join
+only after independent package/startup/docs
 checks. Earlier database-free characterization is preliminary evidence, not full
 implementation acceptance. No push, PR, hosted CI or deployment is selected;
 the publication gate stays held until the completed local batch is verified.

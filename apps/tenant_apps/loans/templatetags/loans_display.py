@@ -1,4 +1,4 @@
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from django import template
 
 register = template.Library()
@@ -11,13 +11,16 @@ def report_value(value):
 
 
 @register.filter
-def ratio_percent(value):
+def ratio_percent(value, places=4):
     """Format an already-resolved ratio, without selecting any lending policy."""
     if value is None or value == "":
         return ""
     try:
-        return compact_decimal(Decimal(str(value)) * 100)
-    except InvalidOperation, ValueError:
+        percentage = Decimal(str(value)) * 100
+        return compact_decimal(
+            percentage.quantize(Decimal(1).scaleb(-int(places)), rounding=ROUND_HALF_UP)
+        )
+    except InvalidOperation, ValueError, TypeError:
         return ""
 
 
