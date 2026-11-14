@@ -7,6 +7,18 @@ tags: [status, architecture]
 
 # Status
 
+## Branch-only publication approved; PR and CI held (14 November)
+
+The owner explicitly approves pushing `docs/development-consolidation-20261114`
+to private `rajeshr188/rokkad`, with **no PR or hosted CI yet**. This supersedes
+the destination/scope hold below for that branch-only action. Before publication,
+GitHub shows no open PR and zero workflow runs for the branch; the unchanged
+push-trigger allowlist excludes it. Verify the exact remote head after pushing.
+Local validation is complete and the root checkout is clean at its commit boundary.
+The narrow CI change saves later eligible prose/index diffs; it is not integrated
+into main and has no hosted acceptance yet. Do not open a PR, dispatch CI, merge
+or deploy under this publication approval.
+
 ## Documentation-index CI cost improvement verified locally (14 November)
 
 After the owner requests lower CI costs and authorizes proceeding, the existing

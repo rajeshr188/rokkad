@@ -15,6 +15,13 @@ and production remain intact.
 
 ## Source and delivery state
 
+Final publication scope: the owner explicitly selects **push the branch only;
+no PR or hosted CI yet** to private `rajeshr188/rokkad`. This resolves the earlier
+hold for branch backup only. Pre-push inspection finds no open PR and zero branch
+workflow runs; the unchanged workflow push allowlist excludes this task branch.
+Verify the remote head after publication. A PR, CI dispatch, merge or deployment
+requires later scope; none is implied by this branch-only approval.
+
 Subsequent checkpoint: the narrow CI-cost improvement is locally verified and
 committed. The CI guide now includes `docs/README.md`
 in eligible prose diffs, with contract/code/CI changes still selecting full checks.
