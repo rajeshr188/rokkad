@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-06-17
+updated: 2026-11-14
 tags: [agents, codex, copilot]
 related: [docs/AGENT_MEMORY.md, docs/STATUS.md, docs/constitution.md, docs/adr/, docs/domain/]
 ---
@@ -37,6 +37,40 @@ Workspace-owned rows under a restricted runtime role.
    - Implementation notes: `docs/implementation/`
    - Current/future/completed work: `docs/plans/`
    - Superseded or historical docs: `docs/archive/`
+
+## Git Workflow and Working-Set Discipline
+
+The owner expects agents to recommend the correct Git step at every meaningful
+stage, rather than rely on the owner to remember commit, push, pull and cleanup.
+
+1. At task start, inspect the branch, working changes, existing task branches and
+   worktrees, and local/remote integration state. State when remote information
+   is cached. Account for unfinished work before creating another branch or folder.
+2. Use one coherent task branch and one working checkout for a single active task.
+   Add a worktree only when isolation from existing/concurrent work is needed.
+   Keep a compatible recovery checkout while it has a current recovery purpose.
+   Historical/checkpoint refs are exceptions to the small active working set;
+   never delete unmerged history merely to meet a branch-count target.
+3. At a coherent verified checkpoint, recommend the scoped commit and its purpose.
+   Before switching tasks or ending a session, identify anything uncommitted or
+   local-only and give it an explicit retained state. Do not hide unrelated work
+   through blanket stash/reset/clean operations or stage all changes indiscriminately.
+4. Before push/PR/merge, review the exact diff, exclude secrets/generated/private
+   artifacts, run the relevant checks, and state the intended branch/target.
+   Honor existing authorization; do not ask again for already authorized actions.
+   Recommend a PR and passing exact-revision checks before integration.
+5. After integration, recommend updating a clean main checkout through a normal
+   fast-forward and retiring completed task branches/worktrees after the existing
+   recovery/local-file/process checks. Preserve dirty work, unique history and
+   required release anchors. Do not use force pulls, history rewrites or pruning
+   as routine housekeeping.
+6. At every handoff, distinguish uncommitted, committed locally, pushed, merged
+   and deployed states, and state the next concrete Git action. A merge or pull
+   does not deploy; an ignored output folder is not a substitute for versioned code.
+
+See [Contributing](CONTRIBUTING.md) for the practical stage checklist. This is an
+active agent responsibility; it does not claim GitHub protections or deployment
+automation are configured.
 
 ## Coding Rules
 

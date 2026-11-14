@@ -1,7 +1,7 @@
 ﻿---
 status: active
 owner: project
-updated: 2026-10-17
+updated: 2026-11-14
 tags: [development, contributing]
 ---
 
@@ -14,8 +14,29 @@ Workspace isolation. Check the relevant ADR and domain guide first.
 
 The [proposed development workflow](docs/implementation/development-workflow.md)
 connects task scope, branches, validation, PRs, dependency updates and production
-releases. It is under owner review; existing agent/domain/release contracts remain
-authoritative until adoption and repository enforcement are configured.
+releases. Its broader automation/protection proposal remains under owner review.
+The owner's 14 November Git/worktree housekeeping expectations are active in
+[AGENTS.md](AGENTS.md#git-workflow-and-working-set-discipline); configured repository
+enforcement and production authorization remain separate.
+
+## Git checkpoints for every task
+
+Agents should proactively recommend the next Git action at each stage:
+
+| Stage | Agent responsibility |
+| --- | --- |
+| Start | Identify current branch, dirty/local-only work, remote freshness and existing task checkouts; recommend a clean base or consolidation first |
+| Implement | Keep one coherent task branch; add a worktree only for needed isolation; keep reusable source out of ignored output folders |
+| Verified checkpoint | Review the scoped diff and recommend a meaningful commit; state tests and remaining limits |
+| Share/review | Recommend the branch push and PR when ready, with the exact target, checks and scope; respect existing authorization |
+| Integrate | Require the applicable final-revision checks and review; state whether integration actually happened |
+| Finish/switch | Reconcile main safely, retire completed checkouts through verified recovery, and explicitly account for remaining uncommitted/local-only work |
+
+Use a short delivery state at handoff: uncommitted / local commit / pushed / merged /
+deployed, followed by the next concrete Git action. Recommend the smallest coherent
+commit or PR, rather than accumulate unrelated tasks or create a permanent branch
+for every review. Preserved historical/recovery refs remain protected until their
+own retention decision. Never mix unrelated local changes into a housekeeping commit.
 
 ## Development and checks
 
@@ -63,6 +84,14 @@ Author static assets in `static/` or app-owned static directories. Generate
 `staticfiles/` using collectstatic; never commit collected output, runtime media,
 logs, local backups or test outputs. Put task logs under `.tmp/<dated-task>/` and
 synthetic visual evidence under `outputs/<dated-task>/`. Keep secrets local.
+
+Use `outputs/` for new synthetic visual captures; the singular `output/` is a
+legacy location, not a second default. Existing `outputs/` also contains historical
+source/admission packages, provider/release evidence and operator scripts. Do not
+delete or rename it wholesale. Put reusable maintained code in the normal source
+or `scripts/` with review; retain one-off helpers with their dated task evidence.
+Classify originals, recovery dependencies and reproducible generated files before
+any later archival/expiry. Keep normal Git/source searches ignore-aware.
 
 Browser checks use [pinned offline fixtures](scripts/fixtures/bootstrap-5.3.8/README.md).
 See [browser verification](docs/implementation/browser-layout-verification.md).

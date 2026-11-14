@@ -1,12 +1,24 @@
 ---
 status: proposed
 owner: project
-updated: 2026-10-17
+updated: 2026-11-14
 tags: [development, agents, workflow, git, releases]
 related: [../../AGENTS.md, ../../CONTRIBUTING.md, ../STATUS.md, testing-and-migrations.md, container-and-ci.md]
 ---
 
 # Development workflow for people and agents
+
+The owner adopts the proactive Git checkpoint and small active working-set
+responsibilities on 14 November. They are active in
+[AGENTS.md](../../AGENTS.md#git-workflow-and-working-set-discipline) and the
+[contribution checklist](../../CONTRIBUTING.md#git-checkpoints-for-every-task).
+The broader automation/protection proposal in this guide remains proposed;
+historical branch/release anchors and current authorizations remain authoritative.
+
+The [13 November assessment](release-process-assessment-20261113.md) verifies the
+current gaps and the [lean future procedure](../plans/lean-development-production-20261113.md)
+provides the latest recommended release sequence and implementation priorities.
+Both remain documentation proposals; the dated transition history below is retained.
 
 This is a proposed common workflow for features, fixes, dependency updates and
 releases. The owner raised inconsistent task/branch/release practices on 17 October.
