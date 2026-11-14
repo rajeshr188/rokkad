@@ -38,8 +38,11 @@ foundation/browser tests pass; actionlint and Bash wiring checks pass locally.
 No hosted savings or acceptance are claimed; Loans remains the critical path.
 
 Next review and retain these scoped local commits on the existing CI branch.
-When publication/CI is authorized, publish one final revision and require full
-hosted acceptance before integration; do not open a PR or dispatch CI meanwhile.
+The owner's subsequent proceed advances this to one final branch publication and
+one PR/full validation against main in private `rajeshr188/rokkad`. Finish the
+combined review before pushing; verify the exact head, PR and run afterward.
+Require full hosted acceptance before proposing integration; merge and deployment
+remain outside this step. No separate documentation PR is needed for this stack.
 Broader maps, file-volume and schema-setup changes remain later measured slices.
 
 ## Next development checkpoint

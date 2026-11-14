@@ -7,6 +7,23 @@ tags: [status, architecture]
 
 # Status
 
+## Combined CI publication prepared (14 November)
+
+After the recommendation to review and publish one final CI revision for full
+hosted validation, the owner says to proceed. The selected scope is the existing
+`work/ci-fixture-deduplication-20261114` branch to private `rajeshr188/rokkad`, with
+one PR against main and its normal full validation run. This advances the earlier
+local-only CI checkpoint; it does not authorize merge, deployment or publication
+of the separate UI branch.
+
+Fresh GitHub reads confirm main remains `22bf77a2`, the documentation checkpoint
+is already published at `7feace0e`, and no PR exists for this CI branch. The combined
+diff includes that documentation consolidation plus fixture extraction and the
+conservative selector. Private artifacts, environments, databases and media remain
+excluded. One final head avoids separate CI runs for the stacked documentation
+and CI commits. Exact remote-head/PR/run receipts belong in the task evidence;
+preparation alone is not proof of publication or passing hosted checks.
+
 ## Conservative CI impact selection verified locally (14 November)
 
 The [new checkpoint](implementation/project-simplification-assessment-20261113.md#ci-impact-selection-checkpoint-14-november)

@@ -26,6 +26,12 @@ in that archive are historical, never permission to repeat an operation.
   for the branch-only push. Verify no existing PR would trigger synchronize CI.
   PR creation, CI dispatch, merge and deployment remain outside that approval.
   Local commits do not imply push, PR, integration or deployment.
+  Subsequently, after the recommendation to publish the combined CI work for one
+  full validation, the owner says to proceed. The selected scope is the existing
+  `work/ci-fixture-deduplication-20261114` branch to the same private repository,
+  one PR against main and its normal full CI run. Keep the UI branch separate;
+  merge and deployment remain outside this step. Read Status and exact task
+  receipts for actual publication and hosted results.
 
 - Separate Django web and standalone Kotlin/Compose Android loan prototypes have
   handover specifications dated 8 November. They are not implemented capabilities
