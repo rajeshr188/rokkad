@@ -7,15 +7,16 @@ tags: [status, architecture]
 
 # Status
 
-## Pawn-lending audit and local batch planning (14 November)
+## Approved local Pawn-lending simplification batch (14 November)
 
-Current integration baseline is `5d88750b`, freshly matched against GitHub main.
+The integration baseline is `5d88750b`, matched against GitHub main at the audit
+checkpoint; remote information is now cached.
 PR #46 and its full PR/main checks are complete: 5,137 Django cases without skips
 in each accepted run, with the task ref retired and original UI history retained.
 No production operation followed. Recovery, historical refs and three stashes remain.
 
-The owner now requests a thorough audit before bundling remaining PawnLoan
-simplification. The [audit and proposed batch](implementation/pawn-lending-simplification-audit-20261114.md)
+The owner reviewed the audit and approves the five recommended simplification
+tasks. The [audit and proposed batch](implementation/pawn-lending-simplification-audit-20261114.md)
 reviews current entry, financial reads, payment, closing, corrections, setup,
 monitoring, recovery and image boundaries. It distinguishes stale presentation
 machinery, uncalled helper candidates, proven collateral mapping duplication,
@@ -23,12 +24,37 @@ mode-confusing repayment fields and unbounded setup histories from protected
 financial/authority/evidence contracts. Current entry-flow guidance is corrected.
 
 Work is local on `work/pawn-simplification-batch-20261114`, in the same checkout.
-Only audit/current-flow documentation changes; runtime code remains at accepted
-main. Database-free characterization exercises four entry scenarios and six
-collateral-mapper corpora. These are not full implementation/lifecycle tests.
-No push, PR, hosted CI, database migration, provider call, deletion or deployment
-is started for this audit. Review the proposed local batch before implementation;
-the final publication gate stays held until the completed batch is verified.
+The audit documentation at `6bf6f692` and verified LTV fix at `56cb723f` are
+retained together. Next: audit displayed decimal precision, then PS-01 through
+PS-05 in order. Image cleanup can join only after independent package/startup/docs
+checks. Earlier database-free characterization is preliminary evidence, not full
+implementation acceptance. No push, PR, hosted CI or deployment is selected;
+the publication gate stays held until the completed local batch is verified.
+
+## Immediate LTV completion investigation (14 November)
+
+The owner reports two JCL loans failing direct SIMPLE completion after an LTV
+extension, while saving a draft and reviewing/disbursing works. Read-only
+production inspection confirms both loans ACTIVE on source `22bf77a2` and retains
+only allowlisted economic evidence privately outside OneDrive. Local HTTP tests
+reproduce the exact policy-change error for both economic cases with `0.9`/`0.90`;
+six-decimal submission and the draft/review path succeed. The new draft's in-memory
+LTV scale differs from its fetched representation in two signed contract fields.
+
+The minimal local correction refreshes the saved model before issuing its internal
+review. No policy, permission, signed-review or financial safeguards are relaxed.
+All 56 selected project cases and two separately rerun private acceptance checks
+pass, including matching both retained frozen economic payloads after ID remapping.
+Static/style/documentation checks pass; see the
+[investigation and release boundary](implementation/immediate-ltv-review-fix-20261114.md).
+The fix is committed locally as `56cb723f` and included in
+`work/pawn-simplification-batch-20261114` with audit `6bf6f692`; recovery and
+historical work are preserved. Remote integration information is cached from
+the previous verified main checkpoint. No push, hosted CI, main integration or
+deployment is selected. The owner then selects a
+display-precision audit followed by PS-01 through PS-05 from the existing
+simplification assessment; image cleanup may join after independent acceptance.
+Keep that work in one local batch and group publication/hosted checks later.
 
 ## Simplification batch publication checkpoint (14 November)
 

@@ -100,6 +100,9 @@ def submit_and_complete_new_loan(command, *, actor, token, effective_date, photo
                 for photo in item.photos.all()
                 if photo.file and photo.file.name
             ]
+            # Match the persisted decimals used by the separate draft/review flow;
+            # an LTV input of .90 is stored as .900000 in PostgreSQL.
+            loan.refresh_from_db()
             _, review_token = make_review(
                 loan, actor=actor, effective_date=effective_date
             )
