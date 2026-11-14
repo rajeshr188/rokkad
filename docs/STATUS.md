@@ -7,6 +7,119 @@ tags: [status, architecture]
 
 # Status
 
+## Simplification batch publication checkpoint (14 November)
+
+The owner reviews the loan-detail slice and confirms simplification includes
+unnecessary engineering/architecture. UI PR #46 starts at `46b184c5`, preserving
+original UI `f7c88771` and accepted main `64f01f12` through merge `a74ceeb1`.
+After the owner asks to reduce CI costs, UI-only run 43587795363 is cancelled;
+it is not passing hosted acceptance and is not used to authorize integration.
+The completed generic Data tools removal is consolidated onto this same PR through
+`619a6392` (formatter-only AST-preserving test checkpoint) and `a61c172c` (removal).
+Its local successor ref is retired after a normal fast-forward; no second PR or
+worktree is created. Keep recovery, historical progress and all three stashes held.
+No production operation is selected. Use [PR #46](https://github.com/rajeshr188/rokkad/pull/46)
+for final exact-revision hosted acceptance and integration state; this source
+records the verified local checkpoint before the one combined publication.
+
+The direction includes removing unnecessary engineering and architectural layers,
+as well as simplifying use. Assess actual callers, responsibilities and retained
+contracts before removing anything; choose one small cut with before/after proof.
+Keep financial/audit, authorization, tenant isolation and recovery guarantees.
+The owner confirms no known generic Data tools use and selects the supported
+workflows. The [retirement decision](adr/2026-11-14-retire-generic-model-data-tools.md)
+removes the dynamic model pipeline and duplicate export permission mechanism.
+Old aliases return retirement responses; unsafe methods do not read application
+payloads or replay them. Party exports and reviewed import/recovery stay supported.
+Read the existing simplification assessment for further findings. Runtime savings
+are not inferred from removed lines; no new CI framework or wider rewrite is selected.
+
+Local retirement acceptance passes all 87 affected checks without failures, errors
+or skips: all seven old aliases, unsafe application-payload non-reading, CSRF,
+revoked/mismatched/nonmember context, Party CSV/XLSX/export denials, reviewed import,
+bundle history/recovery and route contracts. Normal migrations run in a disposable
+restricted-role rehearsal; test DB and verified tmpfs container are removed. The
+first run's test-double error and pre-existing missing history-index link are
+retained under ignored `.tmp/generic-model-tools-retirement-20261114/`; baseline
+main reproduces the link failure, and the unchanged assertion passes after repair.
+
+Desktop/mobile retirement notices and their four supported links pass offline
+checks and visual review. All seven previously reviewed UI blobs remain exact.
+Python quality, app boundaries, links, archive/hygiene/whitespace and 32 existing
+CI guards pass locally. Database-forbidden discovery covers all 3,206 current
+Loans cases across 370 classes; the existing unchanged balancer assigns
+971/1,069/1,166 cases, coverage SHA `ba3328926ca2a6fe4e5a33bfb4e6d7e0fd5b2f7afbfd252d12eb13742ee0829f`.
+The new UI regression accounts for the extra case; no profile or shard algorithm
+is changed. Local commits are consolidated on the existing PR branch. Final PR
+and main acceptance are recorded in PR #46; this local record makes no claim that
+the cancelled earlier run passed. Avoid a separate prose push solely to record
+hosted results. A merge/pull is not deployment.
+
+## CI phase closed; loan-detail review resumed (14 November)
+
+[PR #45](https://github.com/rajeshr188/rokkad/pull/45) is integrated as `64f01f12`.
+[Full PR run 43582877260](https://github.com/rajeshr188/rokkad/actions/runs/43582877260)
+and [full main run 43584851168](https://github.com/rajeshr188/rokkad/actions/runs/43584851168)
+pass on the accepted source. All eight database lanes retain their regression
+commands and ordinary test migrations; only foundation builds/checks the base
+schema and runs the runtime/owner/image gates. The PR's shared preparation/startup
+steps take 179 seconds versus 1,079 in the recorded baseline: one observed
+15-minute reduction in summed runner time, not an invoice or wall-clock guarantee.
+Main records 171 seconds for the same steps.
+The CI phase is complete; no further CI optimization is selected.
+
+The integrated CI task branch is retired after exact-head/ancestor/open-PR checks.
+The existing local UI branch resumes from preserved checkpoint `f7c88771` through
+an ordinary merge of accepted main. Its seven product/test/browser source blobs
+remain identical to that checkpoint; original history and its earlier acceptance
+record below are preserved. No new worktree or UI branch is created. Recovery
+`7f0721aa`, historical refs and all three stashes remain. No deployment occurs.
+
+Fresh focused acceptance passes all 24 correction/recovery/native/imported layout
+tests with no failures, errors or skips, using ordinary test migrations. The base
+retains zero application tables and the task test database/container are removed.
+Offline acceptance passes 12 desktop/mobile correction pages, four native invalid-
+field focus cases and two revised-preview submissions, with no overflow, page
+errors or live business posts. Fresh mobile form and desktop review captures are
+visually inspected. A task-only offline helper initially lacks required synthetic
+settings and is corrected before browser acceptance; application source is unchanged.
+Ruff/Black, JavaScript syntax, current links, archives, hygiene and whitespace pass.
+
+Evidence is retained under ignored `.tmp/loan-detail-review-20261114/` and
+`outputs/loan-detail-review-20261114/`; existing preview services are not rebuilt.
+The local handoff merge commits this closure and preserves both source histories.
+UI work remains unpushed and unmerged to main; no deployment occurs. Next review
+this product slice, then select one focused UI push/PR with exact-revision checks
+before integration. Broader infrastructure/product work remains queued.
+
+## Loan-detail/collateral correction polish verified locally (14 November)
+
+This is the original pre-integration checkpoint; current Git and acceptance state
+is recorded above. Its initial failed test result is retained as history.
+
+The first [simplification slice](implementation/project-simplification-assessment-20261113.md#first-delivery-checkpoint-14-november)
+is implemented on `work/loan-detail-simplification-20261114`, based on pushed
+documentation checkpoint `7feace0e` in the same checkout. No extra worktree is added.
+Loan details expose clearer edit labels; description edits show compact expandable
+measurements, changed-field review and the existing required reference/reason/
+confirmation. Invalid fields reveal their disclosures, and confirmation returns
+to the loan's collateral section. Services, money/custody rules and schema remain.
+
+Initial scoped verification passes 23 of 24 tests, including existing detail
+browser, migration/recovery, restricted-role and stale/retry cases. A UI-only
+decimal initial-value comparison is fixed; both affected HTTP tests then pass.
+Final browser acceptance passes 12 desktop/mobile pages, four native-validation
+focus cases and two offline revised-preview submissions, without overflow or page
+errors. Ruff/Black and JavaScript syntax checks pass; screenshots are synthetic.
+The exact task-owned test container is removed, with no persistent test volume.
+The initial failed run is retained, not relabelled green. See the checkpoint for
+the exact evidence and limits.
+
+Product work is local only; the earlier documentation branch remains pushed and
+unmerged. No PR, hosted CI, merge, production change or rebuild of the existing
+localhost preview occurs. Review the screenshots/changes, then explicitly select
+publication/PR scope before integration. Orders 2-6 remain queued.
+
 ## Final bounded CI setup cut ready for validation (14 November)
 
 The owner confirms one final CI change, then closure of this optimization phase
@@ -1022,3 +1135,7 @@ cdfd3e09 preserves the original settlement-preparation AST. The original
 Use [active work](plans/active.md) for the current sequence and
 [agent memory](AGENT_MEMORY.md) for durable constraints. Prior implementation notes
 remain evidence with their original source, date and acceptance limits.
+
+The earlier Workspace-routing baseline is preserved in the
+[9 September Status](archive/context/2026-09-09/STATUS.md) and
+[9 September agent memory](archive/context/2026-09-09/AGENT_MEMORY.md).

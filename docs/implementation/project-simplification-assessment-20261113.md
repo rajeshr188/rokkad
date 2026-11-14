@@ -7,6 +7,58 @@ tags: [loans, simplification, mvp, ux, ci, deployment, maintenance]
 
 # Make maintained Rokkad smaller and easier to operate
 
+## Direction confirmed: simplify implementation as well as use (14 November)
+
+The owner reviews the first UI slice and selects its PR/integration. The broader
+goal also removes unnecessary engineering and architectural complexity: duplicate
+entry points or representations, forwarding layers without a current boundary,
+and redundant build/runtime machinery. This is incremental maintenance of the
+existing application. Keep service authority, immutable evidence, compatibility
+and recovery; merging files or hiding menus alone does not establish simplification.
+
+For each proposed removal identify actual callers and the responsibility it owns,
+the simpler existing replacement, behavior that must remain, and focused acceptance.
+State code/operational benefits separately from measured server-memory/disk savings.
+The subsequent CI-cost request selects one coherent final batch: retain reviewed
+UI changes and the small Data tools retirement in PR #46. The UI-only run is
+cancelled, not accepted. Finish local checks before the next push; avoid separate
+PR/main cycles for these two related workflow cuts. CI optimization remains closed.
+
+### Engineering candidates verified against current source
+
+| Candidate | Finding and decision | Required proof |
+| --- | --- | --- |
+| Generic model Data tools | A second dynamic model import/export path: 274-line view module, 57-line forms module, five templates and a separate role-name export gate. Owner reports no known use and selects supported workflows. Remove this pipeline; retain old URL retirement notices. | Every alias denies model data and unsafe submissions; Party exports and reviewed import/recovery pass; no source replay or business-data deletion. |
+| Wheel archive in runtime image | Dockerfile copies builder wheels into a retained layer, then deletes them in another layer. Candidate for the next small build cut, separate from this batch. | Same pinned installed packages, non-root startup, static/document behavior and measured image layers. No server-memory saving assumed. |
+| Debug toolbar in runtime | Base settings installs it and runtime requirements pin it, although middleware is enabled in dev. Candidate for deliberate dev-only dependency/settings separation. | Production/test/migration/sandbox/dev imports, debug URLs and lock consistency without the production extra. |
+| Small forwarding functions | A narrow AST scan finds fourteen syntactic candidates, including public compatibility readers, private rehearsal boundaries and transaction test seams. A forwarding body alone does not establish redundancy. | Actual caller/patch/API inventory and the same behavioral contract before any individual removal; no broad facade purge. |
+
+The [Data tools ADR](../adr/2026-11-14-retire-generic-model-data-tools.md) records
+the selected responsibility removal. Thin URL adapters, financial commands,
+published profile versions and current Workspace/RLS authority remain purposeful
+boundaries. This is a bounded source review, not proof that all other architecture
+is necessary or that an unused-looking function is safe to delete.
+
+### Local responsibility-removal checkpoint
+
+The generic pipeline's view/forms/five templates total 467 lines before this cut;
+its retirement handler and notice total 44 afterward. Dynamic model enumeration,
+resource factories, direct import, arbitrary field export and the parallel role-name
+export gate are removed. Thin legacy URL adapters remain to deny obsolete actions
+and explain supported destinations. This is a 423-line reduction within that
+runtime pipeline, not an overall diff, RSS or disk-capacity measurement.
+
+All 87 affected local checks pass after correcting a request test double and
+restoring genuine archive index links; unchanged main reproduces the link defect.
+The initial failed receipt is preserved. Party CSV/XLSX/filter/permission behavior
+and reviewed import/bundle recovery pass; two notice layouts and four supported
+links pass offline. Original loan-detail UI bytes and its 24-test acceptance remain
+preserved. Existing quality/32 CI guards and database-forbidden complete Loans
+discovery pass. Status records exact local/hosted acceptance and publication state.
+
+Runtime dependency, wheel layer, retention, server artifacts and further facade
+changes remain later candidates. Finish this one batch before selecting another.
+
 ## Final CI cut and return to product work (14 November)
 
 The owner selects one bounded follow-up to the setup profile: keep role
@@ -18,8 +70,14 @@ non-foundation cases and the exact 3,205-case Loans hash. Read [Status](../STATU
 and the [setup profile](ci-setup-profile-20261114.md) for rehearsal and hosted
 acceptance evidence.
 
-Finish one reviewed implementation PR/full main validation, record its result and
-close the CI optimization phase. Next review preserved loan-detail UI `f7c88771`.
+[PR #45](https://github.com/rajeshr188/rokkad/pull/45) is merged as `64f01f12`;
+full PR and main runs each pass 5,137 Django cases without skips. Shared setup
+steps take 179 seconds on the PR and 171 on main, versus 1,079 in the baseline;
+these observations concern summed step time, not guaranteed workflow or invoice
+savings. The CI optimization phase is closed and its task ref retired.
+The existing local UI branch now includes accepted main while preserving all
+seven original product/test/browser blobs from `f7c88771`. Its focused review
+result and next Git step are recorded in [Status](../STATUS.md).
 Further infrastructure/fixture work is not a prerequisite for product development;
 this cut changes no running production service.
 
@@ -158,6 +216,45 @@ The following checkpoint adds narrow presentation-suite selection locally.
 Broader application maps, dedicated file-volume testing and schema setup
 optimization remain future slices. Full hosted acceptance on the reviewed CI
 revision is still pending; PR/hosted-CI authorization remains held.
+
+## First delivery checkpoint: 14 November
+
+Order 1 is implemented and locally reviewed on
+`work/loan-detail-simplification-20261114`, based on the preserved documentation
+checkpoint `7feace0e`. The existing checkout is reused; the pushed documentation
+branch and compatible recovery checkout remain intact. Product changes are local,
+with no PR, hosted CI, integration or deployment.
+
+- Loan details use clearer collateral/edit labels. The existing correction form
+  leads with description; recorded measurements remain compact and expandable.
+- Review leads with changed values and the relevant consequence, reference and
+  reason. Editing remains available in a disclosure. Confirmation returns to the
+  same loan's collateral section. Required evidence and confirmation are retained.
+- Changed/error measurement fields open automatically. A page-specific native
+  validation handler reveals invalid fields through nested disclosures. All
+  existing POST fields and signed review/request identifiers remain present.
+- Correction services, calculations, authorization, database guards, models,
+  migrations, financial evidence and custody rules are unchanged.
+
+Initial focused verification runs 24 tests: 23 pass, including migration/recovery,
+restricted-role, stale/retry and both existing loan-detail browser checks. One new
+UI assertion exposes decimal-string initial values being counted as changed.
+After correcting form typing, both affected HTTP tests pass in a fresh disposable
+schema. This is combined scoped evidence, not a claim that the initial run was green.
+Final offline browser acceptance covers 12 desktop/mobile form/review/error pages,
+four native validation/focus cases and two revised-preview submissions, with no
+page errors or horizontal overflow. All application requests are intercepted.
+
+Synthetic screenshots/HTML and private task receipts remain under ignored
+`outputs/loan-detail-simplification-20261114/` and the corresponding dated `.tmp/`
+folder. The existing localhost Compose preview is not rebuilt; captures show the
+new branch. The verified task-owned PostgreSQL test container is stopped and
+removed after acceptance; its tmpfs database leaves no persistent volume.
+The browser helper's broader textual diff is pinned formatting; AST comparison
+proves its only semantic change is the intended edit-link label expectation.
+
+Orders 2-6 below remain recommendations. Keep the existing no-PR/no-hosted-CI
+constraint, and review this product slice before selecting the next presentation cut.
 
 ## Original assessment and recommendation
 

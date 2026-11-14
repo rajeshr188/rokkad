@@ -7,29 +7,45 @@ tags: [plans, active]
 
 # Active work
 
-## Final bounded CI task; product work follows
+## Current task: one reviewed simplification batch
 
-Use the existing `work/ci-setup-profile-20261114` branch from main `a1991bdb`.
-The [measured profile](../implementation/ci-setup-profile-20261114.md) identifies
-about 15.5 summed runner-minutes of candidate repeated base-schema/startup work,
-while retaining role provisioning and all independent test-database migrations.
-An empty-base rehearsal passes 60 existing Rates/registry/startup tests with
-normal migrations and restricted-role fixtures; the disposable cluster is removed.
-The owner now selects the final implementation: full base-schema/runtime/image
-validation stays in mandatory foundation; role provisioning and ordinary test
-migrations remain in every lane. Existing test-step guards and all test identities
-remain. Empty-base discovery preserves all 5,044 non-foundation cases, including
-unchanged 3,205-case Loans coverage; the local cross-app rehearsal and full hosted
-PR/main checks supply the remaining acceptance evidence.
+The owner reviews the UI and selects removal of unnecessary engineering layers.
+Generic Data tools has no known operator use; retire its dynamic model pipeline,
+preserving Party exports and reviewed import/transfer/recovery. Local preparation
+is consolidated onto PR #46; the successor ref is retired without another checkout.
+The UI-only cloud run is cancelled after the CI-cost request. Finish meaningful
+local tests/review before publishing one final revision. Do not create a second
+PR, push intermediate changes or add another CI project. Keep ordinary final
+checks, financial/recovery/audit/isolation contracts and exact revision evidence.
+Use the PR's final checks/integration result for hosted delivery state; acceptance
+metadata does not need a new documentation-only CI cycle. After integration,
+fast-forward clean main and retire the task ref after exact-head/history checks.
+Production is unchanged; no deployment or broad redesign is selected.
 
-Publish one completed implementation revision, integrate after full acceptance,
-then close the CI phase and retire only the integrated task ref. Keep this profile
-with that change rather than creating a report-only PR. No new maps, shard-count
-changes, cache system or further fixture work is selected. Next review preserved
-loan-detail UI checkpoint `f7c88771` against accepted main. Compatible recovery,
-historical refs and three stashes remain held; no deployment is selected.
+### Preserved UI checkpoint and acceptance
 
-## Current working set and CI priority
+The bounded CI phase is complete through PR #45, full PR and main validation.
+The accepted source checkpoint is `64f01f12`. No further CI maps, fixture work,
+new cache or shard changes are selected. Main is synchronized; its completed task
+ref is retired with all history retained.
+
+Use the existing `work/loan-detail-simplification-20261114` branch. Its original
+`f7c88771` commit remains in history after merging accepted main, and all seven
+product/test/browser source blobs are preserved. The earlier scoped UI evidence
+is retained in Status and the simplification assessment. Fresh acceptance passes
+all 24 focused tests, 12 desktop/mobile pages, four native invalid-field focus
+checks and two offline preview submissions. Product work remains
+local and unmerged; its publication is a separate selected step.
+
+Review the compact collateral form, changed-field confirmation, required evidence,
+native validation and desktop/mobile behavior. Keep existing service, audit,
+authorization, stale/retry, financial and custody boundaries. Complete one small
+product slice before choosing further work. Preserve recovery and three stashes.
+
+## Earlier CI checkpoints and retained working set
+
+These dated notes preserve the earlier integration sequence. The current working
+set and accepted main/UI state are recorded above and in Status.
 
 Fixture-only extraction and conservative impact selection are integrated through
 [PR #43](https://github.com/rajeshr188/rokkad/pull/43), preserving scoped commits.

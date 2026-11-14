@@ -1,0 +1,15 @@
+{% extends "base_tenant.html" %}
+{% block title %}Choose a supported data workflow{% endblock %}
+{% block workspace_content %}
+<div class="container py-3" style="max-width:800px">
+  <h1 class="h4">Choose a supported data workflow</h1>
+  <p>Model-level imports and exports are no longer available. Use the existing customer and loan workflows instead.</p>
+  <ul class="list-group">
+    <li class="list-group-item"><a href="{% url 'workspace_slug_parties' workspace_slug=request.workspace.slug %}">Customers and customer exports</a></li>
+    <li class="list-group-item"><a href="{% url 'workspace_portability:upload' workspace_slug=request.workspace.slug %}">Import customers</a></li>
+    <li class="list-group-item"><a href="{% url 'workspace_portability:guided_upload' workspace_slug=request.workspace.slug %}">Import existing outstanding loans</a></li>
+    <li class="list-group-item"><a href="{% url 'workspace_portability:loan_upload' workspace_slug=request.workspace.slug %}">Transfer and recover loans</a></li>
+  </ul>
+  <p class="text-body-secondary mt-3">Start a new review in the appropriate workflow. Earlier submissions are not replayed.</p>
+</div>
+{% endblock %}
