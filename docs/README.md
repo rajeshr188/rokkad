@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-17
+updated: 2026-11-14
 tags: [docs, navigation, architecture]
 ---
 
@@ -13,6 +13,17 @@ Start with current guidance below. Retired accounting/ERP material is historical
 not an instruction to reintroduce it.
 
 ## Current work and decisions
+
+- [Independent Django/Android rebuild handovers](plans/loan-rebuild-handover-20261108/README.md):
+  self-contained agent instructions, setup/architecture/domain/UX, staged roadmaps,
+  initial status, future work and examples. Specifications prepared; application
+  implementations not started. Android is standalone Kotlin/Compose with Room.
+
+
+- [Portability redundancy audit](architecture/data-portability-redundancy-audit-20261107.md):
+  discretionary expansion frozen; source-backed customer-surface simplification
+  and repeated-test fixture recommendations, with financial/evidence compatibility
+  preserved. Audit complete; implementation not started.
 
 - [Counter and monitoring production release](implementation/counter-release-20261016.md): commit 1889e488, V13/policy lifecycle/represented coverage and counter workflows deployed 17 October after full CI and recovery acceptance.
 
@@ -81,6 +92,13 @@ not an instruction to reintroduce it.
 
 ## Development and operations
 
+- [Completed worktree retirement and retained progress](implementation/worktree-retirement-20261114.md):
+  two remaining checkouts, verified recovery, uncommitted/stash preservation and historical variants to review.
+- [Worktree footprint and retirement assessment](implementation/worktree-retention-assessment-20261113.md):
+  measured local sizes, exact keep/retire candidates and recovery requirements.
+- [Development/deployment assessment](implementation/release-process-assessment-20261113.md)
+  and [lean future procedure](plans/lean-development-production-20261113.md):
+  verified gaps, routine release sequence and prioritized implementation slices.
 - [Containers, CI and runtime startup](implementation/container-and-ci.md).
 - [Testing and migrations](implementation/testing-and-migrations.md).
 - [Workspace operator commands](implementation/loans-operator-commands.md).
