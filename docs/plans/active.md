@@ -7,6 +7,21 @@ tags: [plans, active]
 
 # Active work
 
+## Current working set and CI priority
+
+The owner selects fixture-only extraction as the next CI-cost slice, ahead of
+further UI work. Reuse the current checkout; keep the completed checkpoints explicit:
+
+| Branch | Retained state |
+| --- | --- |
+| `docs/development-consolidation-20261114` | Pushed at `7feace0e`; no PR, CI or merge |
+| `work/loan-detail-simplification-20261114` | Local UI commit `f7c88771`; verified separately, not pushed or merged |
+| `work/ci-fixture-deduplication-20261114` | Current task; baseline verified, fixture extraction in progress |
+
+The compatible recovery worktree remains. These are preserved review checkpoints,
+with one active task checkout; do not create more expanded worktrees or discard
+unmerged work to reduce branch counts. PR/hosted-CI authorization remains held.
+
 ## Next development checkpoint
 
 Local consolidation and a fresh synthetic development baseline are complete in
