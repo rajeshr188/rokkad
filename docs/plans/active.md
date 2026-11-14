@@ -7,7 +7,16 @@ tags: [plans, active]
 
 # Active work
 
-## Current product task: preserved loan-detail review
+## Current task: publish reviewed UI; remove proven complexity next
+
+The owner has reviewed the UI and selects one PR with exact-revision checks and
+integration. Keep this branch fixed during CI. Meanwhile assess unnecessary
+engineering/architecture in the existing simplification assessment. After this
+task integrates, use one branch from accepted main for the smallest proven removal;
+retain supported financial, recovery, audit and isolation contracts. No deployment
+or broad redesign is selected.
+
+### Preserved UI checkpoint and acceptance
 
 The bounded CI phase is complete through PR #45, full PR and main validation.
 The accepted source checkpoint is `64f01f12`. No further CI maps, fixture work,

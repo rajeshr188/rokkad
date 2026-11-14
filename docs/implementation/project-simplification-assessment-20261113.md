@@ -7,6 +7,21 @@ tags: [loans, simplification, mvp, ux, ci, deployment, maintenance]
 
 # Make maintained Rokkad smaller and easier to operate
 
+## Direction confirmed: simplify implementation as well as use (14 November)
+
+The owner reviews the first UI slice and selects its PR/integration. The broader
+goal also removes unnecessary engineering and architectural complexity: duplicate
+entry points or representations, forwarding layers without a current boundary,
+and redundant build/runtime machinery. This is incremental maintenance of the
+existing application. Keep service authority, immutable evidence, compatibility
+and recovery; merging files or hiding menus alone does not establish simplification.
+
+For each proposed removal identify actual callers and the responsibility it owns,
+the simpler existing replacement, behavior that must remain, and focused acceptance.
+State code/operational benefits separately from measured server-memory/disk savings.
+Publish the already-reviewed UI first; assess candidates without mixing a second
+implementation into that PR. CI optimization remains closed.
+
 ## Final CI cut and return to product work (14 November)
 
 The owner selects one bounded follow-up to the setup profile: keep role

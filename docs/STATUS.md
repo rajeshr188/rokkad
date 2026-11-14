@@ -7,6 +7,23 @@ tags: [status, architecture]
 
 # Status
 
+## Reviewed UI publication; broader simplification direction (14 November)
+
+The owner reviews the loan-detail slice and selects publication through one PR
+against main, exact-revision checks and integration. The existing branch retains
+original UI `f7c88771` and accepted main `64f01f12` through local merge `a74ceeb1`.
+Its seven product/test/browser blobs remain those accepted by the 24-test and
+desktop/mobile review below; this checkpoint updates direction/publication prose.
+No production operation is selected.
+
+The direction includes removing unnecessary engineering and architectural layers,
+as well as simplifying use. Assess actual callers, responsibilities and retained
+contracts before removing anything; choose one small cut with before/after proof.
+Keep financial/audit, authorization, tenant isolation and recovery guarantees.
+Finish the reviewed UI PR before creating the next implementation branch. Use the
+existing simplification assessment for findings; avoid another broad rewrite or
+infrastructure prerequisite.
+
 ## CI phase closed; loan-detail review resumed (14 November)
 
 [PR #45](https://github.com/rajeshr188/rokkad/pull/45) is integrated as `64f01f12`.

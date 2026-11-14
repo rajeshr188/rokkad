@@ -14,6 +14,12 @@ in that archive are historical, never permission to repeat an operation.
 
 ## Product and ownership
 
+- Simplification covers operator journeys and internal engineering/architecture.
+  Remove proven redundant routes, wrappers, representations and build/runtime
+  machinery in small verified changes. Fewer files alone is not acceptance:
+  retain supported behavior, financial evidence, recovery and authority/isolation
+  boundaries. Prefer ordinary Django and one clear owner for each responsibility.
+
 - The owner-selected CI optimization phase is complete after PR #45 and full
   PR/main acceptance. Resume the preserved loan-detail product slice; previous
   profiling/backlog suggestions do not select another infrastructure task. Read
