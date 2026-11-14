@@ -8,16 +8,50 @@ related: [container-and-ci.md, project-simplification-assessment-20261113.md]
 
 # CI database and fixture setup profile
 
-The next candidate is to keep base-schema migration/drift/startup validation in
+The profiled cut is to keep base-schema migration/drift/startup validation in
 the existing foundation lane, while retaining role provisioning and ordinary
 Django test-database migrations in every selected lane. On the latest full main
 run, the seven repeated copies represent about **15.5 summed runner-minutes**
 after retaining their role provisioning. This is a measured opportunity, not an
 implemented saving or a claim that wall-clock feedback becomes 15.5 minutes faster.
 
-This profiling checkpoint changes documentation only. It uses existing hosted
-logs and one disposable local experiment; it does not dispatch CI, change suite
-selection, update shard weights or alter production.
+Profiling checkpoint `d6114499` changes documentation only and uses existing
+hosted logs plus one disposable experiment. The subsequent bounded implementation
+below applies that one candidate without changing suite selection, weights or
+production. No further CI optimization is selected after its verified integration.
+
+## Bounded implementation and stopping point
+
+The existing `schema` step provisions the runtime role in every selected lane.
+An explicit foundation flag now gates its owner migration/drift commands, and the
+existing runtime/owner-startup step is foundation-only. All regression commands,
+test migrations, RLS fixtures, shard/discovery logic and the result gate remain.
+This removes seven repeated base-schema builds from the full eight-job plan;
+normal initial test-schema builds remain eight. The smaller UI plan still retains
+foundation; the prose-only plan still skips database jobs.
+
+Four new database-free workflow guards bring selector/result/shard checks to 32.
+They execute the actual Bash bodies across the matrix and reject preparation,
+drift, runtime and incorrect owner-rejection failures. actionlint and preservation
+checks verify unchanged test/runtime/image commands, triggers and permissions.
+Empty-base discovery accounts for all 5,044 non-foundation cases with each lane's
+existing CLI settings. All 3,205 Loans identities/classes/shards match their prior
+coverage hash. An initial harness forced the wrong top-level setting and stopped
+before execution; database-forbidden comparison isolates the 485/494 boundary
+discovery difference, and the corrected harness preserves the real CLI's 494.
+
+The corrected fresh-database rehearsal passes 111 existing cross-app cases,
+including recurring-billing and portability concurrency plus Loans RLS. There are
+no failures/errors/skips. Ordinary test migrations take 164.323 seconds and suite
+execution 95.859 seconds locally. The base database remains at zero application
+tables before and after; its test database is destroyed and the verified tmpfs
+cluster removed. These local figures are not hosted performance predictions.
+
+Use the local cross-app rehearsal and exact full PR/main runs as acceptance
+evidence, not the projected budget above. After this single reviewed change is
+integrated and recorded, close the CI phase and return to the preserved loan-detail
+UI checkpoint. Wider maps, different shard counts, volume lanes, new caches and
+further fixture refactors are outside this final cut.
 
 ## Evidence and measurement boundaries
 
@@ -121,7 +155,7 @@ selection. Detailed job snapshots, parsed timings, class observations, probe
 labels/results and disposal receipts stay under ignored
 `.tmp/ci-setup-profile-20261114/`; private fixture credentials stay excluded.
 
-## Smallest next implementation
+## Implementation contract and acceptance
 
 1. Keep the existing `schema` step in every database lane and provision the
    restricted runtime role there. Inside that step, run the existing owner
