@@ -39,6 +39,12 @@ checks. Earlier database-free characterization is preliminary evidence, not full
 implementation acceptance. No push, PR, hosted CI or deployment is selected;
 the publication gate stays held until the completed local batch is verified.
 
+Before PS-02/PS-03, the existing changed-file Black gate requires normalizing two
+legacy modules (`pawn_interest` and renewal actions). Keep that formatting in a
+separate local checkpoint; parsed ASTs are identical before/after in all seven
+inspected upcoming source files, and Ruff/whitespace checks pass. It changes no
+calculator, permission, lifecycle or posting behavior.
+
 ## Immediate LTV completion investigation (14 November)
 
 The owner reports two JCL loans failing direct SIMPLE completion after an LTV
