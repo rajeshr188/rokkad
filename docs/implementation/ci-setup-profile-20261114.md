@@ -8,6 +8,22 @@ related: [container-and-ci.md, project-simplification-assessment-20261113.md]
 
 # CI database and fixture setup profile
 
+## Accepted final cut; CI phase closed (14 November)
+
+PR #45 is merged at `64f01f12` after exact full PR acceptance. Main run
+43584851168 also passes all eight database lanes and the final result. All 5,137
+pre-product Django cases and ordinary test migrations remain. Shared preparation
+and startup steps take 179 seconds on the PR versus 1,079 in the baseline: one
+observed 15-minute reduction in summed runner time. Main records 171 seconds for
+the same steps. Runner variation and billing
+remain separate. The local 111-case empty-base rehearsal and exact discovery
+audit are retained with the accepted implementation evidence.
+
+This completes the selected CI optimization. Return to preserved loan-detail work;
+no wider CI map, fixture, cache or shard change is selected by this report.
+
+The remaining sections retain the pre-change profile and its original estimates.
+
 The profiled cut is to keep base-schema migration/drift/startup validation in
 the existing foundation lane, while retaining role provisioning and ordinary
 Django test-database migrations in every selected lane. On the latest full main

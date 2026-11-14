@@ -588,6 +588,8 @@ class CollateralCorrectionTests(AdmissionFixture):
             )
             entry = self.client.get(url)
             self.assertContains(entry, "Correct collateral details")
+            self.assertFalse(entry.context["measurements_open"])
+            self.assertContains(entry, "Supporting reference")
             data = dict(
                 facts["after"],
                 **{key: facts[key] for key in ("reason", "reference", "request_key")},
@@ -595,6 +597,14 @@ class CollateralCorrectionTests(AdmissionFixture):
             )
             response = self.client.post(url, data)
             self.assertContains(response, "Review before recording")
+            self.assertFalse(response.context["measurements_open"])
+            self.assertEqual(
+                [change["label"] for change in response.context["changes"]],
+                ["Description"],
+            )
+            self.assertContains(
+                response, "valuation, agreed debt and custody unchanged"
+            )
             if os.environ.get("LOAN_CORRECTION_QA_CAPTURE"):
                 output = Path(os.environ["LOAN_CORRECTION_QA_CAPTURE"])
                 output.mkdir(parents=True, exist_ok=True)
@@ -607,12 +617,69 @@ class CollateralCorrectionTests(AdmissionFixture):
             )
             response = self.client.post(url, data)
             self.assertEqual(response.status_code, 302)
+            self.assertTrue(response["Location"].endswith("#loan-collateral"))
             detail = self.client.get(response["Location"])
             self.assertContains(detail, "Collateral correction history")
             self.assertContains(detail, "Correct gold ring")
             self.assertNotContains(detail, "Correct original paper terms")
             if os.environ.get("LOAN_CORRECTION_QA_CAPTURE"):
                 (output / f"{label}-detail.html").write_bytes(detail.content)
+
+    def test_http_measurement_changes_and_errors_remain_visible(self):
+        import os
+        from pathlib import Path
+        from apps.tenancy.testing import start_workspace_trial
+
+        start_workspace_trial(self.a)
+        self.client.force_login(self.actor)
+        with self.scoped():
+            item = self.direct.collateral_items.get()
+            original_weight = item.net_weight
+            facts = self.facts(net_weight="0.9000")
+        url = reverse(
+            "workspace_loans:pawn_collateral_correct",
+            args=[self.a.slug, self.direct.pk, item.pk],
+        )
+        data = dict(
+            facts["after"],
+            **{key: facts[key] for key in ("reason", "reference", "request_key")},
+            action="preview",
+        )
+        review = self.client.post(url, data)
+        self.assertTrue(review.context["measurements_open"])
+        self.assertEqual(
+            [change["label"] for change in review.context["changes"]],
+            ["Net weight (g)"],
+        )
+        self.assertContains(review, "Existing appraisals need fresh review")
+        invalid = self.client.post(url, dict(data, net_weight="0"))
+        self.assertTrue(invalid.context["measurements_open"])
+        self.assertFormError(
+            invalid.context["form"],
+            "net_weight",
+            "Ensure this value is greater than or equal to 0.0001.",
+        )
+        self.assertIsNone(invalid.context["review"])
+        self.assertNotContains(invalid, 'value="confirm"')
+        for missing in ("reference", "reason"):
+            response = self.client.post(url, dict(data, **{missing: ""}))
+            self.assertFormError(
+                response.context["form"], missing, "This field is required."
+            )
+            self.assertIsNone(response.context["review"])
+        with self.scoped():
+            item.refresh_from_db()
+            self.assertEqual(item.net_weight, original_weight)
+            self.assertFalse(
+                self.direct.change_log.filter(
+                    event_kind="COLLATERAL_CORRECTED"
+                ).exists()
+            )
+        if os.environ.get("LOAN_CORRECTION_QA_CAPTURE"):
+            output = Path(os.environ["LOAN_CORRECTION_QA_CAPTURE"])
+            output.mkdir(parents=True, exist_ok=True)
+            (output / "measurement-review.html").write_bytes(review.content)
+            (output / "measurement-error.html").write_bytes(invalid.content)
 
     def test_portable_version_six_roundtrip_all_origins_and_old_profile_rejection(self):
         from apps.orgs.models import Company

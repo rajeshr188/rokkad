@@ -11,20 +11,39 @@ Read [Status](STATUS.md) for current source and release identities. This documen
 holds durable rules; the full previous chronology is preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md). Dated authorizations
 in that archive are historical, never permission to repeat an operation.
+The earlier Workspace-routing baseline remains in the
+[9 September memory](archive/context/2026-09-09/AGENT_MEMORY.md) and
+[9 September Status](archive/context/2026-09-09/STATUS.md).
 
 ## Product and ownership
+
+- Simplification covers operator journeys and internal engineering/architecture.
+  Remove proven redundant routes, wrappers, representations and build/runtime
+  machinery in small verified changes. Fewer files alone is not acceptance:
+  retain supported behavior, financial evidence, recovery and authority/isolation
+  boundaries. Prefer ordinary Django and one clear owner for each responsibility.
+  The owner reports no known generic Data tools use and selects the supported
+  workflows; its retirement must cover every old alias, without replaying uploads
+  or removing Party exports, reviewed import/recovery or published formats.
+  To control CI costs, finish local checks and batch a coherent final PR revision;
+  avoid separate cloud runs for intermediate changes or a documentation follow-up.
+
+- The owner-selected CI optimization phase is complete after PR #45 and full
+  PR/main acceptance. Resume the preserved loan-detail product slice; previous
+  profiling/backlog suggestions do not select another infrastructure task. Read
+  Status for current Git, local UI and release identities.
 
 - Current synthetic development uses the isolated `rokkad-dev` Compose database
   and media volumes, with ignored `.env.container` and owner/runtime separation.
   See the [14 November baseline](implementation/development-baseline-20261114.md).
   Preserve the old shared development database; its earlier 118-pending-migration
   finding is not authorization to upgrade it. Local fixture credentials stay private.
-  The documentation/CI consolidation is integrated through PR #43 after the owner
-  proceeds with publication, full validation and then integration. Earlier
+  The documentation/CI consolidation is integrated through PRs #43-45 after full
+  validation and integration. Earlier
   branch-only/PR holds in dated records are historical for this completed stack.
   Read Status and its linked runs for exact source and acceptance identities.
-  The documentation task ref is retired only after its history is verified in
-  main; retire the integrated CI ref after its prose follow-up lands. Preserve
+  Completed documentation/CI task refs are retired after their history is verified
+  in main, acceptance passes and no open PR uses them. Preserve
   the separate local UI checkpoint and compatible recovery checkout. Local
   commits, pushes, merges and pulls remain distinct from deployment; this CI/docs
   integration does not authorize a production operation.
@@ -75,6 +94,12 @@ in that archive are historical, never permission to repeat an operation.
   permission checks within the current entry experience. Preserve actual-fact
   admission, saved recording input, submission identity and photo recovery.
   Unmerged preparation/FW-032 experiments are not capabilities shipped on main.
+- Collateral fact correction now has a locally verified compact description form
+  and changed-field review on the product simplification branch. Measurements stay
+  editable in a disclosure; reference, reason, explicit confirmation, signed review
+  and existing money/custody/audit rules remain required. Native validation must
+  reveal invalid controls inside nested disclosures. Read Status for integration
+  state; local UI acceptance is not deployment or hosted-CI acceptance.
 - Paper-entry readiness uses structured issue codes from the effective-term
   reader. Display messages are for people and must not determine workflow state.
 - Draft preparation shares `save_draft_with_photos` and

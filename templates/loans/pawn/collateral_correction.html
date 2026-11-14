@@ -1,30 +1,63 @@
 {% extends "base_tenant.html" %}
+{% load loans_display static %}
 {% block title %}Correct collateral details{% endblock %}
 {% block workspace_content %}
-<div class="container py-3" style="max-width:900px">
-  <a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}#loan-collateral">Back to loan {{ loan.display_reference }}</a>
+<div class="container py-3" style="max-width:800px">
+  <a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}#loan-collateral">&larr; Back to loan {{ loan.display_reference }}</a>
   <h1 class="h3 mt-3">Correct collateral details</h1>
-  <p>{{ item.description }} · Loan {{ loan.display_reference }}</p>
-  <p>Correct facts entered wrongly about this same item. Principal, agreed interest, payments, custody and loan status stay unchanged. Original records and previously issued copies remain available.</p>
-  <p class="small text-muted">For jewellery actually exchanged, returned or newly pledged, record the business action. Adding or removing a mistaken item needs a separate reconciliation.</p>
+  <p class="text-body-secondary text-break">{{ item.description }} &middot; Loan {{ loan.display_reference }}</p>
+  {% if not review %}<p>Correct an entry mistake about this same item. For an actual exchange, return or new pledge, record that business action.</p>{% endif %}
   {% if blockers %}<div class="alert alert-warning"><ul class="mb-0">{% for blocker in blockers %}<li>{{ blocker }}</li>{% endfor %}</ul></div>{% endif %}
-  <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+  <form method="post" data-collateral-correction>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
     {% include "loans/pawn/_correction_next_steps.html" %}
-    {% for field in form %}
-      {% if field.is_hidden %}{{ field }}
-      {% elif field.name == 'confirmed' %}{% if review %}<div class="form-check mb-3">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field.errors }}</div>{% endif %}
-      {% else %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{{ field.errors }}</div>{% endif %}
-    {% endfor %}
-    {% if not blockers %}<button class="btn btn-primary" name="action" value="preview">Review collateral correction</button>{% endif %}
-    {% if review %}<section class="border rounded p-3 mt-4" aria-label="Review collateral correction">
-      <h2 class="h5">Review before recording</h2>
-      <div class="table-responsive"><table class="table"><thead><tr><th>Detail</th><th>Recorded</th><th>Corrected</th></tr></thead><tbody>
-      {% for change in changes %}<tr><th>{{ change.label }}</th><td>{{ change.before|default_if_none:"Not recorded" }}</td><td>{{ change.after|default_if_none:"Not recorded" }}</td></tr>{% endfor %}
-      </tbody></table></div>
-      {% if review.valuation_changed %}<p class="alert alert-warning">Existing appraisals will need fresh review for these corrected facts. Current metal-value calculations use the corrected measurements, and loan health requires reassessment. This does not change the agreed debt.</p>{% else %}<p>This description correction does not change valuation or debt.</p>{% endif %}
-      <p>Reference: {{ review.reference }}. Reason: {{ review.reason }}.</p>
-      <button class="btn btn-success" name="action" value="confirm">Record reviewed collateral correction</button>
-    </section>{% endif %}
+    {% if review %}
+    <section class="border rounded p-3 mb-3" aria-labelledby="correction-review-heading">
+      <h2 class="h5" id="correction-review-heading">Review before recording</h2>
+      <div class="table-responsive">
+        <table class="table mb-3">
+          <thead><tr><th scope="col">Detail</th><th scope="col">Recorded</th><th scope="col">Corrected</th></tr></thead>
+          <tbody>{% for change in changes %}<tr><th scope="row">{{ change.label }}</th><td class="text-break">{{ change.before|default_if_none:"Not recorded" }}</td><td class="text-break">{{ change.after|default_if_none:"Not recorded" }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      {% if review.valuation_changed %}
+      <p class="alert alert-warning">Existing appraisals need fresh review. Valuation uses the corrected measurements; loan health needs reassessment. Agreed debt stays unchanged.</p>
+      {% else %}
+      <p>This description correction leaves valuation, agreed debt and custody unchanged.</p>
+      {% endif %}
+      <dl class="row small mb-0">
+        <dt class="col-sm-3">Supporting reference</dt><dd class="col-sm-9 text-break">{{ review.reference }}</dd>
+        <dt class="col-sm-3">Reason</dt><dd class="col-sm-9 text-break mb-0">{{ review.reason }}</dd>
+      </dl>
+    </section>
+    <details class="mb-3" id="correction-edit-fields">
+      <summary class="text-primary">Change these details</summary>
+      <div class="mt-3">
+    {% endif %}
+        <div class="mb-3">{% include "loans/pawn/_collateral_field.html" with field=form.description %}</div>
+        <details class="border rounded p-3 mb-3" id="collateral-measurements"{% if measurements_open %} open{% endif %}>
+          <summary>
+            <span class="fw-semibold">Measurements</span>
+            <span class="small text-body-secondary d-block mt-1">Recorded: {{ item.get_metal_display }} &middot; {{ item.net_weight|compact_decimal }} g net &middot; {{ item.purity_percentage|compact_decimal }}% purity</span>
+          </summary>
+          <div class="row g-3 mt-1">
+            {% for field in measurement_fields %}<div class="col-sm-6">{% include "loans/pawn/_collateral_field.html" with show_help=True %}</div>{% endfor %}
+          </div>
+        </details>
+        <div class="mb-3">{% include "loans/pawn/_collateral_field.html" with field=form.reference show_help=True %}</div>
+        <div class="mb-3">{% include "loans/pawn/_collateral_field.html" with field=form.reason %}</div>
+        {% if not blockers %}<button class="btn btn-primary" name="action" value="preview">{% if review %}Review updated correction{% else %}Review correction{% endif %}</button>{% endif %}
+    {% if review %}
+      </div>
+    </details>
+    <div class="form-check mb-3">
+      {{ form.confirmed }}<label class="form-check-label" for="{{ form.confirmed.id_for_label }}">{{ form.confirmed.label }}</label>{{ form.confirmed.errors }}
+    </div>
+    <button class="btn btn-success" name="action" value="confirm">Record reviewed collateral correction</button>
+    {% endif %}
   </form>
 </div>
 {% endblock %}
+{% block extra_js %}{{ block.super }}<script src="{% static 'js/collateral-correction.js' %}"></script>{% endblock %}
