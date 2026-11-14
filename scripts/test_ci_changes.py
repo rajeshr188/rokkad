@@ -3,6 +3,7 @@
 import os
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -344,6 +345,163 @@ class ChangeSelectionTests(unittest.TestCase):
             self.assertEqual(paths, ["static/css/loan-detail-layouts.css"])
             self.assertEqual(
                 select_checks(paths, event="pull_request")["mode"], "loan-ui"
+            )
+
+
+class SchemaPreparationTests(unittest.TestCase):
+    """Exercise the actual workflow shell without a database or Django."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.workflow = (
+            Path(__file__).resolve().parents[1]
+            / ".github/workflows/workspace-checks.yml"
+        ).read_text()
+        git = Path(shutil.which("git")).resolve()
+        bundled_bash = git.parent.parent / "bin/bash.exe"
+        cls.bash = str(bundled_bash) if bundled_bash.exists() else shutil.which("bash")
+        if not cls.bash:
+            raise RuntimeError("Workflow safeguards require Bash.")
+
+    def step(self, name):
+        lines = self.workflow.splitlines()
+        start = lines.index("      - name: " + name)
+        end = next(
+            (
+                i
+                for i in range(start + 1, len(lines))
+                if lines[i].startswith("      - ")
+            ),
+            len(lines),
+        )
+        run = next(i for i in range(start, end) if lines[i] == "        run: |")
+        return "\n".join(lines[start:run]), "\n".join(
+            line[10:] for line in lines[run + 1 : end]
+        )
+
+    def execute(self, body, prefix, directory, **values):
+        return subprocess.run(
+            [
+                self.bash,
+                "--noprofile",
+                "--norc",
+                "-eo",
+                "pipefail",
+                "-c",
+                prefix + body,
+            ],
+            cwd=directory,
+            env={**os.environ, **values},
+            capture_output=True,
+            text=True,
+        )
+
+    def test_role_setup_runs_everywhere_and_only_foundation_builds_base_schema(self):
+        header, body = self.step(
+            "Provision runtime role and validate foundation schema"
+        )
+        self.assertNotIn("\n        if:", header)
+        self.assertIn("id: schema", header)
+        self.assertIn(
+            "DJANGO_SETTINGS_MODULE: django_project.settings.migration", header
+        )
+        self.assertIn("CHECK_BASE_SCHEMA: ${{ matrix.suite == 'foundation' }}", header)
+        expected = [
+            "scripts/provision_runtime_role.py",
+            "manage.py migrate --settings django_project.settings.migration --noinput",
+            "manage.py makemigrations --settings django_project.settings.migration --check --dry-run",
+        ]
+        prefix = 'python() { printf "%s\\n" "$*"; }\n'
+        with tempfile.TemporaryDirectory() as directory:
+            for row in matrix_for_mode("full")["include"]:
+                with self.subTest(row=row):
+                    foundation = row["suite"] == "foundation"
+                    result = self.execute(
+                        body,
+                        prefix,
+                        directory,
+                        CHECK_BASE_SCHEMA=str(foundation).lower(),
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(
+                        result.stdout.splitlines(),
+                        expected if foundation else expected[:1],
+                    )
+
+    def test_preparation_failure_cannot_be_hidden_by_later_commands(self):
+        _, body = self.step("Provision runtime role and validate foundation schema")
+        prefix = (
+            'python() { printf "%s\\n" "$*"; '
+            'if [ "$1" = "$FAIL_COMMAND" ] || [ "$2" = "$FAIL_COMMAND" ]; '
+            "then return 19; fi; }\n"
+        )
+        for flag, failure, count in (
+            ("true", "scripts/provision_runtime_role.py", 1),
+            ("false", "scripts/provision_runtime_role.py", 1),
+            ("true", "migrate", 2),
+            ("true", "makemigrations", 3),
+        ):
+            with self.subTest(flag=flag, failure=failure):
+                with tempfile.TemporaryDirectory() as directory:
+                    result = self.execute(
+                        body,
+                        prefix,
+                        directory,
+                        CHECK_BASE_SCHEMA=flag,
+                        FAIL_COMMAND=failure,
+                    )
+                self.assertEqual(result.returncode, 19)
+                self.assertEqual(len(result.stdout.splitlines()), count)
+
+    def test_foundation_runtime_gate_requires_runtime_success_and_exact_owner_rejection(
+        self,
+    ):
+        header, body = self.step("Verify runtime and reject owner startup")
+        self.assertIn("if: matrix.suite == 'foundation'", header)
+        prefix = (
+            'python() { if [ "$DJANGO_SETTINGS_MODULE" = django_project.settings.prod ]; '
+            'then return "$PROD_RESULT"; fi; '
+            'if [ "$OWNER_RESULT" = accept ]; then return 0; fi; '
+            'printf "%s\\n" "$OWNER_ERROR"; return 1; }\n'
+        )
+        for runtime, owner, message, expected in (
+            ("0", "reject", "tenancy.E020", 0),
+            ("0", "reject", "unrelated error", 1),
+            ("0", "accept", "", 1),
+            ("21", "reject", "tenancy.E020", 21),
+        ):
+            with self.subTest(runtime=runtime, owner=owner, message=message):
+                with tempfile.TemporaryDirectory() as directory:
+                    result = self.execute(
+                        body,
+                        prefix,
+                        directory,
+                        PROD_RESULT=runtime,
+                        OWNER_RESULT=owner,
+                        OWNER_ERROR=message,
+                    )
+                    if runtime != "0":
+                        self.assertFalse((Path(directory) / "owner-check.log").exists())
+                self.assertEqual(result.returncode, expected, result.stderr)
+
+    def test_preparation_success_still_gates_every_regression_lane(self):
+        foundation = self.workflow.split("  foundation:\n", 1)[1].split(
+            "  result:\n", 1
+        )[0]
+        guards = [
+            line for line in foundation.splitlines() if "steps.schema.outcome" in line
+        ]
+        self.assertEqual(len(guards), 6)
+        for line in guards:
+            self.assertIn("!cancelled() && steps.schema.outcome == 'success'", line)
+        self.assertIn("if: needs.changes.outputs.docs_only != 'true'", foundation)
+        for mode in ("full", "loan-ui"):
+            self.assertEqual(
+                sum(
+                    row["suite"] == "foundation"
+                    for row in matrix_for_mode(mode)["include"]
+                ),
+                1,
             )
 
 
