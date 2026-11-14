@@ -30,9 +30,15 @@ class ExchangeSnapshotTests(PortabilityConcurrencyTests):
                 with workspace_context(self.workspace.pk):
                     with connection.cursor() as cursor:
                         cursor.execute("SET LOCAL lock_timeout = '1000ms'")
-                    Party.objects.filter(pk=first.pk).update(display_name="After update")
+                    Party.objects.filter(pk=first.pk).update(
+                        display_name="After update"
+                    )
                     Party.objects.create(display_name="After insert", party_code="S3")
-                    PartyContactMethod.objects.create(party_id=first.pk, contact_type="EMAIL", value="after@example.com")
+                    PartyContactMethod.objects.create(
+                        party_id=first.pk,
+                        contact_type="EMAIL",
+                        value="after@example.com",
+                    )
             finally:
                 connections.close_all()
 
@@ -45,14 +51,25 @@ class ExchangeSnapshotTests(PortabilityConcurrencyTests):
                     pool.submit(writer).result(timeout=15)
             return result
 
-        with TemporaryDirectory() as private, patch.object(exchange, "MAX_ROWS", 1), patch.object(services, "export_parties", side_effect=interleave):
+        with (
+            TemporaryDirectory() as private,
+            patch.object(exchange, "MAX_ROWS", 1),
+            patch.object(services, "export_parties", side_effect=interleave),
+        ):
             target = Path(private) / "complete"
             with connection.cursor() as cursor:
                 cursor.execute(f"SET ROLE {self.role}")
             try:
                 output = StringIO()
-                call_command("portability_exchange", "export", workspace_id=self.workspace.pk, actor_id=self.actor.pk,
-                    directory=str(target), party_only=True, stdout=output)
+                call_command(
+                    "portability_exchange",
+                    "export",
+                    workspace_id=self.workspace.pk,
+                    actor_id=self.actor.pk,
+                    directory=str(target),
+                    party_only=True,
+                    stdout=output,
+                )
             finally:
                 with connection.cursor() as cursor:
                     cursor.execute("RESET ROLE")
@@ -60,24 +77,43 @@ class ExchangeSnapshotTests(PortabilityConcurrencyTests):
             self.assertEqual(doc["snapshot"]["consistency"], "repeatable-read")
             self.assertEqual(doc["counts"]["party-master/1"], 2)
             self.assertEqual(doc["counts"]["party-contact/1"], 0)
-            content = b"".join(exchange.chunk_bytes(target, entry) for entry in doc["chunks"])
+            content = b"".join(
+                exchange.chunk_bytes(target, entry) for entry in doc["chunks"]
+            )
             self.assertIn(b"Before one", content)
             self.assertNotIn(b"After", content)
             self.assertEqual(json.loads(output.getvalue())["sha256"], doc["sha256"])
         with workspace_context(self.workspace.pk):
             self.assertEqual(Party.objects.count(), 3)
-            self.assertEqual(Party.objects.get(pk=first.pk).display_name, "After update")
+            self.assertEqual(
+                Party.objects.get(pk=first.pk).display_name, "After update"
+            )
 
     def test_failed_command_does_not_publish_output_or_leave_source_identities(self):
         with workspace_context(self.workspace.pk):
-            borrower = Party.objects.create(display_name="Atomic export", party_code="S1")
-            PartyContactMethod.objects.create(party=borrower, contact_type="EMAIL", value="first@example.com")
+            borrower = Party.objects.create(
+                display_name="Atomic export", party_code="S1"
+            )
+            PartyContactMethod.objects.create(
+                party=borrower, contact_type="EMAIL", value="first@example.com"
+            )
         with TemporaryDirectory() as private:
             target = Path(private) / "not-published"
-            with patch.object(services, "export_children", side_effect=ValueError("Unsupported source data")):
+            with patch.object(
+                services,
+                "export_children",
+                side_effect=ValueError("Unsupported source data"),
+            ):
                 with self.assertRaises(CommandError):
-                    call_command("portability_exchange", "export", workspace_id=self.workspace.pk, actor_id=self.actor.pk,
-                        directory=str(target), party_only=True, stdout=StringIO())
+                    call_command(
+                        "portability_exchange",
+                        "export",
+                        workspace_id=self.workspace.pk,
+                        actor_id=self.actor.pk,
+                        directory=str(target),
+                        party_only=True,
+                        stdout=StringIO(),
+                    )
             self.assertFalse(target.exists())
             self.assertEqual(list(Path(private).iterdir()), [])
         with workspace_context(self.workspace.pk):

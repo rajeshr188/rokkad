@@ -7,6 +7,29 @@ tags: [status, architecture]
 
 # Status
 
+## CI fixture extraction baseline verified (14 November)
+
+The owner prioritizes the next CI cut: extract fixture-only bases for four
+portability subclasses. Work uses `work/ci-fixture-deduplication-20261114`, based
+on documentation checkpoint `7feace0e` in the existing checkout. The completed UI
+slice remains separately preserved as `f7c88771` on
+`work/loan-detail-simplification-20261114`; it is not lost or included in this test task.
+No new worktree, PR or hosted CI is created.
+
+Fresh database-free discovery confirms 77 inherited scenarios with identical
+test bodies, hooks, settings and class attributes, mapped to 58 retained defining
+parent scenarios. Nine child-specific cases remain required. Portability discovery
+selects 747 tests; Loans selects 3,205. Raw discovery counts are higher because
+Django deduplicates imported aliases; do not describe those aliases as extra CI
+executions. The unchanged 144-case affected group passes with no skips in 213.252
+seconds excluding schema setup, using a new disposable PostgreSQL 16 test cluster.
+
+Pinned formatting of the six extraction targets is isolated first. Whole-module
+AST equality and Ruff checks prove this checkpoint changes formatting only.
+Fixture extraction, final discovery mapping and after-execution evidence follow
+as a separate scoped commit. No workflow gates, runtime code or production changes
+are selected. Task evidence stays under ignored `.tmp/ci-fixture-deduplication-20261114/`.
+
 ## Branch-only publication approved; PR and CI held (14 November)
 
 The owner explicitly approves pushing `docs/development-consolidation-20261114`
