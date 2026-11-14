@@ -39,7 +39,7 @@
       <p>{% translate "Match each item below with the physical item before handing it to the customer." %}</p>
       <ul class="list-group list-group-flush">
       {% for item in quote.item_valuations %}{% if item.selected_for_release %}
-        <li class="list-group-item px-0"><strong>{{ item.description }}</strong><div class="small">{{ item.metal|title }} &middot; {% translate "Net weight" %}: {{ item.net_weight }} g</div></li>
+        <li class="list-group-item px-0"><strong>{{ item.description }}</strong><div class="small">{{ item.metal|title }} &middot; {% translate "Net weight" %}: {{ item.net_weight|compact_decimal }} g</div></li>
       {% endif %}{% endfor %}
       </ul>
       <a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}#collateral-gallery" target="_blank" rel="noopener">{% translate "Review collateral and photos" %} ({% translate "new tab" %})</a>

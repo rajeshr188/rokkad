@@ -24,6 +24,12 @@ The earlier Workspace-routing baseline remains in the
   and test direct exception completion as well as the separate draft/review path.
   See the [local investigation](implementation/immediate-ltv-review-fix-20261114.md).
 
+- Display calculated monitoring LTV as a percentage to at most two decimals;
+  configured six-place ratios need up to four percentage decimals to preserve
+  the actual limit. Keep unknown distinct from zero. Trim saved weight/rate
+  padding, format money with existing paise/grouping rules, and preserve all
+  calculation inputs, threshold decisions, fingerprints and frozen evidence.
+
 - Simplification covers operator journeys and internal engineering/architecture.
   Remove proven redundant routes, wrappers, representations and build/runtime
   machinery in small verified changes. Fewer files alone is not acceptance:

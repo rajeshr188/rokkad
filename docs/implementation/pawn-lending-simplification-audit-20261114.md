@@ -55,6 +55,40 @@ evidence and decisions. Do not use the candidate scans as an automatic deletion 
 
 ## Confirmed findings and recommended implementation
 
+### Approved execution checkpoint
+
+The owner approves PS-01 through PS-05 in order, preceded by the production LTV
+save correction and a display-precision audit. The verified save correction is
+local commit `56cb723f`, included with the audit by local merge `2731ab23`.
+No hosted CI or publication is selected for these intermediate checkpoints.
+
+The display audit inspects 285 numeric template expressions (100 initially raw
+candidates, including inputs, textual identifiers and already formatted values).
+Current monitoring LTV now displays percentages to at most two decimal places;
+configured ratios retain four percentage places, preserving their six-place
+stored ratios. Risk explanation text uses the same percentage units. Unknown
+LTV remains unknown and zero remains known zero. Money uses the existing paise/
+Indian-grouping formatter; remaining visible saved weight, purity and interest
+rates trim padding without discarding meaningful source precision. Editable
+values and immutable evidence are not rounded or rewritten. Historical retained
+explanation text is not backfilled.
+
+Local acceptance: 19 display/monitoring/portfolio cases and seven additional risk/
+live-HTML checks pass. All Loans/Party/Rates templates compile. Six synthetic
+before/after risk cases preserve exact flags, severity, action and fingerprints;
+only explanatory text differs. Source-only receipts stay ignored under `.tmp`.
+The temporary local batch database is loopback-only, 1 GiB memory limited and
+tmpfs-backed with no persistent volume, and is reused between local checkpoints
+to avoid repeated migration setup. Its credentials stay in local Temp outside
+OneDrive; remove the verified task container after the batch is complete.
+
+Next: PS-01 (obsolete entry machinery), PS-02 (uncalled helpers), PS-03 (collateral
+conversion), PS-04 (payment disclosure), PS-05 (setup sections/pagination).
+Image work is conditional on separate installed-package, startup, document and
+layer checks. Keep one active batch branch and one working checkout; retain the
+recovery checkout and unique historical/checkpoint refs. No runtime-memory or
+production-server saving is inferred from deleted code or local test counts.
+
 | ID | Evidence and remaining burden | Smallest coherent cut | Acceptance that must remain |
 | --- | --- | --- | --- |
 | PS-01 | [entry_presentation.py](../../apps/tenant_apps/loans/web/entry_presentation.py) unconditionally sets `source = purpose` after resolving the Workspace path, yet retains opposite-mode JSON state, field translation and a `purpose != source` branch. [loan-entry.js](../../static/js/loan-entry.js) still handles the removed `entry_selection` control; two templates carry `entry_values`. | Remove obsolete cross-mode state/translation for routine New loan. Keep the shared bound-field vocabulary and normal form data. Preserve current presentation-refresh behavior and old `entry_change`/`layout_change` submissions as nonfinancial requests. | Workspace path wins over stale query/form choices; register refresh retains fields, manual paper numbers, item rows and selected files. No number, draft, approval or payout from a presentation refresh. Archive/old-series and saved-preparation paths remain supported. |
