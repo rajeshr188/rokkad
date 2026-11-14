@@ -29,7 +29,7 @@ from apps.tenant_apps.data_portability.models import SourceIdentity, LoanHistory
 from apps.tenant_apps.data_portability.tests.test_legacy_dump import source
 
 
-class LegacyOpeningTests(OpeningImportFixture):
+class LegacyOpeningFixture(OpeningImportFixture):
     def setUp(self):
         super().setUp()
         self.extracted = source("jcl")
@@ -68,6 +68,41 @@ class LegacyOpeningTests(OpeningImportFixture):
             **{**self.args, "archive_path": "synthetic.dump", **changes}
         )
 
+    def many_inputs(self):
+        tables = self.extracted["tables"]
+        tables["girvi_loan"]["2"] = {
+            **tables["girvi_loan"]["1"],
+            "id": "2",
+            "loan_id": "A00002",
+        }
+        tables["girvi_loanitem"]["2"] = {
+            **tables["girvi_loanitem"]["1"],
+            "id": "2",
+            "loan_id": "2",
+        }
+        summary, records = build_preview(
+            self.extracted, schema="jcl", source_namespace=NAMESPACE
+        )
+        propose_collateral_exclusions(summary, records)
+        inputs = []
+        for candidate in prepare_openings(
+            summary, records, owner_profile="jcl-owner/2"
+        ):
+            review = copy.deepcopy(self.review)
+            review["source"] = candidate["source"]
+            review["collateral"][0]["id"] = candidate["collateral"][0]["id"]
+            inputs.append({"review": review, "setup": copy.deepcopy(self.setup)})
+        return inputs
+
+    def batch_args(self, batch):
+        return {
+            "workspace_id": self.a.pk,
+            "actor": self.actor,
+            "batch_id": batch.public_id,
+        }
+
+
+class LegacyOpeningTests(LegacyOpeningFixture):
     def test_versioned_profile_staging_preserves_ledger_and_rejects_source_drift(self):
         tables = self.extracted["tables"]
         tables["girvi_loan"]["29887"] = {
@@ -189,32 +224,6 @@ class LegacyOpeningTests(OpeningImportFixture):
                 )
         with self.scoped():
             self.assertEqual(PawnLoan.objects.count(), 2)
-
-    def many_inputs(self):
-        tables = self.extracted["tables"]
-        tables["girvi_loan"]["2"] = {
-            **tables["girvi_loan"]["1"],
-            "id": "2",
-            "loan_id": "A00002",
-        }
-        tables["girvi_loanitem"]["2"] = {
-            **tables["girvi_loanitem"]["1"],
-            "id": "2",
-            "loan_id": "2",
-        }
-        summary, records = build_preview(
-            self.extracted, schema="jcl", source_namespace=NAMESPACE
-        )
-        propose_collateral_exclusions(summary, records)
-        inputs = []
-        for candidate in prepare_openings(
-            summary, records, owner_profile="jcl-owner/2"
-        ):
-            review = copy.deepcopy(self.review)
-            review["source"] = candidate["source"]
-            review["collateral"][0]["id"] = candidate["collateral"][0]["id"]
-            inputs.append({"review": review, "setup": copy.deepcopy(self.setup)})
-        return inputs
 
     @override_settings(
         STORAGES={
@@ -481,13 +490,6 @@ class LegacyOpeningTests(OpeningImportFixture):
                 ],
                 old_value,
             )
-
-    def batch_args(self, batch):
-        return {
-            "workspace_id": self.a.pk,
-            "actor": self.actor,
-            "batch_id": batch.public_id,
-        }
 
     def test_source_staging_preview_commit_retry_and_profile_separation(self):
         with self.scoped():

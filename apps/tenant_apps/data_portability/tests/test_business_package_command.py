@@ -16,10 +16,10 @@ from apps.tenant_apps.data_portability.models import (
     BusinessPackageReceipt,
     WorkspaceNamespace,
 )
-from .test_concurrency import PortabilityConcurrencyTests
+from .test_concurrency import PortabilityConcurrencyFixture
 
 
-class BusinessPackageCommandTests(PortabilityConcurrencyTests):
+class BusinessPackageCommandTests(PortabilityConcurrencyFixture):
     def test_explicit_monitoring_choice_uses_version_three_in_real_command_restore(
         self,
     ):
