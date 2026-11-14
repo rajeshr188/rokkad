@@ -14,6 +14,14 @@ in that archive are historical, never permission to repeat an operation.
 
 ## Product and ownership
 
+- Current synthetic development uses the isolated `rokkad-dev` Compose database
+  and media volumes, with ignored `.env.container` and owner/runtime separation.
+  See the [14 November baseline](implementation/development-baseline-20261114.md).
+  Preserve the old shared development database; its earlier 118-pending-migration
+  finding is not authorization to upgrade it. Local fixture credentials stay private.
+  Publication of consolidated documentation is held for the owner's destination /
+  CI-cost decision; local commits do not imply push, PR, integration or deployment.
+
 - Separate Django web and standalone Kotlin/Compose Android loan prototypes have
   handover specifications dated 8 November. They are not implemented capabilities
   or replacements for maintained Rokkad. If pursued, use separate repositories,

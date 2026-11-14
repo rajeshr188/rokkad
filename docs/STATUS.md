@@ -7,6 +7,28 @@ tags: [status, architecture]
 
 # Status
 
+## Documentation consolidated; fresh synthetic development ready (14 November)
+
+The [local baseline record](implementation/development-baseline-20261114.md)
+accounts for all 58 previously pending documentation files in scoped commits on
+`docs/development-consolidation-20261114`. The root is the task checkout; main stays
+at `22bf77a2`, with the compatible recovery checkout retained. No extra worktree
+is created. Handover checksums pass in Git and Windows through the scoped LF rule.
+
+The new `rokkad-dev` Compose stack serves localhost:8000 with a fresh synthetic
+database/media volume, owner-only migration and restricted runtime web identity.
+Zero migrations remain; all 63 runtime pins match. Password login, Workspace
+dashboard/setup/customer pages, static bytes and cross-Workspace RLS checks pass.
+The old shared database, local originals, root media/staticfiles and production
+are preserved. One exact duplicate image readback archive is expired after matching
+its retained replacement and recovery manifest: 411.80 MiB logical bytes.
+
+All work remains local pending publication approval and the owner's CI-cost
+decision. Current selection would run the full hosted suite for this branch; the
+last successful main run used about 128 summed job-minutes. No successful push,
+PR, merge or deployment occurs. Keep one final PR revision when approved; consider
+a separate narrowly tested docs-selection improvement before repeated small PRs.
+
 ## Workspace artifacts, development baseline and Git discipline (14 November)
 
 Fresh read-only checks confirm local and remote main are `22bf77a2`; GitHub still
