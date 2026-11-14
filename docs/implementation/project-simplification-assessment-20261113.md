@@ -1,11 +1,52 @@
 ---
 status: assessed
 owner: project
-updated: 2026-11-13
+updated: 2026-11-14
 tags: [loans, simplification, mvp, ux, ci, deployment, maintenance]
 ---
 
 # Make maintained Rokkad smaller and easier to operate
+
+## First delivery checkpoint: 14 November
+
+Order 1 is implemented and locally reviewed on
+`work/loan-detail-simplification-20261114`, based on the preserved documentation
+checkpoint `7feace0e`. The existing checkout is reused; the pushed documentation
+branch and compatible recovery checkout remain intact. Product changes are local,
+with no PR, hosted CI, integration or deployment.
+
+- Loan details use clearer collateral/edit labels. The existing correction form
+  leads with description; recorded measurements remain compact and expandable.
+- Review leads with changed values and the relevant consequence, reference and
+  reason. Editing remains available in a disclosure. Confirmation returns to the
+  same loan's collateral section. Required evidence and confirmation are retained.
+- Changed/error measurement fields open automatically. A page-specific native
+  validation handler reveals invalid fields through nested disclosures. All
+  existing POST fields and signed review/request identifiers remain present.
+- Correction services, calculations, authorization, database guards, models,
+  migrations, financial evidence and custody rules are unchanged.
+
+Initial focused verification runs 24 tests: 23 pass, including migration/recovery,
+restricted-role, stale/retry and both existing loan-detail browser checks. One new
+UI assertion exposes decimal-string initial values being counted as changed.
+After correcting form typing, both affected HTTP tests pass in a fresh disposable
+schema. This is combined scoped evidence, not a claim that the initial run was green.
+Final offline browser acceptance covers 12 desktop/mobile form/review/error pages,
+four native validation/focus cases and two revised-preview submissions, with no
+page errors or horizontal overflow. All application requests are intercepted.
+
+Synthetic screenshots/HTML and private task receipts remain under ignored
+`outputs/loan-detail-simplification-20261114/` and the corresponding dated `.tmp/`
+folder. The existing localhost Compose preview is not rebuilt; captures show the
+new branch. The verified task-owned PostgreSQL test container is stopped and
+removed after acceptance; its tmpfs database leaves no persistent volume.
+The browser helper's broader textual diff is pinned formatting; AST comparison
+proves its only semantic change is the intended edit-link label expectation.
+
+Orders 2-6 below remain recommendations. Keep the existing no-PR/no-hosted-CI
+constraint, and review this product slice before selecting the next presentation cut.
+
+## Original assessment and recommendation
 
 The next product change should make **loan details and ordinary corrections**
 easier to use. Keep the existing application and financial commands. Stop adding

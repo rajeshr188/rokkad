@@ -48,15 +48,15 @@ snapshotted and remains available for its ordinary review/commit process.
 
 ## Next product slice: loan details and ordinary fact correction
 
-Follow the [13 November simplification assessment](../implementation/project-simplification-assessment-20261113.md).
-Keep maintained Rokkad as the target. First polish existing contextual edit links
-and collateral-description correction: compact unchanged facts, changed-field
-review, relevant consequences and less repeated instruction. Reuse the existing
-service, reference/reason, authorization, signed review, audit and retry guards.
-Do not add a chooser page or change financial/custody rules. Verify desktop/mobile
-and affected correction boundaries before committing application changes.
+The first [simplification slice](../implementation/project-simplification-assessment-20261113.md#first-delivery-checkpoint-14-november)
+is locally implemented and verified on `work/loan-detail-simplification-20261114`.
+It reuses the existing checkout and is based on the pushed documentation checkpoint;
+no new worktree, PR or hosted CI is created. Review the compact description form,
+changed-field confirmation and desktop/mobile evidence before publishing this
+product branch. Existing service, required reference/reason, authorization, signed
+review, audit and retry guards remain. Financial/custody rules are unchanged.
 
-Next separate lending defaults, each loan's agreed terms and monitoring setup in
+After accepting this first slice, separate lending defaults, each loan's agreed terms and monitoring setup in
 presentation. The report orders measured CI, inventory, image and release cuts
 after the first visible product improvement; disk reserve remains a parallel
 operational priority. This assessment does not authorize deletion, downsize or

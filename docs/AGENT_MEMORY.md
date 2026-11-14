@@ -73,6 +73,12 @@ in that archive are historical, never permission to repeat an operation.
   permission checks within the current entry experience. Preserve actual-fact
   admission, saved recording input, submission identity and photo recovery.
   Unmerged preparation/FW-032 experiments are not capabilities shipped on main.
+- Collateral fact correction now has a locally verified compact description form
+  and changed-field review on the product simplification branch. Measurements stay
+  editable in a disclosure; reference, reason, explicit confirmation, signed review
+  and existing money/custody/audit rules remain required. Native validation must
+  reveal invalid controls inside nested disclosures. Read Status for integration
+  state; local UI acceptance is not deployment or hosted-CI acceptance.
 - Paper-entry readiness uses structured issue codes from the effective-term
   reader. Display messages are for people and must not determine workflow state.
 - Draft preparation shares `save_draft_with_photos` and
