@@ -186,15 +186,19 @@ jobs:
         run: >-
           python -m unittest scripts.tests.test_whatsapp_subscription_worker
           scripts.tests.test_whatsapp_service_sender
-      - name: Provision runtime role before owner migrations
+      - name: Provision runtime role and validate foundation schema
         id: schema
         env:
           DJANGO_SETTINGS_MODULE: django_project.settings.migration
+          CHECK_BASE_SCHEMA: ${{ matrix.suite == 'foundation' }}
         run: |
           python scripts/provision_runtime_role.py
-          python manage.py migrate --settings django_project.settings.migration --noinput
-          python manage.py makemigrations --settings django_project.settings.migration --check --dry-run
+          if [ "$CHECK_BASE_SCHEMA" = true ]; then
+            python manage.py migrate --settings django_project.settings.migration --noinput
+            python manage.py makemigrations --settings django_project.settings.migration --check --dry-run
+          fi
       - name: Verify runtime and reject owner startup
+        if: matrix.suite == 'foundation'
         run: |
           DJANGO_SETTINGS_MODULE=django_project.settings.prod python scripts/start_web.py
           if DJANGO_SETTINGS_MODULE=django_project.settings.migration python scripts/start_web.py > owner-check.log 2>&1; then
