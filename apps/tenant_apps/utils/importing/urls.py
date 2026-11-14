@@ -5,12 +5,12 @@ from . import views
 app_name = "data_import"
 
 urlpatterns = [
-    path("export/", views.export_form, name="export_form"),
+    path("export/", views.retired_model_tools, name="export_form"),
     path(
         "export/<str:model_name>/<str:export_format>/",
-        views.export_data,
+        views.retired_model_tools,
         name="export_data",
     ),
-    path("import/", views.import_data, name="import_data"),
-    path("model-fields/", views.get_model_fields, name="get_model_fields"),
+    path("import/", views.retired_model_tools, name="import_data"),
+    path("model-fields/", views.retired_model_tools, name="get_model_fields"),
 ]

@@ -7,14 +7,17 @@ tags: [plans, active]
 
 # Active work
 
-## Current task: publish reviewed UI; remove proven complexity next
+## Current task: one reviewed simplification batch
 
-The owner has reviewed the UI and selects one PR with exact-revision checks and
-integration. Keep this branch fixed during CI. Meanwhile assess unnecessary
-engineering/architecture in the existing simplification assessment. After this
-task integrates, use one branch from accepted main for the smallest proven removal;
-retain supported financial, recovery, audit and isolation contracts. No deployment
-or broad redesign is selected.
+The owner reviews the UI and selects removal of unnecessary engineering layers.
+Generic Data tools has no known operator use; retire its dynamic model pipeline,
+preserving Party exports and reviewed import/transfer/recovery. Prepare on the
+local successor branch, then consolidate onto PR #46 and retire that local ref.
+The UI-only cloud run is cancelled after the CI-cost request. Finish meaningful
+local tests/review before publishing one final revision. Do not create a second
+PR, push intermediate changes or add another CI project. Keep ordinary final
+checks, financial/recovery/audit/isolation contracts and exact revision evidence.
+Production is unchanged; no deployment or broad redesign is selected.
 
 ### Preserved UI checkpoint and acceptance
 

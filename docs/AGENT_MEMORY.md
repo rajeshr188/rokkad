@@ -11,6 +11,9 @@ Read [Status](STATUS.md) for current source and release identities. This documen
 holds durable rules; the full previous chronology is preserved in the
 [31 October snapshot](archive/context/2026-10-31/INDEX.md). Dated authorizations
 in that archive are historical, never permission to repeat an operation.
+The earlier Workspace-routing baseline remains in the
+[9 September memory](archive/context/2026-09-09/AGENT_MEMORY.md) and
+[9 September Status](archive/context/2026-09-09/STATUS.md).
 
 ## Product and ownership
 
@@ -19,6 +22,11 @@ in that archive are historical, never permission to repeat an operation.
   machinery in small verified changes. Fewer files alone is not acceptance:
   retain supported behavior, financial evidence, recovery and authority/isolation
   boundaries. Prefer ordinary Django and one clear owner for each responsibility.
+  The owner reports no known generic Data tools use and selects the supported
+  workflows; its retirement must cover every old alias, without replaying uploads
+  or removing Party exports, reviewed import/recovery or published formats.
+  To control CI costs, finish local checks and batch a coherent final PR revision;
+  avoid separate cloud runs for intermediate changes or a documentation follow-up.
 
 - The owner-selected CI optimization phase is complete after PR #45 and full
   PR/main acceptance. Resume the preserved loan-detail product slice; previous

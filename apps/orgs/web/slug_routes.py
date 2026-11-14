@@ -215,19 +215,25 @@ def workspace_slug_loan_detail(request, workspace_slug, pk):
 @login_required
 def workspace_slug_loan_detail_items(request, workspace_slug, pk):
     _get_workspace_from_slug(workspace_slug)
-    return redirect(f"{reverse('workspace_slug_loan_detail', kwargs={'workspace_slug': workspace_slug, 'pk': pk})}#collateral")
+    return redirect(
+        f"{reverse('workspace_slug_loan_detail', kwargs={'workspace_slug': workspace_slug, 'pk': pk})}#collateral"
+    )
 
 
 @login_required
 def workspace_slug_loan_detail_payments(request, workspace_slug, pk):
     _get_workspace_from_slug(workspace_slug)
-    return redirect(f"{reverse('workspace_slug_loan_detail', kwargs={'workspace_slug': workspace_slug, 'pk': pk})}#financial-events")
+    return redirect(
+        f"{reverse('workspace_slug_loan_detail', kwargs={'workspace_slug': workspace_slug, 'pk': pk})}#financial-events"
+    )
 
 
 @login_required
 def workspace_slug_loan_detail_transactions(request, workspace_slug, pk):
     _get_workspace_from_slug(workspace_slug)
-    return redirect(f"{reverse('workspace_slug_loan_detail', kwargs={'workspace_slug': workspace_slug, 'pk': pk})}#financial-events")
+    return redirect(
+        f"{reverse('workspace_slug_loan_detail', kwargs={'workspace_slug': workspace_slug, 'pk': pk})}#financial-events"
+    )
 
 
 @login_required
@@ -239,13 +245,17 @@ def workspace_slug_loan_detail_statement(request, workspace_slug, pk):
 @login_required
 def workspace_slug_loan_detail_notices(request, workspace_slug, pk):
     _get_workspace_from_slug(workspace_slug)
-    return redirect(f"{reverse('workspace_loans:pawn_loan_detail', args=[workspace_slug, pk])}#notices")
+    return redirect(
+        f"{reverse('workspace_loans:pawn_loan_detail', args=[workspace_slug, pk])}#notices"
+    )
 
 
 @login_required
 def workspace_slug_loan_detail_release(request, workspace_slug, pk):
     _get_workspace_from_slug(workspace_slug)
-    return redirect(f"{reverse('workspace_loans:pawn_loan_detail', args=[workspace_slug, pk])}#release")
+    return redirect(
+        f"{reverse('workspace_loans:pawn_loan_detail', args=[workspace_slug, pk])}#release"
+    )
 
 
 @login_required
@@ -267,31 +277,35 @@ def workspace_slug_loan_report(request, workspace_slug):
 @login_required
 def workspace_slug_loan_by_customer_report(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    return redirect('workspace_loans:pawn_loan_reports', workspace_slug=workspace_slug)
+    return redirect("workspace_loans:pawn_loan_reports", workspace_slug=workspace_slug)
 
 
 @login_required
 def workspace_slug_loan_crosstab_report(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    return redirect('workspace_loans:pawn_loan_reports', workspace_slug=workspace_slug)
+    return redirect("workspace_loans:pawn_loan_reports", workspace_slug=workspace_slug)
 
 
 @login_required
 def workspace_slug_loan_list_report(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    return redirect('workspace_loans:pawn_loan_reports', workspace_slug=workspace_slug)
+    return redirect("workspace_loans:pawn_loan_reports", workspace_slug=workspace_slug)
 
 
 @login_required
 def workspace_slug_loan_reconciliation_report(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    return redirect('workspace_loans:pawn_operations_console', workspace_slug=workspace_slug)
+    return redirect(
+        "workspace_loans:pawn_operations_console", workspace_slug=workspace_slug
+    )
 
 
 @login_required
 def workspace_slug_loan_operational_controls_report(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    return redirect('workspace_loans:pawn_operations_console', workspace_slug=workspace_slug)
+    return redirect(
+        "workspace_loans:pawn_operations_console", workspace_slug=workspace_slug
+    )
 
 
 @login_required
@@ -385,35 +399,41 @@ def workspace_slug_notifications(request, workspace_slug):
 @login_required
 def workspace_slug_notification_detail(request, workspace_slug, pk):
     _get_workspace_from_slug(workspace_slug)
-    return redirect("workspace_notify:notify_v2_batch_list", workspace_slug=workspace_slug)
+    return redirect(
+        "workspace_notify:notify_v2_batch_list", workspace_slug=workspace_slug
+    )
 
 
 @login_required
 def workspace_slug_notice_groups(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    return redirect("workspace_notify:notify_v2_batch_list", workspace_slug=workspace_slug)
+    return redirect(
+        "workspace_notify:notify_v2_batch_list", workspace_slug=workspace_slug
+    )
 
 
 @login_required
 def workspace_slug_notice_group_detail(request, workspace_slug, pk):
     _get_workspace_from_slug(workspace_slug)
-    return redirect("workspace_notify:notify_v2_batch_list", workspace_slug=workspace_slug)
+    return redirect(
+        "workspace_notify:notify_v2_batch_list", workspace_slug=workspace_slug
+    )
 
 
 @login_required
 def workspace_slug_data_tools_export(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug, include_inactive=True)
-    from apps.tenant_apps.utils.importing.views import export_form
+    from apps.tenant_apps.utils.importing.views import retired_model_tools
 
-    return export_form(request)
+    return retired_model_tools(request)
 
 
 @login_required
 def workspace_slug_data_tools_import(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug, include_inactive=True)
-    from apps.tenant_apps.utils.importing.views import import_data
+    from apps.tenant_apps.utils.importing.views import retired_model_tools
 
-    return import_data(request)
+    return retired_model_tools(request)
 
 
 @login_required
@@ -424,13 +444,9 @@ def workspace_slug_data_tools_export_data(
     export_format,
 ):
     _get_workspace_from_slug(workspace_slug, include_inactive=True)
-    from apps.tenant_apps.utils.importing.views import export_data
+    from apps.tenant_apps.utils.importing.views import retired_model_tools
 
-    return export_data(
-        request,
-        model_name=model_name,
-        export_format=export_format,
-    )
+    return retired_model_tools(request)
 
 
 @login_required
