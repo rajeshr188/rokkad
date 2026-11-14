@@ -7,7 +7,47 @@ tags: [status, architecture]
 
 # Status
 
+## CI phase closed; loan-detail review resumed (14 November)
+
+[PR #45](https://github.com/rajeshr188/rokkad/pull/45) is integrated as `64f01f12`.
+[Full PR run 43582877260](https://github.com/rajeshr188/rokkad/actions/runs/43582877260)
+and [full main run 43584851168](https://github.com/rajeshr188/rokkad/actions/runs/43584851168)
+pass on the accepted source. All eight database lanes retain their regression
+commands and ordinary test migrations; only foundation builds/checks the base
+schema and runs the runtime/owner/image gates. The PR's shared preparation/startup
+steps take 179 seconds versus 1,079 in the recorded baseline: one observed
+15-minute reduction in summed runner time, not an invoice or wall-clock guarantee.
+Main records 171 seconds for the same steps.
+The CI phase is complete; no further CI optimization is selected.
+
+The integrated CI task branch is retired after exact-head/ancestor/open-PR checks.
+The existing local UI branch resumes from preserved checkpoint `f7c88771` through
+an ordinary merge of accepted main. Its seven product/test/browser source blobs
+remain identical to that checkpoint; original history and its earlier acceptance
+record below are preserved. No new worktree or UI branch is created. Recovery
+`7f0721aa`, historical refs and all three stashes remain. No deployment occurs.
+
+Fresh focused acceptance passes all 24 correction/recovery/native/imported layout
+tests with no failures, errors or skips, using ordinary test migrations. The base
+retains zero application tables and the task test database/container are removed.
+Offline acceptance passes 12 desktop/mobile correction pages, four native invalid-
+field focus cases and two revised-preview submissions, with no overflow, page
+errors or live business posts. Fresh mobile form and desktop review captures are
+visually inspected. A task-only offline helper initially lacks required synthetic
+settings and is corrected before browser acceptance; application source is unchanged.
+Ruff/Black, JavaScript syntax, current links, archives, hygiene and whitespace pass.
+
+Evidence is retained under ignored `.tmp/loan-detail-review-20261114/` and
+`outputs/loan-detail-review-20261114/`; existing preview services are not rebuilt.
+The local handoff merge commits this closure and preserves both source histories.
+UI work remains unpushed and unmerged to main; no deployment occurs. Next review
+this product slice, then select one focused UI push/PR with exact-revision checks
+before integration. Broader infrastructure/product work remains queued.
+
 ## Loan-detail/collateral correction polish verified locally (14 November)
+
+This is the original pre-integration checkpoint; current Git and acceptance state
+is recorded above. Its initial failed test result is retained as history.
 
 The first [simplification slice](implementation/project-simplification-assessment-20261113.md#first-delivery-checkpoint-14-november)
 is implemented on `work/loan-detail-simplification-20261114`, based on pushed
@@ -31,6 +71,207 @@ Product work is local only; the earlier documentation branch remains pushed and
 unmerged. No PR, hosted CI, merge, production change or rebuild of the existing
 localhost preview occurs. Review the screenshots/changes, then explicitly select
 publication/PR scope before integration. Orders 2-6 remain queued.
+
+## Final bounded CI setup cut ready for validation (14 November)
+
+The owner confirms one final CI change, then closure of this optimization phase
+and return to preserved loan-detail work. The existing branch
+`work/ci-setup-profile-20261114` contains profiling checkpoint `d6114499` and this
+small implementation; no extra checkout or task branch is created. The selected
+delivery scope is one completed PR against main in private `rajeshr188/rokkad`,
+full PR/main validation, integration and guarded task-ref retirement. Production
+deployment is not selected.
+
+Every database lane still runs the existing owner-only role-provisioning command
+in step `schema`. Only mandatory foundation runs the existing base migration,
+drift, positive runtime and negative owner-startup checks. Its image/static/runtime
+checks remain. All test commands, normal fresh test-database migrations, RLS
+fixtures, discovery/shards, matrix plans, triggers, permissions, concurrency and
+aggregate result are preserved. Initial schema builds fall from sixteen to nine
+in the full eight-job plan; the 15.5 runner-minute opportunity is still a projection
+until changed hosted timings are observed.
+
+The 32 database-free selector/result/shard/workflow checks pass. They execute the
+actual Bash preparation/startup bodies and reject role, migration, drift, runtime
+and incorrect owner-rejection failures. actionlint and exact preservation checks
+pass. Empty-base discovery matches all 5,044 non-foundation cases, including all
+3,205 Loans identities, 370 classes and unchanged 1,224/1,081/900-case shards.
+An initial rehearsal stopped because its harness forced the wrong top-level
+discovery mode; a database-forbidden diagnostic isolates that difference and the
+corrected harness follows each existing CLI. No workflow test label was changed.
+
+The fresh-test-database rehearsal passes 111 existing Rates, tenancy, startup,
+recurring-billing, portability/concurrency and Loans isolation cases, with no
+failures/errors/skips. The base retains zero application tables, ordinary test
+migrations run, and its test DB and verified tmpfs container are removed. Full
+hosted acceptance is recorded in final delivery evidence/PR checks. Receipts stay under ignored
+`.tmp/ci-schema-once-20261114/`. Keep the exact final revision fixed during hosted
+validation. After passing integration, stop CI work and review local UI checkpoint
+`f7c88771`; recovery `7f0721aa`, historical refs and all three stashes remain held.
+
+## CI setup profile and empty-base rehearsal completed (14 November)
+
+The [setup profile](implementation/ci-setup-profile-20261114.md) uses existing
+successful CI job metadata/logs, with no hosted dispatch. Current main is freshly
+verified as `a1991bdb`. Work uses one local branch,
+`work/ci-setup-profile-20261114`, in the existing checkout; separate UI `f7c88771`,
+recovery `7f0721aa`, historical refs and three stashes remain preserved.
+
+Each full run currently builds eight base schemas and eight initial Django test
+schemas. On accepted main run 43576912206, repeated base preparation/startup takes
+17.98 summed runner-minutes. Keeping full validation in mandatory foundation and
+role provisioning everywhere makes about 15.5 runner-minutes a candidate for
+removal. This is an opportunity, not implemented savings; wall-clock reduction
+would be much smaller. All ordinary test migrations/RLS coverage must remain.
+
+A new disposable, role-provisioned cluster keeps zero base application tables
+while the complete Rates lane and registry/startup guards pass: 60 tests, no
+failures/errors/skips, with normal test migrations. The test DB is destroyed and
+the exact task container removed without persistent volumes. This does not yet
+prove the other non-foundation lanes or a modified hosted workflow.
+
+Both after-change runs account for all 3,205 timed Loans cases/370 classes. The
+profile covers 345 classes; 25 fallback classes are included, not omitted. Timing
+interpretation is clarified: Django outer per-case hooks as well as class fixtures
+and runner work can fall outside unittest per-case durations. Do not blindly
+replace weights or call that residual avoidable fixture cost.
+
+Only documentation changes in this checkpoint. Workflow, gates, timing profile,
+application code, existing databases and production remain unchanged by this work.
+Evidence stays under ignored `.tmp/ci-setup-profile-20261114/`. Next implement the
+small foundation-only base-schema cut on this same branch, validate the other
+lanes and publish one reviewed final revision when selected; no new PR or hosted
+CI is started for profiling.
+
+## CI consolidation integrated and verified (14 November)
+
+[PR #43](https://github.com/rajeshr188/rokkad/pull/43) is merged as `607093ef` using
+a merge commit, preserving the individual documentation and CI commits. Its exact
+head `1c3d7f2d` passed [full PR run 43572185920](https://github.com/rajeshr188/rokkad/actions/runs/43572185920)
+on attempt 1: all eight database jobs, 5,137 Django cases, quality/CI guards and
+the final result. All three Loans audits retain the same 3,205-case coverage hash.
+GitHub's tested merge tree equals the published branch tree.
+
+The owner's subsequent proceed authorizes this integration and normal local
+fast-forward/retirement. Local main is fast-forwarded to `607093ef`.
+This is the CI/source checkpoint; later prose-only merges can advance the Git
+head without changing that source. Verify origin/main for the current Git head.
+[Main push run 43576912206](https://github.com/rajeshr188/rokkad/actions/runs/43576912206)
+also passes on attempt 1, including all eight database jobs, quality and the
+final result. The merged source tree equals the accepted PR source tree. This
+prose-only record uses the existing CI branch after the full main run finishes,
+so it cannot cancel that full validation; no new branch/worktree is created.
+No production deployment, migration, configuration or data operation occurs.
+
+The documentation branch `docs/development-consolidation-20261114` is retired
+locally/remotely after exact-head, ancestor and open-PR checks. Its `7feace0e`
+history remains reachable from main. The integrated CI task ref is eligible for
+retirement after this prose record lands. UI `f7c88771`, compatible recovery
+`7f0721aa`, paused references and all three stashes remain. Only these two
+completed task refs are retirement candidates; do not prune historical holds.
+Receipts stay under ignored `.tmp/ci-integration-20261114/`.
+
+The accepted PR's combined portability/WhatsApp job selects 950 cases versus
+1,026 on previous main: 77 repeated executions removed plus one new guard. Its
+job elapsed falls from 22:36 to 15:36 in this single uncontrolled comparison;
+the eight database jobs sum to 116.17 minutes versus 127.12. These elapsed figures
+are not invoices or guaranteed savings. Current Loans timings cover all 3,205
+cases/370 classes and are preserved for later profiling; no timing profile,
+volume lane or schema optimization is included in this integration.
+
+## Combined CI publication prepared (14 November)
+
+After the recommendation to review and publish one final CI revision for full
+hosted validation, the owner says to proceed. The selected scope is the existing
+`work/ci-fixture-deduplication-20261114` branch to private `rajeshr188/rokkad`, with
+one PR against main and its normal full validation run. This advances the earlier
+local-only CI checkpoint; it does not authorize merge, deployment or publication
+of the separate UI branch.
+
+Fresh GitHub reads confirm main remains `22bf77a2`, the documentation checkpoint
+is already published at `7feace0e`, and no PR exists for this CI branch. The combined
+diff includes that documentation consolidation plus fixture extraction and the
+conservative selector. Private artifacts, environments, databases and media remain
+excluded. One final head avoids separate CI runs for the stacked documentation
+and CI commits. Exact remote-head/PR/run receipts belong in the task evidence;
+preparation alone is not proof of publication or passing hosted checks.
+
+## Conservative CI impact selection verified locally (14 November)
+
+The [new checkpoint](implementation/project-simplification-assessment-20261113.md#ci-impact-selection-checkpoint-14-november)
+adds one narrow loan-detail presentation PR map after fixture commit `9015c1b2`,
+on the same `work/ci-fixture-deduplication-20261114` branch. Five exact paths may
+select six database jobs: foundation, boundary, portability and all three Loans
+shards, with existing native/imported browser acceptance in foundation's test run.
+Only billing and Rates are omitted. Code pushes/manual/unmapped/shared/financial/
+migration/RLS changes retain all eight jobs; eligible prose stays database-free.
+Manual or uncertain history also requires browser checks. Quality and CI guards
+run independently of selection; the result gate rejects incomplete/invalid plans
+and unsuccessful required jobs. Triggers, permissions and concurrency remain.
+
+All 28 selector/result/shard guards pass without site packages. All 95 foundation
+and browser cases pass, no skips, with ordinary migrations and existing restricted
+role fixtures on a new isolated PostgreSQL 16 cluster. actionlint and explicit
+Bash wiring checks pass; existing suite/schema/runtime/image commands remain.
+The task-only tmpfs database container is removed, with no persistent volume.
+Detailed receipts are ignored under `.tmp/ci-suite-selection-20261114/`.
+
+This can reduce future eligible PR work but does not shorten the longest Loans
+job or establish hosted-minute savings. The current CI diff itself selects full.
+UI commit `f7c88771`, pushed docs `7feace0e`, recovery worktree, paused refs and
+three stashes remain preserved. No new worktree, push, PR, hosted CI, merge,
+runtime rebuild or production action occurs. Next review the combined local CI
+checkpoints, then publish one final revision for full hosted acceptance only when
+authorized. Broader path maps, file-volume separation and schema profiling remain
+separate measured steps.
+
+## CI fixture deduplication verified locally (14 November)
+
+The [CI checkpoint](implementation/project-simplification-assessment-20261113.md#ci-fixture-extraction-checkpoint-14-november)
+extracts three fixture-only bases, retaining all defining parent scenarios and
+nine child-specific cases. Exactly 77 repeated inherited cases are removed; one
+new fast discovery guard makes actual portability selection **747 -> 671**. All
+**3,205 Loans identities** remain, with exact class reload/shard coverage verified.
+The [versioned map](implementation/ci-fixture-scenario-map-20261114.json) records
+each removed identity and its retained scenario. Existing test/helper bodies,
+restricted roles, source contracts, runtime code, migrations and CI gates remain.
+
+Baseline 144 tests pass in 213.252 seconds; the same affected group after extraction
+has 67 tests and passes in 105.518 seconds, excluding schema setup. A further 37
+cross-package/guard tests pass: 104 after-change tests, no failures or skips.
+Ruff/Black pass. This single local warm-schema comparison is not a hosted-CI or
+billing guarantee; the Loans critical path is unchanged. The exact task test
+container is removed without leaving a persistent volume.
+
+Work stays on `work/ci-fixture-deduplication-20261114` in the existing checkout.
+Formatting is isolated at `a57d761e`; extraction is a separate scoped checkpoint.
+UI commit `f7c88771` and pushed documentation `7feace0e` remain independently
+preserved. No push, PR, hosted CI, merge, runtime rebuild or production operation
+occurs. The subsequent checkpoint adds conservative suite-impact rules on the
+same CI branch; full hosted validation remains required for future integration.
+
+## CI fixture extraction baseline verified (14 November)
+
+The owner prioritizes the next CI cut: extract fixture-only bases for four
+portability subclasses. Work uses `work/ci-fixture-deduplication-20261114`, based
+on documentation checkpoint `7feace0e` in the existing checkout. The completed UI
+slice remains separately preserved as `f7c88771` on
+`work/loan-detail-simplification-20261114`; it is not lost or included in this test task.
+No new worktree, PR or hosted CI is created.
+
+Fresh database-free discovery confirms 77 inherited scenarios with identical
+test bodies, hooks, settings and class attributes, mapped to 58 retained defining
+parent scenarios. Nine child-specific cases remain required. Portability discovery
+selects 747 tests; Loans selects 3,205. Raw discovery counts are higher because
+Django deduplicates imported aliases; do not describe those aliases as extra CI
+executions. The unchanged 144-case affected group passes with no skips in 213.252
+seconds excluding schema setup, using a new disposable PostgreSQL 16 test cluster.
+
+Pinned formatting of the six extraction targets is isolated first. Whole-module
+AST equality and Ruff checks prove this checkpoint changes formatting only.
+Fixture extraction, final discovery mapping and after-execution evidence follow
+as a separate scoped commit. No workflow gates, runtime code or production changes
+are selected. Task evidence stays under ignored `.tmp/ci-fixture-deduplication-20261114/`.
 
 ## Branch-only publication approved; PR and CI held (14 November)
 

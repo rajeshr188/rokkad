@@ -7,6 +7,164 @@ tags: [loans, simplification, mvp, ux, ci, deployment, maintenance]
 
 # Make maintained Rokkad smaller and easier to operate
 
+## Final CI cut and return to product work (14 November)
+
+The owner selects one bounded follow-up to the setup profile: keep role
+provisioning and normal test migrations everywhere, with the repeated base-schema
+migration/drift/runtime checks in mandatory foundation. Test commands, restricted
+roles, full discovery, shards, triggers and final result remain. Local guards
+exercise the actual workflow shell; empty-base discovery preserves all 5,044
+non-foundation cases and the exact 3,205-case Loans hash. Read [Status](../STATUS.md)
+and the [setup profile](ci-setup-profile-20261114.md) for rehearsal and hosted
+acceptance evidence.
+
+[PR #45](https://github.com/rajeshr188/rokkad/pull/45) is merged as `64f01f12`;
+full PR and main runs each pass 5,137 Django cases without skips. Shared setup
+steps take 179 seconds on the PR and 171 on main, versus 1,079 in the baseline;
+these observations concern summed step time, not guaranteed workflow or invoice
+savings. The CI optimization phase is closed and its task ref retired.
+The existing local UI branch now includes accepted main while preserving all
+seven original product/test/browser blobs from `f7c88771`. Its focused review
+result and next Git step are recorded in [Status](../STATUS.md).
+Further infrastructure/fixture work is not a prerequisite for product development;
+this cut changes no running production service.
+
+## Database/setup profiling checkpoint (14 November)
+
+The [new setup profile](ci-setup-profile-20261114.md) separates repeated base
+schema validation from required fresh test databases and test execution. Latest
+main spends 17.98 summed runner-minutes in eight base preparation/startup copies;
+about 15.5 minutes is a candidate cut if foundation retains full validation and
+all lanes retain role provisioning and ordinary test migrations.
+
+A new empty-base cluster passes the complete Rates lane plus registry/startup
+guards: 60 existing tests, no skips, ordinary migrations and restricted-role
+fixtures. The base retains zero application tables, and all task DB storage is
+removed. This is local rehearsal, not acceptance of every other lane or a changed
+workflow. Fresh Loans durations cover 3,205 cases/370 classes, with Django outer
+hooks distinguished from per-case timers. No implementation/profile change or
+hosted dispatch occurs; the small next cut and its validation contract are
+documented on one existing checkout/task branch.
+
+## CI integration checkpoint (14 November)
+
+The documentation and CI stack is merged through
+[PR #43](https://github.com/rajeshr188/rokkad/pull/43) as `607093ef`, preserving the
+scoped commits. Exact head `1c3d7f2d` passes
+[full PR validation](https://github.com/rajeshr188/rokkad/actions/runs/43572185920)
+on attempt 1: all eight database jobs, quality/CI guards and final result. The
+database jobs run 5,137 Django cases, including all 3,205 Loans cases across
+1,224/1,081/900-case shards. The combined portability/WhatsApp job falls from
+1,026 to 950 cases, matching the net 76-case reduction proved below.
+
+| Single hosted observation | Previous main run 42451930545 | PR run 43572185920 |
+| --- | ---: | ---: |
+| Portability/WhatsApp job elapsed | 22:36 | 15:36 |
+| Summed eight database-job elapsed | 127.12 min | 116.17 min |
+
+This is an uncontrolled comparison, not a price calculation or repeatable saving.
+The first reduced UI map was verified by guard tests and local native/imported
+browser acceptance; this implementation diff correctly exercises full hosted
+coverage. The 3,205 per-test Loans timings are retained locally for later
+profiling; they omit class-fixture/schema costs and are not a replacement profile.
+Read [Status](../STATUS.md) for main's normal push validation and final integration
+state. Prose bookkeeping waits for that full run before publishing, avoiding
+cancellation or another database run. Production and the separate UI checkpoint
+are unchanged. Broader maps, volume-lane separation and schema/fixture profiling
+remain future slices.
+
+## CI impact-selection checkpoint (14 November)
+
+The next local checkpoint extends the existing selector on
+`work/ci-fixture-deduplication-20261114`, after fixture commit `9015c1b2`.
+It adds one deliberately narrow map: PRs limited to five exact loan-detail
+presentation files, optionally with eligible prose, retain foundation, boundary,
+portability and all three Loans shards. Only billing and Rates are omitted:
+**six database jobs instead of eight**. Existing native/imported browser cases
+join foundation's ordinary test command, sharing its database setup. See the
+[CI guide](container-and-ci.md#ci) for exact paths and event rules.
+
+All code pushes, manual runs and unmapped/shared/financial/migration/RLS changes
+retain the full eight-job matrix. Manual or uncertain-history runs include browser
+checks. Prose-only PR/push selection stays cheap. The current CI edits themselves
+select full; the separate UI branch also contains unmapped changes and cannot be
+described as eligible for the reduced plan. No new trigger, schedule or CI dispatch
+is added. Python quality and selection/result/shard guards always run; the final
+aggregate rejects invalid/incomplete plans or skipped/failed required jobs.
+
+Local evidence: 28 database-free guard tests pass, including actual Git merge-base,
+rename and output-to-gate cases. All 95 foundation plus native/imported browser
+tests pass, without skips, against an isolated disposable PostgreSQL 16 cluster
+with ordinary migrations and existing role fixtures. Workflow validation uses
+official checksum-verified actionlint 1.7.11, plus Bash syntax/argument checks:
+existing foundation labels, every other suite command, schema/runtime/image
+checks, triggers, permissions and concurrency are preserved. The task container
+is removed with no persistent volume. Receipts stay under ignored
+`.tmp/ci-suite-selection-20261114/`.
+
+This is a local implementation checkpoint, not hosted-CI acceptance or a measured
+cost saving. It does not shorten the Loans critical path. Broader application maps,
+the file-volume lane and schema setup profiling remain separate future work.
+Publication, PR, hosted CI, merge and deployment remain held; keep this as a scoped
+local commit on the existing CI branch, preserving UI and documentation checkpoints.
+
+## CI fixture extraction checkpoint (14 November)
+
+The owner prioritizes CI cost before further UI work. The first product slice is
+separately preserved at local UI commit `f7c88771`; this test-only change uses
+`work/ci-fixture-deduplication-20261114`, based on documentation checkpoint `7feace0e`.
+No extra worktree, PR, hosted CI, integration or deployment is created.
+
+Three fixture-only bases retain the existing setup/helpers. Original parent test
+suites remain, and four children inherit fixtures instead of their parent's tests:
+
+| Child | Repeated cases removed | Child-specific cases retained |
+| --- | ---: | ---: |
+| `DelegatedHistoryTests` | 19 | 3 |
+| `DelegatedLegacyTests` | 20 | 1 |
+| `BusinessPackageCommandTests` | 19 | 3 |
+| `ExchangeSnapshotTests` | 19 | 2 |
+| Total | 77 | 9 |
+
+All 58 defining parent scenarios remain. Whole-module AST equality verifies the
+separate formatting checkpoint `a57d761e`; structural verification then preserves
+all 68 existing test-method bodies and ten helper bodies in the six touched files.
+The [versioned identity map](ci-fixture-scenario-map-20261114.json) names all 77
+removed inherited identities and their retained scenarios. One fast discovery
+guard prevents fixture reuse from reintroducing inherited scenario execution.
+
+| Local evidence | Before | After |
+| --- | ---: | ---: |
+| Actual Django portability selection | 747 | 671 |
+| Loans test identities | 3,205 | 3,205 |
+| Matched affected parent/child group | 144 | 67 |
+| Matched-group execution, excluding schema setup | 213.252 s | 105.518 s |
+
+The net portability reduction is 76 executions: 77 repeats removed plus one new
+guard. Raw loader occurrences fall from 808 to 694, but 38 of that reduction were
+already deduplicated by Django and are not additional CI savings. The actual Loans
+shard helper reloads/assigns all unchanged 3,205 identities across three shards.
+Remaining scenario bodies, setup/teardown hooks and configuration are preserved;
+the audit accounts for existing import-time random test IDs/temporary media paths.
+
+The baseline 144 cases, after-extraction 67 cases and 37 cross-package/guard cases
+all pass without failures or skips. After-extraction verification includes all
+affected parent/child scenarios, `LoanHistoryV2Tests`, `ApprovedBundleTests` and the
+new guard: 104 tests. Existing restricted-role fixtures remain unchanged. No
+assertion, financial/custody rule, migration, workflow gate or selector is removed.
+
+This is one local comparison; the after run reuses the isolated schema and cache/
+ordering effects are not controlled. It does not prove a percentage saving in
+Linux CI, billing, the entire portability job or the unchanged Loans critical path.
+The exact task-owned PostgreSQL container is removed; its tmpfs storage leaves no
+persistent test volume. Detailed discovery, source-equivalence, scenario and timing
+receipts remain in ignored `.tmp/ci-fixture-deduplication-20261114/`.
+
+The following checkpoint adds narrow presentation-suite selection locally.
+Broader application maps, dedicated file-volume testing and schema setup
+optimization remain future slices. Full hosted acceptance on the reviewed CI
+revision is still pending; PR/hosted-CI authorization remains held.
+
 ## First delivery checkpoint: 14 November
 
 Order 1 is implemented and locally reviewed on

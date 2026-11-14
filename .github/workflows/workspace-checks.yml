@@ -44,6 +44,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       docs_only: ${{ steps.select.outputs.docs_only }}
+      mode: ${{ steps.select.outputs.mode }}
+      matrix: ${{ steps.select.outputs.matrix }}
+      browser_checks: ${{ steps.select.outputs.browser_checks }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,12 +73,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: Check prose, preserved archives and CI selection safeguards
+      - name: Check prose, preserved archives and hygiene
         run: |
           python scripts/check_current_docs.py --all-current
           python scripts/check_document_archives.py
           python scripts/check_repository_hygiene.py
-          python -m unittest scripts.test_ci_changes scripts.test_ci_loan_tests scripts.test_repository_hygiene
+          python -m unittest scripts.test_repository_hygiene
   python-quality:
     name: Python dependencies and quality
     runs-on: ubuntu-latest
@@ -102,6 +105,8 @@ jobs:
           python scripts/check_python_quality.py --base "$CHANGE_BASE"
       - name: Check read-only backup health boundaries
         run: python -m unittest discover -s scripts/tests -p test_backup_health.py
+      - name: Check CI selection, result gate and complete shard safeguards
+        run: python -m unittest scripts.test_ci_changes scripts.test_ci_result scripts.test_ci_loan_tests
   foundation:
     name: ${{ matrix.suite == 'loans' && format('loans ({0}/3)', matrix.shard) || matrix.suite }}
     needs: changes
@@ -110,19 +115,7 @@ jobs:
     timeout-minutes: ${{ matrix.suite == 'loans' && 90 || 60 }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - suite: foundation
-          - suite: boundary
-          - suite: billing
-          - suite: rates
-          - suite: portability
-          - suite: loans
-            shard: 1
-          - suite: loans
-            shard: 2
-          - suite: loans
-            shard: 3
+      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
     services:
       postgres:
         image: postgres:16-bookworm
@@ -193,18 +186,19 @@ jobs:
         run: >-
           python -m unittest scripts.tests.test_whatsapp_subscription_worker
           scripts.tests.test_whatsapp_service_sender
-      - name: Check CI selection and complete shard assignment safeguards
-        if: matrix.suite == 'foundation'
-        run: python -m unittest scripts.test_ci_changes scripts.test_ci_loan_tests
-      - name: Provision runtime role before owner migrations
+      - name: Provision runtime role and validate foundation schema
         id: schema
         env:
           DJANGO_SETTINGS_MODULE: django_project.settings.migration
+          CHECK_BASE_SCHEMA: ${{ matrix.suite == 'foundation' }}
         run: |
           python scripts/provision_runtime_role.py
-          python manage.py migrate --settings django_project.settings.migration --noinput
-          python manage.py makemigrations --settings django_project.settings.migration --check --dry-run
+          if [ "$CHECK_BASE_SCHEMA" = true ]; then
+            python manage.py migrate --settings django_project.settings.migration --noinput
+            python manage.py makemigrations --settings django_project.settings.migration --check --dry-run
+          fi
       - name: Verify runtime and reject owner startup
+        if: matrix.suite == 'foundation'
         run: |
           DJANGO_SETTINGS_MODULE=django_project.settings.prod python scripts/start_web.py
           if DJANGO_SETTINGS_MODULE=django_project.settings.migration python scripts/start_web.py > owner-check.log 2>&1; then
@@ -212,15 +206,30 @@ jobs:
             exit 1
           fi
           grep 'tenancy.E020' owner-check.log
-      - name: Preferences, storage, setup and generic-import regressions
+      - name: Install pinned loan-detail browser acceptance tools
+        if: matrix.suite == 'foundation' && needs.changes.outputs.browser_checks == 'true'
+        run: |
+          python -m pip install -r requirements-browser.txt -c requirements-browser.lock -c requirements.lock
+          python -m playwright install --with-deps chromium
+      - name: Preferences, storage, setup and selected UI regressions
         if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'foundation' }}
-        run: >-
-          python manage.py test --settings django_project.settings.test --noinput
-          accounts.tests
-          apps.orgs.test_storage_cleanup apps.orgs.test_storage_inventory
-          apps.onboarding.tests_setup_checklist apps.onboarding.tests_setup_state
-          apps.tenant_apps.utils.importing.tests
-          django_project.test_shell_render_smoke
+        env:
+          LOAN_BROWSER_CHECKS: ${{ needs.changes.outputs.browser_checks }}
+        run: |
+          browser_tests=()
+          if [ "$LOAN_BROWSER_CHECKS" = true ]; then
+            browser_tests=(
+              scripts.check_loan_detail_layouts.NativeLayouts.test_browser
+              scripts.check_loan_detail_layouts.ImportedLayouts.test_browser
+            )
+          fi
+          python manage.py test --settings django_project.settings.test --noinput \
+            accounts.tests \
+            apps.orgs.test_storage_cleanup apps.orgs.test_storage_inventory \
+            apps.onboarding.tests_setup_checklist apps.onboarding.tests_setup_state \
+            apps.tenant_apps.utils.importing.tests \
+            django_project.test_shell_render_smoke \
+            "${browser_tests[@]}"
       - name: Boundary and first-loan checks
         if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'boundary' }}
         run: >-
@@ -321,20 +330,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
       - name: Require all selected checks to pass
         env:
           CHANGES: ${{ needs.changes.result }}
           QUALITY: ${{ needs.python-quality.result }}
           DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          CI_MODE: ${{ needs.changes.outputs.mode }}
+          CI_MATRIX: ${{ needs.changes.outputs.matrix }}
+          BROWSER_CHECKS: ${{ needs.changes.outputs.browser_checks }}
+          CI_EVENT: ${{ github.event_name }}
           DOCS: ${{ needs.documentation.result }}
           SUITES: ${{ needs.foundation.result }}
-        run: |
-          test "$CHANGES" = success
-          test "$QUALITY" = success
-          if [ "$DOCS_ONLY" = true ]; then
-            test "$DOCS" = success
-            test "$SUITES" = skipped
-          else
-            test "$SUITES" = success
-            test "$DOCS" = skipped
-          fi
+        run: python scripts/check_ci_result.py

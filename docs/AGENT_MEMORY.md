@@ -14,18 +14,25 @@ in that archive are historical, never permission to repeat an operation.
 
 ## Product and ownership
 
+- The owner-selected CI optimization phase is complete after PR #45 and full
+  PR/main acceptance. Resume the preserved loan-detail product slice; previous
+  profiling/backlog suggestions do not select another infrastructure task. Read
+  Status for current Git, local UI and release identities.
+
 - Current synthetic development uses the isolated `rokkad-dev` Compose database
   and media volumes, with ignored `.env.container` and owner/runtime separation.
   See the [14 November baseline](implementation/development-baseline-20261114.md).
   Preserve the old shared development database; its earlier 118-pending-migration
   finding is not authorization to upgrade it. Local fixture credentials stay private.
-  The narrow documentation-index CI improvement is committed and locally verified.
-  On 14 November the owner explicitly approves pushing only
-  `docs/development-consolidation-20261114` to private `rajeshr188/rokkad`, with no
-  PR or hosted CI yet. This resolves the earlier automatic publication-scope hold
-  for the branch-only push. Verify no existing PR would trigger synchronize CI.
-  PR creation, CI dispatch, merge and deployment remain outside that approval.
-  Local commits do not imply push, PR, integration or deployment.
+  The documentation/CI consolidation is integrated through PRs #43-45 after full
+  validation and integration. Earlier
+  branch-only/PR holds in dated records are historical for this completed stack.
+  Read Status and its linked runs for exact source and acceptance identities.
+  Completed documentation/CI task refs are retired after their history is verified
+  in main, acceptance passes and no open PR uses them. Preserve
+  the separate local UI checkpoint and compatible recovery checkout. Local
+  commits, pushes, merges and pulls remain distinct from deployment; this CI/docs
+  integration does not authorize a production operation.
 
 - Separate Django web and standalone Kotlin/Compose Android loan prototypes have
   handover specifications dated 8 November. They are not implemented capabilities
@@ -261,10 +268,37 @@ in that archive are historical, never permission to repeat an operation.
 - Loan CI discovers every test occurrence and balances complete classes; timing
   cannot select omissions. Docs-only selection is narrow and fails to full checks
   when history or change classification is uncertain.
+  The 14 November extension permits reduced PR coverage only for five exact
+  loan-detail presentation paths listed in the [CI guide](implementation/container-and-ci.md#ci).
+  It retains foundation, boundary, portability, all three Loans shards and existing
+  native/imported browser cases; only billing and Rates are omitted. Code pushes,
+  manual runs and any unmapped/shared/financial/migration/RLS path stay full.
+  Quality and selector/result/shard guards run independently of the selected
+  matrix; the final result validates the complete plan and required statuses.
+  Manual/uncertain-history runs include browser acceptance. Full hosted PR
+  acceptance is recorded in Status; the reduced UI route has selector/gate and
+  local native/imported browser acceptance, not its own hosted UI exercise yet.
+  Shared portability setup now uses `LoanHistoryFixture`, `LegacyOpeningFixture`
+  and `PortabilityConcurrencyFixture`; original parent test suites remain. Four
+  fixture-reuse children supply only their own scenarios, guarded by
+  `test_fixture_discovery.py`. The dated identity map accounts for 77 removed
+  repeats and one new guard. Other inheritance variants have distinct setup/
+  configuration and are not blanket deduplication candidates. Read Status for
+  integration state and action-specific publication/validation authorization.
   The navigation index `docs/README.md` now joins eligible prose checkpoints;
   root agent instructions, architecture/domain contracts, executable changes,
   JSON/hash files and checkout attributes retain full checks. The selector change
   itself requires full CI. Batch local edits before publishing the final PR head.
+  Read the [setup profile](implementation/ci-setup-profile-20261114.md) before
+  changing CI database setup. The final bounded cut retains role provisioning
+  in every `schema` step and limits base migration/drift/startup checks to mandatory
+  foundation; every lane keeps ordinary test migrations and restricted-role RLS.
+  The step itself must not be foundation-only because regression guards depend
+  on its success. Read Status and exact PR/main runs for acceptance. After this
+  cut, close CI optimization and return to preserved loan-detail work. Django outer
+  `_pre_setup`/`_post_teardown` hooks can fall outside unittest per-case durations;
+  residual runner time is not automatically class-fixture cost. No timing weights
+  are changed by this cut; the earlier profiling checkpoint itself was docs-only.
   Use scripts/ci_loan_tests.py for complete Loans verification: the 31 October
   multi-label direct invocation found 1,943 combined tests, while the existing
   explicit-top-level CI discovery proves 3,188 Loans occurrences. Do not label a
