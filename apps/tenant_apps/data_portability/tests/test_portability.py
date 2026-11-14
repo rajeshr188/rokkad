@@ -618,12 +618,18 @@ class PortabilityTests(TestCase):
                 0,
             )
 
-    def test_new_infrastructure_not_in_legacy_model_picker(self):
-        from apps.tenant_apps.utils.importing.forms import _tenant_model_choices
+    def test_retired_generic_export_cannot_expose_import_infrastructure(self):
+        from apps.tenant_apps.utils.importing.views import retired_model_tools
 
-        names = {name for name, label in _tenant_model_choices()}
-        self.assertNotIn("ImportBatch", names)
-        self.assertNotIn("SourceIdentity", names)
+        with self.scoped():
+            for model in ("ImportBatch", "SourceIdentity"):
+                request = RequestFactory().get("/data-tools/export/" + model + "/json/")
+                request.workspace, request.user = self.a, self.actor
+                response = retired_model_tools(
+                    request, model_name=model, export_format="json"
+                )
+                self.assertEqual(response.status_code, 410)
+                self.assertNotIn("Content-Disposition", response)
 
     def test_workspace_routes_and_minimal_ui_flow(self):
         factory = RequestFactory()

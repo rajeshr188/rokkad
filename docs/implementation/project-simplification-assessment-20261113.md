@@ -19,8 +19,45 @@ and recovery; merging files or hiding menus alone does not establish simplificat
 For each proposed removal identify actual callers and the responsibility it owns,
 the simpler existing replacement, behavior that must remain, and focused acceptance.
 State code/operational benefits separately from measured server-memory/disk savings.
-Publish the already-reviewed UI first; assess candidates without mixing a second
-implementation into that PR. CI optimization remains closed.
+The subsequent CI-cost request selects one coherent final batch: retain reviewed
+UI changes and the small Data tools retirement in PR #46. The UI-only run is
+cancelled, not accepted. Finish local checks before the next push; avoid separate
+PR/main cycles for these two related workflow cuts. CI optimization remains closed.
+
+### Engineering candidates verified against current source
+
+| Candidate | Finding and decision | Required proof |
+| --- | --- | --- |
+| Generic model Data tools | A second dynamic model import/export path: 274-line view module, 57-line forms module, five templates and a separate role-name export gate. Owner reports no known use and selects supported workflows. Remove this pipeline; retain old URL retirement notices. | Every alias denies model data and unsafe submissions; Party exports and reviewed import/recovery pass; no source replay or business-data deletion. |
+| Wheel archive in runtime image | Dockerfile copies builder wheels into a retained layer, then deletes them in another layer. Candidate for the next small build cut, separate from this batch. | Same pinned installed packages, non-root startup, static/document behavior and measured image layers. No server-memory saving assumed. |
+| Debug toolbar in runtime | Base settings installs it and runtime requirements pin it, although middleware is enabled in dev. Candidate for deliberate dev-only dependency/settings separation. | Production/test/migration/sandbox/dev imports, debug URLs and lock consistency without the production extra. |
+| Small forwarding functions | A narrow AST scan finds fourteen syntactic candidates, including public compatibility readers, private rehearsal boundaries and transaction test seams. A forwarding body alone does not establish redundancy. | Actual caller/patch/API inventory and the same behavioral contract before any individual removal; no broad facade purge. |
+
+The [Data tools ADR](../adr/2026-11-14-retire-generic-model-data-tools.md) records
+the selected responsibility removal. Thin URL adapters, financial commands,
+published profile versions and current Workspace/RLS authority remain purposeful
+boundaries. This is a bounded source review, not proof that all other architecture
+is necessary or that an unused-looking function is safe to delete.
+
+### Local responsibility-removal checkpoint
+
+The generic pipeline's view/forms/five templates total 467 lines before this cut;
+its retirement handler and notice total 44 afterward. Dynamic model enumeration,
+resource factories, direct import, arbitrary field export and the parallel role-name
+export gate are removed. Thin legacy URL adapters remain to deny obsolete actions
+and explain supported destinations. This is a 423-line reduction within that
+runtime pipeline, not an overall diff, RSS or disk-capacity measurement.
+
+All 87 affected local checks pass after correcting a request test double and
+restoring genuine archive index links; unchanged main reproduces the link defect.
+The initial failed receipt is preserved. Party CSV/XLSX/filter/permission behavior
+and reviewed import/bundle recovery pass; two notice layouts and four supported
+links pass offline. Original loan-detail UI bytes and its 24-test acceptance remain
+preserved. Existing quality/32 CI guards and database-forbidden complete Loans
+discovery pass. Status records exact local/hosted acceptance and publication state.
+
+Runtime dependency, wheel layer, retention, server artifacts and further facade
+changes remain later candidates. Finish this one batch before selecting another.
 
 ## Final CI cut and return to product work (14 November)
 

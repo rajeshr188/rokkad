@@ -7,22 +7,47 @@ tags: [status, architecture]
 
 # Status
 
-## Reviewed UI publication; broader simplification direction (14 November)
+## One simplification batch; local checks before more CI (14 November)
 
-The owner reviews the loan-detail slice and selects publication through one PR
-against main, exact-revision checks and integration. The existing branch retains
-original UI `f7c88771` and accepted main `64f01f12` through local merge `a74ceeb1`.
-Its seven product/test/browser blobs remain those accepted by the 24-test and
-desktop/mobile review below; this checkpoint updates direction/publication prose.
-No production operation is selected.
+The owner reviews the loan-detail slice and confirms simplification includes
+unnecessary engineering/architecture. UI PR #46 starts at `46b184c5`, preserving
+original UI `f7c88771` and accepted main `64f01f12` through merge `a74ceeb1`.
+After the owner asks to reduce CI costs, UI-only run 43587795363 is cancelled;
+it is not passing hosted acceptance. No merge, main push or deployment follows.
+Prepare the generic Data tools removal locally, then consolidate onto this same
+PR before one final publication. Its successor task branch is local preparation
+in the same checkout, not another PR or worktree. Keep main/recovery/stashes held.
 
 The direction includes removing unnecessary engineering and architectural layers,
 as well as simplifying use. Assess actual callers, responsibilities and retained
 contracts before removing anything; choose one small cut with before/after proof.
 Keep financial/audit, authorization, tenant isolation and recovery guarantees.
-Finish the reviewed UI PR before creating the next implementation branch. Use the
-existing simplification assessment for findings; avoid another broad rewrite or
-infrastructure prerequisite.
+The owner confirms no known generic Data tools use and selects the supported
+workflows. The [retirement decision](adr/2026-11-14-retire-generic-model-data-tools.md)
+removes the dynamic model pipeline and duplicate export permission mechanism.
+Old aliases return retirement responses; unsafe methods do not read application
+payloads or replay them. Party exports and reviewed import/recovery stay supported.
+Read the existing simplification assessment for further findings. Runtime savings
+are not inferred from removed lines; no new CI framework or wider rewrite is selected.
+
+Local retirement acceptance passes all 87 affected checks without failures, errors
+or skips: all seven old aliases, unsafe application-payload non-reading, CSRF,
+revoked/mismatched/nonmember context, Party CSV/XLSX/export denials, reviewed import,
+bundle history/recovery and route contracts. Normal migrations run in a disposable
+restricted-role rehearsal; test DB and verified tmpfs container are removed. The
+first run's test-double error and pre-existing missing history-index link are
+retained under ignored `.tmp/generic-model-tools-retirement-20261114/`; baseline
+main reproduces the link failure, and the unchanged assertion passes after repair.
+
+Desktop/mobile retirement notices and their four supported links pass offline
+checks and visual review. All seven previously reviewed UI blobs remain exact.
+Python quality, app boundaries, links, archive/hygiene/whitespace and 32 existing
+CI guards pass locally. Database-forbidden discovery covers all 3,206 current
+Loans cases across 370 classes; the existing unchanged balancer assigns
+971/1,069/1,166 cases, coverage SHA `ba3328926ca2a6fe4e5a33bfb4e6d7e0fd5b2f7afbfd252d12eb13742ee0829f`.
+The new UI regression accounts for the extra case; no profile or shard algorithm
+is changed. Consolidate local commits onto PR #46, retire the local successor ref
+and publish one completed batch. Full hosted acceptance is still pending.
 
 ## CI phase closed; loan-detail review resumed (14 November)
 
@@ -1104,3 +1129,7 @@ cdfd3e09 preserves the original settlement-preparation AST. The original
 Use [active work](plans/active.md) for the current sequence and
 [agent memory](AGENT_MEMORY.md) for durable constraints. Prior implementation notes
 remain evidence with their original source, date and acceptance limits.
+
+The earlier Workspace-routing baseline is preserved in the
+[9 September Status](archive/context/2026-09-09/STATUS.md) and
+[9 September agent memory](archive/context/2026-09-09/AGENT_MEMORY.md).

@@ -7,6 +7,16 @@ tags: [architecture, portability, maintenance, audit]
 
 # Data portability redundancy audit
 
+## Generic model pipeline retirement selected (14 November)
+
+The owner reports no known generic Data tools use and selects the supported
+workflows. The [retirement decision](../adr/2026-11-14-retire-generic-model-data-tools.md)
+removes dynamic resources, model choices and direct import/export, covering old
+aliases with explicit retirement responses. Party exports and reviewed transfers
+remain. Read Status for local checks, exact PR acceptance and integration state;
+the original findings below describe the pre-retirement source. Historical forms
+links name its preserved committed revision.
+
 ## Subsequent test-maintenance checkpoint (14 November)
 
 Fixture-only extraction for the four identified subclasses is implemented and
@@ -85,7 +95,7 @@ This is a source-level export-boundary concern; no real export, plaintext-secret
 disclosure or cross-Workspace exploit was attempted or demonstrated.
 
 Evidence: [settings navigation](../../templates/components/navigation/workspace_settings_sidebar.html),
-[generic forms](../../apps/tenant_apps/utils/importing/forms.py),
+[generic forms](https://github.com/rajeshr188/rokkad/blob/46b184c5aa6fb856243da5dd50fc9237181e67bb/apps/tenant_apps/utils/importing/forms.py),
 [generic views](../../apps/tenant_apps/utils/importing/views.py),
 [slug adapters](../../apps/orgs/web/slug_routes.py),
 [generic URL aliases](../../apps/tenant_apps/utils/importing/urls.py),

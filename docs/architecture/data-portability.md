@@ -7,6 +7,13 @@ tags: [architecture, portability, audit, migration, rls]
 
 # Data portability: repository audit and proposed architecture
 
+**Simplification update (14 November):** the owner selects retirement of generic
+model Data tools in favor of the existing reviewed workflows. See the
+[decision](../adr/2026-11-14-retire-generic-model-data-tools.md) and Status for actual
+delivery state. Party list exports and published transfer/recovery formats remain.
+Generic-tool descriptions below are historical; former forms links name preserved
+source rather than the removed live module.
+
 **Maintenance direction (7 November):** discretionary expansion is frozen. Use the
 [redundancy audit](data-portability-redundancy-audit-20261107.md) for current
 source-backed simplification findings and recommended next delivery. Existing
@@ -239,7 +246,7 @@ text mean their existing `apps/tenant_apps/` directories.
 | Workspace identity | [context](../../apps/tenancy/context.py), [ownership base](../../apps/tenancy/models.py), [control-plane contracts](control-plane-contracts.md) | Explicit Workspace identity; transaction-local PostgreSQL context with same-ID nesting, conflict rejection, constraint settlement, and cleanup. Profile is navigation only. New services must receive Workspace explicitly. |
 | RLS | [registry](../../apps/tenancy/registry.py), [RLS migrations helper](../../apps/tenancy/rls.py), Party/Loans `tests/test_rls.py` | Four business apps plus selected role tables registered. Policies use both USING and WITH CHECK with forced RLS. New app registration and migrations are mandatory; the base model alone is insufficient. |
 | Authorization | [WorkspaceAccess](../../apps/orgs/access.py), `orgs/permissions.py`, domain `services/action_access.py` | Stored local role grants and canonical owner coexist with lifecycle/entitlement checks. `data.import`, `data.export`, and normalized `data.export.bulk` already exist. No second role system is needed. |
-| Existing generic data tools | [views](../../apps/tenant_apps/utils/importing/views.py), [forms](../../apps/tenant_apps/utils/importing/forms.py), `orgs/web/slug_routes.py`, `django_project/shared_urlpatterns.py` | Reachable Workspace routes enumerate every registered business model, resolve model resources or construct a factory, and call `import_data(..., raise_errors=True)` on upload. No staged confirmation. Authorization compares Owner/Admin/Administrator names. RLS still applies; this is a domain/permission/contract gap, not evidence of a demonstrated cross-tenant exploit. |
+| Existing generic data tools | [views](../../apps/tenant_apps/utils/importing/views.py), [forms](https://github.com/rajeshr188/rokkad/blob/46b184c5aa6fb856243da5dd50fc9237181e67bb/apps/tenant_apps/utils/importing/forms.py), `orgs/web/slug_routes.py`, `django_project/shared_urlpatterns.py` | Reachable Workspace routes enumerate every registered business model, resolve model resources or construct a factory, and call `import_data(..., raise_errors=True)` on upload. No staged confirmation. Authorization compares Owner/Admin/Administrator names. RLS still applies; this is a domain/permission/contract gap, not evidence of a demonstrated cross-tenant exploit. |
 | Existing exports | [PartyResource](../../apps/tenant_apps/party/resources.py), [report renderers](../../apps/tenant_apps/loans/services/report_exports.py), Party views | PartyResource uses internal `id` as import identity and flattens roles into labels. Loans CSV/XLSX/PDF reports are useful summaries, not reconstructable archives. Generic export uses unrestricted model fields unless a resource exists; credentials in Notify models make a deliberate allowlist essential. |
 | Party | [models](../../apps/tenant_apps/party/models/party.py), `models/{role,contact,address,document,relationship,portal}.py`, [forms](../../apps/tenant_apps/party/forms.py), [views](../../apps/tenant_apps/party/views.py) | Party is identity; borrower/customer/lender are roles. Contacts, addresses, KYC, documents, relationships and portal access are separate. Creation currently saves through views/forms; no reusable aggregate creation command. Phone normalization and relation-pair validation are in forms. Contact summary synchronization is in views. |
 | Party numbering | `party/models/party.py::generate_party_code` | Workspace/key sequence is locked; allocation skips existing codes. Codes are unique per Workspace. Blank code triggers allocation in save. Import preview must never save merely to validate. |

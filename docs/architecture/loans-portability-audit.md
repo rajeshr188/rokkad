@@ -68,7 +68,7 @@ Evidence chain:
   `workspace_slug_data_tools_import`; [slug_routes.py](../../apps/orgs/web/slug_routes.py)
   dispatches it to the old importer. The new portability URL set does not consume
   the generic `import/` path.
-- [ImportForm and model enumeration](../../apps/tenant_apps/utils/importing/forms.py)
+- [ImportForm and model enumeration](https://github.com/rajeshr188/rokkad/blob/46b184c5aa6fb856243da5dd50fc9237181e67bb/apps/tenant_apps/utils/importing/forms.py)
   expose models from all four business apps, including Loans.
 - [Generic importer](../../apps/tenant_apps/utils/importing/views.py),
   `import_data` / `_import_resource_for_model`, falls back to
