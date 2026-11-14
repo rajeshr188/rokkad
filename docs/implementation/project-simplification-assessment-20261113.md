@@ -7,6 +7,33 @@ tags: [loans, simplification, mvp, ux, ci, deployment, maintenance]
 
 # Make maintained Rokkad smaller and easier to operate
 
+## CI integration checkpoint (14 November)
+
+The documentation and CI stack is merged through
+[PR #43](https://github.com/rajeshr188/rokkad/pull/43) as `607093ef`, preserving the
+scoped commits. Exact head `1c3d7f2d` passes
+[full PR validation](https://github.com/rajeshr188/rokkad/actions/runs/43572185920)
+on attempt 1: all eight database jobs, quality/CI guards and final result. The
+database jobs run 5,137 Django cases, including all 3,205 Loans cases across
+1,224/1,081/900-case shards. The combined portability/WhatsApp job falls from
+1,026 to 950 cases, matching the net 76-case reduction proved below.
+
+| Single hosted observation | Previous main run 42451930545 | PR run 43572185920 |
+| --- | ---: | ---: |
+| Portability/WhatsApp job elapsed | 22:36 | 15:36 |
+| Summed eight database-job elapsed | 127.12 min | 116.17 min |
+
+This is an uncontrolled comparison, not a price calculation or repeatable saving.
+The first reduced UI map was verified by guard tests and local native/imported
+browser acceptance; this implementation diff correctly exercises full hosted
+coverage. The 3,205 per-test Loans timings are retained locally for later
+profiling; they omit class-fixture/schema costs and are not a replacement profile.
+Read [Status](../STATUS.md) for main's normal push validation and final integration
+state. Prose bookkeeping waits for that full run before publishing, avoiding
+cancellation or another database run. Production and the separate UI checkpoint
+are unchanged. Broader maps, volume-lane separation and schema/fixture profiling
+remain future slices.
+
 ## CI impact-selection checkpoint (14 November)
 
 The next local checkpoint extends the existing selector on
