@@ -7,40 +7,32 @@ tags: [plans, active]
 
 # Active work
 
-## Current task: one reviewed simplification batch
+## Current local task: audit and bundle PawnLoan simplification
 
-The owner reviews the UI and selects removal of unnecessary engineering layers.
-Generic Data tools has no known operator use; retire its dynamic model pipeline,
-preserving Party exports and reviewed import/transfer/recovery. Local preparation
-is consolidated onto PR #46; the successor ref is retired without another checkout.
-The UI-only cloud run is cancelled after the CI-cost request. Finish meaningful
-local tests/review before publishing one final revision. Do not create a second
-PR, push intermediate changes or add another CI project. Keep ordinary final
-checks, financial/recovery/audit/isolation contracts and exact revision evidence.
-Use the PR's final checks/integration result for hosted delivery state; acceptance
-metadata does not need a new documentation-only CI cycle. After integration,
-fast-forward clean main and retire the task ref after exact-head/history checks.
-Production is unchanged; no deployment or broad redesign is selected.
+The owner requests a thorough current-source audit before bundling remaining
+PawnLoan engineering/architecture and usability simplifications. The
+[audit and proposed batch](../implementation/pawn-lending-simplification-audit-20261114.md)
+records confirmed leftovers, necessary boundaries, local characterization and
+per-change acceptance. Use `work/pawn-simplification-batch-20261114` in the existing
+checkout. No application implementation, push, PR or hosted CI is part of this
+audit checkpoint; publication stays held until the completed local batch is
+reviewed. CI optimization remains closed. No production or data-retention work.
 
-### Preserved UI checkpoint and acceptance
+Proposed order: remove obsolete cross-mode presentation bookkeeping and unused
+helpers; share the proven collateral conversion; simplify current/paper payment
+presentation; separate setup presentation and bound histories. Eligible image
+cleanup can join only after independent local parity checks. Keep normal
+financial writers, supported profiles, authority, RLS, recovery and audit evidence.
+Use scoped local commits and one final publication, rather than an interim PR per
+item. Exact implementation acceptance still needs to be earned.
 
-The bounded CI phase is complete through PR #45, full PR and main validation.
-The accepted source checkpoint is `64f01f12`. No further CI maps, fixture work,
-new cache or shard changes are selected. Main is synchronized; its completed task
-ref is retired with all history retained.
+## Previous simplification batch completed
 
-Use the existing `work/loan-detail-simplification-20261114` branch. Its original
-`f7c88771` commit remains in history after merging accepted main, and all seven
-product/test/browser source blobs are preserved. The earlier scoped UI evidence
-is retained in Status and the simplification assessment. Fresh acceptance passes
-all 24 focused tests, 12 desktop/mobile pages, four native invalid-field focus
-checks and two offline preview submissions. Product work remains
-local and unmerged; its publication is a separate selected step.
-
-Review the compact collateral form, changed-field confirmation, required evidence,
-native validation and desktop/mobile behavior. Keep existing service, audit,
-authorization, stale/retry, financial and custody boundaries. Complete one small
-product slice before choosing further work. Preserve recovery and three stashes.
+PR #46 is integrated as `5d88750b`; full PR/main checks each pass 5,137 Django
+cases without skips. Collateral correction polish and generic model Data tools
+retirement are done. Its task branch is retired locally/remotely and original UI
+`f7c88771` remains in main history. Recovery `7f0721aa`, historical refs and three
+stashes remain held. Integration did not deploy production.
 
 ## Earlier CI checkpoints and retained working set
 

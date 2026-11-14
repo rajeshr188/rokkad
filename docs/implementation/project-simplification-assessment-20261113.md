@@ -7,6 +7,17 @@ tags: [loans, simplification, mvp, ux, ci, deployment, maintenance]
 
 # Make maintained Rokkad smaller and easier to operate
 
+## Current PawnLoan audit and next local batch (14 November)
+
+PR #46 is integrated at `5d88750b` with full PR/main acceptance. Its collateral
+UI and generic Data tools removal are complete. The subsequent
+[PawnLoan source audit and proposed batch](pawn-lending-simplification-audit-20261114.md)
+checks remaining engineering/architecture and operator complexity against current
+code and delivered plans. Use its finding-level scope and acceptance before
+implementing the next batch. Work stays local with PR/hosted CI held; eligible
+image cleanup may join the completed batch after independent parity checks.
+Earlier checkpoint paragraphs below retain their original delivery context.
+
 ## Direction confirmed: simplify implementation as well as use (14 November)
 
 The owner reviews the first UI slice and selects its PR/integration. The broader

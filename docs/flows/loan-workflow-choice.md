@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-06
+updated: 2026-11-14
 tags: [loans, workflow, roles]
 ---
 
@@ -11,12 +11,19 @@ tags: [loans, workflow, roles]
 
 | What happened | Start here | What the action means |
 |---|---|---|
-| You are preparing a new loan and have not paid the borrower | **Loans → New loan**; keep payout as not yet paid | Save an unnumbered draft, then review and confirm through the Workspace's approval/payout workflow. Preparation alone creates no debt or payment. |
-| The borrower was already paid today or earlier and this loan is not yet recorded | **Loans → New loan**; set “Has the money already been paid?” to **Yes — payout already completed** | Record the original agreement and the payout that already happened. Confirmation does not approve a new loan or pay again. |
+| You are preparing a new loan and have not paid the borrower | **Loans > New loan**, when the Workspace entry path is **New loan; payout not yet made** | Save an unnumbered draft, then review and confirm through the Workspace approval/payout workflow. Preparation alone creates no debt or payment. |
+| The borrower was already paid today or earlier and this loan is not yet recorded | **Loans > New loan**, when the Workspace entry path is **Record loans whose payout is already completed** | Record the original agreement and the payout that already happened. Confirmation does not approve a new loan or pay again. |
 | A Rokkad draft exists, but its payout already happened | Open that draft and choose **Record completed payout** | Complete the existing draft while preserving its identities, photos and history. Do not start a second loan. |
 | A Rokkad approval exists, and the borrower was already paid on the loan date | Open that loan and choose **Record an earlier payout** | Review and record the actual payout against retained approval evidence; this specialist path preserves the original approval and does not pay again. |
 | You are bringing in a source loan's opening balance and available evidence | Use [legacy opening import](legacy-opening-import.md) | Admit the scoped opening position with source lineage; this is not ordinary new lending or a claim that missing earlier events are known. |
 | You need to preserve a complete source transaction history | Use [complete-history import](loans-history-import.md) | Stage, validate and reconcile the supported history before its separate commit. |
+
+The owner chooses **New loan entry path** in lending setup for the whole
+Workspace. Licence/register choices still resolve numbering and economic terms;
+ordinary entry has no per-loan payout-path switch. If the configured route does
+not match the actual facts, ask the owner to review the Workspace configuration;
+do not change dates/facts or force an old query/form override. Archive and
+old-register admission retain their separate reviewed boundaries.
 
 Same-day and older completed payouts use the same completed-fact route when no
 Rokkad approval is being retained. A loan with native approval evidence uses the
