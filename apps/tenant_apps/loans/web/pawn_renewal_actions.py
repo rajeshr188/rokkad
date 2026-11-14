@@ -1,4 +1,5 @@
 from .counter_navigation import preserve_counter_return
+
 """Ordinary Django adapters for PawnLoan renewal actions."""
 
 import uuid
@@ -11,15 +12,20 @@ from django.utils import timezone
 
 from apps.tenant_apps.loans.access import loans_setup_required, loans_workspace_required
 from apps.tenant_apps.loans.forms import (
-    PawnAdditionalCollateralFormSet, PawnRenewalForm,
-    PawnRenewalRetainedItemFormSet, PawnReversalForm,
+    PawnAdditionalCollateralFormSet,
+    PawnRenewalForm,
+    PawnRenewalRetainedItemFormSet,
+    PawnReversalForm,
 )
 from apps.tenant_apps.loans.models import PawnLoan, PawnLoanRenewal
 from apps.tenant_apps.loans.services import (
-    CollateralDraftInput, PawnRenewalError,
+    CollateralDraftInput,
+    PawnRenewalError,
     RetainedCollateralInput,
-    preview_pawn_loan_renewal_plan, preview_pawn_loan_renewal_source,
-    renew_pawn_loan, reverse_pawn_loan_renewal,
+    preview_pawn_loan_renewal_plan,
+    preview_pawn_loan_renewal_source,
+    renew_pawn_loan,
+    reverse_pawn_loan_renewal,
 )
 from apps.tenant_apps.loans.services.pawn_tranches import (
     PawnTrancheBalanceError,
@@ -29,41 +35,68 @@ from apps.tenant_apps.loans.services.pawn_tranches import (
 
 def _pawn_loan_for_workspace(request, pk):
     return get_object_or_404(
-        PawnLoan.objects.select_related("borrower", "license", "series").prefetch_related("collateral_items"),
-        pk=pk, workspace=request.loans_workspace,
+        PawnLoan.objects.select_related(
+            "borrower", "license", "series"
+        ).prefetch_related("collateral_items"),
+        pk=pk,
+        workspace=request.loans_workspace,
     )
 
 
 def _pawn_renewal_for_workspace(request, pk):
     return get_object_or_404(
-        PawnLoanRenewal.objects.select_related("source_loan", "source_loan__workspace", "successor_loan", "settlement_event", "opening_event"),
-        pk=pk, workspace=request.loans_workspace,
+        PawnLoanRenewal.objects.select_related(
+            "source_loan",
+            "source_loan__workspace",
+            "successor_loan",
+            "settlement_event",
+            "opening_event",
+        ),
+        pk=pk,
+        workspace=request.loans_workspace,
     )
 
 
 def _collateral_inputs(formset):
     return tuple(
         CollateralDraftInput(
-            collateral_item_id=row.get("collateral_item_id"), description=row["description"], quantity=row.get("quantity"),
+            collateral_item_id=row.get("collateral_item_id"),
+            description=row["description"],
+            quantity=row.get("quantity"),
             interest_rate_override=row.get("interest_rate_override"),
             interest_override_reason=row.get("interest_override_reason", ""),
-            metal=row["metal"], gross_weight=row["gross_weight"], net_weight=row["net_weight"],
-            purity_percentage=row["purity_percentage"], latest_appraised_value=row.get("latest_appraised_value"),
+            metal=row["metal"],
+            gross_weight=row["gross_weight"],
+            net_weight=row["net_weight"],
+            purity_percentage=row["purity_percentage"],
+            latest_appraised_value=row.get("latest_appraised_value"),
             allocated_principal=row["allocated_principal"],
-        ) for row in formset.cleaned_data if row and not row.get("DELETE")
+        )
+        for row in formset.cleaned_data
+        if row and not row.get("DELETE")
     )
 
 
 def _render_action(request, loan, form, title, description, extra_context=None):
-    context={"loan": loan, "form": form, "action_label": title, "description": description}
+    context = {
+        "loan": loan,
+        "form": form,
+        "action_label": title,
+        "description": description,
+    }
     context.update(extra_context or {})
     return render(request, "loans/pawn/action_form.html", context)
+
 
 @loans_workspace_required
 @preserve_counter_return
 def pawn_loan_renew(request, pk):
-    if request.POST.get("entry_mode") == "paper" or request.GET.get("entry_mode") == "paper":
+    if (
+        request.POST.get("entry_mode") == "paper"
+        or request.GET.get("entry_mode") == "paper"
+    ):
         from .recorded_servicing import renewal
+
         return renewal(request, pk)
     # Renewal releases the source and approves/activates its successor.
     request.loans_workspace_access.require("loan.release")
@@ -164,7 +197,9 @@ def pawn_loan_renew(request, pk):
                 tenure_months=form.cleaned_data["tenure_months"],
                 retained_collateral=retained,
                 additional_collateral=additional,
-                successor_product_version_id=getattr(form.cleaned_data.get("successor_product_version"), "pk", None),
+                successor_product_version_id=getattr(
+                    form.cleaned_data.get("successor_product_version"), "pk", None
+                ),
             )
         except (PawnRenewalError, ValidationError, ValueError) as exc:
             if is_exact_preview:
@@ -205,8 +240,7 @@ def pawn_loan_renew(request, pk):
                 }
             )
         if exact_preview is not None and (
-            form.cleaned_data.get("preview_fingerprint")
-            != exact_preview.fingerprint
+            form.cleaned_data.get("preview_fingerprint") != exact_preview.fingerprint
         ):
             form.add_error(
                 None,
@@ -235,7 +269,9 @@ def pawn_loan_renew(request, pk):
                         if row and not row.get("DELETE")
                     ),
                     expected_preview_fingerprint=exact_preview.fingerprint,
-                    successor_product_version_id=getattr(form.cleaned_data.get("successor_product_version"), "pk", None),
+                    successor_product_version_id=getattr(
+                        form.cleaned_data.get("successor_product_version"), "pk", None
+                    ),
                     actor=request.user,
                 )
             except (PawnRenewalError, ValidationError, ValueError) as exc:
@@ -250,7 +286,11 @@ def pawn_loan_renew(request, pk):
                     f"{len(snapshot.get('retained_source_item_ids') or [])} retained, "
                     f"{len(snapshot.get('additional_successor_item_ids') or [])} added.",
                 )
-                return redirect('workspace_loans:pawn_loan_detail', pk=result.successor_loan.pk, workspace_slug=request.workspace.slug)
+                return redirect(
+                    "workspace_loans:pawn_loan_detail",
+                    pk=result.successor_loan.pk,
+                    workspace_slug=request.workspace.slug,
+                )
     return render(
         request,
         "loans/pawn/release_and_renew.html",
@@ -281,7 +321,11 @@ def pawn_loan_renewal_reverse(request, renewal_pk):
             form.add_error(None, str(exc))
         else:
             messages.success(request, f"Renewal {renewal.renewal_number} reversed.")
-            return redirect('workspace_loans:pawn_loan_detail', pk=renewal.source_loan_id, workspace_slug=request.workspace.slug)
+            return redirect(
+                "workspace_loans:pawn_loan_detail",
+                pk=renewal.source_loan_id,
+                workspace_slug=request.workspace.slug,
+            )
     return _render_action(
         request,
         renewal.source_loan,

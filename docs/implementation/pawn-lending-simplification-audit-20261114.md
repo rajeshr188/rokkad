@@ -99,6 +99,14 @@ layer checks. Keep one active batch branch and one working checkout; retain the
 recovery checkout and unique historical/checkpoint refs. No runtime-memory or
 production-server saving is inferred from deleted code or local test counts.
 
+Preparatory quality checkpoint: the existing Black gate on changed Python files
+requires formatting `pawn_interest.py` and `pawn_renewal_actions.py` before their
+selected cuts. This is kept separate from functional changes. AST comparison of
+all seven inspected upcoming source files is identical before/after formatting;
+Ruff and whitespace checks pass. The receipt is `preparatory-format.json` under
+the ignored audit directory. No additional financial test is claimed for this
+format-only step.
+
 | ID | Evidence and remaining burden | Smallest coherent cut | Acceptance that must remain |
 | --- | --- | --- | --- |
 | PS-01 | [entry_presentation.py](../../apps/tenant_apps/loans/web/entry_presentation.py) unconditionally sets `source = purpose` after resolving the Workspace path, yet retains opposite-mode JSON state, field translation and a `purpose != source` branch. [loan-entry.js](../../static/js/loan-entry.js) still handles the removed `entry_selection` control; two templates carry `entry_values`. | Remove obsolete cross-mode state/translation for routine New loan. Keep the shared bound-field vocabulary and normal form data. Preserve current presentation-refresh behavior and old `entry_change`/`layout_change` submissions as nonfinancial requests. | Workspace path wins over stale query/form choices; register refresh retains fields, manual paper numbers, item rows and selected files. No number, draft, approval or payout from a presentation refresh. Archive/old-series and saved-preparation paths remain supported. |
