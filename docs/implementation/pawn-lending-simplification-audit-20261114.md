@@ -82,7 +82,17 @@ tmpfs-backed with no persistent volume, and is reused between local checkpoints
 to avoid repeated migration setup. Its credentials stay in local Temp outside
 OneDrive; remove the verified task container after the batch is complete.
 
-Next: PS-01 (obsolete entry machinery), PS-02 (uncalled helpers), PS-03 (collateral
+PS-01 is implemented locally: remove opposite-mode JSON/cache parsing, redundant
+translation/item copying, two hidden cache payloads, obsolete JS selection/reset
+handling and an unused register-selection query. Keep bound values, file inputs,
+Workspace route selection and archive/old-series escapes. Legacy `entry_change`
+and `layout_change` remain presentation-only and clear stale confirmation tokens.
+The existing form-management bounds and legacy constant response metadata remain.
+All 114 selected entry/direct-layout/multi-item/paper/routine/preparation/display
+cases pass, alongside JS syntax and four source-characterization entry scenarios.
+The new database-forbidden unit case proves the unused register read is gone.
+
+Next: PS-02 (uncalled helpers), PS-03 (collateral
 conversion), PS-04 (payment disclosure), PS-05 (setup sections/pagination).
 Image work is conditional on separate installed-package, startup, document and
 layer checks. Keep one active batch branch and one working checkout; retain the

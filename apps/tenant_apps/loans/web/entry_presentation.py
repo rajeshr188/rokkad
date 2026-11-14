@@ -1,9 +1,6 @@
 """Read-only changes to the New loan presentation; never save a loan here."""
 
-import json
-
 from django.forms.utils import ErrorDict
-from django.http import QueryDict
 
 from apps.tenant_apps.loans.services.entry_purpose import (
     WorkspaceEntryPathConflict,
@@ -18,151 +15,62 @@ ENTRY_FIELD_NAMES = {
     # The label is shared, while its default and actual agreement stay purpose-specific.
     "tenure": {"direct": "tenure_months", "paper": "tenure"},
 }
-CROSS_MODE_FIELDS = ("customer", "series", "product", "loan_date")
-ITEM_FACTS = (
-    "description",
-    "quantity",
-    "metal",
-    "gross_weight",
-    "net_weight",
-    "purity_percentage",
-    "allocated_principal",
-    "DELETE",
-)
-EXCLUDED = {
-    "csrfmiddlewaretoken",
-    "action",
-    "entry_values",
-    "review_token",
-    "confirm_review",
-    "direct_layout",
-    "entry_mode",
-    "entry_selection",
-}
 
 
 def entry_presentation(request):
-    """Return the Workspace-selected entry path and retain posted form values."""
+    """Use the Workspace path; presentation refreshes retain the posted form."""
     posted = request.method == "POST"
-    # The selected route is a Workspace setting. Old query/form values are
-    # ignored so a stale browser URL cannot override that setting.
-    source = "direct"
     changing = posted and request.POST.get("action") in (
         "entry_change",
         "layout_change",
     )
-    old_series = (
-        request.POST.get("include_old_series")
-        if posted
-        else request.GET.get("include_old_series")
-    ) in ("on", "true", "True", "1")
-    archive = (
-        request.POST.get("archive_evidence_id")
-        if posted
-        else request.GET.get("archive")
-    )
-    purpose, error = source, ""
-    series = (
-        request.POST.get("series") or request.POST.get("series_id")
-        if posted
-        else request.GET.get("series")
-    )
-    if not posted and not series:
-        from apps.tenant_apps.loans.selectors.series import running_series
-
-        choices = list(
-            running_series(request.loans_workspace).values_list("pk", flat=True)[:2]
-        )
-        series = choices[0] if len(choices) == 1 else None
+    values = request.POST if posted else request.GET
+    old_series = values.get("include_old_series") in ("on", "true", "True", "1")
+    archive = values.get("archive_evidence_id" if posted else "archive")
+    error = ""
     if archive or old_series:
-        purpose = "paper"
-        changing = False
-        workspace_default = False
-        entry_path_blocked = False
+        purpose, changing = "paper", False
+        workspace_default, entry_path_blocked = False, False
     else:
         try:
             purpose = default_entry_purpose(workspace=request.loans_workspace).lower()
-            workspace_default = True
-            entry_path_blocked = False
+            workspace_default, entry_path_blocked = True, False
         except WorkspaceEntryPathConflict as exc:
-            purpose = "direct"
-            error = str(exc)
-            workspace_default = False
-            entry_path_blocked = True
-    # Form-field names differ between the two factual entry paths. Use the
-    # configured route when retaining values after a register change.
-    source = purpose
-
-    state = {}
-    try:
-        raw = request.POST.get("entry_values", "") if posted else ""
-        candidate = json.loads(raw) if raw and len(raw) <= 150000 else {}
-        if isinstance(candidate, dict):
-            for mode in ("paper", "direct"):
-                values = candidate.get(mode, {})
-                if isinstance(values, dict):
-                    state[mode] = {
-                        key: value
-                        for key, value in values.items()
-                        if isinstance(key, str)
-                        and isinstance(value, str)
-                        and key not in EXCLUDED
-                    }
-    except ValueError, TypeError:
-        pass
+            purpose, error = "direct", str(exc)
+            workspace_default, entry_path_blocked = False, True
     if changing:
-        values = {
-            key: request.POST.get(key, "")
-            for key in request.POST
-            if key not in EXCLUDED
-        }
-        state[source] = values
-        target = dict(state.get(purpose, {})) if purpose != source else dict(values)
-        for semantic_name in CROSS_MODE_FIELDS:
-            source_name = ENTRY_FIELD_NAMES[semantic_name][source]
-            target_name = ENTRY_FIELD_NAMES[semantic_name][purpose]
-            target[target_name] = values.get(source_name, "")
-        # Current physical item facts win; mode-specific rates/appraisals stay retained.
+        # The mode cannot change here. Bound values and selected files belong to
+        # this form, so no opposite-mode cache or field translation is needed.
+        data = request.POST.copy()
+        for name in ("entry_values", "review_token", "confirm_review", "direct_layout"):
+            data.pop(name, None)
         try:
-            count = max(0, min(100, int(values.get("collateral-TOTAL_FORMS", "0"))))
+            count = max(0, min(100, int(data.get("collateral-TOTAL_FORMS", "0"))))
         except ValueError:
             count = 0
-        for key in list(target):
-            if (
-                key.startswith("collateral-")
-                and not key.split("-", 2)[-1] in ITEM_FACTS
-            ):
-                continue
-            if key.startswith("collateral-"):
-                target.pop(key)
-        for index in range(count):
-            for name in ITEM_FACTS:
-                key = f"collateral-{index}-{name}"
-                target[key] = values.get(key, "")
-        target.update(
-            {
-                "collateral-TOTAL_FORMS": str(count),
-                "collateral-INITIAL_FORMS": "0",
-                "collateral-MIN_NUM_FORMS": "1",
-                "collateral-MAX_NUM_FORMS": "100",
-                "entry_mode": purpose,
-                "entry_selection": "auto",
-                "action": "entry_change",
-            }
-        )
+        for name, value in {
+            "collateral-TOTAL_FORMS": str(count),
+            "collateral-INITIAL_FORMS": "0",
+            "collateral-MIN_NUM_FORMS": "1",
+            "collateral-MAX_NUM_FORMS": "100",
+            "entry_mode": purpose,
+            "entry_selection": "auto",
+            "action": "entry_change",
+        }.items():
+            data[name] = value
         if purpose == "paper":
-            target.setdefault("routine_entry", "on")
-            target.setdefault("source_license_from_setup", "on")
-            target.setdefault("events-TOTAL_FORMS", "1")
-            target.setdefault("events-INITIAL_FORMS", "0")
-        data = QueryDict("", mutable=True)
-        data.update(target)
+            for name, value in {
+                "routine_entry": "on",
+                "source_license_from_setup": "on",
+                "events-TOTAL_FORMS": "1",
+                "events-INITIAL_FORMS": "0",
+            }.items():
+                data.setdefault(name, value)
         request.POST = data
     return purpose, {
-        "entry_selection": "auto",
+        "entry_selection": "auto",  # Legacy response metadata, never a choice.
         "entry_purpose_is_workspace_default": workspace_default,
         "entry_path_blocked": entry_path_blocked,
-        "entry_values": json.dumps(state),
         "direct_new_entry": purpose == "direct",
         "entry_changing": changing,
         "entry_change_error": error,

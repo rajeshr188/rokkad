@@ -30,6 +30,12 @@ The earlier Workspace-routing baseline remains in the
   padding, format money with existing paise/grouping rules, and preserve all
   calculation inputs, threshold decisions, fingerprints and frozen evidence.
 
+- New-loan refreshes bind the posted form on the Workspace-selected path. Do not
+  restore opposite-mode JSON caches or per-loan mode switching. Archive/old-series
+  entry and saved preparations retain their own supported facts. Legacy refresh
+  actions are nonfinancial and clear stale review/confirmation tokens; browser
+  refreshes retain actual selected file inputs until an ordinary submission.
+
 - Simplification covers operator journeys and internal engineering/architecture.
   Remove proven redundant routes, wrappers, representations and build/runtime
   machinery in small verified changes. Fewer files alone is not acceptance:
