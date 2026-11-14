@@ -278,6 +278,14 @@ in that archive are historical, never permission to repeat an operation.
   root agent instructions, architecture/domain contracts, executable changes,
   JSON/hash files and checkout attributes retain full checks. The selector change
   itself requires full CI. Batch local edits before publishing the final PR head.
+  Read the [setup profile](implementation/ci-setup-profile-20261114.md) before
+  changing CI database setup. Base migration/startup checks currently repeat in
+  all eight lanes, separately from each ordinary Django test database. A 60-case
+  empty-base rehearsal supports a foundation-only base-schema candidate, not
+  omission of test migrations/RLS or proof of every other lane. Django outer
+  `_pre_setup`/`_post_teardown` hooks can fall outside unittest per-case durations;
+  residual runner time is not automatically class-fixture cost. No timing weights
+  or workflow changes are made by this profiling checkpoint.
   Use scripts/ci_loan_tests.py for complete Loans verification: the 31 October
   multi-label direct invocation found 1,943 combined tests, while the existing
   explicit-top-level CI discovery proves 3,188 Loans occurrences. Do not label a

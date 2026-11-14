@@ -7,6 +7,23 @@ tags: [loans, simplification, mvp, ux, ci, deployment, maintenance]
 
 # Make maintained Rokkad smaller and easier to operate
 
+## Database/setup profiling checkpoint (14 November)
+
+The [new setup profile](ci-setup-profile-20261114.md) separates repeated base
+schema validation from required fresh test databases and test execution. Latest
+main spends 17.98 summed runner-minutes in eight base preparation/startup copies;
+about 15.5 minutes is a candidate cut if foundation retains full validation and
+all lanes retain role provisioning and ordinary test migrations.
+
+A new empty-base cluster passes the complete Rates lane plus registry/startup
+guards: 60 existing tests, no skips, ordinary migrations and restricted-role
+fixtures. The base retains zero application tables, and all task DB storage is
+removed. This is local rehearsal, not acceptance of every other lane or a changed
+workflow. Fresh Loans durations cover 3,205 cases/370 classes, with Django outer
+hooks distinguished from per-case timers. No implementation/profile change or
+hosted dispatch occurs; the small next cut and its validation contract are
+documented on one existing checkout/task branch.
+
 ## CI integration checkpoint (14 November)
 
 The documentation and CI stack is merged through
