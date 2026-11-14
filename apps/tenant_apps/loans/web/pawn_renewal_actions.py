@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from apps.tenant_apps.loans.access import loans_setup_required, loans_workspace_required
 from apps.tenant_apps.loans.forms import (
+    collateral_draft_inputs,
     PawnAdditionalCollateralFormSet,
     PawnRenewalForm,
     PawnRenewalRetainedItemFormSet,
@@ -19,7 +20,6 @@ from apps.tenant_apps.loans.forms import (
 )
 from apps.tenant_apps.loans.models import PawnLoan, PawnLoanRenewal
 from apps.tenant_apps.loans.services import (
-    CollateralDraftInput,
     PawnRenewalError,
     RetainedCollateralInput,
     preview_pawn_loan_renewal_plan,
@@ -54,26 +54,6 @@ def _pawn_renewal_for_workspace(request, pk):
         ),
         pk=pk,
         workspace=request.loans_workspace,
-    )
-
-
-def _collateral_inputs(formset):
-    return tuple(
-        CollateralDraftInput(
-            collateral_item_id=row.get("collateral_item_id"),
-            description=row["description"],
-            quantity=row.get("quantity"),
-            interest_rate_override=row.get("interest_rate_override"),
-            interest_override_reason=row.get("interest_override_reason", ""),
-            metal=row["metal"],
-            gross_weight=row["gross_weight"],
-            net_weight=row["net_weight"],
-            purity_percentage=row["purity_percentage"],
-            latest_appraised_value=row.get("latest_appraised_value"),
-            allocated_principal=row["allocated_principal"],
-        )
-        for row in formset.cleaned_data
-        if row and not row.get("DELETE")
     )
 
 
@@ -185,7 +165,7 @@ def pawn_loan_renew(request, pk):
             for row in retained_formset.cleaned_data
             if row and row.get("retain")
         )
-        additional = _collateral_inputs(additional_formset)
+        additional = collateral_draft_inputs(additional_formset)
         try:
             exact_preview = preview_pawn_loan_renewal_plan(
                 loan.pk,

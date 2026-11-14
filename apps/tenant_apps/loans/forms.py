@@ -595,6 +595,29 @@ PawnAdditionalCollateralFormSet = forms.formset_factory(
 )
 
 
+def collateral_draft_inputs(formset):
+    """Convert validated collateral rows for draft and renewal commands."""
+    from apps.tenant_apps.loans.services.pawn_drafts import CollateralDraftInput
+
+    return tuple(
+        CollateralDraftInput(
+            collateral_item_id=row.get("collateral_item_id"),
+            description=row["description"],
+            quantity=row.get("quantity"),
+            interest_rate_override=row.get("interest_rate_override"),
+            interest_override_reason=row.get("interest_override_reason", ""),
+            metal=row["metal"],
+            gross_weight=row["gross_weight"],
+            net_weight=row["net_weight"],
+            purity_percentage=row["purity_percentage"],
+            latest_appraised_value=row.get("latest_appraised_value"),
+            allocated_principal=row["allocated_principal"],
+        )
+        for row in formset.cleaned_data
+        if row and not row.get("DELETE")
+    )
+
+
 class PawnTransitionReasonForm(forms.Form):
     reason = forms.CharField(
         widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"})
