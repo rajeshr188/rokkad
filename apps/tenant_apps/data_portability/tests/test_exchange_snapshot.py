@@ -12,10 +12,10 @@ from apps.tenancy.context import workspace_context
 from apps.tenant_apps.party.models import Party, PartyContactMethod
 from apps.tenant_apps.data_portability import exchange, services
 from apps.tenant_apps.data_portability.models import WorkspaceNamespace
-from .test_concurrency import PortabilityConcurrencyTests
+from .test_concurrency import PortabilityConcurrencyFixture
 
 
-class ExchangeSnapshotTests(PortabilityConcurrencyTests):
+class ExchangeSnapshotTests(PortabilityConcurrencyFixture):
     def test_repeatable_snapshot_does_not_block_or_mix_concurrent_source_writes(self):
         with workspace_context(self.workspace.pk):
             first = Party.objects.create(display_name="Before one", party_code="S1")

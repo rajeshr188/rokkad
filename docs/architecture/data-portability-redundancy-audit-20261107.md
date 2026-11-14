@@ -1,11 +1,25 @@
 ---
 status: audit
 owner: project
-updated: 2026-11-07
+updated: 2026-11-14
 tags: [architecture, portability, maintenance, audit]
 ---
 
 # Data portability redundancy audit
+
+## Subsequent test-maintenance checkpoint (14 November)
+
+Fixture-only extraction for the four identified subclasses is implemented and
+verified locally on `work/ci-fixture-deduplication-20261114`. All 77 repeated cases
+map to retained parent scenarios; all nine child-specific cases remain. A new fast
+discovery guard gives a net change from 747 to 671 portability cases. Loans retains
+all 3,205 current identities and passes complete shard-assignment verification.
+The [delivery checkpoint](../implementation/project-simplification-assessment-20261113.md#ci-fixture-extraction-checkpoint-14-november)
+records the 104 after-change tests, measured local comparison and limitations; the
+[identity map](../implementation/ci-fixture-scenario-map-20261114.json) preserves
+case-level evidence. The other 78 inheritance candidates are untouched. Generic
+Data tools/customer-surface simplification remains unimplemented. No runtime,
+workflow, hosted CI or production change is part of this local delivery.
 
 ## Recommendation
 

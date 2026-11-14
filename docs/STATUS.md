@@ -7,6 +7,31 @@ tags: [status, architecture]
 
 # Status
 
+## CI fixture deduplication verified locally (14 November)
+
+The [CI checkpoint](implementation/project-simplification-assessment-20261113.md#ci-fixture-extraction-checkpoint-14-november)
+extracts three fixture-only bases, retaining all defining parent scenarios and
+nine child-specific cases. Exactly 77 repeated inherited cases are removed; one
+new fast discovery guard makes actual portability selection **747 -> 671**. All
+**3,205 Loans identities** remain, with exact class reload/shard coverage verified.
+The [versioned map](implementation/ci-fixture-scenario-map-20261114.json) records
+each removed identity and its retained scenario. Existing test/helper bodies,
+restricted roles, source contracts, runtime code, migrations and CI gates remain.
+
+Baseline 144 tests pass in 213.252 seconds; the same affected group after extraction
+has 67 tests and passes in 105.518 seconds, excluding schema setup. A further 37
+cross-package/guard tests pass: 104 after-change tests, no failures or skips.
+Ruff/Black pass. This single local warm-schema comparison is not a hosted-CI or
+billing guarantee; the Loans critical path is unchanged. The exact task test
+container is removed without leaving a persistent volume.
+
+Work stays on `work/ci-fixture-deduplication-20261114` in the existing checkout.
+Formatting is isolated at `a57d761e`; extraction is a separate scoped checkpoint.
+UI commit `f7c88771` and pushed documentation `7feace0e` remain independently
+preserved. No push, PR, hosted CI, merge, runtime rebuild or production operation
+occurs. Next select conservative suite-impact rules on this CI branch after review;
+current full validation requirements remain for future integration.
+
 ## CI fixture extraction baseline verified (14 November)
 
 The owner prioritizes the next CI cut: extract fixture-only bases for four

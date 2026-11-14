@@ -19,7 +19,7 @@ from apps.tenant_apps.data_portability.services import (
 from apps.tenant_apps.data_portability.tests.test_portability import CSV, MAPPING
 
 
-class PortabilityConcurrencyTests(TransactionTestCase):
+class PortabilityConcurrencyFixture(TransactionTestCase):
     def setUp(self):
         suffix = uuid.uuid4().hex
         self.actor = get_user_model().objects.create_user(
@@ -71,6 +71,42 @@ class PortabilityConcurrencyTests(TransactionTestCase):
             futures = [pool.submit(run) for _ in range(2)]
             return [future.result(timeout=60) for future in futures]
 
+    def relationship_batch(self, args):
+        content = b"Legacy,Party,Phone\nold-1,Asha Devi,\nold-2,Bina Shah,\n"
+        master = stage_import(
+            **args, content=content, filename="a.csv", source_system="paper"
+        )
+        master = validate_import(**args, batch_id=master.public_id, mapping=MAPPING)
+        commit_import(
+            **args, batch_id=master.public_id, approval_digest=master.approval_digest
+        )
+        batch = stage_import(
+            **args,
+            profile="party-relationship/1",
+            filename="relationships.csv",
+            source_system="relationships",
+            content=b"Key,From,To,Type\nr-1,old-1,old-2,FAMILY\n",
+        )
+        return validate_import(
+            **args,
+            batch_id=batch.public_id,
+            mapping={
+                "columns": {
+                    "Key": "source.external_id",
+                    "From": "party_external_id",
+                    "To": "to_party_external_id",
+                    "Type": "relationship_type",
+                },
+                "defaults": {
+                    "party_source_system": "paper",
+                    "to_party_source_system": "paper",
+                    "is_active": True,
+                },
+            },
+        )
+
+
+class PortabilityConcurrencyTests(PortabilityConcurrencyFixture):
     def test_concurrent_commit_of_same_approval_creates_once(self):
         args = {"workspace_id": self.workspace.pk, "actor": self.actor}
         with workspace_context(self.workspace.pk):
@@ -338,40 +374,6 @@ class PortabilityConcurrencyTests(TransactionTestCase):
             children.lock_destinations(replay, list(replay.rows.all()))
             with ThreadPoolExecutor(max_workers=1) as pool:
                 self.assertTrue(pool.submit(try_native_lock).result(timeout=30))
-
-    def relationship_batch(self, args):
-        content = b"Legacy,Party,Phone\nold-1,Asha Devi,\nold-2,Bina Shah,\n"
-        master = stage_import(
-            **args, content=content, filename="a.csv", source_system="paper"
-        )
-        master = validate_import(**args, batch_id=master.public_id, mapping=MAPPING)
-        commit_import(
-            **args, batch_id=master.public_id, approval_digest=master.approval_digest
-        )
-        batch = stage_import(
-            **args,
-            profile="party-relationship/1",
-            filename="relationships.csv",
-            source_system="relationships",
-            content=b"Key,From,To,Type\nr-1,old-1,old-2,FAMILY\n",
-        )
-        return validate_import(
-            **args,
-            batch_id=batch.public_id,
-            mapping={
-                "columns": {
-                    "Key": "source.external_id",
-                    "From": "party_external_id",
-                    "To": "to_party_external_id",
-                    "Type": "relationship_type",
-                },
-                "defaults": {
-                    "party_source_system": "paper",
-                    "to_party_source_system": "paper",
-                    "is_active": True,
-                },
-            },
-        )
 
     def test_concurrent_relationship_commit_creates_once(self):
         from apps.tenant_apps.party.models import PartyRelationship

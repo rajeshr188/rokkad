@@ -255,6 +255,13 @@ in that archive are historical, never permission to repeat an operation.
 - Loan CI discovers every test occurrence and balances complete classes; timing
   cannot select omissions. Docs-only selection is narrow and fails to full checks
   when history or change classification is uncertain.
+  Shared portability setup now uses `LoanHistoryFixture`, `LegacyOpeningFixture`
+  and `PortabilityConcurrencyFixture`; original parent test suites remain. Four
+  fixture-reuse children supply only their own scenarios, guarded by
+  `test_fixture_discovery.py`. The dated identity map accounts for 77 removed
+  repeats and one new guard. Other inheritance variants have distinct setup/
+  configuration and are not blanket deduplication candidates. Read Status for
+  integration state; this local test-only change does not authorize hosted CI.
   The navigation index `docs/README.md` now joins eligible prose checkpoints;
   root agent instructions, architecture/domain contracts, executable changes,
   JSON/hash files and checkout attributes retain full checks. The selector change

@@ -1,11 +1,69 @@
 ---
 status: assessed
 owner: project
-updated: 2026-11-13
+updated: 2026-11-14
 tags: [loans, simplification, mvp, ux, ci, deployment, maintenance]
 ---
 
 # Make maintained Rokkad smaller and easier to operate
+
+## CI fixture extraction checkpoint (14 November)
+
+The owner prioritizes CI cost before further UI work. The first product slice is
+separately preserved at local UI commit `f7c88771`; this test-only change uses
+`work/ci-fixture-deduplication-20261114`, based on documentation checkpoint `7feace0e`.
+No extra worktree, PR, hosted CI, integration or deployment is created.
+
+Three fixture-only bases retain the existing setup/helpers. Original parent test
+suites remain, and four children inherit fixtures instead of their parent's tests:
+
+| Child | Repeated cases removed | Child-specific cases retained |
+| --- | ---: | ---: |
+| `DelegatedHistoryTests` | 19 | 3 |
+| `DelegatedLegacyTests` | 20 | 1 |
+| `BusinessPackageCommandTests` | 19 | 3 |
+| `ExchangeSnapshotTests` | 19 | 2 |
+| Total | 77 | 9 |
+
+All 58 defining parent scenarios remain. Whole-module AST equality verifies the
+separate formatting checkpoint `a57d761e`; structural verification then preserves
+all 68 existing test-method bodies and ten helper bodies in the six touched files.
+The [versioned identity map](ci-fixture-scenario-map-20261114.json) names all 77
+removed inherited identities and their retained scenarios. One fast discovery
+guard prevents fixture reuse from reintroducing inherited scenario execution.
+
+| Local evidence | Before | After |
+| --- | ---: | ---: |
+| Actual Django portability selection | 747 | 671 |
+| Loans test identities | 3,205 | 3,205 |
+| Matched affected parent/child group | 144 | 67 |
+| Matched-group execution, excluding schema setup | 213.252 s | 105.518 s |
+
+The net portability reduction is 76 executions: 77 repeats removed plus one new
+guard. Raw loader occurrences fall from 808 to 694, but 38 of that reduction were
+already deduplicated by Django and are not additional CI savings. The actual Loans
+shard helper reloads/assigns all unchanged 3,205 identities across three shards.
+Remaining scenario bodies, setup/teardown hooks and configuration are preserved;
+the audit accounts for existing import-time random test IDs/temporary media paths.
+
+The baseline 144 cases, after-extraction 67 cases and 37 cross-package/guard cases
+all pass without failures or skips. After-extraction verification includes all
+affected parent/child scenarios, `LoanHistoryV2Tests`, `ApprovedBundleTests` and the
+new guard: 104 tests. Existing restricted-role fixtures remain unchanged. No
+assertion, financial/custody rule, migration, workflow gate or selector is removed.
+
+This is one local comparison; the after run reuses the isolated schema and cache/
+ordering effects are not controlled. It does not prove a percentage saving in
+Linux CI, billing, the entire portability job or the unchanged Loans critical path.
+The exact task-owned PostgreSQL container is removed; its tmpfs storage leaves no
+persistent test volume. Detailed discovery, source-equivalence, scenario and timing
+receipts remain in ignored `.tmp/ci-fixture-deduplication-20261114/`.
+
+Conservative application-suite selection, dedicated file-volume testing and schema
+setup optimization remain future slices. Current full-CI requirements remain until
+their tested replacement is reviewed; PR/hosted-CI authorization is still held.
+
+## Original assessment and recommendation
 
 The next product change should make **loan details and ordinary corrections**
 easier to use. Keep the existing application and financial commands. Stop adding

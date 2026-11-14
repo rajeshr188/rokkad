@@ -190,7 +190,7 @@ def document(closed=False):
     return result
 
 
-class LoanHistoryTests(PortabilityFixture):
+class LoanHistoryFixture(PortabilityFixture):
     def setUp(self):
         super().setUp()
         with self.scoped():
@@ -239,6 +239,8 @@ class LoanHistoryTests(PortabilityFixture):
         )
         return batch, approval, result
 
+
+class LoanHistoryTests(LoanHistoryFixture):
     def test_active_history_preview_rollback_commit_and_replay(self):
         with self.scoped():
             batch, approval, result = self.run_import(document())

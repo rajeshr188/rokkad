@@ -16,11 +16,21 @@ further UI work. Reuse the current checkout; keep the completed checkpoints expl
 | --- | --- |
 | `docs/development-consolidation-20261114` | Pushed at `7feace0e`; no PR, CI or merge |
 | `work/loan-detail-simplification-20261114` | Local UI commit `f7c88771`; verified separately, not pushed or merged |
-| `work/ci-fixture-deduplication-20261114` | Current task; baseline verified, fixture extraction in progress |
+| `work/ci-fixture-deduplication-20261114` | Current task; fixture extraction locally verified, no push/PR/hosted CI |
 
 The compatible recovery worktree remains. These are preserved review checkpoints,
 with one active task checkout; do not create more expanded worktrees or discard
 unmerged work to reduce branch counts. PR/hosted-CI authorization remains held.
+
+The [verified extraction](../implementation/project-simplification-assessment-20261113.md#ci-fixture-extraction-checkpoint-14-november)
+removes 77 repeated cases while retaining parent and child scenarios; one guard
+makes portability selection 747 -> 671. All 3,205 Loans identities/shards remain.
+The matched local group passes 144 -> 67 cases / 213.252 -> 105.518 seconds;
+104 after-change tests pass overall. These are local figures, not CI-cost promises.
+Review this checkpoint, then implement a small conservative suite-impact map on
+the same CI task branch. Unknown/shared/financial/migration/RLS changes stay broad;
+always retain relevant fast authorization/retry/isolation checks and aggregate gates.
+Separate file-volume and schema-setup changes into later measured commits.
 
 ## Next development checkpoint
 

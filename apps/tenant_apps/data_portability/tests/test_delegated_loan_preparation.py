@@ -36,7 +36,7 @@ def importer(case):
     return user
 
 
-class DelegatedHistoryTests(histories.LoanHistoryTests):
+class DelegatedHistoryTests(histories.LoanHistoryFixture):
     def test_staff_prepare_owner_review_and_commit_only(self):
         with self.scoped():
             staff = importer(self)
@@ -203,7 +203,7 @@ class DelegatedRegisterTests(openings.OpeningImportFixture):
             self.assertEqual(result.state, "COMPLETED")
 
 
-class DelegatedLegacyTests(legacy.LegacyOpeningTests):
+class DelegatedLegacyTests(legacy.LegacyOpeningFixture):
     def test_staff_can_stage_verified_source_but_cannot_approve_it(self):
         from apps.tenant_apps.data_portability import legacy_opening
 
