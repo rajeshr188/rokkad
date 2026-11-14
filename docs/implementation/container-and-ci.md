@@ -166,9 +166,14 @@ production deployment authority remain unchanged. This CI change itself requires
 full hosted acceptance on a reviewed revision when publication is authorized.
 
 `.github/workflows/workspace-checks.yml` runs on PRs, main/rls-mvp pushes and manual
-dispatch. It provisions a new runtime role in a disposable PostgreSQL service,
-migrates with owner-only settings, checks migration drift and verifies runtime
-startup. A negative check proves owner startup fails specifically with tenancy.E020.
+dispatch. Every selected database lane provisions a restricted runtime role in its
+own disposable PostgreSQL service and runs ordinary owner-backed Django test
+migrations. Mandatory foundation also migrates the base database with owner-only
+settings, checks drift and verifies runtime startup. Its negative check proves
+owner startup fails specifically with tenancy.E020. The other lanes leave the
+base schema empty; their test databases remain independent and fully migrated.
+The `schema` step still runs everywhere, so existing preparation-success guards
+continue to protect every test command. See the [setup profile](ci-setup-profile-20261114.md).
 Explicit test labels cover context/metadata, deployment configuration, canonical
 control-plane contracts, app authorization and the real first-loan HTTP journey;
 Loans regressions use a separate fresh test DB run. RLS adversarial tests deliberately

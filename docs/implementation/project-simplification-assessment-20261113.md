@@ -7,6 +7,22 @@ tags: [loans, simplification, mvp, ux, ci, deployment, maintenance]
 
 # Make maintained Rokkad smaller and easier to operate
 
+## Final CI cut and return to product work (14 November)
+
+The owner selects one bounded follow-up to the setup profile: keep role
+provisioning and normal test migrations everywhere, with the repeated base-schema
+migration/drift/runtime checks in mandatory foundation. Test commands, restricted
+roles, full discovery, shards, triggers and final result remain. Local guards
+exercise the actual workflow shell; empty-base discovery preserves all 5,044
+non-foundation cases and the exact 3,205-case Loans hash. Read [Status](../STATUS.md)
+and the [setup profile](ci-setup-profile-20261114.md) for rehearsal and hosted
+acceptance evidence.
+
+Finish one reviewed implementation PR/full main validation, record its result and
+close the CI optimization phase. Next review preserved loan-detail UI `f7c88771`.
+Further infrastructure/fixture work is not a prerequisite for product development;
+this cut changes no running production service.
+
 ## Database/setup profiling checkpoint (14 November)
 
 The [new setup profile](ci-setup-profile-20261114.md) separates repeated base

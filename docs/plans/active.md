@@ -7,7 +7,7 @@ tags: [plans, active]
 
 # Active work
 
-## Current CI task: setup profile completed; implementation next
+## Final bounded CI task; product work follows
 
 Use the existing `work/ci-setup-profile-20261114` branch from main `a1991bdb`.
 The [measured profile](../implementation/ci-setup-profile-20261114.md) identifies
@@ -15,14 +15,19 @@ about 15.5 summed runner-minutes of candidate repeated base-schema/startup work,
 while retaining role provisioning and all independent test-database migrations.
 An empty-base rehearsal passes 60 existing Rates/registry/startup tests with
 normal migrations and restricted-role fixtures; the disposable cluster is removed.
-No hosted CI is started, and no workflow or shard profile is changed yet.
+The owner now selects the final implementation: full base-schema/runtime/image
+validation stays in mandatory foundation; role provisioning and ordinary test
+migrations remain in every lane. Existing test-step guards and all test identities
+remain. Empty-base discovery preserves all 5,044 non-foundation cases, including
+unchanged 3,205-case Loans coverage; the local cross-app rehearsal and full hosted
+PR/main checks supply the remaining acceptance evidence.
 
-Next keep full base-schema/runtime/image validation in mandatory foundation, with
-role provisioning in every lane and existing test-step guards still meaningful.
-Rehearse other non-foundation packages, preserve all test identities/RLS/migration
-coverage, then publish one final reviewed implementation revision when selected.
-Keep this profiling checkpoint with that implementation rather than opening an
-extra PR now. Separate UI and compatible recovery work remain preserved.
+Publish one completed implementation revision, integrate after full acceptance,
+then close the CI phase and retire only the integrated task ref. Keep this profile
+with that change rather than creating a report-only PR. No new maps, shard-count
+changes, cache system or further fixture work is selected. Next review preserved
+loan-detail UI checkpoint `f7c88771` against accepted main. Compatible recovery,
+historical refs and three stashes remain held; no deployment is selected.
 
 ## Current working set and CI priority
 
@@ -64,9 +69,9 @@ Loans remains the critical path; no invoice or repeatable saving is established.
 Main's normal full push validation also passes on attempt 1. This prose record
 is published afterward so a docs push cannot cancel that full run. Finish its
 lightweight checks, fast-forward clean main and retire only integrated task refs.
-The existing CI branch is reused; merge/pull does not deploy. The next CI slice should profile schema/fixture
-setup and inspect fresh Loans timings already captured for all 3,205 cases/370
-classes. Broader maps and file-volume separation remain separately measured work.
+The existing CI branch is reused; merge/pull does not deploy. The setup profile
+and final bounded cut are recorded above. Stop CI work after that acceptance;
+broader maps, file-volume separation and further profiling remain unselected.
 
 ## Next development checkpoint
 

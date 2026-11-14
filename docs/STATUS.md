@@ -7,6 +7,43 @@ tags: [status, architecture]
 
 # Status
 
+## Final bounded CI setup cut ready for validation (14 November)
+
+The owner confirms one final CI change, then closure of this optimization phase
+and return to preserved loan-detail work. The existing branch
+`work/ci-setup-profile-20261114` contains profiling checkpoint `d6114499` and this
+small implementation; no extra checkout or task branch is created. The selected
+delivery scope is one completed PR against main in private `rajeshr188/rokkad`,
+full PR/main validation, integration and guarded task-ref retirement. Production
+deployment is not selected.
+
+Every database lane still runs the existing owner-only role-provisioning command
+in step `schema`. Only mandatory foundation runs the existing base migration,
+drift, positive runtime and negative owner-startup checks. Its image/static/runtime
+checks remain. All test commands, normal fresh test-database migrations, RLS
+fixtures, discovery/shards, matrix plans, triggers, permissions, concurrency and
+aggregate result are preserved. Initial schema builds fall from sixteen to nine
+in the full eight-job plan; the 15.5 runner-minute opportunity is still a projection
+until changed hosted timings are observed.
+
+The 32 database-free selector/result/shard/workflow checks pass. They execute the
+actual Bash preparation/startup bodies and reject role, migration, drift, runtime
+and incorrect owner-rejection failures. actionlint and exact preservation checks
+pass. Empty-base discovery matches all 5,044 non-foundation cases, including all
+3,205 Loans identities, 370 classes and unchanged 1,224/1,081/900-case shards.
+An initial rehearsal stopped because its harness forced the wrong top-level
+discovery mode; a database-forbidden diagnostic isolates that difference and the
+corrected harness follows each existing CLI. No workflow test label was changed.
+
+The fresh-test-database rehearsal passes 111 existing Rates, tenancy, startup,
+recurring-billing, portability/concurrency and Loans isolation cases, with no
+failures/errors/skips. The base retains zero application tables, ordinary test
+migrations run, and its test DB and verified tmpfs container are removed. Full
+hosted acceptance is recorded in final delivery evidence/PR checks. Receipts stay under ignored
+`.tmp/ci-schema-once-20261114/`. Keep the exact final revision fixed during hosted
+validation. After passing integration, stop CI work and review local UI checkpoint
+`f7c88771`; recovery `7f0721aa`, historical refs and all three stashes remain held.
+
 ## CI setup profile and empty-base rehearsal completed (14 November)
 
 The [setup profile](implementation/ci-setup-profile-20261114.md) uses existing
