@@ -11,10 +11,12 @@ tags: [plans, active]
 
 Local consolidation and a fresh synthetic development baseline are complete in
 the [14 November record](../implementation/development-baseline-20261114.md).
-One branch holds the scoped documentation commits; publication is held pending
-the owner's destination/CI-cost decision. No push/PR/merge is claimed. Keep edits
-local until that decision, then publish one final PR revision and run its applicable
-checks. Main remains `22bf77a2`; production is unchanged. The owner-adopted rules in
+One branch holds the scoped documentation commits and the owner's subsequent
+narrow CI improvement: documentation-index edits join the prose allowlist while
+contracts/code/CI changes retain full checks. Publish one final locally verified PR
+revision and use its checks for hosted acceptance; no automatic merge is selected.
+The current selector change itself requires full CI. Main remains `22bf77a2`;
+production is unchanged. The owner-adopted rules in
 [AGENTS.md](../../AGENTS.md#git-workflow-and-working-set-discipline) require proactive
 commit/push/pull/PR/retirement recommendations and explicit delivery states.
 

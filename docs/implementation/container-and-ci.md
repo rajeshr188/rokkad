@@ -126,6 +126,14 @@ retains links, archive preservation, hygiene and CI guard tests, and Python
 quality remains active. The final CI result requires the selected jobs to pass.
 GitHub protection settings and production deployment authority are unchanged.
 
+The 14 November adjustment includes the navigation index `docs/README.md` in
+that small allowlist. Status, plans and implementation prose can now update their
+index together without selecting database suites. Root agent instructions,
+architecture/domain contracts, JSON/hash fixtures, checkout attributes, runtime
+assets, migrations, dependencies and CI implementation still require full checks.
+Mixed diffs require full checks regardless of path order. Complete CI is required
+for the selector change itself; the saving applies to later eligible prose diffs.
+
 `.github/workflows/workspace-checks.yml` runs on PRs, main/rls-mvp pushes and manual
 dispatch. It provisions a new runtime role in a disposable PostgreSQL service,
 migrates with owner-only settings, checks migration drift and verifies runtime

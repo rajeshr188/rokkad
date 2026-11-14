@@ -15,6 +15,12 @@ and production remain intact.
 
 ## Source and delivery state
 
+Subsequent checkpoint: the owner authorizes proceeding with a narrow CI-cost
+improvement and publication sequence. The CI guide now includes `docs/README.md`
+in eligible prose diffs, with contract/code/CI changes still selecting full checks.
+The earlier publication hold below records the preparation stage, not a new request
+for confirmation. Consult the resulting PR/check runs for hosted delivery state.
+
 The root checkout uses one task branch, `docs/development-consolidation-20261114`,
 based on main `22bf77a2`. No third worktree is created. The compatible recovery
 checkout remains at `7f0721aa`; the original 39 branches and three stashes remain

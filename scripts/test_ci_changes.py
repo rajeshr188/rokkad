@@ -16,6 +16,7 @@ class ChangeSelectionTests(unittest.TestCase):
             documentation_only(
                 [
                     "docs/STATUS.md",
+                    "docs/README.md",
                     "docs/implementation/ci-speedup-20261020.md",
                     "README.md",
                 ]
@@ -27,9 +28,15 @@ class ChangeSelectionTests(unittest.TestCase):
             "apps/loans.py",
             "apps/tests/test_loan.py",
             "scripts/ci_changes.py",
+            "scripts/test_ci_changes.py",
             ".github/workflows/workspace-checks.yml",
             "requirements.lock",
+            "requirements-dev.lock",
             "Dockerfile",
+            "docker-compose.yml",
+            ".gitattributes",
+            "static/js/form-submit-guard.js",
+            "apps/orgs/migrations/0014_simple_workflow_default.py",
             "AGENTS.md",
             "docs/contracts/loan.json",
             "docs/contracts/loan.md",
@@ -37,11 +44,18 @@ class ChangeSelectionTests(unittest.TestCase):
             "docs/domain/pawn.md",
             "docs/constitution.md",
             "docs/implementation/fixture.json",
+            "docs/plans/loan-rebuild-handover-20261108/django/fixtures/loan-examples.json",
+            "docs/plans/loan-rebuild-handover-20261108/django/MANIFEST.sha256",
             "docs/implementation/../../apps/code.md",
+            "docs/../apps/code.md",
+            "docs\\README.md",
+            "/docs/README.md",
+            "docs/README.md.py",
             "unknown.md",
         ]:
             with self.subTest(path=path):
-                self.assertFalse(documentation_only(["docs/STATUS.md", path]))
+                for paths in (["docs/README.md", path], [path, "docs/README.md"]):
+                    self.assertFalse(documentation_only(paths))
         self.assertFalse(documentation_only([]))
         self.assertFalse(documentation_only(None))
 

@@ -19,8 +19,9 @@ in that archive are historical, never permission to repeat an operation.
   See the [14 November baseline](implementation/development-baseline-20261114.md).
   Preserve the old shared development database; its earlier 118-pending-migration
   finding is not authorization to upgrade it. Local fixture credentials stay private.
-  Publication of consolidated documentation is held for the owner's destination /
-  CI-cost decision; local commits do not imply push, PR, integration or deployment.
+  The owner subsequently authorizes the narrow documentation-index CI improvement
+  and publication sequence. Use the PR/check-run record for hosted acceptance;
+  local commits do not imply push, PR, integration or deployment.
 
 - Separate Django web and standalone Kotlin/Compose Android loan prototypes have
   handover specifications dated 8 November. They are not implemented capabilities
@@ -250,6 +251,10 @@ in that archive are historical, never permission to repeat an operation.
 - Loan CI discovers every test occurrence and balances complete classes; timing
   cannot select omissions. Docs-only selection is narrow and fails to full checks
   when history or change classification is uncertain.
+  The navigation index `docs/README.md` now joins eligible prose checkpoints;
+  root agent instructions, architecture/domain contracts, executable changes,
+  JSON/hash files and checkout attributes retain full checks. The selector change
+  itself requires full CI. Batch local edits before publishing the final PR head.
   Use scripts/ci_loan_tests.py for complete Loans verification: the 31 October
   multi-label direct invocation found 1,943 combined tests, while the existing
   explicit-top-level CI discovery proves 3,188 Loans occurrences. Do not label a
