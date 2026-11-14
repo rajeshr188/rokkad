@@ -7,6 +7,12 @@ tags: [architecture, portability, audit, migration, rls]
 
 # Data portability: repository audit and proposed architecture
 
+**Maintenance direction (7 November):** discretionary expansion is frozen. Use the
+[redundancy audit](data-portability-redundancy-audit-20261107.md) for current
+source-backed simplification findings and recommended next delivery. Existing
+formats, financial guards and recovery/evidence remain supported. The audit does
+not implement the proposed customer-surface or test-fixture changes.
+
 **Current assessment (10 October):** use the
 [implementation and completeness review](data-portability-review-20261010.md).
 Supported position-only admission, connected servicing/media profiles and live
