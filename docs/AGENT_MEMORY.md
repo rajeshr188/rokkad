@@ -29,7 +29,10 @@ The earlier Workspace-routing baseline remains in the
   avoid separate cloud runs for intermediate changes or a documentation follow-up.
 
 - The owner-selected CI optimization phase is complete after PR #45 and full
-  PR/main acceptance. Resume the preserved loan-detail product slice; previous
+  PR/main acceptance. PR #46 now integrates the reviewed collateral UI and generic
+  model Data tools retirement, with full PR/main acceptance and task-ref retirement.
+  The current PawnLoan audit defines a proposed local batch; do not open a PR or
+  start hosted CI for audit/intermediate edits. Previous
   profiling/backlog suggestions do not select another infrastructure task. Read
   Status for current Git, local UI and release identities.
 
@@ -38,13 +41,13 @@ The earlier Workspace-routing baseline remains in the
   See the [14 November baseline](implementation/development-baseline-20261114.md).
   Preserve the old shared development database; its earlier 118-pending-migration
   finding is not authorization to upgrade it. Local fixture credentials stay private.
-  The documentation/CI consolidation is integrated through PRs #43-45 after full
+  The documentation/CI/simplification stack is integrated through PRs #43-46 after full
   validation and integration. Earlier
   branch-only/PR holds in dated records are historical for this completed stack.
   Read Status and its linked runs for exact source and acceptance identities.
   Completed documentation/CI task refs are retired after their history is verified
   in main, acceptance passes and no open PR uses them. Preserve
-  the separate local UI checkpoint and compatible recovery checkout. Local
+  the original UI history in main and compatible recovery checkout. Local
   commits, pushes, merges and pulls remain distinct from deployment; this CI/docs
   integration does not authorize a production operation.
 
@@ -94,8 +97,8 @@ The earlier Workspace-routing baseline remains in the
   permission checks within the current entry experience. Preserve actual-fact
   admission, saved recording input, submission identity and photo recovery.
   Unmerged preparation/FW-032 experiments are not capabilities shipped on main.
-- Collateral fact correction now has a locally verified compact description form
-  and changed-field review on the product simplification branch. Measurements stay
+- Collateral fact correction has the PR #46 compact description form and
+  changed-field review integrated in main. Measurements stay
   editable in a disclosure; reference, reason, explicit confirmation, signed review
   and existing money/custody/audit rules remain required. Native validation must
   reveal invalid controls inside nested disclosures. Read Status for integration
@@ -159,7 +162,8 @@ The earlier Workspace-routing baseline remains in the
 - Generic model import must not bypass reviewed Loans admission. Preserve original
   customer/source/media evidence, explicit gaps, reconciliation and actor authority.
 - Discretionary portability expansion is frozen following the 7 November audit.
-  The recommended customer-surface and fixture-extraction changes are not implemented.
+  Fixture-only extraction and generic model Data tools retirement are now integrated;
+  dated pre-delivery descriptions in the audit are historical.
   Preserve existing formats, reviewed financial admission, retained evidence and
   recovery paths; see [the audit](architecture/data-portability-redundancy-audit-20261107.md).
 - Khata, funding and pawn are distinct supported capabilities with their own

@@ -7,6 +7,29 @@ tags: [status, architecture]
 
 # Status
 
+## Pawn-lending audit and local batch planning (14 November)
+
+Current integration baseline is `5d88750b`, freshly matched against GitHub main.
+PR #46 and its full PR/main checks are complete: 5,137 Django cases without skips
+in each accepted run, with the task ref retired and original UI history retained.
+No production operation followed. Recovery, historical refs and three stashes remain.
+
+The owner now requests a thorough audit before bundling remaining PawnLoan
+simplification. The [audit and proposed batch](implementation/pawn-lending-simplification-audit-20261114.md)
+reviews current entry, financial reads, payment, closing, corrections, setup,
+monitoring, recovery and image boundaries. It distinguishes stale presentation
+machinery, uncalled helper candidates, proven collateral mapping duplication,
+mode-confusing repayment fields and unbounded setup histories from protected
+financial/authority/evidence contracts. Current entry-flow guidance is corrected.
+
+Work is local on `work/pawn-simplification-batch-20261114`, in the same checkout.
+Only audit/current-flow documentation changes; runtime code remains at accepted
+main. Database-free characterization exercises four entry scenarios and six
+collateral-mapper corpora. These are not full implementation/lifecycle tests.
+No push, PR, hosted CI, database migration, provider call, deletion or deployment
+is started for this audit. Review the proposed local batch before implementation;
+the final publication gate stays held until the completed batch is verified.
+
 ## Simplification batch publication checkpoint (14 November)
 
 The owner reviews the loan-detail slice and confirms simplification includes

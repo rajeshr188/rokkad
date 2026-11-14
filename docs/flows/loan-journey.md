@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-07
+updated: 2026-11-14
 tags: [loans, journey, product, operators, developers]
 ---
 
@@ -60,15 +60,16 @@ Unused drafts can be cancelled with a reason; numbers remain in history.
 
 ## 2. Prepare a business, identify a borrower, describe the pledge
 
-Routine **New loan** has one editor for direct and paper entry. Existing
-Workspace/licence/series defaults select its purpose, with a per-loan Change
-override. Both purposes share searchable customer, series/product/date/tenure,
+Routine **New loan** has one editor for direct and paper entry. The Workspace's
+New loan entry path selects its purpose; ordinary entry has no per-loan
+Change override. Licence/register choices govern numbering and economic terms.
+Both purposes share searchable customer, series/product/date/tenure,
 item allocation, add/remove, camera/upload and the entered-facts summary.
 Direct validates proposed lending and saves a draft; paper records the actual
 original agreement/number/source with standing defaults or explained exceptions.
 Known paper receipts/closure are optional. Paper photos are current captures,
-not proof of original-day approval. Changing purpose preserves facts and, with
-JavaScript, selected files; after an uploaded page reload staff select files again.
+not proof of original-day approval. Register/review refreshes retain entered facts
+and, with JavaScript, selected files; after a full page reload staff select files again.
 New loan and Edit draft use the shared Save/Review presentation. Review shows the
 saved agreement before the configured approval/payout action. Pending lending
 still requires current authorization and a real payout; completed-payout entry

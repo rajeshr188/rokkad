@@ -1,0 +1,183 @@
+---
+status: audited-local
+owner: project
+updated: 2026-11-14
+tags: [loans, pawn, architecture, simplification, audit, batching]
+related: [project-simplification-assessment-20261113.md, ../domain/pawn-loan-financial-read-models.md, ../plans/active.md]
+---
+
+# Pawn-lending simplification audit and proposed batch
+
+## Decision and current state
+
+Bundle the remaining proven PawnLoan simplifications as small local commits on
+one branch, with a final local acceptance run and owner review before publication.
+Do not open a PR or start hosted CI for this audit or intermediate implementation.
+This audit defines the proposed implementation scope; its runtime changes are not
+implemented by this documentation checkpoint. Existing financial rules and
+supported capabilities are not declared unnecessary by their size or age.
+
+Baseline is freshly verified local/remote main `5d88750b186888b0d1dc40394ccf4e43462f3b31`.
+[PR #46](https://github.com/rajeshr188/rokkad/pull/46) already integrates compact
+collateral corrections and generic Data tools retirement. Its final
+[PR run](https://github.com/rajeshr188/rokkad/actions/runs/43589672710) and
+[main run](https://github.com/rajeshr188/rokkad/actions/runs/43591552296) each pass
+5,137 Django cases without skips. These are baseline results, not new audit tests.
+Original UI history, recovery `7f0721aa`, historical refs and three stashes remain.
+The current local branch is `work/pawn-simplification-batch-20261114` in the existing
+checkout; there is no additional worktree. Production is not changed.
+
+## Review method and limits
+
+- Parse every maintained Loans runtime Python module and inventory its templates,
+  large files, exact function-body duplicates, forwarding functions and lexical
+  references. Include migration references when investigating apparent dead code.
+- Manually trace New loan, draft editing, completed-payout preparation, approval/
+  payout, repayment, single/batch closing, collateral corrections, financial reads,
+  lending/monitoring setup, signals and recovery boundaries. Review adjacent JS,
+  templates, existing tests and accepted ADRs against the actual current code.
+- Isolate existing presentation/conversion functions for database-free examples;
+  do not run financial writers, migrate a business database or exercise providers.
+- Check earlier plans against delivered code. LS-01 through LS-06 and the November
+  origination consolidation are delivered foundations, not remaining tasks.
+
+The whole Loans package has **446 runtime Python files / 97,796 lines**, including
+173 service, 92 web, 68 selector, 28 model and 19 domain files. It also has 208
+templates, 249 test files and 105 migration-package files. Initializers and helper
+files are counted; Khata, Funding, documents and management commands are included.
+These are scope measurements, not a count of unnecessary PawnLoan code.
+
+This is a source/contract audit with focused characterization, not an exhaustive
+manual reading of all 97,796 lines, a production usage audit, a security certification
+or a fresh performance benchmark. No server RSS/disk/invoice saving is established.
+Runtime data retention, capability retirement and financial changes need their own
+evidence and decisions. Do not use the candidate scans as an automatic deletion list.
+
+## Confirmed findings and recommended implementation
+
+| ID | Evidence and remaining burden | Smallest coherent cut | Acceptance that must remain |
+| --- | --- | --- | --- |
+| PS-01 | [entry_presentation.py](../../apps/tenant_apps/loans/web/entry_presentation.py) unconditionally sets `source = purpose` after resolving the Workspace path, yet retains opposite-mode JSON state, field translation and a `purpose != source` branch. [loan-entry.js](../../static/js/loan-entry.js) still handles the removed `entry_selection` control; two templates carry `entry_values`. | Remove obsolete cross-mode state/translation for routine New loan. Keep the shared bound-field vocabulary and normal form data. Preserve current presentation-refresh behavior and old `entry_change`/`layout_change` submissions as nonfinancial requests. | Workspace path wins over stale query/form choices; register refresh retains fields, manual paper numbers, item rows and selected files. No number, draft, approval or payout from a presentation refresh. Archive/old-series and saved-preparation paths remain supported. |
+| PS-02 | [pawn_interest.py](../../apps/tenant_apps/loans/services/pawn_interest.py) defines `monthly_collection_balance` and `_capitalized_boundaries` without any maintained code/template/script/migration caller. [number_allocation.py](../../apps/tenant_apps/loans/services/number_allocation.py) has the same situation for `preview_numbers`; only a dated split implementation note refers to it. Current split previews say `Assigned at approval`. | Retire these unused internal entry points after the final dynamic/caller check. In particular, keep the supported [get_servicing_position](../../apps/tenant_apps/loans/selectors/servicing_contract.py) reader as the collection path, rather than leaving an alternate helper for future callers. | No changes to the active interest calculator, capitalization boundaries, recognition, numbering allocator or posting services. Preserve current collection, split/approval numbering, rollback/retry and old-contract results. Historical notes retain their original provenance. |
+| PS-03 | `_collateral_inputs` in [draft actions](../../apps/tenant_apps/loans/web/pawn_draft_actions.py) and [renewal actions](../../apps/tenant_apps/loans/web/pawn_renewal_actions.py) has an identical AST body and constructs the same `CollateralDraftInput`. | Keep one ordinary conversion at the existing collateral form boundary, used by both adapters. Do not add a generic mapper, registry or configurable form framework. | Quantity/defaults, item identity, optional values, rate/reason, appraisal and principal are identical; empty/deleted rows stay omitted. Draft and renewal services retain different eligibility/financial rules and photo handling. |
+| PS-04 | [PawnRepaymentForm](../../apps/tenant_apps/loans/forms.py) defaults to CURRENT. When paper recording is eligible, it retains paper date/reference/fees/time/confirmation fields, and [action_form.html](../../templates/loans/pawn/action_form.html) renders all visible fields without a mode-specific group. Only the per-item split is already disclosed separately. | Present current payment first; group earlier-receipt facts under the existing PAPER choice and preserve them on redisplay. Use clear mode-specific labels with ordinary server rendering and minimal existing JS. | Current payment still uses today's authorized repayment command; paper recording retains actual dates, fee components including known zero, checkpoint times, actor-bound review, confirmation and exact retry. Hidden presentation must not disable/lose values or turn unknown amounts into zero. |
+| PS-05 | [economic_setup.py](../../apps/tenant_apps/loans/web/economic_setup.py) constructs economic, rate, fee, entry and monitoring form/context state in one endpoint. Four history querysets have no pagination/slice, and [economics.html](../../templates/loans/setup/economics.html) iterates all of them. | Separate lending defaults, saved agreement explanation and monitoring presentation using existing writers. Load/render only the selected setup section; use ordinary Django pagination for its history. Keep old POST actions, prefixes and amendment links compatible. | Effective register/date resolution, existing saved agreements, full override meaning, signed reviews, cancellation/amendment, actor authority, RLS and source rechecks are unchanged. All history remains reachable; necessary relation prefetching stays. |
+| PS-06 | Active [workflow guidance](../flows/loan-workflow-choice.md) and [loan journey](../flows/loan-journey.md) still describe a routine per-loan payout/path override. Current `LoanEntryPreferenceForm` exposes one Workspace New loan entry path; current tests reject stale per-loan overrides. | Correct those current paragraphs and decision table now. Preserve dated ADR/implementation history rather than rewriting past acceptance. | Guidance agrees with the released Workspace path, distinct genuine payout facts and existing saved-draft/earlier-payout/import handoffs. No product behavior changes. |
+
+PS-01, PS-02, PS-03 and PS-05 remove implementation burden. PS-04/PS-06 simplify
+operation and explanation. They share a common direction but are separately
+reviewable commits, not one inseparable rewrite.
+
+### Evidence already obtained locally
+
+The AST scan finds six exact-body duplicate groups, not six automatic removals.
+The collateral mapper pair agrees on six corpora: empty forms, blank rows,
+deleted rows, required facts, optional/zero/identity values and mixed row lists.
+The actual existing presentation function is exercised for DIRECT, PAPER,
+archive and old-series cases with two different cache envelopes each. In these
+representative cases the supplied old caches do not change retained posted facts.
+The first comparison included the deliberately different raw transport cache
+itself; the corrected comparison excludes only that envelope. This is not a
+complete lifecycle or browser acceptance run.
+
+Source receipts are ignored under `.tmp/pawn-simplification-audit-20261114/`:
+`inventory.json`, `flow-trace.json`, `helper-reference-audit.json`,
+`runtime-dependencies.json` and `characterization.json`. They contain source
+analysis/synthetic facts, not production rows or credentials.
+
+## Layers that must stay; misleading deletion candidates
+
+- **One PawnLoan, distinct evidence paths.** Prospective approval/payout, an
+  already-completed payout, an opening checkpoint and complete-history admission
+  have different factual and authorization requirements. Keep their commands and
+  frozen contracts. A shared screen does not make the business actions equivalent.
+- **Recorded balance, collection amount, exposure and current risk differ.**
+  [pawn_reads.py](../../apps/tenant_apps/loans/web/pawn_reads.py) already prepares
+  financial inputs once and passes them to exposure, collection, DPD and risk.
+  Preserve narrower supported-read fallbacks, unknown history and per-reader
+  failures. Do not replace these with another unified balance table or calculator.
+- **Authorization at different trust boundaries is purposeful.** HTTP grants,
+  service checks, locked source revalidation, subscription/lifecycle rules and
+  forced RLS protect different entry channels. Removing apparently repeated checks
+  is not a safe optimization.
+- **Closing dispatch is already shared.** `web/closing.py` selects current/paper
+  and single/batch handlers. Preserve the single-loan concession/retry contract,
+  actual paper receipt/custody facts and distinctions between independent and
+  combined settlements. Do not build another workflow engine over that dispatcher.
+- **Django hooks can have one lexical occurrence.** `_mark_policy_scope` is a
+  registered receiver loaded through `LoansConfig.ready`; `clean_*`, table
+  `render_*` methods, template tags and migration guard callbacks are discovered
+  dynamically. They are not dead code because a plain search finds no direct call.
+- **Recovery bodies can look identical but call different globals.** Pawn and
+  Khata recovery commands import different archive services. Keep their separate
+  supported contracts; introducing a generic recovery framework for this small
+  duplication is not selected.
+- **Thin facades and route adapters are not duplicate business implementations.**
+  The ordinary URL file defines 230 routes across all Loans capabilities; Workspace
+  routes reuse those same patterns through `workspace_view`. Imported view/service
+  aliases add no extra financial command call. File merging or global renaming
+  alone would not establish reduced runtime work.
+- **Supported scope is not disposable.** Keep published transfer/recovery profiles,
+  original documents, immutable events, migrations, model/registry ownership and
+  current number anchors. Khata, Funding, auctions and older financial profiles
+  require usage/compatibility decisions before any retirement. Tabs and Classic
+  detail arrangements remain an explicit owner-selected single-record UI contract.
+
+## Runtime-image companions and separate operational work
+
+The same final publication may include the previously proposed image cleanup,
+provided it is independently verified locally and does not delay the core batch:
+
+1. Replace the final-image wheel COPY/delete sequence in [Dockerfile](../../Dockerfile)
+   with temporary installation access to the builder wheels. Compare installed
+   package parity, image layers/bytes, non-root startup, static assets and PDF output.
+2. Tighten [.dockerignore](../../.dockerignore) for confirmed runtime-unused test
+   source. Static production/app import inspection finds no direct Loans-test import
+   in ordinary app code; `django_project/browser_acceptance.py` imports a test and
+   maintained local browser/benchmark scripts use test fixtures. Account for those
+   developer/rehearsal entry points. Do not broadly delete all fixtures, migrations,
+   contracts, fonts or starter assets by filename.
+
+Moving debug-toolbar from base/runtime to development is a further candidate,
+not assumed necessary to finish this batch. It needs all settings/URL profiles
+tested with and without the package and a deliberate lockfile change. Do not
+upgrade unrelated packages while doing it. No memory reduction is claimed here.
+
+Storage-inventory retention, production artifact expiry, backup transport, worker
+pool/index/cache changes and financial-policy extensions remain separate work.
+They require current measurements, protected-reference checks or business decisions;
+neither this audit nor the old assessment authorizes data deletion, production
+changes, server downsizing or the paused large-load programme.
+
+## Proposed delivery order and gates
+
+1. **Freeze boundaries and characterize.** Use this branch. Preserve source/date/
+   amount/custody expectations for native, recorded and opening loans; record the
+   current UI/read behavior before each edit. No schema or wire-format change.
+2. **Remove leftover entry machinery and unused helpers** (PS-01/02), then share
+   the proven collateral conversion (PS-03). Keep each change as a scoped commit.
+3. **Simplify payment presentation** (PS-04); then **separate setup presentation
+   and bound its histories** (PS-05). Existing financial writers remain untouched.
+4. **Add eligible image companions** only after separate clean-image acceptance.
+   A risky/unverified companion stays queued rather than broadening a ready batch.
+5. **Review the full local batch.** Run affected Django tests on one disposable
+   PostgreSQL cluster through test settings; adversarial DML uses restricted roles.
+   Cover stale/forged/foreign requests, original dated facts, exact retries, failed
+   writes/rollback, numbering, photos, correction/recovery and effective policies.
+   Use existing native/imported desktop/mobile/browser checks, plus current/paper
+   repayment and setup/history/no-JS tests. Check Python/JS, imports, docs, archives,
+   hygiene and complete Loans discovery; measure bounded query results/image size
+   where a resource benefit is claimed.
+6. **Publish once, after owner review.** One final push/PR when selected. The
+   current workflow then runs its final PR gate and automatic main validation on
+   merge. A draft PR also triggers checks. No interim PRs, manual dispatches,
+   caption-only pushes, CI redesign or result-only documentation PR is needed.
+7. **Finish Git housekeeping.** Normal merge and fast-forward, then guarded task
+   ref retirement after final validation. Retain recovery, historical refs and
+   stashes. Deployment remains a separate selected operation.
+
+Current delivery state: audit and current-flow documentation only, committed
+locally when verified. Runtime code is unchanged from accepted main. No push,
+hosted CI, integration, deployment or new business-data access is performed for
+this audit. Implementation acceptance remains to be earned; baseline green checks
+must not be relabelled as tests of changes that do not yet exist.
