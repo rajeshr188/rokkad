@@ -255,6 +255,15 @@ in that archive are historical, never permission to repeat an operation.
 - Loan CI discovers every test occurrence and balances complete classes; timing
   cannot select omissions. Docs-only selection is narrow and fails to full checks
   when history or change classification is uncertain.
+  A local 14 November extension permits reduced PR coverage only for five exact
+  loan-detail presentation paths listed in the [CI guide](implementation/container-and-ci.md#ci).
+  It retains foundation, boundary, portability, all three Loans shards and existing
+  native/imported browser cases; only billing and Rates are omitted. Code pushes,
+  manual runs and any unmapped/shared/financial/migration/RLS path stay full.
+  Quality and selector/result/shard guards run independently of the selected
+  matrix; the final result validates the complete plan and required statuses.
+  Manual/uncertain-history runs include browser acceptance. This is a local
+  checkpoint, not hosted acceptance or permission to publish; read Status.
   Shared portability setup now uses `LoanHistoryFixture`, `LegacyOpeningFixture`
   and `PortabilityConcurrencyFixture`; original parent test suites remain. Four
   fixture-reuse children supply only their own scenarios, guarded by

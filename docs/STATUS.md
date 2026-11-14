@@ -7,6 +7,35 @@ tags: [status, architecture]
 
 # Status
 
+## Conservative CI impact selection verified locally (14 November)
+
+The [new checkpoint](implementation/project-simplification-assessment-20261113.md#ci-impact-selection-checkpoint-14-november)
+adds one narrow loan-detail presentation PR map after fixture commit `9015c1b2`,
+on the same `work/ci-fixture-deduplication-20261114` branch. Five exact paths may
+select six database jobs: foundation, boundary, portability and all three Loans
+shards, with existing native/imported browser acceptance in foundation's test run.
+Only billing and Rates are omitted. Code pushes/manual/unmapped/shared/financial/
+migration/RLS changes retain all eight jobs; eligible prose stays database-free.
+Manual or uncertain history also requires browser checks. Quality and CI guards
+run independently of selection; the result gate rejects incomplete/invalid plans
+and unsuccessful required jobs. Triggers, permissions and concurrency remain.
+
+All 28 selector/result/shard guards pass without site packages. All 95 foundation
+and browser cases pass, no skips, with ordinary migrations and existing restricted
+role fixtures on a new isolated PostgreSQL 16 cluster. actionlint and explicit
+Bash wiring checks pass; existing suite/schema/runtime/image commands remain.
+The task-only tmpfs database container is removed, with no persistent volume.
+Detailed receipts are ignored under `.tmp/ci-suite-selection-20261114/`.
+
+This can reduce future eligible PR work but does not shorten the longest Loans
+job or establish hosted-minute savings. The current CI diff itself selects full.
+UI commit `f7c88771`, pushed docs `7feace0e`, recovery worktree, paused refs and
+three stashes remain preserved. No new worktree, push, PR, hosted CI, merge,
+runtime rebuild or production action occurs. Next review the combined local CI
+checkpoints, then publish one final revision for full hosted acceptance only when
+authorized. Broader path maps, file-volume separation and schema profiling remain
+separate measured steps.
+
 ## CI fixture deduplication verified locally (14 November)
 
 The [CI checkpoint](implementation/project-simplification-assessment-20261113.md#ci-fixture-extraction-checkpoint-14-november)
@@ -29,8 +58,8 @@ Work stays on `work/ci-fixture-deduplication-20261114` in the existing checkout.
 Formatting is isolated at `a57d761e`; extraction is a separate scoped checkpoint.
 UI commit `f7c88771` and pushed documentation `7feace0e` remain independently
 preserved. No push, PR, hosted CI, merge, runtime rebuild or production operation
-occurs. Next select conservative suite-impact rules on this CI branch after review;
-current full validation requirements remain for future integration.
+occurs. The subsequent checkpoint adds conservative suite-impact rules on the
+same CI branch; full hosted validation remains required for future integration.
 
 ## CI fixture extraction baseline verified (14 November)
 

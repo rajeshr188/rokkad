@@ -9,14 +9,15 @@ tags: [plans, active]
 
 ## Current working set and CI priority
 
-The owner selects fixture-only extraction as the next CI-cost slice, ahead of
-further UI work. Reuse the current checkout; keep the completed checkpoints explicit:
+The owner selects fixture-only extraction followed by conservative impact
+selection, ahead of further UI work. Both are locally verified in the current
+checkout; keep the completed checkpoints explicit:
 
 | Branch | Retained state |
 | --- | --- |
 | `docs/development-consolidation-20261114` | Pushed at `7feace0e`; no PR, CI or merge |
 | `work/loan-detail-simplification-20261114` | Local UI commit `f7c88771`; verified separately, not pushed or merged |
-| `work/ci-fixture-deduplication-20261114` | Current task; fixture extraction locally verified, no push/PR/hosted CI |
+| `work/ci-fixture-deduplication-20261114` | Current task; fixture extraction `9015c1b2` and narrow impact selection locally verified, no push/PR/hosted CI |
 
 The compatible recovery worktree remains. These are preserved review checkpoints,
 with one active task checkout; do not create more expanded worktrees or discard
@@ -27,10 +28,19 @@ removes 77 repeated cases while retaining parent and child scenarios; one guard
 makes portability selection 747 -> 671. All 3,205 Loans identities/shards remain.
 The matched local group passes 144 -> 67 cases / 213.252 -> 105.518 seconds;
 104 after-change tests pass overall. These are local figures, not CI-cost promises.
-Review this checkpoint, then implement a small conservative suite-impact map on
-the same CI task branch. Unknown/shared/financial/migration/RLS changes stay broad;
-always retain relevant fast authorization/retry/isolation checks and aggregate gates.
-Separate file-volume and schema-setup changes into later measured commits.
+The [next checkpoint](../implementation/project-simplification-assessment-20261113.md#ci-impact-selection-checkpoint-14-november)
+adds a narrow map for five exact loan-detail presentation files: eligible PRs keep
+six database jobs (foundation, boundary, portability, all three Loans shards) and
+native/imported browser acceptance, skipping only billing and Rates. Code pushes,
+manual, unknown/shared/financial/migration/RLS changes retain all eight. Quality
+and selector/result/shard guards run independently. All 28 guard tests and all 95
+foundation/browser tests pass; actionlint and Bash wiring checks pass locally.
+No hosted savings or acceptance are claimed; Loans remains the critical path.
+
+Next review and retain these scoped local commits on the existing CI branch.
+When publication/CI is authorized, publish one final revision and require full
+hosted acceptance before integration; do not open a PR or dispatch CI meanwhile.
+Broader maps, file-volume and schema-setup changes remain later measured slices.
 
 ## Next development checkpoint
 

@@ -7,6 +7,41 @@ tags: [loans, simplification, mvp, ux, ci, deployment, maintenance]
 
 # Make maintained Rokkad smaller and easier to operate
 
+## CI impact-selection checkpoint (14 November)
+
+The next local checkpoint extends the existing selector on
+`work/ci-fixture-deduplication-20261114`, after fixture commit `9015c1b2`.
+It adds one deliberately narrow map: PRs limited to five exact loan-detail
+presentation files, optionally with eligible prose, retain foundation, boundary,
+portability and all three Loans shards. Only billing and Rates are omitted:
+**six database jobs instead of eight**. Existing native/imported browser cases
+join foundation's ordinary test command, sharing its database setup. See the
+[CI guide](container-and-ci.md#ci) for exact paths and event rules.
+
+All code pushes, manual runs and unmapped/shared/financial/migration/RLS changes
+retain the full eight-job matrix. Manual or uncertain-history runs include browser
+checks. Prose-only PR/push selection stays cheap. The current CI edits themselves
+select full; the separate UI branch also contains unmapped changes and cannot be
+described as eligible for the reduced plan. No new trigger, schedule or CI dispatch
+is added. Python quality and selection/result/shard guards always run; the final
+aggregate rejects invalid/incomplete plans or skipped/failed required jobs.
+
+Local evidence: 28 database-free guard tests pass, including actual Git merge-base,
+rename and output-to-gate cases. All 95 foundation plus native/imported browser
+tests pass, without skips, against an isolated disposable PostgreSQL 16 cluster
+with ordinary migrations and existing role fixtures. Workflow validation uses
+official checksum-verified actionlint 1.7.11, plus Bash syntax/argument checks:
+existing foundation labels, every other suite command, schema/runtime/image
+checks, triggers, permissions and concurrency are preserved. The task container
+is removed with no persistent volume. Receipts stay under ignored
+`.tmp/ci-suite-selection-20261114/`.
+
+This is a local implementation checkpoint, not hosted-CI acceptance or a measured
+cost saving. It does not shorten the Loans critical path. Broader application maps,
+the file-volume lane and schema setup profiling remain separate future work.
+Publication, PR, hosted CI, merge and deployment remain held; keep this as a scoped
+local commit on the existing CI branch, preserving UI and documentation checkpoints.
+
 ## CI fixture extraction checkpoint (14 November)
 
 The owner prioritizes CI cost before further UI work. The first product slice is
@@ -59,9 +94,10 @@ The exact task-owned PostgreSQL container is removed; its tmpfs storage leaves n
 persistent test volume. Detailed discovery, source-equivalence, scenario and timing
 receipts remain in ignored `.tmp/ci-fixture-deduplication-20261114/`.
 
-Conservative application-suite selection, dedicated file-volume testing and schema
-setup optimization remain future slices. Current full-CI requirements remain until
-their tested replacement is reviewed; PR/hosted-CI authorization is still held.
+The following checkpoint adds narrow presentation-suite selection locally.
+Broader application maps, dedicated file-volume testing and schema setup
+optimization remain future slices. Full hosted acceptance on the reviewed CI
+revision is still pending; PR/hosted-CI authorization remains held.
 
 ## Original assessment and recommendation
 
