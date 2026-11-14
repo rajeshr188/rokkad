@@ -7,7 +7,7 @@ tags: [status, architecture]
 
 # Status
 
-## Documentation-index CI cost improvement prepared (14 November)
+## Documentation-index CI cost improvement verified locally (14 November)
 
 After the owner requests lower CI costs and authorizes proceeding, the existing
 selector adds only `docs/README.md` to its prose allowlist. Routine status/plan/
@@ -16,6 +16,18 @@ suites. The [CI guide](implementation/container-and-ci.md) records the boundary.
 Code, migrations, assets, dependencies, root agent instructions, architecture/domain
 contracts, JSON/hash files and checkout attributes still select full CI. Guard
 tests check mixed-path order and preserve missing-history/manual/rename behavior.
+
+All 16 selector/shard/hygiene unit tests pass, as do documentation/archive/hygiene
+checks and Ruff/Black. Two sandboxed formatting attempts stalled; the controlled
+one-worker/task-cache run passes and all six identified stalled processes are
+confirmed stopped. The working change is committed on the existing task branch.
+
+Automatic approval review rejects publication again: it interprets the latest
+"ok proceed" as local-CI authorization and requires explicit destination/scope
+confirmation for the production/recovery documents. No external write succeeds.
+The owner is offered a branch-only push to private `rajeshr188/rokkad` without
+PR/CI, or push plus one full PR run. Do not retry via another write mechanism
+without resolving that requirement. No hosted CI has started.
 
 This preparation stays on `docs/development-consolidation-20261114`, with no new
 worktree or production change. The current PR still requires a full run because

@@ -15,11 +15,13 @@ and production remain intact.
 
 ## Source and delivery state
 
-Subsequent checkpoint: the owner authorizes proceeding with a narrow CI-cost
-improvement and publication sequence. The CI guide now includes `docs/README.md`
+Subsequent checkpoint: the narrow CI-cost improvement is locally verified and
+committed. The CI guide now includes `docs/README.md`
 in eligible prose diffs, with contract/code/CI changes still selecting full checks.
-The earlier publication hold below records the preparation stage, not a new request
-for confirmation. Consult the resulting PR/check runs for hosted delivery state.
+Automatic review rejects the later push as well: it interprets the owner's general
+"ok proceed" as local-work authorization and requires explicit destination/scope
+confirmation. The owner is offered a branch-only private push without PR/CI or a
+push plus one full PR run. Publication remains held; no external write succeeds.
 
 The root checkout uses one task branch, `docs/development-consolidation-20261114`,
 based on main `22bf77a2`. No third worktree is created. The compatible recovery

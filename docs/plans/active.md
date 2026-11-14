@@ -13,8 +13,10 @@ Local consolidation and a fresh synthetic development baseline are complete in
 the [14 November record](../implementation/development-baseline-20261114.md).
 One branch holds the scoped documentation commits and the owner's subsequent
 narrow CI improvement: documentation-index edits join the prose allowlist while
-contracts/code/CI changes retain full checks. Publish one final locally verified PR
-revision and use its checks for hosted acceptance; no automatic merge is selected.
+contracts/code/CI changes retain full checks. Local verification passes; automatic
+review still requires explicit destination/publication-scope confirmation. Prefer
+a private branch-only push for backup with no immediate CI. If a PR is approved,
+publish one final revision and use its checks for hosted acceptance; no automatic merge is selected.
 The current selector change itself requires full CI. Main remains `22bf77a2`;
 production is unchanged. The owner-adopted rules in
 [AGENTS.md](../../AGENTS.md#git-workflow-and-working-set-discipline) require proactive
