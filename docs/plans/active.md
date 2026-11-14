@@ -9,19 +9,23 @@ tags: [plans, active]
 
 ## Current working set and CI priority
 
-The owner selects fixture-only extraction followed by conservative impact
-selection, ahead of further UI work. Both are locally verified in the current
-checkout; keep the completed checkpoints explicit:
+Fixture-only extraction and conservative impact selection are integrated through
+[PR #43](https://github.com/rajeshr188/rokkad/pull/43), preserving scoped commits.
+The full PR run passes all eight database jobs and 5,137 Django cases. Read
+[Status](../STATUS.md) for the merge identity and main-push acceptance. Keep the
+remaining working set explicit:
 
 | Branch | Retained state |
 | --- | --- |
-| `docs/development-consolidation-20261114` | Pushed at `7feace0e`; no PR, CI or merge |
+| `main` | CI/documentation stack integrated at `607093ef`; production is unchanged |
 | `work/loan-detail-simplification-20261114` | Local UI commit `f7c88771`; verified separately, not pushed or merged |
-| `work/ci-fixture-deduplication-20261114` | Current task; fixture extraction `9015c1b2` and narrow impact selection locally verified, no push/PR/hosted CI |
+| Compatible recovery worktree | `7f0721aa`; retained for the current release/recovery purpose |
 
-The compatible recovery worktree remains. These are preserved review checkpoints,
-with one active task checkout; do not create more expanded worktrees or discard
-unmerged work to reduce branch counts. PR/hosted-CI authorization remains held.
+The completed documentation branch is retired locally/remotely after its exact
+head is verified in main and no open PR uses it. The existing CI branch is reused
+only for this prose integration record, then is eligible for the same guarded
+retirement. No new branch/worktree is needed. Paused historical refs and three
+stashes remain; do not discard unmerged work to reduce branch counts.
 
 The [verified extraction](../implementation/project-simplification-assessment-20261113.md#ci-fixture-extraction-checkpoint-14-november)
 removes 77 repeated cases while retaining parent and child scenarios; one guard
@@ -35,28 +39,28 @@ native/imported browser acceptance, skipping only billing and Rates. Code pushes
 manual, unknown/shared/financial/migration/RLS changes retain all eight. Quality
 and selector/result/shard guards run independently. All 28 guard tests and all 95
 foundation/browser tests pass; actionlint and Bash wiring checks pass locally.
-No hosted savings or acceptance are claimed; Loans remains the critical path.
+The full hosted PR run also passes; this CI diff correctly selected all eight
+database jobs. The combined portability/WhatsApp job has 950 cases versus 1,026
+on previous main and takes 15:36 versus 22:36 in one uncontrolled comparison.
+Loans remains the critical path; no invoice or repeatable saving is established.
 
-Next review and retain these scoped local commits on the existing CI branch.
-The owner's subsequent proceed advances this to one final branch publication and
-one PR/full validation against main in private `rajeshr188/rokkad`. Finish the
-combined review before pushing; verify the exact head, PR and run afterward.
-Require full hosted acceptance before proposing integration; merge and deployment
-remain outside this step. No separate documentation PR is needed for this stack.
-Broader maps, file-volume and schema-setup changes remain later measured slices.
+Main's normal full push validation also passes on attempt 1. This prose record
+is published afterward so a docs push cannot cancel that full run. Finish its
+lightweight checks, fast-forward clean main and retire only integrated task refs.
+The existing CI branch is reused; merge/pull does not deploy. The next CI slice should profile schema/fixture
+setup and inspect fresh Loans timings already captured for all 3,205 cases/370
+classes. Broader maps and file-volume separation remain separately measured work.
 
 ## Next development checkpoint
 
 Local consolidation and a fresh synthetic development baseline are complete in
 the [14 November record](../implementation/development-baseline-20261114.md).
-One branch holds the scoped documentation commits and the owner's subsequent
-narrow CI improvement: documentation-index edits join the prose allowlist while
-contracts/code/CI changes retain full checks. Local verification passes. The owner
-explicitly approves a branch-only push to private `rajeshr188/rokkad`, with no PR
-or hosted CI yet. Verify the remote head and keep that scope. If a PR is later approved,
-publish one final revision and use its checks for hosted acceptance; no automatic merge is selected.
-The current selector change itself requires full CI. Main remains `22bf77a2`;
-production is unchanged. The owner-adopted rules in
+The scoped documentation and CI commits are now integrated together. The narrow
+documentation-index allowlist and five-file presentation map are available on
+main; contracts/code/CI changes retain full checks. The separate local UI branch
+contains unmapped changes and still requires full coverage when selected for
+integration. Production remains on released source `22bf77a2`; no deployment is
+selected by this CI/docs merge. The owner-adopted rules in
 [AGENTS.md](../../AGENTS.md#git-workflow-and-working-set-discipline) require proactive
 commit/push/pull/PR/retirement recommendations and explicit delivery states.
 
@@ -87,18 +91,20 @@ snapshotted and remains available for its ordinary review/commit process.
 ## Next product slice: loan details and ordinary fact correction
 
 Follow the [13 November simplification assessment](../implementation/project-simplification-assessment-20261113.md).
-Keep maintained Rokkad as the target. First polish existing contextual edit links
-and collateral-description correction: compact unchanged facts, changed-field
-review, relevant consequences and less repeated instruction. Reuse the existing
-service, reference/reason, authorization, signed review, audit and retry guards.
-Do not add a chooser page or change financial/custody rules. Verify desktop/mobile
-and affected correction boundaries before committing application changes.
+Review the preserved local UI checkpoint `f7c88771` against current main before
+starting another UI branch or repeating its work. The target remains contextual
+edit links and collateral-description correction with compact unchanged facts,
+changed-field review and less repeated instruction. Preserve the existing service,
+reference/reason, authorization, signed review, audit and retry guards. Verify the
+exact candidate on desktop/mobile and affected boundaries before integration;
+local completion is not publication, hosted acceptance or deployment.
 
 Next separate lending defaults, each loan's agreed terms and monitoring setup in
 presentation. The report orders measured CI, inventory, image and release cuts
 after the first visible product improvement; disk reserve remains a parallel
 operational priority. This assessment does not authorize deletion, downsize or
-another deployment. Current application source remains released main `22bf77a2`.
+another deployment. Production remains on released source `22bf77a2`; main's
+subsequent test/CI/documentation integration does not change the running service.
 
 ## Release deployed; operational follow-up next
 
