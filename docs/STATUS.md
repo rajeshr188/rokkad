@@ -33,7 +33,10 @@ money/weights/rates use appropriate existing formatters without rounding inputs
 or immutable records. PS-01 is locally implemented and verified by 114 selected
 cases: obsolete opposite-mode cache/translation and the unused register lookup
 are removed; ordinary posted values/files and legacy presentation-only requests
-remain supported. Next: PS-02 through PS-05 in order. Image cleanup can join
+remain supported. PS-02 retires only the three confirmed uncalled helpers; the
+remaining module ASTs are exact and all 92 selected collection/servicing/numbering
+cases pass, including concurrency and retained migration anchors.
+Next: PS-03 through PS-05 in order. Image cleanup can join
 only after independent package/startup/docs
 checks. Earlier database-free characterization is preliminary evidence, not full
 implementation acceptance. No push, PR, hosted CI or deployment is selected;

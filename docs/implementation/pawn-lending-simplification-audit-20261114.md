@@ -92,7 +92,17 @@ All 114 selected entry/direct-layout/multi-item/paper/routine/preparation/displa
 cases pass, alongside JS syntax and four source-characterization entry scenarios.
 The new database-forbidden unit case proves the unused register read is gone.
 
-Next: PS-02 (uncalled helpers), PS-03 (collateral
+PS-02 is implemented locally: retire `monthly_collection_balance`,
+`_capitalized_boundaries` and `preview_numbers` after scanning 1,587 maintained
+Python files (including migrations), their AST names/imports/attributes/string
+references and UI sources. There are no maintained callers or registered
+decorators. All remaining AST nodes in both modules are exact after removing
+only these definitions. The historical split note is annotated, not rewritten.
+All 92 selected monthly/servicing/numbering cases pass, including concurrent batch
+split retry, approval allocation and populated numbering-migration checks. The
+receipt is `ps02-final-caller-audit.json`; no alternate collection reader is added.
+
+Next: PS-03 (collateral
 conversion), PS-04 (payment disclosure), PS-05 (setup sections/pagination).
 Image work is conditional on separate installed-package, startup, document and
 layer checks. Keep one active batch branch and one working checkout; retain the
