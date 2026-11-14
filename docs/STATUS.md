@@ -36,7 +36,10 @@ are removed; ordinary posted values/files and legacy presentation-only requests
 remain supported. PS-02 retires only the three confirmed uncalled helpers; the
 remaining module ASTs are exact and all 92 selected collection/servicing/numbering
 cases pass, including concurrency and retained migration anchors.
-Next: PS-03 through PS-05 in order. Image cleanup can join
+PS-03 consolidates collateral conversion at the existing form boundary, with six
+equivalent input corpora and 32 passing draft/split/renewal cases. Other form and
+adapter behavior remains structurally exact after the expected wiring change.
+Next: PS-04 and PS-05 in order. Image cleanup can join
 only after independent package/startup/docs
 checks. Earlier database-free characterization is preliminary evidence, not full
 implementation acceptance. No push, PR, hosted CI or deployment is selected;

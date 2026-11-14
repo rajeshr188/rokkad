@@ -23,6 +23,7 @@ from apps.tenant_apps.loans.domain import (
     PawnLoanState,
 )
 from apps.tenant_apps.loans.forms import (
+    collateral_draft_inputs,
     PawnCollateralDraftFormSet,
     PawnCollateralPhotoForm,
     PawnDraftForm,
@@ -35,7 +36,6 @@ from apps.tenant_apps.loans.services.origination_settings import (
     collateral_photos_required,
 )
 from apps.tenant_apps.loans.services import (
-    CollateralDraftInput,
     CreatePawnDraftCommand,
     DraftCollateralPhotoInput,
     NumberAllocationError,
@@ -187,7 +187,7 @@ def pawn_draft_amounts(request):
         )
     else:
         try:
-            collateral = _collateral_inputs(formset)
+            collateral = collateral_draft_inputs(formset)
             if not collateral:
                 raise ValueError("Add at least one collateral item.")
             series = form.cleaned_data["series"]
@@ -810,26 +810,6 @@ def get_pawn_draft_readiness(workspace):
     return {"ready": True}
 
 
-def _collateral_inputs(formset):
-    return tuple(
-        CollateralDraftInput(
-            collateral_item_id=row.get("collateral_item_id"),
-            description=row["description"],
-            quantity=row.get("quantity"),
-            interest_rate_override=row.get("interest_rate_override"),
-            interest_override_reason=row.get("interest_override_reason", ""),
-            metal=row["metal"],
-            gross_weight=row["gross_weight"],
-            net_weight=row["net_weight"],
-            purity_percentage=row["purity_percentage"],
-            latest_appraised_value=row.get("latest_appraised_value"),
-            allocated_principal=row["allocated_principal"],
-        )
-        for row in formset.cleaned_data
-        if row and not row.get("DELETE")
-    )
-
-
 def _add_pawn_draft_error(form, formset, exc):
     """Attach item-specific economic failures to the field an operator can fix."""
 
@@ -892,7 +872,7 @@ def _create_command(workspace_id, form, formset):
         monthly_interest_rate=Decimal("0"),
         loan_date=data["loan_date"],
         tenure_months=data["tenure_months"],
-        collateral=_collateral_inputs(formset),
+        collateral=collateral_draft_inputs(formset),
         ltv_override_ratio=data.get("ltv_override_ratio"),
         ltv_override_reason=data.get("ltv_override_reason", ""),
     )
@@ -919,7 +899,7 @@ def _update_command(form, formset, *, revision=None):
         monthly_interest_rate=Decimal("0"),
         loan_date=data["loan_date"],
         tenure_months=data["tenure_months"],
-        collateral=_collateral_inputs(formset),
+        collateral=collateral_draft_inputs(formset),
         series_id=data["series"].pk,
         product_version_id=data["product_version"].pk,
         ltv_override_ratio=data.get("ltv_override_ratio"),

@@ -102,8 +102,16 @@ All 92 selected monthly/servicing/numbering cases pass, including concurrent bat
 split retry, approval allocation and populated numbering-migration checks. The
 receipt is `ps02-final-caller-audit.json`; no alternate collection reader is added.
 
-Next: PS-03 (collateral
-conversion), PS-04 (payment disclosure), PS-05 (setup sections/pagination).
+PS-03 is implemented locally: one `collateral_draft_inputs` conversion beside the
+existing collateral formsets replaces the two adapter implementations. Its
+service dataclass import is local to avoid startup cycles. Structural proof keeps
+every other form AST node exact; adapters change only imports/calls and remove
+their duplicated helpers. Six representative corpora match both former versions,
+including empty/deleted rows, optional appraisal, quantity, identity and rate/
+reason. All 32 selected draft, immediate LTV, split rollback/retry and native/paper
+renewal HTTP cases pass. Receipts: `ps03-structural-proof.json`, `ps03-corpus.json`.
+
+Next: PS-04 (payment disclosure), PS-05 (setup sections/pagination).
 Image work is conditional on separate installed-package, startup, document and
 layer checks. Keep one active batch branch and one working checkout; retain the
 recovery checkout and unique historical/checkpoint refs. No runtime-memory or
