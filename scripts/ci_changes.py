@@ -6,7 +6,13 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-DOC_FILES = {"README.md", "CONTRIBUTING.md", "docs/STATUS.md", "docs/AGENT_MEMORY.md"}
+DOC_FILES = {
+    "README.md",
+    "CONTRIBUTING.md",
+    "docs/README.md",
+    "docs/STATUS.md",
+    "docs/AGENT_MEMORY.md",
+}
 DOC_FOLDERS = ("docs/implementation/", "docs/plans/", "docs/archive/")
 
 

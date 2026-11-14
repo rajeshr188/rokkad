@@ -7,6 +7,23 @@ tags: [status, architecture]
 
 # Status
 
+## Documentation-index CI cost improvement prepared (14 November)
+
+After the owner requests lower CI costs and authorizes proceeding, the existing
+selector adds only `docs/README.md` to its prose allowlist. Routine status/plan/
+implementation updates can include the navigation index without launching database
+suites. The [CI guide](implementation/container-and-ci.md) records the boundary.
+Code, migrations, assets, dependencies, root agent instructions, architecture/domain
+contracts, JSON/hash files and checkout attributes still select full CI. Guard
+tests check mixed-path order and preserve missing-history/manual/rename behavior.
+
+This preparation stays on `docs/development-consolidation-20261114`, with no new
+worktree or production change. The current PR still requires a full run because
+it changes CI logic and includes retained contract/attribute changes. Finish all
+local checks and publish one final revision; the PR/check-run record is the hosted
+acceptance source. A later merge to main also triggers CI under the current policy;
+no automatic merge, skip marker or change to triggers/permissions is selected here.
+
 ## Documentation consolidated; fresh synthetic development ready (14 November)
 
 The [local baseline record](implementation/development-baseline-20261114.md)
