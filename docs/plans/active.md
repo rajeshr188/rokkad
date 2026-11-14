@@ -9,19 +9,22 @@ tags: [plans, active]
 
 ## Next development checkpoint
 
-Before a new feature, consolidate the retained documentation on one task branch
-using scoped commits and one reviewed PR; do not stage all unrelated work or create
-more checkouts for each document. The owner-adopted Git checkpoint rules in
+Local consolidation and a fresh synthetic development baseline are complete in
+the [14 November record](../implementation/development-baseline-20261114.md).
+One branch holds the scoped documentation commits; publication is held pending
+the owner's destination/CI-cost decision. No push/PR/merge is claimed. Keep edits
+local until that decision, then publish one final PR revision and run its applicable
+checks. Main remains `22bf77a2`; production is unchanged. The owner-adopted rules in
 [AGENTS.md](../../AGENTS.md#git-workflow-and-working-set-discipline) require proactive
 commit/push/pull/PR/retirement recommendations and explicit delivery states.
 
-Establish a current isolated synthetic database/media/static preview next. A fresh
-read-only check finds 118 pending migrations in the default local development DB;
-leave that existing database intact until its upgrade/recovery scope is selected.
-Runtime pins match and local/remote main both equal `22bf77a2`. See the current
-[workspace checkpoint](../STATUS.md#workspace-artifacts-development-baseline-and-git-discipline-14-november).
+Use the new isolated `rokkad-dev` Compose stack for current synthetic verification.
+Its schema, runtime pins, login/pages/static and RLS smoke checks pass. The default
+shared local DB still has the earlier 118 pending migrations and is preserved.
 
-The output inventory is a retention assessment, not an approved expiry batch:
+One exact redundant image readback archive is now expired after matching its
+retained archive and recovery manifest. All other output inventory remains an
+assessment requiring named verification before expiry:
 `output/` is empty; `outputs/`, `.tmp/`, media and backups contain mixed originals,
 private evidence, helpers and generated copies. Keep recovery references and
 classify exact candidates before any removal. New synthetic visuals use the

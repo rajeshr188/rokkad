@@ -92,6 +92,8 @@ not an instruction to reintroduce it.
 
 ## Development and operations
 
+- [Current synthetic development baseline and local consolidation](implementation/development-baseline-20261114.md):
+  verified isolated Compose preview, local Git delivery state, CI-cost hold and one exact duplicate expiry.
 - [Completed worktree retirement and retained progress](implementation/worktree-retirement-20261114.md):
   two remaining checkouts, verified recovery, uncommitted/stash preservation and historical variants to review.
 - [Worktree footprint and retirement assessment](implementation/worktree-retention-assessment-20261113.md):
