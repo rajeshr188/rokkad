@@ -7,6 +7,7 @@ from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from apps.tenant_apps.loans.selectors.correction_guidance import correction_next_steps
 
@@ -15,6 +16,7 @@ from apps.tenant_apps.loans.access import LOANS_ADMIN_ACTION, loans_action_requi
 from apps.tenant_apps.loans.domain import CollateralMetal
 from apps.tenant_apps.loans.services.collateral_corrections import (
     FIELDS,
+    MEASUREMENTS,
     collateral_correction_blockers,
     item_details,
     preview_collateral_correction,
@@ -54,11 +56,13 @@ class CollateralCorrectionForm(forms.Form):
         label="Purity (%)",
     )
     reference = forms.CharField(
-        max_length=160, label="Supporting agreement / inspection / book reference"
+        max_length=160,
+        label="Supporting reference",
+        help_text="The agreement, inspection or book entry used to check this correction.",
     )
     reason = forms.CharField(
         max_length=500,
-        widget=forms.Textarea(attrs={"rows": 3}),
+        widget=forms.Textarea(attrs={"rows": 2}),
         label="Reason for correction",
     )
     request_key = forms.CharField(max_length=80, widget=forms.HiddenInput)
@@ -70,7 +74,10 @@ class CollateralCorrectionForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
+        for name, field in self.fields.items():
+            # Signed facts store decimal strings; Django compares typed form values.
+            if name in MEASUREMENTS and name in self.initial:
+                self.initial[name] = field.to_python(self.initial[name])
             field.widget.attrs.setdefault(
                 "class",
                 (
@@ -125,9 +132,14 @@ def collateral_correction(request, pk, item_pk):
                     ),
                 )
                 return redirect(
-                    "workspace_loans:pawn_loan_detail",
-                    workspace_slug=request.workspace.slug,
-                    pk=loan.pk,
+                    reverse(
+                        "workspace_loans:pawn_loan_detail",
+                        kwargs={
+                            "workspace_slug": request.workspace.slug,
+                            "pk": loan.pk,
+                        },
+                    )
+                    + "#loan-collateral"
                 )
             review, token = preview_collateral_correction(
                 loan.pk, actor=request.user, data=data
@@ -155,6 +167,11 @@ def collateral_correction(request, pk, item_pk):
             blockers=blockers,
             review=review,
             changes=changes,
+            measurement_fields=[form[key] for key in FIELDS if key in MEASUREMENTS],
+            measurements_open=bool(
+                form.is_bound and MEASUREMENTS.intersection(form.changed_data)
+            )
+            or any(key in form.errors for key in MEASUREMENTS),
             correction_next_steps=correction_next_steps(loan, blockers),
         ),
     )

@@ -7,6 +7,31 @@ tags: [status, architecture]
 
 # Status
 
+## Loan-detail/collateral correction polish verified locally (14 November)
+
+The first [simplification slice](implementation/project-simplification-assessment-20261113.md#first-delivery-checkpoint-14-november)
+is implemented on `work/loan-detail-simplification-20261114`, based on pushed
+documentation checkpoint `7feace0e` in the same checkout. No extra worktree is added.
+Loan details expose clearer edit labels; description edits show compact expandable
+measurements, changed-field review and the existing required reference/reason/
+confirmation. Invalid fields reveal their disclosures, and confirmation returns
+to the loan's collateral section. Services, money/custody rules and schema remain.
+
+Initial scoped verification passes 23 of 24 tests, including existing detail
+browser, migration/recovery, restricted-role and stale/retry cases. A UI-only
+decimal initial-value comparison is fixed; both affected HTTP tests then pass.
+Final browser acceptance passes 12 desktop/mobile pages, four native-validation
+focus cases and two offline revised-preview submissions, without overflow or page
+errors. Ruff/Black and JavaScript syntax checks pass; screenshots are synthetic.
+The exact task-owned test container is removed, with no persistent test volume.
+The initial failed run is retained, not relabelled green. See the checkpoint for
+the exact evidence and limits.
+
+Product work is local only; the earlier documentation branch remains pushed and
+unmerged. No PR, hosted CI, merge, production change or rebuild of the existing
+localhost preview occurs. Review the screenshots/changes, then explicitly select
+publication/PR scope before integration. Orders 2-6 remain queued.
+
 ## Branch-only publication approved; PR and CI held (14 November)
 
 The owner explicitly approves pushing `docs/development-consolidation-20261114`
