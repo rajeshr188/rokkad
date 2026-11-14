@@ -20,9 +20,11 @@ in that archive are historical, never permission to repeat an operation.
   Preserve the old shared development database; its earlier 118-pending-migration
   finding is not authorization to upgrade it. Local fixture credentials stay private.
   The narrow documentation-index CI improvement is committed and locally verified.
-  Automatic review still requires explicit private-destination/publication-scope
-  confirmation; the general "ok proceed" did not satisfy its publication check.
-  Prefer a branch-only push for backup without CI until PR scope is approved.
+  On 14 November the owner explicitly approves pushing only
+  `docs/development-consolidation-20261114` to private `rajeshr188/rokkad`, with no
+  PR or hosted CI yet. This resolves the earlier automatic publication-scope hold
+  for the branch-only push. Verify no existing PR would trigger synchronize CI.
+  PR creation, CI dispatch, merge and deployment remain outside that approval.
   Local commits do not imply push, PR, integration or deployment.
 
 - Separate Django web and standalone Kotlin/Compose Android loan prototypes have
