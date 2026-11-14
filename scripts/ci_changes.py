@@ -1,27 +1,105 @@
-"""Select the small documentation check only for a known prose-only diff."""
+"""Select reviewed PR impact plans; unknown changes and code pushes stay full."""
 
+import json
 import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-DOC_FILES = {"README.md", "CONTRIBUTING.md", "docs/STATUS.md", "docs/AGENT_MEMORY.md"}
+DOC_FILES = {
+    "README.md",
+    "CONTRIBUTING.md",
+    "docs/README.md",
+    "docs/STATUS.md",
+    "docs/AGENT_MEMORY.md",
+}
 DOC_FOLDERS = ("docs/implementation/", "docs/plans/", "docs/archive/")
+LOAN_UI_FILES = frozenset(
+    {
+        "templates/loans/pawn/detail.html",
+        "templates/loans/pawn/_detail_header.html",
+        "templates/loans/pawn/_correction_actions.html",
+        "static/css/loan-detail-layouts.css",
+        "static/js/loan-sections.js",
+    }
+)
+FULL_SUITES = ("foundation", "boundary", "billing", "rates", "portability", "loans")
+LOAN_UI_SUITES = ("foundation", "boundary", "portability", "loans")
+
+
+def safe_path(path):
+    return (
+        isinstance(path, str)
+        and bool(path)
+        and not any(ord(char) < 32 or ord(char) == 127 for char in path)
+        and "\\" not in path
+        and ".." not in PurePosixPath(path).parts
+        and not PurePosixPath(path).is_absolute()
+        and PurePosixPath(path).as_posix() == path
+    )
 
 
 def documentation_only(paths):
     if not paths:
         return False
     for path in paths:
-        parts = PurePosixPath(path).parts
-        if ".." in parts or "\\" in path or path.startswith("/"):
+        if not safe_path(path):
             return False
         if path in DOC_FILES:
             continue
         if not (path.endswith(".md") and path.startswith(DOC_FOLDERS)):
             return False
     return True
+
+
+def matrix_for_mode(mode):
+    if mode not in {"docs", "loan-ui", "full"}:
+        raise ValueError("Unknown CI selection mode.")
+    # A nonempty unused matrix avoids empty-matrix expansion for the skipped job.
+    suites = LOAN_UI_SUITES if mode == "loan-ui" else FULL_SUITES
+    return {
+        "include": [
+            {"suite": suite, **({"shard": shard} if shard else {})}
+            for suite in suites
+            for shard in ((1, 2, 3) if suite == "loans" else (None,))
+        ]
+    }
+
+
+def select_checks(paths, *, event):
+    valid = (
+        isinstance(paths, (list, tuple))
+        and bool(paths)
+        and all(safe_path(path) for path in paths)
+    )
+    known_event = event in {"push", "pull_request"}
+    browser = (
+        not valid or not known_event or any(path in LOAN_UI_FILES for path in paths)
+    )
+    if valid and known_event and documentation_only(paths):
+        mode, browser, reason = "docs", False, "Only allowlisted prose changed."
+    elif (
+        valid
+        and event == "pull_request"
+        and all(path in LOAN_UI_FILES or documentation_only([path]) for path in paths)
+    ):
+        mode, reason = (
+            "loan-ui",
+            "Only reviewed loan-detail presentation files changed.",
+        )
+    else:
+        mode, reason = (
+            "full",
+            "Code push, manual run, protected path or uncertain history.",
+        )
+    return {
+        "mode": mode,
+        "docs_only": mode == "docs",
+        "browser_checks": browser,
+        "matrix": matrix_for_mode(mode),
+        "reason": reason,
+    }
 
 
 def changed_paths(event, *, before="", base="", head="", root=ROOT):
@@ -55,18 +133,33 @@ def changed_paths(event, *, before="", base="", head="", root=ROOT):
 
 
 def main():
+    event = os.environ.get("CI_EVENT", "")
     paths = changed_paths(
-        os.environ.get("CI_EVENT", ""),
+        event,
         before=os.environ.get("CI_BEFORE", ""),
         base=os.environ.get("CI_BASE", ""),
         head=os.environ.get("CI_HEAD", ""),
     )
-    selected = documentation_only(paths)
-    value = "true" if selected else "false"
+    plan = select_checks(paths, event=event)
+    values = {
+        "docs_only": str(plan["docs_only"]).lower(),
+        "mode": plan["mode"],
+        "browser_checks": str(plan["browser_checks"]).lower(),
+        "matrix": json.dumps(plan["matrix"], separators=(",", ":")),
+    }
     if output := os.environ.get("GITHUB_OUTPUT"):
         with Path(output).open("a", encoding="utf-8") as stream:
-            stream.write(f"docs_only={value}\n")
-    print("Documentation checks selected." if selected else "Full checks selected.")
+            for name, value in values.items():
+                stream.write(f"{name}={value}\n")
+    summary = (
+        f"CI selection: {plan['mode']}. {plan['reason']}\n"
+        f"Database jobs: {0 if plan['docs_only'] else len(plan['matrix']['include'])}; "
+        f"loan-detail browser checks: {plan['browser_checks']}.\n"
+    )
+    if path := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with Path(path).open("a", encoding="utf-8") as stream:
+            stream.write(summary)
+    print(summary, end="")
     return 0
 
 

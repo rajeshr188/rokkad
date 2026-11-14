@@ -17,3 +17,6 @@ apps/tenant_apps/loans/tests/fixtures/opening-export-v1-servicing.jsonl -text
 
 # Checksum-bound cleanup snapshots.
 docs/archive/context/2026-10-31/** -text
+
+# Keep specification handover manifests valid in Windows and Linux checkouts.
+docs/plans/loan-rebuild-handover-20261108/** text eol=lf

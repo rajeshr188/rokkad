@@ -1,0 +1,443 @@
+---
+status: assessed
+owner: project
+updated: 2026-11-14
+tags: [loans, simplification, mvp, ux, ci, deployment, maintenance]
+---
+
+# Make maintained Rokkad smaller and easier to operate
+
+## CI impact-selection checkpoint (14 November)
+
+The next local checkpoint extends the existing selector on
+`work/ci-fixture-deduplication-20261114`, after fixture commit `9015c1b2`.
+It adds one deliberately narrow map: PRs limited to five exact loan-detail
+presentation files, optionally with eligible prose, retain foundation, boundary,
+portability and all three Loans shards. Only billing and Rates are omitted:
+**six database jobs instead of eight**. Existing native/imported browser cases
+join foundation's ordinary test command, sharing its database setup. See the
+[CI guide](container-and-ci.md#ci) for exact paths and event rules.
+
+All code pushes, manual runs and unmapped/shared/financial/migration/RLS changes
+retain the full eight-job matrix. Manual or uncertain-history runs include browser
+checks. Prose-only PR/push selection stays cheap. The current CI edits themselves
+select full; the separate UI branch also contains unmapped changes and cannot be
+described as eligible for the reduced plan. No new trigger, schedule or CI dispatch
+is added. Python quality and selection/result/shard guards always run; the final
+aggregate rejects invalid/incomplete plans or skipped/failed required jobs.
+
+Local evidence: 28 database-free guard tests pass, including actual Git merge-base,
+rename and output-to-gate cases. All 95 foundation plus native/imported browser
+tests pass, without skips, against an isolated disposable PostgreSQL 16 cluster
+with ordinary migrations and existing role fixtures. Workflow validation uses
+official checksum-verified actionlint 1.7.11, plus Bash syntax/argument checks:
+existing foundation labels, every other suite command, schema/runtime/image
+checks, triggers, permissions and concurrency are preserved. The task container
+is removed with no persistent volume. Receipts stay under ignored
+`.tmp/ci-suite-selection-20261114/`.
+
+This is a local implementation checkpoint, not hosted-CI acceptance or a measured
+cost saving. It does not shorten the Loans critical path. Broader application maps,
+the file-volume lane and schema setup profiling remain separate future work.
+Publication, PR, hosted CI, merge and deployment remain held; keep this as a scoped
+local commit on the existing CI branch, preserving UI and documentation checkpoints.
+
+## CI fixture extraction checkpoint (14 November)
+
+The owner prioritizes CI cost before further UI work. The first product slice is
+separately preserved at local UI commit `f7c88771`; this test-only change uses
+`work/ci-fixture-deduplication-20261114`, based on documentation checkpoint `7feace0e`.
+No extra worktree, PR, hosted CI, integration or deployment is created.
+
+Three fixture-only bases retain the existing setup/helpers. Original parent test
+suites remain, and four children inherit fixtures instead of their parent's tests:
+
+| Child | Repeated cases removed | Child-specific cases retained |
+| --- | ---: | ---: |
+| `DelegatedHistoryTests` | 19 | 3 |
+| `DelegatedLegacyTests` | 20 | 1 |
+| `BusinessPackageCommandTests` | 19 | 3 |
+| `ExchangeSnapshotTests` | 19 | 2 |
+| Total | 77 | 9 |
+
+All 58 defining parent scenarios remain. Whole-module AST equality verifies the
+separate formatting checkpoint `a57d761e`; structural verification then preserves
+all 68 existing test-method bodies and ten helper bodies in the six touched files.
+The [versioned identity map](ci-fixture-scenario-map-20261114.json) names all 77
+removed inherited identities and their retained scenarios. One fast discovery
+guard prevents fixture reuse from reintroducing inherited scenario execution.
+
+| Local evidence | Before | After |
+| --- | ---: | ---: |
+| Actual Django portability selection | 747 | 671 |
+| Loans test identities | 3,205 | 3,205 |
+| Matched affected parent/child group | 144 | 67 |
+| Matched-group execution, excluding schema setup | 213.252 s | 105.518 s |
+
+The net portability reduction is 76 executions: 77 repeats removed plus one new
+guard. Raw loader occurrences fall from 808 to 694, but 38 of that reduction were
+already deduplicated by Django and are not additional CI savings. The actual Loans
+shard helper reloads/assigns all unchanged 3,205 identities across three shards.
+Remaining scenario bodies, setup/teardown hooks and configuration are preserved;
+the audit accounts for existing import-time random test IDs/temporary media paths.
+
+The baseline 144 cases, after-extraction 67 cases and 37 cross-package/guard cases
+all pass without failures or skips. After-extraction verification includes all
+affected parent/child scenarios, `LoanHistoryV2Tests`, `ApprovedBundleTests` and the
+new guard: 104 tests. Existing restricted-role fixtures remain unchanged. No
+assertion, financial/custody rule, migration, workflow gate or selector is removed.
+
+This is one local comparison; the after run reuses the isolated schema and cache/
+ordering effects are not controlled. It does not prove a percentage saving in
+Linux CI, billing, the entire portability job or the unchanged Loans critical path.
+The exact task-owned PostgreSQL container is removed; its tmpfs storage leaves no
+persistent test volume. Detailed discovery, source-equivalence, scenario and timing
+receipts remain in ignored `.tmp/ci-fixture-deduplication-20261114/`.
+
+The following checkpoint adds narrow presentation-suite selection locally.
+Broader application maps, dedicated file-volume testing and schema setup
+optimization remain future slices. Full hosted acceptance on the reviewed CI
+revision is still pending; PR/hosted-CI authorization remains held.
+
+## Original assessment and recommendation
+
+The next product change should make **loan details and ordinary corrections**
+easier to use. Keep the existing application and financial commands. Stop adding
+discretionary capabilities while simplifying the core journey: find customer,
+record loan, receive payment, close/return collateral, correct a mistake, print.
+An MVP can present these few tasks while retaining the history needed by existing
+customers. A smaller menu alone does not reduce database, image or CI cost.
+
+This assessment separates four problems: operator effort, engineering complexity,
+recurring operational data, and release/test execution. They need different cuts.
+Do not turn this into another broad rewrite or a prerequisite infrastructure project
+before delivering a visible screen improvement.
+
+## Evidence and limits
+
+Reviewed root main `22bf77a2`, current local documentation, constitutional and
+correction ADRs, entry/setup/correction templates and services, CI selectors and
+workflow, Dockerfile, storage inventory/cleanup, and the completed release receipts.
+Existing dirty documentation and worktrees are preserved. Production remains on
+the released source; this task changes documentation only.
+
+Fresh read-only production aggregates at **15:10 UTC / 20:40 IST** establish table
+sizes, loan-state counts and image history. Transactions explicitly used READ ONLY
+with a 15-second statement timeout; no customer rows/configuration were exported.
+The 11:00 UTC restored-snapshot fingerprint metadata supplies historical exact row
+counts. Catalog row estimates and current exact state counts are distinguished.
+Completed GitHub job metadata supplies actual step durations; no CI was started.
+There was no new browser session or workload benchmark in this assessment. Screen
+recommendations combine current source with the same-commit
+[desktop/mobile usability review](loan-origination-servicing-usability-review-20261113.md).
+
+Read-only measurement scripts and aggregate receipts are ignored under
+`.tmp/simplification-assessment-20261113/`. They are measurement aids, not a new
+production subsystem. Findings below are recommendations, not completed fixes.
+
+## Measured weight
+
+| Area | Observed evidence | Implication |
+| --- | --- | --- |
+| Maintenance | 49m56s public maintenance; post-release backup ran 14:02:41–14:28:16 UTC | About half the window was backup publication, not application startup or DDL |
+| CI critical path | Main run 42451930545: longest Loans job 26:03; portability 22:36 | Every small application edit currently pays for broad suites |
+| CI work | Eight matrix jobs total approximately 127.1 runner-minutes, excluding selector/quality/result jobs | Parallelism shortens waiting but does not remove executed work; this is not a billing calculation |
+| Production database | 1,990,024,215 bytes, approximately 1.85 GiB | Measure retained operational metadata before deleting loan history |
+| Storage inventory | 663,642,112 bytes including indexes, approximately 633 MiB / 33.3% of DB; 49 inventory runs | Largest single relation is repeated object inventory, not the loan table |
+| Inventory rows | 1,410,171 of 2,046,039 rows in the 11:00 UTC snapshot, approximately 69%; fresh catalog estimate 1,441,585 | Row share is much larger than byte share; do not confuse the two |
+| Loan state | 6,282 ACTIVE, 41,162 CLOSED, 12 CANCELLED, 2 DRAFT | Existing historical customers are a real compatibility requirement; these counts do not establish usage of each advanced feature |
+| Runtime image | Docker reports 1,158,884,771 bytes; history includes an 82.2 MB wheel-copy layer, 336 MB installed-dependency layer and 50 MB application-copy layer | There is a concrete removable build artifact; engine size accounting is not simply the sum of history display sizes |
+| Tracked source | 873 runtime Python files / about 146k lines; 442 templates; 218 migration files; 477 test files / about 130k lines | Maintenance scope is substantial; size alone does not identify safe deletions |
+| Documentation | 1,250 tracked files / about 19.2 MB / 346k lines, including historical material | Current guidance needs a much smaller reading path; this is not the main release-time cause |
+
+Tracked-source counts group files by path/name and include package initializers;
+they are approximate scope measurements, not complexity scores. Local venvs,
+worktrees and ignored archives are excluded. The Docker allowlist already excludes
+most documentation and local artifacts. Tests inside allowed application paths are
+still candidates for explicit runtime exclusion, after checking runtime imports.
+
+## 1. Reduce what the operator must understand
+
+### Loan details: a task screen before an evidence screen
+
+The current detail template can present balances/terms, source provenance,
+monitoring/valuation, finalized accruals, notices, renewals, corrections, audit,
+documents and business events. Some content is already conditional or collapsed;
+the presence of a source section does not prove every user sees it expanded.
+The existing browser review nevertheless found repeated summaries and excessive
+vertical reading on common paths.
+
+Keep loan/customer identity, current amount due, collateral summary, and the
+available next action prominent. Put **Receive payment**, **Close loan** and
+contextual **Edit details** links where the user needs them. Show one clear blocking
+message with a next step when an action is unavailable. Keep genuine blockers
+visible; move explanatory provenance, old accrual detail, superseded versions and
+complete audit evidence behind an existing history/details disclosure.
+
+Use a small, consistent vocabulary: customer, register, loan date, principal,
+monthly interest, amount paid to customer, amount due, and collateral. Explain
+specialist terms at the point of use. An opening balance with missing earlier
+history needs an honest label, but the user need not learn wire-profile names,
+signed-token terminology or source-fingerprint mechanics.
+
+### Editing after payout: simplify by impact
+
+The existing system already distinguishes these operations. Reuse it:
+
+| Operator intention | Appropriate interaction | What remains protected |
+| --- | --- | --- |
+| Correct an unconfirmed draft | Edit the same draft | Draft revision, numbering and permissions |
+| Fix an existing collateral description | Small contextual edit and changed-field review | Item identity, before/after audit, current authorization and stale/retry guards; no debt or custody change |
+| Correct selected borrower or collateral measurements | Focused existing correction, with relevant consequence | Borrower identity is not merely a text typo; measurements may invalidate appraisal applicability |
+| Correct original principal, rate or date | Existing agreement correction, concise impact preview, explicit confirmation | Prior agreement, receipt amounts/dates, compensation/recalculation, no fictional new cash |
+| Record a real later payment, extra advance, exchange or return | The corresponding business action | Actual money/custody facts and dependent agreements |
+| Incomplete-history opening balance or linked funding/renewal/auction case | Existing capability-specific review and concrete reconciliation guidance | Missing history is not invented; unsupported graphs remain held |
+
+Today, even a description correction presents six ordinary item fields plus a
+required supporting reference, reason, preview and explicit confirmation. The
+template repeats general cautions before the before/after table. These are current
+product/service requirements, not proof that a law mandates this exact interaction.
+The collateral service already distinguishes description from valuation changes.
+
+**First product slice:** polish the existing contextual links and collateral
+description correction. Keep unchanged item facts compact, edit the selected fact,
+show only the changed values and relevant consequence in review, and shorten repeated
+instructional copy. Retain the existing required reference/reason and confirmation
+in this first slice. Do not invent a supporting reference. A later proposal to relax
+these requirements for a description-only typo must explicitly review the service
+contract and accepted ADR; it is not a cosmetic change.
+
+Do not add another correction chooser page. The
+[accepted fact-correction ADR](../adr/2026-10-15-shared-loan-fact-corrections.md)
+already replaced that extra page with contextual navigation. A clearer Edit label
+can expose existing commands without adding a routing framework or intermediate step.
+
+### Terms, setup and monitoring: separate the jobs
+
+The code already has distinct economic, fee and monitoring policies and retained
+loan terms. Much of the remaining confusion is presentation. The economics page
+still combines current lending terms, scoped overrides, calculation setup, fees,
+monitoring amendments and several histories.
+
+Present three clear destinations using existing writers:
+
+1. **Lending defaults** in owner/admin setup: future-loan interest, tenure,
+   deductions and supported calculation settings. Start with effective values for
+   the chosen register/date; make overrides and version history secondary.
+2. **This loan's agreed terms** in entry/detail: a short summary of the actual
+   agreement and net payout. Changing setup must not rewrite saved agreements.
+3. **Monitoring settings** in a separate setup destination: warnings, valuation
+   basis and evidence freshness. Explain their relationship to current risk there,
+   rather than making New loan an administration screen.
+
+Keep entry-path defaults in Workspace/licence/register setup as already agreed.
+Do not bring back a routine per-loan path question, Guided/Compact choice or large
+Workspace-path banner. Pending payout still requires genuine current authority and
+actual payout; already-paid entry records past facts without another payment or
+fabricated approval. Incomplete-history admission remains distinct.
+
+Some older domain/flow documents still describe the earlier per-entry question.
+Refresh those current explanatory paragraphs against the released implementation;
+retain dated implementation notes as history. Do not change policy precedence,
+effective-date rules or product capabilities merely to reduce page count.
+
+### Other small, visible improvements
+
+The existing usability review identifies a useful follow-on: receiving money now
+still exposes labels and fields intended for a previously completed paper receipt.
+Show mode-appropriate dates/labels and disclose optional book references/fees only
+when relevant. Preserve actual effective dates and existing confirmation commands.
+Then reduce duplicate close-loan summaries and improve narrow-screen action/tab
+affordances. These are bounded screen changes, not new loan models.
+
+## 2. Make CI selective without losing the safety boundary
+
+[Main CI](https://github.com/rajeshr188/rokkad/actions/runs/42451930545) step timings:
+
+| Job | Total | Dependency install/check | Owner-schema provision/check | Main regression step |
+| --- | --- | --- | --- | --- |
+| Loans 1 | 26:03 | 0:21 | 2:50 | 22:18 |
+| Loans 2 | 19:30 | 0:21 | 2:10 | 16:23 |
+| Loans 3 | 24:25 | 0:20 | 2:34 | 21:03 |
+| Portability | 22:36 | 0:20 | 2:30 | 19:17 |
+| Foundation | 7:24 | 0:19 | 2:26 | 2:29, plus 1:15 image build |
+
+The workflow already has pip caching, cancellation of superseded runs, a docs-only
+selection and a final result job. Do not propose these as missing. The limitation
+is that the selector only distinguishes allowed prose changes from everything else;
+all application changes select all eight suites. Loan shards use measured class
+weights, but current timing imbalance is about 6.5 minutes. More paid shards alone
+will not reduce the underlying work.
+
+Recommended sequence:
+
+1. During local iteration run affected tests and boundary checks. Run the existing
+   full gate once on a coherent reviewed candidate; avoid pushing caption-only
+   iterations solely to discover predictable local failures. Current workflow
+   requirements remain until a replacement is tested.
+2. Extract fixture-only bases for the four portability subclasses identified in the
+   [existing audit](../architecture/data-portability-redundancy-audit-20261107.md).
+   Fresh AST inspection still finds 19 + 20 + 19 + 19 inherited parent test methods,
+   with no child method overrides or class decorators. This revalidates **77 candidates**,
+   not a proof that all current behavior is redundant. Recheck imported fixtures,
+   class attributes, discovery and scenario identity before removing repeated runs.
+   Keep every defining parent scenario and every child-specific scenario.
+3. Extend the existing selector with a small conservative impact map. Always run
+   fast quality and relevant authorization/retry/isolation checks. Narrow UI work
+   needs its relevant view/browser tests. Shared services, models, migrations,
+   settings, RLS, financial calculations or unknown paths select broader/full suites.
+   Maintain the final result job and tests of selection failure/fallback behavior.
+4. Keep a full regression run for release candidates and periodic complete coverage.
+   Separate the tagged 26,649-file volume exercise from ordinary UI feedback, while
+   running it on exchange/manifest changes and the complete scheduled/release gate.
+   Do not claim it dominates the 19:17 portability step without per-test timing.
+5. Profile repeated DB setup and fixture construction. Every matrix job applies
+   owner migrations, and Django test commands then create/migrate a test database.
+   Preserve migration and restricted-role startup coverage, potentially in one
+   authoritative schema job rather than duplicating all checks in every shard.
+   Do not globally disable migrations or RLS to get a faster green result.
+
+The volume case creates and verifies 26,649 synthetic JSON chunk files and a bounded
+manifest. It does not restore 26,649 real loans or exercise a complete financial
+recovery. Keep small corruption/path/hash/count tests in the fast lane. Filesystem
+volume belongs in its own measured lane; Windows/OneDrive timings are not Linux CI
+timings. Django's [test database behavior](https://docs.djangoproject.com/en/6.0/topics/testing/overview/)
+also means `--keepdb` is not an automatic fresh-runner optimization.
+
+Use the existing aggregate result check rather than top-level path-skipping required
+workflows; GitHub documents how skipped required workflows can remain pending in
+[required-check guidance](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
+Actual branch protection/plan availability is a separate known limitation; a green
+aggregate is not proof that GitHub currently enforces it.
+
+## 3. Prune recurring operational weight first
+
+### Bound detailed storage-inventory history
+
+`storage_inventory.py` stores another StorageInventoryObject row for every listed
+object on each run. Inventory currently occupies about 342 MiB of table/TOAST and
+291 MiB of indexes. No detailed-row expiry is apparent in that writer. This is a
+stronger cleanup target than deleting immutable loan events or source documents.
+
+Keep run totals, coverage and dated Workspace usage. Retain detailed rows for a
+short explicit operational window plus runs referenced by unfinished cleanup or
+incident reviews. Review the cleanup journal/recovery receipts before expiring any
+bound object rows. WorkspaceStorageUsage protects its parent run, so deleting whole
+runs is not an appropriate first shortcut. Prefer bounded batches of old detailed
+rows, dry-run counts/bytes, and explicit pins over a new event-storage framework.
+
+A retention period must be selected from actual review/recovery needs; this report
+does not authorize deletion or invent a regulatory retention term. Removing rows
+does not immediately return all relation space to the host filesystem; measure
+reuse, future dump size and any separately planned compaction. Preserve referenced
+media and customer evidence. This is inventory-metadata pruning, not photo deletion.
+
+### Remove image artifacts, then evaluate dependencies
+
+The Dockerfile copies wheels into a final-image layer and deletes them in the next
+installation layer. That leaves the earlier approximately 82.2 MB layer in image
+history. A temporary read-only BuildKit mount from the builder can install the same
+pinned wheels without retaining their copy. Docker recommends temporary mounts for
+such build inputs in its [build guidance](https://docs.docker.com/build/building/best-practices/)
+and [cache optimization guide](https://docs.docker.com/build/cache/optimize/).
+Verify installed package parity, non-root startup and static/document generation.
+The measured layer is an opportunity, not a promise of equal unique host-disk savings.
+
+Next exclude runtime-unused tests/fixtures from the application copy and move
+development-only debug-toolbar wiring out of base/runtime requirements. Validate
+all settings modules before dependency removal. PyMuPDF and ReportLab have real
+document consumers; do not assume interchangeable roles. XLS/ODS/XLSX support and
+Party exports also have real consumers. Remove dependencies only with a usage and
+supported-format decision. Pandas and retired accounting apps are already removed;
+do not count them as future savings.
+
+### Retire duplicate customer surfaces, not recovery compatibility
+
+The prior portability audit's generic **Data tools** entry still exists alongside
+reviewed transfer/import flows. It has different permission and export-field
+behavior. Check operator usage, then retire arbitrary model-data operations across
+all route aliases, reject old POSTs before parsing, and direct users to existing
+supported tasks. Hiding the menu is insufficient. Preserve Party list exports and
+their shared dependencies. Do not broaden portability while undertaking this cut.
+
+Advanced funding, auctions, bulk import, layout editing and historical admission
+can move out of the everyday work area. No feature/table is declared unused merely
+because it is advanced. Establish current dependency/usage evidence before removal.
+Published portability profiles, migrations and retained source evidence are not
+ordinary dead code; removing them can break recovery of existing customers.
+
+## 4. Make the release path proportional to the change
+
+The [actual cutover](origination-production-cutover-20261113.md) involved schema
+incompatibility, Workspace default changes, recovery preparation and full parity
+checks. The two migrations completed quickly. Several verification assumptions
+failed first: reader permissions, unordered aggregate output, expected subscription
+denials and environment-array order. These were harness issues, not demonstrated
+corruption. Turn the corrected checks into tested, reusable verification.
+
+The largest delay was a 271 MB post-release encrypted backup upload: slow transfer,
+EOF/restart and a caller timeout while the service continued. Investigate transport
+with a synthetic payload outside maintenance, resumable/multipart behavior where
+supported, explicit progress and consistent timeouts. Do not assume database size,
+CPU or image bulk alone explains it. Keep genuine backup/hash/recovery acceptance;
+do not relabel an unfinished upload successful to shorten the window.
+
+Build one revision-labelled candidate from committed source, retain its accepted
+artifact/digest, and promote that artifact. Reuse stable reader/worker/timer
+configuration instead of preparing many dated bindings each time. Preserve the
+currently approved off-host recovery path; new registries/buckets are not implicit.
+
+Define an ordinary code/UI release using schema-compatible image rollback, current
+backup health, staged assets, coordinated reader switch and focused smoke checks.
+Reserve full real-snapshot recovery and broad migration parity for changes that
+need them. Keep a final consistent recovery point where required; do not move its
+upload after reopening without an explicit recovery/RPO decision. Never restore an
+old DB over newer customer writes as an automatic image rollback.
+
+For future destructive schema changes use compatible expand/contract releases so
+old/new code can coexist through a measured rollback window. The already-applied
+ui_density/default migrations must not be rewritten. A future short ordinary
+maintenance target is **five minutes**, and narrow-change CI feedback **under ten
+minutes**; these are proposed acceptance budgets, not results or guarantees.
+
+## 5. Reduce scope and documentation overhead
+
+Keep one current product direction and a short active queue. STATUS should state
+what is deployed, what is being reviewed, and the next action. Move superseded
+execution checkpoints to existing release records/archive with pointers after
+preserving their decisions. The active plan currently repeats preparation,
+approval and deployed states; its headings mark history, but reading them still
+costs attention. The documentation index also gives independent rebuild handovers
+prominent placement despite maintained Rokkad being the current target.
+
+Keep ADRs for durable architecture decisions, flow guides for operators, and
+release receipts for proof. Do not write a new multi-document ceremony for every
+label adjustment. Consolidating navigation is useful; deleting historical contracts
+or rewriting evidence is not necessary to obtain that benefit.
+
+## Ordered delivery and acceptance
+
+| Order | Small deliverable | Completion evidence |
+| --- | --- | --- |
+| 1 | Existing loan detail/collateral-description correction polish | Active paid loan on desktop/mobile: edit the intended fact, concise changed-field review, return to same loan; audit preserved, no cash/custody mutation, stale/unauthorized/retry cases still rejected or idempotent |
+| 2 | Separate lending defaults, loan terms and monitoring presentation | Routine entry shows agreement facts; owner settings have clear destinations; saved terms and scope/date resolution unchanged |
+| 3 | Fixture-only extraction, then conservative CI impact selection | Before/after scenario/discovery map, affected suites pass, full run on reviewed head; selector fails broad for unknown/shared changes and aggregate reports honestly |
+| 4 | Inventory detailed-row retention design and dry run; image wheel-layer fix | Exact protected/purgeable counts, cleanup dependency coverage, no deletion yet; measured image/package/runtime parity for build change |
+| 5 | Backup transport and reusable release-verifier hardening | Synthetic transfer/retry acceptance, corrected verifier fixtures, timed compatible release rehearsal; no weaker backup acceptance |
+| 6 | Retire proven duplicate surfaces and obsolete server artifacts | Caller/alias inventory, preserved supported exports/contracts, individually recoverable artifact list, measured unique capacity gain |
+
+Operational disk reserve remains a parallel priority: the last release health check
+had about 7.23 GiB free and an existing disk warning. Do not wait for product polish
+if reserve approaches the established stop threshold. Use the existing protected
+inventory; a generic Docker prune is not the cleanup plan.
+
+Keep the 4 GiB host until peak web + PostgreSQL + background jobs + backup/import/
+document workload is measured. Image/disk reductions do not prove a 1 GiB Nanode
+can sustain the service. A smaller supported deployment may need fewer resident
+processes and serialized bounded jobs; that requires a separate tested capacity
+slice, not a production downsize from idle readings.
+
+The first visible deliverable should be order 1. Its scope deliberately avoids
+models, migrations, calculation changes, a new correction engine, deployment or
+deletion. Subsequent cuts remove measured work and stored metadata rather than
+making correctness depend on staff remembering more instructions.

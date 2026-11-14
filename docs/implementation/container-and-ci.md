@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-20
+updated: 2026-11-14
 tags: [deployment, docker, ci, rls]
 related: [postgresql-runtime-role.md, ../plans/project-hardening.md]
 ---
@@ -119,12 +119,51 @@ its exact assignment against current whole-package discovery before running;
 new tests are admitted independently of timing data. Owner migrations, restricted
 runtime startup and adversarial RLS checks retain their roles.
 
-A conservative diff selector uses lightweight checks for a small prose-only
-allowlist. Unknown paths, unavailable history, contracts, code and CI changes
-select full checks. Manual dispatch always selects full checks. The prose path
-retains links, archive preservation, hygiene and CI guard tests, and Python
-quality remains active. The final CI result requires the selected jobs to pass.
-GitHub protection settings and production deployment authority are unchanged.
+A conservative diff selector now has three plans, verified locally on 14 November.
+The implementation is in [ci_changes.py](../../scripts/ci_changes.py); read
+[Status](../STATUS.md) for integration state.
+
+| Change/event | Database jobs | Required checks |
+| --- | ---: | --- |
+| Only allowlisted prose, PR or push | 0 | Python quality, selection/shard guards, documentation links/archive/hygiene |
+| PR limited to the five presentation files below, optionally with eligible prose | 6 | Foundation, boundary, portability, all three Loans shards; native/imported loan-detail browser checks |
+| Code push, manual dispatch, shared/unmapped change or uncertain history | 8 | Full existing matrix; browser checks also run for mapped UI changes, manual runs and uncertain history |
+
+The reviewed presentation map contains only these exact files:
+
+- `templates/loans/pawn/detail.html`
+- `templates/loans/pawn/_detail_header.html`
+- `templates/loans/pawn/_correction_actions.html`
+- `static/css/loan-detail-layouts.css`
+- `static/js/loan-sections.js`
+
+These files serve the same detail page; its view, authorization, correction and
+imported-history consumers retain Loans, boundary and portability coverage. The
+reduced PR plan skips only recurring billing and Rates. Browser dependencies are
+installed from existing pinned browser requirements on the foundation runner;
+the two existing acceptance cases share its ordinary Django test command and
+database setup. No runtime image dependency is added. This first map reduces
+selected PR work, not the longest Loans job; hosted minutes/cost are unmeasured.
+
+The existing prose allowlist includes `docs/README.md`, so eligible status/plan/
+implementation updates can include their index without selecting database jobs.
+Root agent instructions, architecture/domain contracts, JSON/hash fixtures,
+checkout attributes, Python/tests, shared templates/assets, financial services,
+models, migrations, RLS, settings, dependencies and CI implementation select full
+checks. Mixed diffs with any unmapped path select full, regardless of path order.
+Renames count both old and new paths; missing history, empty diffs and malformed
+paths fail to full coverage. All code pushes, including main, retain all eight
+jobs. Manual dispatch always selects full coverage and browser checks.
+
+Python quality and the database-free selector/result/shard tests run independently
+of the selected matrix. The final `CI result` uses
+[check_ci_result.py](../../scripts/check_ci_result.py) to reject an invalid or
+incomplete matrix, inconsistent flags/events and failed/cancelled/skipped required
+jobs. Dynamic expansion follows GitHub's
+[JSON output matrix pattern](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#example-returning-a-json-object).
+Workflow triggers, permissions, concurrency, GitHub protection settings and
+production deployment authority remain unchanged. This CI change itself requires
+full hosted acceptance on a reviewed revision when publication is authorized.
 
 `.github/workflows/workspace-checks.yml` runs on PRs, main/rls-mvp pushes and manual
 dispatch. It provisions a new runtime role in a disposable PostgreSQL service,

@@ -1,23 +1,544 @@
 ---
 status: active
 owner: project
-updated: 2026-11-07
+updated: 2026-11-14
 tags: [status, architecture]
 ---
 
 # Status
 
-## Shared form submission feedback (8 November)
+## Combined CI publication prepared (14 November)
 
-An isolated follow-up from integrated main `8aad3d19` adds a shared browser guard
-for ordinary native POST and submitted HTMX writes. It prevents repeat clicks
-while a request is pending, preserves the selected submit action, and restores
-controls after HTMX responses or browser back/forward navigation. Downloads and
-the dedicated New loan draft controller opt out; the guided-import handler that
-disabled submit controls before serialization is removed. This guard is UI
+After the recommendation to review and publish one final CI revision for full
+hosted validation, the owner says to proceed. The selected scope is the existing
+`work/ci-fixture-deduplication-20261114` branch to private `rajeshr188/rokkad`, with
+one PR against main and its normal full validation run. This advances the earlier
+local-only CI checkpoint; it does not authorize merge, deployment or publication
+of the separate UI branch.
+
+Fresh GitHub reads confirm main remains `22bf77a2`, the documentation checkpoint
+is already published at `7feace0e`, and no PR exists for this CI branch. The combined
+diff includes that documentation consolidation plus fixture extraction and the
+conservative selector. Private artifacts, environments, databases and media remain
+excluded. One final head avoids separate CI runs for the stacked documentation
+and CI commits. Exact remote-head/PR/run receipts belong in the task evidence;
+preparation alone is not proof of publication or passing hosted checks.
+
+## Conservative CI impact selection verified locally (14 November)
+
+The [new checkpoint](implementation/project-simplification-assessment-20261113.md#ci-impact-selection-checkpoint-14-november)
+adds one narrow loan-detail presentation PR map after fixture commit `9015c1b2`,
+on the same `work/ci-fixture-deduplication-20261114` branch. Five exact paths may
+select six database jobs: foundation, boundary, portability and all three Loans
+shards, with existing native/imported browser acceptance in foundation's test run.
+Only billing and Rates are omitted. Code pushes/manual/unmapped/shared/financial/
+migration/RLS changes retain all eight jobs; eligible prose stays database-free.
+Manual or uncertain history also requires browser checks. Quality and CI guards
+run independently of selection; the result gate rejects incomplete/invalid plans
+and unsuccessful required jobs. Triggers, permissions and concurrency remain.
+
+All 28 selector/result/shard guards pass without site packages. All 95 foundation
+and browser cases pass, no skips, with ordinary migrations and existing restricted
+role fixtures on a new isolated PostgreSQL 16 cluster. actionlint and explicit
+Bash wiring checks pass; existing suite/schema/runtime/image commands remain.
+The task-only tmpfs database container is removed, with no persistent volume.
+Detailed receipts are ignored under `.tmp/ci-suite-selection-20261114/`.
+
+This can reduce future eligible PR work but does not shorten the longest Loans
+job or establish hosted-minute savings. The current CI diff itself selects full.
+UI commit `f7c88771`, pushed docs `7feace0e`, recovery worktree, paused refs and
+three stashes remain preserved. No new worktree, push, PR, hosted CI, merge,
+runtime rebuild or production action occurs. Next review the combined local CI
+checkpoints, then publish one final revision for full hosted acceptance only when
+authorized. Broader path maps, file-volume separation and schema profiling remain
+separate measured steps.
+
+## CI fixture deduplication verified locally (14 November)
+
+The [CI checkpoint](implementation/project-simplification-assessment-20261113.md#ci-fixture-extraction-checkpoint-14-november)
+extracts three fixture-only bases, retaining all defining parent scenarios and
+nine child-specific cases. Exactly 77 repeated inherited cases are removed; one
+new fast discovery guard makes actual portability selection **747 -> 671**. All
+**3,205 Loans identities** remain, with exact class reload/shard coverage verified.
+The [versioned map](implementation/ci-fixture-scenario-map-20261114.json) records
+each removed identity and its retained scenario. Existing test/helper bodies,
+restricted roles, source contracts, runtime code, migrations and CI gates remain.
+
+Baseline 144 tests pass in 213.252 seconds; the same affected group after extraction
+has 67 tests and passes in 105.518 seconds, excluding schema setup. A further 37
+cross-package/guard tests pass: 104 after-change tests, no failures or skips.
+Ruff/Black pass. This single local warm-schema comparison is not a hosted-CI or
+billing guarantee; the Loans critical path is unchanged. The exact task test
+container is removed without leaving a persistent volume.
+
+Work stays on `work/ci-fixture-deduplication-20261114` in the existing checkout.
+Formatting is isolated at `a57d761e`; extraction is a separate scoped checkpoint.
+UI commit `f7c88771` and pushed documentation `7feace0e` remain independently
+preserved. No push, PR, hosted CI, merge, runtime rebuild or production operation
+occurs. The subsequent checkpoint adds conservative suite-impact rules on the
+same CI branch; full hosted validation remains required for future integration.
+
+## CI fixture extraction baseline verified (14 November)
+
+The owner prioritizes the next CI cut: extract fixture-only bases for four
+portability subclasses. Work uses `work/ci-fixture-deduplication-20261114`, based
+on documentation checkpoint `7feace0e` in the existing checkout. The completed UI
+slice remains separately preserved as `f7c88771` on
+`work/loan-detail-simplification-20261114`; it is not lost or included in this test task.
+No new worktree, PR or hosted CI is created.
+
+Fresh database-free discovery confirms 77 inherited scenarios with identical
+test bodies, hooks, settings and class attributes, mapped to 58 retained defining
+parent scenarios. Nine child-specific cases remain required. Portability discovery
+selects 747 tests; Loans selects 3,205. Raw discovery counts are higher because
+Django deduplicates imported aliases; do not describe those aliases as extra CI
+executions. The unchanged 144-case affected group passes with no skips in 213.252
+seconds excluding schema setup, using a new disposable PostgreSQL 16 test cluster.
+
+Pinned formatting of the six extraction targets is isolated first. Whole-module
+AST equality and Ruff checks prove this checkpoint changes formatting only.
+Fixture extraction, final discovery mapping and after-execution evidence follow
+as a separate scoped commit. No workflow gates, runtime code or production changes
+are selected. Task evidence stays under ignored `.tmp/ci-fixture-deduplication-20261114/`.
+
+## Branch-only publication approved; PR and CI held (14 November)
+
+The owner explicitly approves pushing `docs/development-consolidation-20261114`
+to private `rajeshr188/rokkad`, with **no PR or hosted CI yet**. This supersedes
+the destination/scope hold below for that branch-only action. Before publication,
+GitHub shows no open PR and zero workflow runs for the branch; the unchanged
+push-trigger allowlist excludes it. Verify the exact remote head after pushing.
+Local validation is complete and the root checkout is clean at its commit boundary.
+The narrow CI change saves later eligible prose/index diffs; it is not integrated
+into main and has no hosted acceptance yet. Do not open a PR, dispatch CI, merge
+or deploy under this publication approval.
+
+## Documentation-index CI cost improvement verified locally (14 November)
+
+After the owner requests lower CI costs and authorizes proceeding, the existing
+selector adds only `docs/README.md` to its prose allowlist. Routine status/plan/
+implementation updates can include the navigation index without launching database
+suites. The [CI guide](implementation/container-and-ci.md) records the boundary.
+Code, migrations, assets, dependencies, root agent instructions, architecture/domain
+contracts, JSON/hash files and checkout attributes still select full CI. Guard
+tests check mixed-path order and preserve missing-history/manual/rename behavior.
+
+All 16 selector/shard/hygiene unit tests pass, as do documentation/archive/hygiene
+checks and Ruff/Black. Two sandboxed formatting attempts stalled; the controlled
+one-worker/task-cache run passes and all six identified stalled processes are
+confirmed stopped. The working change is committed on the existing task branch.
+
+Automatic approval review rejects publication again: it interprets the latest
+"ok proceed" as local-CI authorization and requires explicit destination/scope
+confirmation for the production/recovery documents. No external write succeeds.
+The owner is offered a branch-only push to private `rajeshr188/rokkad` without
+PR/CI, or push plus one full PR run. Do not retry via another write mechanism
+without resolving that requirement. No hosted CI has started.
+
+This preparation stays on `docs/development-consolidation-20261114`, with no new
+worktree or production change. The current PR still requires a full run because
+it changes CI logic and includes retained contract/attribute changes. Finish all
+local checks and publish one final revision; the PR/check-run record is the hosted
+acceptance source. A later merge to main also triggers CI under the current policy;
+no automatic merge, skip marker or change to triggers/permissions is selected here.
+
+## Documentation consolidated; fresh synthetic development ready (14 November)
+
+The [local baseline record](implementation/development-baseline-20261114.md)
+accounts for all 58 previously pending documentation files in scoped commits on
+`docs/development-consolidation-20261114`. The root is the task checkout; main stays
+at `22bf77a2`, with the compatible recovery checkout retained. No extra worktree
+is created. Handover checksums pass in Git and Windows through the scoped LF rule.
+
+The new `rokkad-dev` Compose stack serves localhost:8000 with a fresh synthetic
+database/media volume, owner-only migration and restricted runtime web identity.
+Zero migrations remain; all 63 runtime pins match. Password login, Workspace
+dashboard/setup/customer pages, static bytes and cross-Workspace RLS checks pass.
+The old shared database, local originals, root media/staticfiles and production
+are preserved. One exact duplicate image readback archive is expired after matching
+its retained replacement and recovery manifest: 411.80 MiB logical bytes.
+
+All work remains local pending publication approval and the owner's CI-cost
+decision. Current selection would run the full hosted suite for this branch; the
+last successful main run used about 128 summed job-minutes. No successful push,
+PR, merge or deployment occurs. Keep one final PR revision when approved; consider
+a separate narrowly tested docs-selection improvement before repeated small PRs.
+
+## Workspace artifacts, development baseline and Git discipline (14 November)
+
+Fresh read-only checks confirm local and remote main are `22bf77a2`; GitHub still
+reports main unprotected. Two worktrees remain and installed runtime packages
+match the exact lock. The checkout is not Git-clean: the retained release/audit
+documentation and the new agent-workflow rules remain uncommitted. The owner now
+requires agents to recommend commit/push/pull/PR/retirement at meaningful stages;
+the active rules are in [AGENTS.md](../AGENTS.md#git-workflow-and-working-set-discipline)
+and [Contributing](../CONTRIBUTING.md#git-checkpoints-for-every-task). This does not
+configure remote enforcement or authorize an unrelated merge/deployment.
+
+The default `django_project.settings.dev` local database has **118 pending
+migrations**. The check used a database-enforced read-only transaction and a role
+without superuser/BYPASSRLS. No migration or data change ran. This is the local
+shared development database, not a production-health result or a survey of every
+isolated rehearsal database. Prepare a current synthetic local baseline before
+using that default for feature verification; preserve the old database meanwhile.
+
+Metadata-only artifact review finds `output/pdf/` empty. `outputs/` mixes synthetic
+screenshots/PDFs with retained customer/source admission packages, reconciliation,
+provider/release evidence and many dated operator scripts. Partial passes expose
+about 1.77-3.76 GiB depending on access, with protected source/private subtrees
+omitted; these are not authoritative or comparable complete totals. `.tmp/` has
+about 14 GiB visible and over 242,000 files, including many expanded source copies,
+image/release artifacts and logs. Its protected subtrees also prevent a complete
+total. Neither folder is a blanket deletion candidate. Original files were not
+read for content, moved or removed by this inventory.
+
+Local `media/` contains about 3.55 GiB of mixed retained originals and test/runtime
+files; `backup/` contains three dumps/SQL files. Keep those and the verified
+`.local-backups/` custody. `staticfiles/` is generated (~14 MiB) and includes assets
+from retired dependencies; regenerate it with current source when establishing
+the new local preview, preserving any actively mounted release-specific assets.
+
+Next sequence: one docs-consolidation branch with scoped reviewed commits and a
+single PR, then a fresh isolated synthetic DB/media/static preview using the
+existing owner/runtime separation. Account explicitly for documentation not yet
+selected for that PR. Further artifact retention can follow as named verified
+batches; it is not a reason to postpone product work indefinitely. Detailed private
+metadata is under ignored `.tmp/artifact-state-review-20261114/`.
+
+## Worktree retirement and progress preservation completed (14 November)
+
+The [execution record](implementation/worktree-retirement-20261114.md) confirms
+22 registered worktrees reduced to main and the compatible recovery checkout.
+All 39 local branches and three stashes remain unchanged. Twenty linked checkouts
+and 29 verified expanded recovery duplicates were retired: 189,034 files, with
+about 3.08 GiB net logical reduction after the new recovery packet. Observed free
+disk rose by about 373.62 MiB; logical size is not allocated disk reclaim.
+Original root local files/status passed preservation checks before these doc updates.
+
+The additional audit recovered all 33,912 Git objects in isolation and separately
+snapshotted 55 uncommitted local files. Eleven commits without an active ref are
+preserved: six old stash components, one exact main-equivalent documentation patch
+and four historical variants whose main-subject matches need a supersession review.
+The record names those variants so they do not disappear from future decisions.
+No code merge, push, Git pruning, production operation or application change occurred.
+Main is still `22bf77a2`; compatible recovery source remains `7f0721aa`.
+
+## Local worktree retention assessed (13 November)
+
+The [fresh worktree assessment](implementation/worktree-retention-assessment-20261113.md)
+finds 22 registered checkouts and 39 local branches. The 21 linked folders total
+887.27 MiB / 80,001 files; the old consolidation recovery directory adds 3.71 GiB,
+including 2.36 GiB of expanded retired folders. Three integrated cache-only
+checkouts are the first retirement candidates (125.45 MiB); the completed
+origination checkout needs media/review preservation first. Fourteen inactive
+review/experiment folders can later be retired with refs/artifacts preserved.
+Keep main/current compatible recovery source; preserve template-designer local
+originals and the external refactor's seven tracked deletions before retirement.
+The historical bundle's checksum/verification pass, but newer tips need a current
+checkpoint. Active-use checks have explicit working-directory limits. No folder,
+branch, artifact or process was removed, moved or stopped; production is unchanged.
+
+## Product and delivery simplification assessment (13 November)
+
+The [current assessment](implementation/project-simplification-assessment-20261113.md)
+recommends polishing existing loan details and common collateral-fact correction
+first, then separating lending defaults/agreed terms/monitoring presentation.
+No application, production data, service, CI workflow or worktree was changed.
+Root main and production source remain `22bf77a2`; existing local edits persist.
+
+Fresh read-only aggregates at 20:40 IST identify detailed storage inventory as
+approximately 633 MiB / one-third of the 1.85 GiB production database. Current
+completed hosted-job timings show a 26:03 longest Loans job and roughly 127 matrix
+runner-minutes; dependency installs take about 20 seconds. Selective CI and
+fixture extraction have more potential than caching alone. The report separates
+safe presentation cuts from correction/retention contract changes and proposes
+bounded inventory history, removal of the retained image wheel layer, and reliable
+backup/release verification. These are recommendations, not performed pruning.
+Keep existing financial/custody evidence, published recovery compatibility and
+the current 4 GiB host. No additional CI runs, deployment or deletion were started.
+
+## Origination simplification deployed to production (13 November)
+
+Main `22bf77a2` is deployed as server image `e4b32e6f2ee0` on web, monitoring
+and reports. Public routing reopened at 20:00:26 IST after approximately 49m56s
+maintenance. The [deployment record](implementation/origination-production-cutover-20261113.md)
+documents verifier corrections and a slow retried storage upload that extended
+the window. Both migrations applied once: four automatic defaults became SIMPLE
+with audits, explicit choices persisted, and Guided/Compact storage was removed.
+All 230 unaffected tables/preserved other columns, 15 financial samples and
+RLS/policy/trigger checks pass. Existing subscription restrictions remain;
+19 read-only screens render and two expected policy denials pass across three
+Workspaces. No payout or financial/custody correction was made by deployment.
+
+Final quiesced and post-release encrypted backups pass genuine remote verification;
+both prepared and actual configuration packets pass local decryption. The
+compatible recovery image passes actual migrated-schema startup/financial reads.
+Public login/home and form-guard/static hashes pass; all eleven timers resumed,
+PostgreSQL/proxy stayed in place, and all three new readers have zero restarts/OOM
+kills. Keep the existing 4 GiB server. The normal resumed backup completed;
+at 20:20 IST public HTTP remains 200 and backup health warns **only for disk**,
+with about 7.23 GiB free. Its temporary overdue-publication alert cleared after
+genuine completion. Investigate slow storage transport and measure a lean workload
+before any separately reviewed cleanup/downsize.
+
+Task transfer copies were removed after verified custody; historical backup,
+database and image holds remain. An optional extra combined summary upload was
+rejected by automatic approval review as a new unapproved metadata payload; it
+did not run. Existing host/local release receipts are retained, and all approved
+off-host recovery transfers are complete. Root main remains `22bf77a2`; prior
+documentation changes/worktrees are preserved and no application code was changed
+during this cutover.
+
+## Earlier approved execution checkpoint (13 November)
+
+The owner explicitly approved both the new derived-configuration transfer and
+the [reviewed production cutover](implementation/origination-production-cutover-20261113.md).
+All 33 packet members pass encrypted remote readback/local decryption. Fresh
+production configuration/service/capacity checks still match. The first
+pre-maintenance backup started at 13:36:19 UTC with public access open.
+Main remains `22bf77a2`; deployment completion, migration results and reopening
+will be recorded only after their actual checks pass. Keep the 4 GiB server and
+existing provider permissions. No additional approval of these same actions is
+required.
+
+## Earlier staging and approval checkpoint (13 November)
+
+The [concrete production cutover plan](implementation/origination-production-cutover-20261113.md)
+records completed host staging. Main stays `22bf77a2`; live production stays
+`0556cb6cec01`. Candidate server image `e4b32e6f2ee0` and compatible recovery
+`280f1fa15c05` match the frozen source/configurations and ordered layers, each
+with its own verified 921-file static set. An explicit Docker import bridge
+retains every application blob and resolves the Desktop/server archive format
+difference. Both complete reader-binding sets are prepared, with exact Compose
+and sender-AST comparisons and offline maintenance syntax verification passing.
+Read-only restricted-runtime/owner preflight confirms exactly accounts 0004 /
+orgs 0014 and four eligible automatic defaults among six Workspaces.
+
+At 18:55 IST, all five live services, 127 original configuration files and eleven
+timers are unchanged; HTTPS is 200 and web OOM count remains 15. Backups are
+current; health warns only for disk after staging. Free space is 7.495 GiB,
+above the conservative 6.136 GiB cutover reserve. Exactly three task transfers
+(453,313,185 bytes) and its unused duplicate import manifest were removed;
+selected image/static holds and all historical recovery resources remain.
+
+Automatic approval review rejected the additional derived-configuration upload
+because earlier authorization covered the original snapshot. No upload occurred.
+The reviewable 33-member encrypted packet needs explicit transfer approval;
+then its custody verification must pass before the coordinated production
+cutover. The plan separately requests the final quiesced/post-release backups,
+two migrations, reader switch and verification/reopen. No migration, application
+deployment, sender activation or server resize has occurred in staging.
+
+## Release verification accepted; coordinated staging next (13 November)
+
+The [release readiness record](implementation/release-readiness-20261113.md)
+tracks frozen recovery runtime `2964af5a` / `e88a1702536a`. Hosted follow-ups
+align removed-density checks and an existing-main permission fixture with
+intended SIMPLE defaults, without application behavior changes. Run
+`43420268834` passed non-Loans application jobs but was cancelled after a complete
+scan found two remaining Loans tests calling the removed density route. All
+42 focused checks pass against the frozen image. Full hosted run `43423577870`
+at `f6219ca0` passed every case except one obsolete caption assertion among
+3,196 Loans occurrences. Main's one-line removal of that assertion is on
+verification head `7f0721aa`, with complete-scenario hosted follow-up
+`43428919977` now passed. The full run remains recorded as failed; accepted
+coverage combines its other passing cases with the corrected scenario. An explicit tree
+proof retains 3,439 unchanged blobs/modes, excluding only verification/status
+files; application, migrations and artifacts are unchanged. Main is `22bf77a2`.
+
+After explicit transfer approval, current live configuration/static recovery
+passed: all 1,059 members (including 929 static files and bindings for 25 units)
+verified through remote readback and local decryption. The approved 16:30 IST
+encrypted real backup restored into disposable local PostgreSQL: all 234 tables,
+2,046,039 rows and 225 sequences match, with restricted-role/Workspace checks
+passing. Its customer-data volume/container/network were removed. No plaintext
+customer dump/configuration was written into the repository. Final recovery
+image `e88a1702536a` passes the repeated 11-check synthetic rehearsal; both final
+921-file static sets pass frozen off-host recovery. Both final images also pass
+independent remote readback, decryption, archive verification and local loading.
+Task-created server transfer copies are removed. The complete evidence is
+preserved/readback-verified in private release custody, ready for coordinated staging;
+production application, schema and server size remain unchanged.
+
+A final health check also found the scheduled 12:00 UTC backup's remote
+stream-read failure. The existing service retry genuinely succeeded at 12:19,
+and the failed snapshot's publication was separately recovered without changing
+latest pointers or running expiry. Normal configured retention preserved all
+uncovered history. Health returned to OK, HTTPS 200, free space 9.130 GiB and web
+OOM count 15; all five live services and 127 configuration files stayed unchanged.
+The following normal 13:00 UTC backup also completed; final 13:04 health is OK,
+HTTPS 200, free space 9.118 GiB and OOM count still 15. Prepare the exact reader,
+static, writer/timer-drain, migration and recovery bindings before seeking
+production-switch approval. Keep the current server size.
+
+## Approved inventory isolation and archive-copy expiry completed (13 November)
+
+The [operations assessment and execution record](implementation/production-oom-and-cleanup-assessment-20261113.md)
+now records the approved service change and exact four-file expiry. Daily
+storage inventory runs in a disposable container with a 512 MiB memory limit,
+no additional swap and half a CPU, separate from the web cgroup. Actor 9,
+runtime image/configuration and the timer remain unchanged. Cancellation and
+the controlled real run pass; inventory run 49 completed successfully. The
+helper, service, original service and timer are preserved in an encrypted
+off-host recovery package, downloaded and decrypted with the existing key.
+
+Only the four approved local duplicate recovery archives were removed,
+recovering 2.1413 GiB. All five existing R2 recovery objects, the local manifest
+and other siblings remain. Final free space is 9.098 GiB; backup health is OK
+and public HTTPS returns 200. All five live service identities/start times are
+unchanged; web OOM kills remain 15. Seven historical incidents remain
+unattributed, so this is not complete OOM remediation or sizing acceptance.
+No application release, database migration/drop, image/volume prune, retention
+policy change or server resize occurred. Main remains `22bf77a2`.
+
+The subsequent release verification above completes hosted recovery coverage,
+off-host candidate/recovery custody and configuration/backup verification.
+Coordinated staging and the concrete application-switch proposal are next.
+Keep the current server size for that release.
+
+## Earlier production roles, OOM and cleanup assessment (13 November)
+
+The [follow-up assessment](implementation/production-oom-and-cleanup-assessment-20261113.md)
+corrects the earlier assumption about rehearsal-named containers: they are the
+live PostgreSQL and HTTPS proxy and must remain protected. The shared cluster
+contains the 1.840 GiB production database and 26 other copies totaling 6.346 GiB.
+Eight of 15 web cgroup OOM kills overlapped the daily storage reconciliation,
+which ran through `docker exec` inside the 768 MiB web budget;
+seven incidents remained unattributed. The initial separate-runner proposal
+passed local boundary and actual-configuration check-only validation before
+the approved execution above.
+
+The exact four-file local archive-copy expiry proposal identified about
+2.1413 GiB. All local archives and all five retained R2 recovery objects were
+freshly hash-verified; the small local manifest and remote objects would remain.
+At assessment time free space was about 6.971 GiB and backup health warned only for disk.
+The 59 uncovered local backup points remain protected. No service change,
+archive expiry, database drop, image/volume prune or resize was performed during
+that initial assessment; the separately approved execution is recorded above.
+
+## Origination upgrade and recovery rehearsed (13 November)
+
+The [isolated rehearsal](implementation/origination-upgrade-recovery-rehearsal-20261113.md)
+passed on PostgreSQL 16.15 with the production migration set and equivalent
+schema definitions. Seven synthetic workflow cases verify accounts 0004 / orgs
+0014; 230 unaffected tables remain unchanged. Original-image incompatibility,
+exact baseline database recovery, restricted-role/RLS/immutability checks and
+post-write recovery with a compatible image all pass. A real synthetic one-step
+completion and retry preserve one payout and its photo bytes through fallback.
+The read-only production scope check identifies four eligible rows out of six
+Workspaces; no production state changed. The local compatibility source is
+`653c93a4` on `work/release-recovery-compatibility-20261113`; main remains
+`22bf77a2`. The two tested images are archived and load-verified locally; the
+disposable database/media/network resources are removed. Full release CI,
+off-host image/configuration custody, current backup acceptance and the
+capacity/OOM preparation remain before production promotion. No deployment,
+cleanup or resize was performed on production.
+
+## Development and deployment procedure assessed (13 November)
+
+The [process assessment](implementation/release-process-assessment-20261113.md)
+compares source, CI, release/recovery records and current primary guidance.
+Fresh read-only GitHub checks confirm main `22bf77a2` is unprotected, the private
+repository rulesets API reports a plan limitation, and main CI `42451930545`
+passed with no retained workflow artifacts. Server capacity figures reuse the
+existing 13 November snapshot; no new host inspection or mutation occurred.
+The [lean future procedure](plans/lean-development-production-20261113.md)
+prioritizes capacity/OOM diagnosis, one preserved release artifact, complete
+reader configuration, locked deployment helpers and inexpensive alerts/retention.
+It explicitly flags accounts 0004 / orgs 0014 compatibility before promoting main.
+This is a proposed implementation plan; no protection, automation, cleanup,
+deployment or resize was applied. Existing uncommitted work remains preserved.
+
+## Production and low-cost capacity checkpoint (13 November)
+
+Fresh read-only check: public site HTTP 200; scheduled backup service exited
+successfully at 05:01 UTC. Production remains on the 2 November image, while
+`main` is `22bf77a2`. The host has 4 GiB RAM, 2 vCPUs and 79 GiB disk with
+67 GiB used. The web container has 15 recorded cgroup OOM kills. Later endpoint
+tracing confirms the 8.3 GiB rehearsal-named PostgreSQL volume serves production
+and also contains old database copies. The $5 Nanode's 1 GiB RAM
+and 25 GiB disk are not currently a safe direct target. No server state was
+changed. The isolated local review is ready. Its first preview had stale
+collected static files; after refreshing the ignored local collection, all 34
+local assets referenced by New loan return HTTP 200. On 13 November, a headless
+desktop/mobile browser walkthrough reviewed New loan, draft editing, loan list,
+loan detail, repayment, and both current and already-completed close/release
+paths without submitting a financial action. After the owner signed in,
+Computer Use reviewed the live VS Code preview: New loan, loan detail, repayment
+in both entry modes, the loan list and filters, current full release, and the
+completed-settlement entry screen. It was styled at the preview-pane width with
+no visible horizontal overflow. The headless captures used temporary local
+copies of Bootstrap and Hyperscript because the sandbox blocks external CDN
+requests; the application's own collected CSS loaded. External CDN availability
+in ordinary browsers is not established. The review found a long entry form on
+mobile, paper-specific repayment fields shown in both modes, and competing
+status/evidence panels on loan detail.
+The findings and next slice are recorded in the
+[loan usability review](implementation/loan-origination-servicing-usability-review-20261113.md).
+See also the [capacity and deployment review](implementation/production-capacity-review-20261113.md).
+
+## Shared form submission feedback integrated (8 November)
+
+PR #42 is integrated into main as `22bf77a2`. The shared browser guard covers
+ordinary native POST and submitted HTMX writes, prevents repeat clicks while a
+request is pending, preserves the selected submit action, and restores controls
+after HTMX responses or browser back/forward navigation. Downloads and the
+dedicated New loan draft controller opt out; the guided-import handler that
+disabled submit controls before serialization was removed. The guard is UI
 feedback only: server identities, replay checks, permissions and business rules
-remain authoritative. Focused local verification and hosted CI are pending on
-`work/form-submit-guard-20261108`; see the [implementation note](implementation/form-submission-protection-20261108.md).
+remain authoritative. Local checks passed (12 controller, 8 Chromium and 4 Django
+template checks). Hosted PR CI `42449654996` and merged-main CI `42451930545` passed.
+See the [implementation note](implementation/form-submission-protection-20261108.md).
+
+## Independent rebuild handovers prepared (8 November)
+
+Separate Django web and standalone Kotlin/Compose Android prototype specifications
+are prepared in [two handover packs](plans/loan-rebuild-handover-20261108/README.md).
+Both implementations are **not started**. These packs do not change maintained
+Rokkad code, data, APIs or production and do not establish a replacement project.
+
+## Portability redundancy audit completed (7 November)
+
+The [audit](architecture/data-portability-redundancy-audit-20261107.md) recommends
+freezing discretionary expansion and simplifying the customer-facing generic
+model-data surface, navigation and repeated fixtures. Implementation has not
+started. Existing reviewed import admission, financial guards, formats, evidence
+and recovery remain supported; no module, table, migration or format was selected
+for deletion.
+
+## Lakshmi trial access extension (7 November)
+
+The recorded read-only production check confirms Workspace 3 access through
+13 November 2026 at 03:22:24 IST (Audit 114629). The deadline and original
+subscription, entitlements, events, invoices and payments were verified unchanged.
+This is the latest recorded customer-access check, not a fresh host-health check.
+
+## Production release and legacy preservation (5 November)
+
+The latest recorded production deployment is source `f5c09a1b` / `ce1c552c`,
+image `0556cb6cec01`, with rollback image `6e68a524941f`. The deployment record
+documents three readers, no pending migrations, source/database/financial parity,
+read-only screen acceptance, and verified pre/post operational backups. The
+one-step origination and shared form guard merged after this release and are not
+recorded as deployed. Last recorded backup health was a disk-space WARNING at
+about 7.67 GiB free; current capacity has not been rechecked.
+
+The separate legacy application has a verified offline restoration. Retirement
+of legacy-specific Linode instance 55850632 remained pending in the 5 November
+record; shared DNS/mail and unrelated instances remain preserved. See the
+[deployment](implementation/integrated-release-deployment-20261105.md) and
+[legacy preservation](implementation/legacy-offline-preservation-20261105.md)
+records.
+
+## Local repository reconciliation (8 November)
+
+The root checkout is fast-forwarded to GitHub `main` at `22bf77a2`. Root-only
+release and decision documentation has been restored from a named stash and is
+still uncommitted for review; the original stash and a `.tmp` checkpoint remain.
+The repository currently lists 21 worktrees, 38 local branch refs and 55 remote
+branch refs. The root documentation work and two untracked template-designer paths
+remain preserved. Git's ownership guard prevented reading status in one linked
+checkout outside the repository folder.
 
 ## New loan duplicate-submit guards (7 November)
 
@@ -90,9 +611,10 @@ The earlier port `8001` preview also served the old per-loan template, despite
 the branch source being current. It has been restarted from this worktree with
 test settings and `test_rokkad_shared_dev`. An authenticated read-only request to
 the New loan page returned 200 with no Workspace payout row and no per-loan
-`entry_selection`. The browser still needs a sign-in and refresh for visual
-review. The shared local development database lacks `orgs_company.business_phone`
-and was not migrated.
+`entry_selection`. The browser session required a sign-in at this checkpoint;
+that is a historical local-preview observation, not a current production-health
+check. PR #41 later integrated this source follow-up. The shared local development
+database lacks `orgs_company.business_phone` and was not migrated.
 After owner feedback, the New loan form no longer repeats the Workspace payout
 default or links to its setting. The Workspace default remains in lending setup.
 The completed-payout form has a distinct “Record completed payout” heading so
@@ -110,11 +632,16 @@ was changed.
 
 ## Origination simplification integrated; Workspace entry-path follow-up (7 November)
 
+The entry-path follow-up subsequently merged as PR #41 (`8aad3d19`); the current
+integrated state is summarized below. The detailed results that follow record the
+completed implementation and earlier review checkpoints.
+
 The completed simplification was built in
 `.worktrees/origination-simplification-20261105` from main `f5c09a1b` and merged
 into main as `3ce25989` (PR #40) on 7 November after exact-head hosted CI passed.
-The active follow-up is on `work/origination-entry-default-visibility-20261107`
-in the same worktree. The preserved historical origination, completion and
+At that checkpoint the follow-up was on `work/origination-entry-default-visibility-20261107`
+in the same worktree. It merged as PR #41 into main at `8aad3d19` on 8 November.
+The preserved historical origination, completion and
 register-design branches remain separate. Initial source tracing confirms
 canonical loan/item rows, shared draft revisions and transactional photo
 persistence are already present. The first implementation
@@ -203,14 +730,15 @@ effective Workspace path; mixed configurations stop the migration for explicit
 resolution. The default remains a navigation choice, never payment evidence,
 and does not change financial confirmation.
 
-The active follow-up now uses one New loan payout-history route per Workspace.
+The merged follow-up uses one New loan payout-history route per Workspace.
 Ordinary entry ignores stale per-loan route parameters. Existing scoped setup and
 package data remain unchanged; until an owner saves a Workspace default, legacy
 settings supply the path only when all active registers agree. Conflicting legacy
 paths block ordinary creation and direct the owner to Workspace lending setup.
 This changes no migration, approval, payout, numbering, terms, archive, or
-correction command. Live browser review of the updated setting and entry card
-remains before this slice is complete.
+correction command. PR #41's exact-head hosted checks passed in run
+42445323370; merged-main checks passed in run 42447078453. The originating
+worktree is clean but two commits behind current main.
 
 ## Release candidate verified; deployment awaits approval (2 November)
 
@@ -339,7 +867,8 @@ records source ba2443cb/image 6e68a524941f with reader, financial/data parity,
 read-only screens, recovery and backups accepted. The earlier
 [Workspace WhatsApp release](implementation/workspace-whatsapp-code-release-20261027.md)
 includes its eight migrations and separate receive-only JCL connection.
-The local full-closing fix and unmerged origination work have not been deployed.
+The newer one-step origination and form guard are integrated in main but have not
+been deployed. No deployment is authorized by this status note.
 
 ## Active cleanup
 

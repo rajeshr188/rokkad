@@ -1,7 +1,7 @@
 ---
-status: awaiting-deployment-approval
+status: deployed
 owner: project
-updated: 2026-11-02
+updated: 2026-11-05
 tags: [release, loans, cleanup, production, backup]
 related: [../STATUS.md, project-cleanup-20261031.md, icons-color-mode-release-20261027.md]
 ---
@@ -12,6 +12,15 @@ The owner authorizes integration of the completed closing baseline, project
 cleanup and closed-source readability fix, alignment of local main and release-
 candidate verification. Production deployment requires a later explicit approval.
 The register-lending design and earlier origination experiments remain separate.
+
+## Deployment completed, 5 November
+
+The owner subsequently reviews the local application and explicitly approves the
+concrete deployment/recovery/backup scope. The [deployment record](integrated-release-deployment-20261105.md)
+confirms exact image/configuration recovery, coordinated cutover, canonical and
+financial parity, public acceptance and both remotely verified operational
+backups. The remaining-gates section below is the original 2 November preparation
+checkpoint, now fulfilled; it is not a new approval request.
 
 ## Scope and source
 
