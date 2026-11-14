@@ -7,6 +7,31 @@ tags: [status, architecture]
 
 # Status
 
+## Immediate LTV completion investigation (14 November)
+
+The owner reports two JCL loans failing direct SIMPLE completion after an LTV
+extension, while saving a draft and reviewing/disbursing works. Read-only
+production inspection confirms both loans ACTIVE on source `22bf77a2` and retains
+only allowlisted economic evidence privately outside OneDrive. Local HTTP tests
+reproduce the exact policy-change error for both economic cases with `0.9`/`0.90`;
+six-decimal submission and the draft/review path succeed. The new draft's in-memory
+LTV scale differs from its fetched representation in two signed contract fields.
+
+The minimal local correction refreshes the saved model before issuing its internal
+review. No policy, permission, signed-review or financial safeguards are relaxed.
+All 56 selected project cases and two separately rerun private acceptance checks
+pass, including matching both retained frozen economic payloads after ID remapping.
+Static/style/documentation checks pass; see the
+[investigation and release boundary](implementation/immediate-ltv-review-fix-20261114.md).
+Current branch: `fix/simple-ltv-review-20261114`, based on main `5d88750b`.
+The previous audit remains at `6bf6f692` on its separate local task branch; recovery
+and historical work are preserved. Remote integration information is cached from
+the previous verified main checkpoint. No push, hosted CI, merge or deployment is
+selected. Preserve the fix in a scoped local commit. The owner then selects a
+display-precision audit followed by PS-01 through PS-05 from the existing
+simplification assessment; image cleanup may join after independent acceptance.
+Keep that work in one local batch and group publication/hosted checks later.
+
 ## Simplification batch publication checkpoint (14 November)
 
 The owner reviews the loan-detail slice and confirms simplification includes
