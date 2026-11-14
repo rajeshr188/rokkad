@@ -19,9 +19,11 @@ in that archive are historical, never permission to repeat an operation.
   See the [14 November baseline](implementation/development-baseline-20261114.md).
   Preserve the old shared development database; its earlier 118-pending-migration
   finding is not authorization to upgrade it. Local fixture credentials stay private.
-  The owner subsequently authorizes the narrow documentation-index CI improvement
-  and publication sequence. Use the PR/check-run record for hosted acceptance;
-  local commits do not imply push, PR, integration or deployment.
+  The narrow documentation-index CI improvement is committed and locally verified.
+  Automatic review still requires explicit private-destination/publication-scope
+  confirmation; the general "ok proceed" did not satisfy its publication check.
+  Prefer a branch-only push for backup without CI until PR scope is approved.
+  Local commits do not imply push, PR, integration or deployment.
 
 - Separate Django web and standalone Kotlin/Compose Android loan prototypes have
   handover specifications dated 8 November. They are not implemented capabilities
