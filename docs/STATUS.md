@@ -7,6 +7,40 @@ tags: [status, architecture]
 
 # Status
 
+## CI setup profile and empty-base rehearsal completed (14 November)
+
+The [setup profile](implementation/ci-setup-profile-20261114.md) uses existing
+successful CI job metadata/logs, with no hosted dispatch. Current main is freshly
+verified as `a1991bdb`. Work uses one local branch,
+`work/ci-setup-profile-20261114`, in the existing checkout; separate UI `f7c88771`,
+recovery `7f0721aa`, historical refs and three stashes remain preserved.
+
+Each full run currently builds eight base schemas and eight initial Django test
+schemas. On accepted main run 43576912206, repeated base preparation/startup takes
+17.98 summed runner-minutes. Keeping full validation in mandatory foundation and
+role provisioning everywhere makes about 15.5 runner-minutes a candidate for
+removal. This is an opportunity, not implemented savings; wall-clock reduction
+would be much smaller. All ordinary test migrations/RLS coverage must remain.
+
+A new disposable, role-provisioned cluster keeps zero base application tables
+while the complete Rates lane and registry/startup guards pass: 60 tests, no
+failures/errors/skips, with normal test migrations. The test DB is destroyed and
+the exact task container removed without persistent volumes. This does not yet
+prove the other non-foundation lanes or a modified hosted workflow.
+
+Both after-change runs account for all 3,205 timed Loans cases/370 classes. The
+profile covers 345 classes; 25 fallback classes are included, not omitted. Timing
+interpretation is clarified: Django outer per-case hooks as well as class fixtures
+and runner work can fall outside unittest per-case durations. Do not blindly
+replace weights or call that residual avoidable fixture cost.
+
+Only documentation changes in this checkpoint. Workflow, gates, timing profile,
+application code, existing databases and production remain unchanged by this work.
+Evidence stays under ignored `.tmp/ci-setup-profile-20261114/`. Next implement the
+small foundation-only base-schema cut on this same branch, validate the other
+lanes and publish one reviewed final revision when selected; no new PR or hosted
+CI is started for profiling.
+
 ## CI consolidation integrated and verified (14 November)
 
 [PR #43](https://github.com/rajeshr188/rokkad/pull/43) is merged as `607093ef` using

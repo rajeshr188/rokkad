@@ -7,6 +7,23 @@ tags: [plans, active]
 
 # Active work
 
+## Current CI task: setup profile completed; implementation next
+
+Use the existing `work/ci-setup-profile-20261114` branch from main `a1991bdb`.
+The [measured profile](../implementation/ci-setup-profile-20261114.md) identifies
+about 15.5 summed runner-minutes of candidate repeated base-schema/startup work,
+while retaining role provisioning and all independent test-database migrations.
+An empty-base rehearsal passes 60 existing Rates/registry/startup tests with
+normal migrations and restricted-role fixtures; the disposable cluster is removed.
+No hosted CI is started, and no workflow or shard profile is changed yet.
+
+Next keep full base-schema/runtime/image validation in mandatory foundation, with
+role provisioning in every lane and existing test-step guards still meaningful.
+Rehearse other non-foundation packages, preserve all test identities/RLS/migration
+coverage, then publish one final reviewed implementation revision when selected.
+Keep this profiling checkpoint with that implementation rather than opening an
+extra PR now. Separate UI and compatible recovery work remain preserved.
+
 ## Current working set and CI priority
 
 Fixture-only extraction and conservative impact selection are integrated through
