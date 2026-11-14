@@ -7,16 +7,20 @@ tags: [status, architecture]
 
 # Status
 
-## One simplification batch; local checks before more CI (14 November)
+## Simplification batch publication checkpoint (14 November)
 
 The owner reviews the loan-detail slice and confirms simplification includes
 unnecessary engineering/architecture. UI PR #46 starts at `46b184c5`, preserving
 original UI `f7c88771` and accepted main `64f01f12` through merge `a74ceeb1`.
 After the owner asks to reduce CI costs, UI-only run 43587795363 is cancelled;
-it is not passing hosted acceptance. No merge, main push or deployment follows.
-Prepare the generic Data tools removal locally, then consolidate onto this same
-PR before one final publication. Its successor task branch is local preparation
-in the same checkout, not another PR or worktree. Keep main/recovery/stashes held.
+it is not passing hosted acceptance and is not used to authorize integration.
+The completed generic Data tools removal is consolidated onto this same PR through
+`619a6392` (formatter-only AST-preserving test checkpoint) and `a61c172c` (removal).
+Its local successor ref is retired after a normal fast-forward; no second PR or
+worktree is created. Keep recovery, historical progress and all three stashes held.
+No production operation is selected. Use [PR #46](https://github.com/rajeshr188/rokkad/pull/46)
+for final exact-revision hosted acceptance and integration state; this source
+records the verified local checkpoint before the one combined publication.
 
 The direction includes removing unnecessary engineering and architectural layers,
 as well as simplifying use. Assess actual callers, responsibilities and retained
@@ -46,8 +50,10 @@ CI guards pass locally. Database-forbidden discovery covers all 3,206 current
 Loans cases across 370 classes; the existing unchanged balancer assigns
 971/1,069/1,166 cases, coverage SHA `ba3328926ca2a6fe4e5a33bfb4e6d7e0fd5b2f7afbfd252d12eb13742ee0829f`.
 The new UI regression accounts for the extra case; no profile or shard algorithm
-is changed. Consolidate local commits onto PR #46, retire the local successor ref
-and publish one completed batch. Full hosted acceptance is still pending.
+is changed. Local commits are consolidated on the existing PR branch. Final PR
+and main acceptance are recorded in PR #46; this local record makes no claim that
+the cancelled earlier run passed. Avoid a separate prose push solely to record
+hosted results. A merge/pull is not deployment.
 
 ## CI phase closed; loan-detail review resumed (14 November)
 
