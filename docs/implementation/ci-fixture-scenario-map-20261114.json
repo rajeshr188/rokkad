@@ -1,0 +1,126 @@
+{
+  "purpose": "Historical identity-to-scenario map for fixture-only deduplication; not a runtime test-selection policy.",
+  "date": "2026-11-14",
+  "source_baseline": "7feace0ea107303398915a10d6e7dc6b2283bc77",
+  "formatting_checkpoint": "a57d761ebba28b9e76ddc2b9568a63588d90698b",
+  "removed_inherited_scenarios": 77,
+  "retained_defining_scenarios": 58,
+  "new_lightweight_guard": "apps.tenant_apps.data_portability.tests.test_fixture_discovery.FixtureDiscoveryTests.test_shared_fixtures_do_not_inherit_test_scenarios",
+  "discovery": {
+    "apps.tenant_apps.data_portability.tests": {
+      "raw_occurrences": {
+        "before": 808,
+        "after": 694
+      },
+      "raw_unique": {
+        "before": 747,
+        "after": 671
+      },
+      "django_occurrences": {
+        "before": 747,
+        "after": 671
+      },
+      "django_unique": {
+        "before": 747,
+        "after": 671
+      }
+    },
+    "apps.tenant_apps.loans.tests": {
+      "raw_occurrences": {
+        "before": 3598,
+        "after": 3598
+      },
+      "raw_unique": {
+        "before": 3205,
+        "after": 3205
+      },
+      "django_occurrences": {
+        "before": 3205,
+        "after": 3205
+      },
+      "django_unique": {
+        "before": 3205,
+        "after": 3205
+      }
+    }
+  },
+  "scenarios": {
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_bundle_busy_row_is_retryable_and_does_not_leave_partial_identities": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_bundle_busy_row_is_retryable_and_does_not_leave_partial_identities",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_bundle_cancellation_serializes_with_combined_commit": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_bundle_cancellation_serializes_with_combined_commit",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_bundle_snapshot_blocks_writes_and_phantoms_without_blocking_other_workspaces": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_bundle_snapshot_blocks_writes_and_phantoms_without_blocking_other_workspaces",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_bundle_staging_respects_whole_bundle_capacity": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_bundle_staging_respects_whole_bundle_capacity",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_changed_preset_saves_append_distinct_versions": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_changed_preset_saves_append_distinct_versions",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_child_commit_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_child_commit_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_combined_bundle_commit_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_combined_bundle_commit_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_commit_of_same_approval_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_commit_of_same_approval_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_complete_loan_history_commit_creates_one_aggregate": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_complete_loan_history_commit_creates_one_aggregate",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_first_child_exports_share_ids": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_first_child_exports_share_ids",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_first_exports_allocate_same_stable_identity": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_first_exports_allocate_same_stable_identity",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_first_relationship_exports_share_both_identities": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_first_relationship_exports_share_both_identities",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_identifier_commit_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_identifier_commit_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_preset_saves_reuse_identical_version": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_preset_saves_reuse_identical_version",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_relationship_commit_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_relationship_commit_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_role_commit_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_role_commit_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_concurrent_xlsx_preset_commit_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_xlsx_preset_commit_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_relationship_commit_locks_both_parties_and_relationship": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_relationship_commit_locks_both_parties_and_relationship",
+    "apps.tenant_apps.data_portability.tests.test_business_package_command.BusinessPackageCommandTests.test_role_commit_locks_destination_rows_even_when_type_ids_differ": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_role_commit_locks_destination_rows_even_when_type_ids_differ",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_active_history_preview_rollback_commit_and_replay": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_active_history_preview_rollback_commit_and_replay",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_cancellation_and_unauthorized_access": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_cancellation_and_unauthorized_access",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_closed_history_exports_and_imports_into_other_workspace": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_closed_history_exports_and_imports_into_other_workspace",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_closed_history_restores_settlement_custody_and_termination": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_closed_history_restores_settlement_custody_and_termination",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_decimal_spelling_and_equal_same_day_payments_preserve_identity": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_decimal_spelling_and_equal_same_day_payments_preserve_identity",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_failure_categories_survive_preview_without_admitting_history": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_failure_categories_survive_preview_without_admitting_history",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_imported_active_and_closed_export_exact_roundtrip": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_imported_active_and_closed_export_exact_roundtrip",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_imported_active_loan_accepts_native_repayment_and_exports_it": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_imported_active_loan_accepts_native_repayment_and_exports_it",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_mapping_tamper_and_expired_confirmation_fail": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_mapping_tamper_and_expired_confirmation_fail",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_missing_history_and_duplicate_json_fail_closed": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_missing_history_and_duplicate_json_fail_closed",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_native_origination_export_can_preview_as_complete_history": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_native_origination_export_can_preview_as_complete_history",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_offset_custody_timestamp_roundtrip": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_offset_custody_timestamp_roundtrip",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_parser_bounds_and_published_schema_examples": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_parser_bounds_and_published_schema_examples",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_preview_rejects_missing_borrower_and_incomplete_source": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_preview_rejects_missing_borrower_and_incomplete_source",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_real_http_upload_preview_confirm_export_and_csrf": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_real_http_upload_preview_confirm_export_and_csrf",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_revoked_permission_blocks_commit_and_completed_replay": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_revoked_permission_blocks_commit_and_completed_replay",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_rls_and_immutable_provenance_and_finished_batch": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_rls_and_immutable_provenance_and_finished_batch",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_stale_approval_duplicate_source_and_late_commit_failure": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_stale_approval_duplicate_source_and_late_commit_failure",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedHistoryTests.test_wrong_financial_checkpoint_rolls_back_whole_loan": "apps.tenant_apps.data_portability.tests.test_loan_history.LoanHistoryTests.test_wrong_financial_checkpoint_rolls_back_whole_loan",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_approval_requires_confirmation_exact_operator_batch_and_fresh_signature": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_approval_requires_confirmation_exact_operator_batch_and_fresh_signature",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_bounded_staging_extracts_once_and_preserves_per_loan_approval": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_bounded_staging_extracts_once_and_preserves_per_loan_approval",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_bounded_staging_late_source_failure_creates_no_batches": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_bounded_staging_late_source_failure_creates_no_batches",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_bounded_staging_limits_duplicates_and_authorization_before_source_access": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_bounded_staging_limits_duplicates_and_authorization_before_source_access",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_browser_review_explicit_confirmation_and_csrf": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_browser_review_explicit_confirmation_and_csrf",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_cancel_erases_staging_only_and_remains_in_correct_profile": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_cancel_erases_staging_only_and_remains_in_correct_profile",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_confirmed_linode_profiles_stage_commit_and_replay_with_canonical_parties": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_confirmed_linode_profiles_stage_commit_and_replay_with_canonical_parties",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_exact_payment_exclusion_is_source_bound_and_retains_raw_rows": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_exact_payment_exclusion_is_source_bound_and_retains_raw_rows",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_forged_archive_selection_or_source_facts_cannot_stage": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_forged_archive_selection_or_source_facts_cannot_stage",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_missing_maturity_uses_calendar_months_from_original_date": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_missing_maturity_uses_calendar_months_from_original_date",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_operator_command_stages_one_review_and_prints_browser_route": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_operator_command_stages_one_review_and_prints_browser_route",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_recorded_longer_tenure_is_not_replaced_by_fallback": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_recorded_longer_tenure_is_not_replaced_by_fallback",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_scope_and_revocation_are_rechecked_on_completed_replay": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_scope_and_revocation_are_rechecked_on_completed_replay",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_source_staging_preview_commit_retry_and_profile_separation": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_source_staging_preview_commit_retry_and_profile_separation",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_staged_source_profile_and_completed_records_are_immutable": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_staged_source_profile_and_completed_records_are_immutable",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_staging_preserves_legacy_label_and_unverified_source_value_without_promoting_it": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_staging_preserves_legacy_label_and_unverified_source_value_without_promoting_it",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_stale_preview_rolls_back_the_financial_commit": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_stale_preview_rolls_back_the_financial_commit",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_unauthorized_staging_never_reads_dump_and_missing_tenure_requires_owner_evidence": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_unauthorized_staging_never_reads_dump_and_missing_tenure_requires_owner_evidence",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_versioned_profile_cannot_cross_source_schema": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_versioned_profile_cannot_cross_source_schema",
+    "apps.tenant_apps.data_portability.tests.test_delegated_loan_preparation.DelegatedLegacyTests.test_versioned_profile_staging_preserves_ledger_and_rejects_source_drift": "apps.tenant_apps.data_portability.tests.test_legacy_opening.LegacyOpeningTests.test_versioned_profile_staging_preserves_ledger_and_rejects_source_drift",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_bundle_busy_row_is_retryable_and_does_not_leave_partial_identities": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_bundle_busy_row_is_retryable_and_does_not_leave_partial_identities",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_bundle_cancellation_serializes_with_combined_commit": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_bundle_cancellation_serializes_with_combined_commit",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_bundle_snapshot_blocks_writes_and_phantoms_without_blocking_other_workspaces": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_bundle_snapshot_blocks_writes_and_phantoms_without_blocking_other_workspaces",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_bundle_staging_respects_whole_bundle_capacity": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_bundle_staging_respects_whole_bundle_capacity",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_changed_preset_saves_append_distinct_versions": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_changed_preset_saves_append_distinct_versions",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_child_commit_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_child_commit_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_combined_bundle_commit_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_combined_bundle_commit_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_commit_of_same_approval_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_commit_of_same_approval_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_complete_loan_history_commit_creates_one_aggregate": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_complete_loan_history_commit_creates_one_aggregate",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_first_child_exports_share_ids": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_first_child_exports_share_ids",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_first_exports_allocate_same_stable_identity": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_first_exports_allocate_same_stable_identity",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_first_relationship_exports_share_both_identities": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_first_relationship_exports_share_both_identities",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_identifier_commit_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_identifier_commit_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_preset_saves_reuse_identical_version": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_preset_saves_reuse_identical_version",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_relationship_commit_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_relationship_commit_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_role_commit_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_role_commit_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_concurrent_xlsx_preset_commit_creates_once": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_concurrent_xlsx_preset_commit_creates_once",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_relationship_commit_locks_both_parties_and_relationship": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_relationship_commit_locks_both_parties_and_relationship",
+    "apps.tenant_apps.data_portability.tests.test_exchange_snapshot.ExchangeSnapshotTests.test_role_commit_locks_destination_rows_even_when_type_ids_differ": "apps.tenant_apps.data_portability.tests.test_concurrency.PortabilityConcurrencyTests.test_role_commit_locks_destination_rows_even_when_type_ids_differ"
+  }
+}
