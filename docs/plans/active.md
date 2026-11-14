@@ -11,12 +11,15 @@ tags: [plans, active]
 
 The owner reviews the UI and selects removal of unnecessary engineering layers.
 Generic Data tools has no known operator use; retire its dynamic model pipeline,
-preserving Party exports and reviewed import/transfer/recovery. Prepare on the
-local successor branch, then consolidate onto PR #46 and retire that local ref.
+preserving Party exports and reviewed import/transfer/recovery. Local preparation
+is consolidated onto PR #46; the successor ref is retired without another checkout.
 The UI-only cloud run is cancelled after the CI-cost request. Finish meaningful
 local tests/review before publishing one final revision. Do not create a second
 PR, push intermediate changes or add another CI project. Keep ordinary final
 checks, financial/recovery/audit/isolation contracts and exact revision evidence.
+Use the PR's final checks/integration result for hosted delivery state; acceptance
+metadata does not need a new documentation-only CI cycle. After integration,
+fast-forward clean main and retire the task ref after exact-head/history checks.
 Production is unchanged; no deployment or broad redesign is selected.
 
 ### Preserved UI checkpoint and acceptance
