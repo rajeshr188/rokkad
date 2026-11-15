@@ -50,16 +50,17 @@ source/cash distinctions, preparation revisions and photo/financial recovery are
 preserved. The final relevant selection passes 236 tests, plus six real-browser
 journeys in two cases. This is local on the same branch; no schema/grant change,
 push, hosted CI, main integration or deployment is selected. Source `9106aa45`
-is committed locally and running in the existing review service. Tenure is also
+is the initial unified-entry checkpoint; the current review candidate is below. Tenure is also
 collapsed by default, with six offline template checks and four read-only local
 browser checks passing after the main regression batch. Await the owner's local review.
 
 The owner now selects stabilization using the [local review pack](../implementation/local-release-review-pack-20261115.md).
 Seven fictional records cover four ordinary/imported journeys and a cutover
 boundary, preserving existing local progress. A payment-page unbound-form crash
-is fixed without relaxing its cutover rule; 37 selected regressions pass. Finish
-local page verification and the owner's punch list, then prepare one final
-publication revision. Origin was freshly fetched and remains at `5d88750b`.
+is fixed without relaxing its cutover rule; 37 selected regressions pass. Source
+`d8ac7392` runs locally, with 13 HTTP pages and 26 styled desktop/mobile page
+checks passing. The temporary test database is removed; the review pack remains.
+Finish the owner's punch list, then prepare one final publication revision. Origin was freshly fetched and remains at `5d88750b`.
 No hosted CI, PR, main merge or deployment is selected.
 
 ## Previous simplification batch completed

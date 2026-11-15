@@ -1,5 +1,5 @@
 ---
-status: local-verification
+status: verified-local
 owner: loans
 updated: 2026-11-15
 tags: [loans, release, review, synthetic-data]
@@ -53,6 +53,12 @@ or add fictional payments. Do not reseed/reset the pack over those changes.
    balance without replaying an original payout; closed zero debt does not turn
    unknown original principal into zero. Date restrictions remain enforced.
 
+The local Workspace has no monitoring policy configured. A No monitoring policy
+message is its existing setup state; this pack checks entry and servicing rather
+than claiming assessed collateral health. Original proceeds and today's collection
+amount have different dates/purposes: RV15-BOOK-001 retains proceeds of 11,975.50,
+while its collection amount on 15 November is 12,180.51, including 180.01 interest.
+
 Make one punch list of incorrect amounts/states/dates, lost facts/photos,
 confusing text or unnecessary steps. New features and deeper state/schema work
 remain outside this release candidate.
@@ -85,3 +91,30 @@ After verification, retain the scoped fix and this review record locally, refres
 the existing review image, and complete the owner's punch list before selecting
 one PR revision for required hosted acceptance. This pack does not claim a
 complete-suite run or production deployment.
+
+
+## Verified local handoff
+
+Fix source **`d8ac7392`** is committed locally and running at localhost in image
+`bbb2b1b96a36df6db2486798870aad27730e0dcabb1b0139df9cc54e1d8a741a`.
+The owner migration plan is empty. Runtime remains `rokkad_runtime`, without
+superuser or BYPASSRLS. The existing database/media volumes and all three original
+local loans remain; the temporary regression database/container and credentials
+are removed. Draft #6 still has no financial event; imports each have one opening
+event and no payout. The browser verification makes no financial submissions.
+
+Password login and all 13 detail/review/payment URLs return HTTP 200. Twenty-six
+fully styled desktop/mobile checks pass without horizontal overflow or JavaScript
+errors. Browser fixtures supply the repository's exact SHA-384-verified Bootstrap
+assets when the headless environment cannot reach the CDN; initial unstyled probes
+are not the layout acceptance. Mobile screenshots of the closed position and
+blocked payment page are inspected. The ready opening has payment enabled; the
+cutover-date record displays its restriction with recording disabled.
+
+Whole-candidate Ruff/Black passes for 42 changed Python files. Database-forbidden
+collection verifies 3,246 Loans cases / 375 classes and complete three-shard
+coverage; this is discovery, not full-suite execution. The local CI selector
+correctly selects full acceptance with eight database jobs for the eventual PR;
+none is dispatched. The final human punch list remains the owner's next step.
+No further feature expansion, remote publication, merge or production deployment
+occurs in this handoff.
