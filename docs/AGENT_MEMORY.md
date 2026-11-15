@@ -43,6 +43,13 @@ The earlier Workspace-routing baseline remains in the
   promotion and explicit retirement. The hourly backup parent holds one existing
   kernel file lock across generation/publication/retention. Preserve hourly RPO
   and protected historical/image/configuration holds; an upload is not a restore.
+- `rokkad-production-backups` holds rotating operational points and separate
+  protected historical/release custody. Moving verified copies off the server
+  increases R2 use; it does not close remote retention. Give protected holds a
+  named recovery purpose and finite review date, preserving unique unresolved
+  work and migration/runtime dependencies before selecting exact expiry. Never
+  apply a blanket bucket-age rule. See the
+  [bucket explanation](implementation/development-deployment-efficiency-20261115.md#why-the-backup-bucket-grows-during-cleanup).
 - The [remaining storage audit](plans/production-storage-retirement-20261115.md)
   distinguishes original/import JSONL evidence from generated copies. Current
   operational dumps cover only the live DB, not 26 older database copies.
