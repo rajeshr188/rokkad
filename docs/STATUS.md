@@ -16,7 +16,7 @@ in each accepted run, with the task ref retired and original UI history retained
 No production operation followed. Recovery, historical refs and three stashes remain.
 
 The owner reviewed the audit and approves the five recommended simplification
-tasks. The [audit and proposed batch](implementation/pawn-lending-simplification-audit-20261114.md)
+tasks. The [audit and verified local batch](implementation/pawn-lending-simplification-audit-20261114.md)
 reviews current entry, financial reads, payment, closing, corrections, setup,
 monitoring, recovery and image boundaries. It distinguishes stale presentation
 machinery, uncalled helper candidates, proven collateral mapping duplication,
@@ -47,11 +47,31 @@ selected forms/histories. Four independent 20-row histories retain all records,
 scope and legacy amendment links. All 58 selected setup cases and 28 onboarding/
 access cases pass; the isolated onboarding rerun uses canonical role fixtures in
 the disposable database. Command/review/authorization boundaries remain exact.
-All five selected cuts are locally verified. Optional image cleanup can join
-only after independent package/startup/docs
-checks. Earlier database-free characterization is preliminary evidence, not full
-implementation acceptance. No push, PR, hosted CI or deployment is selected;
-the publication gate stays held until the completed local batch is verified.
+All five selected cuts are locally verified. Final agreement-source display polish
+passes 47 review/display/LTV cases without changing signed source strings. Two
+private HTTP checks also reproduce the original error and complete both exact
+economic cases, including their distinct register/licence and numbering settings.
+A restricted-role browser case passes desktop/mobile and mobile no-JS checks:
+posted values/photos survive refresh; payment disclosures retain known zero and
+have no overflow, JS error or extra financial rows from presentation actions.
+
+The optional wheel-layer cut passes independent parity checks: all 64 installed
+packages and 83-file static digest match; non-root guarded runtime startup and nine
+document cases per image pass. Measured image size is 78.3 MiB (16.2%) smaller,
+with eight instead of nine layers. This is not a server-memory or unique host-disk
+saving claim. Comparison images use the earlier core snapshot; eventual release
+must rebuild the committed final revision. Test-package/dev-toolbar removals stay
+separate candidates. Final Ruff/Black, 36 local CI/boundary guards, dependency,
+archive, hygiene, JS and document checks pass. Complete Loans discovery verifies
+3,218 cases / 373 classes and three-shard coverage; those are not full-suite runs.
+No push, PR, hosted CI, main merge or deployment is selected. Next Git action:
+fresh fetch and complete batch review when publication is selected, then one PR
+with required checks on the exact final revision. Remote information is cached.
+The disposable task database/container, two comparison image tags and expired
+task credentials are removed after acceptance; private evidence is retained.
+The merged temporary fix ref is retired with its commit retained in this branch.
+Recovery, historical refs and all three stashes remain. Unrelated concurrent
+Status edits are preserved uncommitted and excluded from this batch's commits.
 
 Before PS-02/PS-03, the existing changed-file Black gate requires normalizing two
 legacy modules (`pawn_interest` and renewal actions). Keep that formatting in a

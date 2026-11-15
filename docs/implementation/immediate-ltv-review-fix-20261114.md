@@ -1,7 +1,7 @@
 ---
 status: local-validation
 owner: loans
-updated: 2026-11-14
+updated: 2026-11-15
 tags: [loans, origination, ltv, regression]
 related:
   - ../adr/2026-10-19-loan-ltv-exceptions.md
@@ -19,8 +19,9 @@ disbursing it, succeeded.
 
 Read-only production inspection confirmed the running source revision
 `22bf77a2a74f19678ac2bfae3cb5eed896bbc922`, image `e4b32e6f2ee0`, SIMPLE workflow,
-and two ACTIVE completed loans. All database inspection used forced read-only
-transactions, statement/lock timeouts and explicit loan/Workspace scope. No
+and two ACTIVE completed loans. Database inspection used forced read-only
+transactions and statement/lock timeouts. A bounded identifier lookup was followed
+by JCL-scoped economic extraction for the two requested loans. No
 production data, processes, privileges or configuration were changed.
 
 The exact retained economic inputs were reproduced with synthetic customer and
@@ -103,9 +104,11 @@ loopback-only PostgreSQL tmpfs clusters with a separately provisioned restricted
 role. Existing local business databases are not used. Task containers and test
 databases are removed after execution.
 
-Work is isolated on `fix/simple-ltv-review-20261114`, based on accepted main
-`5d88750b`. The earlier simplification audit remains committed on
-`work/pawn-simplification-batch-20261114` at `6bf6f692`; the recovery checkout and
-historical progress are retained. This investigation selects no push, PR, hosted
-CI run, merge or deployment. Preserve this verified fix as a scoped local commit,
-then include its review and hosted checks in the next deliberate publication.
+The fix is local commit `56cb723f`, originally isolated from main `5d88750b`, then
+included with audit `6bf6f692` on `work/pawn-simplification-batch-20261114` through
+local merge `2731ab23`. A final private rerun on 15 November passes both checks
+with separate register/licence mappings, original validity dates and exact
+allocated loan references, matching each complete retained economic payload after
+ID remapping. The recovery checkout and historical progress remain retained.
+No push, PR, hosted CI, main integration or deployment is selected. Include the
+fix in the next deliberate combined publication with exact-revision checks.

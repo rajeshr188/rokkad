@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-10-17
+updated: 2026-11-15
 tags: [loans, license, series, numbering, policy]
 related:
   - ../adr/2026-08-09-girvi-capability-extraction-into-loans.md
@@ -14,21 +14,29 @@ related:
 
 ## Business lending terms and entry preference
 
-The local setup simplification presents effective terms for a selected register
+Setup has separate **Lending terms** and **Monitoring** sections. Each loads its
+own forms and paginated history; all saved policy versions remain reachable.
+Lending terms presents effective terms for a selected register
 and date, with source-aware rates, calculation rules, fees, tenure and prospective
 valuation. Narrow rate/tenure/upfront changes use the existing policy writers and
 review. A narrower calculation policy remains a complete override, which the
 operator must review; it does not acquire implicit per-field inheritance.
 
-The New loan screen default has an independent Workspace/licence/register
-preference. With no explicit preference at a scope, the existing financial-policy
-default remains a compatibility fallback. Explicit INHERIT follows the broader
-scope; the ultimate default remains direct. These current presentation choices
+The owner selects one **New loan entry path** for the Workspace. Licence/register
+choices still resolve numbering and economic terms. Retained scoped preferences
+remain history/portability evidence and can supply the Workspace fallback only
+when active registers agree; conflicting legacy paths block New loan until the
+owner chooses a Workspace path. There is no per-submission mode switch or hidden
+opposite-mode form cache. These presentation choices
 do not change loan terms, number assignment, current monitoring or repayment/
 closing mode. Legacy repayment defaults retain their existing reader.
 See the [implementation and release boundary](../implementation/business-lending-terms-20261017.md).
 
 ## Current monitoring and retained entry references
+
+Calculated monitoring LTV displays as a percentage to at most two decimal places;
+configured six-place ratios retain up to four percentage places. Display rounding
+does not change threshold comparisons, fingerprints or saved financial evidence.
 
 The local [approval numbering implementation](../implementation/approval-numbering-20261017.md)
 keeps new direct preparations unnumbered until first approval. Their existing ID

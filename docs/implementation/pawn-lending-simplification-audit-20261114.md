@@ -1,23 +1,25 @@
 ---
-status: audited-local
+status: implemented-local
 owner: project
 updated: 2026-11-15
 tags: [loans, pawn, architecture, simplification, audit, batching]
 related: [project-simplification-assessment-20261113.md, ../domain/pawn-loan-financial-read-models.md, ../plans/active.md]
 ---
 
-# Pawn-lending simplification audit and proposed batch
+# Pawn-lending simplification audit and verified local batch
 
 ## Decision and current state
 
 Bundle the remaining proven PawnLoan simplifications as small local commits on
 one branch, with a final local acceptance run and owner review before publication.
 Do not open a PR or start hosted CI for this audit or intermediate implementation.
-This audit defines the proposed implementation scope; its runtime changes are not
-implemented by this documentation checkpoint. Existing financial rules and
+The initial audit at `6bf6f692` was documentation-only. The five owner-approved
+cuts, preceding LTV save fix and display audit are now implemented and locally
+verified below. Existing financial rules and
 supported capabilities are not declared unnecessary by their size or age.
 
-Baseline is freshly verified local/remote main `5d88750b186888b0d1dc40394ccf4e43462f3b31`.
+Baseline is main `5d88750b186888b0d1dc40394ccf4e43462f3b31`, matched against
+GitHub at the 14 November audit checkpoint; remote information is now cached.
 [PR #46](https://github.com/rajeshr188/rokkad/pull/46) already integrates compact
 collateral corrections and generic Data tools retirement. Its final
 [PR run](https://github.com/rajeshr188/rokkad/actions/runs/43589672710) and
@@ -27,7 +29,7 @@ Original UI history, recovery `7f0721aa`, historical refs and three stashes rema
 The current local branch is `work/pawn-simplification-batch-20261114` in the existing
 checkout; there is no additional worktree. Production is not changed.
 
-## Review method and limits
+## Initial source-audit method and limits
 
 - Parse every maintained Loans runtime Python module and inventory its templates,
   large files, exact function-body duplicates, forwarding functions and lexical
@@ -41,13 +43,13 @@ checkout; there is no additional worktree. Production is not changed.
 - Check earlier plans against delivered code. LS-01 through LS-06 and the November
   origination consolidation are delivered foundations, not remaining tasks.
 
-The whole Loans package has **446 runtime Python files / 97,796 lines**, including
+At the audit baseline the Loans package has **446 runtime Python files / 97,796 lines**, including
 173 service, 92 web, 68 selector, 28 model and 19 domain files. It also has 208
 templates, 249 test files and 105 migration-package files. Initializers and helper
 files are counted; Khata, Funding, documents and management commands are included.
 These are scope measurements, not a count of unnecessary PawnLoan code.
 
-This is a source/contract audit with focused characterization, not an exhaustive
+The initial source/contract audit with focused characterization is not an exhaustive
 manual reading of all 97,796 lines, a production usage audit, a security certification
 or a fresh performance benchmark. No server RSS/disk/invoice saving is established.
 Runtime data retention, capability retirement and financial changes need their own
@@ -77,10 +79,10 @@ Local acceptance: 19 display/monitoring/portfolio cases and seven additional ris
 live-HTML checks pass. All Loans/Party/Rates templates compile. Six synthetic
 before/after risk cases preserve exact flags, severity, action and fingerprints;
 only explanatory text differs. Source-only receipts stay ignored under `.tmp`.
-The temporary local batch database is loopback-only, 1 GiB memory limited and
-tmpfs-backed with no persistent volume, and is reused between local checkpoints
-to avoid repeated migration setup. Its credentials stay in local Temp outside
-OneDrive; remove the verified task container after the batch is complete.
+The temporary local batch database was loopback-only, 1 GiB memory limited and
+tmpfs-backed with no persistent volume, and was reused between local checkpoints
+to avoid repeated migration setup. Its credentials stayed in local Temp outside
+OneDrive; the verified task container and credentials are removed after acceptance.
 
 PS-01 is implemented locally: remove opposite-mode JSON/cache parsing, redundant
 translation/item copying, two hidden cache payloads, obsolete JS selection/reset
@@ -143,12 +145,67 @@ review handler apart from its section return URL. The existing browser fixture
 now enters Monitoring explicitly; its assertions are otherwise exact. Receipt:
 `ps05-boundary-proof.json`.
 
-All five selected cuts are locally verified. Next: optional image-layer comparison
-and final quality/handoff checks; publication remains held.
-Image work is conditional on separate installed-package, startup, document and
-layer checks. Keep one active batch branch and one working checkout; retain the
+All five selected cuts are locally verified. Final local checks below also accept
+the small wheel-layer companion; publication remains held.
+Keep one active batch branch and one working checkout; retain the
 recovery checkout and unique historical/checkpoint refs. No runtime-memory or
 production-server saving is inferred from deleted code or local test counts.
+
+### Final local acceptance (15 November)
+
+Two private HTTP checks reproduce the original failure on production source and
+complete both retained economic cases after the fix. Fixtures now also preserve
+the two distinct register/licence mappings, validity dates and allocated loan
+references. Complete frozen economic payloads match after identifier remapping;
+identities/media remain synthetic. The failed original HTTP body was not retained.
+
+Another 47 display/origination/LTV/review cases pass after removing padded percent
+text from the agreement presentation. Saved source strings, signed summaries,
+policy comparison and calculations remain unchanged; trimming occurs in rendering.
+One additional restricted-role browser case passes at 1440px and 390px, plus a
+390px no-JS context: setup sections, posted New loan values and selected photo
+survive refresh, and earlier-receipt values/errors/known zero remain accessible.
+There are no JS errors, horizontal overflows or extra financial rows from these
+presentation actions. Screenshots and receipts remain private in local Temp.
+
+The wheel-layer comparison installs through a temporary read-only BuildKit mount
+instead of retaining the copied wheel archive. Same pinned base and all 64
+installed package versions, identical 83-file static digest, UID 10001, restricted
+runtime role, guarded Gunicorn startup, HTTP/static checks and nine actual document
+tests per image pass. Runtime startup initially correctly rejected a task test
+database without standard runtime grants; owner-only provisioning on that verified
+disposable database corrected the fixture. No production grant or startup guard
+changed. Image size falls from 505,546,222 to 423,467,822 bytes: **82,078,400 bytes
+(78.3 MiB, 16.2%)**, with nine layers becoming eight. These are Docker image sizes,
+not guaranteed unique host-disk, download or RSS savings. Comparison tags were
+built from the `55cc9580` core snapshot before final display polish; they are local
+comparison artifacts, never release candidates. Rebuild the committed final
+revision before eventual release. Evidence stays in the task's local Temp folder.
+
+Final local quality passes Ruff, Black on 18 changed Python files, JS syntax,
+36 CI-selector/result/shard/boundary unit guards, dependency-lock consistency,
+archive preservation, repository hygiene and current documentation links. The
+CI examples printed by those unit tests do not start hosted jobs. Database-free
+discovery finds all **3,218 Loans cases / 373 classes**, with complete three-shard
+coverage; this is discovery verification, not execution of that whole suite.
+Targeted test groups above overlap and are not summed into a full-suite claim.
+No business database, provider or production writer was exercised by local tests.
+
+Do not exclude test/fixture packages from the runtime copy in this batch:
+`django_project.browser_acceptance` still imports maintained journey fixtures.
+Dev-only debug-toolbar separation also remains a separate dependency decision.
+Next Git action is a fresh fetch and complete batch review when publication is
+selected, followed by one PR with required checks on its exact final revision.
+No push, PR, hosted CI, main merge or deployment occurs in this local batch.
+
+Task cleanup verifies removal of the disposable tmpfs database/container and both
+comparison image tags. Expired task database credentials are removed; private
+economic evidence and test receipts remain outside OneDrive. No global Docker
+prune, volume deletion, historical image deletion or business database migration
+is performed. The fully merged temporary fix branch is retired; its commit
+`56cb723f` remains in batch history. Recovery `7f0721aa`, historical refs and all
+three pre-existing stashes remain. Any unrelated concurrent Status note stays
+uncommitted and is excluded from this batch's scoped commits.
 
 Preparatory quality checkpoint: the existing Black gate on changed Python files
 requires formatting `pawn_interest.py` and `pawn_renewal_actions.py` before their

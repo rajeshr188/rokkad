@@ -59,8 +59,8 @@ The earlier Workspace-routing baseline remains in the
 - The owner-selected CI optimization phase is complete after PR #45 and full
   PR/main acceptance. PR #46 now integrates the reviewed collateral UI and generic
   model Data tools retirement, with full PR/main acceptance and task-ref retirement.
-  The current PawnLoan audit defines a proposed local batch; do not open a PR or
-  start hosted CI for audit/intermediate edits. Previous
+  The approved PawnLoan batch is implemented and verified locally; publication
+  remains held. Do not open a PR or start hosted CI for intermediate edits. Previous
   profiling/backlog suggestions do not select another infrastructure task. Read
   Status for current Git, local UI and release identities.
 
