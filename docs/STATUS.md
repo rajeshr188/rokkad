@@ -7,6 +7,33 @@ tags: [status, architecture]
 
 # Status
 
+## Cost priority and APPROVED dependency audit (15 November)
+
+The owner prioritizes reducing the supplied $43/month G7 Dedicated production
+bill. The [updated capacity review](implementation/production-capacity-review-20261113.md#15-november-cost-priority)
+compares shared 4 GB ($24), shared 2 GB ($12) and Nanode ($5) base compute.
+Assess shared 4 GB first, then the cheapest plan that passes measured memory,
+disk, latency, backup and scheduled-work requirements. The 13 November capacity
+observations are historical; no fresh server metrics or plan change occurred.
+No application refactor is required before this capacity/cost assessment.
+
+The approved [internal-state dependency audit](implementation/approved-state-retirement-audit-20261115.md)
+is complete. It identifies combined native recording, renewal, unpaid valuation
+refresh, reversal, documents, immutable snapshots and native recovery contracts.
+Recommend retaining the existing agreement store while considering direct
+DRAFT-to-ACTIVE finalization in a later bounded batch. Reverse-to-draft changes
+the editable-state boundary and remains a proposal for owner review. No runtime
+implementation, migration, role change or production operation was performed.
+
+Reuse the existing local task branch; retain its integration checkpoint and this
+scoped audit/cost record locally without publication or hosted CI. Main remains
+`5923d971`, freshly fetched and unchanged at task start. Keep recovery, stashes
+and review data. Next Git action: include these local documentation checkpoints
+in the next approved publication batch; do not recreate the retired remote branch
+just to publish audit notes. The working checkout stays on the retained task branch
+for local document review; the earlier return-to-main note describes that earlier
+integration handoff.
+
 ## PR #47 integration checkpoint (15 November)
 
 The owner selects merge and local reconciliation after final acceptance.

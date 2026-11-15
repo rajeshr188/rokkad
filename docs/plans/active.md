@@ -7,6 +7,25 @@ tags: [plans, active]
 
 # Active work
 
+## Current priority: lower production compute cost
+
+The owner's supplied G7 bill is $43/month. Follow the
+[capacity/cost comparison](../implementation/production-capacity-review-20261113.md#15-november-cost-priority):
+assess shared 4 GB ($24) first, then target shared 2 GB ($12) or Nanode ($5) only
+with representative memory, disk and scheduled-work evidence. These are base
+compute prices; exact Chennai availability/account totals still need checking.
+No server resize, purchase or cleanup is selected. The next operations step is
+a fresh read-only capacity baseline, separate from application implementation.
+
+The [APPROVED dependency audit](../implementation/approved-state-retirement-audit-20261115.md)
+is complete and retained. Direct native finalization is a later bounded candidate;
+snapshot deletion is not recommended. Reverse-to-draft and historical document/
+recovery contracts require review before implementation. No hosted CI is needed
+for this documentation-only checkpoint. Reuse the existing task ref and keep its
+local integration/audit history until the next approved publication batch; keep
+the working checkout there for local document review. Main remains accepted and
+unchanged at `5923d971`; no new worktree or application changes.
+
 ## Current checkpoint: PR #47 main integration
 
 The owner selects merge after the corrected full PR checks pass all 5,178 Django
