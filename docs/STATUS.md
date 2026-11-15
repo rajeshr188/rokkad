@@ -42,7 +42,7 @@ financial/authority/evidence contracts. Current entry-flow guidance is corrected
 Work is local on `work/pawn-simplification-batch-20261114`, in the same checkout.
 
 Local owner review is ready on 15 November at `http://localhost:8000` in the
-existing `rokkad-dev` Compose environment. Its web image records source `07856b9d`;
+existing `rokkad-dev` Compose environment. Its web image now records source `9106aa45`;
 the owner-only migration plan is empty. Existing database/media volumes remain.
 The fictional `synthetic-development` Workspace now has supported lending setup
 and sample ACTIVE loan `PL-A-00001`, recorded through the new action with one
@@ -182,11 +182,17 @@ database-forbidden template checks pass; paper calculation refresh preserves an
 expanded tenure disclosure. This presentation follow-up changes no loan values.
 
 This is the same local branch/checkout. Publication, hosted CI, main integration
-and deployment remain held, with remote information cached. Next Git action is
-this verified scoped commit, then rebuild the existing local review service at
-that source; keep its synthetic database/media volumes. Recovery, historical
-refs and stashes remain retained. Fresh integration review precedes the eventual
-one final PR when publication is selected.
+and deployment remain held, with remote information cached. Next is owner review
+of committed source `9106aa45` at localhost. The existing local web
+service is rebuilt at that exact revision, with an empty owner migration plan
+and its synthetic database/media volumes retained. HTTP/static identity checks
+pass; four additional read-only local browser checks confirm default-collapsed
+tenure, manual expansion, enabled inputs and preserved expansion through source
+recalculation at desktop/mobile. Six earlier template checks also verify errors
+open tenure. The task-owned temporary database and credentials are removed;
+private receipts remain. Recovery, historical refs and stashes remain retained.
+Next Git action when publication is selected: fetch and review integration,
+then prepare one final PR with exact-revision checks.
 
 ## Immediate LTV completion investigation (14 November)
 

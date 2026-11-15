@@ -49,8 +49,10 @@ both factual cases use Record loan. Shared creation identity, existing authority
 source/cash distinctions, preparation revisions and photo/financial recovery are
 preserved. The final relevant selection passes 236 tests, plus six real-browser
 journeys in two cases. This is local on the same branch; no schema/grant change,
-push, hosted CI, main integration or deployment is selected. Rebuild the existing
-review service after the scoped checkpoint, then await the owner's local review.
+push, hosted CI, main integration or deployment is selected. Source `9106aa45`
+is committed locally and running in the existing review service. Tenure is also
+collapsed by default, with six offline template checks and four read-only local
+browser checks passing after the main regression batch. Await the owner's local review.
 
 ## Previous simplification batch completed
 
