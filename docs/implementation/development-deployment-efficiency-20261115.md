@@ -1,5 +1,5 @@
 ---
-status: operations-verified-resize-pending
+status: verified-in-production
 owner: operations
 updated: 2026-11-15
 tags: [development, deployment, backups, costs, retention]
@@ -46,7 +46,8 @@ configuration packages and the 59 old snapshots in private
   supplement pass encrypted R2 readback and authenticated local decryption with
   every member hash checked. The supplement augments the accepted compatible
   application/configuration recovery; it is not a standalone database restore.
-  No app release, schema change, sending change or provider resize is executed.
+  No app release, schema change or sending-policy change is executed. The
+  separately explicitly approved provider resize is completed below.
 
 At **16:20 UTC / 21:50 IST**, the five fixed container IDs, images, start times
 and restart counts are unchanged. Backup health is **OK**, latest local and
@@ -63,9 +64,8 @@ The Linux operator selection passes **77 tests, one skipped** (the fixture age
 integration lacks the age executable inside that test image). Real archive
 encryption/readback/local-key decryption passes separately. Maintained-source
 Ruff, changed-Python Black and all four Compose profile renders pass. Compose
-validation uses empty fixture environments and starts no containers. A mistaken
-local test invocation with nonexistent module names was corrected before this
-complete run; it did not touch production. Full Django/hosted CI is not rerun for
+validation uses empty fixture environments and starts no containers.
+Full Django/hosted CI is not rerun for
 this operations-only checkpoint. Prior source acceptance is not artifact/runtime
 acceptance of the newly built candidate.
 
@@ -171,11 +171,65 @@ storage/requests are free. The additional historical ciphertext is about 8.6 GB,
 roughly $0.13/month at $0.015/GB-month if fully billable before allowances and
 billing rounding. Verify the account total; do not promise a zero bill.
 
-Signed-in Cloud Manager offers shared `g6-standard-2`: 4 GB RAM, two shared CPUs,
-80 GB disk, $24/month base. Current G7 Dedicated is $43/month, so the potential
-base saving is $19/month (44%), before tax/add-ons. The application image/schema
-must stay fixed for the resize. Provider mutation and post-boot capacity
-acceptance remain pending at this checkpoint; no compute saving is claimed yet.
+Signed-in Cloud Manager confirms shared `g6-standard-2`: 4 GB RAM, two shared
+CPUs, 80 GB disk, $24/month base, replacing G7 Dedicated/$43. The owner separately
+explicitly approves this recurring-plan change. Both public target and original
+G7 availability are checked immediately before the operation; capacity is not
+reserved or guaranteed for rollback. Cold resize is selected, automatic disk
+resizing unchecked, and the account reports **Linode 4 GB / RUNNING / resized**.
+The base compute saving is **$19/month, about 44%**, before tax/add-ons/proration.
+This does not claim the entire invoice is $24.
+
+The supervised maintenance lasts **16:32:19–16:49:34 UTC / 22:02:19–22:19:34 IST**
+(about 17 minutes 15 seconds). All nine original active timers are paused and
+disabled for reboot safety, scheduled work drains, web access remains behind
+the existing validated maintenance configuration, and background writers stop.
+A fresh full checkpoint `20261115T163335Z` is encrypted/published, protected
+outside ordinary expiry and verified by full remote readback and local owner-key
+decryption with dump/configuration hashes. No plaintext dump is written locally.
+PostgreSQL stops gracefully before the provider request. The first restoration
+SSH attempt times out while the OS starts; it makes no changes, and connection
+succeeds on the next observation.
+
+After boot, the same container IDs/images/mounts/networks/restart policies,
+database system identifier and migration-history hash pass comparison. Startup
+follows database/proxy then web/monitor/reports. The restricted read-only role
+and 165 forced-RLS tables, upstream HTTP readiness and fresh complete off-server
+backup `20261115T164658Z` pass before original proxy bytes and all nine timers
+are restored. Old receipt timers remain disabled. Public HTTPS home/login 200
+and a CSS-byte comparison against the actual selected web static volume pass.
+The proxy's historical `/srv/static` mount is not the selected application static
+source; verify against the actual web binding. No authenticated financial test transaction or new full
+database restore is performed for this same-image host operation.
+
+At 16:51 UTC, backup health is OK, six recent local dumps remain and available
+disk is **18,973,945,856 bytes / 17.67 GiB**. Natural post-boot receipt cycles
+complete all three scopes. A temporarily visible unnamed container uses the
+current image, exits zero and self-removes; there is no extra persistent service.
+The fresh web cgroup reports zero OOM kills. Its pre-reboot four historical
+kills remain recorded; counters reset on restart and do not prove the cause is
+permanently removed.
+
+A 30-second sample during timer resumption has at least **1.87 GiB available
+RAM**, CPU steal 0–0.05% and a brief full-CPU startup burst. Public GET samples
+take 0.13–0.27 seconds from this workstation; these are availability observations,
+not an authenticated-business throughput benchmark.
+
+The natural **17:00 UTC scheduled backup** completes successfully at **17:02:22**:
+**142 seconds**, service-accounted memory peak **538,558,464 bytes / 513.6 MiB**,
+and encrypted remote readback/retention acceptance. During its overlap with normal
+minute jobs, the 30-second host sample has minimum **2,477,105,152 bytes / 2.31 GiB
+available RAM**, CPU steal **0.05–0.46%** and CPU busy **81–88%**, without synthetic
+load. The service memory peak excludes PostgreSQL work inside its DB container;
+the host-memory samples include it. These are measured observations, not a
+guarantee about every future concurrent peak. At **17:03 UTC**, final checks pass
+backup health OK, matching local/remote `20261115T170000Z`, six local copies,
+17.67 GiB available disk, ten recent complete receipt cycles, unchanged fixed
+IDs/images/mounts and zero new web OOM/automatic restarts.
+
+Representative daytime observation remains required before further downsizing. The
+known suppressed verification-email bounce is retained for explicit source
+review; no suppression/cutoff/recipient/retry/send change is made to clear it.
 The same-size disk target avoids shrinking; 2 GB/50 GB and Nanode/25 GB require
 substantial further disk and workload acceptance and are outside this operation.
 
@@ -184,7 +238,7 @@ substantial further disk and workload acceptance and are outside this operation.
 Use the existing `work/pawn-simplification-batch-20261114` checkout. Retain the
 four prior local commits, recovery worktree and three stashes. Main/origin-main
 remain `5923d971` at the task-start fetch; subsequent remote information is cached.
-Keep this verified tooling/procedure as a scoped local checkpoint, followed by
-the completed operation receipt. No push, PR, hosted CI or application deployment
-is selected. Bundle the local checkpoints into the next authorized publication
+The verified tooling/procedure is local commit `5379043b`, followed by the
+completed operation receipt in a scoped local documentation checkpoint. No push,
+PR, hosted CI or application deployment is selected. Bundle the local checkpoints into the next authorized publication
 with applicable exact-revision checks; a local commit does not deploy.

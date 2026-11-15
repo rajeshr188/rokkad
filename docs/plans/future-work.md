@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-31
+updated: 2026-11-15
 tags: [plans, future-work, ideas]
 related: [active.md, completed.md, ../ROADMAP.md, ../STATUS.md]
 ---
@@ -18,6 +18,24 @@ designs and decisions stay in their linked plans and ADRs. The older
 [backlog](backlog.md) is historical input to review, not a second current idea queue.
 Release requirements such as production media verification stay in their acceptance
 plans; shelving an idea must not hide a release blocker.
+
+## Current review: 15 November 2026
+
+The [operational efficiency work](../implementation/development-deployment-efficiency-20261115.md)
+completes receipt isolation, atomic single-lock backups, verified protected custody
+of all 59 historical snapshots, exact expiry of eleven runtime duplicates and
+the approved shared 4 GB/$24 resize. Available disk is 17.67 GiB and backup health
+OK. This supersedes older numerical disk warnings below; the historical delivery
+entries retain their dates. Keep the hourly/remote/local retention contract.
+
+Remaining capacity work is representative daytime/concurrent-job observation,
+weekly storage/hold review, then separately scoped exact image/database retirement
+where independent recovery is proven. The 26 old DB copies and unresolved image/
+source holds are retained. A 2 GB/Nanode purchase or disk shrink is not selected.
+The known suppressed verification bounce needs explicit source review; changing
+cutoff/suppression/retry is not an optimization. APPROVED-state dependency work
+stays separate from compute savings. Keep accepted main and the running image
+distinct; publish the local operator/documentation batch only when selected.
 
 ## Current review: 31 October 2026
 

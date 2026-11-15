@@ -7,7 +7,60 @@ tags: [status, architecture]
 
 # Status
 
-## Overnight workflow/storage optimization underway (15 November)
+## Shared 4 GB resize and overnight optimization accepted (15 November)
+
+The owner explicitly approves the same-instance cold resize of `106198891` from
+G7 Dedicated/$43 to shared `g6-standard-2`/$24, 4 GB RAM/two CPUs/80 GB, with no
+disk resize. The account UI confirms the offer; public metadata also reports
+the original G7 and selected shared plan available. Availability is not reserved.
+Maintenance runs from **16:32:19 to 16:49:34 UTC / 22:02:19 to 22:19:34 IST**,
+about 17 minutes 15 seconds. The original nine timers are paused/disabled for
+reboot safety, writers drain, a fresh encrypted quiesced checkpoint is protected
+in R2 and verified through local authenticated key decryption and dump/config
+hashes, and PostgreSQL stops gracefully. Cloud Manager confirms the completed
+resize, **Linode 4 GB, RUNNING**. Automatic disk resizing is off. The same IP,
+container IDs/images/mounts/networks, database system identifier and migration
+history are retained. No application release, schema change or financial test
+transaction occurs; runtime stays at source `22bf77a2`/image `e4b32e6f2ee0`.
+
+Restoration starts the same services in dependency order and verifies restricted
+read-only DB identity/165 forced-RLS tables, upstream readiness and a fresh
+completed off-server backup `20261115T164658Z` before reopening access. Original
+proxy bytes and all nine timers are restored; the three old receipt timers stay
+disabled. Public home/login HTTPS 200 and selected static-byte parity pass.
+At 16:51 UTC, backup health is **OK**, six local snapshots remain and disk
+availability is **17.67 GiB**. New web-cgroup OOM count is zero; the historical
+four kills are retained in evidence, not erased by interpreting the reboot reset
+as a fix. Two natural post-boot receipt cycles pass all scopes. A transient current-
+image job exits zero and self-removes; only the five fixed services remain.
+
+Initial 30-second samples during timer resumption retain at least 1.87 GiB
+available RAM and 0–0.05% CPU steal, with a short full-CPU burst. They are not
+representative daytime acceptance. The natural **17:00 UTC hourly backup** also
+passes generation/publication/readback/retention in **142 seconds**, with service
+memory peak 538,558,464 bytes. Concurrent-job samples retain at least 2.31 GiB
+available host RAM, CPU steal 0.05–0.46% and CPU busy 81–88%; no synthetic workload
+is added. At 17:03 UTC, local/remote point `20261115T170000Z` matches, backup
+health is OK, ten recent natural receipt cycles pass and web OOM count stays zero.
+Continue daytime observation before any further downsize; 2 GB/Nanode remain outside this operation. The existing
+suppressed real mail bounce remains an explicit review item, without changing
+suppression, cutoff, retry or send authority. Base compute falls **$43 to $24/month**
+(about $19/44% saving before tax/add-ons), not a claim about the full invoice.
+At 16:55 UTC, the mail diagnostic confirms only `recent_bounced`, zero due work
+and zero queued source problems; this is the retained incident, not a new boot/
+dispatch failure. Both accepted timers are active and the old receipt timers
+remain disabled; all five fixed Docker automatic-restart counts remain zero.
+
+Private phase drivers/evidence are in `.tmp/production-optimization-20261115/`;
+the durable host operation record is `/var/lib/rokkad/operations/shared-resize-20261115`.
+Use its phase/accepted files and the exact recorded timer/proxy/container bindings
+for continuation or recovery; never rerun an earlier cutover/migration script.
+The tested tooling/workflow checkpoint is local commit `5379043b`; retain the
+completed operation receipt as the next scoped local documentation commit. No
+push/PR/hosted CI. See the [assessment and procedure](implementation/development-deployment-efficiency-20261115.md)
+for exact cleanup, tests, limitations and the development-to-production flow.
+
+## Pre-resize workflow/storage checkpoint (15 November)
 
 The owner authorizes optimization before 16 November 08:30 IST and explicitly
 approves encrypted rollback/configuration and 59 old backup archives to the
