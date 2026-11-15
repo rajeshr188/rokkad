@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-14
+updated: 2026-11-15
 tags: [status, architecture]
 ---
 
@@ -39,7 +39,10 @@ cases pass, including concurrency and retained migration anchors.
 PS-03 consolidates collateral conversion at the existing form boundary, with six
 equivalent input corpora and 32 passing draft/split/renewal cases. Other form and
 adapter behavior remains structurally exact after the expected wiring change.
-Next: PS-04 and PS-05 in order. Image cleanup can join
+PS-04 groups earlier-receipt details behind the existing payment choice, with
+error/no-JS disclosure and enabled retained inputs. All 33 selected payment and
+display cases pass; validation, unknown/zero distinctions and writers are unchanged.
+Next: PS-05. Image cleanup can join
 only after independent package/startup/docs
 checks. Earlier database-free characterization is preliminary evidence, not full
 implementation acceptance. No push, PR, hosted CI or deployment is selected;

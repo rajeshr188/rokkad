@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-14
+updated: 2026-11-15
 tags: [agents, context, architecture]
 ---
 
@@ -35,6 +35,10 @@ The earlier Workspace-routing baseline remains in the
   entry and saved preparations retain their own supported facts. Legacy refresh
   actions are nonfinancial and clear stale review/confirmation tokens; browser
   refreshes retain actual selected file inputs until an ordinary submission.
+
+- Earlier-receipt payment fields are a disclosure of the existing PAPER workflow,
+  not a second payment engine. Keep bound fields enabled, open source-field errors,
+  retain no-JS access, and preserve unknown fee components versus an explicit zero.
 
 - Simplification covers operator journeys and internal engineering/architecture.
   Remove proven redundant routes, wrappers, representations and build/runtime
