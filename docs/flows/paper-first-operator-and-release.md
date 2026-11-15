@@ -104,9 +104,9 @@ Check paper transactions remains a separate optional review; borrower reminders
 retain coverage checks. Broader source corrections and reduced-principal opening
 admission remain later slices. This is local implementation, not deployment.
 
-Use ordinary **New loan** for each original numbered paper agreement in a Workspace
-configured for completed payouts. The Workspace entry path is shown on the form;
-staff do not switch payout history per loan. License and series still determine
+Use ordinary **New loan** for each original numbered paper agreement. Expand
+**Original loan details** and enter its original number; no Workspace entry-path
+configuration is needed. Licence and series still determine
 the correct numbering and lending terms. Record the borrower, original
 date/number and book/page reference. Add each collateral item with its actual
 principal; Rokkad adds these amounts to the loan total. Each item retains its own
@@ -121,7 +121,7 @@ proceeds alone do not establish how money moved. Current monitoring selection
 assesses held collateral separately from the original decision. Do not reconstruct
 an unknown predecessor or apply today's prices to an already agreed principal.
 
-Review and confirm the displayed transaction facts. Optional paper-book verification
+Check the displayed transaction facts and choose **Record loan**. Optional paper-book verification
 records a separate checked-through claim; routine entry does not require it. The ordinary Loans list then contains
 the active or reconciled closed loan. Use Repayment for a later total-only receipt,
 keeping its actual date and source reference. Interest is applied first, principal

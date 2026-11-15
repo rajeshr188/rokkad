@@ -1,11 +1,352 @@
 ---
 status: active
 owner: project
-updated: 2026-11-14
+updated: 2026-11-15
 tags: [status, architecture]
 ---
 
 # Status
+
+## PR #47 acceptance correction locally verified (15 November)
+
+The batch is pushed as `d09316d2` in
+[PR #47](https://github.com/rajeshr188/rokkad/pull/47). Its first full
+[run](https://github.com/rajeshr188/rokkad/actions/runs/43693029040) finishes with
+17 failing/erroring Django cases across boundary, foundation and three Loans
+shards. Quality, billing, Rates and portability pass. The earlier scoped local
+checks did not cover every affected acceptance helper; full acceptance remains
+failed, and there is no merge or production deployment.
+
+Boundary's three first-loan journeys still call the retired approval-only route.
+Foundation's native browser fixture also ignores that route's non-mutating result,
+then tries to close an unnumbered draft; the database correctly rejects it. Other
+failures include retired context/display/default-entry expectations and monitoring
+assertions still aimed at the lending section. Keep their financial/history/
+permission assertions; update the journeys and explicit retained-state fixtures.
+
+Three historical-entry failures expose an actual adapter regression: every paper
+POST receives `routine_entry` and standing defaults, even an already-issued form
+containing explicit original facts. Restrict translation/defaulting to expansion
+from the native editor's `borrower` fields. Preserve original `borrower_id` forms
+and their guarded review/admission contracts. Add preview/confirmation shape
+regression coverage, and retain the existing exact history/renewal/proceeds tests.
+The draft queue also renders a missing official number as None; use its existing
+display reference and ordinary Record loan guidance.
+
+Corrections are verified on the same branch for one scoped publication update.
+The first unchanged 18-case reproduction matches CI's three failures and one
+error. Native/imported/staff browser fixtures and source/setup checks pass in the
+next selection, but an added draft-queue assertion exposes its missing reference;
+that unsuccessful receipt is retained. The final selection executes 716 cases,
+including the full foundation/boundary Django selections and affected Loans
+groups: zero assertion failures, with 15 missing-Owner-role fixture errors in the
+reused task database. All 15 are reconciled by an 18-case clean onboarding rerun
+after the standard setup_permissions fixture seed, confined to the verified task
+DB. Every one of the original 17 hosted failures/errors is separately matched to
+a passing local case; the new original-form regression also passes. This is
+reconciled scoped acceptance, not a clean complete-suite or hosted-run claim.
+
+Native/imported/staff browser checks pass. Whole-candidate Ruff/Black passes for
+50 Python files, supported-app boundaries and hygiene pass, and database-forbidden
+collection verifies 3,247 Loans cases / 375 classes with complete three-shard
+coverage. Required Black normalization of three legacy test files changes only
+their intended helper/test ASTs; migration fixtures and financial assertions stay
+intact. Private logs, the 17-case reconciliation and browser evidence remain in
+local Temp. The task tmpfs database/container and its credentials are removed.
+
+Next Git action: commit this scoped correction and push once to PR #47 for full
+checks on the new revision. No old-revision manual rerun or intermediate push is
+selected. Recovery, three stashes, the synthetic review DB/media and historical
+refs are preserved. The existing local review service remains on `d8ac7392`;
+this CI correction does not rebuild it or deploy production. Fresh integration
+is checked again before publication; merge and deployment remain unselected.
+
+## Final bundled publication checkpoint (15 November)
+
+The owner selects the recommendation to stabilize the existing batch, preserve
+one ordinary Record loan journey and the shared closing entry, and publish the
+completed batch for required acceptance. Deeper APPROVED/snapshot/schema
+retirement stays outside this candidate. This supersedes the publication hold
+at the earlier local checkpoints below; merge and production deployment remain
+separate, unselected operations.
+
+A fresh origin fetch still finds main at `5d88750b`, an ancestor of the clean
+task checkout before final test/documentation edits. The full local comparison
+is reviewed, including creation identity, photo rollback, grants, dated original
+facts, display precision, setup pagination and the independent image-layer cut.
+No migration, dependency pin or financial-engine replacement is introduced.
+Existing local review data, compatible recovery and three stashes are retained.
+
+The final JavaScript gate exposes a stale test for the removed mode selector.
+It now exercises optional Original loan details, retaining entered fields and
+the exact photo input; blank details do not trigger a replacement. A submission
+case also covers Record loan, repeat prevention, identity/photos and Back/keyboard
+resubmission. Runtime source is unchanged by this final correction.
+
+All 73 foundation JavaScript checks and 39 CI/result/shard/hygiene/boundary guard
+tests pass. Whole-candidate Ruff/Black passes for 42 Python files, installed pins
+match, all 3,381 documentation links and 26 preserved originals verify, and
+supported-app boundaries/hygiene pass. Windows sandbox process restrictions stall
+the first formatter attempts; only those identified task process trees are
+stopped, then the same pinned check passes outside the sandbox with one worker.
+The earlier 236 affected Django cases, 37 payment-boundary regressions and styled
+local review evidence remain separate checks, not a complete-suite claim.
+
+Next Git action at this checkpoint: commit only the final test/documentation
+changes, push `work/pawn-simplification-batch-20261114` to the private
+`rajeshr188/rokkad` repository and open one PR against main. The conservative
+selector requires full acceptance: eight database jobs and browser checks.
+No manual or intermediate CI dispatch is needed; the task-branch push is outside
+the workflow's push allowlist and the PR starts its required run. Any later main
+merge has its own automatic validation; one PR does not promise only one total
+workflow run. Hosted outcomes belong in the PR/final handoff, without a result-only
+source push that restarts acceptance.
+
+## Lakshmi production free-access extension (15 November)
+
+The owner requests continued free access through 1 December 2026. The existing
+audited platform continuity service grants Lakshmi normal access until
+2 December 2026 00:00 IST, including the whole requested final day. Restricted
+production-runtime checks confirm writable access, the saved audit, and return
+to read-only at the deadline under the current subscription policy. Subscription,
+invoice/payment history and entitlements remain unchanged. This is an operational
+access decision; no source release or deployment occurs.
+
+At the owner's request, this operational record joins the existing local
+simplification batch on `work/pawn-simplification-batch-20261114` as a scoped
+documentation checkpoint. This records the separately completed operation; it
+does not repeat a production change. Recovery remains retained. Publication and
+hosted CI stay held; remote integration information remains cached.
+
+## Approved local Pawn-lending simplification batch (14–15 November)
+
+The integration baseline is `5d88750b`, matched against GitHub main at the audit
+checkpoint; remote information is now cached.
+PR #46 and its full PR/main checks are complete: 5,137 Django cases without skips
+in each accepted run, with the task ref retired and original UI history retained.
+No production operation followed. Recovery, historical refs and three stashes remain.
+
+The owner reviewed the audit and approves the five recommended simplification
+tasks. The [audit and verified local batch](implementation/pawn-lending-simplification-audit-20261114.md)
+reviews current entry, financial reads, payment, closing, corrections, setup,
+monitoring, recovery and image boundaries. It distinguishes stale presentation
+machinery, uncalled helper candidates, proven collateral mapping duplication,
+mode-confusing repayment fields and unbounded setup histories from protected
+financial/authority/evidence contracts. Current entry-flow guidance is corrected.
+
+Work is local on `work/pawn-simplification-batch-20261114`, in the same checkout.
+
+Local owner review is ready on 15 November at `http://localhost:8000` in the
+existing `rokkad-dev` Compose environment. Its web image now records source `d8ac7392`;
+the owner-only migration plan is empty. Existing database/media volumes remain.
+The fictional `synthetic-development` Workspace now has supported lending setup
+and sample ACTIVE loan `PL-A-00001`, recorded through the new action with one
+payout. Password login, New loan, loan detail, payment entry, Lending terms and
+Monitoring return HTTP 200; the submit script and journey image match source.
+Existing local credentials remain in the ignored file identified in the
+[development baseline](implementation/development-baseline-20261114.md).
+No production data, hosted CI, publication, main integration or deployment occurs.
+
+The audit documentation at `6bf6f692` and verified LTV fix at `56cb723f` are
+retained together. The decimal-display audit is locally verified: 19 display/
+monitoring cases plus seven risk/live-HTML checks pass, and six before/after risk
+examples preserve exact decisions and fingerprints. Current LTV uses at most two
+percentage places, configured limits retain their source precision, and visible
+money/weights/rates use appropriate existing formatters without rounding inputs
+or immutable records. PS-01 is locally implemented and verified by 114 selected
+cases: obsolete opposite-mode cache/translation and the unused register lookup
+are removed; ordinary posted values/files and legacy presentation-only requests
+remain supported. PS-02 retires only the three confirmed uncalled helpers; the
+remaining module ASTs are exact and all 92 selected collection/servicing/numbering
+cases pass, including concurrency and retained migration anchors.
+PS-03 consolidates collateral conversion at the existing form boundary, with six
+equivalent input corpora and 32 passing draft/split/renewal cases. Other form and
+adapter behavior remains structurally exact after the expected wiring change.
+PS-04 groups earlier-receipt details behind the existing payment choice, with
+error/no-JS disclosure and enabled retained inputs. All 33 selected payment and
+display cases pass; validation, unknown/zero distinctions and writers are unchanged.
+PS-05 separates Lending terms and Monitoring presentation and builds only the
+selected forms/histories. Four independent 20-row histories retain all records,
+scope and legacy amendment links. All 58 selected setup cases and 28 onboarding/
+access cases pass; the isolated onboarding rerun uses canonical role fixtures in
+the disposable database. Command/review/authorization boundaries remain exact.
+All five selected cuts are locally verified. Final agreement-source display polish
+passes 47 review/display/LTV cases without changing signed source strings. Two
+private HTTP checks also reproduce the original error and complete both exact
+economic cases, including their distinct register/licence and numbering settings.
+A restricted-role browser case passes desktop/mobile and mobile no-JS checks:
+posted values/photos survive refresh; payment disclosures retain known zero and
+have no overflow, JS error or extra financial rows from presentation actions.
+
+The optional wheel-layer cut passes independent parity checks: all 64 installed
+packages and 83-file static digest match; non-root guarded runtime startup and nine
+document cases per image pass. Measured image size is 78.3 MiB (16.2%) smaller,
+with eight instead of nine layers. This is not a server-memory or unique host-disk
+saving claim. Comparison images use the earlier core snapshot; eventual release
+must rebuild the committed final revision. Test-package/dev-toolbar removals stay
+separate candidates. Final Ruff/Black, 36 local CI/boundary guards, dependency,
+archive, hygiene, JS and document checks pass. Complete Loans discovery verifies
+3,218 cases / 373 classes and three-shard coverage; those are not full-suite runs.
+No push, PR, hosted CI, main merge or deployment is selected. Next Git action:
+fresh fetch and complete batch review when publication is selected, then one PR
+with required checks on the exact final revision. Remote information is cached.
+The disposable task database/container, two comparison image tags and expired
+task credentials are removed after acceptance; private evidence is retained.
+The merged temporary fix ref is retired with its commit retained in this branch.
+Recovery, historical refs and all three stashes remain. The previously excluded
+Lakshmi access note is now included as an owner-requested documentation checkpoint.
+
+Before PS-02/PS-03, the existing changed-file Black gate requires normalizing two
+legacy modules (`pawn_interest` and renewal actions). Keep that formatting in a
+separate local checkpoint; parsed ASTs are identical before/after in all seven
+inspected upcoming source files, and Ruff/whitespace checks pass. It changes no
+calculator, permission, lifecycle or posting behavior.
+
+## Origination lifecycle proposal review (15 November)
+
+The owner requests evaluation of a pasted Draft-to-Active proposal. The
+[source-based review](implementation/loan-origination-lifecycle-review-20261115.md)
+recommends one ordinary Record loan commitment, while distinguishing routine
+navigation from financial evidence and the full state machine. SIMPLE already
+completes atomically; DISBURSED is an event, not a stored PawnLoan state. Native
+approval-linked evidence, historical day precision, opening checkpoints, renewal
+carry-forward, operational grants, custody and correction/recovery must survive.
+Retiring APPROVED/EXTENDED needs a usage/pending-record inventory and an explicit
+replacement for its state, numbering, permissions and reversal contracts.
+
+That was the recommendation-only checkpoint. The owner subsequently clarifies
+that Record loan is itself the payout declaration, with no second confirmation,
+and authorizes careful local implementation. The
+[decision](adr/2026-11-15-single-record-loan-action.md) records retirement of the
+ordinary workflow choice and approval-only HTTP writer while preserving financial
+evidence and compatibility states. A read-only aggregate production inventory
+finds all six Workspaces SIMPLE, no APPROVED loans, and only two unnumbered drafts
+without approval/payout/official-document evidence. No live record is reclassified.
+Current code and regression checks remain local on the same batch branch.
+Publication, hosted CI, main integration and deployment remain held.
+
+The [first increment is locally verified](implementation/single-record-loan-action-20261115.md).
+New entry and saved-draft review use Record loan with the loan date and no extra
+payout checkbox/date. Ordinary mode selection and the approval-only HTTP writer
+are retired. Existing grants, signed reviews, financial evidence and old
+APPROVED recovery remain; no schema migration or customer reclassification occurs.
+The affected selection passes 259 maintained cases and two private economic/
+template checks, plus its separately reconciled real-browser case at desktop,
+mobile and mobile no-JS. Another 64 setup/access/counter checks pass. Both exact
+production economic cases also succeed through Record loan. Quality/36 guards,
+dependency and documentation checks pass; database-forbidden discovery verifies
+3,227 Loans cases / 373 classes with complete three-shard coverage. This is not a
+full-suite or hosted acceptance claim. Disposable task databases/credentials are
+removed; private receipts and recovery/history/stashes remain. This increment is
+retained as a scoped local checkpoint; next is fresh fetch/full batch review when
+publication is selected.
+
+## Unified New loan after local review (15 November)
+
+The owner requests the next simplification after seeing the remaining source-entry
+split. The [decision](adr/2026-11-15-unified-new-loan-original-details.md) and
+[verified implementation](implementation/unified-new-loan-entry-20261115.md)
+replace Workspace entry-path selection with optional Original loan details in
+New loan. Both current and original-record entry use Record loan and Save draft.
+Current lending checks and actual source/history/cash-versus-proceeds validation
+remain separate internal responsibilities; neither introduces another operator
+approval/disbursal step. Old setting POSTs return 410 without writing. Retained
+settings/packages, old signed forms and specialist recovery remain compatible.
+
+Both new presentations share an actor/Workspace-bound creation UUID and existing
+Workspace locking, preventing a second origin after a retry or source-detail
+change. Saved original drafts retain their records/items/photos and revision
+checks. Obsolete setup/navigation/conflict presentation is removed; New loan and
+lending-term presentation no longer read the Workspace entry preference. The
+handbook and generated diagram match the single action. No schema, grant, worker,
+package, browser cache or customer-data conversion is added.
+
+The final local selection passes 236 tests without failures/errors/skips. Two
+real-browser cases additionally pass six current/original-record journeys across
+desktop, mobile and mobile no-JS: one payout, retained facts/photos, no additional
+payout checkbox/date, overflow or JS errors. Eleven financial/model/calculator/
+reader files are byte-identical to the prior checkpoint; existing creation/photo
+functions are AST-identical. Quality, 36 CI/boundary guards, dependency pins,
+archive originals, hygiene and documentation links pass. Database-forbidden
+collection verifies 3,243 Loans cases / 374 classes and complete three-shard
+coverage; this does not claim full-suite execution. The repeated-save message
+also describes an already saved draft accurately. The owner then requests tenure
+collapsed by default: both entry presentations now show its value in a disclosure
+summary, open it for field errors and retain enabled inputs. Six subsequent
+database-forbidden template checks pass; paper calculation refresh preserves an
+expanded tenure disclosure. This presentation follow-up changes no loan values.
+
+This is the same local branch/checkout. Publication, hosted CI, main integration
+and deployment remain held at that checkpoint, with remote information cached.
+The initial unified-entry local review uses committed source `9106aa45`. That web
+service is rebuilt at that exact revision, with an empty owner migration plan
+and its synthetic database/media volumes retained. HTTP/static identity checks
+pass; four additional read-only local browser checks confirm default-collapsed
+tenure, manual expansion, enabled inputs and preserved expansion through source
+recalculation at desktop/mobile. Six earlier template checks also verify errors
+open tenure. The task-owned temporary database and credentials are removed;
+private receipts remain. Recovery, historical refs and stashes remain retained.
+Next Git action when publication is selected: fetch and review integration,
+then prepare one final PR with exact-revision checks.
+
+## Release-candidate local review pack (15 November)
+
+The owner selects stabilization and the [fictional review pack](implementation/local-release-review-pack-20261115.md),
+with no new feature/architecture scope. Seven labelled records in the existing
+Synthetic Development Workspace cover current lending with an LTV exception,
+save/resume, a retained draft for owner interaction, original terms and imported
+active/closed positions, including a cutover-date boundary. Existing three local
+loans and their financial/collateral evidence are preserved. The ready imported
+opening additionally preserves all nine previously existing loan rows. No
+production data or media are used; private fixture receipts stay outside Git.
+
+The review finds a real payment GET error at the date-only opening cutover.
+Servicing correctly rejects that date, but the view adds an error to an unbound
+form, which has no cleaned_data. The narrow fix renders the cause separately on
+GET, retains bound POST errors and disables recording without a supported
+balance. Cutover/accounting/authorization rules and schema are unchanged. All
+37 selected payment regressions pass, including three new boundary HTTP cases.
+Fix source `d8ac7392` is committed and running in the existing local review image.
+The owner migration plan is empty; the runtime role remains restricted. Login and
+13 detail/review/payment URLs pass HTTP checks, and 26 fully styled desktop/mobile
+page checks pass without overflow or JS errors. The temporary regression database
+and credentials are removed, while the fictional review pack remains. No financial
+submission is made by the final browser audit. Whole-candidate quality passes for
+42 Python files; collection verifies 3,246 Loans cases / 375 classes and complete
+three-shard coverage, not full-suite execution. The eventual PR correctly selects
+full CI with eight database jobs; none is dispatched.
+
+A fresh origin fetch confirms main remains `5d88750b` and is an ancestor of the
+task branch. No integration conflict or new remote commit is found. This is a
+point-in-time read-only integration check, not PR/main acceptance. Publication,
+hosted CI, merge and deployment remain held. The scoped fix/review checkpoint is retained locally. Next is the owner punch
+list; next Git action after corrections is a final integration/diff review and
+one publication revision when selected. Recovery and historical refs/stashes remain retained.
+
+## Immediate LTV completion investigation (14 November)
+
+The owner reports two JCL loans failing direct SIMPLE completion after an LTV
+extension, while saving a draft and reviewing/disbursing works. Read-only
+production inspection confirms both loans ACTIVE on source `22bf77a2` and retains
+only allowlisted economic evidence privately outside OneDrive. Local HTTP tests
+reproduce the exact policy-change error for both economic cases with `0.9`/`0.90`;
+six-decimal submission and the draft/review path succeed. The new draft's in-memory
+LTV scale differs from its fetched representation in two signed contract fields.
+
+The minimal local correction refreshes the saved model before issuing its internal
+review. No policy, permission, signed-review or financial safeguards are relaxed.
+All 56 selected project cases and two separately rerun private acceptance checks
+pass, including matching both retained frozen economic payloads after ID remapping.
+Static/style/documentation checks pass; see the
+[investigation and release boundary](implementation/immediate-ltv-review-fix-20261114.md).
+The fix is committed locally as `56cb723f` and included in
+`work/pawn-simplification-batch-20261114` with audit `6bf6f692`; recovery and
+historical work are preserved. Remote integration information is cached from
+the previous verified main checkpoint. No push, hosted CI, main integration or
+deployment is selected. The owner then selects a
+display-precision audit followed by PS-01 through PS-05 from the existing
+simplification assessment; image cleanup may join after independent acceptance.
+Keep that work in one local batch and group publication/hosted checks later.
 
 ## Simplification batch publication checkpoint (14 November)
 

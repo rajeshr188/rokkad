@@ -1,10 +1,22 @@
 """Bound fields for the shared routine editor; financial adapters stay separate."""
 
 from django.core.exceptions import ValidationError
+from django import forms
 
 from apps.tenant_apps.loans.domain import LoanDocumentKind
 from apps.tenant_apps.loans.models import LoanNumberSequence
 from apps.tenant_apps.loans.services.number_allocation import preview_number
+
+
+class OriginalLoanDetailsForm(forms.Form):
+    number = forms.CharField(
+        required=False,
+        max_length=64,
+        label="Original loan number",
+        widget=forms.TextInput(
+            attrs={"class": "form-control", "data-original-loan-number": ""}
+        ),
+    )
 
 
 def routine_entry_context(request, form, *, purpose):
@@ -16,6 +28,11 @@ def routine_entry_context(request, form, *, purpose):
         **(_paper_number_context(form) if purpose == "paper" else {}),
         **(_paper_agreement_context(form) if purpose == "paper" else {}),
         entry_photo_reselect=bool(request.FILES),
+        original_details=(
+            OriginalLoanDetailsForm(request.POST if request.method == "POST" else None)
+            if purpose == "direct"
+            else None
+        ),
         can_add_customer=any(
             request.loans_workspace_access.can(action)
             for action in ("contact.create", "data.create")

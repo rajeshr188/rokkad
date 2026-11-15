@@ -20,7 +20,7 @@
   <thead><tr><th>Collateral</th><th>Metal</th><th>Net weight (g)</th><th>Original handover record</th><th>Current recorded custody</th></tr></thead>
   <tbody>{% for row in release.items.all %}<tr>
     <td><a href="{% url 'workspace_loans:pawn_collateral_scan' request.workspace.slug row.collateral_item.public_id %}">{{ row.collateral_item.description }}</a><div class="small text-muted">CI-{{ row.collateral_item.public_id|cut:"-"|slice:":12"|upper }}</div></td>
-    <td>{{ row.collateral_item.get_metal_display }}</td><td>{{ row.collateral_item.net_weight }}</td>
+    <td>{{ row.collateral_item.get_metal_display }}</td><td>{{ row.collateral_item.net_weight|compact_decimal }}</td>
     <td>{% if release.loan_event.payload.release.paper_closure.closure_basis == "PAPER_SETTLEMENT" %}Handover unspecified in original release{% elif row.returned_at %}{{ row.returned_at }}{% else %}{{ release.effective_date|date:"d/m/Y" }} (paper record; time unknown){% endif %}</td>
     <td>{{ row.collateral_item.get_custody_state_display }}{% if handover_confirmation %}<div class="small text-muted">Later confirmation recorded; see above.</div>{% endif %}</td>
   </tr>{% empty %}<tr><td colspan="5">No items recorded.</td></tr>{% endfor %}</tbody>

@@ -1,25 +1,7 @@
 {% load loans_display %}
-<section class="card card-body mb-3" id="workspace-entry-path" aria-labelledby="workspace-entry-path-title">
-  <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
-    <div>
-      <h2 class="h5" id="workspace-entry-path-title">New loan path for this Workspace</h2>
-      {% if entry_path_conflict %}
-        <p class="mb-1"><strong>Choose one default before creating another loan.</strong></p>
-        <p class="small text-body-secondary mb-0">{{ entry_path_conflict }}</p>
-      {% elif workspace_entry_purpose == 'PAPER' %}
-        <p class="mb-1"><strong>Record loans whose payout is already completed</strong></p>
-        <p class="small text-body-secondary mb-0">The entry screen records actual agreement and payout facts. It does not pay the borrower again.</p>
-      {% else %}
-        <p class="mb-1"><strong>New loan; payout not yet made</strong></p>
-        <p class="small text-body-secondary mb-0">The entry screen prepares a loan. Record a payout only after it actually happens and with the required authority.</p>
-      {% endif %}
-    </div>
-    <a class="btn btn-outline-primary" href="#change-entry">Change Workspace default</a>
-  </div>
-</section>
 <section class="card card-body mb-3" id="effective-lending-terms" aria-label="Effective business lending terms">
   <h2 class="h5">Effective lending terms</h2>
-  <nav class="small mb-3" aria-label="Lending setup steps"><a href="{% url 'workspace_loans:license_list' request.workspace.slug %}">1. Licence and register</a> &middot; <a href="#effective-lending-terms">2. Rates, terms and lending value</a> &middot; {% if can_manage_loan_workflow %}<a href="{% url 'workspace_loans:loan_workflow_settings' request.workspace.slug %}">3. Approval and payout</a>{% else %}<span>3. Approval and payout (owner)</span>{% endif %} &middot; <a href="{% url 'workspace_loans:origination_settings' request.workspace.slug %}">4. Photos and price freshness</a></nav>
+  <nav class="small mb-3" aria-label="Lending setup steps"><a href="{% url 'workspace_loans:license_list' request.workspace.slug %}">1. Licence and register</a> &middot; <a href="#effective-lending-terms">2. Rates, terms and lending value</a> &middot; <a href="{% url 'workspace_loans:origination_settings' request.workspace.slug %}">3. Photos and price freshness</a></nav>
   <p>Choose a register and agreement date to see which standing terms apply. This view changes nothing. Actual paper agreements still need source confirmation.</p>
   <form method="get">{% include "components/setup/journey_fields.html" %}
     {% include "components/forms/accessible.html#errors" with form=effective_terms_form %}
@@ -35,14 +17,14 @@
   <details><summary>Calculation rules and source</summary><p class="small mt-2">{{ terms.source }}</p><dl class="row">{% for label, value in terms.terms %}<dt class="col-sm-5">{{ label }}</dt><dd class="col-sm-7">{{ value }}</dd>{% endfor %}</dl></details>{% endif %}
   <p class="mt-3">Fees: {% for fee in terms.fees %}{{ fee.name }} — {{ fee.value|compact_decimal }} {% if fee.calculation_type == 'FIXED' %}INR{% else %}%{% endif %}{% if fee.deducted_at_disbursal %}, deducted at payout{% endif %}{% if not forloop.last %}; {% endif %}{% empty %}No fees configured{% endfor %}.</p>
   <p>Available repayment types: {% for version in terms.products %}{{ version.product.name }}{% if not forloop.last %}; {% endif %}{% empty %}None enabled for this date{% endfor %}.</p>
-  {% if terms.capabilities %}<details class="mt-3" data-origination-compatibility open><summary>Agreement and workflow support</summary><p class="small mt-2">For this scope and date. New payouts require approval with current valuation and evidence. Current closing checks the saved agreement and settlement facts; it is independent of the entry screen.</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Product</th><th>Record a completed payout using these terms</th><th>Financial agreement correction</th></tr></thead><tbody>{% for support in terms.capabilities %}<tr><th>{{ support.product.product.name }} / v{{ support.product.version }}{% if not support.standard_tenure_matches %}<div class="small text-danger">Standard tenure falls outside this product's range; select a valid tenure or amend setup.</div>{% endif %}</th><td>{% if support.completed_recording %}Supported monthly terms{% else %}Different supported actual terms needed{% endif %}</td><td>{% if support.financial_correction %}Monthly contract supported; history checks apply{% else %}Supported extension or reconciliation needed{% endif %}</td></tr>{% endfor %}</tbody></table></div><p class="small">Completed recording supports simple full-month bullet/flexible agreements, zero or one upfront month, paise/rupee rounding and at most one deducted document charge. Actual source terms must be preserved. Correction also checks the saved origin, payments, custody and connected records; this table grants no correction authority.</p></details>{% endif %}
-  <p class="small mb-0">The Workspace New loan path above is independent of the agreement date and does not establish that a payout happened.</p>
+  {% if terms.capabilities %}<details class="mt-3" data-origination-compatibility open><summary>Agreement and workflow support</summary><p class="small mt-2">For this scope and date. Recording a new loan checks current valuation, lending limits and evidence. Current closing checks the saved agreement and settlement facts; it is independent of the entry screen.</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Product</th><th>Record a completed payout using these terms</th><th>Financial agreement correction</th></tr></thead><tbody>{% for support in terms.capabilities %}<tr><th>{{ support.product.product.name }} / v{{ support.product.version }}{% if not support.standard_tenure_matches %}<div class="small text-danger">Standard tenure falls outside this product's range; select a valid tenure or amend setup.</div>{% endif %}</th><td>{% if support.completed_recording %}Supported monthly terms{% else %}Different supported actual terms needed{% endif %}</td><td>{% if support.financial_correction %}Monthly contract supported; history checks apply{% else %}Supported extension or reconciliation needed{% endif %}</td></tr>{% endfor %}</tbody></table></div><p class="small">Completed recording supports simple full-month bullet/flexible agreements, zero or one upfront month, paise/rupee rounding and at most one deducted document charge. Actual source terms must be preserved. Correction also checks the saved origin, payments, custody and connected records; this table grants no correction authority.</p></details>{% endif %}
+  <p class="small mb-0">New loan accepts original record details when needed. Recording preserves actual loan facts; it does not send a payment.</p>
   {% endif %}{% endwith %}
 </section>
 {% for item in narrow_forms %}
 <details data-policy-section id="change-{{ item.kind }}" class="card card-body mb-3" {% if item.form.is_bound %}open{% endif %}>
   <summary class="h5">Change {{ item.label|lower }}</summary>
-  <p class="mt-3">{% if item.kind == 'entry' %}This sets one default for every new loan in this Workspace. Staff do not choose a different path on each loan. It changes only the starting screen; payment still requires actual payment evidence and the applicable permission. No financial policy or interest-rate revision is created.{% elif item.kind == 'rates' %}Enter only the metal rates that need changing. Calculation rules, fees and the other metals retain their settings.{% else %}Enter only the terms that need changing. Rates and fees retain their settings. A register or licence calculation override retains the other applicable calculation fields; review its scope before confirming.{% endif %}</p>
+  <p class="mt-3">{% if item.kind == 'rates' %}Enter only the metal rates that need changing. Calculation rules, fees and the other metals retain their settings.{% else %}Enter only the terms that need changing. Rates and fees retain their settings. A register or licence calculation override retains the other applicable calculation fields; review its scope before confirming.{% endif %}</p>
   <form method="post" novalidate>{% csrf_token %}{% include "components/setup/journey_fields.html" %}<input type="hidden" name="action" value="{{ item.kind }}">
     {% include "components/forms/accessible.html#errors" with form=item.form %}
     {% include "loans/setup/_policy_form.html#fields" with form=item.form %}

@@ -1,11 +1,29 @@
 ---
 status: assessed
 owner: project
-updated: 2026-11-14
+updated: 2026-11-15
 tags: [loans, simplification, mvp, ux, ci, deployment, maintenance]
 ---
 
 # Make maintained Rokkad smaller and easier to operate
+
+## Current PawnLoan audit and verified local batch (15 November)
+
+PR #46 is integrated at `5d88750b` with full PR/main acceptance. Its collateral
+UI and generic Data tools removal are complete. The subsequent
+[PawnLoan source audit and verified batch](pawn-lending-simplification-audit-20261114.md)
+checks remaining engineering/architecture and operator complexity against current
+code and delivered plans. All five approved cuts, immediate LTV correction and
+display audit are now locally implemented and verified. The independently
+accepted wheel-layer change saves 78.3 MiB in image size with package/startup/
+static/document parity. Work stays local with publication and hosted CI held;
+read the batch record for targeted checks and their limits before publication.
+Earlier checkpoint paragraphs below retain their original delivery context.
+
+The owner subsequently authorizes the [single Record loan increment](single-record-loan-action-20261115.md):
+retire ordinary workflow selection and the approval-only web writer, use the
+ticket date and one recording declaration, and preserve financial evidence and
+legacy recovery. Its acceptance is separate from the five-cut batch above.
 
 ## Direction confirmed: simplify implementation as well as use (14 November)
 
@@ -29,7 +47,7 @@ PR/main cycles for these two related workflow cuts. CI optimization remains clos
 | Candidate | Finding and decision | Required proof |
 | --- | --- | --- |
 | Generic model Data tools | A second dynamic model import/export path: 274-line view module, 57-line forms module, five templates and a separate role-name export gate. Owner reports no known use and selects supported workflows. Remove this pipeline; retain old URL retirement notices. | Every alias denies model data and unsafe submissions; Party exports and reviewed import/recovery pass; no source replay or business-data deletion. |
-| Wheel archive in runtime image | Dockerfile copies builder wheels into a retained layer, then deletes them in another layer. Candidate for the next small build cut, separate from this batch. | Same pinned installed packages, non-root startup, static/document behavior and measured image layers. No server-memory saving assumed. |
+| Wheel archive in runtime image | Initial audit found wheels retained in an earlier COPY layer. The next local PawnLoan batch now uses a temporary read-only BuildKit mount; image size falls by 78.3 MiB (16.2%). | All 64 package versions and static digest match; non-root guarded startup and nine document cases per image pass. Not deployed; no server-memory saving assumed. |
 | Debug toolbar in runtime | Base settings installs it and runtime requirements pin it, although middleware is enabled in dev. Candidate for deliberate dev-only dependency/settings separation. | Production/test/migration/sandbox/dev imports, debug URLs and lock consistency without the production extra. |
 | Small forwarding functions | A narrow AST scan finds fourteen syntactic candidates, including public compatibility readers, private rehearsal boundaries and transaction test seams. A forwarding body alone does not establish redundancy. | Actual caller/patch/API inventory and the same behavioral contract before any individual removal; no broad facade purge. |
 
@@ -56,8 +74,9 @@ links pass offline. Original loan-detail UI bytes and its 24-test acceptance rem
 preserved. Existing quality/32 CI guards and database-forbidden complete Loans
 discovery pass. Status records exact local/hosted acceptance and publication state.
 
-Runtime dependency, wheel layer, retention, server artifacts and further facade
-changes remain later candidates. Finish this one batch before selecting another.
+At this earlier checkpoint, runtime dependencies, wheel layers, retention,
+server artifacts and further facade changes remained candidates. The current
+local batch above accepts only the independently verified wheel-layer cut.
 
 ## Final CI cut and return to product work (14 November)
 
@@ -491,7 +510,7 @@ media and customer evidence. This is inventory-metadata pruning, not photo delet
 
 ### Remove image artifacts, then evaluate dependencies
 
-The Dockerfile copies wheels into a final-image layer and deletes them in the next
+At the audit baseline, the Dockerfile copies wheels into a final-image layer and deletes them in the next
 installation layer. That leaves the earlier approximately 82.2 MB layer in image
 history. A temporary read-only BuildKit mount from the builder can install the same
 pinned wheels without retaining their copy. Docker recommends temporary mounts for
@@ -499,9 +518,12 @@ such build inputs in its [build guidance](https://docs.docker.com/build/building
 and [cache optimization guide](https://docs.docker.com/build/cache/optimize/).
 Verify installed package parity, non-root startup and static/document generation.
 The measured layer is an opportunity, not a promise of equal unique host-disk savings.
+The 15 November local comparison now verifies the mount, 82,078,400-byte image-size
+reduction and parity; see the current batch record above. Production is unchanged.
 
-Next exclude runtime-unused tests/fixtures from the application copy and move
-development-only debug-toolbar wiring out of base/runtime requirements. Validate
+Future candidates require separate dependency review: maintained browser
+acceptance still imports journey fixtures, so test-package exclusion is not
+selected in this batch. Dev-only debug-toolbar separation must validate
 all settings modules before dependency removal. PyMuPDF and ReportLab have real
 document consumers; do not assume interchangeable roles. XLS/ODS/XLSX support and
 Party exports also have real consumers. Remove dependencies only with a usage and

@@ -103,54 +103,82 @@ def preview_pawn_loan_accruals(
         if loan.pk != loan_id:
             raise PawnInterestError("Accrual evidence belongs to another loan.")
     from .recorded_collections import recording_for
+
     if recording_for(loan):
         # This profile recognizes cumulative anniversary charges at collection;
         # it does not manufacture completed calendar-period accrual rows.
         return ()
-    from apps.tenant_apps.loans.selectors.accrual_evidence import load_pawn_accrual_evidence
+    from apps.tenant_apps.loans.selectors.accrual_evidence import (
+        load_pawn_accrual_evidence,
+    )
+
     evidence = _evidence or load_pawn_accrual_evidence((loan,))[loan.pk]
     if any(event.event_kind == "MIGRATION_OPENING" for event in evidence.events):
-        raise PawnInterestError("Migration opening interest continuation is not enabled; historical periods cannot be replayed.")
+        raise PawnInterestError(
+            "Migration opening interest continuation is not enabled; historical periods cannot be replayed."
+        )
     if loan.state != PawnLoanState.ACTIVE.value:
         raise PawnInterestError("Only an active PawnLoan can accrue interest.")
     policy = loan.policy_snapshot
     if policy is None:
         raise PawnInterestError("Loan is missing its frozen disbursal policy.")
-    if known_through is not None and (policy.policy_version != POLICY_VERSION or
-            not loan.loan_date <= known_through <= as_of_date):
-        raise PawnInterestError("Forecast knowledge must be within the supported shared contract dates.")
+    if known_through is not None and (
+        policy.policy_version != POLICY_VERSION
+        or not loan.loan_date <= known_through <= as_of_date
+    ):
+        raise PawnInterestError(
+            "Forecast knowledge must be within the supported shared contract dates."
+        )
     known_through = known_through or as_of_date
     # SQL DecimalFields return 0.0100. New minimum-first-month policies use
     # its numeric precision (paise), retaining the historic calculation for
     # earlier frozen snapshots.
-    quantum = policy.currency_quantum.normalize() if (
-        policy.minimum_first_month or policy.basis == "RECORDED_CONTRACT" or policy.policy_version == POLICY_VERSION
-    ) else policy.currency_quantum
+    quantum = (
+        policy.currency_quantum.normalize()
+        if (
+            policy.minimum_first_month
+            or policy.basis == "RECORDED_CONTRACT"
+            or policy.policy_version == POLICY_VERSION
+        )
+        else policy.currency_quantum
+    )
     from .agreement_corrections import agreement_revision
+
     revision = agreement_revision(loan)
-    eligible_accruals = tuple(row for row in evidence.accruals
-        if row.agreement_revision == revision and (policy.policy_version != POLICY_VERSION or row.period_end <= known_through))
+    eligible_accruals = tuple(
+        row
+        for row in evidence.accruals
+        if row.agreement_revision == revision
+        and (policy.policy_version != POLICY_VERSION or row.period_end <= known_through)
+    )
     reversed_on = evidence.reversal_dates()
+
     def catch_up_reversed(row):
-        return hasattr(row, "release_catch_up") and hasattr(row.release_catch_up, "reversal")
+        return hasattr(row, "release_catch_up") and hasattr(
+            row.release_catch_up, "reversal"
+        )
+
     if policy.policy_version == POLICY_VERSION and any(
-            reversed_on.get(row.loan_event_id, date.max) <= known_through
-            and not catch_up_reversed(row) for row in eligible_accruals):
-        raise PawnInterestError("Review the reversed monthly charge before continuing this loan; its retained calculation cannot be silently reused.")
-    last_finalized = next((row for row in eligible_accruals if not catch_up_reversed(row)), None)
+        reversed_on.get(row.loan_event_id, date.max) <= known_through
+        and not catch_up_reversed(row)
+        for row in eligible_accruals
+    ):
+        raise PawnInterestError(
+            "Review the reversed monthly charge before continuing this loan; its retained calculation cannot be silently reused."
+        )
+    last_finalized = next(
+        (row for row in eligible_accruals if not catch_up_reversed(row)), None
+    )
     capitalized_boundaries = {
         int(event.payload["capitalization"]["through_period_number"])
-        for event in evidence.events if event.event_kind == TransactionKind.INTEREST_CAPITALIZATION.value
+        for event in evidence.events
+        if event.event_kind == TransactionKind.INTEREST_CAPITALIZATION.value
         and event.payload.get("capitalization")
     }
     if (
         last_finalized
         and policy.interest_method == InterestMethod.COMPOUND.value
-        and (
-            last_finalized.period_number
-            % policy.capitalization_interval_periods
-            == 0
-        )
+        and (last_finalized.period_number % policy.capitalization_interval_periods == 0)
         and last_finalized.period_number not in capitalized_boundaries
     ):
         return ()
@@ -175,13 +203,22 @@ def preview_pawn_loan_accruals(
             is_partial = False
         elif include_partial and period_start <= as_of_date:
             period_end = as_of_date
-            fraction = _partial_fraction(policy, period_start, period_end, period_number=period_number,
-                original_date=loan.loan_date)
+            fraction = _partial_fraction(
+                policy,
+                period_start,
+                period_end,
+                period_number=period_number,
+                original_date=loan.loan_date,
+            )
             is_partial = True
         else:
             break
 
-        basis_date = period_start - timedelta(days=1) if policy.policy_version == POLICY_VERSION and period_number > 1 else period_start
+        basis_date = (
+            period_start - timedelta(days=1)
+            if policy.policy_version == POLICY_VERSION and period_number > 1
+            else period_start
+        )
         if policy.policy_version == POLICY_VERSION:
             basis_date = min(basis_date, known_through)
         balance = evidence.balance(basis_date)
@@ -193,28 +230,21 @@ def preview_pawn_loan_accruals(
             aggregate_balance=balance,
             currency_quantum=quantum,
             pending_advance_applied=pending_advance_applied,
-            use_original_principal=policy.policy_version == POLICY_VERSION and period_number == 1,
+            use_original_principal=policy.policy_version == POLICY_VERSION
+            and period_number == 1,
             _evidence=evidence,
         )
         if lines:
             base = sum((line.principal_base for line in lines), Decimal("0"))
-            unrounded = sum(
-                (line.unrounded_interest for line in lines), Decimal("0")
-            )
-            calculated = sum(
-                (line.calculated_interest for line in lines), Decimal("0")
-            )
+            unrounded = sum((line.unrounded_interest for line in lines), Decimal("0"))
+            calculated = sum((line.calculated_interest for line in lines), Decimal("0"))
             advance_applied = sum(
                 (line.advance_interest_applied for line in lines), Decimal("0")
             )
-            recognized = sum(
-                (line.recognized_interest for line in lines), Decimal("0")
-            )
+            recognized = sum((line.recognized_interest for line in lines), Decimal("0"))
             for line in lines:
                 pending_advance_applied[line.collateral_item_id] = (
-                    pending_advance_applied.get(
-                        line.collateral_item_id, Decimal("0")
-                    )
+                    pending_advance_applied.get(line.collateral_item_id, Decimal("0"))
                     + line.advance_interest_applied
                 )
         else:
@@ -286,29 +316,43 @@ def _itemized_accrual_lines(
     _evidence=None,
 ):
     from apps.tenant_apps.loans.selectors.disbursal import effective_disbursal_snapshot
-    disbursal = (_evidence.disbursal_at(as_of_date) if _evidence is not None
-        else effective_disbursal_snapshot(loan, as_of_date=as_of_date))
+
+    disbursal = (
+        _evidence.disbursal_at(as_of_date)
+        if _evidence is not None
+        else effective_disbursal_snapshot(loan, as_of_date=as_of_date)
+    )
     if disbursal is None:
         if _evidence is not None:
             reversed_ids = _evidence.reversal_dates()
-            opening_event = next((event for event in _evidence.events
-                if event.event_kind == TransactionKind.RENEWAL_OPENING.value
-                and event.pk not in reversed_ids), None)
-            opening_lines = tuple(row for row in _evidence.opening_lines
-                if opening_event and row.loan_event_id == opening_event.pk)
+            opening_event = next(
+                (
+                    event
+                    for event in _evidence.events
+                    if event.event_kind == TransactionKind.RENEWAL_OPENING.value
+                    and event.pk not in reversed_ids
+                ),
+                None,
+            )
+            opening_lines = tuple(
+                row
+                for row in _evidence.opening_lines
+                if opening_event and row.loan_event_id == opening_event.pk
+            )
         else:
             opening_event = loan.loan_events.filter(
                 event_kind=TransactionKind.RENEWAL_OPENING.value,
                 reversed_by_event__isnull=True,
             ).first()
             opening_lines = (
-                tuple(opening_event.principal_opening_lines.order_by("allocation_order"))
-                if opening_event else ()
+                tuple(
+                    opening_event.principal_opening_lines.order_by("allocation_order")
+                )
+                if opening_event
+                else ()
             )
         opening_economics = (
-            (opening_event.payload.get("renewal") or {}).get(
-                "successor_economics"
-            )
+            (opening_event.payload.get("renewal") or {}).get("successor_economics")
             if opening_event
             else None
         ) or {}
@@ -348,18 +392,26 @@ def _itemized_accrual_lines(
         }
     except PawnTrancheBalanceError as exc:
         raise PawnInterestError(str(exc)) from exc
-    consumed = _evidence.advance_consumed(as_of_date) if _evidence is not None else {
-        row["collateral_item_id"]: row["total"] or Decimal("0")
-        for row in (
-            PawnLoanInterestAccrualLine.objects.filter(accrual__loan=loan,
-                **({"accrual__period_end__lte": as_of_date} if loan.policy_snapshot.policy_version == POLICY_VERSION else {}))
-            .exclude(
-                accrual__loan_event__reversed_by_event__isnull=False
+    consumed = (
+        _evidence.advance_consumed(as_of_date)
+        if _evidence is not None
+        else {
+            row["collateral_item_id"]: row["total"] or Decimal("0")
+            for row in (
+                PawnLoanInterestAccrualLine.objects.filter(
+                    accrual__loan=loan,
+                    **(
+                        {"accrual__period_end__lte": as_of_date}
+                        if loan.policy_snapshot.policy_version == POLICY_VERSION
+                        else {}
+                    ),
+                )
+                .exclude(accrual__loan_event__reversed_by_event__isnull=False)
+                .values("collateral_item_id")
+                .annotate(total=Sum("advance_interest_applied"))
             )
-            .values("collateral_item_id")
-            .annotate(total=Sum("advance_interest_applied"))
-        )
-    }
+        }
+    )
     lines = []
     for tranche in tranches:
         try:
@@ -379,7 +431,11 @@ def _itemized_accrual_lines(
             raise PawnInterestError(
                 "Reconstructed item rate differs from frozen disbursal evidence."
             )
-        principal_base = Decimal(str(tranche["allocated_principal"])) if use_original_principal else principal_balance.principal_outstanding
+        principal_base = (
+            Decimal(str(tranche["allocated_principal"]))
+            if use_original_principal
+            else principal_balance.principal_outstanding
+        )
         already_applied = consumed.get(item_id, Decimal("0")) + (
             pending_advance_applied.get(item_id, Decimal("0"))
         )
@@ -410,9 +466,17 @@ def _itemized_accrual_lines(
             "Capitalized principal lacks immutable item attribution; "
             "itemized accrual cannot continue yet."
         )
-    principal_quantum = Decimal("0.01") if loan.policy_snapshot.policy_version == POLICY_VERSION else quantum
+    principal_quantum = (
+        Decimal("0.01")
+        if loan.policy_snapshot.policy_version == POLICY_VERSION
+        else quantum
+    )
     if item_base.quantize(principal_quantum) != Decimal(
-        str(loan.principal_amount if use_original_principal else aggregate_balance.original_principal_outstanding)
+        str(
+            loan.principal_amount
+            if use_original_principal
+            else aggregate_balance.original_principal_outstanding
+        )
     ).quantize(principal_quantum):
         raise PawnInterestError(
             "Collateral principal does not reconcile to immutable item allocations."
@@ -430,16 +494,30 @@ def finalize_pawn_loan_accrual(
     loan = _locked_loan(loan_id)
     require_loan_action(loan, actor, "loan.accrue")
     from .recorded_collections import recording_for
+
     if recording_for(loan):
-        raise PawnInterestError("This recorded contract recognizes anniversary interest with collection.")
+        raise PawnInterestError(
+            "This recorded contract recognizes anniversary interest with collection."
+        )
     if loan.loan_events.filter(event_kind="MIGRATION_OPENING").exists():
-        raise PawnInterestError("Opening collection catch-up is posted only within full release, not native period finalization.")
+        raise PawnInterestError(
+            "Opening collection catch-up is posted only within full release, not native period finalization."
+        )
     from .agreement_corrections import agreement_revision
-    existing = loan.interest_accruals.filter(period_number=period_number, agreement_revision=agreement_revision(loan)).first()
+
+    existing = loan.interest_accruals.filter(
+        period_number=period_number, agreement_revision=agreement_revision(loan)
+    ).first()
     if existing:
         event = existing.loan_event
-        if loan.policy_snapshot.policy_version == POLICY_VERSION and event and hasattr(event, "reversed_by_event"):
-            raise PawnInterestError("This monthly charge was reversed. Review its correction before recognizing it again.")
+        if (
+            loan.policy_snapshot.policy_version == POLICY_VERSION
+            and event
+            and hasattr(event, "reversed_by_event")
+        ):
+            raise PawnInterestError(
+                "This monthly charge was reversed. Review its correction before recognizing it again."
+            )
         return AccrualFinalizationResult(
             existing,
             event,
@@ -474,10 +552,17 @@ def finalize_pawn_loan_accrual(
 def _persist_accrual_preview(loan, preview, *, actor):
     """Validated atomic caller owns authorization and the aggregate lock."""
     from .agreement_corrections import agreement_revision
+
     revision = agreement_revision(loan)
-    if loan.policy_snapshot.policy_version == POLICY_VERSION and loan.interest_accruals.filter(
-            period_number=preview.period_number, agreement_revision=revision).exists():
-        raise PawnInterestError("This monthly period retains an earlier recognition. Review its correction before recording a replacement charge.")
+    if (
+        loan.policy_snapshot.policy_version == POLICY_VERSION
+        and loan.interest_accruals.filter(
+            period_number=preview.period_number, agreement_revision=revision
+        ).exists()
+    ):
+        raise PawnInterestError(
+            "This monthly period retains an earlier recognition. Review its correction before recording a replacement charge."
+        )
     event = None
     if should_record_pawn_accrual_event(preview, loan.policy_snapshot):
         payload = accrual_payload(
@@ -486,11 +571,12 @@ def _persist_accrual_preview(loan, preview, *, actor):
             interest_amount=preview.recognized_interest,
             advance_interest_applied=preview.advance_interest_applied,
         ).to_dict()
-        payload["accrual"] = build_pawn_accrual_detail(
-            preview, loan.policy_snapshot
-        )
+        payload["accrual"] = build_pawn_accrual_detail(preview, loan.policy_snapshot)
         if revision > 1:
-            payload["agreement_correction"] = dict(loan.disbursal_snapshot.evidence["agreement_correction"], role="RECOGNITION")
+            payload["agreement_correction"] = dict(
+                loan.disbursal_snapshot.evidence["agreement_correction"],
+                role="RECOGNITION",
+            )
         event, _ = record_loan_event(
             loan.pk,
             event_kind=TransactionKind.INTEREST_ACCRUAL,
@@ -537,24 +623,20 @@ def _persist_accrual_preview(loan, preview, *, actor):
 
 
 def started_month_charge_allowed(policy):
-    return bool(policy and policy.policy_version == POLICY_VERSION and
-                policy.interest_method == "SIMPLE" and policy.partial_month_method == "FULL_MONTH")
-
-
-def monthly_collection_balance(loan, on):
-    from dataclasses import replace
-    balance = get_pawn_loan_balance(loan, as_of_date=on)
-    extra = sum((row.recognized_interest for row in preview_pawn_loan_accruals(loan.pk, as_of_date=on)), Decimal("0"))
-    return replace(balance, interest_outstanding=balance.interest_outstanding + extra,
-        current_interest_outstanding=balance.current_interest_outstanding + (Decimal("0") if on > balance.due_date else extra),
-        overdue_interest_outstanding=balance.overdue_interest_outstanding + (extra if on > balance.due_date else Decimal("0")),
-        total_due=balance.total_due + extra, closure_ready=balance.closure_ready and extra == 0)
+    return bool(
+        policy
+        and policy.policy_version == POLICY_VERSION
+        and policy.interest_method == "SIMPLE"
+        and policy.partial_month_method == "FULL_MONTH"
+    )
 
 
 def recognize_due_monthly_interest(loan, on, *, actor, include_partial=True):
     """Native monthly recognition inside an authorized, locked repayment command."""
     if started_month_charge_allowed(loan.policy_snapshot):
-        pending = preview_pawn_loan_accruals(loan.pk, as_of_date=on, include_partial=include_partial)
+        pending = preview_pawn_loan_accruals(
+            loan.pk, as_of_date=on, include_partial=include_partial
+        )
         if not include_partial or any(row.recognized_interest > 0 for row in pending):
             for row in pending:
                 _persist_accrual_preview(loan, row, actor=actor)
@@ -570,8 +652,12 @@ def persist_pawn_accrual_lines(accrual, preview):
             monthly_interest_rate=line.monthly_interest_rate,
             # Fixed-precision row projections; full computed values are retained
             # in build_pawn_accrual_detail before these rows are persisted.
-            period_fraction=line.period_fraction.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
-            unrounded_interest=line.unrounded_interest.quantize(Decimal("0.000000000001"), rounding=ROUND_HALF_UP),
+            period_fraction=line.period_fraction.quantize(
+                Decimal("0.0001"), rounding=ROUND_HALF_UP
+            ),
+            unrounded_interest=line.unrounded_interest.quantize(
+                Decimal("0.000000000001"), rounding=ROUND_HALF_UP
+            ),
             calculated_interest=line.calculated_interest,
             advance_interest_applied=line.advance_interest_applied,
             recognized_interest=line.recognized_interest,
@@ -663,7 +749,9 @@ def _tenant_loan(loan_id):
             workspace_id=workspace_id,
         )
     except PawnLoan.DoesNotExist as exc:
-        raise PawnInterestError("PawnLoan was not found in the active workspace.") from exc
+        raise PawnInterestError(
+            "PawnLoan was not found in the active workspace."
+        ) from exc
 
 
 def _locked_loan(loan_id):
@@ -676,18 +764,25 @@ def _locked_loan(loan_id):
             workspace_id=workspace_id,
         )
     except PawnLoan.DoesNotExist as exc:
-        raise PawnInterestError("PawnLoan was not found in the active workspace.") from exc
+        raise PawnInterestError(
+            "PawnLoan was not found in the active workspace."
+        ) from exc
 
 
-def _partial_fraction(policy, period_start, period_end, *, period_number=1, original_date=None):
+def _partial_fraction(
+    policy, period_start, period_end, *, period_number=1, original_date=None
+):
     from apps.tenant_apps.loans.domain.interest import partial_period_fraction
+
     if getattr(policy, "policy_version", 1) == POLICY_VERSION:
         if original_date is None:
             # Derive the original anchor only from the related frozen loan.
             original_date = policy.loan.loan_date
         start, end = period_dates(original_date, period_number)
         if start != period_start or not start <= period_end <= end:
-            raise PawnInterestError("Accrual dates do not match the frozen inclusive monthly contract.")
+            raise PawnInterestError(
+                "Accrual dates do not match the frozen inclusive monthly contract."
+            )
         days = (end - start).days + 1
     else:
         days = (_add_months(period_start, 1) - period_start).days
@@ -702,16 +797,6 @@ def _partial_fraction(policy, period_start, period_end, *, period_number=1, orig
     )
 
 
-def _capitalized_boundaries(loan):
-    return {
-        int(event.payload["capitalization"]["through_period_number"])
-        for event in loan.loan_events.filter(
-            event_kind=TransactionKind.INTEREST_CAPITALIZATION.value
-        )
-        if event.payload.get("capitalization")
-    }
-
-
 def build_pawn_accrual_detail(preview, policy):
     detail = {
         "period_number": preview.period_number,
@@ -722,36 +807,29 @@ def build_pawn_accrual_detail(preview, policy):
         "unrounded_interest": _decimal_string(preview.unrounded_interest),
         "recognized_interest": _decimal_string(preview.recognized_interest),
         "calculated_interest": _decimal_string(preview.calculated_interest),
-        "advance_interest_applied": _decimal_string(
-            preview.advance_interest_applied
-        ),
+        "advance_interest_applied": _decimal_string(preview.advance_interest_applied),
         "lines": [
             {
                 "collateral_item_id": line.collateral_item_id,
                 "principal_base": _decimal_string(line.principal_base),
-                "monthly_interest_rate": _decimal_string(
-                    line.monthly_interest_rate
-                ),
+                "monthly_interest_rate": _decimal_string(line.monthly_interest_rate),
                 "period_fraction": _decimal_string(line.period_fraction),
-                "unrounded_interest": _decimal_string(
-                    line.unrounded_interest
-                ),
-                "calculated_interest": _decimal_string(
-                    line.calculated_interest
-                ),
+                "unrounded_interest": _decimal_string(line.unrounded_interest),
+                "calculated_interest": _decimal_string(line.calculated_interest),
                 "advance_interest_applied": _decimal_string(
                     line.advance_interest_applied
                 ),
-                "recognized_interest": _decimal_string(
-                    line.recognized_interest
-                ),
+                "recognized_interest": _decimal_string(line.recognized_interest),
             }
             for line in preview.lines
         ],
         "is_partial": preview.is_partial,
     }
     from .agreement_corrections import agreement_revision
-    revision = agreement_revision(policy.loan) if getattr(policy, "loan_id", None) else 1
+
+    revision = (
+        agreement_revision(policy.loan) if getattr(policy, "loan_id", None) else 1
+    )
     if revision > 1:
         detail["agreement_revision"] = revision
     return detail

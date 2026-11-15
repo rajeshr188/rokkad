@@ -14,7 +14,7 @@
     {% if quote_recovery %}<p class="small">Market-valued loans need today's approved quotes. <a href="{% url 'workspace_rates:rate_list' request.workspace.slug %}" target="_blank" rel="noopener">Open Rates</a>. {% if loan.state == 'APPROVED' and can_edit_loan %}<a href="{% counter_url 'workspace_loans:pawn_loan_reopen' request.workspace.slug loan.pk %}">Return to draft for a fresh approval</a>.{% else %}Ask an authorized editor and approver if the approved quotes need updating.{% endif %}</p>{% endif %}
 
     {% if is_repayment %}<div class="alert alert-info"><p class="mb-0">{% translate "A repayment reduces recorded dues and keeps collateral with the branch. To settle the loan and return all items, use Full release from the loan page." %}</p></div>{% endif %}
-    {% if paper_entry_available %}<p class="small text-muted">{% translate "For an already received paper payment, select paper entry, enter its total, actual date and reference, then preview and confirm. The saved agreement determines the allocation. For a supported multi-item principal payment, specify the principal applied to each item after interest. Later recorded activity or unsupported allocations require reconciliation first." %}</p>{% elif paper_entry_blockers %}<p class="small text-muted">{% translate "Paper receipt entry needs review:" %} {% for blocker in paper_entry_blockers %}{{ blocker.message }} {% endfor %}</p>{% endif %}
+    {% if not paper_entry_available and paper_entry_blockers %}<p class="small text-muted">{% translate "Paper receipt entry needs review:" %} {% for blocker in paper_entry_blockers %}{{ blocker.message }} {% endfor %}</p>{% endif %}
     {% if paper_correction_available %}<p><a href="{% counter_url 'workspace_loans:pawn_loan_correct_paper_history' request.workspace.slug loan.pk %}">Missing an earlier receipt or correcting an entry? Review paper history correction.</a></p>{% endif %}
     {% if balance_date %}<p class="small text-muted">{% translate "Balance at payment date" %}: {{ balance_date|date:"d/m/Y" }}</p>{% endif %}
     {% if balance %}
@@ -39,7 +39,7 @@
       </div>
     {% endif %}
 
-    {% if is_repayment and not balance %}<p class="alert alert-warning">{% translate "The recorded balance is unavailable. Do not assume the amount due is zero; resolve the loan's balance issue before collecting payment." %}</p>{% endif %}
+    {% if is_repayment and not balance %}<div class="alert alert-warning" role="alert">{% if balance_error and not form.is_bound %}<p>{{ balance_error }}</p>{% endif %}<p class="mb-0">{% translate "The recorded balance is unavailable. Do not assume the amount due is zero; resolve the loan's balance issue before collecting payment." %}</p></div>{% endif %}
     {% if repayment_preview %}
       <div class="card mb-3"><div class="card-header">{% translate "Preview only: no payment recorded" %}</div><div class="card-body">
         {% if paper_receipt_preview %}<p>{% translate "The paper receipt supplies the total received. Interest is calculated from the agreed terms at the actual payment date." %} {% if staff_item_split %}{% translate "Principal follows the item split entered by staff." %}{% else %}{% translate "The remaining amount reduces principal. This allocation was not supplied as a split on paper." %}{% endif %} {% translate "Confirming records that earlier receipt and does not collect money again." %}</p>{% endif %}
@@ -49,7 +49,7 @@
           <div class="col"><div class="small text-muted">{% translate "Current interest" %}</div>{{ repayment_preview.allocation.current_interest|indian_money }}</div>
           <div class="col"><div class="small text-muted">{% translate "Principal" %}</div>{{ repayment_preview.allocation.principal|indian_money }}</div>
         </div>
-        {% if repayment_item_rows %}<div class="small fw-semibold mb-2">{% if staff_item_split %}Principal allocation: staff-specified paper split{% else %}{% translate "Principal allocation: highest monthly rate first" %}{% endif %}</div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>{% translate "Item" %}</th><th>{% translate "Rate" %}</th><th>{% translate "Before" %}</th><th>{% translate "Applied" %}</th><th>{% translate "After" %}</th></tr></thead><tbody>{% for row in repayment_item_rows %}<tr><td>{% if row.item %}{{ row.item.description }}{% else %}Item #{{ row.allocation.collateral_item_id }}{% endif %}</td><td>{{ row.allocation.monthly_interest_rate }}%</td><td>{{ row.allocation.balance_before|indian_money }}</td><td>{{ row.allocation.principal_applied|indian_money }}</td><td>{{ row.allocation.balance_after|indian_money }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+        {% if repayment_item_rows %}<div class="small fw-semibold mb-2">{% if staff_item_split %}Principal allocation: staff-specified paper split{% else %}{% translate "Principal allocation: highest monthly rate first" %}{% endif %}</div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>{% translate "Item" %}</th><th>{% translate "Rate" %}</th><th>{% translate "Before" %}</th><th>{% translate "Applied" %}</th><th>{% translate "After" %}</th></tr></thead><tbody>{% for row in repayment_item_rows %}<tr><td>{% if row.item %}{{ row.item.description }}{% else %}Item #{{ row.allocation.collateral_item_id }}{% endif %}</td><td>{{ row.allocation.monthly_interest_rate|compact_decimal }}%</td><td>{{ row.allocation.balance_before|indian_money }}</td><td>{{ row.allocation.principal_applied|indian_money }}</td><td>{{ row.allocation.balance_after|indian_money }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
         <details class="mt-2" data-guidance-disclosure open><summary>{% translate "How payment evidence is kept" %}</summary><p class="small text-muted mb-0">{% translate "Confirming records immutable allocation evidence. Previewing again does not create an event." %}</p></details>
       </div></div>
     {% endif %}
@@ -63,7 +63,7 @@
             <div class="col-md-3"><div class="small text-muted">Release-day interest</div>{{ quote.release_day_catch_up_interest|indian_money }}</div>
             <div class="col-md-3"><div class="small text-muted">Principal settled</div>{{ quote.principal_reduction_required|default_if_none:"Unavailable"|indian_money }}</div>
           </div>
-          {% if quote.item_valuations %}<div class="small fw-semibold mb-2">Collateral that will be returned</div><div class="table-responsive mb-3"><table class="table table-sm mb-0"><thead><tr><th>{% translate "Item" %}</th><th>Metal</th><th>Net weight</th><th>Release valuation</th></tr></thead><tbody>{% for item in quote.item_valuations %}{% if item.selected_for_release %}<tr><td>{{ item.description }}</td><td>{{ item.metal|title }}</td><td>{{ item.net_weight }}</td><td>{{ item.valuation_amount|default_if_none:"Unavailable"|indian_money }}</td></tr>{% endif %}{% endfor %}</tbody></table></div>{% endif %}
+          {% if quote.item_valuations %}<div class="small fw-semibold mb-2">Collateral that will be returned</div><div class="table-responsive mb-3"><table class="table table-sm mb-0"><thead><tr><th>{% translate "Item" %}</th><th>Metal</th><th>Net weight</th><th>Release valuation</th></tr></thead><tbody>{% for item in quote.item_valuations %}{% if item.selected_for_release %}<tr><td>{{ item.description }}</td><td>{{ item.metal|title }}</td><td>{{ item.net_weight|compact_decimal }}</td><td>{{ item.valuation_amount|default_if_none:"Unavailable"|indian_money }}</td></tr>{% endif %}{% endfor %}</tbody></table></div>{% endif %}
           {% for blocker in quote.blockers %}<div class="alert alert-warning py-2 mb-2">{{ blocker.message }}</div>{% empty %}<div class="alert alert-success mb-0">Collateral and settlement checks passed.</div>{% endfor %}
         {% endif %}
       </div></div>
@@ -75,7 +75,7 @@
           <li class="list-group-item">
             <strong>Period {{ preview.period_number }}</strong>: {{ preview.period_start }} to {{ preview.period_end }}<br>
             <span class="small text-muted">Calculated {{ preview.calculated_interest|indian_money }} &middot; Advance interest applied {{ preview.advance_interest_applied|indian_money }} &middot; Newly due {{ preview.recognized_interest|indian_money }}</span>
-            {% if row.lines %}<div class="table-responsive mt-2"><table class="table table-sm mb-0"><thead><tr><th>Collateral</th><th>Principal base</th><th>Monthly rate</th><th>Calculated</th><th>Advance applied</th><th>Newly due</th></tr></thead><tbody>{% for item_row in row.lines %}<tr><td>{% if item_row.item %}{{ item_row.item.description }}{% else %}Item #{{ item_row.line.collateral_item_id }}{% endif %}</td><td>{{ item_row.line.principal_base|indian_money }}</td><td>{{ item_row.line.monthly_interest_rate }}%</td><td>{{ item_row.line.calculated_interest|indian_money }}</td><td>{{ item_row.line.advance_interest_applied|indian_money }}</td><td>{{ item_row.line.recognized_interest|indian_money }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+            {% if row.lines %}<div class="table-responsive mt-2"><table class="table table-sm mb-0"><thead><tr><th>Collateral</th><th>Principal base</th><th>Monthly rate</th><th>Calculated</th><th>Advance applied</th><th>Newly due</th></tr></thead><tbody>{% for item_row in row.lines %}<tr><td>{% if item_row.item %}{{ item_row.item.description }}{% else %}Item #{{ item_row.line.collateral_item_id }}{% endif %}</td><td>{{ item_row.line.principal_base|indian_money }}</td><td>{{ item_row.line.monthly_interest_rate|compact_decimal }}%</td><td>{{ item_row.line.calculated_interest|indian_money }}</td><td>{{ item_row.line.advance_interest_applied|indian_money }}</td><td>{{ item_row.line.recognized_interest|indian_money }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
           </li>
         {% endwith %}{% endfor %}
       </ul></div>
@@ -107,15 +107,23 @@
     <form method="post" novalidate{% if form_action %} action="{{ form_action }}"{% endif %} class="card"><div class="card-body">
       {% csrf_token %}
       {% for field in form %}
-        {% if field.name|slice:":15" == "item_principal_" %}{% elif field.is_hidden %}{{ field }}{% else %}
+        {% if field.name|slice:":15" == "item_principal_" %}{% elif is_repayment and field in form.paper_receipt_fields %}{% elif field.is_hidden %}{{ field }}{% else %}
           {% include "components/forms/accessible.html#field" %}
         {% endif %}
       {% endfor %}
-      {% if form.paper_item_fields %}<details class="border rounded p-3 mb-3" {% if form.recording_purpose.value == "PAPER" %}open{% endif %}><summary>Paper principal split by item</summary><p class="small mt-2">For a paper receipt that reduces principal, enter the amount applied to each item. Interest-only receipts need no split. The item amounts must equal the principal portion shown in the preview.</p>{% for field in form.paper_item_fields %}{% include "components/forms/accessible.html#field" %}{% endfor %}</details>{% endif %}
-      <div class="d-flex flex-wrap gap-2">{% if supports_preview %}<button class="btn btn-outline-primary" type="submit" name="action" value="preview">{{ preview_action_label|default:"Preview" }}</button>{% endif %}<button class="btn btn-primary" type="submit" name="action" value="confirm" {% if is_disbursal and review_error or reversal_readiness and not reversal_readiness.can_reverse %}disabled{% endif %}>{{ action_label }}</button><a class="btn btn-outline-secondary" href="{% counter_url 'workspace_slug_loan_detail' request.workspace.slug loan.pk %}">{% translate "Cancel" %}</a></div>
+      {% if is_repayment and form.paper_receipt_fields %}
+      <details class="border rounded p-3 mb-3" data-paper-receipt-details{% if form.paper_receipt_open %} open{% endif %}>
+        <summary>{% translate "Earlier receipt details" %}</summary>
+        <p class="small mt-2">{% translate "For a payment already received, select Record a payment already received, enter its actual date and reference, then preview and confirm. This records the earlier receipt and does not collect money again." %}</p>
+        {% for field in form.paper_receipt_fields %}{% include "components/forms/accessible.html#field" %}{% endfor %}
+        {% if form.paper_item_fields %}<details class="border rounded p-3 mb-3" {% if form.recording_purpose.value == "PAPER" %}open{% endif %}><summary>Paper principal split by item</summary><p class="small mt-2">For a paper receipt that reduces principal, enter the amount applied to each item. Interest-only receipts need no split. The item amounts must equal the principal portion shown in the preview.</p>{% for field in form.paper_item_fields %}{% include "components/forms/accessible.html#field" %}{% endfor %}</details>{% endif %}
+      </details>
+      {% endif %}
+      <div class="d-flex flex-wrap gap-2">{% if supports_preview %}<button class="btn btn-outline-primary" type="submit" name="action" value="preview">{{ preview_action_label|default:"Preview" }}</button>{% endif %}<button class="btn btn-primary" type="submit" name="action" value="confirm" {% if is_disbursal and review_error or is_repayment and not balance or reversal_readiness and not reversal_readiness.can_reverse %}disabled{% endif %}>{{ action_label }}</button><a class="btn btn-outline-secondary" href="{% counter_url 'workspace_slug_loan_detail' request.workspace.slug loan.pk %}">{% translate "Cancel" %}</a></div>
     </div></form>
   </div>
 </div>
 </div>{% include "loans/pawn/_loan_summary.html" %}</div>
 <script src="{% static 'js/form-errors.js' %}"></script>
+{% if is_repayment and form.paper_receipt_fields %}<script src="{% static 'js/pawn-repayment-entry.js' %}"></script>{% endif %}
 {% endblock %}

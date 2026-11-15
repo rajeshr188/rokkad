@@ -23,6 +23,7 @@ from apps.tenant_apps.loans.domain import (
     PawnLoanState,
 )
 from apps.tenant_apps.loans.forms import (
+    collateral_draft_inputs,
     PawnCollateralDraftFormSet,
     PawnCollateralPhotoForm,
     PawnDraftForm,
@@ -35,7 +36,6 @@ from apps.tenant_apps.loans.services.origination_settings import (
     collateral_photos_required,
 )
 from apps.tenant_apps.loans.services import (
-    CollateralDraftInput,
     CreatePawnDraftCommand,
     DraftCollateralPhotoInput,
     NumberAllocationError,
@@ -44,7 +44,6 @@ from apps.tenant_apps.loans.services import (
     PawnLifecycleError,
     UpdatePawnDraftCommand,
     append_collateral_photo,
-    approve_pawn_loan,
     cancel_pawn_loan,
     preview_number,
     reopen_pawn_loan,
@@ -187,7 +186,7 @@ def pawn_draft_amounts(request):
         )
     else:
         try:
-            collateral = _collateral_inputs(formset)
+            collateral = collateral_draft_inputs(formset)
             if not collateral:
                 raise ValueError("Add at least one collateral item.")
             series = form.cleaned_data["series"]
@@ -215,26 +214,15 @@ def pawn_loan_create(request):
 
     selected, presentation = entry_presentation(request)
     request.loan_entry_presentation = presentation
-    if presentation["entry_path_blocked"]:
-        return render(
-            request,
-            "loans/pawn/entry_path_setup_required.html",
-            {
-                "message": presentation["entry_change_error"],
-                "can_manage_loan_setup": request.loans_workspace_access.can(
-                    "workspace.settings.manage"
-                ),
-            },
-        )
-    if selected == "paper":
-        from .recorded_history import paper_history_entry
-
-        return paper_history_entry(request)
     token = (
         request.POST.get("submission_token", "") if request.method == "POST" else None
     )
     token_error = None
-    if request.method == "POST" and not presentation["entry_changing"]:
+    if (
+        request.method == "POST"
+        and not presentation["entry_changing"]
+        and (selected == "direct" or token)
+    ):
         try:
             saved = saved_draft_submission(
                 workspace=request.loans_workspace, actor=request.user, token=token
@@ -244,6 +232,27 @@ def pawn_loan_create(request):
         else:
             if saved is not None:
                 return _draft_submission_redirect(request, saved, created=False)
+    if selected == "paper":
+        from .recorded_history import paper_history_entry
+        from apps.tenant_apps.loans.services.draft_submissions import (
+            recording_intent_for_submission,
+        )
+
+        if request.method == "GET":
+            token = new_draft_submission(
+                workspace=request.loans_workspace, actor=request.user
+            )
+        request.loan_entry_token_error = token_error
+        if token and not token_error:
+            presentation["submission_token"] = token
+            try:
+                request.loan_entry_intent = recording_intent_for_submission(
+                    workspace=request.loans_workspace, actor=request.user, token=token
+                )
+            except ValueError as exc:
+                request.loan_entry_token_error = str(exc)
+                presentation["entry_changing"] = False
+        return paper_history_entry(request)
     readiness = get_pawn_draft_readiness(request.loans_workspace)
     if not readiness["ready"]:
         return render(
@@ -354,14 +363,21 @@ def pawn_loan_create(request):
                     ltv_override_ratio=command.ltv_override_ratio,
                     ltv_override_reason=command.ltv_override_reason,
                 )
-            elif request.POST.get("action") == "complete":
-                if completion_form.is_valid():
+            elif request.POST.get("action") in {"record", "complete"}:
+                # Record loan is the payout declaration; the ticket has one date.
+                # Keep the old complete form's date/checkbox contract for old tabs.
+                recording = request.POST.get("action") == "record"
+                if recording or completion_form.is_valid():
                     loan, created = submit_and_complete_new_loan(
                         command,
                         photos=_draft_photo_inputs(formset),
                         actor=request.user,
                         token=token,
-                        effective_date=completion_form.cleaned_data["effective_date"],
+                        effective_date=(
+                            command.loan_date
+                            if recording
+                            else completion_form.cleaned_data["effective_date"]
+                        ),
                     )
             else:
                 loan, created = submit_new_draft(
@@ -374,10 +390,10 @@ def pawn_loan_create(request):
             _add_pawn_draft_error(form, formset, exc)
         else:
             if loan is not None:
-                if request.POST.get("action") == "complete":
+                if request.POST.get("action") in {"record", "complete"}:
                     messages.success(
                         request,
-                        f"{loan.display_reference} saved, approved and paid out. You can now print its documents.",
+                        f"{loan.display_reference} recorded and active. You can now print its documents.",
                     )
                     return redirect(
                         "workspace_loans:pawn_loan_detail",
@@ -450,13 +466,9 @@ def _can_review_payout(request, loan=None):
     from apps.subscriptions.access_policy import workspace_activity
     from apps.tenant_apps.loans.services.loan_workflow import combined_payout_actions
 
-    return (
-        workspace_activity(request.loans_workspace).can_write
-        and request.loans_workspace.loan_workflow == "SIMPLE"
-        and all(
-            request.loans_workspace_access.can(action)
-            for action in combined_payout_actions(loan)
-        )
+    return workspace_activity(request.loans_workspace).can_write and all(
+        request.loans_workspace_access.can(action)
+        for action in combined_payout_actions(loan)
     )
 
 
@@ -477,7 +489,7 @@ def pawn_loan_update(request, pk):
     if loan.recording_preparation:
         from .recorded_history import paper_history_entry
 
-        request.loan_entry_presentation = {"entry_selection": "paper"}
+        request.loan_entry_presentation = {}
         return paper_history_entry(request, draft=loan)
     form = PawnDraftForm(
         request.POST or None,
@@ -744,16 +756,17 @@ def pawn_collateral_photo_add(request, pk, item_pk):
 @preserve_counter_return
 def pawn_loan_approve(request, pk):
     loan = _pawn_loan_for_workspace(request, pk)
-    try:
-        approval = approve_pawn_loan(loan.pk, actor=request.user)
-        messages.success(
-            request,
-            f"{approval.payload['loan_number']} approved. Its economic payload is frozen.",
-        )
-    except (PawnLifecycleError, ValidationError, ValueError) as exc:
-        messages.error(request, str(exc))
+    # An old approval-only POST never asserts that payout happened.
+    messages.info(
+        request,
+        "Review the agreement and choose Record loan to make it active. No payout was recorded by this request.",
+    )
     return redirect(
-        "workspace_loans:pawn_loan_detail",
+        (
+            "workspace_loans:pawn_loan_review_disburse"
+            if loan.state == "DRAFT"
+            else "workspace_loans:pawn_loan_detail"
+        ),
         pk=loan.pk,
         workspace_slug=request.workspace.slug,
     )
@@ -808,26 +821,6 @@ def get_pawn_draft_readiness(workspace):
             ),
         }
     return {"ready": True}
-
-
-def _collateral_inputs(formset):
-    return tuple(
-        CollateralDraftInput(
-            collateral_item_id=row.get("collateral_item_id"),
-            description=row["description"],
-            quantity=row.get("quantity"),
-            interest_rate_override=row.get("interest_rate_override"),
-            interest_override_reason=row.get("interest_override_reason", ""),
-            metal=row["metal"],
-            gross_weight=row["gross_weight"],
-            net_weight=row["net_weight"],
-            purity_percentage=row["purity_percentage"],
-            latest_appraised_value=row.get("latest_appraised_value"),
-            allocated_principal=row["allocated_principal"],
-        )
-        for row in formset.cleaned_data
-        if row and not row.get("DELETE")
-    )
 
 
 def _add_pawn_draft_error(form, formset, exc):
@@ -892,7 +885,7 @@ def _create_command(workspace_id, form, formset):
         monthly_interest_rate=Decimal("0"),
         loan_date=data["loan_date"],
         tenure_months=data["tenure_months"],
-        collateral=_collateral_inputs(formset),
+        collateral=collateral_draft_inputs(formset),
         ltv_override_ratio=data.get("ltv_override_ratio"),
         ltv_override_reason=data.get("ltv_override_reason", ""),
     )
@@ -919,7 +912,7 @@ def _update_command(form, formset, *, revision=None):
         monthly_interest_rate=Decimal("0"),
         loan_date=data["loan_date"],
         tenure_months=data["tenure_months"],
-        collateral=_collateral_inputs(formset),
+        collateral=collateral_draft_inputs(formset),
         series_id=data["series"].pk,
         product_version_id=data["product_version"].pk,
         ltv_override_ratio=data.get("ltv_override_ratio"),
