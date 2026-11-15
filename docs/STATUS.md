@@ -7,7 +7,54 @@ tags: [status, architecture]
 
 # Status
 
-## Data/log custody audit complete; new archival scope pending (16 November)
+## Approved data/log execution underway (16 November)
+
+The owner explicitly approves scope `5e784204...`: 26 old DBs, 26 checkpoints,
+84 archived journals, isolated owner-key recovery and conditional retirement /
+1 GiB size-only journal policy. The encrypted password-free role/database
+metadata capsule and schema-only pilot pass independent owner-key verification;
+the pilot also matches complete restored/source schema, owners, grants, RLS,
+table fingerprints and sequences. Its old DB is retired only after fresh checks,
+a connection guard and source parity. Live application remains unchanged.
+The generated-column COPY reader and connection-readiness pilot failures are
+preserved; both stop before original data expiry, and corrected pilot passes.
+Resumable per-item host/local receipts are under the dated data/log operation
+folders. Continue verified remaining items; do not repeat a recorded retirement.
+
+At **03:26 IST**, five old database retirements pass. All 84 archived journals
+pass encrypted full readback, local owner-key authentication and member hashes.
+The approved native HUP reload installs the 1 GiB size-only cap with an 8 GiB
+free-space reserve and existing syslog forwarding. Native retention expires 64
+accepted archived files; both active inodes remain and a new log marker is read
+back successfully. Journal allocation is 1,048,727,552 bytes; available disk is
+28,079,403,008 bytes / 26.15 GiB. All five service identities remain unchanged.
+Checkpoint/customer-data restore gates and final exclusion/health checks remain
+in progress. This batch selects no existing R2 object for extra expiry; normal
+hourly rotation continues. No app release is performed.
+
+At **04:08 IST**, all 26 approved old database retirements pass full isolated
+native recovery, schema/table/sequence comparisons and fresh guarded source
+checks. Customer-data probes prove positive own-Workspace visibility as well as
+cross-Workspace/no-context hiding. The first checkpoint also passes full restore,
+independent original COPY/sequence comparison and TOC-owner checks; remaining
+checkpoints continue sequentially. Production HTTPS 200, restricted role, backup
+health OK, matching local/remote `20261115T220000Z`, ten recent receipt cycles,
+unchanged services and zero new OOM kills pass. Available disk during staging is
+34,566,963,200 bytes / 32.19 GiB. The native journal drop-in is now versioned with
+LF checkout rules and its exact SHA-256 matches the installed server file.
+
+The owner asks about R2 growth. Live listing at 02:45 IST totals 34.76 decimal GB:
+13.31 GB operational, 8.61 GB from the 59 historical dumps and 12.84 GB protected
+image/release/configuration packages. At that listing this batch contains only
+its small pilot; later packets add protected custody. Hourly rotation works: the
+latest cycle retains 50
+remote points, six local copies and expires one old remote/local point each.
+Protected archives deliberately bypass ordinary expiry and still need a finite
+retirement review after dependencies close; preservation alone is not completed
+end-to-end cleanup. Keep the accepted hourly RPO/24-hourly/30-day policy while
+reviewing exact protected expiry candidates. Protected R2 history is not expired.
+
+## Data/log custody audit before owner approval (16 November)
 
 The owner selects review of old databases, checkpoints and journals. Read-only
 queries find ten customer-data copies, fifteen with empty core Workspace/Party/

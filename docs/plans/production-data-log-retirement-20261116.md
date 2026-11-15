@@ -1,5 +1,5 @@
 ---
-status: reviewed-proposal
+status: in-progress
 owner: operations
 updated: 2026-11-16
 tags: [storage, databases, journals, custody, recovery]
@@ -8,10 +8,11 @@ related: [production-storage-retirement-20261115.md, ../adr/2026-10-10-independe
 
 # Older database, checkpoint and journal custody
 
-The owner selects the next review after the verified runtime cleanup. This
-checkpoint completes the read-only audit and freezes a concrete preservation /
-conditional-retirement proposal. No new customer-data payload is exported,
-uploaded or deleted; no database is dropped and no logging policy is changed.
+The owner selects the next review after the verified runtime cleanup. The
+read-only audit freezes a concrete preservation / conditional-retirement scope.
+The owner's subsequent **"approved,proceed"** explicitly approves the exact
+encrypted archival, isolated recovery and conditional retirement below. Execution
+is underway; the [current status](../STATUS.md) supersedes the audit-only checkpoint.
 The application remains source `22bf77a2`/image `e4b32e6f2ee0` on the shared 4 GB
 host. Use the existing task checkout; no hosted CI or app deployment is selected.
 
@@ -62,7 +63,7 @@ Only `ForwardToSyslog=yes` is explicitly configured; no local journal size/age
 override is found. Other large text/syslog/auth logs occupy about 369 MiB and
 remain outside this batch. Preserve forwarding and its consumers.
 
-## Frozen scope and required approval
+## Frozen scope and owner approval
 
 The exact source list is
 `.tmp/production-data-log-custody-20261116/data-log-preservation-scope.private.json`:
@@ -77,7 +78,7 @@ source refs, the explicit migration-anchor hold and the proposed retention polic
 It allows a new hold only to narrow retirement, never substitute/add resources.
 
 This is a **new customer-data and security/application-log archival scope** beyond
-the earlier 59 snapshots and runtime exports. Obtain explicit approval for:
+the earlier 59 snapshots and runtime exports. The owner explicitly approves:
 
 - Encrypted consistent copies of the 26 old databases, the 26 selected checkpoint
   files, all 84 archived journals and password-free role/restore/proof metadata
@@ -93,7 +94,8 @@ the earlier 59 snapshots and runtime exports. Obtain explicit approval for:
 The private key stays local. Do not include role passwords, new app/environment
 credential packets or additional datasets. Protected source/import/admission
 files, all application images/volumes, current hourly retention and every existing
-R2 restore point remain outside expiry. No new payload upload has been attempted.
+R2 restore point remain outside expiry. The original audit stopped before export;
+subsequent execution uses this separately approved exact scope.
 
 ## Bounded execution after approval
 
@@ -126,7 +128,13 @@ R2 restore point remain outside expiry. No new payload upload has been attempted
    production/backup/receipt/role/OOM health, then checkpoint the result locally.
    A merge/pull is not deployment; no push or hosted CI is implied.
 
-## Journal policy proposal
+Native dump/reparse can move a `varchar[]`-to-`text[]` cast onto the individual
+array literals. The verifier accepts only that exact lossless transformation,
+after fresh raw source schema hashes match the captured hashes. Row contents,
+sequence states and every other schema/grant comparison remain exact; final
+guarded source checks still use the original captured fingerprints.
+
+## Approved journal policy
 
 Use one local `[Journal]` drop-in with **`SystemMaxUse=1G`**, **`SystemKeepFree=8G`**
 and **`MaxRetentionSec=0`**. This selects size-based retention with no fixed-day
@@ -135,6 +143,14 @@ and file granularity can leave usage temporarily above the target. The
 [journald limits](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html)
 and [vacuum semantics](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html)
 apply only to archived-file removal; do not erase active files to meet a number.
+
+The versioned native drop-in is
+[`70-rokkad-retention.conf`](../../deploy/systemd/journald.conf.d/70-rokkad-retention.conf),
+installed at `/etc/systemd/journald.conf.d/70-rokkad-retention.conf`. Preserve
+existing forwarding/other settings. On a host with historical logs, complete
+their selected custody gates before installing or lowering limits. Rollback
+removes only this added drop-in and reloads the native service; it does not
+recover already expired logs, whose encrypted custody remains required.
 
 Observed systemd 259 supports native HUP configuration reload (introduced in 258),
 as documented for [journald](https://www.freedesktop.org/software/systemd/man/latest/systemd-journald.service.html).

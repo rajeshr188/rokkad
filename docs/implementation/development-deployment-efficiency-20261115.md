@@ -129,21 +129,67 @@ automatically pruned to meet it. The separately approved
 preserves eighteen encrypted exports and the recovery index in verified private
 R2 custody, then removes only their matching server files and twelve unused
 images. Measured net gain is 5.39 GiB, with 23.07 GiB available afterward; all 119
-other original image IDs remain. Twenty-six older database copies and the roughly
-4 GiB journal still need their own custody/dependency assessment. They are not
-disposable because their names contain rehearsal or Docker reports reclaimable
-space. No protected R2 history is expired by this local cleanup.
+other original image IDs remain. The separately approved
+[data/log batch](../plans/production-data-log-retirement-20261116.md) now preserves
+26 older database states, 26 checkpoints and 84 journals before conditional
+retirement. Names containing rehearsal and Docker reclaim labels are not
+retirement authority. No protected R2 history is expired by local cleanup.
 
 Images in R2 remove application-media growth, not PostgreSQL data/indexes/WAL,
 database snapshots, executable images/layers, static files, host journals or old
-recovery checkouts. These account for the remaining disk demand. No wildcard
-cleanup, journal vacuum, database drop or volume prune is performed here.
+recovery checkouts. These account for the remaining disk demand. The data/log
+batch has its own exact approval and recovery gates for old-copy retirement and
+native journal retention. No wildcard cleanup or production volume prune occurs.
 
 The whole backup entry point is `scripts/run_operational_backup.py`; standalone
 producer/publication commands are diagnosis tools. Monitor freshness/failures,
 disk reserve, OOM and job progress. Exercise a downloaded/decrypted isolated
 restore monthly and after material recovery changes. Measure RPO/RTO instead
 of equating a scheduled timer with guaranteed recovery.
+
+### Why the backup bucket grows during cleanup
+
+The bucket is **`rokkad-production-backups`**. The 16 November **02:45 IST**
+read-only listing totals **34,759,550,324 bytes / 34.76 decimal GB**, before the
+remaining approved data/log packets. This is a measured checkpoint, not a final
+post-cleanup total or a count of billable GB-months.
+
+| Contents | Decimal GB | Retention |
+| --- | ---: | --- |
+| Operational prefix | 13.31 | 50 completed rotating points plus two incomplete objects |
+| 59 preserved historical dumps | 8.61 | Separate protected custody |
+| Image, release and configuration recovery | 12.84 | Separate recovery/migration holds |
+| Initial new data/log pilot | 0.0024 | Separate protected custody; batch still underway |
+
+Each hourly cycle produces a compressed native full dump of the live database,
+checks its checksum/catalogue, encrypts it with the public recipient, uploads,
+downloads the full ciphertext to check SHA-256, and publishes its completion
+marker. One existing kernel lock covers generation through retention. Only then
+can rotation expire eligible copies: six local snapshots plus uncovered holds,
+the latest 24 completed hourly remote points and the latest available completed
+point per UTC day over 30 days. Those selections overlap; they are not 54
+guaranteed distinct points. The owner-held private key stays off production/R2.
+The normal pipeline verifies ciphertext hashes; independent decryption and
+restore exercises are separate recovery acceptance, not an hourly application test.
+
+Protected archives preserve exact old states before removing server copies.
+They deliberately bypass hourly expiry, so local cleanup first moves the storage
+burden off the server. Complete Docker image exports also repeat shared base and
+dependency bytes across archives. Media in R2 does not eliminate database,
+runtime or recovery storage; the media objects have a separate recovery scope.
+
+The ordinary rotation is working. The missing closure is a finite review of
+protected exceptions. Schedule the next protected-history review by **16 December
+2026**, beginning with obsolete intermediate release packages, then historical
+database/checkpoint purposes. Keep current/compatible recovery, migration anchors,
+unique unresolved states and deep-layer import failures held. A review date is
+not automatic deletion permission. The two incomplete operational objects total
+**500,387,472 bytes** and also need custody/completion investigation; no marker
+means neither a completed restore point nor permission to discard the bytes.
+Prepare exact candidates and dependencies before selecting remote expiry.
+No existing R2 history is deleted by the current local-retirement batch. Keep
+the accepted hourly recovery-point policy rather than weakening it to offset
+an unmanaged protected-archive backlog.
 
 ## Assessment of the external reference and costs
 
