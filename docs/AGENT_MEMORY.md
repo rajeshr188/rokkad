@@ -49,6 +49,17 @@ The earlier Workspace-routing baseline remains in the
   Old source URLs, signed confirmations and specialist recovery retain their
   existing guards. See the [decision](adr/2026-11-15-unified-new-loan-original-details.md).
 
+- Translate/default original-detail fields only when expanding the native editor
+  (its `borrower` field). Already-issued original forms use `borrower_id` and must
+  retain their explicit terms, routine marker and signed preview/confirmation
+  shape. Injecting `routine_entry` into every source POST reinterprets old facts
+  through standing defaults and can block supported historical activity.
+- Operator acceptance must use Record loan for new ordinary loans. Layout checks
+  may construct retained APPROVED fixtures through the existing authorized service,
+  then assert their actual state/number before testing recovery presentation.
+  The retired approval-only HTTP endpoint creates no approval. Draft queues use
+  `display_reference`; an unnumbered draft must not display `None` as its identifier.
+
 - The owner wants tenure collapsed by default on loan entry, with its value in
   the summary and manual expansion for changes. Validation errors open it; fields
   remain enabled and original-term edit rules still apply. Preserve expanded

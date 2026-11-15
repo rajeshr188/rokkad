@@ -881,7 +881,10 @@ class LoansSetupUiTests(WorkspaceTestCase):
         self.assertContains(page, "सोना: मासिक ब्याज (%)")
         self.assertContains(page, "नीति का लागू क्षेत्र")
         self.assertContains(page, "शुल्क नीति सहेजें")
-        self.assertContains(page, "गिरवी का जोखिम और साक्ष्य की उम्र")
+        monitoring = self.tenant_get(
+            reverse("loans:pawn_economics_setup") + "?section=monitoring"
+        )
+        self.assertContains(monitoring, "गिरवी का जोखिम और साक्ष्य की उम्र")
         self.assertContains(page, "प्रारंभिक मासिक दरें")
         self.assertContains(page, f'value="{timezone.localdate().isoformat()}"')
 
@@ -1012,13 +1015,15 @@ class LoansSetupUiTests(WorkspaceTestCase):
         response = self.tenant_post(reverse("loans:pawn_economics_setup"), data)
         self.assertRedirects(
             response,
-            reverse("loans:pawn_economics_setup"),
+            reverse("loans:pawn_economics_setup") + "?section=monitoring",
             fetch_redirect_response=False,
         )
         policy = LoanMonitoringPolicy.objects.get()
         self.assertEqual(policy.version, 1)
         self.assertEqual(policy.compliance_profile, "Owner-approved pilot")
-        page = self.tenant_get(reverse("loans:pawn_economics_setup"))
+        page = self.tenant_get(
+            reverse("loans:pawn_economics_setup") + "?section=monitoring"
+        )
         self.assertContains(page, "Owner-approved pilot")
 
     def test_direct_license_routes_keep_scope_forms_and_permissions(self):

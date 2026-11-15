@@ -328,35 +328,35 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         with workspace_context(self.workspace.pk):
             loan = PawnLoan.objects.get()
             self.assertEqual(loan.state, "DRAFT")
+            self.assertIsNone(loan.loan_number)
+            self.assertFalse(loan.loan_events.exists())
         detail_url = self._loan_url("pawn_loan_detail", loan.pk)
         self.assertEqual(response.url, detail_url)
         self._get(detail_url)
         dashboard_url = reverse(
             "workspace_slug_dashboard", kwargs={"workspace_slug": self.workspace.slug}
         )
-        draft_work = self._get(dashboard_url + "?view=today&section=full")
+        draft_work = self._get(dashboard_url + "?view=today&section=full&queue=draft")
         self.assertEqual(
             draft_work.context["counter_work"]["queues"]["draft"]["count"], 1
         )
-        self.assertContains(draft_work, loan.loan_number)
-        self._post(
-            self._loan_url("pawn_loan_approve", loan.pk), expected_url=detail_url
-        )
-        approved_work = self._get(dashboard_url + "?section=full&queue=approved")
-        self.assertEqual(
-            approved_work.context["counter_work"]["queues"]["approved"]["count"], 1
-        )
-        self.assertContains(
-            approved_work, self._loan_url("pawn_loan_disburse", loan.pk)
-        )
-        self._post(
-            self._loan_url("pawn_loan_disburse", loan.pk),
-            {"effective_date": self.today.isoformat()},
-            expected_url=detail_url,
-        )
+        self.assertContains(draft_work, loan.display_reference)
+        review_url = self._loan_url("pawn_loan_review_disburse", loan.pk)
+        review = self._get(review_url)
+        self.assertContains(review, 'name="action" value="record"')
+        self.assertNotContains(review, 'name="confirmed"')
+        recording = {
+            "action": "record",
+            "review_token": review.context["form"]["review_token"].value(),
+        }
+        for _ in range(2):
+            self._post(review_url, recording, expected_url=detail_url)
         with workspace_context(self.workspace.pk):
             loan.refresh_from_db()
             self.assertEqual(loan.state, "ACTIVE")
+            self.assertIsNotNone(loan.loan_number)
+            self.assertEqual(loan.approval_snapshots.count(), 1)
+            self.assertEqual(loan.loan_events.filter(event_kind="DISBURSAL").count(), 1)
             self.assertEqual(
                 get_pawn_loan_balance(
                     loan.pk, as_of_date=self.today

@@ -35,7 +35,9 @@ def entry_presentation(request):
         or (not posted and values.get("entry") == "paper")
         else "direct"
     )
-    if purpose == "paper" and posted:
+    # Only expansion from the native editor needs translated fields/defaults.
+    # Already-issued original-record forms retain their explicit source shape.
+    if purpose == "paper" and posted and "borrower" in request.POST:
         data = request.POST.copy()
         for names in ENTRY_FIELD_NAMES.values():
             if names["direct"] in data and names["paper"] not in data:

@@ -380,3 +380,42 @@ do not dispatch another manual run or push a result-only documentation follow-up
 The normal main-push run remains applicable after any later selected merge.
 No merge, production rollout, customer-data rewrite or recovery retirement is
 authorized by this publication checkpoint.
+
+## PR #47 acceptance correction (15 November)
+
+Initial full hosted run `43693029040` at `d09316d2` fails 17 cases across
+foundation, boundary and the three Loans shards. Earlier scoped acceptance missed
+some old operator/layout/setup helpers. Do not weaken the database number-stage
+constraint or reinstate separate ordinary approval to satisfy those helpers.
+Use Record loan in the first-loan HTTP journey, retain its exact-retry and
+repayment/release/reprint assertions, and explicitly build old APPROVED fixtures
+through the existing authorized service for compatibility layout coverage.
+Update monitoring assertions to the monitoring section and original-entry tests
+to select original details. Trimmed weight display must still preserve its source
+value; one assertion now checks both the visible 8.5 and retained source 8.50.
+
+The history tests also expose a real regression: defaulting every original-record
+POST to the routine editor can replace explicit historical terms with standing
+suggestions. Translate/default only the native editor's fields during expansion;
+already-issued original forms retain their own shape and guarded admission.
+Preview/confirmation regression coverage and the existing exact history, renewal
+and proceeds cases verify this boundary. The dashboard draft queue now uses the
+existing display reference instead of showing a missing official number as None.
+No financial writer, permission, schema or recovery contract is changed.
+
+All original 17 failing/erroring cases are matched to passing local cases. A
+broader 716-case foundation/boundary/affected-Loans execution has no assertion
+failure but encounters 15 missing-role fixture errors after reuse of the task
+database. The standard fixture command is applied only to that isolated DB; all
+18 onboarding cases then pass, including each affected identity. This reconciles
+the local result and does not claim a clean full-suite run. Native/imported/staff
+browser checks, 50-file Ruff/Black, import boundaries and hygiene pass. Collection
+alone verifies all 3,247 Loans cases / 375 classes and three-shard membership.
+Required Black formatting of legacy test modules preserves every unrelated
+function/migration AST. Private before/after logs and reconciliation remain in
+Temp; task database/credentials are removed and owner review data are preserved.
+
+Publish one correction revision to the same PR, then require the configured full
+checks on that revision. Do not manually rerun the unchanged failed revision or
+make another result-only source push. No merge, preview rebuild or production
+operation is selected by this CI correction.
