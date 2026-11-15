@@ -2,11 +2,6 @@
 
 from django.forms.utils import ErrorDict
 
-from apps.tenant_apps.loans.services.entry_purpose import (
-    WorkspaceEntryPathConflict,
-    new_loan_entry_purpose as default_entry_purpose,
-)
-
 ENTRY_FIELD_NAMES = {
     "customer": {"direct": "borrower", "paper": "borrower_id"},
     "series": {"direct": "series", "paper": "series_id"},
@@ -18,7 +13,7 @@ ENTRY_FIELD_NAMES = {
 
 
 def entry_presentation(request):
-    """Use the Workspace path; presentation refreshes retain the posted form."""
+    """Original record facts select their validation, never a Workspace mode."""
     posted = request.method == "POST"
     changing = posted and request.POST.get("action") in (
         "entry_change",
@@ -27,20 +22,36 @@ def entry_presentation(request):
     values = request.POST if posted else request.GET
     old_series = values.get("include_old_series") in ("on", "true", "True", "1")
     archive = values.get("archive_evidence_id" if posted else "archive")
-    error = ""
-    if archive or old_series:
-        purpose, changing = "paper", False
-        workspace_default, entry_path_blocked = False, False
-    else:
-        try:
-            purpose = default_entry_purpose(workspace=request.loans_workspace).lower()
-            workspace_default, entry_path_blocked = True, False
-        except WorkspaceEntryPathConflict as exc:
-            purpose, error = "direct", str(exc)
-            workspace_default, entry_path_blocked = False, True
+    original = bool(str(values.get("number", "")).strip())
+    # Preserve issued completed-entry forms, even if their original number is
+    # cleared in error. Missing historical facts must not become new lending.
+    retained = posted and bool(values.get("routine_entry"))
+    purpose = (
+        "paper"
+        if archive
+        or old_series
+        or original
+        or retained
+        or (not posted and values.get("entry") == "paper")
+        else "direct"
+    )
+    if purpose == "paper" and posted:
+        data = request.POST.copy()
+        for names in ENTRY_FIELD_NAMES.values():
+            if names["direct"] in data and names["paper"] not in data:
+                data[names["paper"]] = data[names["direct"]]
+        for name, value in {
+            "routine_entry": "on",
+            "source_license_from_setup": "on",
+            "events-TOTAL_FORMS": "1",
+            "events-INITIAL_FORMS": "0",
+            "final_state": "ACTIVE",
+            "source_reference": data.get("number", ""),
+        }.items():
+            data.setdefault(name, value)
+        request.POST = data
     if changing:
-        # The mode cannot change here. Bound values and selected files belong to
-        # this form, so no opposite-mode cache or field translation is needed.
+        # Keep just the submitted facts and files; no opposite-form cache.
         data = request.POST.copy()
         for name in ("entry_values", "review_token", "confirm_review", "direct_layout"):
             data.pop(name, None)
@@ -53,27 +64,14 @@ def entry_presentation(request):
             "collateral-INITIAL_FORMS": "0",
             "collateral-MIN_NUM_FORMS": "1",
             "collateral-MAX_NUM_FORMS": "100",
-            "entry_mode": purpose,
-            "entry_selection": "auto",
             "action": "entry_change",
         }.items():
             data[name] = value
-        if purpose == "paper":
-            for name, value in {
-                "routine_entry": "on",
-                "source_license_from_setup": "on",
-                "events-TOTAL_FORMS": "1",
-                "events-INITIAL_FORMS": "0",
-            }.items():
-                data.setdefault(name, value)
         request.POST = data
     return purpose, {
-        "entry_selection": "auto",  # Legacy response metadata, never a choice.
-        "entry_purpose_is_workspace_default": workspace_default,
-        "entry_path_blocked": entry_path_blocked,
         "direct_new_entry": purpose == "direct",
         "entry_changing": changing,
-        "entry_change_error": error,
+        "entry_change_error": "",
         "entry_file_warning": changing and bool(request.FILES),
     }
 

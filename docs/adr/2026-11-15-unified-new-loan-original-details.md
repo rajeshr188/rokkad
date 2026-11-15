@@ -1,0 +1,52 @@
+---
+status: accepted-local
+owner: loans
+updated: 2026-11-15
+tags: [loans, origination, simplification, source-evidence]
+related: [2026-11-15-single-record-loan-action.md, 2026-10-20-loan-preparation-and-payout-timing.md]
+---
+
+# One New loan editor with optional original details
+
+After reviewing the first Record loan increment locally, the owner requests the
+recommended unification and cleanup. Payout evidence does not require a separate
+ordinary operator journey. This decision supersedes the earlier Workspace-wide
+DIRECT/PAPER navigation choice, without changing the meaning of saved records.
+
+New loan starts with customer, register, date, collateral and amounts. For an
+existing record, optional **Original loan details** accepts its original number
+and exposes the actual agreement/source fields. Both use **Record loan** or
+**Save draft**. Do not ask whether payout happened again; Record loan declares
+the displayed facts. Do not classify history from a date alone.
+
+Retire the Workspace entry-path form, navigation and routing/conflict query.
+An old entry-setting POST returns 410 without writing. Retain preference rows,
+portable formats and compatibility readers for history/recovery; no schema or
+customer-data conversion is selected. Old explicit source URLs, signed reviews,
+archive admission and specialist native recovery retain their guarded contracts.
+
+Current lending keeps its actual policy/valuation/quote/LTV/photo and authority
+checks. Original recording retains its actual date, number, terms, source,
+cash-versus-proceeds meaning, history and operation grants. It must not fabricate
+today's approval, historical quotes, physical cash or duplicate payments. Existing
+financial writers and immutable contracts remain authoritative. A single operator
+action invokes the existing preview and guarded admission within the recording
+service; posting logic stays out of views.
+
+Both new entry presentations share one creation UUID, bound to actor/Workspace.
+The existing Workspace locks serialize recording against current creation.
+Repeating the same form recovers its saved loan before revalidating changed facts;
+changing original details cannot create a second origin. Saved preparations keep
+their item/photo identities, original-data checks and draft-revision protection.
+Entered tenure/rate exceptions remain explicit rather than replaced by defaults.
+Browser refreshes retain actual selected file inputs; no opposite-form cache,
+browser storage, new workflow engine, table, package or worker is introduced.
+
+Historical entry is still bounded by its supported agreement/history profiles.
+Opening positions, renewals, retained approvals and source corrections preserve
+their genuine evidence requirements. Removing APPROVED/internal snapshot storage
+remains a separate compatibility increment, as recorded in the earlier decision.
+
+Implementation and validation stay in the existing local simplification branch.
+Publication, hosted CI, main integration and production deployment remain held.
+See the [implementation record](../implementation/unified-new-loan-entry-20261115.md).

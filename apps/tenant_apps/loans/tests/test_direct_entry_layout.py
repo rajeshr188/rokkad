@@ -109,7 +109,7 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         )
         page = self.client.get(self.path + "?entry=direct")
         self.assertEqual(page.context["form"]["tenure_months"].value(), 12)
-        self.assertFalse(page.context["direct_tenure_open"])
+        self.assertNotContains(page, "data-direct-tenure open")
         self.assertContains(page, "Standing setup: 12 months")
         self.assertContains(page, 'id="expected-loan-number"', count=1)
         self.assertContains(page, 'id="id_tenure_months"', count=1)

@@ -11,7 +11,7 @@ from django.core.paginator import Paginator
 from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.forms.models import model_to_dict
-from django.http import Http404
+from django.http import Http404, HttpResponseGone
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.utils.translation import gettext as _
@@ -32,10 +32,6 @@ from apps.tenant_apps.loans.services.economic_policy_reviews import (
     preview_economic_change,
     confirm_economic_change,
 )
-from apps.tenant_apps.loans.services.entry_purpose import (
-    WorkspaceEntryPathConflict,
-    new_loan_entry_purpose,
-)
 from apps.tenant_apps.loans.services.economic_policies import (
     PawnEconomicPolicyError,
     resolve_pawn_metal_interest_rate_policy,
@@ -54,7 +50,6 @@ from .lending_setup_forms import (
     BusinessLendingTermsForm,
     LendingRatesForm,
     LendingTermsAmendForm,
-    LoanEntryPreferenceForm,
     LendingTermsPreviewForm,
 )
 from apps.tenant_apps.loans.selectors.lending_terms import effective_lending_terms
@@ -64,6 +59,10 @@ from apps.tenant_apps.loans.selectors.lending_terms import effective_lending_ter
 @never_cache
 def pawn_economics_setup(request):
     action = request.POST.get("action") if request.method == "POST" else None
+    if action == "entry":
+        return HttpResponseGone(
+            "New loan uses original loan details, not a Workspace entry-path setting. Reload lending setup."
+        )
     if action == "monitoring" or (
         request.method == "GET"
         and (
@@ -77,21 +76,13 @@ def pawn_economics_setup(request):
         return _monitoring_setup(request, action)
     terms_query = request.GET.copy()
     terms_query.setdefault("effective_from", timezone.localdate().isoformat())
-    if action in {"rates", "terms", "entry"}:
+    if action in {"rates", "terms"}:
         for name in ("license", "series", "effective_from"):
             terms_query[name] = request.POST.get(f"{action}-{name}", "")
     effective_form = LendingTermsPreviewForm(
         terms_query, workspace=request.loans_workspace
     )
     effective_terms = None
-    entry_path_conflict = ""
-    try:
-        workspace_entry_purpose = new_loan_entry_purpose(
-            workspace=request.loans_workspace
-        )
-    except WorkspaceEntryPathConflict as exc:
-        workspace_entry_purpose = None
-        entry_path_conflict = str(exc)
     scope_initial = {}
     if effective_form.is_valid():
         scope = effective_form.cleaned_data
@@ -237,7 +228,6 @@ def pawn_economics_setup(request):
         "series_rates",
         "rates",
         "terms",
-        "entry",
     }:
         configuration_form.add_error(
             None, _("Choose which policy to save and try again.")
@@ -293,11 +283,8 @@ def pawn_economics_setup(request):
     for kind, form_class, label in (
         ("rates", LendingRatesForm, "Monthly interest rates"),
         ("terms", LendingTermsAmendForm, "Tenure and upfront interest"),
-        ("entry", LoanEntryPreferenceForm, "Workspace loan entry path"),
     ):
         initial = dict(scope_initial)
-        if kind == "entry":
-            initial["purpose"] = workspace_entry_purpose or "DIRECT"
         form = form_class(
             request.POST if action == kind else None,
             workspace=request.loans_workspace,
@@ -341,9 +328,7 @@ def pawn_economics_setup(request):
             name in request.GET for name in ("economic_page", "rate_page", "fee_page")
         ),
         "narrow_forms": narrow_forms,
-        "workspace_entry_purpose": workspace_entry_purpose,
-        "entry_path_conflict": entry_path_conflict,
-        "narrow_change_active": action in {"rates", "terms", "entry"},
+        "narrow_change_active": action in {"rates", "terms"},
         "effective_terms_form": effective_form,
         "effective_lending_terms": effective_terms,
         "configuration_form": configuration_form,

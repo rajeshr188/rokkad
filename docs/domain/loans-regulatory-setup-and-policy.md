@@ -22,14 +22,13 @@ valuation. Narrow rate/tenure/upfront changes use the existing policy writers an
 review. A narrower calculation policy remains a complete override, which the
 operator must review; it does not acquire implicit per-field inheritance.
 
-The owner selects one **New loan entry path** for the Workspace. Licence/register
-choices still resolve numbering and economic terms. Retained scoped preferences
-remain history/portability evidence and can supply the Workspace fallback only
-when active registers agree; conflicting legacy paths block New loan until the
-owner chooses a Workspace path. There is no per-submission mode switch or hidden
-opposite-mode form cache. These presentation choices
-do not change loan terms, number assignment, current monitoring or repayment/
-closing mode. Legacy repayment defaults retain their existing reader.
+New loan uses one editor and Record loan action. Optional original-record details
+retain an existing number, actual date, agreed terms and known history. Current
+lending and source admission retain their respective validation; no separate
+Workspace entry-path setting selects the operator journey. Retained preference
+rows remain portability/history evidence and do not block or route New loan.
+Licence/register choices still resolve numbering and economic terms. These
+presentation changes do not rewrite existing contracts or servicing rules.
 See the [implementation and release boundary](../implementation/business-lending-terms-20261017.md).
 
 ## Current monitoring and retained entry references

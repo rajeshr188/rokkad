@@ -21,7 +21,6 @@ def direct_entry_layout_context(request, form):
         direct_silver_rate=None,
         direct_bronze_rate=None,
         direct_product_compact=False,
-        direct_tenure_open=True,
         direct_date_open=True,
     )
     try:
@@ -57,11 +56,6 @@ def direct_entry_layout_context(request, form):
         direct_standing_tenure=policy.default_tenure_months,
         direct_valuation_method=policy.valuation_method,
         direct_upfront_periods=policy.advance_interest_periods,
-    )
-    result["direct_tenure_open"] = (
-        bool(form["tenure_months"].errors)
-        or not policy.default_tenure_months
-        or (str(form["tenure_months"].value()) != str(policy.default_tenure_months))
     )
     for metal in ("GOLD", "SILVER", "BRONZE"):
         try:
