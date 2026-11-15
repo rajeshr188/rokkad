@@ -7,6 +7,18 @@ tags: [plans, active]
 
 # Active work
 
+## Remaining production storage retirement
+
+The [read-only inventory and retirement plan](production-storage-retirement-20261115.md)
+classifies images, large payloads, old databases and logs after the shared 4 GB
+cutover. Nineteen images and eighteen encrypted exports need independent recovery
+verification before exact retirement; retain twelve reader/recovery image holds,
+one hundred unresolved image records and the original/import JSONL sources.
+The 26 old DBs are outside current hourly backup scope. Select their custody and
+bounded log retention before retirement; review protected R2 history afterward.
+No deletion, archival upload, production change, new task ref or hosted CI occurs
+in the audit. Keep its exact private manifest and scoped local documentation.
+
 ## Current priority: lower production compute cost
 
 The owner-authorized [overnight optimization](../implementation/development-deployment-efficiency-20261115.md)

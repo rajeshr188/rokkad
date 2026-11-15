@@ -43,6 +43,12 @@ The earlier Workspace-routing baseline remains in the
   promotion and explicit retirement. The hourly backup parent holds one existing
   kernel file lock across generation/publication/retention. Preserve hourly RPO
   and protected historical/image/configuration holds; an upload is not a restore.
+- The [remaining storage audit](plans/production-storage-retirement-20261115.md)
+  distinguishes original/import JSONL evidence from generated copies. Current
+  operational dumps cover only the live DB, not 26 older database copies.
+  Historical 64-character image revision values can be documented source-overlay
+  fingerprints, not missing Git commits. Preserve exact executable/source custody
+  and reader/recovery holds before local or R2 retirement.
 - Internal APPROVED-state retirement is distinct from retaining frozen agreement
   snapshots and historical approval vocabulary. Renewal, payout reversal,
   documents and exact recovery depend on those contracts. Reverse-to-draft is an
