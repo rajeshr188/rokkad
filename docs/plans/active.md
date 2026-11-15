@@ -7,7 +7,20 @@ tags: [plans, active]
 
 # Active work
 
-## Current local task: verified PawnLoan batch awaiting publication
+## Current task: final bundled PawnLoan publication
+
+The owner selects final batch stabilization and publication after local review.
+The [final checkpoint](../STATUS.md#final-bundled-publication-checkpoint-15-november)
+supersedes the earlier publication holds below. Fresh main is unchanged at
+`5d88750b`; final local gates pass after correcting the obsolete mode-selector
+JavaScript fixture and covering the Record loan submission contract. Retain one
+task branch/checkout, the synthetic review data, compatible recovery and stashes.
+Publish one final PR against main with all required checks, without intermediate
+or manually dispatched runs. Merge and production deployment remain unselected.
+Full retirement of APPROVED, approval-linked snapshots and recovery contracts
+remains a separate dependency-reviewed candidate, not unfinished scope for this PR.
+
+### Earlier local implementation checkpoints
 
 The owner-approved engineering/architecture and usability batch is implemented
 and locally verified on `work/pawn-simplification-batch-20261114` in the existing

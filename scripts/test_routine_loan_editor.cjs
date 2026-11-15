@@ -63,15 +63,15 @@ test('saved completed-payout review uses ordinary POST and redirect without inte
   }
 });
 
-test('purpose switch carries entered fields and retains the selected photo input', async () => {
+test('original loan details carry entered fields and retain the selected photo input', async () => {
   const listeners = {};
   const photoName = 'collateral-0-photograph';
   const file = {name: 'chain.jpg'};
   const photoInput = {name: photoName, files: {length: 1, 0: file}};
-  const selection = {name: 'entry_selection', value: 'paper'};
+  const originalNumber = {name: 'number', value: 'BOOK-0042',
+    matches: selector => selector === '[data-original-loan-number]'};
   const fields = new Map([
-    ['entry_mode', 'direct'], ['entry_selection', 'paper'],
-    ['entry_values', '{"direct":{"borrower":"42"}}'],
+    ['number', originalNumber.value],
     ['borrower', '42'], ['series', '7'], ['tenure_months', '9'],
     [photoName, file],
   ]);
@@ -90,8 +90,6 @@ test('purpose switch carries entered fields and retains the selected photo input
     matches: () => true,
     contains: () => true,
     querySelector: selector => selector === '#new-loan-form' ? form
-      : selector === '[name=entry_selection]' ? selection
-      : selector === '[name=entry_mode]' ? {value: 'direct'}
       : selector === '[data-entry-status]' ? entryStatus : null,
     replaceWith: replacement => { activeRoot = replacement; },
   };
@@ -121,10 +119,12 @@ test('purpose switch carries entered fields and retains the selected photo input
     window: {},
   };
   vm.runInNewContext(fs.readFileSync('static/js/loan-entry.js', 'utf8'), context);
-  listeners.change[0]({target: selection});
+  listeners.change[0]({target: {...originalNumber, value: '   '}});
+  assert.equal(submitted, undefined, 'blank original details do not replace the editor');
+  listeners.change[0]({target: originalNumber});
   assert.equal(submitted.url, '/fictional-entry/');
   assert.equal(submitted.body.get('action'), 'entry_change');
-  assert.equal(submitted.body.get('entry_selection'), 'paper');
+  assert.equal(submitted.body.get('number'), 'BOOK-0042');
   assert.equal(submitted.body.get('borrower'), '42');
   assert.equal(submitted.body.get('series'), '7');
   assert.equal(submitted.body.get('tenure_months'), '9');
