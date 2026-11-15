@@ -105,3 +105,18 @@ commit, rebuild the existing `rokkad-dev` review service at that revision, check
 its migration plan and HTTP/static identity, and retain its existing synthetic
 database/media volumes. A future fresh integration review precedes one final PR
 with exact-revision checks. A local commit or image rebuild does not deploy production.
+
+
+The scoped source checkpoint is **`9106aa45`**. The existing local web image
+`9348cb83caefef331f85f96e9cdf80a9300fc18ac35db1d73b2fe561b39e2a1d`
+is labelled with that full revision and runs at `http://localhost:8000`. The
+owner migration plan is empty; web still uses `rokkad_runtime` without superuser
+or BYPASSRLS. Existing synthetic data/media remain. Password login and five
+changed/adjacent pages pass HTTP checks; the submit scripts and journey image
+match source over HTTP. Four further read-only Chromium checks confirm current
+and original-record tenure collapse/expansion at desktop/mobile, including
+preservation through source recalculation. No financial submission is made by
+those final presentation checks. The task-owned temporary test database and its
+credentials are removed after acceptance; receipts remain privately retained.
+The following scoped documentation checkpoint records this completed local
+refresh. Git/source publication and all production operations remain held.
