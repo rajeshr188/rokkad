@@ -204,8 +204,9 @@ economic evidence and test receipts remain outside OneDrive. No global Docker
 prune, volume deletion, historical image deletion or business database migration
 is performed. The fully merged temporary fix branch is retired; its commit
 `56cb723f` remains in batch history. Recovery `7f0721aa`, historical refs and all
-three pre-existing stashes remain. Any unrelated concurrent Status note stays
-uncommitted and is excluded from this batch's scoped commits.
+three pre-existing stashes remain. The then-unrelated Lakshmi Status note was
+excluded at this checkpoint; the owner's later instruction includes it through
+scoped documentation commit `a699dcef` without repeating the production operation.
 
 Preparatory quality checkpoint: the existing Black gate on changed Python files
 requires formatting `pawn_interest.py` and `pawn_renewal_actions.py` before their
@@ -309,7 +310,7 @@ They require current measurements, protected-reference checks or business decisi
 neither this audit nor the old assessment authorizes data deletion, production
 changes, server downsizing or the paused large-load programme.
 
-## Proposed delivery order and gates
+## Initial proposed delivery order and gates
 
 1. **Freeze boundaries and characterize.** Use this branch. Preserve source/date/
    amount/custody expectations for native, recorded and opening loans; record the
@@ -336,8 +337,9 @@ changes, server downsizing or the paused large-load programme.
    ref retirement after final validation. Retain recovery, historical refs and
    stashes. Deployment remains a separate selected operation.
 
-Current delivery state: audit and current-flow documentation only, committed
-locally when verified. Runtime code is unchanged from accepted main. No push,
-hosted CI, integration, deployment or new business-data access is performed for
-this audit. Implementation acceptance remains to be earned; baseline green checks
-must not be relabelled as tests of changes that do not yet exist.
+The initial audit-only checkpoint preceded implementation. Current delivery is
+the verified local batch recorded above, including the independent image cut.
+No push, hosted CI, main integration or deployment is selected. The subsequent
+[origination lifecycle review](loan-origination-lifecycle-review-20261115.md) is a
+recommendation only; its proposed financial/state redesign is not implemented or
+covered by the current batch's runtime acceptance.

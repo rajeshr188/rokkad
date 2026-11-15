@@ -95,6 +95,24 @@ separate local checkpoint; parsed ASTs are identical before/after in all seven
 inspected upcoming source files, and Ruff/whitespace checks pass. It changes no
 calculator, permission, lifecycle or posting behavior.
 
+## Origination lifecycle proposal review (15 November)
+
+The owner requests evaluation of a pasted Draft-to-Active proposal. The
+[source-based review](implementation/loan-origination-lifecycle-review-20261115.md)
+recommends one ordinary Record loan commitment, while distinguishing routine
+navigation from financial evidence and the full state machine. SIMPLE already
+completes atomically; DISBURSED is an event, not a stored PawnLoan state. Native
+approval-linked evidence, historical day precision, opening checkpoints, renewal
+carry-forward, operational grants, custody and correction/recovery must survive.
+Retiring APPROVED/EXTENDED needs a usage/pending-record inventory and an explicit
+replacement for its state, numbering, permissions and reversal contracts.
+
+This is recommendation-only documentation in the existing local batch, not
+authorization or acceptance of a runtime lifecycle redesign. No production
+inspection/change, push, PR, hosted CI, main integration or deployment occurs.
+Next Git step remains fresh fetch and whole-batch review when publication is
+selected; any subsequent lifecycle implementation needs its own verified increment.
+
 ## Immediate LTV completion investigation (14 November)
 
 The owner reports two JCL loans failing direct SIMPLE completion after an LTV
