@@ -7,6 +7,22 @@ tags: [status, architecture]
 
 # Status
 
+## Lakshmi production free-access extension (15 November)
+
+The owner requests continued free access through 1 December 2026. The existing
+audited platform continuity service grants Lakshmi normal access until
+2 December 2026 00:00 IST, including the whole requested final day. Restricted
+production-runtime checks confirm writable access, the saved audit, and return
+to read-only at the deadline under the current subscription policy. Subscription,
+invoice/payment history and entitlements remain unchanged. This is an operational
+access decision; no source release or deployment occurs.
+
+At the owner's request, this operational record joins the existing local
+simplification batch on `work/pawn-simplification-batch-20261114` as a scoped
+documentation checkpoint. This records the separately completed operation; it
+does not repeat a production change. Recovery remains retained. Publication and
+hosted CI stay held; remote integration information remains cached.
+
 ## Approved local Pawn-lending simplification batch (14–15 November)
 
 The integration baseline is `5d88750b`, matched against GitHub main at the audit
@@ -70,8 +86,8 @@ with required checks on the exact final revision. Remote information is cached.
 The disposable task database/container, two comparison image tags and expired
 task credentials are removed after acceptance; private evidence is retained.
 The merged temporary fix ref is retired with its commit retained in this branch.
-Recovery, historical refs and all three stashes remain. Unrelated concurrent
-Status edits are preserved uncommitted and excluded from this batch's commits.
+Recovery, historical refs and all three stashes remain. The previously excluded
+Lakshmi access note is now included as an owner-requested documentation checkpoint.
 
 Before PS-02/PS-03, the existing changed-file Black gate requires normalizing two
 legacy modules (`pawn_interest` and renewal actions). Keep that formatting in a
