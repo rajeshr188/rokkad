@@ -42,7 +42,7 @@ financial/authority/evidence contracts. Current entry-flow guidance is corrected
 Work is local on `work/pawn-simplification-batch-20261114`, in the same checkout.
 
 Local owner review is ready on 15 November at `http://localhost:8000` in the
-existing `rokkad-dev` Compose environment. Its web image now records source `9106aa45`;
+existing `rokkad-dev` Compose environment. Its web image now records source `d8ac7392`;
 the owner-only migration plan is empty. Existing database/media volumes remain.
 The fictional `synthetic-development` Workspace now has supported lending setup
 and sample ACTIVE loan `PL-A-00001`, recorded through the new action with one
@@ -182,8 +182,8 @@ database-forbidden template checks pass; paper calculation refresh preserves an
 expanded tenure disclosure. This presentation follow-up changes no loan values.
 
 This is the same local branch/checkout. Publication, hosted CI, main integration
-and deployment remain held, with remote information cached. Next is owner review
-of committed source `9106aa45` at localhost. The existing local web
+and deployment remain held at that checkpoint, with remote information cached.
+The initial unified-entry local review uses committed source `9106aa45`. That web
 service is rebuilt at that exact revision, with an empty owner migration plan
 and its synthetic database/media volumes retained. HTTP/static identity checks
 pass; four additional read-only local browser checks confirm default-collapsed
@@ -211,14 +211,22 @@ form, which has no cleaned_data. The narrow fix renders the cause separately on
 GET, retains bound POST errors and disables recording without a supported
 balance. Cutover/accounting/authorization rules and schema are unchanged. All
 37 selected payment regressions pass, including three new boundary HTTP cases.
-The local review image still needs refreshing after the scoped verified commit.
+Fix source `d8ac7392` is committed and running in the existing local review image.
+The owner migration plan is empty; the runtime role remains restricted. Login and
+13 detail/review/payment URLs pass HTTP checks, and 26 fully styled desktop/mobile
+page checks pass without overflow or JS errors. The temporary regression database
+and credentials are removed, while the fictional review pack remains. No financial
+submission is made by the final browser audit. Whole-candidate quality passes for
+42 Python files; collection verifies 3,246 Loans cases / 375 classes and complete
+three-shard coverage, not full-suite execution. The eventual PR correctly selects
+full CI with eight database jobs; none is dispatched.
 
 A fresh origin fetch confirms main remains `5d88750b` and is an ancestor of the
 task branch. No integration conflict or new remote commit is found. This is a
 point-in-time read-only integration check, not PR/main acceptance. Publication,
-hosted CI, merge and deployment remain held. Next Git action: retain the scoped
-fix/review checkpoint locally, then finish the owner punch list before one final
-publication revision. Recovery and historical refs/stashes remain retained.
+hosted CI, merge and deployment remain held. The scoped fix/review checkpoint is retained locally. Next is the owner punch
+list; next Git action after corrections is a final integration/diff review and
+one publication revision when selected. Recovery and historical refs/stashes remain retained.
 
 ## Immediate LTV completion investigation (14 November)
 

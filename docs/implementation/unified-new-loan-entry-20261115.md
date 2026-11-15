@@ -107,9 +107,11 @@ database/media volumes. A future fresh integration review precedes one final PR
 with exact-revision checks. A local commit or image rebuild does not deploy production.
 
 
-The scoped source checkpoint is **`9106aa45`**. The existing local web image
+The scoped source checkpoint is **`9106aa45`**. At that checkpoint, the local web image
 `9348cb83caefef331f85f96e9cdf80a9300fc18ac35db1d73b2fe561b39e2a1d`
-is labelled with that full revision and runs at `http://localhost:8000`. The
+is labelled with that full revision and serves `http://localhost:8000` at the
+initial review checkpoint. The [release review pack](local-release-review-pack-20261115.md)
+tracks the later current candidate. The
 owner migration plan is empty; web still uses `rokkad_runtime` without superuser
 or BYPASSRLS. Existing synthetic data/media remain. Password login and five
 changed/adjacent pages pass HTTP checks; the submit scripts and journey image
