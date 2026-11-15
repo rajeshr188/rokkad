@@ -340,6 +340,7 @@ changes, server downsizing or the paused large-load programme.
 The initial audit-only checkpoint preceded implementation. Current delivery is
 the verified local batch recorded above, including the independent image cut.
 No push, hosted CI, main integration or deployment is selected. The subsequent
-[origination lifecycle review](loan-origination-lifecycle-review-20261115.md) is a
-recommendation only; its proposed financial/state redesign is not implemented or
-covered by the current batch's runtime acceptance.
+[origination lifecycle review](loan-origination-lifecycle-review-20261115.md)
+was initially recommendation-only. The owner then authorizes the
+[single Record loan increment](single-record-loan-action-20261115.md), with its
+own acceptance. Full storage-state retirement is not claimed by either cut.

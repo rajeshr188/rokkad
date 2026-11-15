@@ -108,8 +108,8 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
         Membership.objects.create(user=viewer, company=self.tenant, role=role)
         self.client.force_login(viewer)
         page = self.client.get(path)
-        self.assertContains(page, "An authorized approver")
-        self.assertNotContains(page, "Confirm payout")
+        self.assertContains(page, "Staff with the required loan-recording permissions")
+        self.assertNotContains(page, 'value="record"')
         self.assertEqual(self.confirm(path, page).status_code, 403)
         self.assertEqual(
             self.client.post(
@@ -215,7 +215,7 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
         self.assertContains(page, "data-live-amounts")
         self.assertContains(page, "Recalculate")
         self.assertNotContains(page, "Check amounts")
-        self.assertContains(page, "Save, approve and record payout")
+        self.assertContains(page, "Record loan")
         self.assertContains(page, "Save draft")
 
     def test_live_amounts_reject_foreign_scope_and_require_csrf(self):
@@ -410,7 +410,7 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
         loan, _, _, review = self.start_review()
         self.assertNotContains(review, "data-ui-density")
         self.assertNotContains(review, "data-density-control")
-        self.assertContains(review, "Confirm payout")
+        self.assertContains(review, "Record loan")
         self.assertContains(review, "9,800")
         self.assertContains(review, "Gold chain")
         self.assertContains(review, "data-guidance-disclosure")

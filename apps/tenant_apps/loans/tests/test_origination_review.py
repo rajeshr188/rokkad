@@ -105,7 +105,7 @@ class OriginationReviewTests(WorkspaceTestCase):
         self.assertContains(page, "data-origination-agreement")
         self.assertContains(page, "Gold chain")
         self.assertContains(page, "9,800")
-        self.assertContains(page, "Confirm payout")
+        self.assertContains(page, "Record loan")
         self.assertEqual(loan.state, "DRAFT")
         self.assertEqual(loan.loan_events.count(), 0)
         self.assertEqual(loan.approval_snapshots.count(), 0)
@@ -313,9 +313,11 @@ class OriginationReviewTests(WorkspaceTestCase):
         self.assertEqual(loan.loan_events.count(), 0)
 
     def test_extended_and_staff_can_review_without_combined_authority(self):
-        set_loan_workflow(actor=self.owner, mode="EXTENDED")
+        from apps.orgs.models import Company
+
+        Company.objects.filter(pk=self.tenant.pk).update(loan_workflow="EXTENDED")
         entry = reverse("loans:pawn_loan_create")
-        self.assertContains(self.client.get(entry), 'value="review"')
+        self.assertContains(self.client.get(entry), 'value="record"')
         response = self.client.post(
             entry, dict(self._payload(self.license, self.series), action="review")
         )
@@ -325,8 +327,8 @@ class OriginationReviewTests(WorkspaceTestCase):
             args=[self.tenant.slug, loan.pk],
         )
         self.assertEqual(response.url, path)
-        self.assertContains(self.client.get(path), "Approve loan")
-        self.assertNotContains(self.client.get(path), "Confirm payout")
+        self.assertNotContains(self.client.get(path), "Approve loan")
+        self.assertContains(self.client.get(path), 'value="record"')
         set_loan_workflow(actor=self.owner, mode="SIMPLE")
         staff = get_user_model().objects.create_user(username="lo03-staff")
         role, _ = Role.objects.get_or_create(name="Member")
@@ -335,7 +337,7 @@ class OriginationReviewTests(WorkspaceTestCase):
         self.assertContains(self.client.get(entry), 'value="review"')
         page = self.client.get(path)
         self.assertEqual(page.status_code, 200)
-        self.assertNotContains(page, "Confirm payout")
+        self.assertNotContains(page, "Record loan")
         self.assertEqual(self.confirm(path, page).status_code, 403)
         self.assertEqual(loan.loan_events.count(), 0)
 

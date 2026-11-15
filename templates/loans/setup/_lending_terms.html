@@ -19,7 +19,7 @@
 </section>
 <section class="card card-body mb-3" id="effective-lending-terms" aria-label="Effective business lending terms">
   <h2 class="h5">Effective lending terms</h2>
-  <nav class="small mb-3" aria-label="Lending setup steps"><a href="{% url 'workspace_loans:license_list' request.workspace.slug %}">1. Licence and register</a> &middot; <a href="#effective-lending-terms">2. Rates, terms and lending value</a> &middot; {% if can_manage_loan_workflow %}<a href="{% url 'workspace_loans:loan_workflow_settings' request.workspace.slug %}">3. Approval and payout</a>{% else %}<span>3. Approval and payout (owner)</span>{% endif %} &middot; <a href="{% url 'workspace_loans:origination_settings' request.workspace.slug %}">4. Photos and price freshness</a></nav>
+  <nav class="small mb-3" aria-label="Lending setup steps"><a href="{% url 'workspace_loans:license_list' request.workspace.slug %}">1. Licence and register</a> &middot; <a href="#effective-lending-terms">2. Rates, terms and lending value</a> &middot; <a href="{% url 'workspace_loans:origination_settings' request.workspace.slug %}">3. Photos and price freshness</a></nav>
   <p>Choose a register and agreement date to see which standing terms apply. This view changes nothing. Actual paper agreements still need source confirmation.</p>
   <form method="get">{% include "components/setup/journey_fields.html" %}
     {% include "components/forms/accessible.html#errors" with form=effective_terms_form %}

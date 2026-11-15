@@ -20,6 +20,11 @@ static/document parity. Work stays local with publication and hosted CI held;
 read the batch record for targeted checks and their limits before publication.
 Earlier checkpoint paragraphs below retain their original delivery context.
 
+The owner subsequently authorizes the [single Record loan increment](single-record-loan-action-20261115.md):
+retire ordinary workflow selection and the approval-only web writer, use the
+ticket date and one recording declaration, and preserve financial evidence and
+legacy recovery. Its acceptance is separate from the five-cut batch above.
+
 ## Direction confirmed: simplify implementation as well as use (14 November)
 
 The owner reviews the first UI slice and selects its PR/integration. The broader

@@ -46,8 +46,8 @@ def set_loan_workflow(*, actor, mode):
         pk=current_tenant_workspace_id()
     )
     _owner(workspace, actor)
-    if mode not in {"SIMPLE", "EXTENDED"}:
-        raise ValueError("Select a valid loan workflow.")
+    if mode != "SIMPLE":
+        raise ValueError("Separate approval and payout is retired. Use Record loan.")
     previous = workspace.loan_workflow
     if previous != mode:
         workspace.loan_workflow = mode
@@ -180,10 +180,6 @@ def review_and_disburse(loan_id, *, actor, effective_date, token):
         .get(pk=loan_id, workspace=workspace)
     )
     require_workspace_action(workspace, actor, *combined_payout_actions(loan))
-    if workspace.loan_workflow != "SIMPLE":
-        raise ValueError(
-            "This Workspace uses separate approval and disbursal. Reload the loan."
-        )
     try:
         reviewed = signing.loads(token, salt=SALT, max_age=3600)
     except signing.BadSignature as exc:
@@ -226,6 +222,8 @@ def review_and_disburse(loan_id, *, actor, effective_date, token):
         return disburse_pawn_loan(loan.pk, actor=actor, effective_date=effective_date)
     if loan.state != "DRAFT":
         raise ValueError("Only a draft can use combined review and disbursal.")
+    if effective_date > timezone.localdate():
+        raise ValueError("A recorded payout cannot be in the future.")
     economics, digest, reviewed_quotes, contract = _review_values(loan)
     if reviewed.get("digest") != digest:
         raise ValueError(
