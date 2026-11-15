@@ -7,7 +7,27 @@ tags: [plans, active]
 
 # Active work
 
-## Current correction: PR #47 failed acceptance
+## Current checkpoint: PR #47 main integration
+
+The owner selects merge after the corrected full PR checks pass all 5,178 Django
+cases without skips. PR #47 is merged at `5923d971`, whose tree matches accepted
+head `9f56db66`. Local main is fast-forwarded normally; the automatic main-push
+run also passes all eight database jobs and 5,178 Django cases without skips,
+on attempt 1, in the [integration checkpoint](../STATUS.md#pr-47-integration-checkpoint-15-november).
+Retain recovery, stashes, historical refs and the existing fictional review data.
+No production operation or local preview rebuild is selected.
+
+Keep this scoped integration documentation committed locally on the existing
+task ref for the next approved batch, with the working checkout returned to clean
+main. No separate result-only publication or hosted run is needed. After main
+acceptance and exact head/ancestry/open-PR checks, the old remote task ref is
+retired. The local ref has no upstream and retains its unique documentation until
+that record is integrated. Next Git action: carry this one local documentation
+commit into the next approved batch, then retire its local ref after integration.
+Future work remains a separate reviewed dependency audit before retiring internal
+APPROVED/snapshot/recovery contracts, rather than another origination redesign.
+
+## Earlier correction: PR #47 failed acceptance
 
 The first full run fails in boundary/foundation and all three Loans shards; its
 17 failed/erroring cases are accounted for in the
