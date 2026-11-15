@@ -194,6 +194,32 @@ private receipts remain. Recovery, historical refs and stashes remain retained.
 Next Git action when publication is selected: fetch and review integration,
 then prepare one final PR with exact-revision checks.
 
+## Release-candidate local review pack (15 November)
+
+The owner selects stabilization and the [fictional review pack](implementation/local-release-review-pack-20261115.md),
+with no new feature/architecture scope. Seven labelled records in the existing
+Synthetic Development Workspace cover current lending with an LTV exception,
+save/resume, a retained draft for owner interaction, original terms and imported
+active/closed positions, including a cutover-date boundary. Existing three local
+loans and their financial/collateral evidence are preserved. The ready imported
+opening additionally preserves all nine previously existing loan rows. No
+production data or media are used; private fixture receipts stay outside Git.
+
+The review finds a real payment GET error at the date-only opening cutover.
+Servicing correctly rejects that date, but the view adds an error to an unbound
+form, which has no cleaned_data. The narrow fix renders the cause separately on
+GET, retains bound POST errors and disables recording without a supported
+balance. Cutover/accounting/authorization rules and schema are unchanged. All
+37 selected payment regressions pass, including three new boundary HTTP cases.
+The local review image still needs refreshing after the scoped verified commit.
+
+A fresh origin fetch confirms main remains `5d88750b` and is an ancestor of the
+task branch. No integration conflict or new remote commit is found. This is a
+point-in-time read-only integration check, not PR/main acceptance. Publication,
+hosted CI, merge and deployment remain held. Next Git action: retain the scoped
+fix/review checkpoint locally, then finish the owner punch list before one final
+publication revision. Recovery and historical refs/stashes remain retained.
+
 ## Immediate LTV completion investigation (14 November)
 
 The owner reports two JCL loans failing direct SIMPLE completion after an LTV

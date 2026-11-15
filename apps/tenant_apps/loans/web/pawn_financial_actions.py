@@ -258,12 +258,15 @@ def pawn_loan_repay(request, pk):
     )
 
     position = None
+    balance_error = None
     try:
         position = get_servicing_position(loan, as_of_date=balance_date)
         balance = position.balance
     except (ObjectDoesNotExist, ValidationError, ValueError) as exc:
         balance = None
-        form.add_error(None, str(exc))
+        balance_error = str(exc)
+        if form.is_bound:
+            form.add_error(None, balance_error)
     item_by_id = {item.pk: item for item in loan.collateral_items.all()}
     from apps.tenant_apps.loans.selectors.evidence_quality import loan_evidence_quality
 
@@ -295,6 +298,7 @@ def pawn_loan_repay(request, pk):
         ),
         {
             "balance": balance,
+            "balance_error": balance_error,
             "balance_date": balance_date,
             "evidence_quality": quality,
             "paper_entry_available": paper_available,

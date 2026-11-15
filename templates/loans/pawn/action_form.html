@@ -39,7 +39,7 @@
       </div>
     {% endif %}
 
-    {% if is_repayment and not balance %}<p class="alert alert-warning">{% translate "The recorded balance is unavailable. Do not assume the amount due is zero; resolve the loan's balance issue before collecting payment." %}</p>{% endif %}
+    {% if is_repayment and not balance %}<div class="alert alert-warning" role="alert">{% if balance_error and not form.is_bound %}<p>{{ balance_error }}</p>{% endif %}<p class="mb-0">{% translate "The recorded balance is unavailable. Do not assume the amount due is zero; resolve the loan's balance issue before collecting payment." %}</p></div>{% endif %}
     {% if repayment_preview %}
       <div class="card mb-3"><div class="card-header">{% translate "Preview only: no payment recorded" %}</div><div class="card-body">
         {% if paper_receipt_preview %}<p>{% translate "The paper receipt supplies the total received. Interest is calculated from the agreed terms at the actual payment date." %} {% if staff_item_split %}{% translate "Principal follows the item split entered by staff." %}{% else %}{% translate "The remaining amount reduces principal. This allocation was not supplied as a split on paper." %}{% endif %} {% translate "Confirming records that earlier receipt and does not collect money again." %}</p>{% endif %}
@@ -119,7 +119,7 @@
         {% if form.paper_item_fields %}<details class="border rounded p-3 mb-3" {% if form.recording_purpose.value == "PAPER" %}open{% endif %}><summary>Paper principal split by item</summary><p class="small mt-2">For a paper receipt that reduces principal, enter the amount applied to each item. Interest-only receipts need no split. The item amounts must equal the principal portion shown in the preview.</p>{% for field in form.paper_item_fields %}{% include "components/forms/accessible.html#field" %}{% endfor %}</details>{% endif %}
       </details>
       {% endif %}
-      <div class="d-flex flex-wrap gap-2">{% if supports_preview %}<button class="btn btn-outline-primary" type="submit" name="action" value="preview">{{ preview_action_label|default:"Preview" }}</button>{% endif %}<button class="btn btn-primary" type="submit" name="action" value="confirm" {% if is_disbursal and review_error or reversal_readiness and not reversal_readiness.can_reverse %}disabled{% endif %}>{{ action_label }}</button><a class="btn btn-outline-secondary" href="{% counter_url 'workspace_slug_loan_detail' request.workspace.slug loan.pk %}">{% translate "Cancel" %}</a></div>
+      <div class="d-flex flex-wrap gap-2">{% if supports_preview %}<button class="btn btn-outline-primary" type="submit" name="action" value="preview">{{ preview_action_label|default:"Preview" }}</button>{% endif %}<button class="btn btn-primary" type="submit" name="action" value="confirm" {% if is_disbursal and review_error or is_repayment and not balance or reversal_readiness and not reversal_readiness.can_reverse %}disabled{% endif %}>{{ action_label }}</button><a class="btn btn-outline-secondary" href="{% counter_url 'workspace_slug_loan_detail' request.workspace.slug loan.pk %}">{% translate "Cancel" %}</a></div>
     </div></form>
   </div>
 </div>
