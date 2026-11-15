@@ -7,6 +7,34 @@ tags: [status, architecture]
 
 # Status
 
+## Remaining storage retirement audited (15 November)
+
+The owner accepts prioritizing remaining server cleanup before R2 history expiry.
+The [read-only retirement plan](plans/production-storage-retirement-20261115.md)
+records 131 images: twelve container/configuration/recovery holds, nineteen
+existing-archive review candidates and one hundred with unresolved independent
+custody. The sixteen candidate Git commit identities remain reachable from local
+refs; three other identities are documented source-overlay fingerprints. Archive
+metadata alone is not decryption/image recovery acceptance. Shared-layer
+accounting identifies about 1.04 GiB of individual unique candidate image data,
+not the sum of displayed virtual sizes or a physical reclaim guarantee.
+
+The bounded large-file list contains 27 checkpoints (3.81 GiB), eighteen encrypted
+runtime exports (3.84 GiB), thirteen source/build packages (0.75 GiB) and ten
+protected original/import JSONL files (0.76 GiB). Twenty-six older databases total
+6.35 GiB; no sampled connection/current inspected binding is found. Twelve are
+schema-named (0.32 GiB), which does not prove empty/synthetic data. Current hourly
+backups cover only the live DB, so these copies require their own custody review.
+Journal usage is about 3.9 GiB; a bounded cap is proposed after evidence retention.
+
+No resources, R2 points, source evidence, roles, schemas or configuration are
+changed. Available disk remains 17.67 GiB. Exact private manifests and their hash
+are recorded in the plan; they are not blanket expiry authority. Keep recovery,
+stashes, the six previous local commits and the existing clean task checkout.
+Commit this scoped audit locally without push/hosted CI; remote main information
+is cached. Next: independent verification and exact bounded retirement proposals,
+then old-database/log custody, and only afterward selected R2 historical expiry.
+
 ## Shared 4 GB resize and overnight optimization accepted (15 November)
 
 The owner explicitly approves the same-instance cold resize of `106198891` from
