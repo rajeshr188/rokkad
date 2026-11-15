@@ -9,6 +9,15 @@ tags: [plans, active]
 
 ## Current priority: lower production compute cost
 
+The approved read-only [production baseline](../implementation/production-capacity-baseline-20261115.md)
+is complete. Its next sequence supersedes the initial measurement step below:
+prepare receipt-job isolation using the existing bounded runner pattern, diagnose
+the mail-watchdog exit, and stage preservation-led exact artifact cleanup. Shared
+4 GB is the first cost candidate; 2 GB/Nanode are not ready. No live change is
+selected. Keep the scoped assessment committed locally with existing checkpoints,
+without another publication/hosted CI run. Main and production source differ as
+recorded in Status; this read-only work deploys neither.
+
 The owner's supplied G7 bill is $43/month. Follow the
 [capacity/cost comparison](../implementation/production-capacity-review-20261113.md#15-november-cost-priority):
 assess shared 4 GB ($24) first, then target shared 2 GB ($12) or Nanode ($5) only

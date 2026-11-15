@@ -22,6 +22,12 @@ The earlier Workspace-routing baseline remains in the
   lifecycle refactoring. Do not claim state/code removal reduces RAM or proves
   Nanode readiness. Use the [capacity review](implementation/production-capacity-review-20261113.md#15-november-cost-priority)
   and fresh measurements; 13 November OOM/disk figures are historical evidence.
+- The [15 November live baseline](implementation/production-capacity-baseline-20261115.md)
+  identifies three minute-based WhatsApp receipt jobs sharing the web cgroup;
+  their execution overlaps both new OOM incidents. Separate their budget and
+  assess concurrency without disabling receipt work or changing send authority.
+  Preserve live PostgreSQL/Caddy despite rehearsal names. Treat Docker reclaim
+  labels and disconnected old databases as candidates, never deletion approval.
 - Internal APPROVED-state retirement is distinct from retaining frozen agreement
   snapshots and historical approval vocabulary. Renewal, payout reversal,
   documents and exact recovery depend on those contracts. Reverse-to-draft is an
