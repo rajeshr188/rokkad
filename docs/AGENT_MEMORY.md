@@ -17,6 +17,18 @@ The earlier Workspace-routing baseline remains in the
 
 ## Product and ownership
 
+- The owner prioritizes lower recurring production cost. The supplied G7
+  Dedicated compute bill is $43/month; assess shared CPU capacity before deeper
+  lifecycle refactoring. Do not claim state/code removal reduces RAM or proves
+  Nanode readiness. Use the [capacity review](implementation/production-capacity-review-20261113.md#15-november-cost-priority)
+  and fresh measurements; 13 November OOM/disk figures are historical evidence.
+- Internal APPROVED-state retirement is distinct from retaining frozen agreement
+  snapshots and historical approval vocabulary. Renewal, payout reversal,
+  documents and exact recovery depend on those contracts. Reverse-to-draft is an
+  unimplemented proposal changing editability. Recovery's field-shape signature
+  omits Django choices, so enum removal alone is not an archive compatibility
+  gate. See the [dependency audit](implementation/approved-state-retirement-audit-20261115.md).
+
 - The owner selects one ordinary **Record loan** action. Recording ACTIVE is the
   payout declaration; do not add another payout checkbox or duplicate payment-date
   field. Save draft remains available. Retire separate workflow selection and the

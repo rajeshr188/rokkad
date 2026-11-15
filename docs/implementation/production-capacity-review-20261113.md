@@ -1,5 +1,58 @@
 # Production capacity and low-residue deployment review (13 November 2026)
 
+## 15 November cost priority
+
+The owner supplies an October invoice for `rokkad-rls-prod` G7 Dedicated 4x2:
+US$43/month. This identifies the billed plan; it is not a fresh host-capacity
+measurement. The owner wants a lower recurring bill, including consideration of
+a Nanode. Architectural cleanup is not a prerequisite for this operations work.
+
+[Akamai's CPU price list](https://www.akamai.com/cloud/pricing/cpu), checked on
+15 November, lists these base compute prices. Verify actual Chennai plan
+availability and the account's total price before selecting a resize.
+
+| Candidate | RAM / vCPU / disk | Compute per month | Saving against supplied $43 bill |
+| --- | --- | --- | --- |
+| Shared CPU 4 GB | 4 GB / 2 shared / 80 GB | $24 | $19 (44%) |
+| Shared CPU 2 GB | 2 GB / 1 shared / 50 GB | $12 | $31 (72%) |
+| Nanode | 1 GB / 1 shared / 25 GB | $5 | $38 (88%) |
+
+These are compute-only comparisons, not a quote including tax, backup/storage,
+transfer overage or short migration overlap. The invoice alone does not establish
+that dedicated CPU is needed or unnecessary.
+
+Recommend assessing shared 4 GB first: it cuts the dedicated premium while
+retaining nominal RAM, CPU count and disk size. Shared CPU contention/performance
+still requires validation. The 2 GB plan is the next economical target after
+measuring ordinary and overlapping scheduled workloads and reducing disk use.
+Nanode is an experimental capacity target until all services demonstrate headroom.
+
+The 13 November observations below are historical: about 65-67 GiB used, multiple
+web-worker cgroup OOMs, PostgreSQL plus web/monitoring/reports and timed work.
+The inventory job was subsequently isolated; seven historical kills were still
+unattributed. A container cap is not actual usage, and old kills do not prove
+present host exhaustion. No fresh production metrics were collected on 15 November.
+
+Next prepare a read-only baseline covering effective readers/configuration,
+host/container memory peaks and OOM increments, CPU/IO pressure, connections,
+actual disk allocation, latency and timer overlap through a representative daily
+cycle. Then choose the cheapest passing plan; retain backup freshness and source
+evidence. Keep builds, tests and full restore rehearsals off production. Assess
+worker concurrency and job staggering from measurements, not CPU-count formulas.
+
+For an in-place downgrade, [Akamai's resize procedure](https://techdocs.akamai.com/cloud-computing/docs/resize-a-compute-instance)
+requires allocated disks to fit the new plan, including swap; deleting files
+alone does not shrink them. Same-instance resize retains IP addresses, but has
+reboot/migration downtime. A clean temporary smaller candidate avoids shrinking
+the live disk and can rehearse recovery, at a bounded additional hourly cost.
+Neither route is selected or executed here. Keep a verified backup and concrete
+rollback route, validate customer journeys/backup/jobs after the change, and
+retire the old billable host only after cutover acceptance and the recovery hold.
+
+The [APPROVED-state audit](approved-state-retirement-audit-20261115.md) is retained
+for later engineering review; no measured server saving follows from that refactor.
+No plan purchase, resize, disk shrink, production cleanup or hosted CI was performed.
+
 **Later 13 November correction:** the rehearsal-named PostgreSQL/proxy are live
 production services. The [endpoint/OOM and cleanup assessment](production-oom-and-cleanup-assessment-20261113.md)
 identifies their roles, old database copies, a demonstrated memory contributor
