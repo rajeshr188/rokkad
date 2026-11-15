@@ -95,9 +95,12 @@ The earlier Workspace-routing baseline remains in the
 - The owner-selected CI optimization phase is complete after PR #45 and full
   PR/main acceptance. PR #46 now integrates the reviewed collateral UI and generic
   model Data tools retirement, with full PR/main acceptance and task-ref retirement.
-  The approved PawnLoan batch is implemented and verified locally; the owner now
-  selects final bundled publication after review. Do not open a PR or start hosted
-  CI for intermediate edits. Merge/deployment remain separate decisions. Previous
+  The approved PawnLoan batch is integrated through PR #47 after corrected full
+  PR acceptance. The owner selects merge and clean local-main reconciliation;
+  production deployment remains separate. Do not open a PR or start hosted CI for
+  intermediate edits. Keep the integration documentation as one local checkpoint
+  for the next approved batch when publication would add a result-only CI run;
+  preserve that unique local ref and identify it explicitly at handoff. Previous
   profiling/backlog suggestions do not select another infrastructure task. Read
   Status for current Git, local UI and release identities.
 
@@ -114,7 +117,8 @@ The earlier Workspace-routing baseline remains in the
   in main, acceptance passes and no open PR uses them. Preserve
   the original UI history in main and compatible recovery checkout. Local
   commits, pushes, merges and pulls remain distinct from deployment; this CI/docs
-  integration does not authorize a production operation.
+  integration does not authorize a production operation. The PawnLoan batch now
+  extends that integrated stack through PR #47; read Status for main validation.
 
 - Separate Django web and standalone Kotlin/Compose Android loan prototypes have
   handover specifications dated 8 November. They are not implemented capabilities

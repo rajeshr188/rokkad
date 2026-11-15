@@ -7,6 +7,43 @@ tags: [status, architecture]
 
 # Status
 
+## PR #47 integration checkpoint (15 November)
+
+The owner selects merge and local reconciliation after final acceptance.
+[PR #47](https://github.com/rajeshr188/rokkad/pull/47) is merged through ordinary
+merge commit `5923d971baca8bfa030d25e08eece96e3984bf88`, preserving the scoped
+task history. The accepted head is `9f56db6655adb7b4d645b866f08aeacc57a74d81`;
+its [full PR run](https://github.com/rajeshr188/rokkad/actions/runs/43697688283)
+passes all eight database jobs, quality and the aggregate gate. All 5,178 Django
+cases pass without skips. The merge tree is byte-identical to that tested head.
+
+Local main is fast-forwarded normally from `5d88750b` to `5923d971`, with no
+reset, force pull or lost local changes. The automatic
+[main-push validation](https://github.com/rajeshr188/rokkad/actions/runs/43699608799)
+also passes on that exact merge, on attempt 1: all eight database jobs, quality
+and the aggregate gate are green; 5,178 Django cases pass without skips. PR and
+main acceptance are independently verified; neither is production deployment.
+
+This documentation update is prepared on the existing task branch after a
+normal fast-forward to the main merge. It will be retained as one scoped local
+commit for the next approved publication batch, avoiding another result-only
+source push/PR/hosted run. Return the checkout to clean main at handoff. The
+local task ref must remain while it uniquely retains this documentation; do not
+delete it merely because its earlier application commits are integrated.
+After main acceptance, a fresh head/ancestry check confirms the old remote task
+ref still points to accepted head `9f56db66`, has no unique history outside main,
+and has no open PR. That remote ref is retired; the retained local ref has no
+upstream and contains only this pending documentation above accepted main.
+Next Git action: include this one local documentation commit in the next approved
+publication batch before retiring its local ref. No application change remains
+unmerged from this task.
+
+Compatible recovery `7f0721aa`, all three original stashes and historical refs
+are preserved. The existing synthetic review database/media and ignored local
+evidence remain. Production is not deployed or mutated; the last verified local
+review source is `d8ac7392`. No migration or preview rebuild is selected by this merge.
+Full APPROVED/snapshot/schema retirement remains separate future work.
+
 ## PR #47 acceptance correction locally verified (15 November)
 
 The batch is pushed as `d09316d2` in
