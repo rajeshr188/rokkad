@@ -2,6 +2,14 @@
 
 ## 15 November cost priority
 
+**Fresh assessment completed:** the
+[15 November production baseline](production-capacity-baseline-20261115.md)
+supersedes the historical capacity figures for sizing: 66.85 GiB used, 7.32 GiB
+available, and four post-release web-worker OOM kills. Three minute-based receipt
+jobs execute together inside the web budget and overlap both kill incidents.
+Prepare their isolation and exact preservation-led storage cleanup; shared 4 GB
+remains the first cost target. No plan/configuration/data change was made.
+
 The owner supplies an October invoice for `rokkad-rls-prod` G7 Dedicated 4x2:
 US$43/month. This identifies the billed plan; it is not a fresh host-capacity
 measurement. The owner wants a lower recurring bill, including consideration of

@@ -7,6 +7,32 @@ tags: [status, architecture]
 
 # Status
 
+## Read-only production capacity baseline completed (15 November)
+
+The owner selects the recommended capacity assessment. The
+[fresh baseline](implementation/production-capacity-baseline-20261115.md)
+finds 66.85 GiB disk used and 7.32 GiB available, with fresh backup completion
+evidence and a disk-space WARNING. Four new web-worker OOM kills occurred since
+the 13 November release. Three timed WhatsApp receipt processes execute together
+inside web's 768 MiB budget; journal windows overlap both kill incidents. The
+host sample does not show whole-host RAM exhaustion or active swap thrashing.
+Prepare receipt isolation and preservation-led artifact cleanup before a smaller
+memory/disk target. Shared 4 GB/$24 remains the first cost candidate, subject to
+actual Chennai availability and performance/recovery preflight; no resize yet.
+
+The five fixed service IDs/images/start times/restart counts remain unchanged;
+web OOM count remains four through final verification. Live source is `22bf77a2`,
+while repository main remains `5923d971` after fresh fetch. No application update,
+provider action, test load, restart, configuration edit or customer-data write
+was performed. The latest mail watchdog exits 1 and needs diagnosis before
+cutover; the assessment does not claim all operational health is green.
+
+Keep private operational collectors/evidence ignored and the reviewed summary
+in one scoped local documentation commit on the existing task branch. Retain
+the previous checkpoints, recovery and stashes. No hosted CI/push/PR is needed.
+Next Git action: carry these local assessment records into the next selected
+publication batch; prepare the bounded operations proposal before any live edit.
+
 ## Cost priority and APPROVED dependency audit (15 November)
 
 The owner prioritizes reducing the supplied $43/month G7 Dedicated production
