@@ -17,10 +17,12 @@ The earlier Workspace-routing baseline remains in the
 
 ## Product and ownership
 
-- The owner prioritizes lower recurring production cost. The supplied G7
-  Dedicated compute bill is $43/month; assess shared CPU capacity before deeper
-  lifecycle refactoring. Do not claim state/code removal reduces RAM or proves
-  Nanode readiness. Use the [capacity review](implementation/production-capacity-review-20261113.md#15-november-cost-priority)
+- The owner prioritizes lower recurring production cost. The 15 November
+  same-instance cold resize moves G7 Dedicated/$43 to shared 4 GB/$24 base
+  compute, preserving application/schema and disk capacity. Initial operational
+  acceptance is distinct from representative daytime capacity. Do not claim
+  state/code removal reduces RAM or proves Nanode readiness. Use the
+  [capacity review](implementation/production-capacity-review-20261113.md#15-november-cost-priority)
   and fresh measurements; 13 November OOM/disk figures are historical evidence.
 - The [15 November live baseline](implementation/production-capacity-baseline-20261115.md)
   identifies three minute-based WhatsApp receipt jobs sharing the web cgroup;

@@ -2,6 +2,17 @@
 
 ## 15 November cost priority
 
+**Completed operation:** the owner-approved
+[overnight optimization](development-deployment-efficiency-20261115.md) installs
+receipt isolation and the atomic single-lock backup pipeline, closes the 59-point
+historical backup custody backlog and expires eleven exact runtime duplicates.
+Available disk reaches 17.67 GiB. The same-instance cold resize to shared 4 GB/
+two CPUs/80 GB is complete at $24/month base, down from $43, with no disk resize,
+app/schema release or data loss. Fresh quiesced/post-boot backups, unchanged
+database/migration/mount identity, roles, static/HTTPS and restored timers pass.
+Observe representative daytime activity before any further downsize. The dated
+baseline and preparation-only analysis below are historical checkpoints.
+
 **Fresh assessment completed:** the
 [15 November production baseline](production-capacity-baseline-20261115.md)
 supersedes the historical capacity figures for sizing: 66.85 GiB used, 7.32 GiB

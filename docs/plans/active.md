@@ -14,9 +14,12 @@ supersedes the preparation-only statements below. Receipt isolation and the
 atomic single-lock backup pipeline are installed and verified. All 59 historical
 snapshots and 11 duplicate runtime copies have verified off-host custody and
 exact local-copy expiry; disk availability is 17.66 GiB, backup health OK. The
-signed-in account offers shared 4 GB/80 GB at $24/month. Complete the same-image
-resize preflight and controlled maintenance/post-boot acceptance before claiming
-compute savings; smaller plans remain outside this operation. Keep all work in
+signed-in account's shared 4 GB/80 GB resize is approved and completed at $24/month,
+with controlled maintenance, fresh quiesced/post-boot backups and unchanged
+application/schema. Role/static/HTTPS/job checks and the natural 17:00 UTC hourly
+backup pass; concurrent-job memory/CPU samples retain headroom. Observe representative
+daytime CPU/memory/job behavior before any further downsize. The known suppressed
+mail bounce remains an explicit source-review item. Keep all work in
 the existing task branch and use local commits without hosted CI/publication.
 
 The [receipt/mail/resize preparation](../implementation/receipt-isolation-and-shared-resize-preparation-20261115.md)

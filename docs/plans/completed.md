@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-26
+updated: 2026-11-15
 tags: [plans, completed]
 related: [../STATUS.md, ../archive/]
 ---
@@ -11,6 +11,24 @@ related: [../STATUS.md, ../archive/]
 Dated entries record their own delivery checkpoint. Current production versus
 merged/unreleased work is reconciled in [Status](../STATUS.md) and the
 [current register](future-work.md#current-review-24-october-2026).
+
+## Verified operational optimization and shared 4 GB resize (2026-11-15)
+
+Receipt isolation and the versioned atomic single-lock hourly backup pipeline
+are installed and pass real supervised/natural cycles. Fifty-nine old snapshots
+are preserved in encrypted verified R2 archives before exact redundant-copy expiry;
+eleven separately approved runtime duplicates also expire with exact remote-byte
+proof. Available disk increases to 17.67 GiB without losing restore points.
+The explicitly approved same-instance cold resize changes $43 G7 Dedicated to
+$24 shared 4 GB/two CPUs/80 GB base compute, with no disk resizing or application/
+schema release. Fresh quiesced/local-key and post-boot backup checks, restricted
+role, unchanged DB/migrations/mounts, public/static and restored timer checks pass.
+The natural post-resize hourly backup completes in 142 seconds; concurrent-job
+samples retain at least 2.31 GiB available RAM and under 0.5% CPU steal.
+Daytime capacity and smaller-plan eligibility are separate future acceptance.
+See the [assessment](../implementation/development-deployment-efficiency-20261115.md)
+and [ongoing development/release flow](../flows/development-to-production.md).
+Local tooling/documentation commits are retained without push or hosted CI.
 
 ## Integrated six-migration production release (2026-10-26)
 
