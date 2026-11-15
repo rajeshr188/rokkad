@@ -22,7 +22,6 @@ class LendingSetupLayouts(LendingSetupTests):
         for kind, values in (
             ("rates", {"gold_monthly_interest_rate": "1.1"}),
             ("terms", {"default_tenure_months": "6"}),
-            ("entry", {"purpose": "DIRECT"}),
         ):
             data = {
                 "action": kind,
@@ -33,6 +32,13 @@ class LendingSetupLayouts(LendingSetupTests):
             response = self.client.post(url, data)
             self.assertContains(response, "data-economic-policy-review")
             pages[kind + "-review"] = response
+        self.assertEqual(
+            self.client.post(
+                url, {"action": "entry", "entry-purpose": "DIRECT"}
+            ).status_code,
+            410,
+        )
+        self.assertNotContains(pages["overview"], "New loan path for this Workspace")
         pages["invalid-change"] = self.client.post(
             url, {"action": "terms", "terms-effective_from": "2026-10-17"}
         )

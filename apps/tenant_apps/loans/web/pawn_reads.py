@@ -909,13 +909,13 @@ def _primary_action(loan, context):
                 return None
             can_record = context.get("can_record_completed_payout", False)
             return {
-                "label": "Review completed payout" if can_record else "Review loan",
+                "label": "Record loan" if can_record else "Review loan",
                 "url": reverse(
                     "workspace_loans:pawn_loan_update",
                     args=[loan.workspace.slug, loan.pk],
                 )
-                + "?review=1",
-                "message": "These are unconfirmed facts about a payout already made. Review and record them without paying again.",
+                + ("" if can_record else "?review=1"),
+                "message": "Check the original agreement and amounts, then record this loan without paying again.",
             }
         if context.get("can_resume_native_payout"):
             return {

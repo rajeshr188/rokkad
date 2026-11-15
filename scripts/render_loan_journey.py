@@ -130,9 +130,9 @@ card(
     705,
     795,
     191,
-    "Other ways into the same Loans",
+    "Earlier records and imports",
     [
-        "Completed payouts: actual dates, items and agreed terms.",
+        "Original records: same New loan and Record loan action.",
         "Verified openings or complete histories: continued servicing.",
         "Historical closed evidence: browsable without invented debt.",
     ],

@@ -43,6 +43,15 @@ desktop/mobile/no-JS recording and setup/access checks. No schema/state-history
 rewrite or new grants occur. Keep the whole batch local until publication is
 selected; perform the fresh integration review before its one final PR.
 
+The owner's subsequent local review selects [unified New loan entry](../implementation/unified-new-loan-entry-20261115.md).
+Optional original-number details replace the Workspace entry-path choice, and
+both factual cases use Record loan. Shared creation identity, existing authority,
+source/cash distinctions, preparation revisions and photo/financial recovery are
+preserved. The final relevant selection passes 236 tests, plus six real-browser
+journeys in two cases. This is local on the same branch; no schema/grant change,
+push, hosted CI, main integration or deployment is selected. Rebuild the existing
+review service after the scoped checkpoint, then await the owner's local review.
+
 ## Previous simplification batch completed
 
 PR #46 is integrated as `5d88750b`; full PR/main checks each pass 5,137 Django

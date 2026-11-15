@@ -214,26 +214,15 @@ def pawn_loan_create(request):
 
     selected, presentation = entry_presentation(request)
     request.loan_entry_presentation = presentation
-    if presentation["entry_path_blocked"]:
-        return render(
-            request,
-            "loans/pawn/entry_path_setup_required.html",
-            {
-                "message": presentation["entry_change_error"],
-                "can_manage_loan_setup": request.loans_workspace_access.can(
-                    "workspace.settings.manage"
-                ),
-            },
-        )
-    if selected == "paper":
-        from .recorded_history import paper_history_entry
-
-        return paper_history_entry(request)
     token = (
         request.POST.get("submission_token", "") if request.method == "POST" else None
     )
     token_error = None
-    if request.method == "POST" and not presentation["entry_changing"]:
+    if (
+        request.method == "POST"
+        and not presentation["entry_changing"]
+        and (selected == "direct" or token)
+    ):
         try:
             saved = saved_draft_submission(
                 workspace=request.loans_workspace, actor=request.user, token=token
@@ -243,6 +232,27 @@ def pawn_loan_create(request):
         else:
             if saved is not None:
                 return _draft_submission_redirect(request, saved, created=False)
+    if selected == "paper":
+        from .recorded_history import paper_history_entry
+        from apps.tenant_apps.loans.services.draft_submissions import (
+            recording_intent_for_submission,
+        )
+
+        if request.method == "GET":
+            token = new_draft_submission(
+                workspace=request.loans_workspace, actor=request.user
+            )
+        request.loan_entry_token_error = token_error
+        if token and not token_error:
+            presentation["submission_token"] = token
+            try:
+                request.loan_entry_intent = recording_intent_for_submission(
+                    workspace=request.loans_workspace, actor=request.user, token=token
+                )
+            except ValueError as exc:
+                request.loan_entry_token_error = str(exc)
+                presentation["entry_changing"] = False
+        return paper_history_entry(request)
     readiness = get_pawn_draft_readiness(request.loans_workspace)
     if not readiness["ready"]:
         return render(
@@ -479,7 +489,7 @@ def pawn_loan_update(request, pk):
     if loan.recording_preparation:
         from .recorded_history import paper_history_entry
 
-        request.loan_entry_presentation = {"entry_selection": "paper"}
+        request.loan_entry_presentation = {}
         return paper_history_entry(request, draft=loan)
     form = PawnDraftForm(
         request.POST or None,

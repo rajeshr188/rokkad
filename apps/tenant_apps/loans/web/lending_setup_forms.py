@@ -125,31 +125,6 @@ class LendingTermsAmendForm(LendingScopeForm):
     )
 
 
-class LoanEntryPreferenceForm(LendingScopeForm):
-    purpose = forms.ChoiceField(
-        choices=(
-            ("DIRECT", "New loan; payout not yet made"),
-            ("PAPER", "Record loans whose payout is already completed"),
-        ),
-        label="New loan entry path",
-    )
-    groups = (("Workspace default for every new loan", ("purpose",)),)
-
-    def __init__(self, *args, **kwargs):
-        initial = dict(kwargs.get("initial") or {})
-        initial.update(license=None, series=None, effective_from=timezone.localdate())
-        kwargs["initial"] = initial
-        super().__init__(*args, **kwargs)
-        for name in ("license", "series", "effective_from"):
-            self.fields[name].widget = forms.HiddenInput()
-
-    def clean(self):
-        data = super().clean()
-        data["license"] = None
-        data["series"] = None
-        return data
-
-
 class LendingTermsPreviewForm(LendingScopeForm):
     groups = (("View the effective terms", ("license", "series", "effective_from")),)
 

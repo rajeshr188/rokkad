@@ -40,17 +40,20 @@ or expired reviews must be refreshed. A price replaced at the same amount still
 needs review. Current quote-based lending uses today's actual agreement date;
 do not move an earlier actual payment to today to pass validation.
 
-The New loan Workspace entry path still selects current lending or completed
-source recording. Register/licence scopes resolve economic terms and numbering.
-That remaining presentation preference does not establish cash movement or change
-servicing rules. Historical admission retains its factual evidence checks.
+New loan has no Workspace entry-path setting. For an existing record, expand
+**Original loan details** and enter its actual original number. The same editor
+shows the original agreement/source fields and still ends with **Record loan**.
+A date alone does not decide whether a loan is historical. Register/licence scopes
+resolve economic terms and numbering; source admission retains its factual checks.
+Both kinds of new entry share one creation identity, so changing original details
+after a completed save recovers that loan instead of posting another origin.
 
 ## Earlier records and recovery
 
 | Existing facts | Supported route |
 | --- | --- |
 | An earlier completed payout has not been recorded | Completed-payout entry with its actual number, date, amounts and source evidence; no invented retrospective approval or second payment. |
-| A saved draft represents a payout already made | Record completed payout against that same preparation; preserve item/photo identities. |
+| A saved original-record draft exists | Record loan against that same preparation; preserve item/photo identities and the original agreement. |
 | A retained APPROVED loan exists from an older workflow | Complete or correct it through its guarded existing route, preserving frozen approval and issued documents. Never mark it paid merely to remove a stage. |
 | Source history begins at an opening checkpoint | Reviewed opening import; unknown earlier transactions remain unknown. |
 | Complete source history is available | Supported history validation, reconciliation and commit; no duplicate financial origin. |

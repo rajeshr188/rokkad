@@ -92,7 +92,7 @@
   document.addEventListener('change', event => {
     if (!root()?.contains(event.target)) return;
     revision += 1;
-    if (['series', 'series_id', 'include_old_series'].includes(event.target.name)) change();
+    if (['series', 'series_id', 'include_old_series'].includes(event.target.name) || (event.target.matches('[data-original-loan-number]') && event.target.value.trim())) change();
   });
   document.addEventListener('submit', event => {
     if (event.target !== form()) return;

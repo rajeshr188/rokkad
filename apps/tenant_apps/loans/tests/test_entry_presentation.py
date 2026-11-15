@@ -1,7 +1,6 @@
-"""A presentation refresh retains this form and cannot switch Workspace paths."""
+"""Original facts select validation without a Workspace path or cached form."""
 
 from types import SimpleNamespace
-from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory, SimpleTestCase
@@ -15,31 +14,21 @@ class EntryPresentationTests(SimpleTestCase):
         request.loans_workspace = SimpleNamespace(pk=1)
         return request
 
-    @patch(
-        "apps.tenant_apps.loans.web.entry_presentation.default_entry_purpose",
-        return_value="DIRECT",
-    )
-    def test_path_resolution_does_not_read_an_unused_register_selection(self, _path):
+    def test_new_loan_does_not_read_workspace_preferences(self):
         # SimpleTestCase forbids database access: no otherwise-unused series read.
-        purpose, context = entry_presentation(self.request(entry="paper"))
+        purpose, context = entry_presentation(self.request())
         self.assertEqual(purpose, "direct")
         self.assertTrue(context["direct_new_entry"])
         self.assertNotIn("entry_values", context)
 
-    @patch(
-        "apps.tenant_apps.loans.web.entry_presentation.default_entry_purpose",
-        return_value="PAPER",
-    )
-    def test_refresh_preserves_paper_facts_and_files_without_trusting_old_cache(
-        self, _path
-    ):
+    def test_refresh_preserves_paper_facts_and_files_without_trusting_old_cache(self):
         request = self.request(
             "post",
             action="layout_change",
             entry_mode="direct",
             entry_values='{"paper":{"borrower_id":"forged"}}',
             borrower_id="42",
-            paper_loan_number="MANUAL-7",
+            number="MANUAL-7",
             review_token="obsolete",
             confirm_review="on",
             **{
@@ -55,7 +44,7 @@ class EntryPresentationTests(SimpleTestCase):
         self.assertEqual(purpose, "paper")
         self.assertTrue(context["entry_changing"])
         self.assertEqual(request.POST["borrower_id"], "42")
-        self.assertEqual(request.POST["paper_loan_number"], "MANUAL-7")
+        self.assertEqual(request.POST["number"], "MANUAL-7")
         self.assertEqual(
             request.POST["collateral-0-latest_appraised_value"], "585900.00"
         )
@@ -76,5 +65,29 @@ class EntryPresentationTests(SimpleTestCase):
                     self.request("post", action="entry_change", **data)
                 )
                 self.assertEqual(purpose, "paper")
-                self.assertFalse(context["entry_changing"])
-                self.assertFalse(context["entry_purpose_is_workspace_default"])
+                self.assertTrue(context["entry_changing"])
+
+    def test_original_number_translates_only_shared_submitted_fields(self):
+        request = self.request(
+            "post",
+            action="entry_change",
+            number="OLD-42",
+            borrower="7",
+            series="8",
+            product_version="9",
+            loan_date="2026-09-10",
+            tenure_months="3",
+        )
+        purpose, context = entry_presentation(request)
+        self.assertEqual(purpose, "paper")
+        self.assertEqual(request.POST["borrower_id"], "7")
+        self.assertEqual(request.POST["series_id"], "8")
+        self.assertEqual(request.POST["date"], "2026-09-10")
+        self.assertEqual(request.POST["tenure"], "3")
+        self.assertNotIn("entry_values", request.POST)
+
+    def test_clearing_required_original_number_does_not_become_new_lending(self):
+        purpose, _ = entry_presentation(
+            self.request("post", action="record", routine_entry="on", number="")
+        )
+        self.assertEqual(purpose, "paper")

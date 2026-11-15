@@ -146,6 +146,48 @@ removed; private receipts and recovery/history/stashes remain. This increment is
 retained as a scoped local checkpoint; next is fresh fetch/full batch review when
 publication is selected.
 
+## Unified New loan after local review (15 November)
+
+The owner requests the next simplification after seeing the remaining source-entry
+split. The [decision](adr/2026-11-15-unified-new-loan-original-details.md) and
+[verified implementation](implementation/unified-new-loan-entry-20261115.md)
+replace Workspace entry-path selection with optional Original loan details in
+New loan. Both current and original-record entry use Record loan and Save draft.
+Current lending checks and actual source/history/cash-versus-proceeds validation
+remain separate internal responsibilities; neither introduces another operator
+approval/disbursal step. Old setting POSTs return 410 without writing. Retained
+settings/packages, old signed forms and specialist recovery remain compatible.
+
+Both new presentations share an actor/Workspace-bound creation UUID and existing
+Workspace locking, preventing a second origin after a retry or source-detail
+change. Saved original drafts retain their records/items/photos and revision
+checks. Obsolete setup/navigation/conflict presentation is removed; New loan and
+lending-term presentation no longer read the Workspace entry preference. The
+handbook and generated diagram match the single action. No schema, grant, worker,
+package, browser cache or customer-data conversion is added.
+
+The final local selection passes 236 tests without failures/errors/skips. Two
+real-browser cases additionally pass six current/original-record journeys across
+desktop, mobile and mobile no-JS: one payout, retained facts/photos, no additional
+payout checkbox/date, overflow or JS errors. Eleven financial/model/calculator/
+reader files are byte-identical to the prior checkpoint; existing creation/photo
+functions are AST-identical. Quality, 36 CI/boundary guards, dependency pins,
+archive originals, hygiene and documentation links pass. Database-forbidden
+collection verifies 3,243 Loans cases / 374 classes and complete three-shard
+coverage; this does not claim full-suite execution. The repeated-save message
+also describes an already saved draft accurately. The owner then requests tenure
+collapsed by default: both entry presentations now show its value in a disclosure
+summary, open it for field errors and retain enabled inputs. Six subsequent
+database-forbidden template checks pass; paper calculation refresh preserves an
+expanded tenure disclosure. This presentation follow-up changes no loan values.
+
+This is the same local branch/checkout. Publication, hosted CI, main integration
+and deployment remain held, with remote information cached. Next Git action is
+this verified scoped commit, then rebuild the existing local review service at
+that source; keep its synthetic database/media volumes. Recovery, historical
+refs and stashes remain retained. Fresh integration review precedes the eventual
+one final PR when publication is selected.
+
 ## Immediate LTV completion investigation (14 November)
 
 The owner reports two JCL loans failing direct SIMPLE completion after an LTV

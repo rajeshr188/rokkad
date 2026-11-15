@@ -1,6 +1,6 @@
 {% load i18n %}
 <div class="mb-3">
-  <h1 class="h3">{% if entry_purpose == 'paper' %}Record completed payout{% else %}{% translate "New loan" %}{% endif %}</h1>
+  <h1 class="h3">{% translate "New loan" %}</h1>
   {% if not routine_editor %}{% include "loans/pawn/_entry_override.html" %}{% endif %}
   <noscript><p class="small">After changing the register, use its update button before continuing.</p></noscript>
   <p class="small" role="status" aria-live="polite" data-entry-status>{{ entry_change_error }}</p>

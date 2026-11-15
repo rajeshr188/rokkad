@@ -39,11 +39,20 @@ The earlier Workspace-routing baseline remains in the
   padding, format money with existing paise/grouping rules, and preserve all
   calculation inputs, threshold decisions, fingerprints and frozen evidence.
 
-- New-loan refreshes bind the posted form on the Workspace-selected path. Do not
-  restore opposite-mode JSON caches or per-loan mode switching. Archive/old-series
-  entry and saved preparations retain their own supported facts. Legacy refresh
-  actions are nonfinancial and clear stale review/confirmation tokens; browser
-  refreshes retain actual selected file inputs until an ordinary submission.
+- New loan has one editor and Record loan action. Optional Original loan details
+  uses an existing number to expose source-specific fields; no Workspace default
+  or date alone selects the journey. Retain current-lending versus original-fact
+  validation and authority, frozen cash/proceeds meaning and historical limits.
+  Both presentations share one actor/Workspace-bound creation identity and must
+  recover an existing save across source-detail changes. Keep selected photo
+  inputs through browser refreshes; no opposite-form cache or browser storage.
+  Old source URLs, signed confirmations and specialist recovery retain their
+  existing guards. See the [decision](adr/2026-11-15-unified-new-loan-original-details.md).
+
+- The owner wants tenure collapsed by default on loan entry, with its value in
+  the summary and manual expansion for changes. Validation errors open it; fields
+  remain enabled and original-term edit rules still apply. Preserve expanded
+  source-tenure details through calculation refreshes.
 
 - Earlier-receipt payment fields are a disclosure of the existing PAPER workflow,
   not a second payment engine. Keep bound fields enabled, open source-field errors,
@@ -157,21 +166,13 @@ The earlier Workspace-routing baseline remains in the
   `web/recording_preparations.py`; keep them separate from archive and correction
   dispatch in the historical recording view. Shared confirmation still calls the
   selected existing financial command.
-- Purpose-switch browser swaps retain entered values and move the selected file
-  input into the replacement editor. A full page reload still requires selecting
-  photos again; the UI warns about that boundary.
-- The shared routine editor presents customer, register, product, loan date,
-  tenure and Save/Review concepts over workflow-specific field names and actions.
-  `entry_presentation.py` is the field/state adapter; retain separate prospective
-  and actual-agreement validation and confirmation commands. Do not transfer
-  actual paper tenure into prospective draft defaults when users switch purpose.
-- The New loan payout-history path is one Workspace-wide default. License and
-  register scopes still govern numbering and economic terms, not whether staff
-  prepare a pending payout or record a completed one. Do not offer a per-loan
-  route switch in ordinary entry. The Workspace default is a navigation choice,
-  never proof that a payout happened; current factual admission and payment rules
-  remain authoritative. Archive, old-series, and incomplete-history admission
-  routes retain their distinct evidence rules.
+- Original-detail browser refreshes retain entered values and move actual file
+  inputs into the replacement editor. A full page reload requires reselecting new
+  photos and warns about it. Shared field presentation adapts existing source
+  validators; preserve entered tenure/rate exceptions, actual agreement facts,
+  saved preparation revisions and photo compensation. Source-specific validation
+  is not an additional operator workflow. Retired Workspace entry preference rows
+  remain history/portability metadata; do not reintroduce their routing or setup UI.
 - Current ordinary Record loan reuses the atomic completion engine. Historical
   SIMPLE/EXTENDED values and migration 0014 records retain their earlier meaning
   in recovery/portability; those values no longer choose separate entry stages.

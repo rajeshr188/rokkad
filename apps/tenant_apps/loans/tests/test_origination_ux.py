@@ -17,7 +17,6 @@ from apps.tenant_apps.loans.selectors.loan_summary import get_loan_summary
 from apps.tenant_apps.loans.web.lending_setup_forms import (
     LendingTermsAmendForm,
     LendingTermsPreviewForm,
-    LoanEntryPreferenceForm,
 )
 from apps.tenant_apps.loans.web.pawn_reads import _primary_action
 from . import test_origination_review as fixtures
@@ -358,10 +357,6 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
         amendment = LendingTermsAmendForm(workspace=self.tenant)
         self.assertEqual(preview.fields["effective_from"].label, "View terms as of")
         self.assertEqual(amendment.fields["effective_from"].label, "Applies from")
-        choices = dict(
-            LoanEntryPreferenceForm(workspace=self.tenant).fields["purpose"].choices
-        )
-        self.assertEqual(set(choices), {"DIRECT", "PAPER"})
 
     def test_staff_review_submission_only_saves_draft_and_never_grants_payout(self):
         loan, _, _, _ = self.start_review()
