@@ -25,6 +25,23 @@ def ratio_percent(value, places=4):
 
 
 @register.filter
+def compact_percent_text(value):
+    """Display known percent/source text without changing its signed snapshot."""
+    if not isinstance(value, str):
+        return value
+    number, separator, suffix = value.partition("%")
+    if not separator or (suffix and not suffix.startswith(" monthly;")):
+        return value
+    try:
+        number = Decimal(number)
+    except InvalidOperation:
+        return value
+    if not number.is_finite():
+        return value
+    return f"{compact_decimal(number)}%{suffix}"
+
+
+@register.filter
 def actor_label(user):
     """Describe the recorded actor, never substitute the viewer or owner."""
     if user is None:
