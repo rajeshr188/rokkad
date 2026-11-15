@@ -7,6 +7,47 @@ tags: [status, architecture]
 
 # Status
 
+## Final bundled publication checkpoint (15 November)
+
+The owner selects the recommendation to stabilize the existing batch, preserve
+one ordinary Record loan journey and the shared closing entry, and publish the
+completed batch for required acceptance. Deeper APPROVED/snapshot/schema
+retirement stays outside this candidate. This supersedes the publication hold
+at the earlier local checkpoints below; merge and production deployment remain
+separate, unselected operations.
+
+A fresh origin fetch still finds main at `5d88750b`, an ancestor of the clean
+task checkout before final test/documentation edits. The full local comparison
+is reviewed, including creation identity, photo rollback, grants, dated original
+facts, display precision, setup pagination and the independent image-layer cut.
+No migration, dependency pin or financial-engine replacement is introduced.
+Existing local review data, compatible recovery and three stashes are retained.
+
+The final JavaScript gate exposes a stale test for the removed mode selector.
+It now exercises optional Original loan details, retaining entered fields and
+the exact photo input; blank details do not trigger a replacement. A submission
+case also covers Record loan, repeat prevention, identity/photos and Back/keyboard
+resubmission. Runtime source is unchanged by this final correction.
+
+All 73 foundation JavaScript checks and 39 CI/result/shard/hygiene/boundary guard
+tests pass. Whole-candidate Ruff/Black passes for 42 Python files, installed pins
+match, all 3,381 documentation links and 26 preserved originals verify, and
+supported-app boundaries/hygiene pass. Windows sandbox process restrictions stall
+the first formatter attempts; only those identified task process trees are
+stopped, then the same pinned check passes outside the sandbox with one worker.
+The earlier 236 affected Django cases, 37 payment-boundary regressions and styled
+local review evidence remain separate checks, not a complete-suite claim.
+
+Next Git action at this checkpoint: commit only the final test/documentation
+changes, push `work/pawn-simplification-batch-20261114` to the private
+`rajeshr188/rokkad` repository and open one PR against main. The conservative
+selector requires full acceptance: eight database jobs and browser checks.
+No manual or intermediate CI dispatch is needed; the task-branch push is outside
+the workflow's push allowlist and the PR starts its required run. Any later main
+merge has its own automatic validation; one PR does not promise only one total
+workflow run. Hosted outcomes belong in the PR/final handoff, without a result-only
+source push that restarts acceptance.
+
 ## Lakshmi production free-access extension (15 November)
 
 The owner requests continued free access through 1 December 2026. The existing

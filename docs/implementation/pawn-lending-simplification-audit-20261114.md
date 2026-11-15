@@ -344,3 +344,39 @@ No push, hosted CI, main integration or deployment is selected. The subsequent
 was initially recommendation-only. The owner then authorizes the
 [single Record loan increment](single-record-loan-action-20261115.md), with its
 own acceptance. Full storage-state retirement is not claimed by either cut.
+
+## Final review and publication selection (15 November)
+
+The owner accepts the distinction between operator simplification and retained
+internal approval/payout evidence, then selects stabilization and bundled
+publication. Ordinary entry has one Record loan action. Closing already has a
+shared origin-independent entry; its current-versus-completed choice describes
+the settlement and handover facts, not whether the original payout was entered
+here or imported. Do not add another closing engine or make an original payout
+event compulsory for a supported opening-position loan.
+
+The final comparison against freshly fetched main `5d88750b` retains the existing
+financial writers, frozen agreements, source-specific admission, retry/number
+locks, grants, forced RLS, custody and correction/recovery boundaries. APPROVED,
+approval-linked snapshots, old source formats and specialist recovery remain
+intentional compatibility. Deleting those contracts needs a separate dependency
+review and parity proof. No schema or dependency change is selected here.
+
+Final local checks find an obsolete JavaScript fixture still simulating the
+retired mode selector. Update that fixture to exercise optional Original loan
+details and photo/field retention, including no refresh for a blank number.
+Also cover Record loan action/identity/photo preservation, duplicate-submit
+prevention and Back/keyboard resubmission. All 73 foundation JavaScript tests
+then pass. The 39 CI/result/shard/hygiene/boundary tests, 42-file Ruff/Black check,
+installed dependency pins, current documentation links, preserved originals and
+supported-app import boundaries also pass. These complement the recorded scoped
+Django and styled browser checks; full hosted acceptance is still pending at
+this source checkpoint.
+
+Commit the scoped final changes, push the existing branch to the private
+`rajeshr188/rokkad` repository and open one PR against main. The current selector
+requires all eight database jobs plus browser acceptance. Use that required run;
+do not dispatch another manual run or push a result-only documentation follow-up.
+The normal main-push run remains applicable after any later selected merge.
+No merge, production rollout, customer-data rewrite or recovery retirement is
+authorized by this publication checkpoint.
