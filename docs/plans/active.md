@@ -26,6 +26,14 @@ CI, main integration or deployment is selected. Remote main information is cache
 Next: fresh fetch and whole-batch review when publication is selected, then one
 combined PR with required exact-revision checks. CI optimization remains closed.
 
+The owner also includes the separately completed Lakshmi access operation's
+Status note in this local batch and requests an origination lifecycle review.
+The [recommendation](../implementation/loan-origination-lifecycle-review-20261115.md)
+supports one ordinary Record loan commitment but does not select implementation
+or removal of approval/payout evidence. Retirement of APPROVED/EXTENDED requires
+verified usage, pending-record treatment and compatible financial/recovery rules.
+Keep that redesign separate from the already earned simplification acceptance.
+
 ## Previous simplification batch completed
 
 PR #46 is integrated as `5d88750b`; full PR/main checks each pass 5,137 Django
