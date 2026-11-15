@@ -7,6 +7,37 @@ tags: [status, architecture]
 
 # Status
 
+## Receipt isolation and shared resize prepared (15 November)
+
+The owner selects preparation, diagnosis and backup/rollback checks. The
+[reviewable operation plan](implementation/receipt-isolation-and-shared-resize-preparation-20261115.md)
+includes a local host runner and one replacement service/timer for the same
+three receipt scopes. It initializes Django once and processes scopes sequentially
+in a bounded disposable container outside web. Existing commands, authority,
+receipt semantics and live image remain unchanged. Local boundary tests, live
+metadata-only `--check` and temporary systemd unit syntax validation pass; no
+new receipt cycle or runtime guard is executed on production by preparation.
+Actual natural-cycle/cancellation/performance acceptance is still required.
+
+Mail-health diagnosis confirms `recent_bounced` from a real account-verification
+bounce on 14 November at 11:31:49 IST, with suppression already present. The two
+older terminal records are suppressed simulator tests; no FAILED/UNKNOWN queue
+delivery or sticky alert is found. Preserve the event, suppression and review
+cutoff pending explicit source review/acknowledgement; no restart/retry/send or
+mail-state change is performed.
+
+Public Linode metadata reports shared 4 GB `g6-standard-2` available in Chennai
+at $24/month base compute. Guest disks fit its nominal 80 GB allocation; actual
+account allocation, totals and maintenance-window selection remain pending.
+Fresh backup/recovery acceptance metadata matches the live image; disk-space
+WARNING remains. Read-only checks do not constitute a new restore or fresh
+remote-byte verification. No install, daemon reload, plan change or deployment.
+
+Retain the preparation in one scoped local commit on the existing branch, with
+all earlier checkpoints, recovery and stashes. No hosted CI/push/PR selected.
+Next: review the bounded operator install scope and complete its recovery custody
+and supervised acceptance before selecting a separately reviewed server resize.
+
 ## Read-only production capacity baseline completed (15 November)
 
 The owner selects the recommended capacity assessment. The

@@ -9,6 +9,14 @@ tags: [plans, active]
 
 ## Current priority: lower production compute cost
 
+The [receipt/mail/resize preparation](../implementation/receipt-isolation-and-shared-resize-preparation-20261115.md)
+is ready for review, with one local bounded sequential runner, replacement units,
+boundary checks and live metadata/unit preflight. No live edit is selected.
+Mail health is a genuine suppressed verification-email bounce requiring source
+review/acknowledgement, not worker restart. Public Chennai shared 4 GB availability
+and base pricing are confirmed; account allocation/price and actual maintenance
+acceptance remain pending. Keep the application release fixed and records local.
+
 The approved read-only [production baseline](../implementation/production-capacity-baseline-20261115.md)
 is complete. Its next sequence supersedes the initial measurement step below:
 prepare receipt-job isolation using the existing bounded runner pattern, diagnose

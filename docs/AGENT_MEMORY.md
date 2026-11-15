@@ -28,6 +28,11 @@ The earlier Workspace-routing baseline remains in the
   assess concurrency without disabling receipt work or changing send authority.
   Preserve live PostgreSQL/Caddy despite rehearsal names. Treat Docker reclaim
   labels and disconnected old databases as candidates, never deletion approval.
+- Receipt isolation is [prepared, not installed](implementation/receipt-isolation-and-shared-resize-preparation-20261115.md).
+  Metadata preflight is not natural-cycle performance or runtime-guard acceptance.
+  The mail watchdog's `recent_bounced` flag reflects a suppressed real verification
+  bounce on 14 November; do not clear it by silently moving the review cutoff,
+  unsuppressing a recipient or replaying mail. Preserve explicit source review.
 - Internal APPROVED-state retirement is distinct from retaining frozen agreement
   snapshots and historical approval vocabulary. Renewal, payout reversal,
   documents and exact recovery depend on those contracts. Reverse-to-draft is an

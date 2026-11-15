@@ -92,6 +92,21 @@ requests. Preserve that distinction when evaluating a fix.
 
 ## Storage candidates requiring preservation checks
 
+### Why disk use remains high with R2 image storage
+
+R2 upload storage does not replace the application filesystem or PostgreSQL,
+expire old deployments, or automatically remove local backup/recovery copies.
+Docker application images are packaged software layers, not customer photos.
+The largest measured consumers below are retained release/build artifacts,
+local backups, live/duplicate databases and logs. Reducing customer-photo size
+alone would not address those consumers. Reconcile protected off-host custody
+and then expire exact obsolete copies; keep current/compatible recovery assets.
+The backup figure is included in the deployment-root figure, and Docker's size
+accounting is not an exact disjoint filesystem breakdown.
+The accepted backup policy retains six recent local points plus points without
+verified remote coverage; R2 upload alone does not authorize removing these
+copies or separately protected release/recovery holds.
+
 Measured deployment root uses 26.06 GiB, including 10.17 GiB local backups.
 Docker reports 131 images totaling 23.27 GB, with 16.53 GB marked reclaimable;
 that label is not retention approval or exact filesystem reclaim. Local volumes
