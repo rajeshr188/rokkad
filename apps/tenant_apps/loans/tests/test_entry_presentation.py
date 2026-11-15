@@ -84,7 +84,29 @@ class EntryPresentationTests(SimpleTestCase):
         self.assertEqual(request.POST["series_id"], "8")
         self.assertEqual(request.POST["date"], "2026-09-10")
         self.assertEqual(request.POST["tenure"], "3")
+        self.assertEqual(request.POST["routine_entry"], "on")
         self.assertNotIn("entry_values", request.POST)
+
+    def test_issued_original_record_forms_keep_explicit_terms_and_review_shape(self):
+        for action in ("preview", "confirm"):
+            with self.subTest(action=action):
+                request = self.request(
+                    "post",
+                    action=action,
+                    number="OLD-42",
+                    borrower_id="7",
+                    rate="2",
+                    tenure="3",
+                    advance_months="0",
+                    confirmed_rule="on",
+                    review_token="issued-source-review",
+                    **{"events-TOTAL_FORMS": "2"},
+                )
+                submitted = list(request.POST.lists())
+                purpose, _ = entry_presentation(request)
+                self.assertEqual(purpose, "paper")
+                self.assertEqual(list(request.POST.lists()), submitted)
+                self.assertNotIn("routine_entry", request.POST)
 
     def test_clearing_required_original_number_does_not_become_new_lending(self):
         purpose, _ = entry_presentation(

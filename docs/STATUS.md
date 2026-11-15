@@ -7,6 +7,60 @@ tags: [status, architecture]
 
 # Status
 
+## PR #47 acceptance correction locally verified (15 November)
+
+The batch is pushed as `d09316d2` in
+[PR #47](https://github.com/rajeshr188/rokkad/pull/47). Its first full
+[run](https://github.com/rajeshr188/rokkad/actions/runs/43693029040) finishes with
+17 failing/erroring Django cases across boundary, foundation and three Loans
+shards. Quality, billing, Rates and portability pass. The earlier scoped local
+checks did not cover every affected acceptance helper; full acceptance remains
+failed, and there is no merge or production deployment.
+
+Boundary's three first-loan journeys still call the retired approval-only route.
+Foundation's native browser fixture also ignores that route's non-mutating result,
+then tries to close an unnumbered draft; the database correctly rejects it. Other
+failures include retired context/display/default-entry expectations and monitoring
+assertions still aimed at the lending section. Keep their financial/history/
+permission assertions; update the journeys and explicit retained-state fixtures.
+
+Three historical-entry failures expose an actual adapter regression: every paper
+POST receives `routine_entry` and standing defaults, even an already-issued form
+containing explicit original facts. Restrict translation/defaulting to expansion
+from the native editor's `borrower` fields. Preserve original `borrower_id` forms
+and their guarded review/admission contracts. Add preview/confirmation shape
+regression coverage, and retain the existing exact history/renewal/proceeds tests.
+The draft queue also renders a missing official number as None; use its existing
+display reference and ordinary Record loan guidance.
+
+Corrections are verified on the same branch for one scoped publication update.
+The first unchanged 18-case reproduction matches CI's three failures and one
+error. Native/imported/staff browser fixtures and source/setup checks pass in the
+next selection, but an added draft-queue assertion exposes its missing reference;
+that unsuccessful receipt is retained. The final selection executes 716 cases,
+including the full foundation/boundary Django selections and affected Loans
+groups: zero assertion failures, with 15 missing-Owner-role fixture errors in the
+reused task database. All 15 are reconciled by an 18-case clean onboarding rerun
+after the standard setup_permissions fixture seed, confined to the verified task
+DB. Every one of the original 17 hosted failures/errors is separately matched to
+a passing local case; the new original-form regression also passes. This is
+reconciled scoped acceptance, not a clean complete-suite or hosted-run claim.
+
+Native/imported/staff browser checks pass. Whole-candidate Ruff/Black passes for
+50 Python files, supported-app boundaries and hygiene pass, and database-forbidden
+collection verifies 3,247 Loans cases / 375 classes with complete three-shard
+coverage. Required Black normalization of three legacy test files changes only
+their intended helper/test ASTs; migration fixtures and financial assertions stay
+intact. Private logs, the 17-case reconciliation and browser evidence remain in
+local Temp. The task tmpfs database/container and its credentials are removed.
+
+Next Git action: commit this scoped correction and push once to PR #47 for full
+checks on the new revision. No old-revision manual rerun or intermediate push is
+selected. Recovery, three stashes, the synthetic review DB/media and historical
+refs are preserved. The existing local review service remains on `d8ac7392`;
+this CI correction does not rebuild it or deploy production. Fresh integration
+is checked again before publication; merge and deployment remain unselected.
+
 ## Final bundled publication checkpoint (15 November)
 
 The owner selects the recommendation to stabilize the existing batch, preserve

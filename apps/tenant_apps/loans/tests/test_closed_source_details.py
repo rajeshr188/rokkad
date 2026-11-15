@@ -191,7 +191,10 @@ class ClosedSourceDetailTests(WorkspaceTestCase):
         loan, _, _ = self.admit_position()
         response = self.detail(loan)
         self.assertContains(response, "Known source chain")
-        self.assertContains(response, "8.50")
+        self.assertContains(response, "<td>8.5</td>", html=True)
+        self.assertEqual(
+            response.context["source_details"]["collateral"][0]["net_weight"], "8.50"
+        )
         self.assertContains(response, "Not established")
 
     def test_zero_source_amount_is_not_hidden_as_unknown(self):

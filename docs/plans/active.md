@@ -7,7 +7,26 @@ tags: [plans, active]
 
 # Active work
 
-## Current task: final bundled PawnLoan publication
+## Current correction: PR #47 failed acceptance
+
+The first full run fails in boundary/foundation and all three Loans shards; its
+17 failed/erroring cases are accounted for in the
+[correction checkpoint](../STATUS.md#pr-47-acceptance-correction-locally-verified-15-november).
+Correct stale ordinary-approval/layout/setup expectations while retaining their
+financial and permission checks. Fix the confirmed original-form adapter regression
+and missing draft-queue reference. Run affected groups locally on the disposable
+task DB, then publish one scoped correction to the existing PR. Do not rerun the
+unchanged failed revision or redesign CI to suppress coverage. Merge/deployment
+remain unselected; recovery and owner review data stay retained.
+
+Local correction acceptance is complete: all 17 hosted failures/errors now have
+passing local cases, the new form-shape regression passes, and 15 missing-role
+errors in the broader 716-case local selection are reconciled by an 18-case clean
+onboarding rerun after canonical fixture setup. Native/imported/staff browser and
+50-file quality checks pass. The isolated task database is removed; next is one
+commit/push and required fresh-revision CI, without a result-only follow-up push.
+
+## Published batch before the acceptance correction
 
 The owner selects final batch stabilization and publication after local review.
 The [final checkpoint](../STATUS.md#final-bundled-publication-checkpoint-15-november)

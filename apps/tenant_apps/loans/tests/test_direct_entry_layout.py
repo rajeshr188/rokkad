@@ -67,7 +67,7 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         counts = (m.PawnLoan.objects.count(), m.PawnLoanEvent.objects.count())
         result = self.client.post(self.path, data)
         self.assertEqual(result.context["entry_purpose"], "direct")
-        self.assertEqual(result.context["entry_selection"], "auto")
+        self.assertNotContains(result, 'name="entry_selection"')
         self.assertTrue(result.context["direct_new_entry"])
         self.assertEqual(result.context["submission_token"], data["submission_token"])
         self.assertEqual(
