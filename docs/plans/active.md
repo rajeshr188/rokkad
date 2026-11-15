@@ -29,10 +29,19 @@ combined PR with required exact-revision checks. CI optimization remains closed.
 The owner also includes the separately completed Lakshmi access operation's
 Status note in this local batch and requests an origination lifecycle review.
 The [recommendation](../implementation/loan-origination-lifecycle-review-20261115.md)
-supports one ordinary Record loan commitment but does not select implementation
-or removal of approval/payout evidence. Retirement of APPROVED/EXTENDED requires
-verified usage, pending-record treatment and compatible financial/recovery rules.
-Keep that redesign separate from the already earned simplification acceptance.
+initially supports one ordinary Record loan commitment. The owner's subsequent
+clarification and implementation authorization select the
+[single-action increment](../adr/2026-11-15-single-record-loan-action.md): no extra
+payout checkbox/date, no ordinary mode choice or standalone approval web writer.
+The read-only pending-state inventory is complete. Preserve existing financial
+grants, immutable evidence and legacy correction/recovery. Full APPROVED schema
+retirement remains separately verified work; it is not claimed by the first cut.
+Keep the earlier batch's acceptance separate from this increment's own checks.
+The [first increment now passes local acceptance](../implementation/single-record-loan-action-20261115.md),
+including exact retained economic cases, grants/RLS, recovery, numbering races,
+desktop/mobile/no-JS recording and setup/access checks. No schema/state-history
+rewrite or new grants occur. Keep the whole batch local until publication is
+selected; perform the fresh integration review before its one final PR.
 
 ## Previous simplification batch completed
 

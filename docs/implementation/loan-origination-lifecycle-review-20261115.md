@@ -10,6 +10,14 @@ related: [pawn-lending-simplification-audit-20261114.md, ../adr/2026-10-23-autho
 
 ## Recommendation and scope
 
+This paragraph records the original review. The owner subsequently accepts the
+single Record loan action, clarifies that it is itself the payout declaration,
+and authorizes careful local implementation. The
+[accepted decision](../adr/2026-11-15-single-record-loan-action.md) governs that
+increment; the state/schema retirement below remains a separate compatibility
+boundary. Do not interpret the original review-only wording as the current task
+authorization or the ordinary internal snapshot as another operator stage.
+
 Proceed with the direction of one ordinary **Record loan** commitment and an
 editable draft. The attachment correctly keeps payout as a dated financial fact.
 Retirement of APPROVED and separate completion writers needs its own verified

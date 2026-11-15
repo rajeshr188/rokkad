@@ -13,7 +13,7 @@ The workspace handbook is available at `/w/<workspace-slug>/loans/guide/`, linke
 from Loans and loan details. Its source is
 [the staff guide template](../../templates/loans/journey.html).
 
-![Overall loan journey: preparation, draft, approval, disbursal, servicing and closure, with split, renewal, reviewed imports and corrections](../../static/images/loan-journey.png)
+![Overall loan journey: preparation, optional draft, Record loan, active servicing and closure, with renewal, reviewed imports and corrections](../../static/images/loan-journey.png)
 
 The full-resolution PNG is shared by the repository and workspace guide.
 Regenerate it with `python scripts/render_loan_journey.py` (Pillow and Arial or
@@ -22,16 +22,19 @@ source. The prose below is the accessible, detailed equivalent of the map.
 
 ## 1. The state map
 
-Stored states are `DRAFT`, `APPROVED`, `ACTIVE`, `CANCELLED` and `CLOSED`.
+The ordinary journey is editable `DRAFT` to `ACTIVE`, then supported closure.
+Stored states also retain `APPROVED` for legacy evidence and recovery, plus
+`CANCELLED` and `CLOSED`; those compatibility meanings are not new entry stages.
 Overdue, partly paid, imported and undercovered describe other dimensions; they
 are not additional loan states. Custody has its own state and evidence.
 
 | From | Action | Result and evidence |
 |---|---|---|
-| New | Create validated draft | DRAFT; licence/series number allocated |
-| DRAFT | Edit | Same draft and number; recalculated proposed economics |
-| DRAFT | Split selected collateral rows | Source and new numbered destination both DRAFT; at least one row remains; original item identities/photos move |
-| DRAFT | Approve | APPROVED; frozen approval evidence and terms |
+| New | Save draft | DRAFT; stable draft reference, no official number or payout |
+| New / DRAFT | Record loan | ACTIVE; validated frozen terms, official number and dated payout committed atomically |
+| DRAFT | Edit | Same draft identity; recalculated proposed economics |
+| DRAFT | Split selected collateral rows | Source and new unnumbered destination both DRAFT; at least one row remains; original item identities/photos move |
+| Retained/internal approval | Compatibility evidence | APPROVED and frozen snapshots remain readable; ordinary entry has no approval-only web action |
 | APPROVED | Return to draft with reason | DRAFT; prior approval evidence retained |
 | APPROVED, cash unpaid and prices outdated | Review updated valuation | Compare old/current prices and terms; edit/approve-authorized confirmation appends today's approval on the same number; disbursal remains separate |
 | DRAFT / APPROVED | Cancel with reason | CANCELLED; number not recycled |
@@ -65,13 +68,13 @@ New loan entry path selects its purpose; ordinary entry has no per-loan
 Change override. Licence/register choices govern numbering and economic terms.
 Both purposes share searchable customer, series/product/date/tenure,
 item allocation, add/remove, camera/upload and the entered-facts summary.
-Direct validates proposed lending and saves a draft; paper records the actual
+Current entry validates lending and records ACTIVE or saves a draft; paper records the actual
 original agreement/number/source with standing defaults or explained exceptions.
 Known paper receipts/closure are optional. Paper photos are current captures,
 not proof of original-day approval. Register/review refreshes retain entered facts
 and, with JavaScript, selected files; after a full page reload staff select files again.
-New loan and Edit draft use the shared Save/Review presentation. Review shows the
-saved agreement before the configured approval/payout action. Pending lending
+New loan and Edit draft use the shared editor and agreement summary. A saved draft
+can be reviewed before Record loan. Pending lending
 still requires current authorization and a real payout; completed-payout entry
 records actual historical facts and never approves or pays again. The detailed
 entry choices and handoffs are in [Choose a loan workflow](loan-workflow-choice.md).
@@ -107,15 +110,16 @@ produces INR 2,400 monthly interest. If one advance month and INR 10 fee are
 deducted, the recorded net payout is INR 97,590. Payout, principal and monthly
 interest are distinct amounts.
 
-## 3. Draft, approve, print and disburse
+## 3. Record the agreement and payout once
 
-In the simple workflow, routine New loan offers **Save, approve and record payout**
-for staff with data view, approval and payout permissions. It saves the agreement,
-records current approval and records the actual payout in one transaction, after
-the operator enters the payment date and confirms that payment happened. **Save
-draft** remains available when preparation should stop before payment. Separate
-workflow keeps approval and payout as distinct stages for workspaces that need
-handoffs. Completed paper entry uses the same summary but finishes with **Record completed payout**, preserving actual terms and dates without approving or paying again.
+Routine New loan offers **Record loan** and **Save draft**. Recording is the
+operator's declaration that payout occurred on the loan date. The same transaction
+freezes the validated agreement, assigns its number and records payout once;
+there is no second payout-date field or checkbox. Save draft stops before that
+commitment. A saved draft can be reviewed and recorded later. Staff retain the
+existing financial operation grants; data-entry access alone cannot activate it.
+SIMPLE/EXTENDED selection and the standalone approval web writer are retired.
+Completed-source admission retains its actual dates, numbers and evidence rules.
 Calculated-metal and lower-of valuation require positive INR pure-metal buying
 quotes within the Workspace's configured maximum age (seven days by default),
 in that same Workspace for each consumed metal. A price
@@ -151,15 +155,17 @@ and per-item shortcuts remain. Approved/active loans never gain split access.
 Transferring a draft away from unavailable/expired licence setup is a separate,
 reasoned setup correction, not a general number-editing tool.
 
-Approval validates evidence and freezes terms. Subsequent policy changes do not
-retroactively rewrite approved contracts. The ticket can be issued after
-approval; its saved official PDF is reprinted byte-for-byte. Original/duplicate
-copies and signature spaces do not constitute electronic signing.
+Record loan retains validated, frozen agreement evidence. Subsequent policy
+changes do not retroactively rewrite contracts. New tickets are available after
+recording; older retained approvals keep their existing document boundary. Saved
+official PDFs reprint byte-for-byte. Original/duplicate copies and signature
+spaces do not constitute electronic signing.
 
-Separate approval and disbursal are supported, as is an authorized combined
-review/disburse workflow. Combined mode retains both records; it does not promise
-mandatory approval by two different people. Disbursal records financial evidence,
-cash payout and obligations; it does not initiate a bank transfer.
+Internal approval-linked snapshots and atomic payout evidence remain protected.
+Legacy APPROVED loans and specialist correction/reversal states retain their
+guarded compatibility paths. Record loan does not initiate a bank transfer.
+The ordinary action has one final commitment rather than a separate approval
+and disbursal handoff. See [Record a loan](loan-workflow-choice.md).
 
 ## 4. Service debt and physical custody
 

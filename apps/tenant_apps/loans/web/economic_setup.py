@@ -346,9 +346,6 @@ def pawn_economics_setup(request):
         "narrow_change_active": action in {"rates", "terms", "entry"},
         "effective_terms_form": effective_form,
         "effective_lending_terms": effective_terms,
-        "can_manage_loan_workflow": request.loans_workspace_access.can(
-            "workspace.transfer"
-        ),
         "configuration_form": configuration_form,
         "configuration_source": source_policy,
         "configuration_review": configuration_review,

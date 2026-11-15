@@ -17,6 +17,15 @@ The earlier Workspace-routing baseline remains in the
 
 ## Product and ownership
 
+- The owner selects one ordinary **Record loan** action. Recording ACTIVE is the
+  payout declaration; do not add another payout checkbox or duplicate payment-date
+  field. Save draft remains available. Retire separate workflow selection and the
+  approval-only web writer while preserving existing operation grants, frozen
+  agreement/payout evidence and exactly-once atomic completion. APPROVED and old
+  snapshot/schema values are compatibility for retained records and specialist
+  recovery, not a separate ordinary entry stage. See the
+  [decision](adr/2026-11-15-single-record-loan-action.md).
+
 - Immediate loan completion must sign the persisted draft representation. Django
   can retain an input Decimal such as `0.90` after save while PostgreSQL returns
   `0.900000`; string-valued LTV contract evidence then falsely changes on reload.
@@ -163,7 +172,9 @@ The earlier Workspace-routing baseline remains in the
   never proof that a payout happened; current factual admission and payment rules
   remain authoritative. Archive, old-series, and incomplete-history admission
   routes retain their distinct evidence rules.
-- SIMPLE loan workflow saves a new current loan, approves it and records actual payout in one explicit confirmed action; Save draft remains available. EXTENDED retains separate approval and payout. The simple workflow is the default. Migration 0014 preserves audited workflow choices and records automatic default updates; historical no-change EXTENDED selections cannot be distinguished from the old default.
+- Current ordinary Record loan reuses the atomic completion engine. Historical
+  SIMPLE/EXTENDED values and migration 0014 records retain their earlier meaning
+  in recovery/portability; those values no longer choose separate entry stages.
 - The Guided/Compact application-view preference was removed on 7 November 2026.
   Keep one consistent presentation across pages. It never affected authority or
   financial facts. Loan detail Tabs/Classic remains a separate, still-supported

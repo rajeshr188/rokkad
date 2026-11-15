@@ -107,11 +107,32 @@ carry-forward, operational grants, custody and correction/recovery must survive.
 Retiring APPROVED/EXTENDED needs a usage/pending-record inventory and an explicit
 replacement for its state, numbering, permissions and reversal contracts.
 
-This is recommendation-only documentation in the existing local batch, not
-authorization or acceptance of a runtime lifecycle redesign. No production
-inspection/change, push, PR, hosted CI, main integration or deployment occurs.
-Next Git step remains fresh fetch and whole-batch review when publication is
-selected; any subsequent lifecycle implementation needs its own verified increment.
+That was the recommendation-only checkpoint. The owner subsequently clarifies
+that Record loan is itself the payout declaration, with no second confirmation,
+and authorizes careful local implementation. The
+[decision](adr/2026-11-15-single-record-loan-action.md) records retirement of the
+ordinary workflow choice and approval-only HTTP writer while preserving financial
+evidence and compatibility states. A read-only aggregate production inventory
+finds all six Workspaces SIMPLE, no APPROVED loans, and only two unnumbered drafts
+without approval/payout/official-document evidence. No live record is reclassified.
+Current code and regression checks remain local on the same batch branch.
+Publication, hosted CI, main integration and deployment remain held.
+
+The [first increment is locally verified](implementation/single-record-loan-action-20261115.md).
+New entry and saved-draft review use Record loan with the loan date and no extra
+payout checkbox/date. Ordinary mode selection and the approval-only HTTP writer
+are retired. Existing grants, signed reviews, financial evidence and old
+APPROVED recovery remain; no schema migration or customer reclassification occurs.
+The affected selection passes 259 maintained cases and two private economic/
+template checks, plus its separately reconciled real-browser case at desktop,
+mobile and mobile no-JS. Another 64 setup/access/counter checks pass. Both exact
+production economic cases also succeed through Record loan. Quality/36 guards,
+dependency and documentation checks pass; database-forbidden discovery verifies
+3,227 Loans cases / 373 classes with complete three-shard coverage. This is not a
+full-suite or hosted acceptance claim. Disposable task databases/credentials are
+removed; private receipts and recovery/history/stashes remain. This increment is
+retained as a scoped local checkpoint; next is fresh fetch/full batch review when
+publication is selected.
 
 ## Immediate LTV completion investigation (14 November)
 

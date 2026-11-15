@@ -887,15 +887,9 @@ def pawn_loan_detail(request, pk):
         and not loan.disbursal_snapshots.exists()
     ):
         context["origination_handoff"] = {
-            "title": _("Draft — awaiting approval"),
-            "message": (
-                _(
-                    "Authorized staff with approval and payout permissions can review and complete this loan together. Separate approval remains available to an authorized approver."
-                )
-                if request.loans_workspace.loan_workflow == "SIMPLE"
-                else _(
-                    "An authorized approver reviews the agreement first. Staff with payout permission then record the actual payment. The same person may perform both steps if authorized."
-                )
+            "title": _("Draft — not yet recorded"),
+            "message": _(
+                "Review the agreement, then Record loan to make it active. Recording declares that payout occurred on the loan date."
             ),
         }
     elif loan.state == "APPROVED":
@@ -952,12 +946,12 @@ def _primary_action(loan, context):
             }
         if context.get("can_complete_payout"):
             return {
-                "label": "Review and disburse",
+                "label": "Record loan",
                 "url": reverse(
                     "workspace_loans:pawn_loan_review_disburse",
                     args=[loan.workspace.slug, loan.pk],
                 ),
-                "message": "Review the summary and confirm payment in one action.",
+                "message": "Check the summary, then record this agreement as active on its loan date.",
             }
         return {
             "label": "Review loan",
@@ -966,7 +960,7 @@ def _primary_action(loan, context):
                 args=[loan.workspace.slug, loan.pk],
             ),
             "message": _(
-                "Review the saved agreement. An authorized approver can approve it; payout is recorded separately."
+                "Review the saved agreement. An authorized colleague can record it as active."
             ),
         }
     if loan.state == PawnLoanState.APPROVED.value:
