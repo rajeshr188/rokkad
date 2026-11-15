@@ -1,7 +1,7 @@
 ---
 status: audited-local
 owner: project
-updated: 2026-11-14
+updated: 2026-11-15
 tags: [loans, pawn, architecture, simplification, audit, batching]
 related: [project-simplification-assessment-20261113.md, ../domain/pawn-loan-financial-read-models.md, ../plans/active.md]
 ---
@@ -111,7 +111,18 @@ including empty/deleted rows, optional appraisal, quantity, identity and rate/
 reason. All 32 selected draft, immediate LTV, split rollback/retry and native/paper
 renewal HTTP cases pass. Receipts: `ps03-structural-proof.json`, `ps03-corpus.json`.
 
-Next: PS-04 (payment disclosure), PS-05 (setup sections/pagination).
+PS-04 is implemented locally: ordinary payment entry keeps the choice and amount
+up front; earlier-receipt fields and the existing optional item split are grouped
+in a native details disclosure. PAPER selection and validation errors open it;
+keyboard/no-JS users can open it directly. Fields remain enabled and bound, and
+the shared error-summary behavior can reveal/focus them. Two read-only form
+properties and a small page-scoped script handle presentation only; all form
+validation and financial writers remain exact. All 33 selected receipt/allocation/
+schedule/display cases pass. HTTP checks cover default collapse, error disclosure,
+no premature event, unknown fee component and explicit known zero retained through
+review/confirmation. Receipt: `ps04-boundary-proof.json`.
+
+Next: PS-05 (setup sections/pagination).
 Image work is conditional on separate installed-package, startup, document and
 layer checks. Keep one active batch branch and one working checkout; retain the
 recovery checkout and unique historical/checkpoint refs. No runtime-memory or

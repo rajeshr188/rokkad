@@ -801,6 +801,26 @@ class PawnRepaymentForm(forms.Form):
         )
 
     @property
+    def paper_receipt_fields(self):
+        return [
+            self[name]
+            for name in (
+                "received_on",
+                "receipt_reference",
+                "fees_paid",
+                "received_at",
+                "confirmed_received",
+            )
+            if name in self.fields
+        ]
+
+    @property
+    def paper_receipt_open(self):
+        return self["recording_purpose"].value() == "PAPER" or any(
+            field.errors for field in self.paper_receipt_fields + self.paper_item_fields
+        )
+
+    @property
     def paper_item_fields(self):
         return [
             self[name] for name in self.fields if name.startswith("item_principal_")
