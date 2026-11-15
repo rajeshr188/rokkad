@@ -1,7 +1,7 @@
 ---
 status: verified-in-production
 owner: operations
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [development, deployment, backups, costs, retention]
 related: [../plans/lean-development-production-20261113.md, production-capacity-baseline-20261115.md, receipt-isolation-and-shared-resize-preparation-20261115.md]
 ---
@@ -123,10 +123,16 @@ Keep hourly compressed full snapshots, remote 24 recent completed points plus
 Protected historical archives and compatible image/configuration recovery have
 separate holds. Keep the current image, one compatible recovery image and at
 most one staged candidate locally, plus unresolved explicit preservation holds.
-This is the target working set; the 131-image inventory is not automatically
-pruned to meet it. Twenty-six older database copies and the roughly 4 GiB journal
-remain pending their own custody/dependency assessment. They are not disposable
-because their names contain rehearsal or because Docker reports reclaimable space.
+This is the target working set; the initial 131-image inventory is not
+automatically pruned to meet it. The separately approved
+[16 November runtime batch](../plans/production-storage-retirement-20261115.md#approved-runtime-retirement-completed-16-november)
+preserves eighteen encrypted exports and the recovery index in verified private
+R2 custody, then removes only their matching server files and twelve unused
+images. Measured net gain is 5.39 GiB, with 23.07 GiB available afterward; all 119
+other original image IDs remain. Twenty-six older database copies and the roughly
+4 GiB journal still need their own custody/dependency assessment. They are not
+disposable because their names contain rehearsal or Docker reports reclaimable
+space. No protected R2 history is expired by this local cleanup.
 
 Images in R2 remove application-media growth, not PostgreSQL data/indexes/WAL,
 database snapshots, executable images/layers, static files, host journals or old
