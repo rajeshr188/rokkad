@@ -1,46 +1,107 @@
 ---
 status: active
 owner: project
-updated: 2026-11-14
+updated: 2026-11-15
 tags: [plans, active]
 ---
 
 # Active work
 
-## Current task: one reviewed simplification batch
+## Current correction: PR #47 failed acceptance
 
-The owner reviews the UI and selects removal of unnecessary engineering layers.
-Generic Data tools has no known operator use; retire its dynamic model pipeline,
-preserving Party exports and reviewed import/transfer/recovery. Local preparation
-is consolidated onto PR #46; the successor ref is retired without another checkout.
-The UI-only cloud run is cancelled after the CI-cost request. Finish meaningful
-local tests/review before publishing one final revision. Do not create a second
-PR, push intermediate changes or add another CI project. Keep ordinary final
-checks, financial/recovery/audit/isolation contracts and exact revision evidence.
-Use the PR's final checks/integration result for hosted delivery state; acceptance
-metadata does not need a new documentation-only CI cycle. After integration,
-fast-forward clean main and retire the task ref after exact-head/history checks.
-Production is unchanged; no deployment or broad redesign is selected.
+The first full run fails in boundary/foundation and all three Loans shards; its
+17 failed/erroring cases are accounted for in the
+[correction checkpoint](../STATUS.md#pr-47-acceptance-correction-locally-verified-15-november).
+Correct stale ordinary-approval/layout/setup expectations while retaining their
+financial and permission checks. Fix the confirmed original-form adapter regression
+and missing draft-queue reference. Run affected groups locally on the disposable
+task DB, then publish one scoped correction to the existing PR. Do not rerun the
+unchanged failed revision or redesign CI to suppress coverage. Merge/deployment
+remain unselected; recovery and owner review data stay retained.
 
-### Preserved UI checkpoint and acceptance
+Local correction acceptance is complete: all 17 hosted failures/errors now have
+passing local cases, the new form-shape regression passes, and 15 missing-role
+errors in the broader 716-case local selection are reconciled by an 18-case clean
+onboarding rerun after canonical fixture setup. Native/imported/staff browser and
+50-file quality checks pass. The isolated task database is removed; next is one
+commit/push and required fresh-revision CI, without a result-only follow-up push.
 
-The bounded CI phase is complete through PR #45, full PR and main validation.
-The accepted source checkpoint is `64f01f12`. No further CI maps, fixture work,
-new cache or shard changes are selected. Main is synchronized; its completed task
-ref is retired with all history retained.
+## Published batch before the acceptance correction
 
-Use the existing `work/loan-detail-simplification-20261114` branch. Its original
-`f7c88771` commit remains in history after merging accepted main, and all seven
-product/test/browser source blobs are preserved. The earlier scoped UI evidence
-is retained in Status and the simplification assessment. Fresh acceptance passes
-all 24 focused tests, 12 desktop/mobile pages, four native invalid-field focus
-checks and two offline preview submissions. Product work remains
-local and unmerged; its publication is a separate selected step.
+The owner selects final batch stabilization and publication after local review.
+The [final checkpoint](../STATUS.md#final-bundled-publication-checkpoint-15-november)
+supersedes the earlier publication holds below. Fresh main is unchanged at
+`5d88750b`; final local gates pass after correcting the obsolete mode-selector
+JavaScript fixture and covering the Record loan submission contract. Retain one
+task branch/checkout, the synthetic review data, compatible recovery and stashes.
+Publish one final PR against main with all required checks, without intermediate
+or manually dispatched runs. Merge and production deployment remain unselected.
+Full retirement of APPROVED, approval-linked snapshots and recovery contracts
+remains a separate dependency-reviewed candidate, not unfinished scope for this PR.
 
-Review the compact collateral form, changed-field confirmation, required evidence,
-native validation and desktop/mobile behavior. Keep existing service, audit,
-authorization, stale/retry, financial and custody boundaries. Complete one small
-product slice before choosing further work. Preserve recovery and three stashes.
+### Earlier local implementation checkpoints
+
+The owner-approved engineering/architecture and usability batch is implemented
+and locally verified on `work/pawn-simplification-batch-20261114` in the existing
+checkout. The [audit and verified batch](../implementation/pawn-lending-simplification-audit-20261114.md)
+records per-change acceptance and limits. It includes the immediate LTV save fix,
+display precision, obsolete mode-cache removal, three uncalled helpers, shared
+collateral conversion, earlier-receipt disclosure and separately loaded lending/
+monitoring sections with four paginated histories. Financial commands, authority,
+frozen evidence and RLS remain supported. No production or data-retention change.
+
+The wheel-copy layer companion passes independent installed-package, startup,
+static and document parity checks, saving 78.3 MiB in measured image size. Test
+package exclusion and dev-toolbar separation remain future candidates with their
+own dependency contracts. Scoped local commits are retained; no push, PR, hosted
+CI, main integration or deployment is selected. Remote main information is cached.
+Next: fresh fetch and whole-batch review when publication is selected, then one
+combined PR with required exact-revision checks. CI optimization remains closed.
+
+The owner also includes the separately completed Lakshmi access operation's
+Status note in this local batch and requests an origination lifecycle review.
+The [recommendation](../implementation/loan-origination-lifecycle-review-20261115.md)
+initially supports one ordinary Record loan commitment. The owner's subsequent
+clarification and implementation authorization select the
+[single-action increment](../adr/2026-11-15-single-record-loan-action.md): no extra
+payout checkbox/date, no ordinary mode choice or standalone approval web writer.
+The read-only pending-state inventory is complete. Preserve existing financial
+grants, immutable evidence and legacy correction/recovery. Full APPROVED schema
+retirement remains separately verified work; it is not claimed by the first cut.
+Keep the earlier batch's acceptance separate from this increment's own checks.
+The [first increment now passes local acceptance](../implementation/single-record-loan-action-20261115.md),
+including exact retained economic cases, grants/RLS, recovery, numbering races,
+desktop/mobile/no-JS recording and setup/access checks. No schema/state-history
+rewrite or new grants occur. Keep the whole batch local until publication is
+selected; perform the fresh integration review before its one final PR.
+
+The owner's subsequent local review selects [unified New loan entry](../implementation/unified-new-loan-entry-20261115.md).
+Optional original-number details replace the Workspace entry-path choice, and
+both factual cases use Record loan. Shared creation identity, existing authority,
+source/cash distinctions, preparation revisions and photo/financial recovery are
+preserved. The final relevant selection passes 236 tests, plus six real-browser
+journeys in two cases. This is local on the same branch; no schema/grant change,
+push, hosted CI, main integration or deployment is selected. Source `9106aa45`
+is the initial unified-entry checkpoint; the current review candidate is below. Tenure is also
+collapsed by default, with six offline template checks and four read-only local
+browser checks passing after the main regression batch. Await the owner's local review.
+
+The owner now selects stabilization using the [local review pack](../implementation/local-release-review-pack-20261115.md).
+Seven fictional records cover four ordinary/imported journeys and a cutover
+boundary, preserving existing local progress. A payment-page unbound-form crash
+is fixed without relaxing its cutover rule; 37 selected regressions pass. Source
+`d8ac7392` runs locally, with 13 HTTP pages and 26 styled desktop/mobile page
+checks passing. The temporary test database is removed; the review pack remains.
+Finish the owner's punch list, then prepare one final publication revision. Origin was freshly fetched and remains at `5d88750b`.
+No hosted CI, PR, main merge or deployment is selected.
+
+## Previous simplification batch completed
+
+PR #46 is integrated as `5d88750b`; full PR/main checks each pass 5,137 Django
+cases without skips. Collateral correction polish and generic model Data tools
+retirement are done. Its task branch is retired locally/remotely and original UI
+`f7c88771` remains in main history. Recovery `7f0721aa`, historical refs and three
+stashes remain held. Integration did not deploy production.
 
 ## Earlier CI checkpoints and retained working set
 

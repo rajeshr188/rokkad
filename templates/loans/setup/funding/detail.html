@@ -126,7 +126,7 @@
 {% endif %}
 
 <h2 class="h5">Terms</h2>
-<div class="table-responsive mb-4"><table class="table"><tbody><tr><th scope="row">Activated</th><td>{{ detail.activated_on|default:"Not activated" }}</td><th scope="row">Maturity</th><td>{{ detail.maturity_on|default:"Not activated" }}</td></tr><tr><th scope="row">Monthly rate</th><td>{{ detail.monthly_interest_rate|default:"Not activated" }}</td><th scope="row">Maximum LTV</th><td>{{ detail.maximum_funding_ltv_ratio|default:"Not activated" }}</td></tr></tbody></table></div>
+<div class="table-responsive mb-4"><table class="table"><tbody><tr><th scope="row">Activated</th><td>{{ detail.activated_on|default:"Not activated" }}</td><th scope="row">Maturity</th><td>{{ detail.maturity_on|default:"Not activated" }}</td></tr><tr><th scope="row">Monthly rate</th><td>{{ detail.monthly_interest_rate|default_if_none:"Not activated"|compact_decimal }}</td><th scope="row">Maximum LTV</th><td>{% if detail.maximum_funding_ltv_ratio != None %}{{ detail.maximum_funding_ltv_ratio|ratio_percent }}%{% else %}Not activated{% endif %}</td></tr></tbody></table></div>
 
 <h2 class="h5">Pledged collateral</h2>
 <div class="table-responsive mb-4">

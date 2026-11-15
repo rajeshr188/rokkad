@@ -1,12 +1,19 @@
 ---
 status: active
 owner: project
-updated: 2026-10-09
+updated: 2026-11-14
 tags: [loans, drafts, collateral, numbering]
 related: [../domain/loans-mixed-metal-origination.md]
 ---
 
 # One loan per collateral entry
+
+Current-code note (14 November): the later
+[approval-numbering change](approval-numbering-20261017.md) leaves unapproved
+split destinations unnumbered and displays “Assigned at approval.” The unused
+`preview_numbers` helper is now retired after a final maintained-caller check.
+Current split/approval/retry and concurrent-numbering tests pass. The original
+9 October implementation account below retains its historical provenance.
 
 The owner requests extending the existing saved-draft split with an atomic option
 that keeps one collateral entry on the original and creates a draft for every

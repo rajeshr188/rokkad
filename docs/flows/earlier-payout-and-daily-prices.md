@@ -1,14 +1,15 @@
 ---
 status: active
 owner: loans
-updated: 2026-10-05
+updated: 2026-11-15
 tags: [staff-guide, loans, rates]
 ---
 
 # Earlier payouts and daily prices
 
-General completed entry is implemented locally through ordinary **New loan**
-and **Record completed payout** on an unpaid saved draft. Preserve actual dates,
+General original-record entry uses **New loan**, optional **Original loan details**
+and **Record loan**. Saved original-record drafts use that same final action.
+Retained native approvals keep their specialist **Record completed payout** route. Preserve actual dates,
 item amounts, agreed terms and receipts without inventing an original digital
 approval or requiring historical destination price/policy rows. Genuine retained
 approvals and issued copies remain evidence; conflicting facts need explicit
@@ -60,8 +61,7 @@ Return an approved loan to draft with a reason, retain the actual date, and use
 Record an earlier payout. Editing correct historical details is unnecessary.
 
 An overnight draft still has its original date. Edit it to the intended payment
-date, save and review the recalculated terms. Use the ordinary review/disbursal
-workflow after payment. Do not attest an earlier payout for an unpaid draft.
+date, save and review the recalculated terms. Use **Record loan** after payment. Do not attest an earlier payout for an unpaid draft.
 
 ## The metal price has not changed
 

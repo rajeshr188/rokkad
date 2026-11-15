@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-14
+updated: 2026-11-15
 tags: [onboarding, workspace, loans]
 ---
 
@@ -15,15 +15,15 @@ returns through normal signin and current owned membership to business setup.
 Invitations and ordinary counter navigation keep their existing authorization.
 
 Guided setup focuses its menu on the journey, with the full authorized menu still
-available. Owners explicitly select either existing combined review/payout or
-separate approval/payment in How you lend. Review and begin puts the first-loan
+available. Ordinary entry uses one Record loan action; there is no workflow-mode
+selection. Review and begin puts the first-loan
 action before detailed terms; the worked example is optional. Monitoring readiness
 is shown separately from lending readiness and requires staff to save an applicable
 policy. It does not claim evidence completeness or a fresh portfolio assessment.
 For earlier paper/imported loans, review when standing terms actually applied;
-choosing the paper setup path does not change the Workspace's New loan entry path.
-Set whether ordinary New loans are prepared before payout or recorded after payout
-in the Workspace lending setup.
+the setup path does not select a separate origination workflow. Existing records
+use optional Original loan details on New loan. Save draft retains unfinished
+work; Record loan records the agreement as active with its dated payout.
 
 From My Workspaces, choose **Set up your business**. The existing creation service
 creates the Workspace and Owner membership, then opens that business's setup page.

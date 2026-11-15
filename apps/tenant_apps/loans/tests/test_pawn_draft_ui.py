@@ -32,6 +32,7 @@ from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
 from apps.tenant_apps.loans.services import (
     record_loan_event,
+    approve_pawn_loan,
 )
 from apps.tenant_apps.loans.services.pawn_draft_split import (
     preview_pawn_draft_split,
@@ -113,7 +114,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
             reverse("loans:pawn_loan_create"), self._payload(license, series)
         )
         loan = PawnLoan.objects.get()
-        self.client.post(reverse("loans:pawn_loan_approve", args=[loan.pk]))
+        # Retained pre-retirement approval for downstream behavior.
+        approve_pawn_loan(loan.pk, actor=self.owner)
         self.client.post(
             reverse("loans:pawn_loan_disburse", args=[loan.pk]),
             {"effective_date": "2026-07-18"},
@@ -225,7 +227,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
             reverse("loans:pawn_loan_create"), self._payload(license, series)
         )
         loan = PawnLoan.objects.get()
-        self.client.post(reverse("loans:pawn_loan_approve", args=[loan.pk]))
+        # Retained pre-retirement approval for downstream behavior.
+        approve_pawn_loan(loan.pk, actor=self.owner)
         self.client.post(
             reverse("loans:pawn_loan_disburse", args=[loan.pk]),
             {"effective_date": "2026-07-18"},
@@ -305,7 +308,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
             reverse("loans:pawn_loan_create"), self._payload(license, series)
         )
         loan = PawnLoan.objects.get()
-        self.client.post(reverse("loans:pawn_loan_approve", args=[loan.pk]))
+        # Retained pre-retirement approval for downstream behavior.
+        approve_pawn_loan(loan.pk, actor=self.owner)
         self.client.post(
             reverse("loans:pawn_loan_disburse", args=[loan.pk]),
             {"effective_date": "2026-07-18"},
@@ -484,7 +488,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
         loan = PawnLoan.objects.get()
         url = reverse("loans:pawn_loan_review_disburse", args=[loan.pk])
         response = self.client.get(url)
-        self.assertContains(response, "Confirm payout")
+        self.assertContains(response, "Record loan")
         self.assertContains(response, "9,800")
         _, token = make_review(loan)
         data = {
@@ -529,7 +533,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
         )
         self.assertEqual(loan.approval_snapshots.count(), 0)
         self.assertEqual(loan.loan_events.count(), 0)
-        self.client.post(reverse("loans:pawn_loan_approve", args=[loan.pk]))
+        # Retained pre-retirement approval for downstream behavior.
+        approve_pawn_loan(loan.pk, actor=self.owner)
         url = reverse("loans:pawn_loan_disburse", args=[loan.pk])
         with patch(
             "apps.tenant_apps.loans.services.pawn_lifecycle.resolve_pawn_draft_economics",
@@ -570,9 +575,9 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertEqual(loan.loan_events.count(), 0)
         self.client.cookies["django_language"] = "hi"
         response = self.client.get(url)
-        self.assertContains(response, "भुगतान की तारीख")
-        self.assertContains(response, "ऋण वितरण की पुष्टि करें")
-        self.assertContains(response, "id_effective_date_helptext")
+        self.assertNotContains(response, 'name="effective_date"')
+        self.assertNotContains(response, 'name="confirmed"')
+        self.assertContains(response, 'value="record"')
         self.assertIn("no-store", response.headers["Cache-Control"])
 
     def test_simple_review_rejects_stale_terms_and_workflow_switch(self):
@@ -595,7 +600,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
         }
         self.assertContains(self.client.post(url, data), "changed")
         self.client.post(setup, {"mode": "EXTENDED"})
-        self.assertContains(self.client.post(url, data), "separate approval")
+        self.assertEqual(self.client.post(setup, {"mode": "EXTENDED"}).status_code, 410)
+        self.assertContains(self.client.post(url, data), "changed")
         loan.refresh_from_db()
         self.assertEqual(loan.state, "DRAFT")
         self.assertEqual(loan.approval_snapshots.count(), 0)
@@ -648,6 +654,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
         approve_url = reverse("loans:pawn_loan_approve", args=[loan.pk])
         disburse_url = reverse("loans:pawn_loan_disburse", args=[loan.pk])
         self.assertEqual(self.client.post(approve_url).status_code, 302)
+        self.assertEqual(loan.approval_snapshots.count(), 0)
+        approve_pawn_loan(loan.pk, actor=staff)
         self.assertEqual(
             self.client.post(
                 disburse_url, {"effective_date": "2026-07-18"}
@@ -1311,7 +1319,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
 
         detail = self.client.get(reverse("loans:pawn_loan_detail", args=[loan.pk]))
         self.assertContains(detail, loan.display_reference)
-        self.assertContains(detail, "Draft — awaiting approval", count=1)
+        self.assertContains(detail, "Draft — not yet recorded", count=1)
         self.assertContains(detail, "data-loan-dates")
         self.assertContains(detail, "Draft created")
         self.assertContains(detail, loan.loan_date.strftime("%d/%m/%Y"))
@@ -2087,12 +2095,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
             audit.metadata["draft"]["collateral"][0]["interest_override_reason"],
             "Agreed customer rate",
         )
-        self.assertEqual(
-            self.client.post(
-                reverse("loans:pawn_loan_approve", args=[loan.pk])
-            ).status_code,
-            302,
-        )
+        # Retained pre-retirement approval for downstream behavior.
+        approve_pawn_loan(loan.pk, actor=self.owner)
         frozen = loan.approval_snapshots.get().payload
         self.assertEqual(frozen["collateral"][0]["quantity"], 3)
         self.assertEqual(
@@ -2225,12 +2229,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
             reverse("loans:pawn_loan_create"), self._payload(license, series)
         )
         existing = PawnLoan.objects.get()
-        self.assertEqual(
-            self.client.post(
-                reverse("loans:pawn_loan_approve", args=[existing.pk])
-            ).status_code,
-            302,
-        )
+        # Retained pre-retirement approval for downstream behavior.
+        approve_pawn_loan(existing.pk, actor=self.owner)
         frozen = existing.approval_snapshots.get().payload
         sequence = LoanNumberSequence.objects.get(
             series=series, document_kind="PAWN_LOAN"
@@ -2261,12 +2261,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertEqual(saved.status_code, 302)
         new = PawnLoan.objects.exclude(pk=existing.pk).get()
         self.assertEqual(new.principal_amount, Decimal("45000"))
-        self.assertEqual(
-            self.client.post(
-                reverse("loans:pawn_loan_approve", args=[new.pk])
-            ).status_code,
-            302,
-        )
+        # Retained pre-retirement approval for downstream behavior.
+        approve_pawn_loan(new.pk, actor=self.owner)
         self.assertEqual(existing.approval_snapshots.get().payload, frozen)
         self.assertEqual(
             self.client.post(
@@ -2291,12 +2287,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
             reverse("loans:pawn_loan_create"), self._payload(license, series)
         )
         existing = PawnLoan.objects.get()
-        self.assertEqual(
-            self.client.post(
-                reverse("loans:pawn_loan_approve", args=[existing.pk])
-            ).status_code,
-            302,
-        )
+        # Retained pre-retirement approval for downstream behavior.
+        approve_pawn_loan(existing.pk, actor=self.owner)
         frozen = existing.approval_snapshots.get().payload
         response = self.client.post(
             self.workspace_reverse("loans:pawn_economics_setup"),
@@ -2340,12 +2332,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertEqual(
             new.collateral_items.get().monthly_interest_rate, Decimal("1.1")
         )
-        self.assertEqual(
-            self.client.post(
-                reverse("loans:pawn_loan_approve", args=[new.pk])
-            ).status_code,
-            302,
-        )
+        # Retained pre-retirement approval for downstream behavior.
+        approve_pawn_loan(new.pk, actor=self.owner)
         new.refresh_from_db()
         self.assertEqual(new.state, "APPROVED")
         self.assertEqual(existing.approval_snapshots.get().payload, frozen)
@@ -2483,7 +2471,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
             reverse("loans:pawn_loan_create"), self._payload(license, series)
         )
         loan = PawnLoan.objects.get()
-        self.client.post(reverse("loans:pawn_loan_approve", args=[loan.pk]))
+        # Retained pre-retirement approval for downstream behavior.
+        approve_pawn_loan(loan.pk, actor=self.owner)
         self.client.post(
             reverse("loans:pawn_loan_disburse", args=[loan.pk]),
             {"effective_date": "2026-07-18"},
@@ -2810,7 +2799,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
             reverse("loans:pawn_loan_create"), self._payload(license, series)
         )
         loan = PawnLoan.objects.get()
-        self.client.post(reverse("loans:pawn_loan_approve", args=[loan.pk]))
+        # Retained pre-retirement approval for downstream behavior.
+        approve_pawn_loan(loan.pk, actor=self.owner)
         repayment = PawnLoanEvent.objects.create(
             loan=loan,
             event_kind="REPAYMENT",
@@ -3037,7 +3027,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 404)
 
-    def test_staff_can_approve_reopen_reapprove_and_cancel_through_ui(self):
+    def test_retired_approval_post_and_retained_reopen_cancel_through_ui(self):
         license, series = self._configured_setup()
         self.client.post(
             reverse("loans:pawn_loan_create"), self._payload(license, series)
@@ -3046,6 +3036,10 @@ class PawnDraftUiTests(WorkspaceTestCase):
 
         response = self.client.post(reverse("loans:pawn_loan_approve", args=[loan.pk]))
         self.assertEqual(response.status_code, 302)
+        loan.refresh_from_db()
+        self.assertEqual(loan.state, "DRAFT")
+        self.assertEqual(loan.approval_snapshots.count(), 0)
+        approve_pawn_loan(loan.pk, actor=self.owner)
         loan.refresh_from_db()
         self.assertEqual(loan.state, "APPROVED")
         self.assertEqual(loan.approval_snapshots.count(), 1)
@@ -3057,7 +3051,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertEqual(response.status_code, 302)
         loan.refresh_from_db()
         self.assertEqual(loan.state, "DRAFT")
-        self.client.post(reverse("loans:pawn_loan_approve", args=[loan.pk]))
+        approve_pawn_loan(loan.pk, actor=self.owner)
         self.assertEqual(loan.approval_snapshots.count(), 2)
 
         response = self.client.post(
@@ -3088,7 +3082,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
             reverse("loans:pawn_loan_create"), self._payload(license, series)
         )
         loan = PawnLoan.objects.get()
-        self.client.post(reverse("loans:pawn_loan_approve", args=[loan.pk]))
+        # Retained pre-retirement approval for downstream behavior.
+        approve_pawn_loan(loan.pk, actor=self.owner)
 
         detail = self.client.get(reverse("loans:pawn_loan_detail", args=[loan.pk]))
         self.assertContains(detail, "Disburse loan")
@@ -3200,7 +3195,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertContains(accrual_page, collateral.description)
         self.assertContains(accrual_page, "Principal base")
         self.assertContains(accrual_page, "Advance applied")
-        self.assertContains(accrual_page, "2.000000%")
+        self.assertContains(accrual_page, "2%")
 
         finalized = PawnLoanInterestAccrual.objects.create(
             loan=loan,

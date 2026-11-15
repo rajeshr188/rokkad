@@ -7,9 +7,11 @@ from apps.onboarding.navigation import setup_saved_redirect
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.core.paginator import Paginator
+from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.forms.models import model_to_dict
-from django.http import Http404
+from django.http import Http404, HttpResponseGone
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.utils.translation import gettext as _
@@ -30,10 +32,6 @@ from apps.tenant_apps.loans.services.economic_policy_reviews import (
     preview_economic_change,
     confirm_economic_change,
 )
-from apps.tenant_apps.loans.services.entry_purpose import (
-    WorkspaceEntryPathConflict,
-    new_loan_entry_purpose,
-)
 from apps.tenant_apps.loans.services.economic_policies import (
     PawnEconomicPolicyError,
     resolve_pawn_metal_interest_rate_policy,
@@ -52,7 +50,6 @@ from .lending_setup_forms import (
     BusinessLendingTermsForm,
     LendingRatesForm,
     LendingTermsAmendForm,
-    LoanEntryPreferenceForm,
     LendingTermsPreviewForm,
 )
 from apps.tenant_apps.loans.selectors.lending_terms import effective_lending_terms
@@ -62,23 +59,30 @@ from apps.tenant_apps.loans.selectors.lending_terms import effective_lending_ter
 @never_cache
 def pawn_economics_setup(request):
     action = request.POST.get("action") if request.method == "POST" else None
+    if action == "entry":
+        return HttpResponseGone(
+            "New loan uses original loan details, not a Workspace entry-path setting. Reload lending setup."
+        )
+    if action == "monitoring" or (
+        request.method == "GET"
+        and (
+            request.GET.get("section") == "monitoring"
+            or any(
+                name in request.GET
+                for name in ("amend_monitoring", "cancel_monitoring", "new_monitoring")
+            )
+        )
+    ):
+        return _monitoring_setup(request, action)
     terms_query = request.GET.copy()
     terms_query.setdefault("effective_from", timezone.localdate().isoformat())
-    if action in {"rates", "terms", "entry"}:
+    if action in {"rates", "terms"}:
         for name in ("license", "series", "effective_from"):
             terms_query[name] = request.POST.get(f"{action}-{name}", "")
     effective_form = LendingTermsPreviewForm(
         terms_query, workspace=request.loans_workspace
     )
     effective_terms = None
-    entry_path_conflict = ""
-    try:
-        workspace_entry_purpose = new_loan_entry_purpose(
-            workspace=request.loans_workspace
-        )
-    except WorkspaceEntryPathConflict as exc:
-        workspace_entry_purpose = None
-        entry_path_conflict = str(exc)
     scope_initial = {}
     if effective_form.is_valid():
         scope = effective_form.cleaned_data
@@ -217,6 +221,176 @@ def pawn_economics_setup(request):
             )
         except (ValidationError, ValueError) as exc:
             series_rate_form.add_error(None, str(exc))
+    if request.method == "POST" and action not in {
+        "configuration",
+        "fee",
+        "monitoring",
+        "series_rates",
+        "rates",
+        "terms",
+    }:
+        configuration_form.add_error(
+            None, _("Choose which policy to save and try again.")
+        )
+    configuration_review, configuration_review_token = None, ""
+    if action == "configuration" and configuration_form.is_valid():
+        data = configuration_form.cleaned_data
+        try:
+            if request.POST.get("economic_confirm") == "1":
+                confirm_economic_change(
+                    workspace=request.loans_workspace,
+                    actor=request.user,
+                    kind=action,
+                    values=data,
+                    token=request.POST.get("economic_review_token"),
+                    acknowledged=request.POST.get("economic_acknowledged") == "on",
+                )
+                messages.success(
+                    request,
+                    "New calculation policy version saved. Earlier approved loans retain their agreed terms.",
+                )
+                return setup_saved_redirect(request, step="terms") or redirect(
+                    "workspace_loans:pawn_economics_setup",
+                    workspace_slug=request.workspace.slug,
+                )
+            configuration_review, configuration_review_token = preview_economic_change(
+                workspace=request.loans_workspace,
+                actor=request.user,
+                kind=action,
+                values=data,
+            )
+        except (ValidationError, ValueError) as exc:
+            for message in (
+                exc.messages if isinstance(exc, ValidationError) else [str(exc)]
+            ):
+                configuration_form.add_error(None, message)
+    if action == "fee" and fee_form.is_valid():
+        try:
+            create_pawn_loan_fee_policy(
+                workspace=request.loans_workspace,
+                actor=request.user,
+                **fee_form.cleaned_data,
+            )
+        except (ValidationError, ValueError) as exc:
+            fee_form.add_error(None, str(exc))
+        else:
+            messages.success(request, "PawnLoan fee policy added.")
+            return setup_saved_redirect(request, step="terms") or redirect(
+                "workspace_loans:pawn_economics_setup",
+                workspace_slug=request.workspace.slug,
+            )
+    narrow_forms = []
+    for kind, form_class, label in (
+        ("rates", LendingRatesForm, "Monthly interest rates"),
+        ("terms", LendingTermsAmendForm, "Tenure and upfront interest"),
+    ):
+        initial = dict(scope_initial)
+        form = form_class(
+            request.POST if action == kind else None,
+            workspace=request.loans_workspace,
+            prefix=kind,
+            initial=initial,
+        )
+        review, token = None, ""
+        if action == kind and form.is_valid():
+            try:
+                if request.POST.get("economic_confirm") == "1":
+                    confirm_economic_change(
+                        workspace=request.loans_workspace,
+                        actor=request.user,
+                        kind=kind,
+                        values=form.cleaned_data,
+                        token=request.POST.get("economic_review_token"),
+                        acknowledged=request.POST.get("economic_acknowledged") == "on",
+                    )
+                    messages.success(
+                        request,
+                        "Change saved. Existing agreements and monitoring retain their rules.",
+                    )
+                    return setup_saved_redirect(request, step="terms") or redirect(
+                        "workspace_loans:pawn_economics_setup",
+                        workspace_slug=request.workspace.slug,
+                    )
+                review, token = preview_economic_change(
+                    workspace=request.loans_workspace,
+                    actor=request.user,
+                    kind=kind,
+                    values=form.cleaned_data,
+                )
+            except (ValidationError, ValueError) as exc:
+                form.add_error(None, str(exc))
+        narrow_forms.append(
+            dict(kind=kind, form=form, label=label, review=review, token=token)
+        )
+    context = {
+        "setup_section": "lending",
+        "history_open": any(
+            name in request.GET for name in ("economic_page", "rate_page", "fee_page")
+        ),
+        "narrow_forms": narrow_forms,
+        "narrow_change_active": action in {"rates", "terms"},
+        "effective_terms_form": effective_form,
+        "effective_lending_terms": effective_terms,
+        "configuration_form": configuration_form,
+        "configuration_source": source_policy,
+        "configuration_review": configuration_review,
+        "configuration_review_token": configuration_review_token,
+        "series_review": series_review,
+        "series_review_token": series_review_token,
+        "series_rate_form": series_rate_form,
+        "fee_form": fee_form,
+        "economic_history": _policy_history(
+            request,
+            PawnLoanEconomicPolicy.objects.filter(workspace=request.loans_workspace)
+            .select_related("license", "series")
+            .prefetch_related("series__number_sequences"),
+            "economic_page",
+            "lending",
+        ),
+        "rate_history": _policy_history(
+            request,
+            PawnMetalInterestRatePolicy.objects.filter(
+                workspace=request.loans_workspace
+            )
+            .select_related("license", "series")
+            .prefetch_related("series__number_sequences"),
+            "rate_page",
+            "lending",
+        ),
+        "fee_history": _policy_history(
+            request,
+            PawnLoanFeePolicy.objects.filter(
+                workspace=request.loans_workspace
+            ).select_related("license"),
+            "fee_page",
+            "lending",
+        ),
+    }
+    return render(request, "loans/setup/economics.html", context)
+
+
+def _policy_history(request, rows, parameter, section):
+    """Bound each history independently and retain the current query/scope."""
+    page = Paginator(rows.order_by("-effective_from", "-pk"), 20).get_page(
+        request.GET.get(parameter)
+    )
+    query = request.GET.copy()
+    query["section"] = section
+
+    def link(number):
+        query[parameter] = str(number)
+        return "?" + query.urlencode() + "#policy-history"
+
+    return {
+        "page": page,
+        "previous_url": (
+            link(page.previous_page_number()) if page.has_previous() else ""
+        ),
+        "next_url": link(page.next_page_number()) if page.has_next() else "",
+    }
+
+
+def _monitoring_setup(request, action):
     monitoring_initial = {
         "effective_from": timezone.localdate(),
         "compliance_profile": "Workspace monitoring v1",
@@ -273,65 +447,6 @@ def pawn_economics_setup(request):
         actor=request.user,
         prefix="monitoring",
     )
-    if request.method == "POST" and action not in {
-        "configuration",
-        "fee",
-        "monitoring",
-        "series_rates",
-        "rates",
-        "terms",
-        "entry",
-    }:
-        configuration_form.add_error(
-            None, _("Choose which policy to save and try again.")
-        )
-    configuration_review, configuration_review_token = None, ""
-    if action == "configuration" and configuration_form.is_valid():
-        data = configuration_form.cleaned_data
-        try:
-            if request.POST.get("economic_confirm") == "1":
-                confirm_economic_change(
-                    workspace=request.loans_workspace,
-                    actor=request.user,
-                    kind=action,
-                    values=data,
-                    token=request.POST.get("economic_review_token"),
-                    acknowledged=request.POST.get("economic_acknowledged") == "on",
-                )
-                messages.success(
-                    request,
-                    "New calculation policy version saved. Earlier approved loans retain their agreed terms.",
-                )
-                return setup_saved_redirect(request, step="terms") or redirect(
-                    "workspace_loans:pawn_economics_setup",
-                    workspace_slug=request.workspace.slug,
-                )
-            configuration_review, configuration_review_token = preview_economic_change(
-                workspace=request.loans_workspace,
-                actor=request.user,
-                kind=action,
-                values=data,
-            )
-        except (ValidationError, ValueError) as exc:
-            for message in (
-                exc.messages if isinstance(exc, ValidationError) else [str(exc)]
-            ):
-                configuration_form.add_error(None, message)
-    if action == "fee" and fee_form.is_valid():
-        try:
-            create_pawn_loan_fee_policy(
-                workspace=request.loans_workspace,
-                actor=request.user,
-                **fee_form.cleaned_data,
-            )
-        except (ValidationError, ValueError) as exc:
-            fee_form.add_error(None, str(exc))
-        else:
-            messages.success(request, "PawnLoan fee policy added.")
-            return setup_saved_redirect(request, step="terms") or redirect(
-                "workspace_loans:pawn_economics_setup",
-                workspace_slug=request.workspace.slug,
-            )
     monitoring_review, monitoring_review_token = None, ""
     if action == "monitoring" and monitoring_form.is_valid():
         try:
@@ -359,78 +474,20 @@ def pawn_economics_setup(request):
                     "Monitoring policy version saved. Earlier evidence is retained.",
                 )
                 return setup_saved_redirect(request, step="terms") or redirect(
-                    "workspace_loans:pawn_economics_setup",
-                    workspace_slug=request.workspace.slug,
+                    reverse(
+                        "workspace_loans:pawn_economics_setup",
+                        kwargs={"workspace_slug": request.workspace.slug},
+                    )
+                    + "?section=monitoring"
                 )
             monitoring_review, monitoring_review_token = preview_monitoring_policy(
                 workspace=request.loans_workspace, actor=request.user, **values
             )
         except (ValidationError, ValueError) as exc:
             monitoring_form.add_error(None, str(exc))
-    narrow_forms = []
-    for kind, form_class, label in (
-        ("rates", LendingRatesForm, "Monthly interest rates"),
-        ("terms", LendingTermsAmendForm, "Tenure and upfront interest"),
-        ("entry", LoanEntryPreferenceForm, "Workspace loan entry path"),
-    ):
-        initial = dict(scope_initial)
-        if kind == "entry":
-            initial["purpose"] = workspace_entry_purpose or "DIRECT"
-        form = form_class(
-            request.POST if action == kind else None,
-            workspace=request.loans_workspace,
-            prefix=kind,
-            initial=initial,
-        )
-        review, token = None, ""
-        if action == kind and form.is_valid():
-            try:
-                if request.POST.get("economic_confirm") == "1":
-                    confirm_economic_change(
-                        workspace=request.loans_workspace,
-                        actor=request.user,
-                        kind=kind,
-                        values=form.cleaned_data,
-                        token=request.POST.get("economic_review_token"),
-                        acknowledged=request.POST.get("economic_acknowledged") == "on",
-                    )
-                    messages.success(
-                        request,
-                        "Change saved. Existing agreements and monitoring retain their rules.",
-                    )
-                    return setup_saved_redirect(request, step="terms") or redirect(
-                        "workspace_loans:pawn_economics_setup",
-                        workspace_slug=request.workspace.slug,
-                    )
-                review, token = preview_economic_change(
-                    workspace=request.loans_workspace,
-                    actor=request.user,
-                    kind=kind,
-                    values=form.cleaned_data,
-                )
-            except (ValidationError, ValueError) as exc:
-                form.add_error(None, str(exc))
-        narrow_forms.append(
-            dict(kind=kind, form=form, label=label, review=review, token=token)
-        )
     context = {
-        "narrow_forms": narrow_forms,
-        "workspace_entry_purpose": workspace_entry_purpose,
-        "entry_path_conflict": entry_path_conflict,
-        "narrow_change_active": action in {"rates", "terms", "entry"},
-        "effective_terms_form": effective_form,
-        "effective_lending_terms": effective_terms,
-        "can_manage_loan_workflow": request.loans_workspace_access.can(
-            "workspace.transfer"
-        ),
-        "configuration_form": configuration_form,
-        "configuration_source": source_policy,
-        "configuration_review": configuration_review,
-        "configuration_review_token": configuration_review_token,
-        "series_review": series_review,
-        "series_review_token": series_review_token,
-        "series_rate_form": series_rate_form,
-        "fee_form": fee_form,
+        "setup_section": "monitoring",
+        "history_open": "monitoring_page" in request.GET,
         "monitoring_form": monitoring_form,
         "monitoring_amendment": amendment,
         "monitoring_review": monitoring_review,
@@ -441,21 +498,13 @@ def pawn_economics_setup(request):
             else bool(monitoring_initial.get("cancel_scheduled", False))
         ),
         "monitoring_today": timezone.localdate(),
-        "economic_policies": PawnLoanEconomicPolicy.objects.filter(
-            workspace=request.loans_workspace
-        )
-        .select_related("license", "series")
-        .prefetch_related("series__number_sequences"),
-        "rate_policies": PawnMetalInterestRatePolicy.objects.filter(
-            workspace=request.loans_workspace
-        )
-        .select_related("license", "series")
-        .prefetch_related("series__number_sequences"),
-        "fee_policies": PawnLoanFeePolicy.objects.filter(
-            workspace=request.loans_workspace
-        ).select_related("license"),
-        "monitoring_policies": LoanMonitoringPolicy.objects.filter(
-            workspace=request.loans_workspace
-        ).select_related("license", "successor", "created_by"),
+        "monitoring_history": _policy_history(
+            request,
+            LoanMonitoringPolicy.objects.filter(
+                workspace=request.loans_workspace
+            ).select_related("license", "successor", "created_by"),
+            "monitoring_page",
+            "monitoring",
+        ),
     }
     return render(request, "loans/setup/economics.html", context)

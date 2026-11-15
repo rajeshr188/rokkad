@@ -1,4 +1,5 @@
 {% extends "base_tenant.html" %}
+{% load loans_display %}
 {% block title %}Review paper transactions together{% endblock %}
 {% block workspace_content %}
 <div class="container py-3" style="max-width:1000px">
@@ -23,7 +24,7 @@
         <h3 class="h6">{{ loan.number }} &middot; {{ loan.state }}</h3>
         <p>Supported history starts {{ loan.history_from }}. Checked through {{ loan.through_date }}. {% if loan.confirmed_complete %}All represented transactions entered{% else %}Missing or unresolved activity{% endif %}. Reference {{ loan.source_reference }}.</p>
         <p>Future recording: {% if loan.future_capture == 'ROKKAD_ONLY' %}<strong>Every future transaction entered directly in Rokkad</strong>{% else %}Paper or mixed capture{% endif %}.</p>
-        <ul>{% for event in loan.events %}<li>{{ event.effective_date }}: {{ event.event_kind }}; principal {{ event.values.principal|default:"0" }}, interest {{ event.values.interest|default:"0" }}, fees {{ event.values.fees|default:"0" }}{% if event.reference %}; {{ event.reference }}{% endif %} <span class="small text-muted">Entered {{ event.recorded_at }}</span></li>{% endfor %}</ul>
+        <ul>{% for event in loan.events %}<li>{{ event.effective_date }}: {{ event.event_kind }}; principal {{ event.values.principal|default:"0"|indian_money }}, interest {{ event.values.interest|default:"0" }}, fees {{ event.values.fees|default:"0" }}{% if event.reference %}; {{ event.reference }}{% endif %} <span class="small text-muted">Entered {{ event.recorded_at }}</span></li>{% endfor %}</ul>
       </div>{% endfor %}
       {% if not cohort_completed %}<button class="btn btn-success" name="action" value="confirm">Confirm eligible reviews</button>{% endif %}
     </section>{% endif %}

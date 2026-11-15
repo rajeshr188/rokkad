@@ -337,39 +337,24 @@ class LendingSetupTests(WorkspaceTestCase):
             page.context["effective_lending_terms"]["policy"].pk,
             self.original.economic_policy.pk,
         )
+        self.assertEqual(
+            {item["kind"] for item in page.context["narrow_forms"]}, {"rates", "terms"}
+        )
+        self.assertNotContains(page, "New loan path for this Workspace")
         for item in page.context["narrow_forms"]:
-            if item["kind"] == "entry":
-                self.assertIsNone(item["form"]["series"].value())
-                self.assertIsNone(item["form"]["license"].value())
-            else:
-                self.assertEqual(item["form"]["series"].value(), self.series.pk)
-                self.assertEqual(item["form"]["license"].value(), self.license.pk)
+            self.assertEqual(item["form"]["series"].value(), self.series.pk)
+            self.assertEqual(item["form"]["license"].value(), self.license.pk)
         self.assertEqual(
             page.context["configuration_form"]["series"].value(), self.series.pk
         )
         payload = {
             "action": "entry",
             "entry-purpose": "DIRECT",
-            "entry-effective_from": "2026-10-17",
+            "economic_confirm": "1",
+            "economic_acknowledged": "on",
         }
-        review = self.client.post(url, payload)
-        self.assertContains(review, "one default for every new loan in this Workspace")
-        self.assertContains(review, "Staff do not choose a different path on each loan")
+        self.assertEqual(self.client.post(url, payload).status_code, 410)
         self.assertFalse(m.LoanEntryPreference.objects.exists())
-        row = next(
-            item for item in review.context["narrow_forms"] if item["kind"] == "entry"
-        )
-        response = self.client.post(
-            url,
-            payload
-            | {
-                "economic_confirm": "1",
-                "economic_acknowledged": "on",
-                "economic_review_token": row["token"],
-            },
-        )
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(m.LoanEntryPreference.objects.get().purpose, "DIRECT")
 
     def test_preexisting_review_token_remains_supported_without_new_preferences(self):
         from django.core import signing

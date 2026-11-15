@@ -60,6 +60,22 @@ def saved_draft_submission(*, workspace, actor, token):
     )
 
 
+def recording_intent_for_submission(*, workspace, actor, token):
+    """Both kinds of original facts share this form's one creation identity."""
+    from .recorded_history import INTENT_SALT
+
+    submission_id = _submission_id(token, workspace=workspace, actor=actor)
+    return signing.dumps(
+        {
+            "workspace": workspace.pk,
+            "actor": actor.pk,
+            "key": str(submission_id),
+            "draft_id": None,
+        },
+        salt=INTENT_SALT,
+    )
+
+
 @transaction.atomic
 def submit_new_draft(command, *, actor, token, photos=()):
     if command.workspace_id != current_workspace_id():
@@ -100,6 +116,9 @@ def submit_and_complete_new_loan(command, *, actor, token, effective_date, photo
                 for photo in item.photos.all()
                 if photo.file and photo.file.name
             ]
+            # Match the persisted decimals used by the separate draft/review flow;
+            # an LTV input of .90 is stored as .900000 in PostgreSQL.
+            loan.refresh_from_db()
             _, review_token = make_review(
                 loan, actor=actor, effective_date=effective_date
             )

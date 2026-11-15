@@ -1,4 +1,5 @@
 {% extends "base_tenant.html" %}
+{% load loans_display %}
 {% load static %}
 {% block title %}Khata collateral labels{% endblock %}
 {% block workspace_content %}
@@ -21,7 +22,7 @@
   {% for row in rows %}<tr data-label-item>
     <td><input class="form-check-input" type="checkbox" name="items" value="{{ row.item.pk }}" id="label-item-{{ row.item.pk }}" {% if row.selected %}checked{% endif %}><input type="hidden" name="page_items" value="{{ row.item.pk }}"></td>
     <td><label for="label-item-{{ row.item.pk }}"><strong>Item {{ row.item.pk }}</strong> &middot; {{ row.item.description }}</label><div class="small text-muted text-break">{{ row.item.public_id }}</div><div class="small">Store: {{ row.item.storage_reference }}{% if row.item.photo_pk %} &middot; <a href="{% url 'workspace_loans:khata_photo' request.workspace.slug account.pk row.item.photo_pk %}" target="_blank" rel="noopener">View photo</a>{% endif %}</div></td>
-    <td>{{ row.item.get_metal_display }} / {{ row.item.quantity }}</td><td>{{ row.item.net_weight }} g / {{ row.item.purity }}%</td><td>{% if row.item.reserved %}Return pending{% else %}Held{% endif %}</td>
+    <td>{{ row.item.get_metal_display }} / {{ row.item.quantity }}</td><td>{{ row.item.net_weight|compact_decimal }} g / {{ row.item.purity|compact_decimal }}%</td><td>{% if row.item.reserved %}Return pending{% else %}Held{% endif %}</td>
   </tr>{% empty %}<tr><td colspan="5">No matching held collateral.</td></tr>{% endfor %}
   </tbody></table></div>
   <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" type="submit">Issue label PDF</button>{% if rows %}<button class="btn btn-outline-primary" type="submit" name="print_page" value="1">Print displayed batch ({{ rows|length }} labels)</button>{% endif %}</div>

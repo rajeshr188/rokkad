@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-14
+updated: 2026-11-15
 tags: [agents, context, architecture]
 ---
 
@@ -17,6 +17,70 @@ The earlier Workspace-routing baseline remains in the
 
 ## Product and ownership
 
+- The owner selects one ordinary **Record loan** action. Recording ACTIVE is the
+  payout declaration; do not add another payout checkbox or duplicate payment-date
+  field. Save draft remains available. Retire separate workflow selection and the
+  approval-only web writer while preserving existing operation grants, frozen
+  agreement/payout evidence and exactly-once atomic completion. APPROVED and old
+  snapshot/schema values are compatibility for retained records and specialist
+  recovery, not a separate ordinary entry stage. See the
+  [decision](adr/2026-11-15-single-record-loan-action.md).
+
+- Immediate loan completion must sign the persisted draft representation. Django
+  can retain an input Decimal such as `0.90` after save while PostgreSQL returns
+  `0.900000`; string-valued LTV contract evidence then falsely changes on reload.
+  Refresh before the internal review, retain complete contract/authority checks,
+  and test direct exception completion as well as the separate draft/review path.
+  See the [local investigation](implementation/immediate-ltv-review-fix-20261114.md).
+
+- Display calculated monitoring LTV as a percentage to at most two decimals;
+  configured six-place ratios need up to four percentage decimals to preserve
+  the actual limit. Keep unknown distinct from zero. Trim saved weight/rate
+  padding, format money with existing paise/grouping rules, and preserve all
+  calculation inputs, threshold decisions, fingerprints and frozen evidence.
+
+- New loan has one editor and Record loan action. Optional Original loan details
+  uses an existing number to expose source-specific fields; no Workspace default
+  or date alone selects the journey. Retain current-lending versus original-fact
+  validation and authority, frozen cash/proceeds meaning and historical limits.
+  Both presentations share one actor/Workspace-bound creation identity and must
+  recover an existing save across source-detail changes. Keep selected photo
+  inputs through browser refreshes; no opposite-form cache or browser storage.
+  Old source URLs, signed confirmations and specialist recovery retain their
+  existing guards. See the [decision](adr/2026-11-15-unified-new-loan-original-details.md).
+
+- Translate/default original-detail fields only when expanding the native editor
+  (its `borrower` field). Already-issued original forms use `borrower_id` and must
+  retain their explicit terms, routine marker and signed preview/confirmation
+  shape. Injecting `routine_entry` into every source POST reinterprets old facts
+  through standing defaults and can block supported historical activity.
+- Operator acceptance must use Record loan for new ordinary loans. Layout checks
+  may construct retained APPROVED fixtures through the existing authorized service,
+  then assert their actual state/number before testing recovery presentation.
+  The retired approval-only HTTP endpoint creates no approval. Draft queues use
+  `display_reference`; an unnumbered draft must not display `None` as its identifier.
+
+- The owner wants tenure collapsed by default on loan entry, with its value in
+  the summary and manual expansion for changes. Validation errors open it; fields
+  remain enabled and original-term edit rules still apply. Preserve expanded
+  source-tenure details through calculation refreshes.
+
+- An unavailable repayment servicing balance must render attention, never zero
+  or an HTTP 500. On GET the form is unbound: expose the calculation error in
+  context rather than calling add_error without cleaned_data. Preserve bound
+  POST errors, disable recording without a supported balance, and retain the
+  date-only opening cutover restriction. The local review pack catches this
+  boundary without selecting a broader financial/state refactor.
+
+- Earlier-receipt payment fields are a disclosure of the existing PAPER workflow,
+  not a second payment engine. Keep bound fields enabled, open source-field errors,
+  retain no-JS access, and preserve unknown fee components versus an explicit zero.
+
+- Lending terms and Monitoring share the protected setup route but construct only
+  their selected presentation. Retain old monitoring POST actions and amendment/
+  cancellation links. All four policy histories use independent bounded pages;
+  pagination must retain scope and make every historical row reachable.
+
 - Simplification covers operator journeys and internal engineering/architecture.
   Remove proven redundant routes, wrappers, representations and build/runtime
   machinery in small verified changes. Fewer files alone is not acceptance:
@@ -29,7 +93,11 @@ The earlier Workspace-routing baseline remains in the
   avoid separate cloud runs for intermediate changes or a documentation follow-up.
 
 - The owner-selected CI optimization phase is complete after PR #45 and full
-  PR/main acceptance. Resume the preserved loan-detail product slice; previous
+  PR/main acceptance. PR #46 now integrates the reviewed collateral UI and generic
+  model Data tools retirement, with full PR/main acceptance and task-ref retirement.
+  The approved PawnLoan batch is implemented and verified locally; the owner now
+  selects final bundled publication after review. Do not open a PR or start hosted
+  CI for intermediate edits. Merge/deployment remain separate decisions. Previous
   profiling/backlog suggestions do not select another infrastructure task. Read
   Status for current Git, local UI and release identities.
 
@@ -38,13 +106,13 @@ The earlier Workspace-routing baseline remains in the
   See the [14 November baseline](implementation/development-baseline-20261114.md).
   Preserve the old shared development database; its earlier 118-pending-migration
   finding is not authorization to upgrade it. Local fixture credentials stay private.
-  The documentation/CI consolidation is integrated through PRs #43-45 after full
+  The documentation/CI/simplification stack is integrated through PRs #43-46 after full
   validation and integration. Earlier
   branch-only/PR holds in dated records are historical for this completed stack.
   Read Status and its linked runs for exact source and acceptance identities.
   Completed documentation/CI task refs are retired after their history is verified
   in main, acceptance passes and no open PR uses them. Preserve
-  the separate local UI checkpoint and compatible recovery checkout. Local
+  the original UI history in main and compatible recovery checkout. Local
   commits, pushes, merges and pulls remain distinct from deployment; this CI/docs
   integration does not authorize a production operation.
 
@@ -94,8 +162,8 @@ The earlier Workspace-routing baseline remains in the
   permission checks within the current entry experience. Preserve actual-fact
   admission, saved recording input, submission identity and photo recovery.
   Unmerged preparation/FW-032 experiments are not capabilities shipped on main.
-- Collateral fact correction now has a locally verified compact description form
-  and changed-field review on the product simplification branch. Measurements stay
+- Collateral fact correction has the PR #46 compact description form and
+  changed-field review integrated in main. Measurements stay
   editable in a disclosure; reference, reason, explicit confirmation, signed review
   and existing money/custody/audit rules remain required. Native validation must
   reveal invalid controls inside nested disclosures. Read Status for integration
@@ -117,22 +185,16 @@ The earlier Workspace-routing baseline remains in the
   `web/recording_preparations.py`; keep them separate from archive and correction
   dispatch in the historical recording view. Shared confirmation still calls the
   selected existing financial command.
-- Purpose-switch browser swaps retain entered values and move the selected file
-  input into the replacement editor. A full page reload still requires selecting
-  photos again; the UI warns about that boundary.
-- The shared routine editor presents customer, register, product, loan date,
-  tenure and Save/Review concepts over workflow-specific field names and actions.
-  `entry_presentation.py` is the field/state adapter; retain separate prospective
-  and actual-agreement validation and confirmation commands. Do not transfer
-  actual paper tenure into prospective draft defaults when users switch purpose.
-- The New loan payout-history path is one Workspace-wide default. License and
-  register scopes still govern numbering and economic terms, not whether staff
-  prepare a pending payout or record a completed one. Do not offer a per-loan
-  route switch in ordinary entry. The Workspace default is a navigation choice,
-  never proof that a payout happened; current factual admission and payment rules
-  remain authoritative. Archive, old-series, and incomplete-history admission
-  routes retain their distinct evidence rules.
-- SIMPLE loan workflow saves a new current loan, approves it and records actual payout in one explicit confirmed action; Save draft remains available. EXTENDED retains separate approval and payout. The simple workflow is the default. Migration 0014 preserves audited workflow choices and records automatic default updates; historical no-change EXTENDED selections cannot be distinguished from the old default.
+- Original-detail browser refreshes retain entered values and move actual file
+  inputs into the replacement editor. A full page reload requires reselecting new
+  photos and warns about it. Shared field presentation adapts existing source
+  validators; preserve entered tenure/rate exceptions, actual agreement facts,
+  saved preparation revisions and photo compensation. Source-specific validation
+  is not an additional operator workflow. Retired Workspace entry preference rows
+  remain history/portability metadata; do not reintroduce their routing or setup UI.
+- Current ordinary Record loan reuses the atomic completion engine. Historical
+  SIMPLE/EXTENDED values and migration 0014 records retain their earlier meaning
+  in recovery/portability; those values no longer choose separate entry stages.
 - The Guided/Compact application-view preference was removed on 7 November 2026.
   Keep one consistent presentation across pages. It never affected authority or
   financial facts. Loan detail Tabs/Classic remains a separate, still-supported
@@ -159,7 +221,8 @@ The earlier Workspace-routing baseline remains in the
 - Generic model import must not bypass reviewed Loans admission. Preserve original
   customer/source/media evidence, explicit gaps, reconciliation and actor authority.
 - Discretionary portability expansion is frozen following the 7 November audit.
-  The recommended customer-surface and fixture-extraction changes are not implemented.
+  Fixture-only extraction and generic model Data tools retirement are now integrated;
+  dated pre-delivery descriptions in the audit are historical.
   Preserve existing formats, reviewed financial admission, retained evidence and
   recovery paths; see [the audit](architecture/data-portability-redundancy-audit-20261107.md).
 - Khata, funding and pawn are distinct supported capabilities with their own

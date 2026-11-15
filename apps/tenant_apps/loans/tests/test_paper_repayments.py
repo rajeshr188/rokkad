@@ -339,7 +339,26 @@ class PaperRepaymentTests(OpeningReleaseFixture):
         client.force_login(self.actor)
         args = {"workspace_slug": self.tenant.slug, "pk": self.loan.pk}
         url = reverse("workspace_loans:pawn_loan_repay", kwargs=args)
-        self.assertContains(client.get(url), "Record a payment already received")
+        page = client.get(url)
+        self.assertContains(page, "Record a payment already received")
+        self.assertContains(page, "data-paper-receipt-details>")
+        self.assertNotContains(page, "data-paper-receipt-details open")
+        self.assertIsNone(page.context["form"]["fees_paid"].value())
+        for field in page.context["form"].paper_receipt_fields:
+            self.assertFalse(field.field.disabled)
+        invalid = client.post(
+            url,
+            {
+                "action": "preview",
+                "recording_purpose": "CURRENT",
+                "amount": "210",
+                "received_on": "invalid-date",
+                "request_key": "current-invalid-source",
+            },
+        )
+        self.assertContains(invalid, "data-paper-receipt-details open")
+        self.assertIn("received_on", invalid.context["form"].errors)
+        self.assertEqual(self.loan.loan_events.count(), 1)
         data = dict(
             recording_purpose="PAPER",
             amount="210",
@@ -347,10 +366,13 @@ class PaperRepaymentTests(OpeningReleaseFixture):
             receipt_reference="Book A / 17",
             request_key="paper-ui",
             confirmed_received="on",
+            fees_paid="0",
         )
         refused = client.post(url, {**data, "action": "confirm"})
         self.assertContains(refused, "Preview this receipt again")
         response = client.post(url, {**data, "action": "preview"})
+        self.assertContains(response, "data-paper-receipt-details open")
+        self.assertEqual(response.context["form"]["fees_paid"].value(), "0")
         self.assertContains(response, "02/02/2021")
         self.assertContains(response, "Evidence behind these amounts")
         self.assertEqual(

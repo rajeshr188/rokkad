@@ -499,7 +499,7 @@ class MultiItemPaperTests(WorkspaceTestCase):
         loan.refresh_from_db()
         self.assertEqual(loan.tenure_months, 3)
 
-    def test_shared_form_dated_defaults_add_rows_without_javascript_and_uses_workspace_path(
+    def test_original_details_load_dated_defaults_and_add_rows_without_javascript(
         self,
     ):
         from django.urls import reverse
@@ -515,12 +515,12 @@ class MultiItemPaperTests(WorkspaceTestCase):
             defaults={"purpose": "PAPER", "updated_by": self.actor},
         )
         path = reverse("workspace_loans:pawn_loan_create", args=[self.tenant.slug])
-        response = client.get(path)
+        response = client.get(path + "?entry=paper")
         self.assertContains(response, "collateral-0-allocated_principal")
         self.assertEqual(response.context["entry_purpose"], "paper")
         direct = client.get(path + "?entry=direct")
-        self.assertEqual(direct.context["entry_purpose"], "paper")
-        self.assertContains(direct, "intent_token")
+        self.assertEqual(direct.context["entry_purpose"], "direct")
+        self.assertContains(direct, "submission_token")
         form = dict(
             self.data,
             routine_entry="on",
@@ -638,7 +638,7 @@ class MultiItemPaperTests(WorkspaceTestCase):
         self.assertNotContains(direct, 'name="entry_selection"')
         self.assertEqual(m.PawnLoan.objects.count(), count)
 
-    def test_workspace_path_overrides_legacy_series_default(self):
+    def test_legacy_series_default_does_not_override_original_source_link(self):
         client, path = self._entry_client()
         self.configure(
             license=self.series.license,
@@ -646,7 +646,7 @@ class MultiItemPaperTests(WorkspaceTestCase):
             default_entry_purpose="PAPER",
         )
         original = client.get(path + "?entry=paper")
-        self.assertEqual(original.context["entry_purpose"], "direct")
+        self.assertEqual(original.context["entry_purpose"], "paper")
         self.assertNotContains(original, 'name="entry_selection"')
 
     def test_entry_change_refuses_foreign_series_and_does_not_save(self):

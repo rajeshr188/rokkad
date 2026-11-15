@@ -12,7 +12,7 @@
 <div class="card mb-4"><div class="card-header">Exact source settlement</div><div class="card-body">
   {% if renewal_quote.error %}<div class="alert alert-danger mb-0">{{ renewal_quote.error }}</div>{% else %}
   <div class="row g-3" id="renewal-calculator"
-       data-source-principal="{{ renewal_quote.source_principal }}"
+       data-source-principal="{{ renewal_quote.source_principal|indian_money }}"
        data-base-cash="{{ renewal_quote.base_cash_received }}">
     <div class="col-md-2"><div class="small text-muted">Source principal</div><strong>{{ renewal_quote.source_principal|indian_money }}</strong></div>
     <div class="col-md-2"><div class="small text-muted">Existing interest</div>{{ renewal_quote.balance.interest_outstanding|indian_money }}</div>
