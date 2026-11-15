@@ -40,6 +40,18 @@ mode-confusing repayment fields and unbounded setup histories from protected
 financial/authority/evidence contracts. Current entry-flow guidance is corrected.
 
 Work is local on `work/pawn-simplification-batch-20261114`, in the same checkout.
+
+Local owner review is ready on 15 November at `http://localhost:8000` in the
+existing `rokkad-dev` Compose environment. Its web image records source `07856b9d`;
+the owner-only migration plan is empty. Existing database/media volumes remain.
+The fictional `synthetic-development` Workspace now has supported lending setup
+and sample ACTIVE loan `PL-A-00001`, recorded through the new action with one
+payout. Password login, New loan, loan detail, payment entry, Lending terms and
+Monitoring return HTTP 200; the submit script and journey image match source.
+Existing local credentials remain in the ignored file identified in the
+[development baseline](implementation/development-baseline-20261114.md).
+No production data, hosted CI, publication, main integration or deployment occurs.
+
 The audit documentation at `6bf6f692` and verified LTV fix at `56cb723f` are
 retained together. The decimal-display audit is locally verified: 19 display/
 monitoring cases plus seven risk/live-HTML checks pass, and six before/after risk
