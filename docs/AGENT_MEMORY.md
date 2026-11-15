@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [agents, context, architecture]
 ---
 
@@ -49,6 +49,11 @@ The earlier Workspace-routing baseline remains in the
   Historical 64-character image revision values can be documented source-overlay
   fingerprints, not missing Git commits. Preserve exact executable/source custody
   and reader/recovery holds before local or R2 retirement.
+- Runtime image identities can be OCI indexes, distinct from config digests.
+  Verify descriptor hashes/sizes and ordered layer bindings before accepting an
+  engine-specific ID. Authenticated archive decryption is separate from independent
+  Docker import on a compatible engine. Retain deep-layer recovery failures;
+  do not flatten historical images merely to qualify them for expiry.
 - Internal APPROVED-state retirement is distinct from retaining frozen agreement
   snapshots and historical approval vocabulary. Renewal, payout reversal,
   documents and exact recovery depend on those contracts. Reverse-to-draft is an

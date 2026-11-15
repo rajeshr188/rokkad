@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [development, releases, deployment, recovery]
 related: [../adr/2026-11-15-lean-release-and-retention.md, ../plans/lean-development-production-20261113.md]
 ---
@@ -36,6 +36,13 @@ is not required for this workflow.
    and recovery holds are accounted for.
 
 ## Build once outside production
+
+**Current adoption gate (15 November):** independent historical recovery checks
+find that an engine can expose an OCI index as its image ID, distinct from the
+image config digest. The maintained artifact tool currently assumes these are
+equal. Close that assumption with archive-graph validation and builder/target
+boundary tests before using it for production promotion. The existing candidate
+remains build/transport evidence only; no application release is selected.
 
 Select the **full 40-character accepted commit**, referred to below as
 `COMMIT_SHA`. The artifact tool intentionally rejects a moving branch/tag.
@@ -83,12 +90,13 @@ encrypted effective configuration separately. Keep every web/worker/timer reader
 in the release inventory, including scheduled mail and provider receipt consumers.
 
 ```sh
-python3 scripts/check_release_host.py --current-image sha256:CURRENT_IMAGE_CONFIG_DIGEST
+python3 scripts/check_release_host.py --current-image sha256:CURRENT_RUNTIME_IMAGE_ID
 ```
 
 This read-only check verifies expected live reader/static identity, current
 backup health, staging reserve, a restricted read-only DB connection and local
-verified HTTPS. An optional `--candidate-manifest` increases the staging reserve.
+verified HTTPS. Use the current engine's inspected runtime identity; it can be an
+OCI index ID. An optional `--candidate-manifest` increases the staging reserve.
 It does not validate candidate archive bytes, assert CI, test adversarial RLS,
 apply migrations or authorize deployment. Keep those separate acceptance gates.
 

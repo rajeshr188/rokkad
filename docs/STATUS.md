@@ -1,11 +1,50 @@
 ---
 status: active
 owner: project
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [status, architecture]
 ---
 
 # Status
+
+## Runtime recovery verified; exact archival approval pending (16 November)
+
+The owner selects independent recovery checks before further server retirement.
+Twelve existing R2 archives and all eighteen local encrypted runtime exports pass
+owner-key authenticated decryption, ordered layer/config/OCI descriptor checks
+and independent local Docker import without starting containers. One 164-layer
+historical image fails import with `max depth exceeded`; retain it and six related
+149–161-layer images pending compatible independent recovery. No original
+production image/file/database or R2 object is expired and no runtime export is
+uploaded during this phase. All verification downloads/owned replicas are cleared;
+pre-existing workstation images and containers remain. An unrelated concurrent
+PostgreSQL candidate rebuild moves its own tag; both images are retained and
+that work is left alone. The owner key stays local.
+
+The [exact-scope checkpoint](plans/production-storage-retirement-20261115.md#independent-runtime-recovery-checks-15-16-november)
+requests preservation of eighteen encrypted exports (4,119,856,245 bytes), an
+encrypted alias/source/proof index, then conditional expiry of only those eighteen
+files and twelve independently verified unused images. The immutable private scope
+hash is `473c5d8830c04ab4475c3347081fa89adb8dfc5abcdccef8fb38ddc35e853a3b`.
+Fresh 18:43 UTC / 00:13 IST checks find no reader/mount/open-handle holds and
+unchanged fixed services. Disk remains about 17.66 GiB available; no reclaim is
+claimed. Automatic approval review rejects the initial runtime publication because
+earlier rollback/configuration permission does not explicitly cover runtime-image
+payloads. One concrete combined approval is requested; wait for it rather than
+using another transport. All other source, import records, checkpoints, databases,
+volumes, protected images and R2 history remain outside expiry.
+
+At 18:37 UTC / 00:07 IST, HTTPS 200, restricted read-only role, backup health OK,
+matching local/remote `20261115T180000Z`, ten recent receipt cycles and zero new
+web OOM kills pass. Application remains source `22bf77a2`/image `e4b32e6f2ee0`;
+main `5923d971` is not deployed. OCI runtime index IDs differ from config digests;
+close the maintained artifact tool's equality assumption with archive-graph and
+builder/target tests before future promotion. Current build-only evidence is not
+cross-engine promotion acceptance. Keep private resumable evidence in
+`.tmp/production-retirement-audit-20261115/`, seven prior local commits, recovery
+checkout and three stashes. Commit this scoped verification/procedure checkpoint
+locally; no push, PR, hosted CI, application release or schema change is selected.
+Remote-main information remains cached.
 
 ## Remaining storage retirement audited (15 November)
 
