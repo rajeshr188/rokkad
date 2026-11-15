@@ -14,6 +14,26 @@ from apps.tenant_apps.loans.documents.payloads import PawnLoanDocumentProjection
 
 
 class IndianDisplayTests(SimpleTestCase):
+    def test_percent_source_text_is_compacted_without_changing_signed_values(self):
+        values = {
+            "limit": "80.000000%",
+            "rate": "2.000000% monthly; Workspace default; revision 1",
+            "precise": "2.123456% monthly; Workspace default; revision 1",
+            "reference": "Loan 000123%",
+        }
+        original = dict(values)
+        template = Template(
+            "{% load loans_display %}{{ limit|compact_percent_text }}|"
+            "{{ rate|compact_percent_text }}|{{ precise|compact_percent_text }}|"
+            "{{ reference|compact_percent_text }}"
+        )
+        self.assertEqual(
+            template.render(Context(values)),
+            "80%|2% monthly; Workspace default; revision 1|"
+            "2.123456% monthly; Workspace default; revision 1|Loan 000123%",
+        )
+        self.assertEqual(values, original)
+
     def test_ltv_display_bounds_calculated_precision_and_preserves_policy_precision(
         self,
     ):
