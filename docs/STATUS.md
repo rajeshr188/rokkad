@@ -7,6 +7,31 @@ tags: [status, architecture]
 
 # Status
 
+## Overnight workflow/storage optimization underway (15 November)
+
+The owner authorizes optimization before 16 November 08:30 IST and explicitly
+approves encrypted rollback/configuration and 59 old backup archives to the
+existing private R2 backup bucket, verification and exact redundant-copy expiry.
+The [execution record](implementation/development-deployment-efficiency-20261115.md)
+supersedes preparation-only status: receipt isolation is installed and enabled;
+real cancellation and supervised/natural cycles pass for all three scopes, with
+the five fixed production services unchanged. Historical backup preservation and
+exact copy expiry complete for all 59 snapshots and the separately approved 11
+runtime copies, retaining every restore point off-host. Available disk rises to
+17.66 GiB. The atomic single-lock backup pipeline is installed; supervised and
+normal restored-timer cycles pass, backup health is OK, six recent local copies
+remain and the web OOM count stays four. A cumulative current operator/unit
+recovery supplement passes remote readback and local key/member verification.
+The 77-case Linux operator selection passes with one age fixture integration
+skip; real archive crypto passes separately. Build-once tooling and all four
+future Compose profiles pass local checks; no application deployment/schema
+change is selected. Signed-in Cloud Manager offers shared 4 GB/80 GB at $24;
+the provider operation and post-boot acceptance are still pending.
+
+Keep the existing branch, prior local commits, recovery, stashes and review data.
+No push/PR/hosted CI or provider resize is performed. Do not treat this in-progress
+record as completion of the overnight acceptance checks.
+
 ## Receipt isolation and shared resize prepared (15 November)
 
 The owner selects preparation, diagnosis and backup/rollback checks. The

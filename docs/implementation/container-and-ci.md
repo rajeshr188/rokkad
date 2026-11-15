@@ -8,6 +8,15 @@ related: [postgresql-runtime-role.md, ../plans/project-hardening.md]
 
 # Containers and CI
 
+The [development-to-production flow](../flows/development-to-production.md)
+defines artifact promotion and current operator checks. The production Compose
+template now includes the existing report-reader role, explicit resource/log
+limits and external volumes. Set `ROKKAD_MEDIA_VOLUME` to the existing persistent
+volume and `ROKKAD_STATIC_VOLUME` to a collected/verified release static volume;
+all three runtime readers share those bindings. `ROKKAD_NETWORK` selects the
+existing DB-connected external network. This template change does not
+recreate any existing production service automatically.
+
 The image uses Python 3.14 and a non-root application user. PostgreSQL 16 is the
 development/CI baseline. The multi-stage build keeps compilers out of the runtime
 image. `.dockerignore` allows only required application source, static assets and
