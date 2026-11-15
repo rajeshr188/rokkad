@@ -16,6 +16,8 @@ local exports and twelve images retire after protected recovery verification.
 Other database/checkpoint/source/log/R2 decisions remain proposals. No application
 release or hosted CI is triggered. Earlier eleven-file approval alone did not
 authorize this batch; the owner approves its own exact scope after verification.
+The [16 November data/log audit](production-data-log-retirement-20261116.md)
+now freezes the next proposed scope; it does not execute another expiry.
 
 ## Evidence and exact resource list
 

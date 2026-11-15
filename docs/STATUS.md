@@ -7,6 +7,41 @@ tags: [status, architecture]
 
 # Status
 
+## Data/log custody audit complete; new archival scope pending (16 November)
+
+The owner selects review of old databases, checkpoints and journals. Read-only
+queries find ten customer-data copies, fifteen with empty core Workspace/Party/
+Loan tables and one small schema-test cohort: 26 old DBs total 6.35 GiB. No sampled
+connections, current reader references, prepared transactions, replication slots,
+subscriptions, foreign tables, large objects or custom tablespaces are found.
+All eleven schema-source suffixes resolve to retained Git commits. Preserve each
+state; names and matching row counts do not establish duplication.
+
+All 27 checkpoint hashes are distinct and TOCs readable. The final 13 November
+quiesced dump has an exact protected R2 copy, freshly verified through full
+ciphertext readback, but retains an operator reference and independent recovery
+gate. Keep that local anchor. Propose the other 26 checkpoints (3.55 GiB), the 26
+old DBs and 84 archived journal files for protected encrypted custody and
+conditional retirement. All 84 archived journals pass native internal-consistency
+checks; the first combined timeout is superseded by saved per-file passes, not
+relabelled as a successful bulk run. Two active journals and text/auth/syslog
+files remain outside archive selection. Size-only 1 GiB journal retention is a
+proposal, not installed; current forwarding remains.
+
+The [exact scope and execution gates](plans/production-data-log-retirement-20261116.md)
+are frozen privately with SHA-256
+`5e784204546bc3ab99e31a9f493f3349475dc5080bfa066a180970b4b7b69c27`.
+This new customer-data/security-log payload needs its own destination and
+isolated-recovery approval; earlier runtime/59-snapshot permission is not extended.
+No new customer payload is exported/uploaded, no DB or source file expires and
+no logging policy changes during this audit. At 02:22 IST, HTTPS 200, restricted
+read-only role, backup health OK, matching local/remote `20261115T200003Z`, eleven
+recent receipt cycles, unchanged five services and zero new web OOM kills pass.
+Available disk remains about 23.06 GiB; application stays `22bf77a2`/`e4b32e6f2ee0`.
+Commit this scoped audit locally, retaining nine prior local commits, recovery
+checkout and three stashes. No push, PR, merge, hosted CI, migration or deployment;
+remote-main information is cached. Next publication remains one selected batch.
+
 ## Verified runtime retirement completed (16 November)
 
 The owner approves the exact eighteen-file/twelve-image archival and local cleanup
