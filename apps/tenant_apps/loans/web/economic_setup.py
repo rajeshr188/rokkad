@@ -7,6 +7,8 @@ from apps.onboarding.navigation import setup_saved_redirect
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.core.paginator import Paginator
+from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.forms.models import model_to_dict
 from django.http import Http404
@@ -62,6 +64,17 @@ from apps.tenant_apps.loans.selectors.lending_terms import effective_lending_ter
 @never_cache
 def pawn_economics_setup(request):
     action = request.POST.get("action") if request.method == "POST" else None
+    if action == "monitoring" or (
+        request.method == "GET"
+        and (
+            request.GET.get("section") == "monitoring"
+            or any(
+                name in request.GET
+                for name in ("amend_monitoring", "cancel_monitoring", "new_monitoring")
+            )
+        )
+    ):
+        return _monitoring_setup(request, action)
     terms_query = request.GET.copy()
     terms_query.setdefault("effective_from", timezone.localdate().isoformat())
     if action in {"rates", "terms", "entry"}:
@@ -217,62 +230,6 @@ def pawn_economics_setup(request):
             )
         except (ValidationError, ValueError) as exc:
             series_rate_form.add_error(None, str(exc))
-    monitoring_initial = {
-        "effective_from": timezone.localdate(),
-        "compliance_profile": "Workspace monitoring v1",
-        "ltv_warning_ratio": Decimal("0.70"),
-        "ltv_breach_ratio": Decimal("0.80"),
-        "ltv_critical_ratio": Decimal("0.90"),
-    }
-    amendment = None
-    amendment_id = request.GET.get("amend_monitoring") or request.GET.get(
-        "cancel_monitoring"
-    )
-    if request.method == "GET":
-        if amendment_id:
-            try:
-                amendment_id = int(amendment_id)
-            except (ValueError, TypeError) as exc:
-                raise Http404("Monitoring policy not found.") from exc
-            amendment = get_object_or_404(
-                LoanMonitoringPolicy,
-                pk=amendment_id,
-                workspace=request.loans_workspace,
-                successor__isnull=True,
-            )
-        elif request.GET.get("new_monitoring") != "1":
-            amendment = LoanMonitoringPolicy.objects.filter(
-                workspace=request.loans_workspace,
-                license__isnull=True,
-                successor__isnull=True,
-                effective_until__isnull=True,
-            ).first()
-        if amendment is not None:
-            monitoring_initial.update(
-                model_to_dict(amendment, fields=LoanMonitoringPolicyForm.Meta.fields)
-            )
-            monitoring_initial.update(
-                supersedes=amendment.pk,
-                amendment_reason="",
-                effective_from=max(timezone.localdate(), amendment.effective_from),
-            )
-            if request.GET.get("cancel_monitoring"):
-                try:
-                    monitoring_initial.update(cancellation_values(amendment))
-                    monitoring_initial.update(
-                        license=amendment.license_id,
-                        supersedes=amendment.pk,
-                        cancel_scheduled=True,
-                    )
-                except ValidationError as exc:
-                    raise Http404(str(exc)) from exc
-    monitoring_form = LoanMonitoringPolicyForm(
-        request.POST if action == "monitoring" else None,
-        workspace=request.loans_workspace,
-        initial=monitoring_initial,
-        actor=request.user,
-        prefix="monitoring",
-    )
     if request.method == "POST" and action not in {
         "configuration",
         "fee",
@@ -332,41 +289,6 @@ def pawn_economics_setup(request):
                 "workspace_loans:pawn_economics_setup",
                 workspace_slug=request.workspace.slug,
             )
-    monitoring_review, monitoring_review_token = None, ""
-    if action == "monitoring" and monitoring_form.is_valid():
-        try:
-            values = dict(monitoring_form.cleaned_data)
-            cancelling = values.pop("cancel_scheduled", False)
-            if cancelling:
-                if not values.get("supersedes"):
-                    raise ValidationError(
-                        "Choose the latest scheduled policy before cancelling."
-                    )
-                values = dict(
-                    cancellation_values(values["supersedes"]),
-                    amendment_reason=values["amendment_reason"],
-                )
-            if request.POST.get("monitoring_confirm") == "1":
-                confirm_monitoring_policy(
-                    workspace=request.loans_workspace,
-                    actor=request.user,
-                    review_token=request.POST.get("monitoring_review_token"),
-                    acknowledged=request.POST.get("monitoring_acknowledged") == "on",
-                    **values,
-                )
-                messages.success(
-                    request,
-                    "Monitoring policy version saved. Earlier evidence is retained.",
-                )
-                return setup_saved_redirect(request, step="terms") or redirect(
-                    "workspace_loans:pawn_economics_setup",
-                    workspace_slug=request.workspace.slug,
-                )
-            monitoring_review, monitoring_review_token = preview_monitoring_policy(
-                workspace=request.loans_workspace, actor=request.user, **values
-            )
-        except (ValidationError, ValueError) as exc:
-            monitoring_form.add_error(None, str(exc))
     narrow_forms = []
     for kind, form_class, label in (
         ("rates", LendingRatesForm, "Monthly interest rates"),
@@ -414,6 +336,10 @@ def pawn_economics_setup(request):
             dict(kind=kind, form=form, label=label, review=review, token=token)
         )
     context = {
+        "setup_section": "lending",
+        "history_open": any(
+            name in request.GET for name in ("economic_page", "rate_page", "fee_page")
+        ),
         "narrow_forms": narrow_forms,
         "workspace_entry_purpose": workspace_entry_purpose,
         "entry_path_conflict": entry_path_conflict,
@@ -431,6 +357,155 @@ def pawn_economics_setup(request):
         "series_review_token": series_review_token,
         "series_rate_form": series_rate_form,
         "fee_form": fee_form,
+        "economic_history": _policy_history(
+            request,
+            PawnLoanEconomicPolicy.objects.filter(workspace=request.loans_workspace)
+            .select_related("license", "series")
+            .prefetch_related("series__number_sequences"),
+            "economic_page",
+            "lending",
+        ),
+        "rate_history": _policy_history(
+            request,
+            PawnMetalInterestRatePolicy.objects.filter(
+                workspace=request.loans_workspace
+            )
+            .select_related("license", "series")
+            .prefetch_related("series__number_sequences"),
+            "rate_page",
+            "lending",
+        ),
+        "fee_history": _policy_history(
+            request,
+            PawnLoanFeePolicy.objects.filter(
+                workspace=request.loans_workspace
+            ).select_related("license"),
+            "fee_page",
+            "lending",
+        ),
+    }
+    return render(request, "loans/setup/economics.html", context)
+
+
+def _policy_history(request, rows, parameter, section):
+    """Bound each history independently and retain the current query/scope."""
+    page = Paginator(rows.order_by("-effective_from", "-pk"), 20).get_page(
+        request.GET.get(parameter)
+    )
+    query = request.GET.copy()
+    query["section"] = section
+
+    def link(number):
+        query[parameter] = str(number)
+        return "?" + query.urlencode() + "#policy-history"
+
+    return {
+        "page": page,
+        "previous_url": (
+            link(page.previous_page_number()) if page.has_previous() else ""
+        ),
+        "next_url": link(page.next_page_number()) if page.has_next() else "",
+    }
+
+
+def _monitoring_setup(request, action):
+    monitoring_initial = {
+        "effective_from": timezone.localdate(),
+        "compliance_profile": "Workspace monitoring v1",
+        "ltv_warning_ratio": Decimal("0.70"),
+        "ltv_breach_ratio": Decimal("0.80"),
+        "ltv_critical_ratio": Decimal("0.90"),
+    }
+    amendment = None
+    amendment_id = request.GET.get("amend_monitoring") or request.GET.get(
+        "cancel_monitoring"
+    )
+    if request.method == "GET":
+        if amendment_id:
+            try:
+                amendment_id = int(amendment_id)
+            except (ValueError, TypeError) as exc:
+                raise Http404("Monitoring policy not found.") from exc
+            amendment = get_object_or_404(
+                LoanMonitoringPolicy,
+                pk=amendment_id,
+                workspace=request.loans_workspace,
+                successor__isnull=True,
+            )
+        elif request.GET.get("new_monitoring") != "1":
+            amendment = LoanMonitoringPolicy.objects.filter(
+                workspace=request.loans_workspace,
+                license__isnull=True,
+                successor__isnull=True,
+                effective_until__isnull=True,
+            ).first()
+        if amendment is not None:
+            monitoring_initial.update(
+                model_to_dict(amendment, fields=LoanMonitoringPolicyForm.Meta.fields)
+            )
+            monitoring_initial.update(
+                supersedes=amendment.pk,
+                amendment_reason="",
+                effective_from=max(timezone.localdate(), amendment.effective_from),
+            )
+            if request.GET.get("cancel_monitoring"):
+                try:
+                    monitoring_initial.update(cancellation_values(amendment))
+                    monitoring_initial.update(
+                        license=amendment.license_id,
+                        supersedes=amendment.pk,
+                        cancel_scheduled=True,
+                    )
+                except ValidationError as exc:
+                    raise Http404(str(exc)) from exc
+    monitoring_form = LoanMonitoringPolicyForm(
+        request.POST if action == "monitoring" else None,
+        workspace=request.loans_workspace,
+        initial=monitoring_initial,
+        actor=request.user,
+        prefix="monitoring",
+    )
+    monitoring_review, monitoring_review_token = None, ""
+    if action == "monitoring" and monitoring_form.is_valid():
+        try:
+            values = dict(monitoring_form.cleaned_data)
+            cancelling = values.pop("cancel_scheduled", False)
+            if cancelling:
+                if not values.get("supersedes"):
+                    raise ValidationError(
+                        "Choose the latest scheduled policy before cancelling."
+                    )
+                values = dict(
+                    cancellation_values(values["supersedes"]),
+                    amendment_reason=values["amendment_reason"],
+                )
+            if request.POST.get("monitoring_confirm") == "1":
+                confirm_monitoring_policy(
+                    workspace=request.loans_workspace,
+                    actor=request.user,
+                    review_token=request.POST.get("monitoring_review_token"),
+                    acknowledged=request.POST.get("monitoring_acknowledged") == "on",
+                    **values,
+                )
+                messages.success(
+                    request,
+                    "Monitoring policy version saved. Earlier evidence is retained.",
+                )
+                return setup_saved_redirect(request, step="terms") or redirect(
+                    reverse(
+                        "workspace_loans:pawn_economics_setup",
+                        kwargs={"workspace_slug": request.workspace.slug},
+                    )
+                    + "?section=monitoring"
+                )
+            monitoring_review, monitoring_review_token = preview_monitoring_policy(
+                workspace=request.loans_workspace, actor=request.user, **values
+            )
+        except (ValidationError, ValueError) as exc:
+            monitoring_form.add_error(None, str(exc))
+    context = {
+        "setup_section": "monitoring",
+        "history_open": "monitoring_page" in request.GET,
         "monitoring_form": monitoring_form,
         "monitoring_amendment": amendment,
         "monitoring_review": monitoring_review,
@@ -441,21 +516,13 @@ def pawn_economics_setup(request):
             else bool(monitoring_initial.get("cancel_scheduled", False))
         ),
         "monitoring_today": timezone.localdate(),
-        "economic_policies": PawnLoanEconomicPolicy.objects.filter(
-            workspace=request.loans_workspace
-        )
-        .select_related("license", "series")
-        .prefetch_related("series__number_sequences"),
-        "rate_policies": PawnMetalInterestRatePolicy.objects.filter(
-            workspace=request.loans_workspace
-        )
-        .select_related("license", "series")
-        .prefetch_related("series__number_sequences"),
-        "fee_policies": PawnLoanFeePolicy.objects.filter(
-            workspace=request.loans_workspace
-        ).select_related("license"),
-        "monitoring_policies": LoanMonitoringPolicy.objects.filter(
-            workspace=request.loans_workspace
-        ).select_related("license", "successor", "created_by"),
+        "monitoring_history": _policy_history(
+            request,
+            LoanMonitoringPolicy.objects.filter(
+                workspace=request.loans_workspace
+            ).select_related("license", "successor", "created_by"),
+            "monitoring_page",
+            "monitoring",
+        ),
     }
     return render(request, "loans/setup/economics.html", context)

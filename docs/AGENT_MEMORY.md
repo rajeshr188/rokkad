@@ -40,6 +40,11 @@ The earlier Workspace-routing baseline remains in the
   not a second payment engine. Keep bound fields enabled, open source-field errors,
   retain no-JS access, and preserve unknown fee components versus an explicit zero.
 
+- Lending terms and Monitoring share the protected setup route but construct only
+  their selected presentation. Retain old monitoring POST actions and amendment/
+  cancellation links. All four policy histories use independent bounded pages;
+  pagination must retain scope and make every historical row reachable.
+
 - Simplification covers operator journeys and internal engineering/architecture.
   Remove proven redundant routes, wrappers, representations and build/runtime
   machinery in small verified changes. Fewer files alone is not acceptance:

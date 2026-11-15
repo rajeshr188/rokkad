@@ -7,7 +7,7 @@ tags: [status, architecture]
 
 # Status
 
-## Approved local Pawn-lending simplification batch (14 November)
+## Approved local Pawn-lending simplification batch (14–15 November)
 
 The integration baseline is `5d88750b`, matched against GitHub main at the audit
 checkpoint; remote information is now cached.
@@ -42,7 +42,12 @@ adapter behavior remains structurally exact after the expected wiring change.
 PS-04 groups earlier-receipt details behind the existing payment choice, with
 error/no-JS disclosure and enabled retained inputs. All 33 selected payment and
 display cases pass; validation, unknown/zero distinctions and writers are unchanged.
-Next: PS-05. Image cleanup can join
+PS-05 separates Lending terms and Monitoring presentation and builds only the
+selected forms/histories. Four independent 20-row histories retain all records,
+scope and legacy amendment links. All 58 selected setup cases and 28 onboarding/
+access cases pass; the isolated onboarding rerun uses canonical role fixtures in
+the disposable database. Command/review/authorization boundaries remain exact.
+All five selected cuts are locally verified. Optional image cleanup can join
 only after independent package/startup/docs
 checks. Earlier database-free characterization is preliminary evidence, not full
 implementation acceptance. No push, PR, hosted CI or deployment is selected;
