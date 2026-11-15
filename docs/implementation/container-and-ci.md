@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-14
+updated: 2026-11-15
 tags: [deployment, docker, ci, rls]
 related: [postgresql-runtime-role.md, ../plans/project-hardening.md]
 ---
@@ -33,6 +33,13 @@ job installs pinned tools, runs Ruff correctness checks and Black on changed Pyt
 files; it needs no database. The existing pip-based Docker/runtime install remains.
 
 ## Local development, separate from the existing local database
+
+Runtime builds use Docker BuildKit's temporary read-only mount of builder wheels
+for installation. The same pinned base and locked packages are installed without
+retaining a wheel-archive COPY layer in the final image. Modern Docker Desktop/
+Compose use BuildKit; legacy non-BuildKit builders are not supported by this
+Dockerfile. Builder caches are distinct from the deployed runtime image; this
+change does not claim lower server RSS or delete existing build/recovery images.
 
 Copy `.env.container.example` to `.env.container` and replace its three placeholders.
 Use different passwords for owner and runtime. All commands below run from the repo
