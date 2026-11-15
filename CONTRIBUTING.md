@@ -12,9 +12,12 @@ Read [AGENTS.md](AGENTS.md), [agent memory](docs/AGENT_MEMORY.md) and
 services, selectors and tests; preserve domain authority, immutable evidence and
 Workspace isolation. Check the relevant ADR and domain guide first.
 
-The [proposed development workflow](docs/implementation/development-workflow.md)
-connects task scope, branches, validation, PRs, dependency updates and production
-releases. Its broader automation/protection proposal remains under owner review.
+Follow the [development-to-production flow](docs/flows/development-to-production.md)
+for task scope, local commits, final-revision CI, build-once artifacts, preflight,
+controlled deployment and preservation-led retention. Its scripts do not assert
+that repository protection or unattended production deployment is configured.
+The older [workflow proposal](docs/implementation/development-workflow.md) retains
+the broader background and options.
 The owner's 14 November Git/worktree housekeeping expectations are active in
 [AGENTS.md](AGENTS.md#git-workflow-and-working-set-discipline); configured repository
 enforcement and production authorization remain separate.
