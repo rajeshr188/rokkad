@@ -122,7 +122,29 @@ schedule/display cases pass. HTTP checks cover default collapse, error disclosur
 no premature event, unknown fee component and explicit known zero retained through
 review/confirmation. Receipt: `ps04-boundary-proof.json`.
 
-Next: PS-05 (setup sections/pagination).
+PS-05 is implemented locally: Lending terms and Monitoring use separate template
+sections at the same protected endpoint. Only the selected forms and histories
+are built. Existing monitoring POST actions and amendment/cancellation links select
+their section automatically; successful normal monitoring edits return there.
+Existing onboarding return behavior and form prefixes remain supported. Each of
+the four histories uses ordinary Django pagination with 20 rows, stable dated/PK
+ordering and independent query parameters; all pages remain reachable and retain
+scope/other-page parameters. Necessary relation loading is retained on each slice.
+
+All 58 selected setup/lending/monitoring/default/display cases pass. Four new
+presentation cases prove opposite forms are not constructed, all 25 fixture rows
+are reachable in each history, pages are independent/bounded and malformed page
+values use standard fallbacks. Legacy monitoring amendment and cancellation paths
+are covered. Another 28 onboarding/access cases pass after canonical role fixtures
+are restored in the reused disposable database; their first isolated attempt
+lacked those fixtures. Structural checks preserve setup-access decorators, lending
+command/review branches, monitoring initialization/binding and the monitoring
+review handler apart from its section return URL. The existing browser fixture
+now enters Monitoring explicitly; its assertions are otherwise exact. Receipt:
+`ps05-boundary-proof.json`.
+
+All five selected cuts are locally verified. Next: optional image-layer comparison
+and final quality/handoff checks; publication remains held.
 Image work is conditional on separate installed-package, startup, document and
 layer checks. Keep one active batch branch and one working checkout; retain the
 recovery checkout and unique historical/checkpoint refs. No runtime-memory or
