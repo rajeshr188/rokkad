@@ -1,5 +1,5 @@
 ---
-status: verified-local-proposal
+status: in-progress
 owner: operations
 updated: 2026-11-16
 tags: [storage, retirement, recovery, production]
@@ -9,11 +9,13 @@ related: [../implementation/development-deployment-efficiency-20261115.md, ../fl
 # Remaining production storage retirement
 
 The owner accepts prioritizing larger server cleanup before historical R2
-expiry. This checkpoint is a read-only inventory and review plan, not permission
-to discard unique history. No image/container/database/file/R2 object is deleted,
-no customer rows are exported, no application/configuration change is installed
-and no hosted CI is triggered. Earlier approval of eleven runtime-copy expiries
-does not extend to these additional resources.
+expiry. The original 15 November inventory below is read-only; its cohorts and
+dispositions describe that snapshot. The separately approved first runtime batch
+is now [completed](#approved-runtime-retirement-completed-16-november): eighteen
+local exports and twelve images retire after protected recovery verification.
+Other database/checkpoint/source/log/R2 decisions remain proposals. No application
+release or hosted CI is triggered. Earlier eleven-file approval alone did not
+authorize this batch; the owner approves its own exact scope after verification.
 
 ## Evidence and exact resource list
 
@@ -246,3 +248,78 @@ documentation checkpoint locally, retaining seven prior local commits, recovery
 checkout and three stashes. No push, PR, hosted CI or application deployment.
 Continue publication/expiry only after exact-scope approval. Do not repeat passed
 verification or overwrite frozen manifests merely because the session continues.
+
+## Approved runtime retirement completed (16 November)
+
+The owner's subsequent “ok” approves the combined exact scope above, resolving
+the earlier automatic-review rejection. The authorization is retained locally
+and inside the encrypted recovery index. Publication preserves all eighteen
+existing ciphertexts unchanged in private `rokkad-production-backups`, with
+individual complete readback hashes and protected completion records. No private
+key leaves the workstation. The index preserves original image aliases, source
+refs, thirty independent recovery proofs, approval and verifier code; all eleven
+members pass authenticated local owner-key decryption and member hashes.
+
+The protected index completion record is
+`releases/v1/protected-runtime-retirement-20261115/complete.json`. Its ciphertext
+is 461,112 bytes, SHA-256:
+
+```text
+035e90b1f57edc643cbe691b84bce32f9d38456d40ece2173eded6bc9ee88a51
+```
+
+The fresh derived expiry plan, constrained to the approved scope, has SHA-256:
+
+```text
+7f404afcec938cd065885874ecc644666ad4c97420c23bf1a6dd1b338bd2b274
+```
+
+Source fingerprints/hashes, exact aliases, current/stopped readers, configuration,
+mounts, open handles, protected completion records/object identities and unchanged
+fixed services all pass again before expiry. One earlier read-only snapshot races
+with a self-removing receipt container and is safely retried before any upload or
+expiry. That failure is not evidence of an application restart or a lost resource.
+
+At **16 November 01:49:48 IST / 15 November 20:19:48 UTC**, the durable item journal
+records **eighteen exact file unlinks and twelve full-ID image removals**, with
+no force, parent pruning or refused removals. The observed filesystem result is:
+
+| Measurement | Bytes | GiB |
+| --- | ---: | ---: |
+| Available immediately before expiry | 18,988,699,648 | 17.68 |
+| Available immediately after expiry | 24,773,689,344 | 23.07 |
+| Observed net gain | 5,784,989,696 | 5.39 |
+
+This is measured net filesystem change, not a sum of virtual image sizes. Small
+ongoing log/backup activity can move later samples. All encrypted R2 copies and
+restore points remain; zero R2 objects are expired. All databases/volumes, source
+and import records, source/build packages, checkpoints and journals remain outside
+the batch. The protected index's small encrypted operator copies remain retained.
+
+At **01:50 IST**, read-only custody checks confirm all twelve retired images and
+eighteen selected paths absent, **119 other original image IDs inspectable**, all
+**50 original non-runtime large files** unchanged in inode/size/mtime, and all
+**28 original database catalog identities** retained. Large owned verification
+downloads are cleared. The seven deep-layer recovery holds remain; compatible
+import has not been established for them.
+
+Final public home/login and verified local HTTPS return 200. Restricted read-only
+DB role, backup health OK, matching local/remote `20261115T200003Z`, ten recent
+receipt cycles and zero web-cgroup OOM kills pass. Both accepted timers stay
+active and the three superseded receipt timers stay disabled. Five fixed service
+IDs/images/start times/restarts remain unchanged. Application source/image stays
+`22bf77a2`/`e4b32e6f2ee0`; main `5923d971` is not deployed. Application containers
+are not recreated; no financial transaction, migration or release is performed.
+
+Private local receipts include `exact-expiry-accepted.private.json`,
+`post-retirement-accepted.private.json`, `health-current.private.json` and the
+eighteen `proofs/local-*.published.private.json` records. Root records remain under
+`/var/lib/rokkad/operations/runtime-retirement-verification-20261115/`; its
+`expiry/journal.jsonl` and `expiry/accepted.json` are the execution authority for
+continuation. **Do not rerun expiry** or overwrite frozen manifests.
+
+Keep eight prior local commits, recovery checkout and three stashes; checkpoint
+this completion locally without push/PR/merge/hosted CI. Next review older DBs,
+checkpoints and journal custody before selecting another exact expiry scope.
+Further downsizing still needs disk reserve and representative daytime capacity.
+Close the separate artifact-tool portability gate before promoting a new image.
