@@ -1,30 +1,30 @@
 ---
 status: active
 owner: project
-updated: 2026-11-14
+updated: 2026-11-15
 tags: [plans, active]
 ---
 
 # Active work
 
-## Current local task: audit and bundle PawnLoan simplification
+## Current local task: verified PawnLoan batch awaiting publication
 
-The owner requests a thorough current-source audit before bundling remaining
-PawnLoan engineering/architecture and usability simplifications. The
-[audit and proposed batch](../implementation/pawn-lending-simplification-audit-20261114.md)
-records confirmed leftovers, necessary boundaries, local characterization and
-per-change acceptance. Use `work/pawn-simplification-batch-20261114` in the existing
-checkout. No application implementation, push, PR or hosted CI is part of this
-audit checkpoint; publication stays held until the completed local batch is
-reviewed. CI optimization remains closed. No production or data-retention work.
+The owner-approved engineering/architecture and usability batch is implemented
+and locally verified on `work/pawn-simplification-batch-20261114` in the existing
+checkout. The [audit and verified batch](../implementation/pawn-lending-simplification-audit-20261114.md)
+records per-change acceptance and limits. It includes the immediate LTV save fix,
+display precision, obsolete mode-cache removal, three uncalled helpers, shared
+collateral conversion, earlier-receipt disclosure and separately loaded lending/
+monitoring sections with four paginated histories. Financial commands, authority,
+frozen evidence and RLS remain supported. No production or data-retention change.
 
-Proposed order: remove obsolete cross-mode presentation bookkeeping and unused
-helpers; share the proven collateral conversion; simplify current/paper payment
-presentation; separate setup presentation and bound histories. Eligible image
-cleanup can join only after independent local parity checks. Keep normal
-financial writers, supported profiles, authority, RLS, recovery and audit evidence.
-Use scoped local commits and one final publication, rather than an interim PR per
-item. Exact implementation acceptance still needs to be earned.
+The wheel-copy layer companion passes independent installed-package, startup,
+static and document parity checks, saving 78.3 MiB in measured image size. Test
+package exclusion and dev-toolbar separation remain future candidates with their
+own dependency contracts. Scoped local commits are retained; no push, PR, hosted
+CI, main integration or deployment is selected. Remote main information is cached.
+Next: fresh fetch and whole-batch review when publication is selected, then one
+combined PR with required exact-revision checks. CI optimization remains closed.
 
 ## Previous simplification batch completed
 

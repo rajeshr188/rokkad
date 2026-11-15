@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-14
+updated: 2026-11-15
 tags: [loans, journey, product, operators, developers]
 ---
 
@@ -168,6 +168,15 @@ and principal. Native interest accrual finalizes applicable completed periods;
 capitalization requires the supported compound policy. Keep these read models
 distinct: recorded balance, projected/unfinalized interest, contractual dues,
 economic exposure, and a current full-settlement quote.
+
+**Record repayment** starts with **Receive and record now** and the amount. For
+money already received, choose **Record a payment already received**; the
+**Earlier receipt details** section opens for the actual date, reference, fee
+component, known receipt time and confirmation. It can also be opened by keyboard
+or without JavaScript. Source-field errors open it automatically. Keep an unknown
+fee component blank; when the supported receipt needs an explicit fee component,
+enter the actual amount, including zero. Preview and confirm the earlier receipt;
+confirmation records that payment and does not collect money again.
 
 Paying the balance does not establish physical return. A full release records
 the payer, recipient and actual handover. Photos, stable item identifiers/labels,
