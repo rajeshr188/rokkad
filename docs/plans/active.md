@@ -54,6 +54,14 @@ is committed locally and running in the existing review service. Tenure is also
 collapsed by default, with six offline template checks and four read-only local
 browser checks passing after the main regression batch. Await the owner's local review.
 
+The owner now selects stabilization using the [local review pack](../implementation/local-release-review-pack-20261115.md).
+Seven fictional records cover four ordinary/imported journeys and a cutover
+boundary, preserving existing local progress. A payment-page unbound-form crash
+is fixed without relaxing its cutover rule; 37 selected regressions pass. Finish
+local page verification and the owner's punch list, then prepare one final
+publication revision. Origin was freshly fetched and remains at `5d88750b`.
+No hosted CI, PR, main merge or deployment is selected.
+
 ## Previous simplification batch completed
 
 PR #46 is integrated as `5d88750b`; full PR/main checks each pass 5,137 Django

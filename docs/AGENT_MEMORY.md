@@ -54,6 +54,13 @@ The earlier Workspace-routing baseline remains in the
   remain enabled and original-term edit rules still apply. Preserve expanded
   source-tenure details through calculation refreshes.
 
+- An unavailable repayment servicing balance must render attention, never zero
+  or an HTTP 500. On GET the form is unbound: expose the calculation error in
+  context rather than calling add_error without cleaned_data. Preserve bound
+  POST errors, disable recording without a supported balance, and retain the
+  date-only opening cutover restriction. The local review pack catches this
+  boundary without selecting a broader financial/state refactor.
+
 - Earlier-receipt payment fields are a disclosure of the existing PAPER workflow,
   not a second payment engine. Keep bound fields enabled, open source-field errors,
   retain no-JS access, and preserve unknown fee components versus an explicit zero.
