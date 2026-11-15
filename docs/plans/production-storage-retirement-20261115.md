@@ -1,7 +1,7 @@
 ---
-status: audited-proposal
+status: verified-local-proposal
 owner: operations
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [storage, retirement, recovery, production]
 related: [../implementation/development-deployment-efficiency-20261115.md, ../flows/development-to-production.md]
 ---
@@ -157,3 +157,92 @@ branch; no new checkout/ref or publication is needed. Source/workflow checkpoint
 recovery worktree, stashes and the synthetic review data remain retained. Before
 the next selected publication, fetch/review current main and bundle the local
 operator/documentation commits into one PR with applicable exact-revision checks.
+
+## Independent runtime recovery checks (15-16 November)
+
+The owner selects independent verification before further retirement. The original
+review-plan hash stays unchanged. Fresh checks at **15 November 18:43:58 UTC /
+16 November 00:13:58 IST** find no reader/configuration/mount/open-handle holds
+on the selected twelve images and eighteen files. All five fixed service IDs,
+images, start times and restart counts match the post-resize baseline.
+
+| Scope | Result |
+| --- | --- |
+| Twelve existing R2 archives | Ciphertext readback, owner-key authenticated decryption, config/ordered layer/OCI descriptor checks and independent workstation Docker import pass. |
+| One 164-layer archive | Ciphertext, decryption and internal hashes pass; import fails with `max depth exceeded`. Retain the production image. |
+| Six related 149–161-layer images | Conservatively retain pending compatible independent import; their recovery is not tested. |
+| Eighteen local encrypted exports | Exact source fingerprint/ciphertext hash, owner-key decryption, internal graph and independent Docker import pass. No image is started. |
+| Workstation cleanup | Owned verification replicas/downloads cleared; all original image IDs remain inspectable and original containers retain identities/start times/restarts. |
+
+An unrelated concurrent PostgreSQL candidate rebuild moves its own tag. The old
+image remains inspectable although default listing hides it as an intermediate.
+Neither image/tag belongs to a verification archive. Retain both and leave that
+task alone; do not reset its tag to make a global snapshot comparison pass.
+
+Production runtime IDs can be OCI index digests, distinct from config digests.
+Verify their descriptor hash/size bindings to the same config and ordered layers.
+Parser boundary checks accept a valid nested index/distinct config and reject
+corrupt layers, missing descriptors and unrelated expected identities. The owner
+key remains local. Thirty archives pass independent import; seven images remain
+held, including the one observed failure and six conservative exclusions.
+
+### Exact proposed publication and conditional expiry
+
+The immutable scope is
+`.tmp/production-retirement-audit-20261115/runtime-publication-retirement-scope.private.json`,
+SHA-256:
+
+```text
+473c5d8830c04ab4475c3347081fa89adb8dfc5abcdccef8fb38ddc35e853a3b
+```
+
+It lists eighteen source paths/fingerprints, ciphertext hashes, image/config
+identities and deterministic private R2 keys, plus twelve exact image IDs/tags/
+source identities. Export payload is **4,119,856,245 bytes**, allocated locally as
+**4,119,965,696 bytes / 3.84 GiB**. The twelve images account for
+**1,109,981,788 bytes / about 1.03 GiB individually unique logical data**, not a
+physical reclaim guarantee. Available disk is **18,960,752,640 bytes / 17.66 GiB**;
+no reclaim is claimed before expiry.
+
+Automatic approval review rejects publication of the first five verified exports:
+earlier rollback/configuration permission does not unambiguously cover runtime
+images. **No upload occurs.** One concrete combined approval is requested: upload
+the eighteen encrypted runtime exports and an encrypted alias/source/proof index
+to the existing private `rokkad-production-backups` bucket, verify full remote
+bytes and local key recovery, then expire only those eighteen matching server
+files and twelve unused images. These are sensitive organizational artifacts;
+no private key or additional customer-database export is included.
+
+Drivers bind the scope hash. A new hold only narrows retirement; it cannot add or
+substitute resources. Before expiry, seal original aliases/source refs, acceptance
+receipts and verifier code in the independently verified encrypted recovery index.
+Recheck remote completion/object identity, source fingerprints/hashes, live and
+stopped readers, mounts, open handles and recovery holds. Use exact file paths and
+full image IDs, no force/parent pruning, a durable per-item journal and measured
+free space. A refused removal remains held. No production original has been
+removed; no runtime export has been uploaded.
+
+Seven deep-layer images, the twelve original explicit holds, other unresolved
+images, every database/volume, source/build package, checkpoint, original/import
+record, journal and R2 history remain outside expiry. Newly protected exports can
+inform a later image review; they do not expand this twelve-image batch.
+
+### Health, release-tool gate and Git handoff
+
+At **18:37 UTC / 00:07 IST**, HTTPS is 200, the restricted read-only DB role passes,
+backup health is OK and local/remote `20261115T180000Z` match. Ten recent receipt
+cycles pass and web-cgroup OOM kills remain zero. Application stays at
+`22bf77a2`/`e4b32e6f2ee0`; main `5923d971` is not deployed. No schema, application
+or financial-data change occurs.
+
+The maintained artifact utility still assumes inspect IDs are config digests.
+Close this with archive-graph validation and builder/target boundary tests before
+production promotion; existing build/transport evidence is insufficient. The
+[release flow](../flows/development-to-production.md#build-once-outside-production)
+records this gate and distinguishes the host preflight's runtime identity.
+
+Keep private resumable drivers/proofs in the dated ignored folder. Commit this
+documentation checkpoint locally, retaining seven prior local commits, recovery
+checkout and three stashes. No push, PR, hosted CI or application deployment.
+Continue publication/expiry only after exact-scope approval. Do not repeat passed
+verification or overwrite frozen manifests merely because the session continues.
