@@ -92,14 +92,27 @@ class RemoteRetentionTests(unittest.TestCase):
         self.store.denied=True
         with self.assertRaises(PermissionError):self.plan()
         self.store.denied=False
-        self.now+=timedelta(hours=3)
+        self.now+=timedelta(hours=6)
         with self.assertRaises(ValueError):self.plan()
-        self.now-=timedelta(hours=4)
+        self.now-=timedelta(hours=7)
         with self.assertRaises(ValueError):self.plan()
         self.now+=timedelta(hours=1)
         del self.store.objects[marker['artifact_key']]
         with self.assertRaises(Missing):self.plan()
         self.assertEqual(self.store.deleted,[])
+
+    def test_manual_burst_does_not_displace_a_point_within_24_hours(self):
+        older,_=self.create(self.now-timedelta(hours=25))
+        recent,_=self.create(self.now-timedelta(hours=23))
+        self.create(self.now-timedelta(hours=14))
+        for minute in range(60):self.create(self.now-timedelta(minutes=minute))
+        plan=self.plan()
+        self.assertIn(recent,plan['retained'])
+        self.assertIn(older,{row['key'] for row in plan['removed']})
+
+    def test_four_hour_old_backup_is_fresh_for_the_selected_schedule(self):
+        key,_=self.create(self.now-timedelta(hours=4))
+        self.assertIn(key,self.plan()['retained'])
 
     def test_changed_remote_refuses_before_first_delete(self):
         self.create(self.now-timedelta(days=35))
@@ -116,7 +129,7 @@ class RemoteRetentionTests(unittest.TestCase):
         finisher.apply_remote(self.store,plan)
         self.assertIn(foreign,self.store.objects)
 
-    def test_local_six_plus_uncovered_and_binding_are_preserved(self):
+    def test_local_two_plus_uncovered_and_binding_are_preserved(self):
         with tempfile.TemporaryDirectory() as temporary:
             folder=Path(temporary)
             for hour in range(20,-1,-1):
@@ -140,9 +153,9 @@ class RemoteRetentionTests(unittest.TestCase):
             first=remote['records'].pop(0)
             protected=original['copies'][0]
             result=finisher.covered_local_plan(original,remote,lambda path:None)
-            self.assertEqual(result['retained'],set(original['copies'][-6:])|{protected})
+            self.assertEqual(result['retained'],set(original['copies'][-2:])|{protected})
             self.assertIn(protected,result['uncovered'])
-            self.assertEqual(len(result['removed']),14)
+            self.assertEqual(len(result['removed']),18)
             finisher.local.apply_plan(folder,result)
             self.assertTrue(protected.exists())
             self.assertTrue(original['latest'].exists())

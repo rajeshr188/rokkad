@@ -7,7 +7,35 @@ tags: [status, architecture]
 
 # Status
 
-## Approved data/log execution underway (16 November)
+## Lean four-hour backup routine selected; rollout pending (16 November)
+
+The owner explicitly accepts about four hours of potential recent loan/payment
+data loss after a server failure. The [new decision](adr/2026-11-16-lean-four-hour-backups.md)
+selects one existing four-hour timer/pipeline, gzip level 1 and low priority for
+the actual in-container dump client, two local copies plus uncovered holds,
+all remote points within 24 hours and UTC-daily points for 30 days. The old
+local-only deletion CLI is retired. Linux synthetic safety/locking/retention/health
+tests pass: 58 tests, one age-tool integration skipped; real encrypted archival
+verification passes separately. Source formatting/checks pass. Runtime rollout
+is pending; do not infer that the still-hourly production timer has changed.
+
+The owner stops expanding historical archival. Closed custody preserves 26 old
+DBs, ten checkpoints and all 84 archived journals; 16 checkpoint originals remain
+intact. The 50-point encrypted recovery index passes full readback and owner-key /
+member verification. Its completion is under
+`releases/v1/protected-data-log-custody-20261116/recovery-index/complete.json`.
+Fresh checks retain live/control/template DBs, all 119 other images, all 40 other
+original large files and the final 13 November migration anchor. Net measured
+gain from this batch is 11,820,437,504 bytes / 11.01 GiB; free disk is 34.07 GiB.
+The temporary verification container/volume and 120 diagnostics are removed.
+The archive operator has a deliberate new-capture hold; its next-item stop is
+owner-directed, not a recovery failure. Do not resume it as routine backup work.
+
+Keep checkpoint `05175b50` and ten prior local commits, recovery checkout and
+three stashes. Commit this tested operator batch locally before controlled host
+rollout; no push, PR, hosted CI or application deployment. Remote main remains cached.
+
+## Data/log execution checkpoints before the owner-selected stop (16 November)
 
 The owner explicitly approves scope `5e784204...`: 26 old DBs, 26 checkpoints,
 84 archived journals, isolated owner-key recovery and conditional retirement /

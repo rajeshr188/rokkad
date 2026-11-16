@@ -118,8 +118,12 @@ They add no queue, orchestration service or permanent staging server.
 
 ## Backup and storage policy
 
-Keep hourly compressed full snapshots, remote 24 recent completed points plus
-30 UTC-daily points, and six recent local snapshots plus uncovered holds.
+The owner now selects the [four-hour routine](../adr/2026-11-16-lean-four-hour-backups.md):
+one existing timer and whole-cycle command, fast level-1 compressed snapshots,
+two recent local copies plus uncovered holds, every completed remote point within
+24 hours and latest available UTC-daily points for 30 days. Check Status for
+actual rollout acceptance. The scheduled full-dump count falls from 24 to six
+per day; failed upload/verification continues to prevent expiry.
 Protected historical archives and compatible image/configuration recovery have
 separate holds. Keep the current image, one compatible recovery image and at
 most one staged candidate locally, plus unresolved explicit preservation holds.
@@ -161,14 +165,17 @@ post-cleanup total or a count of billable GB-months.
 | Image, release and configuration recovery | 12.84 | Separate recovery/migration holds |
 | Initial new data/log pilot | 0.0024 | Separate protected custody; batch still underway |
 
-Each hourly cycle produces a compressed native full dump of the live database,
-checks its checksum/catalogue, encrypts it with the public recipient, uploads,
-downloads the full ciphertext to check SHA-256, and publishes its completion
-marker. One existing kernel lock covers generation through retention. Only then
-can rotation expire eligible copies: six local snapshots plus uncovered holds,
-the latest 24 completed hourly remote points and the latest available completed
+At that checkpoint, each hourly cycle produced a compressed native full dump of
+the live database,
+checked its checksum/catalogue, encrypted it with the public recipient, uploaded,
+downloaded the full ciphertext to check SHA-256, and published its completion
+marker. One existing kernel lock covered generation through retention. Only then
+could rotation expire eligible copies: six local snapshots plus uncovered holds,
+the latest 24 completed remote points and the latest available completed
 point per UTC day over 30 days. Those selections overlap; they are not 54
-guaranteed distinct points. The owner-held private key stays off production/R2.
+guaranteed distinct points. The new decision changes cadence/local retention and
+uses a real 24-hour remote window so manual bursts cannot displace recent points.
+The owner-held private key stays off production/R2.
 The normal pipeline verifies ciphertext hashes; independent decryption and
 restore exercises are separate recovery acceptance, not an hourly application test.
 
@@ -186,10 +193,20 @@ unique unresolved states and deep-layer import failures held. A review date is
 not automatic deletion permission. The two incomplete operational objects total
 **500,387,472 bytes** and also need custody/completion investigation; no marker
 means neither a completed restore point nor permission to discard the bytes.
+At that listing, completed operational points cover **27 of the 30 UTC dates**;
+30-31 October and 1 November have no completed operational marker. The protected
+59-member history contains independently decrypted/byte-verified dumps
+`production-20261030T000001Z.dump` and `production-20261101T010003Z.dump`.
+Keep their historical coverage holds explicit. A 31 October point remains
+unconfirmed; review protected release/checkpoint records before historical
+expiry. Current backup freshness and historical point coverage are separate
+checks; retention selects available points and cannot recreate a missing past
+snapshot. The private R2 review maps these members to their protected archives.
 Prepare exact candidates and dependencies before selecting remote expiry.
-No existing R2 history is deleted by the current local-retirement batch. Keep
-the accepted hourly recovery-point policy rather than weakening it to offset
-an unmanaged protected-archive backlog.
+No existing R2 history is deleted by the historical local-retirement batch.
+Follow the owner's explicitly selected four-hour cadence while retaining daily
+points for 30 days. Review protected exceptions separately after their recovery
+dependencies close.
 
 ## Assessment of the external reference and costs
 

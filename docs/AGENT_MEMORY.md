@@ -40,9 +40,16 @@ The earlier Workspace-routing baseline remains in the
 - Follow the [development-to-production flow](flows/development-to-production.md):
   scoped local checkpoints, selected batched publication, accepted committed
   source and one externally built/verified artifact, controlled migration-aware
-  promotion and explicit retirement. The hourly backup parent holds one existing
-  kernel file lock across generation/publication/retention. Preserve hourly RPO
-  and protected historical/image/configuration holds; an upload is not a restore.
+  promotion and explicit retirement. The scheduled backup parent holds one existing
+  kernel file lock across generation/publication/retention. Preserve the selected
+  four-hour RPO and protected historical/image/configuration holds; an upload is
+  not a restore.
+- The owner selects [one four-hour backup routine](adr/2026-11-16-lean-four-hour-backups.md):
+  gzip level 1 and low priority for the actual dump client, two local copies plus
+  uncovered holds, all remote points within 24 hours and latest available UTC-daily
+  points for 30 days. Keep one tested rollback bundle and monthly sampled recovery;
+  do not expand one-time historical archival into normal backup work. Read Status
+  for rollout acceptance; a source change alone is not installed production policy.
 - `rokkad-production-backups` holds rotating operational points and separate
   protected historical/release custody. Moving verified copies off the server
   increases R2 use; it does not close remote retention. Give protected holds a
@@ -52,7 +59,8 @@ The earlier Workspace-routing baseline remains in the
   [bucket explanation](implementation/development-deployment-efficiency-20261115.md#why-the-backup-bucket-grows-during-cleanup).
 - The [remaining storage audit](plans/production-storage-retirement-20261115.md)
   distinguishes original/import JSONL evidence from generated copies. Current
-  operational dumps cover only the live DB, not 26 older database copies.
+  operational dumps cover only the live DB; old rehearsal states require separate
+  custody.
   Historical 64-character image revision values can be documented source-overlay
   fingerprints, not missing Git commits. Preserve exact executable/source custody
   and reader/recovery holds before local or R2 retirement.

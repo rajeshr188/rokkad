@@ -5,6 +5,8 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+import subprocess
+import sys
 import unittest
 
 spec = importlib.util.spec_from_file_location(
@@ -14,6 +16,11 @@ spec.loader.exec_module(retention)
 
 
 class RetentionTests(unittest.TestCase):
+    def test_retired_local_only_cli_cannot_delete_backups(self):
+        result = subprocess.run([sys.executable, retention.__file__, "--apply"], capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Use run_operational_backup.py", result.stderr)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -92,7 +99,7 @@ class RetentionTests(unittest.TestCase):
             self.plan()
 
     def test_stale_latest_refuses_expiry(self):
-        path = self.copy(self.now - timedelta(hours=3))
+        path = self.copy(self.now - timedelta(hours=6))
         with self.assertRaisesRegex(ValueError, "Fresh"):
             self.plan()
         self.assertTrue(path.exists())

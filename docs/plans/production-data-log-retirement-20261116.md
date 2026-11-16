@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: verified-partial
 owner: operations
 updated: 2026-11-16
 tags: [storage, databases, journals, custody, recovery]
@@ -12,11 +12,42 @@ The owner selects the next review after the verified runtime cleanup. The
 read-only audit freezes a concrete preservation / conditional-retirement scope.
 The owner's subsequent **"approved,proceed"** explicitly approves the exact
 encrypted archival, isolated recovery and conditional retirement below. Execution
-is underway; the [current status](../STATUS.md) supersedes the audit-only checkpoint.
+stops at the owner's selected verified checkpoint below; the [current status](../STATUS.md)
+supersedes the earlier audit-only checkpoint.
 The application remains source `22bf77a2`/image `e4b32e6f2ee0` on the shared 4 GB
 host. Use the existing task checkout; no hosted CI or app deployment is selected.
 
 ## Findings
+
+### Owner-selected stop after verified partial execution
+
+The owner asks for simpler, cost-effective backups and selects a four-hour
+recovery gap. Stop expanding this historical archival batch. All 26 old databases,
+ten of 26 selected checkpoints and all 84 journals have independent encrypted
+custody and their required recovery/consistency checks. The other **16 checkpoint
+originals remain unchanged**, verified by fingerprint and SHA-256. No weaker gate
+is substituted for their proposed expiry.
+
+The protected recovery index records 50 completed custody points, the full original
+scope, remaining originals, password-free restoration metadata, acceptance receipts,
+operator code and native journal configuration. Its 738,574-byte ciphertext passes
+full remote readback and local owner-key/member verification. Completion:
+`releases/v1/protected-data-log-custody-20261116/recovery-index/complete.json`.
+The root archive operator refuses new captures through `policy-review.hold`.
+
+At 05:03 IST, final custody checks retain the live/control/template DBs, 119 other
+image IDs, 40 other original large files and the unchanged final migration anchor.
+Measured net free-space gain is **11.01 GiB**, with **34.07 GiB available**. All
+five production service identities remain unchanged. Native journal retention is
+bounded at 1 GiB with existing forwarding. One 1,979,841-byte schema-only failed
+pilot capture remains as an explicit small forensic hold. No protected R2 history
+is expired. The temporary local verification container/volume and diagnostics
+are removed. Further archive expiry requires a separately selected review.
+
+Use the [simple normal backup policy](../adr/2026-11-16-lean-four-hour-backups.md)
+for future operation; this one-time custody process is not a new routine service.
+
+### Frozen audit findings before execution
 
 Read-only database/file inventory completes **16 November 02:00 IST**. Journal
 integrity and existing migration-anchor custody checks complete later in the same
