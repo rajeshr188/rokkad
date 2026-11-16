@@ -7,6 +7,19 @@ tags: [plans, active]
 
 # Active work
 
+## Local follow-up: unpaid valuation returns to ordinary recording
+
+The owner selects the [bounded legacy-valuation decision](../adr/2026-11-16-unpaid-valuation-returns-to-recording.md).
+Implemented locally on one follow-up branch/checkout, preserving the separate
+release-record ref and approved artifact below. Return confirmed unpaid legacy
+valuation to numbered DRAFT, use the existing audit row for retries, then enter
+the common Record loan review. The valuation UI/queue shortcut is updated; old
+receipts/APPROVED archives still recover. Schema and immutable agreements remain
+intact. Local regression, final affected-scope and quality checks pass; temporary
+test databases and credentials are removed. See [Status](../STATUS.md). Review
+this local checkpoint, then publish and run hosted checks only as one later
+selected batch. Tonight's separately approved artifact does not include it.
+
 ## Current checkpoint: deployment approved from 22:00 IST tonight
 
 The owner-prioritized [release correction and local rehearsal](../implementation/release-workflow-rehearsal-20261116.md)

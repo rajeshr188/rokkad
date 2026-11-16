@@ -220,9 +220,15 @@ def _capture_pawn_agreement(
 
 
 @transaction.atomic
-def reopen_pawn_loan(loan_id: int, *, reason: str, actor=None) -> PawnLoan:
+def reopen_pawn_loan(
+    loan_id: int, *, reason: str, actor=None, valuation_review=None
+) -> PawnLoan:
     loan = _locked_loan(loan_id)
     require_loan_action(loan, actor, "data.edit")
+    if valuation_review is not None:
+        require_loan_action(loan, actor, "loan.approve")
+        if loan.ltv_override_ratio is not None:
+            require_loan_action(loan, actor, "loan.ltv.override")
     _require_reason(reason)
     _require_transition(loan, PawnLoanState.DRAFT)
     previous = loan.state
@@ -234,6 +240,11 @@ def reopen_pawn_loan(loan_id: int, *, reason: str, actor=None) -> PawnLoan:
         to_state=PawnLoanState.DRAFT.value,
         reason=reason.strip(),
         actor=actor,
+        metadata=(
+            {"valuation_review": valuation_review}
+            if valuation_review is not None
+            else {}
+        ),
     )
     return loan
 

@@ -1,4 +1,4 @@
-"""Review and replace an unpaid loan's approval without recording a payout."""
+"""Return a reviewed unpaid legacy approval to the ordinary draft/record journey."""
 
 import hashlib
 import json
@@ -22,9 +22,16 @@ from apps.tenant_apps.loans.selectors.origination_rates import (
 from .action_access import require_loan_action
 from .pawn_drafts import CollateralDraftInput, UpdatePawnDraftCommand, update_pawn_draft
 from .pawn_economics import resolve_pawn_draft_economics
-from .pawn_lifecycle import approve_pawn_loan, reopen_pawn_loan
+from .pawn_lifecycle import reopen_pawn_loan
 
 SALT = "loans.updated-valuation-review.v1"
+
+
+def valuation_review_actions(loan):
+    actions = ("data.edit", "loan.approve")
+    if loan.ltv_override_ratio is not None:
+        actions += ("loan.ltv.override",)
+    return actions
 
 
 def valuation_refresh_reason(loan, approval=None):
@@ -108,6 +115,22 @@ def _policy_values(row):
     }
 
 
+def _resolved_evidence(resolved):
+    return {
+        "economics": asdict(resolved.economics),
+        "quotes": resolved.valuation_quotes,
+        "maximum_quote_age_days": resolved.maximum_quote_age_days,
+        "policies": [
+            _policy_values(row)
+            for row in (
+                resolved.economic_policy,
+                *resolved.rate_policies,
+                *resolved.fee_policies,
+            )
+        ],
+    }
+
+
 def preview_updated_valuation(loan, *, actor):
     _scoped(loan)
     require_loan_action(loan, actor, "data.view")
@@ -146,6 +169,8 @@ def preview_updated_valuation(loan, *, actor):
             as_of_date=today,
             collateral=items,
             require_fresh_rates=True,
+            ltv_override_ratio=loan.ltv_override_ratio,
+            ltv_override_reason=loan.ltv_override_reason,
         )
     except (ValueError, ValidationError) as exc:
         error = str(exc)
@@ -155,17 +180,7 @@ def preview_updated_valuation(loan, *, actor):
             "approval": approval.fingerprint,
             "items": [_policy_values(item) for item in items],
             "photos": [list(item.photos.order_by("pk").values()) for item in items],
-            "economics": asdict(resolved.economics),
-            "quotes": resolved.valuation_quotes,
-            "maximum_quote_age_days": resolved.maximum_quote_age_days,
-            "policies": [
-                _policy_values(row)
-                for row in (
-                    resolved.economic_policy,
-                    *resolved.rate_policies,
-                    *resolved.fee_policies,
-                )
-            ],
+            **_resolved_evidence(resolved),
             "today": today,
         }
         digest = hashlib.sha256(
@@ -266,7 +281,7 @@ def confirm_updated_valuation(loan_id, *, actor, token, unpaid=False):
         .select_related("workspace", "series", "license")
         .get(workspace=workspace, pk=loan_id)
     )
-    require_loan_action(loan, actor, "data.edit", "loan.approve")
+    require_loan_action(loan, actor, *valuation_review_actions(loan))
     if unpaid is not True:
         raise ValueError(
             "Confirm that no cash has been paid for this loan. Money already paid needs the earlier-payout workflow."
@@ -285,10 +300,20 @@ def confirm_updated_valuation(loan_id, *, actor, token, unpaid=False):
         raise PermissionDenied(
             "This valuation review belongs to another loan, workspace or signed-in user."
         )
-    # Durable replay identity lives in the immutable approval, not a browser flag.
-    completed = loan.approval_snapshots.filter(
-        payload__valuation_review__digest=reviewed["digest"], approved_by=actor
-    ).first()
+    # Existing audit evidence owns replay identity. Keep old applied approvals
+    # recognizable across upgrades; new refreshes do not create an approval.
+    completed = (
+        loan.change_log.filter(
+            event_kind="RETURNED_TO_DRAFT",
+            from_state="APPROVED",
+            to_state="DRAFT",
+            metadata__valuation_review__digest=reviewed["digest"],
+            actor=actor,
+        ).exists()
+        or loan.approval_snapshots.filter(
+            payload__valuation_review__digest=reviewed["digest"], approved_by=actor
+        ).exists()
+    )
     if completed:
         return loan, False
     if reviewed.get("date") != timezone.localdate().isoformat():
@@ -311,9 +336,12 @@ def confirm_updated_valuation(loan_id, *, actor, token, unpaid=False):
         "cash_not_paid": True,
     }
     reopen_pawn_loan(
-        loan.pk, actor=actor, reason="Updated valuation reviewed before cash payment."
+        loan.pk,
+        actor=actor,
+        reason="Updated valuation reviewed before cash payment.",
+        valuation_review=marker,
     )
-    update_pawn_draft(
+    loan = update_pawn_draft(
         loan.pk,
         UpdatePawnDraftCommand(
             borrower_id=loan.borrower_id,
@@ -322,25 +350,22 @@ def confirm_updated_valuation(loan_id, *, actor, token, unpaid=False):
             loan_date=preview["today"],
             tenure_months=loan.tenure_months,
             collateral=_inputs(preview["items"]),
+            ltv_override_ratio=loan.ltv_override_ratio,
+            ltv_override_reason=loan.ltv_override_reason,
         ),
         actor=actor,
     )
-    approval = approve_pawn_loan(loan.pk, actor=actor, valuation_review=marker)
-    frozen = approval.payload["collateral_economics"]
-    if (
-        approval.payload["origination_rates"]["quotes"]
-        != preview["resolved"].valuation_quotes
-        or approval.payload["principal_amount"] != str(economics.gross_principal)
-        or any(
-            frozen[key] != str(getattr(economics, key))
-            for key in (
-                "monthly_interest",
-                "advance_interest",
-                "deducted_fees",
-                "net_disbursed",
-            )
-        )
-    ):
+    current = resolve_pawn_draft_economics(
+        workspace_id=loan.workspace_id,
+        license_id=loan.license_id,
+        series_id=loan.series_id,
+        as_of_date=loan.loan_date,
+        collateral=tuple(loan.collateral_items.order_by("pk")),
+        require_fresh_rates=True,
+        ltv_override_ratio=loan.ltv_override_ratio,
+        ltv_override_reason=loan.ltv_override_reason,
+    )
+    if _resolved_evidence(current) != _resolved_evidence(preview["resolved"]):
         raise ValueError("Valuation changed during confirmation. Review again.")
     loan.refresh_from_db()
     return loan, True

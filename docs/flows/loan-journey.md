@@ -36,7 +36,7 @@ are not additional loan states. Custody has its own state and evidence.
 | DRAFT | Split selected collateral rows | Source and new unnumbered destination both DRAFT; at least one row remains; original item identities/photos move |
 | Retained/internal approval | Compatibility evidence | APPROVED and frozen snapshots remain readable; ordinary entry has no approval-only web action |
 | APPROVED | Return to draft with reason | DRAFT; prior approval evidence retained |
-| APPROVED, cash unpaid and prices outdated | Review updated valuation | Compare old/current prices and terms; edit/approve-authorized confirmation appends today's approval on the same number; disbursal remains separate |
+| APPROVED, cash unpaid and prices outdated | Review updated valuation | Compare old/current prices and terms; authorized confirmation prepares a numbered DRAFT; continue through the ordinary Record loan review |
 | DRAFT / APPROVED | Cancel with reason | CANCELLED; number not recycled |
 | APPROVED | Disburse | ACTIVE; immutable payout/policy evidence and obligations |
 | ACTIVE | Repay / applicable accrual / capitalization | ACTIVE; financial events and balances updated, not automatic handover |
@@ -50,6 +50,15 @@ are not additional loan states. Custody has its own state and evidence.
 Cancellation and reversal are explicit actions. Ordinary operational loan deletion
 is not offered. An archived historical source claim is not a `PawnLoan` with a
 live receivable.
+
+Updated valuation is a retained-record correction, not another ordinary entry
+mode. Preparing the unpaid draft preserves the number, collateral/photos, saved
+LTV exception and earlier agreement/document history. It records no payout or new
+agreement until Record loan. Repeating an applied review does not reopen or
+reprice it, including after recording. Already-paid/imported facts retain their
+actual dates and supported source admission. See the
+[bounded decision](../adr/2026-11-16-unpaid-valuation-returns-to-recording.md) and
+[Status](../STATUS.md) for local versus released acceptance.
 
 Saving a New loan form shows **Saving...** and prevents repeated clicks. Repeating
 that same form submission recovers its original saved loan, including after a
