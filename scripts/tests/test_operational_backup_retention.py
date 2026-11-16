@@ -1,4 +1,5 @@
 """Destructive retention boundaries, using fictional temporary backups only."""
+
 from datetime import datetime, timedelta, timezone
 import hashlib
 import importlib.util
@@ -10,14 +11,19 @@ import sys
 import unittest
 
 spec = importlib.util.spec_from_file_location(
-    "retention", Path(__file__).resolve().parents[1] / "retain_operational_backups.py")
+    "retention", Path(__file__).resolve().parents[1] / "retain_operational_backups.py"
+)
 retention = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(retention)
 
 
 class RetentionTests(unittest.TestCase):
     def test_retired_local_only_cli_cannot_delete_backups(self):
-        result = subprocess.run([sys.executable, retention.__file__, "--apply"], capture_output=True, text=True)
+        result = subprocess.run(
+            [sys.executable, retention.__file__, "--apply"],
+            capture_output=True,
+            text=True,
+        )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Use run_operational_backup.py", result.stderr)
 
@@ -28,13 +34,22 @@ class RetentionTests(unittest.TestCase):
         self.now = datetime(2026, 10, 8, 12, tzinfo=timezone.utc)
 
     def copy(self, stamp):
-        path = self.folder / ("production-" + stamp.strftime("%Y%m%dT%H%M%SZ") + ".dump")
+        path = self.folder / (
+            "production-" + stamp.strftime("%Y%m%dT%H%M%SZ") + ".dump"
+        )
         path.write_bytes(b"PGDMP fictional " + path.name.encode())
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         path.with_suffix(".dump.sha256").write_text(digest + "  " + path.name + "\n")
-        (self.folder / "latest.json").write_text(json.dumps(dict(
-            file=str(path), sha256=digest, size_bytes=path.stat().st_size,
-            archive_catalog_checked=True)))
+        (self.folder / "latest.json").write_text(
+            json.dumps(
+                dict(
+                    file=str(path),
+                    sha256=digest,
+                    size_bytes=path.stat().st_size,
+                    archive_catalog_checked=True,
+                )
+            )
+        )
         return path
 
     def plan(self, callback=lambda path: None):
@@ -50,14 +65,19 @@ class RetentionTests(unittest.TestCase):
         self.assertTrue(set(plan["copies"][-24:]) <= plan["retained"])
         for day in range(30):
             date = self.now.date() - timedelta(days=day)
-            newest = max(p for p in plan["copies"] if p.name[11:19] == date.strftime("%Y%m%d"))
+            newest = max(
+                p for p in plan["copies"] if p.name[11:19] == date.strftime("%Y%m%d")
+            )
             self.assertIn(newest, plan["retained"])
         self.assertLessEqual(len(plan["retained"]), 54)
         self.assertNotIn(plan["copies"][0], plan["retained"])
 
     def test_apply_is_repeatable_and_preserves_checkpoints_partial_and_latest(self):
         self.history()
-        protected = [self.folder / name for name in ("release.dump", "production-20261008T115500Z.partial")]
+        protected = [
+            self.folder / name
+            for name in ("release.dump", "production-20261008T115500Z.partial")
+        ]
         for p in protected:
             p.write_bytes(b"protected")
         latest = (self.folder / "latest.json").read_bytes()
@@ -78,8 +98,10 @@ class RetentionTests(unittest.TestCase):
     def test_catalogue_failure_preserves_all_copies(self):
         self.history()
         before = set(self.folder.iterdir())
+
         def fail(path):
             raise ValueError("catalogue failed")
+
         with self.assertRaisesRegex(ValueError, "catalogue"):
             self.plan(fail)
         self.assertEqual(set(self.folder.iterdir()), before)

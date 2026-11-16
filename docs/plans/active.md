@@ -7,17 +7,19 @@ tags: [plans, active]
 
 # Active work
 
-## Current checkpoint: release workflow verified locally
+## Current checkpoint: combined publication selected
 
 The owner-prioritized [release correction and local rehearsal](../implementation/release-workflow-rehearsal-20261116.md)
 pass before further app simplification: descriptor/config/layer binding, normalized
 engine IDs, fresh transport import, restricted runtime/static, encrypted independent
 restore and deployed-source image rollback with synthetic data. The temporary
 database/container, credentials and duplicate payloads are removed; one verified
-candidate and aggregate proof records remain. Keep the verified loan increment
-below committed locally. Next: review one combined publication batch and run its
-required final-revision checks when selected. Production deployment remains separate;
-no hosted CI or push has run. No further app batch or storage retirement is selected.
+candidate and aggregate proof records remain. The owner now selects final combined
+review, one PR revision with required checks, then integration. The final local
+caller review corrects a stale reopen-after-reversal test setup; all 17 affected
+cases pass. See [Status](../STATUS.md) for publication and acceptance evidence.
+Production deployment remains a separate approval step. No further app batch or
+storage retirement is selected.
 
 ## Verified local loan lifecycle increment
 
@@ -34,7 +36,8 @@ isolation and four-hour backup routine are installed. Historical custody is
 closed at 26 old DBs, ten checkpoints and 84 journals, with sixteen checkpoint
 originals retained. Do not restart that archival batch. Verify normal scheduled
 work and daytime capacity; keep publication batched. The image-archive verifier
-compatibility correction remains a prerequisite before the next app promotion.
+compatibility correction and local rehearsal pass; publish and accept the combined
+revision before preparing the next app promotion.
 The dated operating checkpoints below preserve their earlier scope and findings;
 they are superseded by current Status, not instructions to repeat the operations.
 
