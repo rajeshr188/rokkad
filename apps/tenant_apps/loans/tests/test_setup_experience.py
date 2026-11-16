@@ -181,3 +181,201 @@ class SetupExperienceTests(WorkspaceTestCase):
         self.assertEqual(
             form.fields["default_entry_purpose"].widget.input_type, "hidden"
         )
+
+    def test_basic_setup_steps_and_licence_list_do_not_load_portfolio_diagnostics(self):
+        setup_url = reverse("workspace_slug_settings_setup", args=[self.tenant.slug])
+        with patch(
+            "apps.tenant_apps.loans.selectors.monitoring_readiness.get_monitoring_readiness"
+        ) as monitoring:
+            for step in (
+                "business",
+                "starting",
+                "license",
+                "lending",
+                "terms",
+                "review",
+            ):
+                response = self.client.get(setup_url, {"step": step})
+                self.assertEqual(response.status_code, 200)
+                self.assertNotContains(
+                    response, "General checklist and dashboard reminders"
+                )
+                self.assertContains(response, "Review or add borrowers")
+            self.assertEqual(self.client.get(self.url("license_list")).status_code, 200)
+        monitoring.assert_not_called()
+
+    def test_dashboard_reminder_does_not_load_lending_or_monitoring_checklists(self):
+        with patch(
+            "apps.tenant_apps.loans.selectors.setup.get_pawn_setup_checklist"
+        ) as setup:
+            response = self.client.get(
+                reverse("workspace_slug_dashboard", args=[self.tenant.slug])
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "View setup")
+        self.assertNotContains(response, "general setup progress")
+        setup.assert_not_called()
+
+    def test_licence_navigation_has_one_link_and_compatibility_route_remains(self):
+        page = self.client.get(self.url("pawn_economics_setup"))
+        self.assertNotContains(page, ">Lending setup</a>")
+        self.assertContains(page, ">Licenses &amp; numbering</a>", count=1)
+        self.assertEqual(
+            self.client.get(
+                reverse("workspace_slug_settings_numbering", args=[self.tenant.slug])
+            ).status_code,
+            200,
+        )
+
+    def rate_payload(self, *, legacy=False):
+        prefix = "series-rates" if legacy else "rates"
+        return {
+            "action": "series_rates" if legacy else "rates",
+            prefix + "-series": self.series.pk,
+            prefix + "-effective_from": "2026-11-16",
+            prefix + "-gold_monthly_interest_rate": "1.1",
+            prefix + "-silver_monthly_interest_rate": "3",
+        }
+
+    def test_one_rate_editor_previews_then_atomically_saves_and_retries_once(self):
+        from apps.configuration.models import PreferenceAuditLog
+        from apps.orgs.audit import AuditLog
+
+        self.configure()
+        before = list(m.PawnLoanEconomicPolicy.objects.values())
+        payload = self.rate_payload()
+        page = self.client.post(self.url("pawn_economics_setup"), payload)
+        self.assertContains(page, "Review configuration change")
+        self.assertEqual(
+            m.PawnMetalInterestRatePolicy.objects.filter(series=self.series).count(), 0
+        )
+        payload.update(
+            economic_review_token=page.context["narrow_forms"][0]["token"],
+            economic_confirm="1",
+            economic_acknowledged="on",
+        )
+        for _ in range(2):
+            self.assertEqual(
+                self.client.post(self.url("pawn_economics_setup"), payload).status_code,
+                302,
+            )
+        self.assertEqual(
+            m.PawnMetalInterestRatePolicy.objects.filter(series=self.series).count(), 2
+        )
+        self.assertEqual(list(m.PawnLoanEconomicPolicy.objects.values()), before)
+        audit = AuditLog.objects.get(
+            company=self.tenant, description="Updated monthly interest rates."
+        )
+        self.assertEqual(audit.data["series_id"], self.series.pk)
+        self.assertEqual(audit.data["rates"], {"GOLD": "1.1", "SILVER": "3"})
+        self.assertEqual(
+            PreferenceAuditLog.objects.filter(
+                workspace=self.tenant, key__startswith="loans.calculation.review."
+            ).count(),
+            1,
+        )
+
+    def test_old_open_form_and_signed_review_keep_values_scope_and_retry_identity(self):
+        from django.core import signing
+        from apps.tenant_apps.loans.services.economic_policy_reviews import SALT, _state
+
+        self.configure()
+        # Exact pre-consolidation v2 payload: no licence or bronze wire fields.
+        token = signing.dumps(
+            dict(
+                workspace=self.tenant.pk,
+                actor=self.owner.pk,
+                kind="series_rates",
+                values={
+                    "series": self.series.pk,
+                    "effective_from": "2026-11-16",
+                    "gold_monthly_interest_rate": "1.1",
+                    "silver_monthly_interest_rate": "3",
+                },
+                state=_state(self.tenant),
+                state_version=2,
+                date="2026-11-16",
+            ),
+            salt=SALT,
+            compress=True,
+        )
+        payload = self.rate_payload(legacy=True)
+        payload.update(
+            economic_review_token=token,
+            economic_confirm="1",
+            economic_acknowledged="on",
+        )
+        for _ in range(2):
+            self.assertEqual(
+                self.client.post(self.url("pawn_economics_setup"), payload).status_code,
+                302,
+            )
+        self.assertEqual(
+            m.PawnMetalInterestRatePolicy.objects.filter(series=self.series).count(), 2
+        )
+        self.assertEqual(
+            set(
+                m.PawnMetalInterestRatePolicy.objects.filter(
+                    series=self.series
+                ).values_list("license_id", flat=True)
+            ),
+            {self.licence.pk},
+        )
+
+    def test_old_unsigned_form_uses_shared_review_and_rejects_missing_second_rate(self):
+        payload = self.rate_payload(legacy=True)
+        page = self.client.post(self.url("pawn_economics_setup"), payload)
+        self.assertContains(page, "Review configuration change")
+        self.assertTrue(page.context["narrow_forms"][0]["token"])
+        payload["series-rates-silver_monthly_interest_rate"] = ""
+        page = self.client.post(self.url("pawn_economics_setup"), payload)
+        self.assertTrue(page.context["narrow_forms"][0]["form"].errors)
+        self.assertFalse(m.PawnMetalInterestRatePolicy.objects.exists())
+
+    def test_second_rate_failure_rolls_back_first_rate_and_audit(self):
+        from django.core.exceptions import ValidationError
+        from apps.orgs.audit import AuditLog
+        from apps.configuration.models import PreferenceAuditLog
+        from apps.tenant_apps.loans.services.economic_policy_reviews import (
+            preview_economic_change,
+            confirm_economic_change,
+        )
+        from apps.tenant_apps.loans.services.economic_policies import (
+            create_pawn_metal_interest_rate_policy,
+        )
+
+        args = dict(
+            workspace=self.tenant,
+            actor=self.owner,
+            kind="rates",
+            values=dict(
+                series=self.series,
+                effective_from=date(2026, 11, 16),
+                gold_monthly_interest_rate=Decimal("1.1"),
+                silver_monthly_interest_rate=Decimal("3"),
+            ),
+        )
+        _, token = preview_economic_change(**args)
+
+        def fail_second(**kwargs):
+            if kwargs["metal"] == "SILVER":
+                raise ValidationError("Synthetic second-metal failure")
+            return create_pawn_metal_interest_rate_policy(**kwargs)
+
+        with patch(
+            "apps.tenant_apps.loans.services.economic_policy_reviews.create_pawn_metal_interest_rate_policy",
+            side_effect=fail_second,
+        ):
+            with self.assertRaises(ValidationError):
+                confirm_economic_change(**args, token=token, acknowledged=True)
+        self.assertFalse(m.PawnMetalInterestRatePolicy.objects.exists())
+        self.assertFalse(
+            AuditLog.objects.filter(
+                company=self.tenant, description="Updated monthly interest rates."
+            ).exists()
+        )
+        self.assertFalse(
+            PreferenceAuditLog.objects.filter(
+                workspace=self.tenant, key__startswith="loans.calculation.review."
+            ).exists()
+        )

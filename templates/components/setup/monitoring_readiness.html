@@ -10,5 +10,5 @@
   {% else %}<p class="small">{% translate "Add a running series to review its monitoring policy." %}</p>{% endif %}
   <p class="small text-muted">{% translate "Policy coverage is separate from permission to lend. Actual loan health also needs usable financial and collateral evidence; portfolio assessments must be refreshed." %}</p>
   <a href="{% url 'workspace_loans:pawn_economics_setup' company.slug %}?section=monitoring&amp;setup_step=terms&amp;setup_path={{ journey.path }}#monitoring-policy">{% translate "Set up loan monitoring warnings" %}</a>
-  {% include "loans/setup/_monitoring_readiness.html" with monitoring_readiness=business_setup.monitoring_portfolio %}
+  <p class="small mt-2 mb-0"><a href="{% url 'workspace_loans:pawn_risk_portfolio' company.slug %}">{% translate "Open Loan health for evidence and assessment status" %}</a></p>
 </section>

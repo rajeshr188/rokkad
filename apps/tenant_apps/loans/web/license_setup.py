@@ -49,14 +49,16 @@ def license_list(request):
     from apps.tenant_apps.loans.selectors.setup import get_pawn_setup_checklist
 
     register_rows = get_loan_license_register(request.loans_workspace.pk)
-    checklist = get_pawn_setup_checklist(request.loans_workspace, include_monitoring_portfolio=True)
+    checklist = get_pawn_setup_checklist(request.loans_workspace)
     return render(
         request,
         "loans/setup/license_list.html",
         {
             "register_rows": register_rows,
             "loan_setup": checklist,
-            "next_setup_step": next((step for step in checklist["steps"] if not step["complete"]), None),
+            "next_setup_step": next(
+                (step for step in checklist["steps"] if not step["complete"]), None
+            ),
             "can_create_loans": request.loans_workspace_access.can("data.create"),
             "as_of_date": timezone.localdate(),
         },
@@ -87,6 +89,7 @@ def license_register_pdf(request):
 @never_cache
 def license_detail(request, pk):
     from apps.tenant_apps.loans.selectors.series import series_new_loan_status
+
     license = _license_for_workspace(request, pk)
     revisions = license.revisions.select_related("created_by").order_by(
         "-revision_number"
@@ -126,14 +129,22 @@ def license_expiry_notice_create(request, pk):
     except (LoanOperationalNoticeError, ValidationError, ValueError) as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, "License expiry alert queued for the workspace Owner.")
-    return redirect("workspace_loans:license_detail", workspace_slug=request.loans_workspace.slug, pk=license.pk)
+        messages.success(
+            request, "License expiry alert queued for the workspace Owner."
+        )
+    return redirect(
+        "workspace_loans:license_detail",
+        workspace_slug=request.loans_workspace.slug,
+        pk=license.pk,
+    )
 
 
 @loans_setup_required
 @never_cache
 def license_create(request):
-    form = LoanLicenseForm(request.POST if request.method == "POST" else None, request.FILES or None)
+    form = LoanLicenseForm(
+        request.POST if request.method == "POST" else None, request.FILES or None
+    )
     form.instance.workspace = request.loans_workspace
     if request.method == "POST" and form.is_valid():
         try:
@@ -147,7 +158,11 @@ def license_create(request):
             form.add_error("supporting_document", str(exc))
         else:
             messages.success(request, "Loan license and initial evidence created.")
-            return setup_saved_redirect(request, step="license") or redirect("workspace_loans:license_detail", workspace_slug=request.loans_workspace.slug, pk=license.pk)
+            return setup_saved_redirect(request, step="license") or redirect(
+                "workspace_loans:license_detail",
+                workspace_slug=request.loans_workspace.slug,
+                pk=license.pk,
+            )
     return render(request, "loans/setup/license_form.html", {"form": form})
 
 
@@ -172,7 +187,11 @@ def license_update(request, pk):
             form.add_error("supporting_document", str(exc))
         else:
             messages.success(request, "License amendment evidence recorded.")
-            return setup_saved_redirect(request, step="license") or redirect("workspace_loans:license_detail", workspace_slug=request.loans_workspace.slug, pk=license.pk)
+            return setup_saved_redirect(request, step="license") or redirect(
+                "workspace_loans:license_detail",
+                workspace_slug=request.loans_workspace.slug,
+                pk=license.pk,
+            )
     return render(
         request,
         "loans/setup/license_form.html",
@@ -200,8 +219,14 @@ def license_renew(request, pk):
         except LicenseSeriesError as exc:
             form.add_error("supporting_document", str(exc))
         else:
-            messages.success(request, "License renewal evidence recorded and activated.")
-            return setup_saved_redirect(request, step="license") or redirect("workspace_loans:license_detail", workspace_slug=request.loans_workspace.slug, pk=license.pk)
+            messages.success(
+                request, "License renewal evidence recorded and activated."
+            )
+            return setup_saved_redirect(request, step="license") or redirect(
+                "workspace_loans:license_detail",
+                workspace_slug=request.loans_workspace.slug,
+                pk=license.pk,
+            )
     return render(
         request,
         "loans/setup/license_renewal_form.html",
@@ -238,7 +263,11 @@ def license_expire(request, pk):
     license = _license_for_workspace(request, pk)
     expire_license(license, actor=request.user)
     messages.success(request, "Loan license deactivated; existing loans remain linked.")
-    return redirect("workspace_loans:license_detail", workspace_slug=request.loans_workspace.slug, pk=license.pk)
+    return redirect(
+        "workspace_loans:license_detail",
+        workspace_slug=request.loans_workspace.slug,
+        pk=license.pk,
+    )
 
 
 @loans_setup_required
@@ -250,7 +279,11 @@ def license_activate(request, pk):
         messages.success(request, "Loan license activated.")
     except LicenseSeriesError as exc:
         messages.error(request, str(exc))
-    return redirect("workspace_loans:license_detail", workspace_slug=request.loans_workspace.slug, pk=license.pk)
+    return redirect(
+        "workspace_loans:license_detail",
+        workspace_slug=request.loans_workspace.slug,
+        pk=license.pk,
+    )
 
 
 @loans_setup_required
@@ -262,13 +295,22 @@ def series_create(request, license_pk):
     if request.method == "POST" and form.is_valid():
         try:
             create_configured_series(
-                license=license, actor=request.user, request=request, **form.cleaned_data,
+                license=license,
+                actor=request.user,
+                request=request,
+                **form.cleaned_data,
             )
         except (LicenseSeriesError, ValidationError, ValueError) as exc:
-            form.add_error(None, exc.messages if isinstance(exc, ValidationError) else str(exc))
+            form.add_error(
+                None, exc.messages if isinstance(exc, ValidationError) else str(exc)
+            )
         else:
             messages.success(request, "Loan series and numbering sequences created.")
-            return setup_saved_redirect(request, step="lending") or redirect("workspace_loans:license_detail", workspace_slug=request.loans_workspace.slug, pk=license.pk)
+            return setup_saved_redirect(request, step="lending") or redirect(
+                "workspace_loans:license_detail",
+                workspace_slug=request.loans_workspace.slug,
+                pk=license.pk,
+            )
     return render(
         request,
         "loans/setup/series_form.html",
@@ -281,15 +323,27 @@ def series_create(request, license_pk):
 def series_update(request, pk):
     series = _series_for_workspace(request, pk)
     initial = _series_initial(series)
-    form = LoanSeriesSetupForm(request.POST if request.method == "POST" else None, instance=series, initial=initial)
+    form = LoanSeriesSetupForm(
+        request.POST if request.method == "POST" else None,
+        instance=series,
+        initial=initial,
+    )
     if request.method == "POST" and form.is_valid():
         try:
-            update_configured_series(series, actor=request.user, request=request, **form.cleaned_data)
+            update_configured_series(
+                series, actor=request.user, request=request, **form.cleaned_data
+            )
         except (LicenseSeriesError, ValidationError, ValueError) as exc:
-            form.add_error(None, exc.messages if isinstance(exc, ValidationError) else str(exc))
+            form.add_error(
+                None, exc.messages if isinstance(exc, ValidationError) else str(exc)
+            )
         else:
             messages.success(request, "Loan series setup updated.")
-            return setup_saved_redirect(request, step="lending") or redirect("workspace_loans:license_detail", workspace_slug=request.loans_workspace.slug, pk=series.license_id)
+            return setup_saved_redirect(request, step="lending") or redirect(
+                "workspace_loans:license_detail",
+                workspace_slug=request.loans_workspace.slug,
+                pk=series.license_id,
+            )
     return render(
         request,
         "loans/setup/series_form.html",
@@ -298,9 +352,7 @@ def series_update(request, pk):
 
 
 def _license_for_workspace(request, pk):
-    return get_object_or_404(
-        LoanLicense, pk=pk, workspace=request.loans_workspace
-    )
+    return get_object_or_404(LoanLicense, pk=pk, workspace=request.loans_workspace)
 
 
 def _series_for_workspace(request, pk):

@@ -17,6 +17,17 @@ The earlier Workspace-routing baseline remains in the
 
 ## Product and ownership
 
+- The owner selects the setup cleanup following the
+  [eight-stage audit](implementation/setup-to-monitoring-simplification-assessment-20261116.md).
+  Business setup owns the current summary; dashboard setup is a lightweight
+  dismissible reminder, without a second checklist or portfolio scan. Keep manual
+  reminder state, optional team access and active-borrower guidance/checks.
+  Detailed monitoring diagnostics belong in Loan health. One rate writer serves
+  the ordinary editor and the retained old paired-metal field/signature adapter;
+  preserve atomicity, audits, exact retries and stale-review rejection. Do not
+  change the seven-day prospective quote-age default or existing Workspace limits
+  under this cleanup. Price freshness is separate from interest and loan debt.
+
 - The owner approves improvements across all eight [Workspace setup stages](flows/business-setup.md)
   and confirms flexible bullet means principal part-payments before final closure.
   Use existing GOLD-FLEXIBLE/FLEXIBLE_PARTIAL_PAYMENT. New Workspace creation and

@@ -7,6 +7,43 @@ tags: [status, architecture]
 
 # Status
 
+## Setup consolidation and quote-age investigation (16 November)
+
+The owner authorizes the first three cuts in the
+[setup-to-monitoring assessment](implementation/setup-to-monitoring-simplification-assessment-20261116.md#authorized-local-delivery).
+Removed the parallel general checklist/metrics/helper/task partial, unused event
+count and duplicate licence navigation item. Business setup owns the live summary;
+the dashboard keeps a lightweight permission-checked reminder and existing manual
+complete/dismiss/reopen state. Borrower guidance and optional team links remain.
+Basic setup/licence pages no longer load detailed portfolio diagnostics; Loan
+health retains them. On the same fictional data, Business setup's selector falls
+from 74 to 54 queries and drops the separate seven-query general checklist;
+licence setup falls from 73 to 53. These are not production capacity measurements.
+
+One form and atomic reviewed rate writer replace the duplicated register editor,
+view/template path and paired-rate service. Retain a narrow old-field/signature
+adapter for open forms and exact retries, with actor/scope/date audit, locks,
+stale review rejection and rollback. Existing financial agreements and rows stay.
+Quote age protects collateral buying-price evidence, independently of monthly
+interest and monitoring freshness. Keep current owner limits and the seven-day
+prospective fallback; paper recording preserves original facts. This is a date
+check, not another job. Entry setup now explains its purpose and price confirmation.
+
+Final local acceptance passes 480 tests in 210.341 seconds on a fresh exact
+disposable database, including setup/dashboard, rate review/audit/atomicity/retry,
+old signed forms, quote-age boundaries, origination, frozen agreements, monitoring,
+permissions and RLS. Twenty-nine desktop/mobile/no-JavaScript browser checks pass
+without page errors or horizontal overflow. Formatting, lint, app boundaries,
+documentation and repository checks pass. The 34 focused cases overlap the final
+sweep and are not added as unique coverage. Retain the initial stale-label failure
+and reused-database fixture failures as diagnostic records; no financial guard was
+weakened. The exact test database is retired. Review data/media remain on port 8003.
+No schema, dependency, lifecycle, saved-setting, hosted CI or production change is
+selected. The verified batch is committed locally only, not pushed/merged/deployed;
+preview source snapshots are bound to that checkpoint. Keep one existing branch,
+checkout and all recovery/history refs. Remote state remains cached. Next: review
+the local screens, then select one publication batch and final-revision checks.
+
 ## Setup-to-monitoring removal assessment (16 November)
 
 The owner requests an evaluation of unused/unnecessary setup and monitoring

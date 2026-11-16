@@ -14,7 +14,6 @@ from django.views.decorators.http import require_POST
 from django.views.decorators.cache import never_cache
 
 from apps.onboarding.services import (
-    build_workspace_setup_checklist,
     build_workspace_setup_display_state,
     dismiss_workspace_setup,
     mark_workspace_setup_complete,
@@ -209,11 +208,10 @@ def workspace_setup(request, workspace_id=None, company_id=None):
     )
 
     phone_state = business_phone_state(company)
-    setup_checklist = build_workspace_setup_checklist(workspace=company)
     setup_state = build_workspace_setup_display_state(
         user=request.user,
         workspace=company,
-        checklist=setup_checklist,
+        setup_ready=business_setup["ready"],
     )
 
     return render(
@@ -222,7 +220,6 @@ def workspace_setup(request, workspace_id=None, company_id=None):
         {
             "company": company,
             "workspace": company,
-            "setup_checklist": setup_checklist,
             "business_setup": business_setup,
             "business_phone_state": phone_state,
             "journey": journey,

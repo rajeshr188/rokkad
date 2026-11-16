@@ -972,7 +972,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
             },
         )
         blocked = self.client.get(reverse("loans:pawn_loan_create"))
-        self.assertContains(blocked, "Choose lending products")
+        self.assertContains(blocked, "Review repayment type")
         self.assertEqual(
             before, list(LoanNumberSequence.objects.order_by("pk").values())
         )
@@ -2280,9 +2280,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertEqual(existing.approval_snapshots.get().payload, frozen)
 
     def test_series_interest_setup_preview_approval_and_frozen_terms(self):
-        from apps.tenant_apps.loans.services.economic_policies import (
-            create_pawn_series_interest_rates,
-        )
+        from apps.tenant_apps.loans.tests.factories import confirm_test_series_rates
         from apps.tenant_apps.loans.models import PawnMetalInterestRatePolicy
 
         license, series = self._configured_setup()
@@ -2313,7 +2311,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
         confirmation.update(
             economic_confirm="1",
             economic_acknowledged="on",
-            economic_review_token=response.context["series_review_token"],
+            economic_review_token=response.context["narrow_forms"][0]["token"],
         )
         response = self.client.post(
             self.workspace_reverse("loans:pawn_economics_setup"), confirmation
@@ -2366,13 +2364,11 @@ class PawnDraftUiTests(WorkspaceTestCase):
         from unittest.mock import patch
         from apps.tenant_apps.loans.models import PawnMetalInterestRatePolicy
         from apps.tenant_apps.loans.selectors.setup import get_pawn_setup_checklist
-        from apps.tenant_apps.loans.services.economic_policies import (
-            create_pawn_series_interest_rates,
-        )
+        from apps.tenant_apps.loans.tests.factories import confirm_test_series_rates
 
         license, series = self._configured_setup()
         PawnMetalInterestRatePolicy.objects.all().delete()
-        create_pawn_series_interest_rates(
+        confirm_test_series_rates(
             workspace=self.tenant,
             series=series,
             actor=self.owner,

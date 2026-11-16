@@ -16,6 +16,10 @@ release. No production usage inventory or fresh production inspection is claimed
 Remote refs remain cached from the restoration fetch. Keep the same task branch,
 root checkout, historical refs, stashes and recovery checkout.
 
+The owner subsequently authorizes items 1-3 below and investigation of quote age.
+The local delivery at the end of this record implements that bounded scope;
+the original findings and baseline measurements remain preserved here.
+
 ## Findings across the eight stages
 
 | Stage | Excess or confusion | Recommendation | Boundary |
@@ -150,3 +154,60 @@ Retain current approval/disbursal/reversal, completed-paper recording and import
 evidence, licence validity, immutable agreements, dated rule history and tenant
 boundaries. These responsibilities remain required even in a smaller interface.
 Do not reopen the rejected lifecycle redesign under this audit.
+
+## Authorized local delivery
+
+Removed the old general checklist classes/metrics/collectors, including the unused
+loan-event count and uncalled helper, and its task-rendering partial. Settings now
+build only `build_business_setup`; the dashboard displays an authorized reminder
+link and reads its existing user/Workspace reminder state. It does not calculate
+a second checklist. Existing complete/dismiss/reopen records and controls remain;
+optional team links and active-borrower guidance remain. The dashboard reminder
+may remain visible after setup is configured until dismissed or marked complete.
+No new completion model, cache, migration or borrower rule is introduced.
+
+Removed the duplicate Lending setup navigation item while retaining both route
+contracts and access guards. Basic setup and the licence list retain cheap
+monitoring-policy coverage but no longer request/render portfolio diagnostics.
+Loan health retains the existing full evidence, assessment and worker view.
+
+Removed `PawnSeriesInterestForm`, its separate view/template review path and
+`create_pawn_series_interest_rates`. `LendingRatesForm` and the reviewed rate
+commit path now own monthly-rate changes at all supported scopes. The minimal
+old-POST adapter requires the original series/gold/silver fields and retains their
+exact signed values and kind. Both review kinds share one locked atomic writer,
+scope/date/actor audit, stale-review checks and audit-token retry identity.
+There is no newly exposed old editor. Existing policy rows and approved terms are
+unchanged. An invalid second metal or writer failure rolls back the entire pair
+and its audit; a completed retry returns original IDs without another revision.
+
+On the same fictional preview data, the Business setup selector now performs 54
+queries instead of 74 and no longer adds the separate seven-query general
+checklist. The licence checklist performs 53 instead of 73. The dashboard's
+former seven-query setup collector is gone; it keeps the reminder-state read and
+its existing unrelated dashboard work. These are bounded selector observations,
+not measurements of complete request latency or production CPU/RAM savings.
+
+### Why quote age remains
+
+Quote age limits stale buying-price evidence used to value gold/silver/bronze
+collateral. Without it, a forgotten high price could support new lending after a
+market fall. It is unrelated to monthly interest. The existing implementation is
+a read/date comparison, not a scheduler, another backup or an expiry/delete job.
+It cannot guarantee an unchanged market price inside the permitted interval.
+
+The owner-selected prospective fallback stays seven inclusive local calendar
+days; zero requires today's effective quote. Existing owner settings remain.
+Future quotes and changed/withdrawn/replaced quote identities keep their guards.
+Rates supports recording a new price or explicitly confirming an unchanged price
+after checking it. Appraisal-only decisions do not need metal quotes. Completed
+paper recording retains actual historical facts; existing loan debt does not
+change when an evidence-age limit is reached. Monitoring separately assesses
+current evidence under its own freshness settings. Keeping these uses separate
+prevents warning changes from rewriting lending agreements. No age limits,
+approval signatures, debt calculations or financial writers outside rate setup
+are changed by this batch. Entry requirements now explain the purpose plainly.
+
+Local acceptance and Git identity are recorded in [Status](../STATUS.md). Preserve
+the port-8003 fictional review, its data/media and recovery/source anchors; do not
+publish or deploy the held application candidate through this checkpoint.
