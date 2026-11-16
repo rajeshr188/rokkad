@@ -1,51 +1,13 @@
 {% extends "base_tenant.html" %}
 {% load onboarding_tags %}
-
-{% block title %}Loan products{% endblock %}
-
+{% block title %}Repayment type{% endblock %}
 {% block workspace_content %}
 {% setup_navigation_context as setup_journey %}{% include "components/setup/journey_navigation.html" %}
 {% include "loans/setup/_navigation.html" %}
-<div class="app-heading">
-  <div>
-    <h1 class="h3 mb-1">Choose your lending products</h1>
-    <p class="text-muted mb-0">Standard products are prepared for you. Review the repayment rules, loan term and grace period, then enable only the products your business offers.</p>
-  </div>
-</div>
-
-<div class="alert alert-info">Drafts are not available on the new loan form until you enable them. Interest rates and licence/series numbering are configured separately.</div>
-<p class="small text-muted">Saved terms cannot be edited. A new version keeps earlier terms intact, and retiring a product stops its use for new loans without changing existing loans. Changes are recorded in the audit history.</p>
-
-{% for product in products %}
-<div class="card mb-4">
-  <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
-    <span><strong>{{ product.code }}</strong> — {{ product.name }}</span>
-    <a class="btn btn-sm btn-outline-secondary" {% url 'workspace_loans:loan_product_version_create' request.workspace.slug product.pk as setup_target %}href="{% setup_url setup_target %}">Create next version</a>
-  </div>
-  <div class="table-responsive">
-    <table class="table app-table align-middle mb-0">
-      <thead><tr><th>Version</th><th>Repayment</th><th>Frequency</th><th>Loan term</th><th>Grace</th><th>Availability</th><th>Loans</th><th></th></tr></thead>
-      <tbody>
-      {% for version in product.versions.all %}
-      <tr>
-        <td>v{{ version.version }} <span class="badge {% if version.status == 'ACTIVE' %}text-bg-success{% elif version.status == 'DRAFT' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ version.get_status_display }}</span></td>
-        <td>{{ version.get_repayment_structure_display }}<div class="small text-muted">{{ version.get_amortisation_method_display }} · {{ version.get_extra_payment_rule_display }}</div></td>
-        <td>{{ version.get_payment_frequency_display }}</td>
-        <td>{{ version.minimum_tenor_months }}–{{ version.maximum_tenor_months }} months</td>
-        <td>{{ version.operational_grace_days }} days<div class="small text-muted">Operational only; DPD date unchanged</div></td>
-        <td>{{ version.available_from|default:"No start limit" }} – {{ version.available_until|default:"No end limit" }}<details class="small text-muted mt-1"><summary>Calculation reference</summary>{{ version.calculation_contract_version }}</details></td>
-        <td>{{ version.pawn_loans.count }}</td>
-        <td class="text-end">
-          {% if version.status == 'DRAFT' %}<form method="post" action="{% url 'workspace_loans:loan_product_version_activate' request.workspace.slug version.pk %}">{% csrf_token %}{% include "components/setup/journey_fields.html" %}<button class="btn btn-sm btn-success" type="submit" aria-label="Enable {{ product.name }} version {{ version.version }} for new loans">Enable for new loans</button></form>{% endif %}
-          {% if version.status == 'ACTIVE' %}<form method="post" action="{% url 'workspace_loans:loan_product_version_retire' request.workspace.slug version.pk %}">{% csrf_token %}{% include "components/setup/journey_fields.html" %}<button class="btn btn-sm btn-outline-danger" type="submit">Retire</button></form>{% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
-{% empty %}
-<div class="card"><div class="card-body text-center py-5 text-muted">The standard products are missing from this workspace. Contact support to restore the draft choices; no existing loan terms will be changed.</div></div>
-{% endfor %}
+<h1 class="h3">Your repayment type</h1>
+<p>Flexible bullet loans allow principal part-payments before final closure. Review the allowed tenure and enable the draft once. Interest percentages, lending limits and fees are saved under Lending rules.</p>
+<p class="small text-body-secondary">Enabling a draft makes it available for new loans. Existing loans keep their saved product and agreement. A suggested tenure must be within the product's allowed range.</p>
+{% if not has_flexible_product %}<form method="post" action="{% url 'workspace_loans:loan_product_seed_defaults' request.workspace.slug %}" class="mb-3">{% csrf_token %}{% include "components/setup/journey_fields.html" %}<button class="btn btn-outline-primary">Prepare flexible bullet draft</button></form>{% endif %}
+{% for product in products %}{% include "loans/setup/products/_product_card.html" %}{% empty %}<p>Review and enable the flexible bullet draft to finish this step.</p>{% endfor %}
+{% if other_products %}<details><summary>Other retained repayment types and history</summary><p class="small mt-3">These records remain for existing loans and supported older configurations. They do not need enabling for flexible bullet lending.</p>{% for product in other_products %}{% include "loans/setup/products/_product_card.html" %}{% endfor %}</details>{% endif %}
 {% endblock %}

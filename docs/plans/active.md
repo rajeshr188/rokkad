@@ -7,15 +7,28 @@ tags: [plans, active]
 
 # Active work
 
-## Current owner review: setup, policies and defaults
+## Current implementation: smoother setup for flexible bullet lending
+
+The owner approves all eight setup stages and confirms principal part-payments.
+Implement the [focused setup decision](../adr/2026-11-16-focused-flexible-loan-setup.md)
+on the existing branch. Preserve restored origination/lifecycle and the release
+hold. One DRAFT product for new Workspaces, reviewed essential-first defaults,
+clear saved intent, actual-date readiness, price/interest distinction and separate
+monitoring are local for review. Preserve old products, loans and policy values.
+Selected local acceptance passes 308 tests and 23 browser checks. Preserve the
+scoped local checkpoint and fictional port-8003 review; next review this setup
+before selecting one publication batch. Publication and release remain separate.
+See [Status](../STATUS.md).
+
+
+## Completed review: setup, policies and defaults
 
 Use the existing [business setup refresher](../flows/business-setup.md), stages
 1-8, to review the journey from Workspace creation to current monitoring. Separate
-actual behavior from proposed defaults. The owner will identify confusing stages
-before another setup redesign. Restored runtime `361816de`, existing policy values
-and the release hold remain. Next implement bounded terminology, defaults and
-per-selection readiness improvements through existing services after that review;
-financial configuration is not automatically backfilled or overwritten.
+actual behavior from proposed defaults. The owner authorized the bounded setup
+improvements recorded above. Restored runtime `361816de`, existing policy values
+and the release hold remain. Financial configuration is not automatically
+backfilled or overwritten.
 
 
 ## Current owner direction: restore production and hold release

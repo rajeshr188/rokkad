@@ -7,7 +7,7 @@
 <section class="setup-entry" hx-history="false">
   <a {% url 'workspace_loans:license_detail' request.workspace.slug license.pk as setup_target %}href="{% setup_url setup_target %}">&larr; {{ license.name }}</a>
   <h1 class="h3 mt-3">{% if series %}{% translate "Configure series" %}: {{ series.code }}{% else %}{% translate "Add numbering series" %}{% endif %}</h1>
-  <p>{% translate "Choose how new loan and release numbers look. Their counters run separately; saving settings does not issue a number." %}</p>
+  <p>{% translate "Choose how new loan and release numbers look. Their counters run separately; saving settings does not issue a number. If this register is already in use, review the next available number and reserve any used range before new lending." %}</p>
   {% include "components/forms/accessible.html#errors" %}
   <form method="post" action="{% if series %}{% url 'workspace_loans:series_update' request.workspace.slug series.pk %}{% else %}{% url 'workspace_loans:series_create' request.workspace.slug license.pk %}{% endif %}" novalidate>{% csrf_token %}{% include "components/setup/journey_fields.html" %}
     <fieldset class="card card-body mb-3"><legend class="h5">{% translate "1. Series identity" %}</legend>

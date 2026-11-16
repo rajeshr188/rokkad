@@ -336,6 +336,9 @@ def pawn_economics_setup(request):
             dict(kind=kind, form=form, label=label, review=review, token=token)
         )
     context = {
+        "show_terms_first": bool(effective_terms and effective_terms.get("policy"))
+        or action in {"rates", "terms", "entry"}
+        or any(name in request.GET for name in ("license", "series", "effective_from")),
         "setup_section": "lending",
         "history_open": any(
             name in request.GET for name in ("economic_page", "rate_page", "fee_page")

@@ -11,7 +11,6 @@ from django.db import DatabaseError
 
 from apps.orgs.models import CompanyInvitation, Membership
 
-
 COMPLETE = "complete"
 INCOMPLETE = "incomplete"
 UNKNOWN = "unknown"
@@ -156,10 +155,14 @@ def _usable_rate_count(workspace):
     from apps.tenant_apps.loans.selectors.rate_readiness import get_metal_rate_readiness
 
     try:
-        return sum(row["usable"] for row in get_metal_rate_readiness(
-            workspace=workspace, as_of_date=timezone.localdate(),
-        ))
-    except (DatabaseError, ValueError):
+        return sum(
+            row["usable"]
+            for row in get_metal_rate_readiness(
+                workspace=workspace,
+                as_of_date=timezone.localdate(),
+            )
+        )
+    except DatabaseError, ValueError:
         return None
 
 
@@ -195,7 +198,7 @@ def _safe_model_count(app_label: str, model_name: str) -> int | None:
 def _safe_queryset_count(queryset: Iterable[object]) -> int | None:
     try:
         return queryset.count()
-    except (DatabaseError, LookupError, AttributeError, TypeError, ValueError):
+    except DatabaseError, LookupError, AttributeError, TypeError, ValueError:
         return None
 
 
@@ -203,16 +206,37 @@ def build_business_setup(*, workspace):
     """Resume from persisted lending configuration; GET never creates setup records."""
     from django.urls import reverse
     from apps.tenant_apps.loans.selectors.setup import get_pawn_setup_checklist
+
     lending = get_pawn_setup_checklist(workspace, include_monitoring_portfolio=True)
-    steps = [{
-        "key": "business_profile", "title": _("Business details"), "complete": bool(workspace.name),
-        "description": _("Review your business name. Branding is optional."),
-        "action_label": _("Review business details"),
-        "action_url": reverse("workspace_update", kwargs={"workspace_id": workspace.pk}),
-    }, *lending["steps"]]
+    steps = [
+        {
+            "key": "business_profile",
+            "title": _("Business details"),
+            "complete": bool(workspace.name),
+            "description": _("Review your business name. Branding is optional."),
+            "action_label": _("Review business details"),
+            "action_url": reverse(
+                "workspace_update", kwargs={"workspace_id": workspace.pk}
+            ),
+        },
+        *lending["steps"],
+    ]
+    from apps.tenant_apps.loans.services.entry_purpose import (
+        new_loan_entry_purpose,
+        WorkspaceEntryPathConflict,
+    )
+
+    try:
+        entry_purpose, entry_error = new_loan_entry_purpose(workspace=workspace), ""
+    except WorkspaceEntryPathConflict as exc:
+        entry_purpose, entry_error = None, str(exc)
     return {
-        **lending, "steps": steps,
+        "entry_purpose": entry_purpose,
+        "entry_error": entry_error,
+        **lending,
+        "steps": steps,
         "next_step": next((step for step in steps if not step["complete"]), None),
-        "completed_count": sum(step["complete"] for step in steps), "total_count": len(steps),
+        "completed_count": sum(step["complete"] for step in steps),
+        "total_count": len(steps),
         "ready": all(step["complete"] for step in steps),
     }

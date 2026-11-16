@@ -16,6 +16,8 @@ Accepted and historical architecture decisions live here.
 
 ## Current ADRs
 
+- [Focused flexible-bullet setup and reviewed defaults](2026-11-16-focused-flexible-loan-setup.md): one initial DRAFT product, essential-first lending setup, clear scope/date guidance and separate monitoring; preserve the restored financial lifecycle.
+
 - [Restore production loan origination and lifecycle](2026-11-16-restore-production-loan-behavior.md): hold the pending release, retain independent fixes and restore the production baseline; supersedes the origination experiments below.
 
 - Superseded experiment: [Series intent and focused loan entry](2026-11-16-series-intent-focused-loan-entry.md): configure new advances or paper recording once per series, then show the matching essential form; supersedes the per-loan intent experiment.
