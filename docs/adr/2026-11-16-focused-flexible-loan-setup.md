@@ -63,3 +63,25 @@ new/existing Workspace setup, explicit product activation and retry/rollback,
 saved defaults, dated overrides, source-aware errors, financial/recovery guards,
 permissions/RLS and desktop/mobile/no-JavaScript access. Record actual acceptance
 and Git/publication state in Status; no hosted CI or deployment is selected here.
+
+## Authorized consolidation follow-up
+
+After the [eight-stage audit](../implementation/setup-to-monitoring-simplification-assessment-20261116.md),
+the owner selects removal of unused onboarding work, duplicate navigation,
+unnecessary portfolio reads and the redundant register-rate editor/writer.
+Business setup owns the live summary. The dashboard retains an authorized,
+dismissible reminder linking there; it no longer calculates a separate progress
+score or scans lending/monitoring on each visit. Existing manual complete,
+dismiss and reopen state is retained. A configured Workspace may still see this
+lightweight reminder until it is dismissed or marked complete. Team invitations
+remain optional; borrower guidance and command-side borrower checks remain.
+
+Portfolio assessment/evidence diagnostics belong in Loan health. Basic setup
+retains monitoring-policy coverage, independently of permission to lend, without
+loading the full portfolio. No cache or persisted readiness model is introduced.
+One reviewed rate writer serves Workspace/licence/register changes. A narrow
+adapter retains the old paired-metal POST fields and signed review kind for open
+forms and successful retries; it does not retain a second editor or writer.
+Preserve atomic writes, actor/scope/date audit, locks, stale-review checks and
+frozen financial agreements. Quote-age settings and their existing defaults are
+unchanged; explain their buying-price purpose and historical exceptions.

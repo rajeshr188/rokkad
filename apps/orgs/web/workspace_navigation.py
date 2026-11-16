@@ -293,8 +293,8 @@ def workspace_dashboard(request, workspace_id):
         return response
 
     context.update(get_workspace_dashboard_context(workspace=workspace, access=access))
-    if context.get("setup_checklist") is not None:
+    if context.get("can_manage_setup"):
         context["setup_state"] = build_workspace_setup_display_state(
-            user=request.user, workspace=workspace, checklist=context["setup_checklist"]
+            user=request.user, workspace=workspace
         )
     return render(request, "company/workspace_dashboard.html", context)

@@ -130,7 +130,11 @@ class LoansSetupUiTests(WorkspaceTestCase):
         payload.update(
             economic_confirm="1",
             economic_acknowledged="on",
-            economic_review_token=response.context[key],
+            economic_review_token=(
+                response.context["narrow_forms"][0]["token"]
+                if key == "series_review_token"
+                else response.context[key]
+            ),
         )
         return self.tenant_post(reverse("loans:pawn_economics_setup"), payload)
 

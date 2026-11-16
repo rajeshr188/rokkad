@@ -4496,3 +4496,32 @@ msgstr "ऋण नियम तय करें"
 #. Clearer loan setup wording (16 November 2026).
 msgid "Metal buying prices for valuation"
 msgstr "गिरवी मूल्यांकन के लिए धातु खरीद मूल्य"
+msgid "Dashboard reminder"
+msgstr "डैशबोर्ड अनुस्मारक"
+
+msgid "Setup is available or the reminder was marked complete."
+msgstr "सेटअप उपलब्ध है या अनुस्मारक पूरा चिह्नित किया गया है।"
+
+msgid "The saved setup summary above is the current lending checklist. Hiding this reminder does not complete setup or change lending permission."
+msgstr "ऊपर सहेजा गया सेटअप सारांश वर्तमान ऋण चेकलिस्ट है। यह अनुस्मारक छिपाने से सेटअप पूरा नहीं होता और ऋण देने की अनुमति नहीं बदलती।"
+
+msgid "Mark reminder complete"
+msgstr "अनुस्मारक पूरा चिह्नित करें"
+
+msgid "Open Loan health for evidence and assessment status"
+msgstr "साक्ष्य और आकलन की स्थिति के लिए ऋण स्थिति खोलें"
+
+msgid "Review or add borrowers"
+msgstr "उधारकर्ताओं की समीक्षा करें या जोड़ें"
+
+msgid "New loan entry needs an active borrower."
+msgstr "नया ऋण दर्ज करने के लिए सक्रिय उधारकर्ता आवश्यक है।"
+
+msgid "Review your saved licences, numbering, lending rules and monitoring in Business setup. You can work alone; team invitations are optional."
+msgstr "व्यवसाय सेटअप में सहेजे गए लाइसेंस, क्रमांकन, ऋण नियम और निगरानी की समीक्षा करें। आप अकेले काम कर सकते हैं; कर्मचारियों को आमंत्रित करना वैकल्पिक है।"
+
+msgid "Dismiss reminder"
+msgstr "अनुस्मारक छिपाएँ"
+
+msgid "This prevents an old buying price from supporting a new loan after market prices change. It does not change monthly interest or the debt on existing loans. In Rates, record a current buying price or explicitly confirm that the price is unchanged."
+msgstr "बाजार भाव बदलने के बाद पुराने खरीद भाव के आधार पर नया ऋण देने से यह जाँच रोकती है। इससे मासिक ब्याज या मौजूदा ऋण का बकाया नहीं बदलता। भाव पृष्ठ पर वर्तमान खरीद भाव दर्ज करें या स्पष्ट रूप से पुष्टि करें कि भाव नहीं बदला है।"

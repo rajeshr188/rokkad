@@ -9,13 +9,16 @@ tags: [plans, active]
 
 ## Owner review: remove unnecessary setup-to-monitoring work
 
-The [eight-stage source assessment](../implementation/setup-to-monitoring-simplification-assessment-20261116.md)
-identifies proven unused onboarding work, duplicate navigation/checklists/rate
-writers and unnecessary portfolio reads. Review its bounded order before
-implementation. Extra product/scope/calculation retirement needs a read-only
-usage inventory; the restored financial lifecycle and release hold remain.
-The focused setup preview below is retained at `3bba4215`; this assessment changes
-documentation only. Keep the same branch/checkout and batch later publication.
+The owner approves items 1-3 of the [eight-stage source assessment](../implementation/setup-to-monitoring-simplification-assessment-20261116.md).
+Remove unused onboarding work and duplicate navigation, consolidate checklist
+callers/portfolio reads and the register-rate editor/writer, preserving signed
+reviews, audit and retries. Investigate quote age without changing existing
+defaults/settings. This local batch builds on `3bba4215`; review its resulting
+preview before selecting publication. Extra product/scope/calculation retirement
+still needs a read-only usage inventory. Local acceptance passes 480 tests and
+29 browser checks; the scoped checkpoint and port-8003 review are retained.
+Restored lifecycle and release hold remain. Keep the same branch/checkout and
+batch later publication.
 
 ## Current implementation: smoother setup for flexible bullet lending
 

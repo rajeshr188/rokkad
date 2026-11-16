@@ -1,15 +1,6 @@
 """Onboarding service helpers."""
 
-from .setup_checklist import (
-    COMPLETE,
-    INCOMPLETE,
-    UNKNOWN,
-    SetupChecklistItem,
-    WorkspaceSetupChecklist,
-    WorkspaceSetupMetrics,
-    build_workspace_setup_checklist,
-    collect_workspace_setup_metrics,
-)
+from .setup_checklist import build_business_setup
 from .setup_state import (
     WorkspaceSetupDisplayState,
     build_workspace_setup_display_state,
@@ -19,16 +10,9 @@ from .setup_state import (
 )
 
 __all__ = [
-    "COMPLETE",
-    "INCOMPLETE",
-    "UNKNOWN",
-    "SetupChecklistItem",
-    "WorkspaceSetupChecklist",
-    "WorkspaceSetupMetrics",
-    "build_workspace_setup_checklist",
+    "build_business_setup",
     "WorkspaceSetupDisplayState",
     "build_workspace_setup_display_state",
-    "collect_workspace_setup_metrics",
     "dismiss_workspace_setup",
     "mark_workspace_setup_complete",
     "reopen_workspace_setup",

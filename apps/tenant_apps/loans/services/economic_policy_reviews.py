@@ -18,7 +18,6 @@ from apps.tenant_apps.loans.domain.origination_capabilities import capability_no
 from .action_access import require_setup_administration
 from .economic_policies import (
     create_pawn_economic_configuration,
-    create_pawn_series_interest_rates,
     create_pawn_loan_economic_policy,
     create_pawn_metal_interest_rate_policy,
     resolve_pawn_loan_economic_policy,
@@ -165,6 +164,20 @@ def preview_economic_change(*, workspace, actor, kind, values):
     license, series = _scope(workspace, values)
     if kind == "series_rates" and series is None:
         raise ValueError("Choose a series for this rate-only change.")
+    if kind == "series_rates" and (
+        any(
+            values.get(field) is None
+            for field in ("gold_monthly_interest_rate", "silver_monthly_interest_rate")
+        )
+        or set(values)
+        - {
+            "series",
+            "effective_from",
+            "gold_monthly_interest_rate",
+            "silver_monthly_interest_rate",
+        }
+    ):
+        raise ValueError("Review both original register rates using the existing form.")
     day = values.get("effective_from")
     if type(day) is not date:
         raise ValueError("Choose an effective date.")
@@ -462,13 +475,15 @@ def confirm_economic_change(
             )
             if row is not None
         ]
-    elif kind == "series_rates":
-        result = create_pawn_series_interest_rates(
-            workspace=workspace, actor=actor, **values
-        )
-        ids = [row.pk for row in result]
-    elif kind == "rates":
+    elif kind in {"series_rates", "rates"}:
         license, series = _scope(workspace, values)
+        if series is not None:
+            series = (
+                m.LoanSeries.objects.select_for_update()
+                .select_related("license")
+                .get(workspace=workspace, pk=series.pk)
+            )
+            license = series.license
         ids = [
             create_pawn_metal_interest_rate_policy(
                 workspace=workspace,
@@ -482,6 +497,25 @@ def confirm_economic_change(
             for field, metal in RATE_FIELDS.items()
             if values.get(field) is not None
         ]
+        from apps.orgs.audit import AuditLog
+
+        AuditLog.log(
+            "UPDATE",
+            user=actor,
+            company=workspace,
+            description="Updated monthly interest rates.",
+            data={
+                "license_id": license.pk if license else None,
+                "series_id": series.pk if series else None,
+                "policy_ids": ids,
+                "effective_from": str(values["effective_from"]),
+                "rates": {
+                    metal: str(values[field])
+                    for field, metal in RATE_FIELDS.items()
+                    if values.get(field) is not None
+                },
+            },
+        )
     elif kind == "terms":
         result = create_pawn_loan_economic_policy(
             workspace=workspace, actor=actor, **_amended_policy(workspace, values)

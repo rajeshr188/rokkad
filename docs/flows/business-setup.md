@@ -200,3 +200,22 @@ Source anchors: [Workspace creation](../../apps/orgs/services/control_plane.py),
 [forms](../../apps/tenant_apps/loans/web/economic_forms.py),
 [atomic setup](../../apps/tenant_apps/loans/services/economic_policies.py),
 [monitoring](../../apps/tenant_apps/loans/selectors/monitoring_readiness.py).
+
+The subsequent authorized cleanup removes the parallel general checklist and its
+unused event count. This page owns the current summary; the dashboard keeps only
+a dismissible reminder linking here. Dismiss, mark complete and reopen affect
+reminder visibility only. The dashboard no longer automatically scans setup to
+hide its reminder. Team access stays optional and borrower guidance remains.
+Detailed portfolio diagnostics are reached through Loan health, not calculated
+inside each setup page. Monthly-rate changes use one reviewed editor/writer;
+the old paired-metal form is accepted only through its compatibility adapter.
+
+Quote age measures the age of a buying price used for collateral, not a monthly
+interest rate. The inclusive seven-day default prevents an arbitrarily old price
+from supporting a new metal-dependent lending decision. Owners retain existing
+limits; zero requires today's effective quote. Record a current quote or use the
+supported unchanged-price confirmation in Rates when the price has been checked.
+The check is an ordinary read/date comparison, not another scheduled job. Current
+monitoring has an independent evidence-age setting; an old price does not change
+an existing agreement's debt. Completed paper recording retains actual source
+facts and is not a request to approve a new advance using today's prices.

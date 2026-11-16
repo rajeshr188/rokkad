@@ -25,8 +25,8 @@ class WorkspaceSetupDisplayState:
         return not self.is_dismissed and not self.is_complete
 
 
-def build_workspace_setup_display_state(*, user, workspace, checklist):
-    """Return setup display state without creating rows for passive reads."""
+def build_workspace_setup_display_state(*, user, workspace, setup_ready=False):
+    """Read reminder state; only the setup page supplies current readiness."""
     state = (
         WorkspaceSetupState.objects.filter(user=user, workspace=workspace)
         .order_by("-updated_at")
@@ -36,7 +36,7 @@ def build_workspace_setup_display_state(*, user, workspace, checklist):
         state=state,
         is_dismissed=bool(state and state.is_dismissed),
         is_marked_complete=bool(state and state.is_marked_complete),
-        is_checklist_complete=checklist.is_complete,
+        is_checklist_complete=setup_ready,
     )
 
 

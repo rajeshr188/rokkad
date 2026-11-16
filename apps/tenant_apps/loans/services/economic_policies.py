@@ -234,57 +234,6 @@ def create_pawn_metal_interest_rate_policy(
     return policy
 
 
-@transaction.atomic
-def create_pawn_series_interest_rates(
-    *,
-    workspace,
-    series,
-    gold_monthly_interest_rate,
-    silver_monthly_interest_rate,
-    effective_from,
-    actor,
-):
-    """Append both metal overrides together, retaining earlier dated evidence."""
-    require_setup_administration(workspace.pk, actor)
-    _lock_policy_workspace(workspace)
-    series = (
-        LoanSeries.objects.select_for_update()
-        .select_related("license")
-        .get(pk=series.pk, workspace=workspace)
-    )
-    policies = tuple(
-        create_pawn_metal_interest_rate_policy(
-            workspace=workspace,
-            license=series.license,
-            series=series,
-            metal=metal,
-            monthly_interest_rate=rate,
-            effective_from=effective_from,
-            actor=actor,
-        )
-        for metal, rate in (
-            (CollateralMetal.GOLD, gold_monthly_interest_rate),
-            (CollateralMetal.SILVER, silver_monthly_interest_rate),
-        )
-    )
-    from apps.orgs.audit import AuditLog
-
-    AuditLog.log(
-        "UPDATE",
-        user=actor,
-        company=workspace,
-        description="Added series-specific monthly interest rates.",
-        data={
-            "series_id": series.pk,
-            "policy_ids": [p.pk for p in policies],
-            "effective_from": str(effective_from),
-            "gold": str(gold_monthly_interest_rate),
-            "silver": str(silver_monthly_interest_rate),
-        },
-    )
-    return policies
-
-
 def create_pawn_loan_fee_policy(
     *,
     workspace,

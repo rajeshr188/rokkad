@@ -100,6 +100,29 @@ class LendingScopeForm(GroupedPolicyForm, forms.Form):
 
 
 class LendingRatesForm(LendingScopeForm):
+    def __init__(self, *args, legacy_series_rates=False, **kwargs):
+        self.legacy_series_rates = legacy_series_rates
+        super().__init__(*args, **kwargs)
+        if legacy_series_rates:
+            # Already-open forms keep their original fields and signed values.
+            del self.fields["license"], self.fields["bronze_monthly_interest_rate"]
+            for name in (
+                "series",
+                "gold_monthly_interest_rate",
+                "silver_monthly_interest_rate",
+            ):
+                self.fields[name].required = True
+            self.groups = tuple(
+                (title, tuple(name for name in names if name in self.fields))
+                for title, names in self.groups
+            )
+
+    def clean(self):
+        data = super().clean()
+        if self.legacy_series_rates:
+            data.pop("license", None)
+        return data
+
     gold_monthly_interest_rate = forms.DecimalField(
         required=False,
         max_digits=9,

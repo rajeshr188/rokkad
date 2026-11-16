@@ -153,7 +153,7 @@ def get_pawn_setup_requirements(workspace):
     )
 
 
-def get_pawn_setup_checklist(workspace, *, include_monitoring_portfolio=False):
+def get_pawn_setup_checklist(workspace):
     if current_tenant_workspace_id() != workspace.pk:
         raise ValueError("Loan setup must belong to the active Workspace.")
     today = timezone.localdate()
@@ -286,17 +286,11 @@ def get_pawn_setup_checklist(workspace, *, include_monitoring_portfolio=False):
         }
     )
     monitoring_count = sum(row["monitoring_policy"] is not None for row in series_rows)
-    from .monitoring_readiness import get_monitoring_readiness
 
     return {
         "steps": steps,
         "ready": all(step["complete"] for step in steps),
         "as_of_date": today,
-        "monitoring_portfolio": (
-            get_monitoring_readiness(workspace=workspace)
-            if include_monitoring_portfolio
-            else None
-        ),
         "series_rows": series_rows,
         "quote_rows": quote_rows,
         "monitoring": {
