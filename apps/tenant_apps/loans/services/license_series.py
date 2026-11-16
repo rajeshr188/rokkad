@@ -19,6 +19,7 @@ from apps.tenant_apps.loans.models import (
     LoanLicenseRevision,
     LoanNumberSequence,
     LoanSeries,
+    LoanEntryPreference,
     current_tenant_workspace_id,
 )
 
@@ -27,29 +28,102 @@ class LicenseSeriesError(ValueError):
     """Raised when a license, series, or sequence operation is not allowed."""
 
 
+def series_entry_intent(series):
+    """Use this register's explicit choice; broader historical defaults do not decide."""
+    _require_active_workspace(series.workspace_id)
+    return (
+        LoanEntryPreference.objects.filter(
+            workspace_id=series.workspace_id,
+            license_id=series.license_id,
+            series_id=series.pk,
+            purpose__in=("DIRECT", "PAPER"),
+        )
+        .values_list("purpose", flat=True)
+        .first()
+    )
+
+
+@transaction.atomic
+def set_series_entry_intent(series, *, purpose, actor=None, request=None):
+    _require_active_workspace(series.workspace_id)
+    require_setup_administration(series.workspace_id, actor)
+    if purpose not in ("DIRECT", "PAPER"):
+        raise LicenseSeriesError(
+            "Choose new advances or existing paper loans for this series."
+        )
+    Company.objects.select_for_update(no_key=True).get(pk=series.workspace_id)
+    series = (
+        LoanSeries.objects.select_for_update()
+        .select_related("license__workspace")
+        .get(
+            pk=series.pk,
+            workspace_id=series.workspace_id,
+        )
+    )
+    before = series_entry_intent(series)
+    row, _ = LoanEntryPreference.objects.update_or_create(
+        workspace_id=series.workspace_id,
+        license_id=series.license_id,
+        series_id=series.pk,
+        defaults={"purpose": purpose, "updated_by": actor},
+    )
+    if before != purpose:
+        AuditLog.log(
+            "SETTINGS_UPDATE",
+            user=actor,
+            company=series.license.workspace,
+            description=f"Series {series.code}: loan entry intent updated.",
+            data={
+                "entity": "loan_series_entry_intent",
+                "series_id": series.pk,
+                "before": before,
+                "after": purpose,
+            },
+            request=request,
+            success=True,
+        )
+    return row
+
+
 MAX_LICENSE_DOCUMENT_BYTES = 10 * 1024 * 1024
 
 
 @transaction.atomic
-def create_legacy_license_reference(*, workspace, name, source_label, evidence_reference, actor):
+def create_legacy_license_reference(
+    *, workspace, name, source_label, evidence_reference, actor
+):
     """Retain a reviewed historical grouping, never authorize new lending."""
     from .history_setup import require_history_setup_access, _text
+
     require_history_setup_access(workspace.pk, actor)
     _text(evidence_reference, "Legacy licence evidence", 255)
     _text(source_label, "Legacy licence label", 100)
-    license = LoanLicense(workspace=workspace, name=name, license_number=source_label,
-        issued_on=None, expires_on=None, is_active=False, is_legacy_reference=True,
-        notes=evidence_reference, created_by=actor, updated_by=actor)
+    license = LoanLicense(
+        workspace=workspace,
+        name=name,
+        license_number=source_label,
+        issued_on=None,
+        expires_on=None,
+        is_active=False,
+        is_legacy_reference=True,
+        notes=evidence_reference,
+        created_by=actor,
+        updated_by=actor,
+    )
     license.full_clean()
     license.save()
-    revision = _record_license_revision(license, kind=LoanLicenseRevision.Kind.LEGACY_REFERENCE, actor=actor)
+    revision = _record_license_revision(
+        license, kind=LoanLicenseRevision.Kind.LEGACY_REFERENCE, actor=actor
+    )
     _audit_license_revision(revision, actor=actor)
     return license
 
 
 def _require_verified_license(license):
     if license.is_legacy_reference:
-        raise LicenseSeriesError("A legacy reference has unknown validity. Use Verify for new lending with license and numbering evidence first.")
+        raise LicenseSeriesError(
+            "A legacy reference has unknown validity. Use Verify for new lending with license and numbering evidence first."
+        )
 
 
 @transaction.atomic
@@ -106,7 +180,17 @@ def update_license(
     request=None,
     **changes,
 ) -> LoanLicense:
-    allowed = {"name", "business_name", "proprietor_name", "business_address", "license_number", "issuing_authority", "issued_on", "expires_on", "notes"}
+    allowed = {
+        "name",
+        "business_name",
+        "proprietor_name",
+        "business_address",
+        "license_number",
+        "issuing_authority",
+        "issued_on",
+        "expires_on",
+        "notes",
+    }
     unexpected = set(changes) - allowed
     if unexpected:
         raise LicenseSeriesError(
@@ -148,7 +232,9 @@ def renew_license(
     _require_active_workspace(license.workspace_id)
     require_setup_administration(license.workspace_id, actor)
     if supporting_document is None:
-        raise LicenseSeriesError("A supporting license document is required for renewal.")
+        raise LicenseSeriesError(
+            "A supporting license document is required for renewal."
+        )
     if expires_on < timezone.localdate():
         raise LicenseSeriesError("A renewal cannot already be expired.")
     license = LoanLicense.objects.select_for_update().get(pk=license.pk)
@@ -221,7 +307,9 @@ def create_series(
     return series
 
 
-def update_series(series: LoanSeries, *, name: str | None = None, code: str | None = None, actor=None) -> LoanSeries:
+def update_series(
+    series: LoanSeries, *, name: str | None = None, code: str | None = None, actor=None
+) -> LoanSeries:
     _require_active_workspace(series.workspace_id)
     require_setup_administration(series.workspace_id, actor)
     update_fields = ["updated_at"]
@@ -243,15 +331,26 @@ def set_series_active(series: LoanSeries, *, is_active: bool, actor=None) -> Loa
     # Acquire the audit's Workspace dependency before the series. NO KEY UPDATE
     # remains compatible with financial rows' foreign-key checks.
     Company.objects.select_for_update(no_key=True).get(pk=series.workspace_id)
-    locked = LoanSeries.objects.select_for_update().get(pk=series.pk, workspace_id=series.workspace_id)
+    locked = LoanSeries.objects.select_for_update().get(
+        pk=series.pk, workspace_id=series.workspace_id
+    )
     if locked.is_active != is_active:
         before = locked.is_active
         locked.is_active = is_active
         locked.save(update_fields=["is_active", "updated_at"])
-        AuditLog.log("SETTINGS_UPDATE", user=actor, company=series.license.workspace,
+        AuditLog.log(
+            "SETTINGS_UPDATE",
+            user=actor,
+            company=series.license.workspace,
             description=f"Series {series.code}: {'opened' if is_active else 'stopped'} for new loans.",
-            data={"entity": "loan_series_availability", "series_id": series.pk,
-                  "before": before, "after": is_active}, success=True)
+            data={
+                "entity": "loan_series_availability",
+                "series_id": series.pk,
+                "before": before,
+                "after": is_active,
+            },
+            success=True,
+        )
     series.is_active = locked.is_active
     return series
 
@@ -267,6 +366,7 @@ def create_configured_series(
     release_prefix: str,
     number_width: int,
     maximum_number: int,
+    entry_purpose=None,
     actor=None,
     request=None,
 ) -> LoanSeries:
@@ -285,6 +385,10 @@ def create_configured_series(
         actor=actor,
         request=request,
     )
+    if entry_purpose:
+        set_series_entry_intent(
+            series, purpose=entry_purpose, actor=actor, request=request
+        )
     return series
 
 
@@ -299,6 +403,7 @@ def update_configured_series(
     release_prefix: str,
     number_width: int,
     maximum_number: int,
+    entry_purpose=None,
     actor=None,
     request=None,
 ) -> LoanSeries:
@@ -318,6 +423,10 @@ def update_configured_series(
         actor=actor,
         request=request,
     )
+    if entry_purpose:
+        set_series_entry_intent(
+            series, purpose=entry_purpose, actor=actor, request=request
+        )
     return series
 
 
@@ -364,7 +473,10 @@ def configure_sequence(
     require_setup_administration(series.workspace_id, actor)
     kind = LoanDocumentKind(document_kind).value
     with transaction.atomic():
-        sequence, created = LoanNumberSequence.objects.select_for_update().get_or_create(
+        (
+            sequence,
+            created,
+        ) = LoanNumberSequence.objects.select_for_update().get_or_create(
             series=series,
             document_kind=kind,
             defaults={
@@ -383,7 +495,13 @@ def configure_sequence(
             sequence.updated_by = actor
             sequence.full_clean()
             sequence.save(
-                update_fields=["prefix", "width", "maximum_number", "updated_by", "updated_at"]
+                update_fields=[
+                    "prefix",
+                    "width",
+                    "maximum_number",
+                    "updated_by",
+                    "updated_at",
+                ]
             )
         new_configuration = _sequence_configuration(sequence)
 
@@ -399,25 +517,39 @@ def configure_sequence(
 
 
 @transaction.atomic
-def reserve_sequence_through(*, series, document_kind, last_used_number, evidence_reference, actor):
+def reserve_sequence_through(
+    *, series, document_kind, last_used_number, evidence_reference, actor
+):
     """Reserve a reviewed historical range without issuing or recycling numbers."""
     _require_active_workspace(series.workspace_id)
     require_setup_administration(series.workspace_id, actor)
     if type(last_used_number) is not int or last_used_number < 0:
-        raise LicenseSeriesError("The last used number must be a nonnegative whole number.")
-    if (not isinstance(evidence_reference, str) or not evidence_reference.strip()
-            or len(evidence_reference) > 255
-            or any(ord(c) < 32 or ord(c) == 127 for c in evidence_reference)):
-        raise LicenseSeriesError("Supply a bounded evidence reference for the reserved range.")
+        raise LicenseSeriesError(
+            "The last used number must be a nonnegative whole number."
+        )
+    if (
+        not isinstance(evidence_reference, str)
+        or not evidence_reference.strip()
+        or len(evidence_reference) > 255
+        or any(ord(c) < 32 or ord(c) == 127 for c in evidence_reference)
+    ):
+        raise LicenseSeriesError(
+            "Supply a bounded evidence reference for the reserved range."
+        )
     try:
         sequence = LoanNumberSequence.objects.select_for_update().get(
-            workspace_id=series.workspace_id, series_id=series.pk,
+            workspace_id=series.workspace_id,
+            series_id=series.pk,
             document_kind=LoanDocumentKind(document_kind).value,
         )
     except LoanNumberSequence.DoesNotExist as exc:
-        raise LicenseSeriesError("Configure the sequence before reserving its historical range.") from exc
+        raise LicenseSeriesError(
+            "Configure the sequence before reserving its historical range."
+        ) from exc
     if last_used_number > sequence.maximum_number:
-        raise LicenseSeriesError("The historical range exceeds the configured sequence maximum.")
+        raise LicenseSeriesError(
+            "The historical range exceeds the configured sequence maximum."
+        )
     before = sequence.next_number
     if before > last_used_number:
         return sequence
@@ -425,35 +557,56 @@ def reserve_sequence_through(*, series, document_kind, last_used_number, evidenc
     sequence.updated_by = actor
     sequence.full_clean()
     sequence.save(update_fields=["next_number", "updated_by", "updated_at"])
-    AuditLog.log("SETTINGS_UPDATE", user=actor, company=series.license.workspace,
+    AuditLog.log(
+        "SETTINGS_UPDATE",
+        user=actor,
+        company=series.license.workspace,
         description=f"Reserved historical {sequence.document_kind} numbers for series {series.code}.",
-        data={"entity": "loan_number_sequence_reservation", "sequence_id": sequence.pk,
-              "series_id": series.pk, "before": before, "after": sequence.next_number,
-              "last_used_number": last_used_number, "evidence_reference": evidence_reference},
-        success=True)
+        data={
+            "entity": "loan_number_sequence_reservation",
+            "sequence_id": sequence.pk,
+            "series_id": series.pk,
+            "before": before,
+            "after": sequence.next_number,
+            "last_used_number": last_used_number,
+            "evidence_reference": evidence_reference,
+        },
+        success=True,
+    )
     return sequence
 
 
 def assert_series_can_issue(
-    series: LoanSeries, *, as_of_date: date | None = None, document_kind=None, for_update=False
+    series: LoanSeries,
+    *,
+    as_of_date: date | None = None,
+    document_kind=None,
+    for_update=False,
 ) -> None:
     _require_active_workspace(series.workspace_id)
     # Closing an existing loan is servicing, not permission to lend again.
     if document_kind == LoanDocumentKind.PAWN_LOAN_RELEASE:
         return
     if for_update:
-        series = LoanSeries.objects.select_for_update(of=("self",)).select_related("license").get(
-            pk=series.pk, workspace_id=series.workspace_id)
+        series = (
+            LoanSeries.objects.select_for_update(of=("self",))
+            .select_related("license")
+            .get(pk=series.pk, workspace_id=series.workspace_id)
+        )
     if not series.is_active:
         raise LicenseSeriesError("The selected loan series is stopped for new loans.")
     if not series.license.is_active:
         raise LicenseSeriesError("The selected loan license is inactive.")
-    latest = series.license.revisions.order_by('-revision_number').first()
+    latest = series.license.revisions.order_by("-revision_number").first()
     if latest is not None and latest.kind == LoanLicenseRevision.Kind.IMPORTED_SOURCE:
-        raise LicenseSeriesError('Review and save the imported licence in setup before issuing a new loan. Its source evidence is retained separately.')
+        raise LicenseSeriesError(
+            "Review and save the imported licence in setup before issuing a new loan. Its source evidence is retained separately."
+        )
     if series.license.is_expired(as_of_date):
         raise LicenseSeriesError("The selected loan license has expired.")
-    if series.license.issued_on and series.license.issued_on > (as_of_date or timezone.localdate()):
+    if series.license.issued_on and series.license.issued_on > (
+        as_of_date or timezone.localdate()
+    ):
         raise LicenseSeriesError("The selected loan license is not yet valid.")
 
 
@@ -513,7 +666,7 @@ def _validated_license_document(uploaded):
     content = uploaded.read()
     try:
         uploaded.seek(0)
-    except (AttributeError, OSError):
+    except AttributeError, OSError:
         pass
     if not content:
         raise LicenseSeriesError("The supporting license document is empty.")
@@ -526,7 +679,9 @@ def _validated_license_document(uploaded):
     elif content.startswith(b"\xff\xd8\xff"):
         mime_type = "image/jpeg"
     else:
-        raise LicenseSeriesError("Only PDF, PNG, or JPEG license documents are supported.")
+        raise LicenseSeriesError(
+            "Only PDF, PNG, or JPEG license documents are supported."
+        )
     filename = Path(getattr(uploaded, "name", "license-document")).name[:255]
     return bytes(content), filename, mime_type
 
@@ -534,23 +689,23 @@ def _validated_license_document(uploaded):
 def _audit_license_revision(revision, *, actor, request=None):
     workspace = revision.license.workspace
     AuditLog.log(
-            "SETTINGS_UPDATE",
-            user=actor,
-            company=workspace,
-            description=(
-                f"Recorded {revision.get_kind_display().lower()} evidence for "
-                f"loan license {revision.license_number}."
-            ),
-            data={
-                "entity": "loan_license_revision",
-                "license_id": revision.license_id,
-                "revision_id": revision.pk,
-                "revision_number": revision.revision_number,
-                "kind": revision.kind,
-                "document_sha256": revision.sha256,
-            },
-            request=request,
-            success=True,
+        "SETTINGS_UPDATE",
+        user=actor,
+        company=workspace,
+        description=(
+            f"Recorded {revision.get_kind_display().lower()} evidence for "
+            f"loan license {revision.license_number}."
+        ),
+        data={
+            "entity": "loan_license_revision",
+            "license_id": revision.license_id,
+            "revision_id": revision.pk,
+            "revision_number": revision.revision_number,
+            "kind": revision.kind,
+            "document_sha256": revision.sha256,
+        },
+        request=request,
+        success=True,
     )
 
 
@@ -567,18 +722,18 @@ def _audit_sequence_configuration(
 ) -> None:
     workspace = sequence.series.license.workspace
     AuditLog.log(
-            "SETTINGS_UPDATE",
-            user=actor,
-            company=workspace,
-            description=f"Configured {sequence.document_kind} numbering for series {sequence.series.code}.",
-            data={
-                "entity": "loan_number_sequence",
-                "sequence_id": sequence.pk,
-                "series_id": sequence.series_id,
-                "created": created,
-                "old": old_configuration,
-                "new": new_configuration,
-            },
-            request=request,
-            success=True,
+        "SETTINGS_UPDATE",
+        user=actor,
+        company=workspace,
+        description=f"Configured {sequence.document_kind} numbering for series {sequence.series.code}.",
+        data={
+            "entity": "loan_number_sequence",
+            "sequence_id": sequence.pk,
+            "series_id": sequence.series_id,
+            "created": created,
+            "old": old_configuration,
+            "new": new_configuration,
+        },
+        request=request,
+        success=True,
     )

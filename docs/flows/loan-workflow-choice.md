@@ -40,15 +40,16 @@ or expired reviews must be refreshed. A price replaced at the same amount still
 needs review. Current quote-based lending uses today's actual agreement date;
 do not move an earlier actual payment to today to pass validation.
 
-New loan has no Workspace entry-path setting. In the single **Loan number** section,
-select **Record an existing paper loan** and enter its actual original number.
-The new-number preview is hidden; a blank original number cannot record a new
-ordinary loan or acquire an invented original number. The same editor
-shows the original agreement/source fields and still ends with **Record loan**.
+New loan first selects a series. The owner declares **Make new advances** or
+**Record existing paper loans** once in that series's configuration. The matching
+focused form then shows the current-loan fields and generated number, or the
+original agreement/date/number fields. There is no per-loan intent checkbox or
+competing number choice. An unconfigured series requires setup; broader Workspace
+or licence defaults do not guess intent. Both still end with **Record loan**.
 A date alone does not decide whether a loan is historical. Register/licence scopes
 resolve economic terms and numbering; source admission retains its factual checks.
-Both kinds of new entry share one creation identity, so changing original details
-after a completed save recovers that loan instead of posting another origin.
+Both kinds share one creation identity. Retrying a completed form recovers its
+original saved loan instead of posting another origin.
 
 ## Earlier records and recovery
 

@@ -61,7 +61,7 @@ class UnifiedLoanEntryTests(WorkspaceTestCase):
             self.set_entry_path(purpose)
             page = client.get(path)
             self.assertEqual(page.context["entry_purpose"], "direct")
-            self.assertContains(page, "data-original-loan-number")
+            self.assertNotContains(page, "data-existing-loan-intent")
             self.assertContains(page, 'value="record"')
             self.assertNotContains(page, 'name="confirmed"')
         setup = client.get(
@@ -96,9 +96,9 @@ class UnifiedLoanEntryTests(WorkspaceTestCase):
     def test_number_intent_has_one_section_and_does_not_reserve_a_number(self):
         client, path = self._entry_client()
         page = client.get(path)
-        self.assertContains(page, "Record an existing paper loan")
+        self.assertNotContains(page, "data-existing-loan-intent")
         self.assertContains(page, "data-loan-number-section", count=1)
-        self.assertContains(page, 'name="number"', count=1)
+        self.assertNotContains(page, 'name="number"')
         self.assertNotContains(page, "Original loan details, for an existing record")
         self.assertContains(page, "Assigned when you choose Record loan")
         self.seq.refresh_from_db()

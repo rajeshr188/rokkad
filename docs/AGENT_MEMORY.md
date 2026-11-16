@@ -122,18 +122,24 @@ The earlier Workspace-routing baseline remains in the
   padding, format money with existing paise/grouping rules, and preserve all
   calculation inputs, threshold decisions, fingerprints and frozen evidence.
 
-- New loan has one editor and Record loan action. One Loan number section offers
-  a visible "Record an existing paper loan" choice. It shows the new-number preview
-  or original-number input; explicit paper intent requires its actual number and
-  must never fall back to current lending or prefill an invented original number.
-  Original number/details expose source-specific fields; no Workspace default
-  or date alone selects the journey. Retain current-lending versus original-fact
+- The owner rejects the universal form/per-loan checkbox and selects
+  [series-first focused entry](adr/2026-11-16-series-intent-focused-loan-entry.md).
+  Declare new advances or paper recording once in series configuration, using the
+  existing exact series-scoped preference and audited setup writer. No Workspace/
+  licence inheritance guesses intent. New loan selects the series and opens its
+  essential form, with generated numbers for new advances or actual original
+  numbers for paper records. No per-loan intent checkbox, duplicate sidebar or
+  mode-expansion script belongs in the configured form. Keep optional details
+  collapsed and errors/required facts visible. Date alone never chooses source.
+  Configuration changes affect future entry, not saved loans; stale unsaved forms
+  refuse reinterpretation, while completed retries recover their original result.
+  Retain current-lending versus original-fact
   validation and authority, frozen cash/proceeds meaning and historical limits.
   Both presentations share one actor/Workspace-bound creation identity and must
   recover an existing save across source-detail changes. Keep selected photo
   inputs through browser refreshes; no opposite-form cache or browser storage.
   Old source URLs, signed confirmations and specialist recovery retain their
-  existing guards. See the [decision](adr/2026-11-15-unified-new-loan-original-details.md).
+  existing guards. This supersedes the earlier original-details presentation.
 
 - Translate/default original-detail fields only when expanding the native editor
   (`borrower`, or native `loan_date` without `borrower_id` when the empty customer

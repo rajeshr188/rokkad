@@ -37,6 +37,11 @@ def entry_presentation(request):
         or (not posted and values.get("entry") == "paper")
         else "direct"
     )
+    series_entry = getattr(request, "loan_series_entry", {})
+    if series_entry:
+        purpose = (
+            "paper" if series_entry["series_entry_purpose"] == "PAPER" else "direct"
+        )
     # Only expansion from the native editor needs translated fields/defaults.
     # Already-issued original-record forms retain their explicit source shape.
     native_editor = "borrower" in request.POST or (
@@ -78,6 +83,7 @@ def entry_presentation(request):
             data[name] = value
         request.POST = data
     return purpose, {
+        **series_entry,
         "direct_new_entry": purpose == "direct",
         "entry_changing": changing,
         "entry_change_error": "",

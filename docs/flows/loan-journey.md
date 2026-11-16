@@ -72,13 +72,12 @@ Unused drafts can be cancelled with a reason; numbers remain in history.
 
 ## 2. Prepare a business, identify a borrower, describe the pledge
 
-Routine **New loan** has one editor and one **Record loan** action. For a record
-that already has an original number, select **Record an existing paper loan** in
-the single **Loan number** section and enter it; source-specific fields become
-available. The new-number preview gives way to the required original number.
-There is no Workspace
-entry-path choice or payout-status question. Licence/register choices govern
-numbering and economic terms.
+Routine **New loan** selects a series, whose owner-configured intent is **Make new
+advances** or **Record existing paper loans**. It opens a focused form with a
+generated number or the required actual original number respectively. There is
+one **Record loan** action and no repeated per-loan intent or payout-status
+question. An unconfigured series needs setup first. Licence/register choices
+still govern numbering and economic terms.
 Both purposes share searchable customer, series/product/date/tenure,
 item allocation, add/remove, camera/upload and the entered-facts summary.
 Current entry validates lending and records ACTIVE or saves a draft; paper records the actual

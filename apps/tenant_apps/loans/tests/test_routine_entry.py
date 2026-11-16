@@ -638,7 +638,7 @@ class RoutineEntryTests(WorkspaceTestCase):
         client, path = self._entry_client()
         page = client.get(path)
         self.assertEqual(page.context["entry_purpose"], "direct")
-        self.assertContains(page, "Record an existing paper loan")
+        self.assertContains(page, "Expected loan number")
         self.assertNotContains(page, 'name="entry_selection"')
 
     def test_invalid_item_retains_entered_facts_and_does_not_allocate_number(self):

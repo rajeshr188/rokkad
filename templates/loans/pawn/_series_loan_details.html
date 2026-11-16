@@ -1,0 +1,8 @@
+{{ entry_fields.series }}
+<div class="row g-3">
+  <div class="col-md-6">{% include "components/forms/accessible.html#field" with field=entry_fields.customer %}{% if can_add_customer %}<a class="small" href="{% url 'workspace_slug_party_create' request.workspace.slug %}" target="_blank" rel="noopener">+ Add customer</a>{% endif %}</div>
+  {% if entry_purpose == 'paper' %}<div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.number %}<p class="small text-body-secondary">Use the original paper number.</p></div>{% endif %}
+  <div class="col-md-6">{% include "components/forms/accessible.html#field" with field=entry_fields.loan_date %}</div>
+  <div class="col-12"><details {% if entry_fields.product.errors or form.source_reference.errors %}open{% endif %}><summary class="small">Product and reference details</summary><div class="row g-3 mt-1"><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=entry_fields.product %}</div>{% if entry_purpose == 'paper' %}<div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.source_reference %}</div>{% endif %}</div></details></div>
+</div>
+{% if entry_purpose == 'direct' %}<div class="small mt-2">Expected loan number: <strong>{{ selected_number_preview.value|default:"Assigned when recorded" }}</strong></div>{% endif %}

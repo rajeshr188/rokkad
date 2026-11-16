@@ -8,6 +8,13 @@ related: [../adr/2026-11-15-unified-new-loan-original-details.md, single-record-
 
 # Unified New loan and original record details
 
+**Superseded routine presentation:** the owner rejects this universal form and
+the 16 November per-loan checkbox as bulky. The selected
+[series-first replacement](../adr/2026-11-16-series-intent-focused-loan-entry.md)
+configures intent once per series and shows the matching essential form. The
+dated implementation/acceptance records below remain historical evidence; shared
+recording, source validation, retry and recovery contracts are retained.
+
 The 16 November owner-review refinement is recorded in the
 [single-number follow-up](#16-november-visible-paper-intent-and-one-number-section).
 The earlier checkpoints below preserve their acceptance dates and scope.

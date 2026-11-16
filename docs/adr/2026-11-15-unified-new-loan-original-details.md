@@ -1,5 +1,5 @@
 ---
-status: accepted-local
+status: superseded
 owner: loans
 updated: 2026-11-16
 tags: [loans, origination, simplification, source-evidence]
@@ -7,6 +7,11 @@ related: [2026-11-15-single-record-loan-action.md, 2026-10-20-loan-preparation-a
 ---
 
 # One New loan editor with optional original details
+
+Routine intent/form selection is superseded by the owner's
+[series-first decision](2026-11-16-series-intent-focused-loan-entry.md). The shared
+recording/evidence/identity contracts below remain; neither the collapsed original
+details nor the later per-loan checkbox is the selected routine presentation.
 
 After reviewing the first Record loan increment locally, the owner requests the
 recommended unification and cleanup. Payout evidence does not require a separate

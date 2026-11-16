@@ -5,21 +5,12 @@
     {% else %}<div>Draft reference: <strong>{{ loan.display_reference }}</strong></div><div class="text-body-secondary">The official number is assigned when you record the loan.</div>{% endif %}
   </div>
 {% else %}
-  <fieldset class="border rounded p-3 mt-2" data-loan-number-section>
-    <legend class="float-none w-auto px-1 fs-6 mb-1">Loan number</legend>
-    {% if original_details %}<div class="form-check mb-2">
-      {{ original_details.existing_paper_loan }}<label class="form-check-label" for="{{ original_details.existing_paper_loan.id_for_label }}">{{ original_details.existing_paper_loan.label }}</label>
-    </div>{% endif %}
+  <div class="small mt-2" data-loan-number-section>
     <div data-new-loan-number>
       <p class="small mb-1">New loan &middot; Expected loan number</p>
       <div id="expected-loan-number" class="fw-semibold" role="status" aria-live="polite" data-select-message="{% translate 'Select a series to see its expected loan number.' %}" data-unavailable-message="{% translate 'Number unavailable' %}">{% if selected_number_preview.value %}{{ selected_number_preview.value }}{% elif selected_number_preview.error %}{{ selected_number_preview.error }}{% else %}{% translate "Select a series to see its expected loan number." %}{% endif %}</div>
       <p class="small text-body-secondary mb-0 mt-1">Assigned when you choose Record loan. This preview does not reserve the number.</p>
     </div>
-    {% if original_details %}<div data-original-loan-details>
-      <p class="small text-body-secondary my-2">For a loan already recorded in a paper book, select the option above and enter its original number. You will retain the actual date, agreed terms and known history.</p>
-      {% include "components/forms/accessible.html#field" with field=original_details.number %}
-      <button class="btn btn-sm btn-outline-secondary mt-2" type="submit" name="action" value="entry_change" formnovalidate>Apply original number</button>
-    </div>{% endif %}
-  </fieldset>
+  </div>
   {{ number_previews|json_script:"loan-number-previews" }}
 {% endif %}

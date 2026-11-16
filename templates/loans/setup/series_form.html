@@ -13,6 +13,8 @@
     <fieldset class="card card-body mb-3"><legend class="h5">{% translate "1. Series identity" %}</legend>
       <div class="row"><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.name %}</div><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.code %}</div></div>
       {% include "components/forms/accessible.html#field" with field=form.is_active %}
+      {% include "components/forms/accessible.html#field" with field=form.entry_purpose %}
+      {% if request.GET.return_to_entry == '1' or request.POST.return_to_entry == '1' %}<input type="hidden" name="return_to_entry" value="1">{% endif %}
     </fieldset>
     <fieldset class="card card-body mb-3"><legend class="h5">{% translate "2. Number format and limit" %}</legend>
       <p class="small">{% translate "Example only: prefix PL-A- with 5 digits produces PL-A-00001 for counter 1. Check the saved previews on the license page for your actual next numbers." %}</p>
