@@ -34,12 +34,18 @@ build evidence and require new verification; they are not silently relabelled `/
 Host preflight accepts either metadata version only to calculate staging reserve;
 it still asserts no artifact/CI acceptance or deployment.
 
-Twenty-two artifact/preflight tests pass on Windows and native Linux, including
+Twenty-three artifact/preflight tests pass on Windows and native Linux, including
 an engine-normalized ID absent from the input graph and rejection of a changed
 runtime config with matching labels/layers. A real save of the existing
 accepted-main local image (`5923d971`, config `634339b345c3`) passes the new parser:
 eight layers, OCI plus Docker metadata, 203,335,122 compressed bytes. This validates
 real archive compatibility; it does not establish a new application release.
+The standalone bundle has Python 3.11 syntax coverage and uses stdlib APIs only;
+the current production host actually runs Python 3.14.4, Docker 29.8.1 / API 1.56.
+A preliminary portability check detects 3.14-only formatting of a redundant
+exception tuple. A single `ValueError` handler covers both JSON and Unicode decode
+errors, and the final syntax guard passes. This is a portability correction, not
+a claim that the current production interpreter rejected the original syntax.
 
 ## Completed local rehearsal
 
