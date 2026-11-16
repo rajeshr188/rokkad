@@ -227,6 +227,7 @@ def workspace_setup(request, workspace_id=None, company_id=None):
             "business_phone_state": phone_state,
             "journey": journey,
             "setup_review": review,
+            "can_choose_workflow": access_context["access"].can("workspace.transfer"),
             "can_import_loans": activity.can_write
             and access_context["access"].can("data.import"),
             "activation_required": activity.mode == "recovery",

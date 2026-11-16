@@ -1,11 +1,14 @@
 ---
-status: accepted-local
+status: superseded
 owner: loans
 updated: 2026-11-16
 tags: [loans, series, origination, user-review]
 related: [2026-11-15-unified-new-loan-original-details.md, 2026-11-16-direct-loan-recording-and-reversal.md]
 ---
 
+
+**Superseded by owner decision:** [restore production loan behavior](2026-11-16-restore-production-loan-behavior.md).
+The implementation and acceptance below are retained history, not release scope.
 # Declare series intent once and show its focused loan form
 
 The owner rejects the universal form and subsequent per-loan paper checkbox as

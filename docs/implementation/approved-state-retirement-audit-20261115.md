@@ -6,6 +6,11 @@ tags: [loans, lifecycle, simplification, recovery]
 related: [../adr/2026-11-15-single-record-loan-action.md, loan-origination-lifecycle-review-20261115.md]
 ---
 
+
+**Superseded implementation direction (16 November):** the owner selects
+[restoration of production loan behavior](../adr/2026-11-16-restore-production-loan-behavior.md)
+and holds the pending application release. The findings/checkpoints below remain
+historical evidence; they do not authorize continuing or deploying the redesign.
 # Internal APPROVED-state retirement audit
 
 ## Recommendation and priority

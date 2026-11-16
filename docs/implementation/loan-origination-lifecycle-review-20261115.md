@@ -6,6 +6,11 @@ tags: [loans, origination, lifecycle, simplification, review]
 related: [pawn-lending-simplification-audit-20261114.md, ../adr/2026-10-23-authorized-staff-loan-completion.md, ../adr/2026-10-20-loan-preparation-and-payout-timing.md]
 ---
 
+
+**Superseded implementation direction (16 November):** the owner selects
+[restoration of production loan behavior](../adr/2026-11-16-restore-production-loan-behavior.md)
+and holds the pending application release. The findings/checkpoints below remain
+historical evidence; they do not authorize continuing or deploying the redesign.
 # Review of the proposed Draft to Active origination lifecycle
 
 ## Recommendation and scope

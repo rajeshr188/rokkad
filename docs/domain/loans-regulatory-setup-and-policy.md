@@ -12,50 +12,39 @@ related:
 
 # Loans Regulatory Setup And Policy
 
+**16 November:** production loan behavior is restored locally under the
+[restoration decision](../adr/2026-11-16-restore-production-loan-behavior.md).
+The pending application release is held; this is not a production deployment.
+
+Independent changes retained locally: separate lending/monitoring setup with
+paginated histories and compact numeric display. Calculated monitoring LTV uses
+at most two percentage decimals; configured limits retain up to four. These
+presentation rules preserve stored inputs and thresholds.
+
 ## Business lending terms and entry preference
 
-Setup has separate **Lending terms** and **Monitoring** sections. Each loads its
-own forms and paginated history; all saved policy versions remain reachable.
-Lending terms presents effective terms for a selected register
+The local setup simplification presents effective terms for a selected register
 and date, with source-aware rates, calculation rules, fees, tenure and prospective
 valuation. Narrow rate/tenure/upfront changes use the existing policy writers and
 review. A narrower calculation policy remains a complete override, which the
 operator must review; it does not acquire implicit per-field inheritance.
 
-New loan selects a series and uses its explicit intent: new advances or existing
-paper recording. Configure this once on the series; use the existing exact
-series-scoped entry-preference row. An unset choice requires configuration, with
-no Workspace/licence fallback. Focused forms share Record loan while retaining
-current lending and original-fact validation, actual dates/numbers and known
-history. Broader historical preference rows remain portability/history evidence.
-Changing present series intent never reclassifies existing loans or their evidence.
-Licence/register choices still resolve numbering and economic terms. These
-presentation changes do not rewrite existing contracts or servicing rules.
+The New loan screen uses one saved Workspace entry preference. When absent,
+consistent legacy scoped preferences can supply that one default; a conflict
+requires an owner decision in lending setup. Scoped historical preferences stay
+stored for portability and history. The screen preference does not establish
+payment, change loan terms, number assignment, monitoring or servicing behavior.
 See the [implementation and release boundary](../implementation/business-lending-terms-20261017.md).
-
-An eligible unpaid retained approval can be refreshed to today's reviewed terms
-as a numbered draft, then recorded through the ordinary Record loan review.
-Preserve its saved LTV exception/reason and prior agreement/document evidence;
-draft preparation creates neither a replacement agreement nor a payment. Current
-policy/quote checks and independent edit, approval, recording and applicable LTV
-grants remain enforced. Already-paid source facts keep their actual dates. See
-the [bounded valuation decision](../adr/2026-11-16-unpaid-valuation-returns-to-recording.md)
-and [Status](../STATUS.md) for publication and deployment acceptance.
 
 ## Current monitoring and retained entry references
 
-Calculated monitoring LTV displays as a percentage to at most two decimal places;
-configured six-place ratios retain up to four percentage places. Display rounding
-does not change threshold comparisons, fingerprints or saved financial evidence.
-
 The local [approval numbering implementation](../implementation/approval-numbering-20261017.md)
-keeps new direct preparations unnumbered until agreement capture in Record loan.
-Their existing ID supplies a draft reference; register/product can be corrected before issuance
+keeps new direct preparations unnumbered until first approval. Their existing ID
+supplies a draft reference; register/product can be corrected before issuance
 after ordinary scope, product and economic validation. Issued numbers are never
 recycled or moved, including after reopening. Existing numbered drafts and paper
 original-number claims retain their identity. Number assignment order follows
-first agreement capture, independently of loan dates. Routine recording captures
-that agreement and payout atomically, without a persisted APPROVED stage.
+first approval, independently of loan dates; SIMPLE combines approval/payout.
 
 Routine paper entry prefers a known setup reference applicable on the original
 date, without requiring another economic policy today. A retained current-setup

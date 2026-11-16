@@ -1,7 +1,6 @@
 """Bound fields for the shared routine editor; financial adapters stay separate."""
 
 from django.core.exceptions import ValidationError
-from django import forms
 
 from apps.tenant_apps.loans.domain import LoanDocumentKind
 from apps.tenant_apps.loans.models import LoanNumberSequence
@@ -11,16 +10,9 @@ from apps.tenant_apps.loans.services.number_allocation import preview_number
 def routine_entry_context(request, form, *, purpose):
     from .entry_presentation import common_entry_fields
 
-    series_entry = getattr(request, "loan_series_entry", {})
-    if series_entry:
-        name = "series_id" if purpose == "paper" else "series"
-        form.fields[name].widget = forms.HiddenInput()
-
     return dict(
         entry_fields=common_entry_fields(form, purpose),
         routine_editor=True,
-        paper_number_required=bool(series_entry)
-        or request.POST.get("existing_paper_loan") in ("on", "true", "True", "1"),
         **(_paper_number_context(form) if purpose == "paper" else {}),
         **(_paper_agreement_context(form) if purpose == "paper" else {}),
         entry_photo_reselect=bool(request.FILES),
@@ -71,14 +63,6 @@ def _paper_number_context(form):
 
 def prepare_paper_number_defaults(form):
     """Prefill routine presentation only; submitted financial facts are never replaced."""
-    if form.is_bound and form.data.get("existing_paper_loan") in (
-        "on",
-        "true",
-        "True",
-        "1",
-    ):
-        # Explicit original-record intent must supply its real number.
-        return
     context = _paper_number_context(form)
     suggested = (context["paper_number_hint"] or {}).get("value")
     if not suggested or (

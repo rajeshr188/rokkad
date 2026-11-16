@@ -6,6 +6,11 @@ tags: [loans, simplification, origination, validation]
 related: [../adr/2026-11-15-unified-new-loan-original-details.md, single-record-loan-action-20261115.md, pawn-lending-simplification-audit-20261114.md]
 ---
 
+
+**Superseded implementation direction (16 November):** the owner selects
+[restoration of production loan behavior](../adr/2026-11-16-restore-production-loan-behavior.md)
+and holds the pending application release. The findings/checkpoints below remain
+historical evidence; they do not authorize continuing or deploying the redesign.
 # Unified New loan and original record details
 
 **Superseded routine presentation:** the owner rejects this universal form and

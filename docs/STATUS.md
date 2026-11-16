@@ -7,6 +7,49 @@ tags: [status, architecture]
 
 # Status
 
+## Current direction: restore production loan behavior; release held (16 November)
+
+The owner selects restoration of production loan origination and lifecycle and
+holds the pending application release. This supersedes the single-action,
+unified-form, direct-state and series-first experiments below. The previous
+22:00 IST approval is not authority to deploy the now-rejected candidate.
+No fresh architecture rewrite is selected. See the
+[restoration decision](adr/2026-11-16-restore-production-loan-behavior.md) and
+[scope and verification record](implementation/production-loan-restoration-20261116.md).
+
+Working locally on the existing follow-up branch, preserving checkpoint
+`8a53e4a6`, the print-fix ref, release records, stashes and recovery checkout.
+Fresh fetch confirms remote main remains `d1349fc8`; production source remains
+last verified `22bf77a2`, not freshly queried during this local operation.
+Restore production entry/configuration and approval/disbursal/reversal/renewal/
+valuation semantics. Retain persisted-LTV completion, numeric display, ticket
+fitting, shared collateral conversion, earlier-receipt disclosure, paginated
+lending/monitoring setup, Data tools retirement, CI and operational improvements.
+No schema/data rollback, image build, push, hosted CI or production mutation is
+selected. The working source and fictional port-8003 preview restore production
+behavior. Other running local apps retain their existing images. The final
+expanded local sweep passes 788 tests in 608.533 seconds, including SIMPLE and
+EXTENDED entry, paper/preparation recording, approval/disbursal, reversal, renewal,
+permissions/RLS, concurrency/retry/rollback, issued documents, exact recovery and
+historical migration checks. Twenty-one JavaScript checks and desktop/mobile/
+no-JavaScript browser review pass. The first 723-case sweep identifies ten stale
+fixture/assertion failures; retained setup/display assertions and existing scoped
+redirect/missing converter fixtures are corrected, without changing financial
+writers. Do not sum overlapping runs as unique coverage.
+
+Source parity verifies 98 explicit selections and 16 unchanged independent files;
+core financial writers match production syntax. No migration differs. Formatting,
+lint, app boundaries, documentation links/archives and repository hygiene pass.
+The exact disposable test DB is retired; preview loans/media and historical refs
+remain. The restoration is saved as one scoped local checkpoint. It is not
+pushed, merged or deployed; remote main still includes the rejected candidate.
+The earlier series-first preview/results are superseded historical checkpoints.
+Next: owner review of the restored journey, then select one publication batch and
+its required exact-revision checks before choosing a new release. The complexity
+review recommends tracing one concrete duplication after this baseline is stable,
+not creating a fresh parallel lending engine.
+
+
 ## Owner rejects bulky form; series-first replacement verified locally (16 November)
 
 The owner rejects the universal form and per-loan intent checkbox. The selected

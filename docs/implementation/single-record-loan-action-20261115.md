@@ -6,6 +6,11 @@ tags: [loans, origination, simplification, regression, compatibility]
 related: [../adr/2026-11-15-single-record-loan-action.md, loan-origination-lifecycle-review-20261115.md, pawn-lending-simplification-audit-20261114.md]
 ---
 
+
+**Superseded implementation direction (16 November):** the owner selects
+[restoration of production loan behavior](../adr/2026-11-16-restore-production-loan-behavior.md)
+and holds the pending application release. The findings/checkpoints below remain
+historical evidence; they do not authorize continuing or deploying the redesign.
 # One ordinary Record loan action
 
 The owner clarifies that recording an ACTIVE ordinary loan is itself the

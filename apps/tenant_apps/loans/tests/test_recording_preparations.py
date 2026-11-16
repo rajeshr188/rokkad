@@ -416,7 +416,7 @@ class RecordingPreparationTests(WorkspaceTestCase):
         )
         self.assertFalse(draft.loan_events.exists())
 
-    def test_detail_uses_record_loan_instead_of_new_approval_or_date_warning(self):
+    def test_detail_uses_completed_review_instead_of_new_approval_or_date_warning(self):
         client, _ = self._entry_client()
         draft = self.save()
         page = client.get(
@@ -425,7 +425,9 @@ class RecordingPreparationTests(WorkspaceTestCase):
             )
         )
         self.assertEqual(page.status_code, 200)
-        self.assertEqual(page.context["primary_action"]["label"], "Record loan")
+        self.assertEqual(
+            page.context["primary_action"]["label"], "Review completed payout"
+        )
         self.assertFalse(page.context["can_approve"])
         self.assertFalse(page.context["can_complete_payout"])
 

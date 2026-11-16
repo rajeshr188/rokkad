@@ -67,7 +67,7 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         counts = (m.PawnLoan.objects.count(), m.PawnLoanEvent.objects.count())
         result = self.client.post(self.path, data)
         self.assertEqual(result.context["entry_purpose"], "direct")
-        self.assertNotContains(result, 'name="entry_selection"')
+        self.assertEqual(result.context["entry_selection"], "auto")
         self.assertTrue(result.context["direct_new_entry"])
         self.assertEqual(result.context["submission_token"], data["submission_token"])
         self.assertEqual(
@@ -109,7 +109,7 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         )
         page = self.client.get(self.path + "?entry=direct")
         self.assertEqual(page.context["form"]["tenure_months"].value(), 12)
-        self.assertNotContains(page, "data-direct-tenure open")
+        self.assertFalse(page.context["direct_tenure_open"])
         self.assertContains(page, "Standing setup: 12 months")
         self.assertContains(page, 'id="expected-loan-number"', count=1)
         self.assertContains(page, 'id="id_tenure_months"', count=1)

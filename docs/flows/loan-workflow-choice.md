@@ -1,74 +1,114 @@
 ---
 status: active
 owner: project
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [loans, workflow, roles]
 ---
 
-# Record a loan
+# Choose a loan workflow
 
-## Ordinary entry
+**16 November:** production loan behavior is restored locally under the
+[restoration decision](../adr/2026-11-16-restore-production-loan-behavior.md).
+The pending application release is held; this is not a production deployment.
 
-Enter the customer, register, loan date, collateral allocations and terms. Check
-the calculated amounts on the same form, then choose **Record loan**. That action
-declares that the borrower was paid on the loan date and records the loan as
-ACTIVE. It records the fact; it does not send a bank transfer. There is no second
-payout-date field, payout checkbox or separate approval action in ordinary entry.
+## Choose the entry that matches the facts
 
-**Save draft** retains unfinished work without recording payout or consuming an
-official number. To resume a saved draft, review its saved agreement, then choose
-**Record loan**. Edits require the existing edit permission. A repeated creation
-form recovers its original outcome and never applies changed values; use Edit
-draft to change a saved preparation.
+| What happened | Start here | What the action means |
+|---|---|---|
+| You are preparing a new loan and have not paid the borrower | **Loans → New loan**; keep payout as not yet paid | Save an unnumbered draft, then review and confirm through the Workspace's approval/payout workflow. Preparation alone creates no debt or payment. |
+| The borrower was already paid today or earlier and this loan is not yet recorded | **Loans → New loan**; set “Has the money already been paid?” to **Yes — payout already completed** | Record the original agreement and the payout that already happened. Confirmation does not approve a new loan or pay again. |
+| A Rokkad draft exists, but its payout already happened | Open that draft and choose **Record completed payout** | Complete the existing draft while preserving its identities, photos and history. Do not start a second loan. |
+| A Rokkad approval exists, and the borrower was already paid on the loan date | Open that loan and choose **Record an earlier payout** | Review and record the actual payout against retained approval evidence; this specialist path preserves the original approval and does not pay again. |
+| You are bringing in a source loan's opening balance and available evidence | Use [legacy opening import](legacy-opening-import.md) | Admit the scoped opening position with source lineage; this is not ordinary new lending or a claim that missing earlier events are known. |
+| You need to preserve a complete source transaction history | Use [complete-history import](loans-history-import.md) | Stage, validate and reconcile the supported history before its separate commit. |
 
-Recording freezes the validated terms, rates, fee deductions and accepted LTV
-exception, allocates the official number and records payout/obligations in one
-transaction. The loan date is the actual business date; system timestamps retain
-when the recording happened. Unknown historical time is not invented.
+Same-day and older completed payouts use the same completed-fact route when no
+Rokkad approval is being retained. A loan with native approval evidence uses the
+specialist earlier-payout review above. Enter the actual source date and payment
+evidence; do not move an old payout to today to make it fit current lending rules.
+For the full journey and its boundaries, see [The loan journey](loan-journey.md)
+and [earlier payout evidence](earlier-payout-and-daily-prices.md).
 
-## Authority and validation
+The loan detail page places a **Check before continuing** summary before the next
+action: customer, loan date, tenure, principal, advance interest, deducted fees and
+net amount to pay. Review collateral/photos through the nearby link. Draft amounts
+are a current preview; approval still validates the latest evidence. On approved
+loans, the breakdown comes from frozen approval evidence rather than current rates.
+An unavailable breakdown is shown explicitly, not replaced with guessed deductions.
 
-Staff need view, approval and payout operation permissions to record a current
-loan, plus the LTV-exception permission when applicable. Data-entry permission
-alone does not authorize activation. These existing grant names remain for
-compatibility; this change grants nobody additional access. Workspace membership,
-commercial/lifecycle availability and forced row isolation remain independent.
+An owner opens Settings > Loan workflow (also linked in Loan setup). The simple
+workflow is the default: one authorized action saves the new agreement, approves
+it and records the actual payout. Choose **Separate approval and disbursal** when
+your Workspace needs those responsibilities as distinct steps. The owner can
+change the setting at any time; adding staff does not change it or grant permissions.
+Existing recorded workflow choices are retained. Existing workspaces that still
+had the automatic separate-step default were switched to the simple default.
 
-Current lending keeps its licence, product, collateral, photo, valuation, LTV and
-quote-freshness checks. Review is actor/Workspace/loan/date/source bound; changed
-or expired reviews must be refreshed. A price replaced at the same amount still
-needs review. Current quote-based lending uses today's actual agreement date;
-do not move an earlier actual payment to today to pass validation.
+In the simple workflow, staff need data view, approval and payout permissions.
+On New loan, check the agreement and calculated amounts, enter the actual payment
+date, confirm that you reviewed the agreement and paid the borrower, then choose
+**Save, approve and record payout**. Draft creation, current approval and actual
+payout evidence are committed together. **Save draft** remains available when
+preparation should stop before payment; the existing review action can complete a
+saved draft later. A repeated creation form does not apply edited inputs; use Edit
+draft on the saved loan instead. If the payment already happened before recording,
+use the completed-payout route instead of creating a new current payout.
+This records payment; it does not transfer money. Success opens the active loan;
+Print/PDF remains available separately. A changed review or a review older than
+one hour must be refreshed; repeated submission does not record a second disbursal.
+For valuations using metal quotes, approval requires positive quotes within the
+Workspace's maximum age (seven days by default) and today's loan/disbursal dates.
+A changed quote requires another review even when
+its price is unchanged. Appraisal-only loans keep their existing date behavior.
+New reviews also bind the signed-in actor, reviewed payout date and complete
+economic/photo policy. If the payment date changes, refresh the review rather
+than submitting an old confirmation. Previously issued signed reviews remain
+accepted under their original validation contract.
 
-New loan first selects a series. The owner declares **Make new advances** or
-**Record existing paper loans** once in that series's configuration. The matching
-focused form then shows the current-loan fields and generated number, or the
-original agreement/date/number fields. There is no per-loan intent checkbox or
-competing number choice. An unconfigured series requires setup; broader Workspace
-or licence defaults do not guess intent. Both still end with **Record loan**.
-A date alone does not decide whether a loan is historical. Register/licence scopes
-resolve economic terms and numbering; source admission retains its factual checks.
-Both kinds share one creation identity. Retrying a completed form recovers its
-original saved loan instead of posting another origin.
+Completed paper entry uses the same agreement/amounts layout, followed by its
+original source and any known transactions, completeness and custody information.
+Its final action is **Record completed payout**: no new payment or retrospective
+digital lending approval is performed. Saved-draft recording and explicit
+origination correction use the same summary, keeping retained attempts visible.
+This does not remove source-specific checks from retained-native reviews.
 
-## Earlier records and recovery
+Both payment forms label the effective date **Payment date** and link validation
+errors to fields. Empty submissions show errors without recording payment. In
+combined mode a missing/expired review needs **Refresh review** and another deliberate
+confirmation; reloading never silently confirms payment. The separate-disbursal
+page uses the same approved monetary breakdown as the command, which rechecks
+eligibility on submission. These form improvements do not alter existing roles.
 
-| Existing facts | Supported route |
-| --- | --- |
-| An earlier completed payout has not been recorded | Completed-payout entry with its actual number, date, amounts and source evidence; no invented retrospective approval or second payment. |
-| A saved original-record draft exists | Record loan against that same preparation; preserve item/photo identities and the original agreement. |
-| A retained APPROVED loan exists from an older workflow | Complete or correct it through its guarded existing route, preserving frozen approval and issued documents. Never mark it paid merely to remove a stage. |
-| Source history begins at an opening checkpoint | Reviewed opening import; unknown earlier transactions remain unknown. |
-| Complete source history is available | Supported history validation, reconciliation and commit; no duplicate financial origin. |
+In separate mode, a preparer creates/edits the draft, an approver approves its
+terms, and a disburser records payment. Roles need data view plus the relevant
+data create/edit or Can approve loans / Can disburse loans permission. Owner and
+Admin have approval/disbursal by default; ordinary Member does not. Assign an
+appropriate role with both permissions for renewal, which activates a successor.
+Assign an appropriate existing role through Team; custom role permissions are managed with
+the Workspace's owner-managed role-permissions screen. Changes affect every member
+assigned that role in the Workspace. There is no requirement for separate individuals.
+**Draft — awaiting approval** and **Approved — awaiting payout** explain ordinary
+handoffs even when the current reader lacks the next action's permission.
+The owner retains workflow selection; staff with both operation grants can use
+combined completion without ownership powers. No existing grants are changed by
+the implementation. Optional enforced independent approval remains future work;
+see the [staff-completion decision](../adr/2026-10-23-authorized-staff-loan-completion.md).
 
-SIMPLE/EXTENDED is retired as an ordinary workflow choice. The old owner settings
-URL explains the single action; an EXTENDED POST is rejected. An old approval-only
-POST redirects to review without approval, numbering or payout. Existing `complete`
-form submissions and issued review tokens keep their original validation contract.
+Switching either way preserves all history and pending states. An already
+approved loan remains in the separate disbursal flow even after choosing combined mode.
+If its market quote is outdated or replaced, return it to draft and obtain a
+fresh approval. Old approvals lacking market quote evidence also need reapproval;
+previous approval history remains intact. See [Metal prices](metal-rate-entry.md).
+If a workflow changes while a review page is open, the combined submission checks
+the current setting and rejects it when separate operations are required.
 
-APPROVED and approval-linked snapshots remain compatibility storage for retained
-records, internal atomic completion and specialist corrections/reversals. They
-are not an independent new operator stage. Earlier approvals, permanent numbers
-and documents remain immutable; cancellation and supported compensation preserve
-history. See the [decision](../adr/2026-11-15-single-record-loan-action.md) for the
-subsequent schema-retirement boundary. This local implementation has not deployed.
+The workflow setting is introduced by orgs.0006 and the owner default/data migration by orgs.0014; operation permissions use orgs.0007. Migration 0014 preserves workspaces with recorded workflow changes and records its automatic updates. It adds no grants; no runtime web/worker role receives migration authority.
+
+The local [one-loan LTV exception](../adr/2026-10-19-loan-ltv-exceptions.md) is an
+optional advanced section in the ordinary direct editor. Only separately
+authorized staff can set/clear it. Final approval requires both grants and
+freezes the normal limit, accepted loan limit, reason and authorizer. It does
+not change standing setup or risk-warning thresholds, and a renewal successor
+needs its own lending decision. Existing standalone partial-release restrictions
+remain. Historical recording needs its genuine source evidence, not a newly
+invented approval exception. Export loan records chooses the compatible profile.

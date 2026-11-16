@@ -6,7 +6,7 @@
 <section class="loan-directory" aria-labelledby="loan-directory-title" hx-history="false">
   <div class="app-heading directory-heading">
     <h1 id="loan-directory-title">{% translate "Loans" %}</h1>
-    {% if can_create_loans %}<a class="btn btn-primary" href="{% counter_url 'workspace_slug_loan_create' request.workspace.slug from_page=True %}"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{% translate "New loan" %}</a>{% endif %}
+    {% if can_create_loans %}<a class="btn btn-primary" href="{% counter_url 'workspace_loans:pawn_loan_create' request.workspace.slug from_page=True %}"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{% translate "New loan" %}</a>{% endif %}
   </div>
 
   {% if not readiness.ready %}<div class="alert alert-warning"><strong>Setup required for new lending.</strong> {{ readiness.message }}
@@ -89,6 +89,7 @@
   <details class="directory-tools mt-4"><summary>{% translate "Reports, releases and setup" %}</summary><div class="d-flex flex-wrap gap-2 mt-2">
     {% if can_review_paper_backlog %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:paper_backlog' request.workspace.slug %}">Paper-book progress</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}">{% translate "Reports & reconciliation" %}</a>
+    {% if can_create_loans %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_create' request.workspace.slug %}?entry=paper">Record completed loan</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'workspace_portability:archive_list' workspace_slug=request.workspace.slug %}">Retained source documents &amp; snapshots</a>
     {% if 'loan.release' in batch_actions %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:loan_closing_create' request.workspace.slug %}">{% translate "Close / release loans" %}</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_release_list' request.workspace.slug %}">{% translate "All releases" %}</a>
