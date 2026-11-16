@@ -10,6 +10,14 @@ related: [../adr/2026-11-15-single-record-loan-action.md, loan-origination-lifec
 
 ## Recommendation and priority
 
+**16 November selection:** the owner selects the bounded
+[direct-recording and reversal decision](../adr/2026-11-16-direct-loan-recording-and-reversal.md).
+It replaces the new recording/renewal intermediate write and native reversal
+outcome, while retaining legacy APPROVED storage/readers and unpaid valuation
+compatibility. The findings below are the original audit; complete state/schema
+retirement is not inferred from this selected increment. See [Status](../STATUS.md)
+for implementation acceptance.
+
 The ordinary journey is already Enter facts -> Review -> Record loan -> ACTIVE.
 Further simplification is possible inside the financial commands, but deleting
 the approval snapshot model would remove evidence used throughout servicing.

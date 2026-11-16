@@ -145,12 +145,6 @@ def pawn_loan_ticket_pdf(request, pk):
             pk=loan.pk,
             workspace=request.loans_workspace,
         )
-        if loan.state == "DRAFT":
-            return HttpResponse(
-                "Loan ticket is unavailable while the loan is an editable draft.",
-                status=409,
-                content_type="text/plain",
-            )
         from apps.tenant_apps.loans.services.borrower_corrections import (
             borrower_document_fingerprint,
         )
@@ -158,7 +152,7 @@ def pawn_loan_ticket_pdf(request, pk):
         approval = loan.approval_snapshots.order_by("-version").first()
         from apps.tenant_apps.loans.services.recorded_collections import recording_for
 
-        if recording_for(loan):
+        if loan.state != "DRAFT" and recording_for(loan):
             return _recorded_document_response(request, loan)
         if (
             approval
@@ -185,6 +179,12 @@ def pawn_loan_ticket_pdf(request, pk):
                         ),
                     ),
                 )
+        if loan.state == "DRAFT":
+            return HttpResponse(
+                "A new loan ticket is unavailable while the loan is an editable draft. Only an already-issued ticket can be retrieved.",
+                status=409,
+                content_type="text/plain",
+            )
         payload = PawnLoanDocumentProjectionBuilder.loan_ticket(loan)
         response = _configurable_document_response(
             request,

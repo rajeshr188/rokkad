@@ -1,11 +1,39 @@
 ---
 status: active
 owner: project
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [plans, active]
 ---
 
 # Active work
+
+## Current priority: verify the release workflow
+
+The owner prioritizes the image-archive verifier compatibility correction and a
+local release rehearsal before further app simplification. Keep the verified
+loan increment below as a scoped local checkpoint. Close archive descriptor /
+config / ordered-layer binding and builder/target identity checks, then rehearse
+the build-once, runtime/static/migration and recovery path with synthetic data.
+No hosted CI, push or production app deployment is selected.
+
+## Verified local loan lifecycle increment
+
+The owner selects [direct recording and reversal](../adr/2026-11-16-direct-loan-recording-and-reversal.md).
+Implement and verify the bounded local batch: capture the existing agreement
+inside recording/renewal, finish DRAFT -> ACTIVE without an intermediate approval
+state, and return eligible native payout reversals to numbered DRAFT. Preserve
+independent grants, historical issued documents, immutable financial evidence
+and legacy APPROVED/recovery compatibility. No schema retirement or deployment
+is selected. See [Status](../STATUS.md) for actual test and Git acceptance.
+
+Production operations return to maintenance: the shared 4 GB resize, receipt
+isolation and four-hour backup routine are installed. Historical custody is
+closed at 26 old DBs, ten checkpoints and 84 journals, with sixteen checkpoint
+originals retained. Do not restart that archival batch. Verify normal scheduled
+work and daytime capacity; keep publication batched. The image-archive verifier
+compatibility correction remains a prerequisite before the next app promotion.
+The dated operating checkpoints below preserve their earlier scope and findings;
+they are superseded by current Status, not instructions to repeat the operations.
 
 ## Remaining production storage retirement
 
@@ -19,7 +47,7 @@ bounded log retention before retirement; review protected R2 history afterward.
 No deletion, archival upload, production change, new task ref or hosted CI occurs
 in the audit. Keep its exact private manifest and scoped local documentation.
 
-## Current priority: lower production compute cost
+## Production compute-cost checkpoint (15 November)
 
 The owner-authorized [overnight optimization](../implementation/development-deployment-efficiency-20261115.md)
 supersedes the preparation-only statements below. Receipt isolation and the

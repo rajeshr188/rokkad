@@ -429,7 +429,7 @@ def _reverse_pawn_loan_event_at(
             raise PawnReversalError(
                 "Disbursal reversal requires the PawnLoan to remain active."
             )
-        to_state = PawnLoanState.APPROVED.value
+        to_state = PawnLoanState.DRAFT.value
         original.loan.state = to_state
         original.loan.updated_by = actor
         original.loan.save(update_fields=["state", "updated_by", "updated_at"])

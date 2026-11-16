@@ -69,10 +69,17 @@ The earlier Workspace-routing baseline remains in the
   engine-specific ID. Authenticated archive decryption is separate from independent
   Docker import on a compatible engine. Retain deep-layer recovery failures;
   do not flatten historical images merely to qualify them for expiry.
+- The owner selects [direct recording and reversal](adr/2026-11-16-direct-loan-recording-and-reversal.md):
+  capture the existing immutable agreement inside new recording/renewal, then
+  DRAFT -> ACTIVE without the intermediate APPROVED write. Eligible native payout
+  reversal returns to numbered DRAFT under existing administrator/dependency checks;
+  edit and recording grants remain independent. Retrieve existing issued ticket
+  bytes, but never issue a new official ticket for an editable draft. Read Status
+  for implementation acceptance; no schema or old evidence removal is selected.
 - Internal APPROVED-state retirement is distinct from retaining frozen agreement
   snapshots and historical approval vocabulary. Renewal, payout reversal,
-  documents and exact recovery depend on those contracts. Reverse-to-draft is an
-  unimplemented proposal changing editability. Recovery's field-shape signature
+  documents and exact recovery depend on those contracts. Reverse-to-draft is
+  now selected through the bounded decision above. Recovery's field-shape signature
   omits Django choices, so enum removal alone is not an archive compatibility
   gate. See the [dependency audit](implementation/approved-state-retirement-audit-20261115.md).
 

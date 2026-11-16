@@ -10,16 +10,31 @@ from django.utils import timezone
 from apps.orgs.models import Membership, Role
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans.tests import test_collateral_reappraisal as fixtures
-from apps.tenant_apps.loans.services import approve_pawn_loan, disburse_pawn_loan, reopen_pawn_loan
-from apps.tenant_apps.loans.services.loan_workflow import make_earlier_payout_review, record_earlier_payout
+from apps.tenant_apps.loans.services import (
+    approve_pawn_loan,
+    disburse_pawn_loan,
+    reopen_pawn_loan,
+)
+from apps.tenant_apps.loans.services.loan_workflow import (
+    make_earlier_payout_review,
+    record_earlier_payout,
+)
 from apps.tenant_apps.rates.services import withdraw_quote
 from apps.tenant_apps.rates.models import Rate
 
 
-@override_settings(STORAGES={"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
+@override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
+    }
+)
 class EarlierPayoutTests(WorkspaceTestCase):
-    setup_tenant = classmethod(fixtures.CollateralReappraisalTests.setup_tenant.__func__)
+    setup_tenant = classmethod(
+        fixtures.CollateralReappraisalTests.setup_tenant.__func__
+    )
     make_loan = fixtures.CollateralReappraisalTests.make_loan
 
     @classmethod
@@ -38,33 +53,58 @@ class EarlierPayoutTests(WorkspaceTestCase):
         return make_earlier_payout_review(self.loan, actor=actor or self.actor)
 
     def record(self, token, **changes):
-        values = dict(actor=self.actor, token=token, reason="Paper ticket issued on the actual date", confirmed=True)
+        values = dict(
+            actor=self.actor,
+            token=token,
+            reason="Paper ticket issued on the actual date",
+            confirmed=True,
+        )
         values.update(changes)
         return record_earlier_payout(self.loan.pk, **values)
 
     def test_late_recording_preserves_date_history_and_actor_and_is_idempotent(self):
         creator = self.actor
-        recorder = get_user_model().objects.create_user(username="recording-admin", first_name="Recording", last_name="Admin", email="recorder@example.test")
-        Membership.objects.create(user=recorder, company=self.tenant, role=Role.objects.get_or_create(name="Admin")[0])
+        recorder = get_user_model().objects.create_user(
+            username="recording-admin",
+            first_name="Recording",
+            last_name="Admin",
+            email="recorder@example.test",
+        )
+        Membership.objects.create(
+            user=recorder,
+            company=self.tenant,
+            role=Role.objects.get_or_create(name="Admin")[0],
+        )
         economics, token, quotes, basis = self.review(actor=recorder)
         result = self.record(token, actor=recorder)
         self.assertEqual(result.loan.loan_date, self.actual_date)
         self.assertEqual(result.loan_event.effective_date, self.actual_date)
         self.assertEqual(result.loan_event.created_by, recorder)
         self.assertEqual(result.loan.created_by, creator)
-        self.assertEqual(timezone.localdate(result.loan_event.created_at), timezone.localdate())
+        self.assertEqual(
+            timezone.localdate(result.loan_event.created_at), timezone.localdate()
+        )
         approval = result.loan.approval_snapshots.latest("version")
         self.assertEqual(approval.approved_by, recorder)
-        self.assertEqual(approval.payload["origination_rates"]["quotes"]["GOLD"]["rate_id"], self.quote.pk)
-        self.assertEqual(approval.payload["earlier_payout"]["recorded_by_id"], recorder.pk)
+        self.assertEqual(
+            approval.payload["origination_rates"]["quotes"]["GOLD"]["rate_id"],
+            self.quote.pk,
+        )
+        self.assertEqual(
+            approval.payload["earlier_payout"]["recorded_by_id"], recorder.pk
+        )
         self.assertTrue(self.record(token, actor=recorder).already_disbursed)
         self.assertEqual(result.loan.loan_events.count(), 1)
-        from apps.tenant_apps.loans.selectors.transaction_completeness import transaction_completeness
+        from apps.tenant_apps.loans.selectors.transaction_completeness import (
+            transaction_completeness,
+        )
+
         coverage = transaction_completeness(result.loan, timezone.localdate())
         self.assertTrue(coverage.required)
         self.assertFalse(coverage.complete)
         self.assertEqual(coverage.status, "UNCONFIRMED")
         from apps.tenant_apps.loans.web.pawn_reads import pawn_loan_detail
+
         request = RequestFactory().get("/")
         request.workspace, request.user = self.tenant, self.actor
         response = pawn_loan_detail(request, self.loan.pk)
@@ -74,7 +114,9 @@ class EarlierPayoutTests(WorkspaceTestCase):
         self.assertContains(response, self.actual_date.strftime("%d/%m/%Y"))
 
     def test_original_approval_quote_wins_over_todays_price(self):
-        with patch("django.utils.timezone.now", return_value=self.next_day - timedelta(days=1)):
+        with patch(
+            "django.utils.timezone.now", return_value=self.next_day - timedelta(days=1)
+        ):
             original = approve_pawn_loan(self.loan.pk, actor=self.actor)
         before = deepcopy(original.payload)
         reopen_pawn_loan(self.loan.pk, actor=self.actor, reason="Correct a draft")
@@ -104,17 +146,39 @@ class EarlierPayoutTests(WorkspaceTestCase):
         self.assertFalse(self.loan.loan_events.exists())
 
     def test_missing_or_withdrawn_historical_quote_does_not_use_today(self):
-        withdraw_quote(workspace=self.tenant, actor=self.actor, quote_id=self.quote.pk, reason="Incorrect source")
-        with patch("django.utils.timezone.now", return_value=self.next_day + timedelta(seconds=1)):
-            Rate.objects.create(rate_source=self.source, buying_rate=3000, selling_rate=3100)
+        withdraw_quote(
+            workspace=self.tenant,
+            actor=self.actor,
+            quote_id=self.quote.pk,
+            reason="Incorrect source",
+        )
+        with patch(
+            "django.utils.timezone.now",
+            return_value=self.next_day + timedelta(seconds=1),
+        ):
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3000, selling_rate=3100
+            )
         with self.assertRaisesMessage(ValueError, "existing positive quote"):
             self.review()
 
     def test_new_backdated_quote_is_not_contemporaneous_evidence(self):
-        withdraw_quote(workspace=self.tenant, actor=self.actor, quote_id=self.quote.pk, reason="Wrong source")
-        with patch("django.utils.timezone.now", return_value=self.next_day + timedelta(seconds=1)):
-            Rate.objects.create(rate_source=self.source, buying_rate=3000, selling_rate=3100,
-                effective_at=self.next_day - timedelta(days=1))
+        withdraw_quote(
+            workspace=self.tenant,
+            actor=self.actor,
+            quote_id=self.quote.pk,
+            reason="Wrong source",
+        )
+        with patch(
+            "django.utils.timezone.now",
+            return_value=self.next_day + timedelta(seconds=1),
+        ):
+            Rate.objects.create(
+                rate_source=self.source,
+                buying_rate=3000,
+                selling_rate=3100,
+                effective_at=self.next_day - timedelta(days=1),
+            )
         with self.assertRaisesMessage(ValueError, "existing positive quote"):
             self.review()
 
@@ -134,28 +198,43 @@ class EarlierPayoutTests(WorkspaceTestCase):
                 self.review()
 
     def test_historical_approval_cannot_use_ordinary_disbursal(self):
-        approve_pawn_loan(self.loan.pk, actor=self.actor, earlier_payout_reason="Paid yesterday")
+        approve_pawn_loan(
+            self.loan.pk, actor=self.actor, earlier_payout_reason="Paid yesterday"
+        )
         with self.assertRaisesMessage(ValueError, "earlier-payout review"):
-            disburse_pawn_loan(self.loan.pk, actor=self.actor, effective_date=self.actual_date)
+            disburse_pawn_loan(
+                self.loan.pk, actor=self.actor, effective_date=self.actual_date
+            )
         self.assertFalse(self.loan.loan_events.exists())
 
     def test_recording_view_get_is_read_only_and_explains_identity(self):
         from apps.tenant_apps.loans.web.workflow import pawn_loan_record_earlier_payout
+
         request = RequestFactory().get("/")
         request.workspace, request.user = self.tenant, self.actor
         response = pawn_loan_record_earlier_payout(request, self.loan.pk)
         from django.urls import reverse
+
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, reverse("workspace_loans:pawn_loan_record_completed_payout",
-            args=[self.tenant.slug, self.loan.pk]))
+        self.assertEqual(
+            response.url,
+            reverse(
+                "workspace_loans:pawn_loan_record_completed_payout",
+                args=[self.tenant.slug, self.loan.pk],
+            ),
+        )
         self.assertFalse(self.loan.loan_events.exists())
 
     def test_corrected_earlier_payout_retains_original_event_and_schedule(self):
         from apps.tenant_apps.loans.services import reverse_pawn_loan_event
+
         first = self.record(self.review()[1])
         original_payload = deepcopy(first.loan_event.payload)
-        reverse_pawn_loan_event(first.loan_event.pk, actor=self.actor, reason="Correct paper entry")
-        reopen_pawn_loan(self.loan.pk, actor=self.actor, reason="Correct recorded terms")
+        reverse_pawn_loan_event(
+            first.loan_event.pk, actor=self.actor, reason="Correct paper entry"
+        )
+        self.loan.refresh_from_db()
+        self.assertEqual(self.loan.state, "DRAFT")
         self.loan.refresh_from_db()
         second = self.record(self.review()[1])
         self.assertNotEqual(second.loan_event.pk, first.loan_event.pk)
@@ -169,12 +248,16 @@ class EarlierPayoutTests(WorkspaceTestCase):
         from django.contrib.auth.models import Permission
         from django.contrib.contenttypes.models import ContentType
         from apps.tenancy.testing import workspace_role_permissions
+
         staff = get_user_model().objects.create_user(username="earlier-staff")
         role = Role.objects.create(name="Earlier payout staff")
         Membership.objects.create(user=staff, company=self.tenant, role=role)
         for code in ("data_view", "data_edit", "loan_approve", "loan_disburse"):
-            permission, _ = Permission.objects.get_or_create(content_type=ContentType.objects.get_for_model(type(self.tenant)),
-                codename=code, defaults={"name": code})
+            permission, _ = Permission.objects.get_or_create(
+                content_type=ContentType.objects.get_for_model(type(self.tenant)),
+                codename=code,
+                defaults={"name": code},
+            )
             workspace_role_permissions(role, self.tenant).add(permission)
         with self.assertRaises(PermissionDenied):
             self.review(actor=staff)
@@ -183,7 +266,11 @@ class EarlierPayoutTests(WorkspaceTestCase):
     def test_actor_bound_token_cannot_be_reused_by_another_admin(self):
         token = self.review()[1]
         other = get_user_model().objects.create_user(username="other-earlier-admin")
-        Membership.objects.create(user=other, company=self.tenant, role=Role.objects.get_or_create(name="Admin")[0])
+        Membership.objects.create(
+            user=other,
+            company=self.tenant,
+            role=Role.objects.get_or_create(name="Admin")[0],
+        )
         with self.assertRaisesMessage(ValueError, "signed-in user"):
             self.record(token, actor=other)
         self.assertFalse(self.loan.loan_events.exists())

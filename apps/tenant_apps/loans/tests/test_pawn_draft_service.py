@@ -915,6 +915,15 @@ class PawnDraftServiceTests(WorkspaceTestCase):
         self.assertEqual(first.settlement_event.loan_id, loan.pk)
         self.assertEqual(first.opening_event.loan_id, first.successor_loan.pk)
         self.assertEqual(first.successor_loan.state, PawnLoanState.ACTIVE.value)
+        self.assertFalse(
+            first.successor_loan.change_log.filter(event_kind="APPROVED").exists()
+        )
+        activation = first.successor_loan.change_log.get(
+            event_kind="RENEWAL_SUCCESSOR_ACTIVATED"
+        )
+        self.assertEqual(
+            (activation.from_state, activation.to_state), ("DRAFT", "ACTIVE")
+        )
         self.assertEqual(first.renewal.successor_principal_amount, Decimal("39000.00"))
 
     def test_auction_initiation_is_idempotent_and_cancellation_is_auditable(self):

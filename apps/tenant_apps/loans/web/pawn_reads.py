@@ -501,6 +501,28 @@ def pawn_loan_detail(request, pk):
     context["can_print_ticket"] = loan.state != "DRAFT" and (
         approval is not None or recorded_contract is not None
     )
+    context["ticket_is_issued_copy"] = False
+    if loan.state == "DRAFT" and approval is not None:
+        from apps.tenant_apps.loans.services.borrower_corrections import (
+            borrower_document_fingerprint,
+        )
+        from apps.tenant_apps.loans.services.document_layouts import (
+            LoanDocumentLayoutService,
+        )
+
+        context["ticket_is_issued_copy"] = (
+            LoanDocumentLayoutService.find_official_issue(
+                workspace=loan.workspace,
+                document_type="loan_ticket",
+                source_type="PawnLoan",
+                source_id=loan.pk,
+                source_fingerprint=borrower_document_fingerprint(
+                    loan, approval.fingerprint
+                ),
+            )
+            is not None
+        )
+        context["can_print_ticket"] = context["ticket_is_issued_copy"]
     context["ticket_is_recorded"] = recorded_contract is not None
     context["can_preview_imported_ticket"] = opening is not None and approval is None
     context["can_print_schedule"] = loan.repayment_schedules.exists()

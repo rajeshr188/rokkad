@@ -7,6 +7,49 @@ tags: [status, architecture]
 
 # Status
 
+## Release workflow verification takes priority (16 November)
+
+The owner selects closing the image-archive verifier compatibility gap and a
+local end-to-end release rehearsal before further app simplification. Preserve
+the verified app increment below in a scoped local checkpoint, then address the
+release tooling. No hosted CI, push, PR or production app deployment is selected.
+The existing task-owned disposable PostgreSQL cluster is retained temporarily
+for that local rehearsal; ordinary development and production databases remain
+untouched.
+
+## Direct recording and reversal consolidation verified locally (16 November)
+
+The owner selects the [bounded internal lifecycle batch](adr/2026-11-16-direct-loan-recording-and-reversal.md).
+New ordinary/earlier recording and renewal capture the same immutable agreement
+without a persisted APPROVED stage, then finish DRAFT -> ACTIVE. Eligible native
+payout reversal returns directly to numbered DRAFT with the same administrator,
+reason and dependency checks; draft editing and recording retain their own grants.
+Previously issued ticket bytes remain retrievable, but a draft cannot issue a new
+ticket. APPROVED compatibility, old agreements/events and exact recovery remain;
+there is no schema or historical-row removal.
+
+The expanded disposable-PostgreSQL selection runs 225 tests: 224 pass and one
+failure-injection test still targets the old orchestration call. Its corrected
+rerun and additional staff/numbering/legacy-ticket checks all pass (15 tests,
+zero skips). Four stale injection sites now target the shared financial writer;
+their rollback assertions remain. The initial 58-test run also catches a repeated
+approval guard regression; the corrected explicit DRAFT guard passes the final
+selection. That initial run is not claimed wholly green. Populated old migration
+rehearsal passes separately in that run.
+
+Coverage includes direct and earlier payouts, exact active/reversed-draft recovery,
+restricted-role correction and cross-link refusal, concurrent retries, equal-amount
+attempts, renewal/opening/custody, servicing and permission boundaries. AST comparison
+keeps the financial posting body exact except additive final audit metadata, and
+agreement validation/capture exact after the state guard. Twelve model/recovery/
+calculator-reader/draft/valuation source files remain unchanged. Django model drift,
+Ruff, Black on 18 changed Python files, supported-app boundaries, documentation,
+archive and hygiene checks pass. No schema migration is generated.
+
+Retain the scoped local checkpoint on the existing branch after `77cdc498`, keeping
+the fourteen prior local-only commits, recovery checkout and three stashes.
+Remote-main state is cached. No push, PR, hosted CI or production app deployment.
+
 ## Lean four-hour backup routine live and verified (16 November)
 
 The owner explicitly accepts about four hours of potential recent loan/payment
