@@ -7,6 +7,22 @@ tags: [status, architecture]
 
 # Status
 
+## Final deployment approved for tonight, from 22:00 IST (16 November)
+
+The owner explicitly approves the final production deployment **after closing on
+16 November 2026, at or after 22:00 IST** (16:30 UTC). This authorization applies
+to accepted source `d1349fc852ca2ed0106969009e045489ffe93889` and the exact artifact
+in the [controlled release plan](implementation/controlled-release-preparation-20261116.md),
+including its reviewed backup, verification and rollback sequence. Do not ask for
+the same deployment approval again. Refresh preflight and drift checks in the
+approved window before switching the application.
+
+The approval is recorded locally; no automatic deployment trigger is installed.
+An active agent session is needed in the window to execute and verify the
+controlled release. The application has not been deployed by this approval note.
+Keep the existing release-preparation branch and batch documentation publication
+with the eventual deployment receipt; no push or hosted CI is needed for this note.
+
 ## PR 48 merged; exact release candidate verified locally (16 November)
 
 [PR 48](https://github.com/rajeshr188/rokkad/pull/48) passes its
@@ -17,7 +33,7 @@ pass, including 3,266 loan tests; their total is 5,197 test executions. Quality,
 selection and the aggregate gate pass. Local main fast-forwards cleanly. The
 [automatic main run](https://github.com/rajeshr188/rokkad/actions/runs/43809511060)
 also passes every selected job and the aggregate gate, finishing at 11:12:35 IST.
-Source acceptance is complete; production promotion remains unapproved.
+Source acceptance is complete; final deployment authorization is recorded above.
 
 The [controlled release preparation](implementation/controlled-release-preparation-20261116.md)
 builds this exact merged source once locally: config/loaded image `26bdff65bf2a`,
@@ -42,9 +58,8 @@ Production application remains on `22bf77a2` / engine `e4b32e6f2ee0`. No applica
 promotion, financial write, provider send or new historical cleanup occurs.
 The release record is retained on local branch
 `work/controlled-release-preparation-20261116` for batched documentation publication
-with the eventual deployment receipt, without another push/CI run now. Separate
-deployment approval and an exact start time are still required. The owner selects
-after closing today, 16 November IST. Recovery
+with the eventual deployment receipt, without another push/CI run now. The final
+approved window is recorded above. Recovery
 checkout, historical/release refs and all three stashes remain retained. The
 fully merged task branch is retired locally/remotely with a remote SHA guard;
 all its commits remain in main. The 11:13 IST read-only production refresh passes
