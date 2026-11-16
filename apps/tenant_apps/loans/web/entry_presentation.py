@@ -23,6 +23,7 @@ def entry_presentation(request):
     old_series = values.get("include_old_series") in ("on", "true", "True", "1")
     archive = values.get("archive_evidence_id" if posted else "archive")
     original = bool(str(values.get("number", "")).strip())
+    existing_paper = values.get("existing_paper_loan") in ("on", "true", "True", "1")
     # Preserve issued completed-entry forms, even if their original number is
     # cleared in error. Missing historical facts must not become new lending.
     retained = posted and bool(values.get("routine_entry"))
@@ -31,13 +32,19 @@ def entry_presentation(request):
         if archive
         or old_series
         or original
+        or existing_paper
         or retained
         or (not posted and values.get("entry") == "paper")
         else "direct"
     )
     # Only expansion from the native editor needs translated fields/defaults.
     # Already-issued original-record forms retain their explicit source shape.
-    if purpose == "paper" and posted and "borrower" in request.POST:
+    native_editor = "borrower" in request.POST or (
+        "loan_date" in request.POST and "borrower_id" not in request.POST
+    )
+    # An empty Select2 customer has no submitted option. The native date field
+    # still identifies this editor; retained source forms use borrower_id/date.
+    if purpose == "paper" and posted and native_editor:
         data = request.POST.copy()
         for names in ENTRY_FIELD_NAMES.values():
             if names["direct"] in data and names["paper"] not in data:

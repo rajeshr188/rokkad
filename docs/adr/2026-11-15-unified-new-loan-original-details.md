@@ -1,7 +1,7 @@
 ---
 status: accepted-local
 owner: loans
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [loans, origination, simplification, source-evidence]
 related: [2026-11-15-single-record-loan-action.md, 2026-10-20-loan-preparation-and-payout-timing.md]
 ---
@@ -50,3 +50,14 @@ remains a separate compatibility increment, as recorded in the earlier decision.
 Implementation and validation stay in the existing local simplification branch.
 Publication, hosted CI, main integration and production deployment remain held.
 See the [implementation record](../implementation/unified-new-loan-entry-20261115.md).
+
+## 16 November owner review: make source intent visible
+
+The owner finds the collapsed original-details disclosure unclear and the two
+number blocks competing. Use one Loan number section after register selection:
+a visible "Record an existing paper loan" choice shows its required actual number
+instead of the new-number preview. The source-aware editor then retains the
+choice and actual facts; missing original numbers cannot become new lending or
+receive an invented generated number. This is a presentation/request declaration,
+not a persistent Workspace mode or another financial workflow. Keep the shared
+editor, creation identity, photographs, current/source validation and Record loan.

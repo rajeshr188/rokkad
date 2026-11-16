@@ -93,6 +93,72 @@ class UnifiedLoanEntryTests(WorkspaceTestCase):
         )
         self.assertEqual(m.PawnLoan.objects.count(), self.initial_loan_count)
 
+    def test_number_intent_has_one_section_and_does_not_reserve_a_number(self):
+        client, path = self._entry_client()
+        page = client.get(path)
+        self.assertContains(page, "Record an existing paper loan")
+        self.assertContains(page, "data-loan-number-section", count=1)
+        self.assertContains(page, 'name="number"', count=1)
+        self.assertNotContains(page, "Original loan details, for an existing record")
+        self.assertContains(page, "Assigned when you choose Record loan")
+        self.seq.refresh_from_db()
+        self.assertEqual(self.seq.next_number, 1)
+
+    def test_explicit_paper_intent_with_blank_number_never_records_a_new_loan(self):
+        client, path = self._entry_client()
+        page = client.get(path)
+        values = self._direct_entry_facts(page) | {
+            "existing_paper_loan": "on",
+            "number": "",
+            "action": "record",
+        }
+        response = client.post(path, values)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["entry_purpose"], "paper")
+        self.assertIn("number", response.context["form"].errors)
+        self.assertEqual(response.context["form"]["number"].value(), "")
+        self.assertContains(response, "Existing paper loan")
+        self.assertNotContains(response, 'id="expected-loan-number"')
+        self.assertEqual(m.PawnLoan.objects.count(), self.initial_loan_count)
+        self.seq.refresh_from_db()
+        self.assertEqual(self.seq.next_number, 1)
+
+    def test_explicit_paper_intent_stays_blank_across_presentation_changes(self):
+        client, path = self._entry_client()
+        page = client.get(path)
+        values = self._direct_entry_facts(page) | {
+            "existing_paper_loan": "on",
+            "number": "",
+            "action": "entry_change",
+        }
+        response = client.post(path, values)
+        self.assertEqual(response.context["entry_purpose"], "paper")
+        self.assertEqual(response.context["form"]["number"].value(), "")
+        self.assertContains(response, 'name="existing_paper_loan" value="on"')
+        self.assertContains(response, "data-loan-number-section", count=1)
+        self.assertEqual(
+            response.context["submission_token"], page.context["submission_token"]
+        )
+        self.assertEqual(m.PawnLoan.objects.count(), self.initial_loan_count)
+
+    def test_paper_intent_before_customer_selection_keeps_the_shared_editor(self):
+        client, path = self._entry_client()
+        page = client.get(path)
+        values = self._direct_entry_facts(page) | {
+            "existing_paper_loan": "on",
+            "number": "P-0010",
+            "action": "entry_change",
+        }
+        values.pop("borrower")
+        values.pop("series")
+        response = client.post(path, values)
+        self.assertEqual(response.context["entry_purpose"], "paper")
+        self.assertTrue(response.context["routine_editor"])
+        self.assertContains(response, "data-routine-loan-editor")
+        self.assertContains(response, "data-loan-number-section", count=1)
+        self.assertEqual(response.context["form"]["number"].value(), "P-0010")
+        self.assertEqual(m.PawnLoan.objects.count(), self.initial_loan_count)
+
     def test_record_original_loan_once_without_another_confirmation(self):
         client, path = self._entry_client()
         values = self.original_facts(client, path)

@@ -40,8 +40,10 @@ or expired reviews must be refreshed. A price replaced at the same amount still
 needs review. Current quote-based lending uses today's actual agreement date;
 do not move an earlier actual payment to today to pass validation.
 
-New loan has no Workspace entry-path setting. For an existing record, expand
-**Original loan details** and enter its actual original number. The same editor
+New loan has no Workspace entry-path setting. In the single **Loan number** section,
+select **Record an existing paper loan** and enter its actual original number.
+The new-number preview is hidden; a blank original number cannot record a new
+ordinary loan or acquire an invented original number. The same editor
 shows the original agreement/source fields and still ends with **Record loan**.
 A date alone does not decide whether a loan is historical. Register/licence scopes
 resolve economic terms and numbering; source admission retains its factual checks.

@@ -7,6 +7,15 @@ tags: [plans, active]
 
 # Active work
 
+## Owner review follow-up: number and paper intent
+
+Review the [single-number presentation](../implementation/unified-new-loan-entry-20261115.md#16-november-visible-paper-intent-and-one-number-section)
+at local port 8003. New recording shows the next-number preview; selecting an
+existing paper loan exposes its required actual number in the same section and
+then the common source-aware editor. Local form/JavaScript/browser checks pass.
+Preserve current release, printing fix and review records; publish the verified
+follow-up as one later selected batch. See [Status](../STATUS.md).
+
 ## Local follow-up: unpaid valuation returns to ordinary recording
 
 The owner selects the [bounded legacy-valuation decision](../adr/2026-11-16-unpaid-valuation-returns-to-recording.md).
