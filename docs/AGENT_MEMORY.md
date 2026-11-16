@@ -122,8 +122,11 @@ The earlier Workspace-routing baseline remains in the
   padding, format money with existing paise/grouping rules, and preserve all
   calculation inputs, threshold decisions, fingerprints and frozen evidence.
 
-- New loan has one editor and Record loan action. Optional Original loan details
-  uses an existing number to expose source-specific fields; no Workspace default
+- New loan has one editor and Record loan action. One Loan number section offers
+  a visible "Record an existing paper loan" choice. It shows the new-number preview
+  or original-number input; explicit paper intent requires its actual number and
+  must never fall back to current lending or prefill an invented original number.
+  Original number/details expose source-specific fields; no Workspace default
   or date alone selects the journey. Retain current-lending versus original-fact
   validation and authority, frozen cash/proceeds meaning and historical limits.
   Both presentations share one actor/Workspace-bound creation identity and must
@@ -133,7 +136,8 @@ The earlier Workspace-routing baseline remains in the
   existing guards. See the [decision](adr/2026-11-15-unified-new-loan-original-details.md).
 
 - Translate/default original-detail fields only when expanding the native editor
-  (its `borrower` field). Already-issued original forms use `borrower_id` and must
+  (`borrower`, or native `loan_date` without `borrower_id` when the empty customer
+  Select2 omits a value). Already-issued original forms use `borrower_id` and must
   retain their explicit terms, routine marker and signed preview/confirmation
   shape. Injecting `routine_entry` into every source POST reinterprets old facts
   through standing defaults and can block supported historical activity.

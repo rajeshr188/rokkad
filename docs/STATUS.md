@@ -7,6 +7,37 @@ tags: [status, architecture]
 
 # Status
 
+## Owner review: one number section and explicit paper intent (16 November)
+
+The owner identifies unclear paper intent and competing generated/original-number
+blocks. On the existing lifecycle follow-up branch, the
+[shared editor follow-up](implementation/unified-new-loan-entry-20261115.md#16-november-visible-paper-intent-and-one-number-section)
+places both in one Loan number section with a visible "Record an existing paper
+loan" choice. The enhanced form shows either the generated preview or required
+original-number input. Paper expansion has an explicit heading and no competing
+next-number display. Missing original numbers stay blank and fail source
+validation; the explicit choice cannot silently record ordinary new lending.
+Older source URLs/requests and their historical contracts remain compatible.
+
+Browser review catches a pre-existing empty-customer edge case: a native empty
+Select2 submits no `borrower`, so original expansion reached the older full source
+form. The native date field now identifies that incomplete native editor, while
+old `borrower_id`/`date` source forms retain their existing interpretation.
+No service, financial writer, schema, Workspace setting or persistent mode is
+added or changed. Existing creation identity, files and Record loan action remain.
+
+Final local acceptance passes 51 PostgreSQL form/recording/retry/recovery cases,
+six JavaScript cases, desktop/mobile browser checks and no-JavaScript keyboard
+submission. Screenshots confirm one number section and no horizontal overflow.
+The separate test database is retired; the fictional review app/database/media
+remain available on `127.0.0.1:8003`, with exact task ownership retained. This
+preview also retains committed PDF fix `2bc3e9af`; release/review records remain
+on their separate refs. Current source changes are saved as a scoped local
+checkpoint; publication/merge/deployment remain pending. No hosted CI or new image
+build runs. Remote information remains from the earlier fetch; tonight's accepted
+`d1349fc8` artifact is unchanged. Next Git step is owner review, then one selected
+publication batch with required exact-revision checks.
+
 ## Local unpaid-valuation consolidation verified (16 November)
 
 The owner selects the bounded follow-up on

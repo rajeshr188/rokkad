@@ -73,8 +73,10 @@ Unused drafts can be cancelled with a reason; numbers remain in history.
 ## 2. Prepare a business, identify a borrower, describe the pledge
 
 Routine **New loan** has one editor and one **Record loan** action. For a record
-that already has an original number, expand **Original loan details** and enter
-that number; source-specific fields become available. There is no Workspace
+that already has an original number, select **Record an existing paper loan** in
+the single **Loan number** section and enter it; source-specific fields become
+available. The new-number preview gives way to the required original number.
+There is no Workspace
 entry-path choice or payout-status question. Licence/register choices govern
 numbering and economic terms.
 Both purposes share searchable customer, series/product/date/tenure,
@@ -144,7 +146,7 @@ explicitly changes and saves it. To lend today, correct that date and review the
 recalculated terms. Adding today's rate alone cannot fix a prior-date draft.
 Review validates the date before quote freshness and identifies both dates in
 DD/MM/YYYY. Never move an actual historical payout date just to pass approval.
-Use **Record completed payout** on an unpaid saved draft, for retained native evidence, or enter **Original loan details** on **New loan**
+Use **Record completed payout** on an unpaid saved draft, for retained native evidence, or select **Record an existing paper loan** on **New loan**
 and choose **Record loan**, to preserve actual agreed terms and dates. General completed
 admission does not require old digital quotes or invent a native approval. Genuine
 retained approvals/tickets remain evidence; conflicts need explicit correction.
@@ -347,7 +349,7 @@ label. They retain source closure claims and unknown facts, not active balances.
 Customers may start new lending in a new series while leaving existing paper
 loans outside Rokkad. Then portfolio totals describe the digitized portion only.
 Old paper loans can be entered through the ordinary New loan screen with the
-optional Original loan details, series terms, actual item amounts, dates and later receipts
+existing-paper loan details, series terms, actual item amounts, dates and later receipts
 or closure. Different-rate principal receipts need the staff's actual item split.
 A complete supported closed history can become an ordinary closed loan after
 reconciliation. General arbitrary Excel loan uploads remain separately bounded;
