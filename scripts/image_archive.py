@@ -97,7 +97,7 @@ def inspect_archive(path, source):
             if buffered is not None:
                 try:
                     document = json.loads(buffered)
-                except ValueError, UnicodeDecodeError:
+                except ValueError:
                     continue
                 if isinstance(document, (dict, list)):
                     json_bytes += len(buffered)

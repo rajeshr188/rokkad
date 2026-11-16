@@ -14,7 +14,7 @@ local end-to-end release rehearsal before further app simplification. The verifi
 app increment is committed locally at `d1d4a808`. Artifact profile `/2` now binds
 config/descriptor/ordered-layer hashes and records distinct engine IDs. When import
 normalizes an index, its streamed export must match the original complete config
-and ordered DiffIDs. Twenty-two local tests pass on Windows and native Linux;
+and ordered DiffIDs. Twenty-three local tests pass on Windows and native Linux;
 the real streaming fallback also passes without another disk archive.
 
 The [local release rehearsal](implementation/release-workflow-rehearsal-20261116.md)

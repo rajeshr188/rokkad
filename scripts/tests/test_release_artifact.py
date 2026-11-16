@@ -1,4 +1,5 @@
 import hashlib
+import ast
 import json
 import gzip
 import io
@@ -101,6 +102,18 @@ def write_tar(path, files):
 
 
 class ReleaseArtifactTests(unittest.TestCase):
+    def test_host_tools_keep_python_311_syntax_compatibility(self):
+        # Standalone stdlib operators need no application environment. Current
+        # production uses 3.14.4; file_digest establishes the 3.11 API minimum.
+        for name in (
+            "release_artifact.py",
+            "image_archive.py",
+            "check_release_host.py",
+        ):
+            source = Path(release.__file__).with_name(name).read_text(encoding="utf-8")
+            with self.subTest(name=name):
+                ast.parse(source, filename=name, feature_version=(3, 11))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
