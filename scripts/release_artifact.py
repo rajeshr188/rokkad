@@ -75,6 +75,46 @@ def existing_image(reference):
         return None
 
 
+def verify_target_image(details, source, graph):
+    """Bind an engine-normalized identity by streaming its actual export if needed.
+
+    Containerd may construct a new index when loading a Docker archive. Such an
+    ID need not occur in the source archive; matching labels/layers alone cannot
+    prove its complete runtime configuration. Re-export only this case, without
+    creating a second disk archive or recompressing it.
+    """
+    image = verify_image(details, source)
+    if details.get("RootFS", {}).get("Layers") != graph["diff_ids"]:
+        raise ValueError("Loaded image layers differ from the verified archive")
+    if image in graph["engine_identity_candidates"]:
+        return image, False
+    saver = subprocess.Popen(
+        ["docker", "image", "save", "--platform=linux/amd64", image],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        target_graph = inspect_archive(saver.stdout, source)
+        while saver.stdout.read(1024 * 1024):
+            pass
+        saver.stdout.close()
+        if saver.wait():
+            raise ValueError("Target image export failed during identity verification")
+        if (
+            target_graph["config_digest"] != graph["config_digest"]
+            or target_graph["diff_ids"] != graph["diff_ids"]
+        ):
+            raise ValueError(
+                "Target image config/layers differ from the reviewed archive"
+            )
+    except BaseException:
+        if saver.poll() is None:
+            saver.kill()
+        saver.wait()
+        raise
+    return image, True
+
+
 def build(source, destination):
     source = revision(source)
     # git archive excludes ignored/untracked files, independent of checkout state.
@@ -149,7 +189,7 @@ def build(source, destination):
     artifact = folder / IMAGE_FILE
     partial.rename(artifact)
     graph = inspect_archive(artifact, source)
-    verify_image(details, source, graph)
+    _, builder_reexport_verified = verify_target_image(details, source, graph)
     tracked = command("git", "ls-tree", "-r", "--name-only", source).splitlines()
     inputs = ["Dockerfile", ".dockerignore", "requirements.txt", "requirements.lock"]
     inputs += [
@@ -166,6 +206,7 @@ def build(source, destination):
         "platform": "linux/amd64",
         "image_config_digest": graph["config_digest"],
         "builder_engine_image_id": image,
+        "builder_reexport_verified": builder_reexport_verified,
         "archive_graph": graph,
         "image_virtual_bytes": details["Size"],
         "archive_file": IMAGE_FILE,
@@ -210,22 +251,23 @@ def verify(folder, *, load=False):
     if (
         graph != manifest.get("archive_graph")
         or graph["config_digest"] != manifest["image_config_digest"]
-        or manifest.get("builder_engine_image_id")
-        not in graph["engine_identity_candidates"]
+        or not isinstance(manifest.get("builder_engine_image_id"), str)
+        or not re.fullmatch(r"sha256:[0-9a-f]{64}", manifest["builder_engine_image_id"])
     ):
         raise ValueError("Archive graph differs from the reviewed release manifest")
     loaded_identity = None
+    target_reexport_verified = False
     if load:
         for reference in graph["archive_tags"]:
             existing = existing_image(reference)
             if existing is not None:
                 try:
-                    verify_image(existing, source, graph)
+                    verify_target_image(existing, source, graph)
                 except ValueError as exc:
                     raise ValueError(
                         "Refusing to overwrite occupied image reference: " + reference
                     ) from exc
-        subprocess.run(
+        imported = subprocess.run(
             [
                 "docker",
                 "image",
@@ -238,10 +280,23 @@ def verify(folder, *, load=False):
             capture_output=True,
             text=True,
         )
-        for reference in graph["archive_tags"] + graph["engine_identity_candidates"]:
+        imported_references = []
+        for line in imported.stdout.splitlines():
+            for prefix in ("Loaded image ID: ", "Loaded image: "):
+                if line.startswith(prefix):
+                    reference = line[len(prefix) :].strip()
+                    if re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,255}", reference):
+                        imported_references.append(reference)
+        for reference in (
+            imported_references
+            + graph["archive_tags"]
+            + graph["engine_identity_candidates"]
+        ):
             details = existing_image(reference)
             if details is not None:
-                loaded_identity = verify_image(details, source, graph)
+                loaded_identity, target_reexport_verified = verify_target_image(
+                    details, source, graph
+                )
                 break
         if loaded_identity is None:
             raise ValueError(
@@ -254,6 +309,7 @@ def verify(folder, *, load=False):
         "image_config_digest": manifest["image_config_digest"],
         "builder_engine_image_id": manifest["builder_engine_image_id"],
         "target_engine_image_id": loaded_identity,
+        "target_reexport_verified": target_reexport_verified,
         "archive_graph_verified": True,
         "archive_verified": True,
         "image_loaded_and_identity_verified": load,

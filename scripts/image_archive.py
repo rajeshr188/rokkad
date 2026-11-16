@@ -46,7 +46,8 @@ def _name(value):
 def inspect_archive(path, source):
     files, documents, tags = {}, {}, set()
     total = json_bytes = 0
-    with tarfile.open(path, mode="r|gz") as archive:
+    options = {"fileobj": path} if hasattr(path, "read") else {"name": path}
+    with tarfile.open(**options, mode="r|*") as archive:
         for member in archive:
             name = _name(member.name)
             if member.isdir():
