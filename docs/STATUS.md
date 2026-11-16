@@ -7,6 +7,37 @@ tags: [status, architecture]
 
 # Status
 
+## Combined publication selected; final local review (16 November)
+
+The owner selects review and publication of the current combined loan/operations
+batch, exact-revision PR checks, then integration before another simplification
+increment. Production application deployment still requires separate approval.
+The branch is `work/pawn-simplification-batch-20261114`, based on freshly fetched
+`main` / `5923d971`; the recovery checkout and three stashes remain retained.
+
+Final caller review finds one obsolete correction-test setup: eligible reversal
+already returns the loan to DRAFT, so a subsequent reopen is invalid. The setup
+now asserts DRAFT while preserving all financial assertions. All 17 correction,
+restricted-role and concurrency cases pass in a fresh task-owned tmpfs database.
+Two backup tests receive pinned formatting; their shared fake-store import now
+supports both qualified invocation and CI discovery. No runtime behavior, schema,
+CI selection or production services change in these final review fixes.
+
+The unpublished-history scan finds no strong private-key/token patterns;
+generated/private artifact directories remain excluded. This is a scoped review,
+not a guarantee that an automated pattern scan detects every possible secret.
+The next Git step is the scoped final-review commit, then one PR revision and its
+required checks. Hosted acceptance and deployment are not yet claimed.
+
+Final local validation passes: Ruff, all 38 changed Python files under pinned
+Black, dependency pins, 3,476 documentation links, 26 preserved originals,
+repository hygiene, 1,417-file app boundaries, and 39 CI/hygiene/boundary helper
+tests. The offline Linux operator suite reports 94 tests with one unavailable-age
+skip; the separate real encrypted recovery rehearsal remains the crypto evidence.
+All nine root-owned retention tests also pass under the exact CI discovery
+invocation. The final-review tmpfs database/container and synthetic credentials
+are removed; receipts remain in ignored task output.
+
 ## Release-tool gap closed; local promotion/recovery rehearsal passes (16 November)
 
 The owner selects closing the image-archive verifier compatibility gap and a
