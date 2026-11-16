@@ -7,37 +7,44 @@ tags: [plans, active]
 
 # Active work
 
-## Current checkpoint: combined publication selected
+## Current checkpoint: accepted release prepared for after closing
 
 The owner-prioritized [release correction and local rehearsal](../implementation/release-workflow-rehearsal-20261116.md)
 pass before further app simplification: descriptor/config/layer binding, normalized
 engine IDs, fresh transport import, restricted runtime/static, encrypted independent
 restore and deployed-source image rollback with synthetic data. The temporary
 database/container, credentials and duplicate payloads are removed; one verified
-candidate and aggregate proof records remain. The owner now selects final combined
-review, one PR revision with required checks, then integration. The final local
-caller review corrects a stale reopen-after-reversal test setup; all 17 affected
-cases pass. See [Status](../STATUS.md) for publication and acceptance evidence.
-Production deployment remains a separate approval step. No further app batch or
-storage retirement is selected.
+candidate and aggregate proof records remain. The combined review is complete;
+[PR 48](https://github.com/rajeshr188/rokkad/pull/48) passes all selected checks and
+merges at `d1349fc8`, with a normal clean local-main fast-forward. The automatic
+main run also passes all selected checks and its aggregate gate. The exact artifact
+is built/verified once locally and passes restricted startup, financial journey
+and historical-document checks; task containers/credentials are removed.
 
-## Verified local loan lifecycle increment
+The [controlled release preparation](../implementation/controlled-release-preparation-20261116.md)
+and exact-image local validation pass. Keep its scoped documentation checkpoint
+local; batch publication with the eventual deployment receipt. Production requires
+separate approval and an exact start time after closing today, 16 November IST.
+No further app batch or storage retirement is selected. See [Status](../STATUS.md)
+for actual acceptance evidence.
 
-The owner selects [direct recording and reversal](../adr/2026-11-16-direct-loan-recording-and-reversal.md).
-Implement and verify the bounded local batch: capture the existing agreement
-inside recording/renewal, finish DRAFT -> ACTIVE without an intermediate approval
-state, and return eligible native payout reversals to numbered DRAFT. Preserve
-independent grants, historical issued documents, immutable financial evidence
-and legacy APPROVED/recovery compatibility. No schema retirement or deployment
-is selected. See [Status](../STATUS.md) for actual test and Git acceptance.
+## Accepted loan lifecycle increment
+
+The accepted [direct recording and reversal](../adr/2026-11-16-direct-loan-recording-and-reversal.md)
+batch captures the existing agreement inside recording/renewal, finishes
+DRAFT -> ACTIVE without an intermediate approval write, and returns eligible
+native payout reversals to numbered DRAFT. Independent grants, historical issued
+documents, immutable financial evidence and legacy APPROVED/recovery compatibility
+remain. No schema retirement or application deployment occurs. See
+[Status](../STATUS.md) for actual test and Git acceptance.
 
 Production operations return to maintenance: the shared 4 GB resize, receipt
 isolation and four-hour backup routine are installed. Historical custody is
 closed at 26 old DBs, ten checkpoints and 84 journals, with sixteen checkpoint
 originals retained. Do not restart that archival batch. Verify normal scheduled
 work and daytime capacity; keep publication batched. The image-archive verifier
-compatibility correction and local rehearsal pass; publish and accept the combined
-revision before preparing the next app promotion.
+compatibility correction, local rehearsal and combined publication pass. The
+verified candidate is ready for final deployment approval after closing.
 The dated operating checkpoints below preserve their earlier scope and findings;
 they are superseded by current Status, not instructions to repeat the operations.
 

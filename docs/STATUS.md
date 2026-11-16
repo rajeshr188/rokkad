@@ -7,6 +7,49 @@ tags: [status, architecture]
 
 # Status
 
+## PR 48 merged; exact release candidate verified locally (16 November)
+
+[PR 48](https://github.com/rajeshr188/rokkad/pull/48) passes its
+[complete exact-revision workflow](https://github.com/rajeshr188/rokkad/actions/runs/43807047263)
+and merges with history preserved at `d1349fc852ca2ed0106969009e045489ffe93889`.
+Its tree exactly matches accepted head `b0f4a12f`. All eight database selections
+pass, including 3,266 loan tests; their total is 5,197 test executions. Quality,
+selection and the aggregate gate pass. Local main fast-forwards cleanly. The
+[automatic main run](https://github.com/rajeshr188/rokkad/actions/runs/43809511060)
+also passes every selected job and the aggregate gate, finishing at 11:12:35 IST.
+Source acceptance is complete; production promotion remains unapproved.
+
+The [controlled release preparation](implementation/controlled-release-preparation-20261116.md)
+builds this exact merged source once locally: config/loaded image `26bdff65bf2a`,
+203,473,523-byte archive SHA-256 `4b040d25...`, complete graph/import verification.
+Restricted/non-root startup, positive own/hidden foreign Workspace reads, static/
+authenticated HTTP, direct recording/reversal/retry, original-event immutability,
+issued-ticket byte preservation and owner-role refusal pass. All 64 package
+versions match the earlier encrypted recovery rehearsal. A wrong asset name in
+the first local probe is retained as a failed diagnostic; the corrected probe
+passes on the same image/database without a rebuild. Exact task containers,
+tmpfs database and four synthetic environment files are removed afterward.
+
+The complete application release includes the earlier accepted PRs 46/47, not
+just PR 48. No migration file differs from deployed `22bf77a2`; the candidate's
+non-test image inputs equal the real `892379d5` recovery rehearsal. Fresh read-only
+production preflight passes, with about 35 GiB free, healthy backup/HTTPS and
+restricted DB role. Preserve actual port 8001, settings/static/network/job bindings
+and the live DB/proxy despite rehearsal names. The existing runtime-bound backup
+acceptance must be handled explicitly when the image changes.
+
+Production application remains on `22bf77a2` / engine `e4b32e6f2ee0`. No application
+promotion, financial write, provider send or new historical cleanup occurs.
+The release record is retained on local branch
+`work/controlled-release-preparation-20261116` for batched documentation publication
+with the eventual deployment receipt, without another push/CI run now. Separate
+deployment approval and an exact start time are still required. The owner selects
+after closing today, 16 November IST. Recovery
+checkout, historical/release refs and all three stashes remain retained. The
+fully merged task branch is retired locally/remotely with a remote SHA guard;
+all its commits remain in main. The 11:13 IST read-only production refresh passes
+with unchanged app identities, healthy backup/HTTPS and about 35 GiB free.
+
 ## PR 48: correct a dependency-sensitive test fixture (16 November)
 
 [PR 48](https://github.com/rajeshr188/rokkad/pull/48) publishes the reviewed batch
