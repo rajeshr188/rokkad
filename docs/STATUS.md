@@ -37,11 +37,20 @@ export/load/files or service changes. This is not new raw production config
 verification. The naturally scheduled 09:30 IST backup passes, next 13:30 IST;
 current local/remote evidence matches, HTTPS 200 and no new web OOM kills.
 
-No hosted CI, push, PR or production app deployment occurs. The task-owned tmpfs
-cluster and temporary credentials/duplicate rehearsal payloads await verified
-cleanup; ordinary development, production, recovery checkout and source history
-remain untouched. The next Git step is one reviewed publication batch with the
-required exact-revision checks when selected, followed by separate release approval.
+The final committed tool revision `5be0c24f` also verifies the real canonical
+archive in an offline standalone two-file Linux bundle: no checkout, Django or
+application credentials. Production host metadata confirms Python 3.14.4 and
+Docker 29.8.1 / API 1.56. The source syntax guard also covers Python 3.11.
+
+Verified cleanup removes the labeled task-owned tmpfs PostgreSQL container and
+its synthetic databases, private database credentials, and ten exact temporary
+files including rehearsal credentials and duplicate/synthetic payloads
+(417,388,746 bytes / 398.05 MiB). One canonical 203,469,501-byte candidate archive,
+its image and aggregate/failure receipts remain. Pre-existing images, ordinary
+development/production databases, volumes, recovery checkout and all three
+stashes remain untouched. No hosted CI, push, PR or production app deployment
+occurs. The next Git step is one reviewed publication batch with the required
+exact-revision checks when selected, followed by separate release approval.
 
 ## Direct recording and reversal consolidation verified locally (16 November)
 

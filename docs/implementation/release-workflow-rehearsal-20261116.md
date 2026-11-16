@@ -117,6 +117,13 @@ production app replacement occurs. Cleanup and retained artifact receipts are
 recorded in Status; private aggregate evidence stays under the dated local Temp
 task folder. Preserve current recovery resources and the owner key.
 
+Final tool checkpoint `5be0c24f` passes standalone Linux verification from only
+the two committed files, without a checkout or credentials, against the same
+canonical archive. The test database/container and private credentials are then
+removed through exact identity/label guards. Ten exact temporary rehearsal files
+expire (417,388,746 bytes); retain the one canonical candidate archive/image and
+small proof records. No unrelated image, volume or database is removed.
+
 Sources: [OCI image layout](https://github.com/opencontainers/image-spec/blob/main/image-layout.md),
 [OCI config and DiffIDs](https://github.com/opencontainers/image-spec/blob/main/config.md),
 [Docker save](https://docs.docker.com/reference/cli/docker/image/save/) and
