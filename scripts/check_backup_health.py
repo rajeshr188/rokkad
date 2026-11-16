@@ -15,11 +15,11 @@ import subprocess
 
 ROOT = Path("/home/rokkad/deploy/cutover-20260924")
 ACCEPTANCE = Path("/etc/rokkad/backup-acceptance.json")
-POLICY = "remote-24-hourly-30-UTC-daily-local-6-plus-uncovered/1"
+POLICY = "remote-24h-30-UTC-daily-local-2-plus-uncovered/2"
 GIB = 1024**3
 NAME = re.compile(r"production-(\d{8}T\d{6}Z)\.dump\Z")
 SHA = re.compile(r"[0-9a-f]{64}\Z")
-MAX_AGE = timedelta(minutes=120)
+MAX_AGE = timedelta(hours=5)
 SKEW = timedelta(minutes=5)
 PUBLICATION_WAIT = timedelta(minutes=15)
 # Host operators also run on the server's system Python, independently of Django.

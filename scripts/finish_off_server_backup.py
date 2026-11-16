@@ -1,4 +1,4 @@
-"""Accepted hourly R2 completion and conservative remote/local retention.
+"""Accepted R2 completion and conservative remote/local retention.
 
 Dry run unless --apply. Only recognized completed operational artifacts expire.
 Release images, orphan objects and local backups without retained remote coverage
@@ -21,7 +21,7 @@ import retain_operational_backups as local
 from backup_lock import backup_lock, child_lock_options
 
 ACCEPTANCE = Path("/etc/rokkad/backup-acceptance.json")
-POLICY = "remote-24-hourly-30-UTC-daily-local-6-plus-uncovered/1"
+POLICY = "remote-24h-30-UTC-daily-local-2-plus-uncovered/2"
 
 
 def load_acceptance(path, config, image_id):
@@ -116,9 +116,11 @@ def plan_remote(client, config, now):
             )
             records.append({"key": key, "marker": marker, "stamp": stamp, "head": head})
     records.sort(key=lambda row: (row["stamp"], row["key"]))
-    if not records or now - records[-1]["stamp"] > timedelta(minutes=120):
+    if not records or now - records[-1]["stamp"] > timedelta(hours=5):
         raise ValueError("A fresh completed remote backup is required before expiry")
-    retained = {row["key"] for row in records[-24:]}
+    retained = {
+        row["key"] for row in records if row["stamp"] > now - timedelta(hours=24)
+    }
     daily = {}
     first = now.date() - timedelta(days=29)
     for row in records:
@@ -140,7 +142,7 @@ def covered_local_plan(local_plan, remote_plan, check_catalogue=local.catalogue)
             coverage[
                 (marker["created_utc"], marker["dump_sha256"], marker["dump_bytes"])
             ] = row
-    keep = set(local_plan["copies"][-6:])
+    keep = set(local_plan["copies"][-2:])
     uncovered = set()
     removed = []
     covered = {}

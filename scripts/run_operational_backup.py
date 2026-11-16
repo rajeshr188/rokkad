@@ -1,4 +1,4 @@
-"""Run one complete hourly backup under one shared lock and service budget."""
+"""Run one complete scheduled backup under one shared lock and service budget."""
 
 import json
 import os

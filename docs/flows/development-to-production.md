@@ -123,8 +123,14 @@ custody before exact local expiry. Preserve source history and audit records.
 Never use blanket `docker system prune`, `down -v`, wildcard database drops or
 unverified archive deletion as release cleanup.
 
-Keep the accepted hourly compressed full DB snapshots, remote 24-hourly plus
-30 UTC-daily retention and six recent local snapshots plus uncovered points.
+Follow the [owner-selected four-hour backup policy](../adr/2026-11-16-lean-four-hour-backups.md):
+one consistent compressed full DB snapshot every four hours, all completed remote
+points within 24 hours plus the latest available UTC-daily point for 30 days,
+and two recent local snapshots plus uncovered points. Use gzip level 1 and low
+priority for the dump client inside the DB container. The versioned
+[timer drop-in](../../deploy/systemd/rokkad-production-backup.timer.d/70-four-hourly.conf)
+selects the cadence; install it together with the matching operator/health policy
+and accepted retention record. Check Status for actual rollout acceptance.
 The 15 November operation closes the old uncovered-point transition by preserving
 the same bytes in protected history archives. It does not reduce recovery-point
 coverage. Rehash/catalogue and encrypt before publishing completion; never let a
@@ -136,7 +142,8 @@ The scheduled/manual whole-cycle entry point is
 across snapshot, publication and retention, forwarding that exact descriptor
 to child operators. A maintenance expiry process cannot enter the gaps between
 steps. Individual generator/publisher commands remain available for controlled
-diagnosis; they are not a substitute for the whole scheduled pipeline.
+diagnosis; they are not a substitute for the whole scheduled pipeline. The old
+standalone local-deletion CLI is retired so it cannot bypass off-server coverage.
 
 An incompatible migration needs a rehearsed compatible image or forward recovery.
 An old database restore after customer writes resume can discard new activity;
