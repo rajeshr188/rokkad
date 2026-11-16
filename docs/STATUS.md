@@ -7,19 +7,41 @@ tags: [status, architecture]
 
 # Status
 
-## Release workflow verification takes priority (16 November)
+## Release-tool gap closed; local promotion/recovery rehearsal passes (16 November)
 
 The owner selects closing the image-archive verifier compatibility gap and a
 local end-to-end release rehearsal before further app simplification. The verified
 app increment is committed locally at `d1d4a808`. Artifact profile `/2` now binds
-config/descriptor/ordered-layer hashes and records distinct engine IDs; twenty
-local tests and a real eight-layer accepted-main OCI/Docker archive pass. The
-[release rehearsal](implementation/release-workflow-rehearsal-20261116.md) is in
-progress; startup/static/recovery acceptance remains pending. No hosted CI, push,
-PR or production app deployment is selected.
-The existing task-owned disposable PostgreSQL cluster is retained temporarily
-for that local rehearsal; ordinary development and production databases remain
-untouched.
+config/descriptor/ordered-layer hashes and records distinct engine IDs. When import
+normalizes an index, its streamed export must match the original complete config
+and ordered DiffIDs. Twenty-two local tests pass on Windows and native Linux;
+the real streaming fallback also passes without another disk archive.
+
+The [local release rehearsal](implementation/release-workflow-rehearsal-20261116.md)
+builds source `892379d5` once, config `70b3457b2cd1`, and verifies transported
+SHA-256 `efd807f3...` before a fresh Docker import with the builder image absent.
+Restricted/non-root startup, owner-role rejection, version-matched static/HTTP,
+direct recording/reversal/retry and an encrypted independent database restore
+pass; all 459 table/sequence entries match. Restricted HTTP verifies unchanged
+issued-ticket retrieval after reversal and refusal to issue a new draft ticket.
+Both accepted-main and actual deployed-source `22bf77a2` / `590239d22d9a` images
+read the post-change synthetic data without a database rewind. All 64 package
+versions match. The first old-image static probe requests a newer missing asset;
+its retained diagnostic is superseded by a passing version-correct probe, not
+relabelled green. No migration file differs from deployed `22bf77a2`.
+
+An optional live image-export probe is rejected by automatic approval review for
+possible data egress and is not run. Its safer metadata-only alternative passes:
+production `e4b32e6f2ee0`, source `22bf77a2`, nine matching layer hashes, no server
+export/load/files or service changes. This is not new raw production config
+verification. The naturally scheduled 09:30 IST backup passes, next 13:30 IST;
+current local/remote evidence matches, HTTPS 200 and no new web OOM kills.
+
+No hosted CI, push, PR or production app deployment occurs. The task-owned tmpfs
+cluster and temporary credentials/duplicate rehearsal payloads await verified
+cleanup; ordinary development, production, recovery checkout and source history
+remain untouched. The next Git step is one reviewed publication batch with the
+required exact-revision checks when selected, followed by separate release approval.
 
 ## Direct recording and reversal consolidation verified locally (16 November)
 

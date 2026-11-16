@@ -39,8 +39,10 @@ is not required for this workflow.
 
 **16 November correction:** artifact profile `/2` derives the config digest from
 the archive, validates the descriptor graph and ordered layer DiffIDs, and records
-builder/target engine IDs separately. An engine ID may identify a reachable OCI
-index or manifest instead of the config. Occupied references cannot be overwritten.
+builder/target engine IDs separately. An engine ID may identify an OCI index or
+manifest instead of the config. If import creates a new index, a streamed target
+export must match the original raw config digest and ordered DiffIDs; no extra
+disk archive is created. Occupied references cannot be overwritten.
 The tool accepts one linux/amd64 Docker save image without attestations and requires
 Docker API 1.48+ for platform-specific save/load. Old `/1` metadata is not promotion
 acceptance. See the [local rehearsal](../implementation/release-workflow-rehearsal-20261116.md)
@@ -53,6 +55,12 @@ Select the **full 40-character accepted commit**, referred to below as
 python scripts/release_artifact.py build --revision COMMIT_SHA --output .tmp/releases
 python scripts/release_artifact.py verify .tmp/releases/COMMIT_SHA --load
 ```
+
+Stage `scripts/release_artifact.py` and its `scripts/image_archive.py` helper from
+the same accepted tool revision on the target before running verification. The
+verify command needs no Git checkout, Django import or application credentials.
+Use its returned `target_engine_image_id` for that engine's runtime binding;
+never substitute the config digest or builder engine ID without verification.
 
 The build uses `git archive`, so ignored/untracked files and the surrounding
 OneDrive checkout are not build inputs. The committed Docker allowlist excludes

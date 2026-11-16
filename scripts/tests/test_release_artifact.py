@@ -12,7 +12,7 @@ from scripts import release_artifact as release
 from scripts.image_archive import inspect_archive
 
 
-def image_files(source, *, oci=False, compressed=False, tag=None):
+def image_files(source, *, oci=False, compressed=False, tag=None, runtime_extra=None):
     layers = [b"first synthetic layer", b"second synthetic layer"]
     config = {
         "os": "linux",
@@ -25,6 +25,7 @@ def image_files(source, *, oci=False, compressed=False, tag=None):
             ],
         },
     }
+    config["config"].update(runtime_extra or {})
     encoded = json.dumps(config, sort_keys=True).encode()
     config_hash = hashlib.sha256(encoded).hexdigest()
     config_name = "blobs/sha256/" + config_hash if oci else config_hash + ".json"
@@ -253,7 +254,7 @@ class ReleaseArtifactTests(unittest.TestCase):
     def test_old_manifest_profile_and_mislabeled_builder_identity_are_rejected(self):
         for values in (
             {"profile": "rokkad-release-artifact/1"},
-            {"builder_engine_image_id": "sha256:" + "f" * 64},
+            {"builder_engine_image_id": "rokkad:latest"},
         ):
             original = self.manifest.copy()
             self.manifest.update(values)
@@ -375,6 +376,59 @@ class ReleaseArtifactTests(unittest.TestCase):
             write_tar(artifact, files)
             with self.subTest(fault=fault), self.assertRaises(ValueError):
                 inspect_archive(artifact, self.source)
+
+    def test_engine_normalized_id_is_bound_by_a_streamed_config_export(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        normalized = "sha256:" + "f" * 64
+        self.assertNotIn(normalized, self.graph["engine_identity_candidates"])
+        details = {
+            "Id": normalized,
+            "Os": "linux",
+            "Architecture": "amd64",
+            "RootFS": {"Layers": self.graph["diff_ids"]},
+            "Config": {"Labels": {"org.opencontainers.image.revision": self.source}},
+        }
+        exporter = Mock(
+            stdout=io.BytesIO((self.folder / release.IMAGE_FILE).read_bytes())
+        )
+        exporter.wait.return_value = 0
+        with (
+            patch.object(release, "image_details", return_value=details),
+            patch.object(
+                release.subprocess,
+                "run",
+                return_value=SimpleNamespace(
+                    stdout="Loaded image ID: " + normalized + "\n"
+                ),
+            ),
+            patch.object(release.subprocess, "Popen", return_value=exporter) as popen,
+        ):
+            result = release.verify(self.folder, load=True)
+        self.assertTrue(result["target_reexport_verified"])
+        self.assertEqual(result["target_engine_image_id"], normalized)
+        self.assertEqual(popen.call_args.args[0][-1], normalized)
+
+    def test_normalized_identity_cannot_hide_a_changed_runtime_config(self):
+        from unittest.mock import Mock
+
+        other = self.folder / "different-config.tar.gz"
+        write_tar(other, image_files(self.source, runtime_extra={"User": "root"}))
+        details = {
+            "Id": "sha256:" + "f" * 64,
+            "Os": "linux",
+            "Architecture": "amd64",
+            "RootFS": {"Layers": self.graph["diff_ids"]},
+            "Config": {"Labels": {"org.opencontainers.image.revision": self.source}},
+        }
+        exporter = Mock(stdout=io.BytesIO(other.read_bytes()))
+        exporter.wait.return_value = 0
+        with (
+            patch.object(release.subprocess, "Popen", return_value=exporter),
+            self.assertRaisesRegex(ValueError, "config/layers differ"),
+        ):
+            release.verify_target_image(details, self.source, self.graph)
 
 
 if __name__ == "__main__":

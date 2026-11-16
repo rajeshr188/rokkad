@@ -69,6 +69,10 @@ The earlier Workspace-routing baseline remains in the
   engine-specific ID. Authenticated archive decryption is separate from independent
   Docker import on a compatible engine. Retain deep-layer recovery failures;
   do not flatten historical images merely to qualify them for expiry.
+  Artifact profile `/2` derives the raw config digest, records engine IDs separately
+  and streams a target export if import normalizes the index. Stage both release
+  tool files together; bind runtime to the verified target ID. See the
+  [local release rehearsal](implementation/release-workflow-rehearsal-20261116.md).
 - The owner selects [direct recording and reversal](adr/2026-11-16-direct-loan-recording-and-reversal.md):
   capture the existing immutable agreement inside new recording/renewal, then
   DRAFT -> ACTIVE without the intermediate APPROVED write. Eligible native payout
