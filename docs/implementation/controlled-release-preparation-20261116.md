@@ -9,8 +9,9 @@ related: [../flows/development-to-production.md, release-workflow-rehearsal-2026
 # Prepare the combined loan release
 
 The owner selects combined review, required checks and integration before further
-application simplification. The owner selects **after closing on 16 November,
-IST**; the exact start time and final deployment approval remain outstanding.
+application simplification. The owner explicitly approves final deployment
+**after closing on 16 November 2026, at or after 22:00 IST** (16:30 UTC).
+Keep this authorization; do not request the same approval again.
 The earlier overnight window has ended. No application
 deployment, provider send or production financial write occurs in this preparation.
 
@@ -31,7 +32,7 @@ The clean local main fast-forwards normally. Its
 [automatic main run](https://github.com/rajeshr188/rokkad/actions/runs/43809511060)
 passes all eight database jobs, quality/selection and the aggregate gate, finishing
 at 05:42:35 UTC (11:12:35 IST). Exact-run acceptance is retained locally. Source
-and artifact acceptance are complete; production promotion remains unapproved.
+and artifact acceptance are complete; promotion is authorized in the window above.
 
 The first PR revision passes pins/Ruff/Black but its lean quality job finds a
 test-fixture SDK dependency. Reproduce with site packages disabled; explicit fake
@@ -150,9 +151,10 @@ environment values or customer records.
 The adapted `rokkad.com` application route targets `127.0.0.1:8001`; preserve the
 separate legacy and certificate-challenge routes as well.
 
-## Promotion after approval
+## Authorized promotion in the approved window
 
-1. Recheck source/artifact acceptance, staging reserve, backup health, roles,
+1. Confirm it is after closing and no earlier than 22:00 IST on 16 November.
+   Recheck source/artifact acceptance, staging reserve, backup health, roles,
    readers, static bindings and current timer/service states. Abort unexplained
    drift, missing recovery resources or unexpected migrations.
 2. Stage the selected archive and both matching release-tool files; verify the
@@ -212,6 +214,8 @@ recovery checkout, historical/release refs and three stashes are retained.
 Keep this preparation on local branch `work/controlled-release-preparation-20261116`
 and batch publication of its scoped documentation checkpoint with the eventual
 deployment receipt. Documentation-only follow-up uses the existing conservative
-selector; no result-only app CI run is needed now. The target is after closing
-today, 16 November IST; exact start time and final deployment approval remain
-outstanding.
+selector; no result-only app CI run is needed now. Final deployment is approved
+after closing today, 16 November, from 22:00 IST. This recorded approval does not
+install an automatic deployment trigger. Execution and verification need an active
+agent session in that window, with fresh preflight/drift checks; no further
+confirmation of the same approved release is required.

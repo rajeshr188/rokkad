@@ -7,7 +7,7 @@ tags: [plans, active]
 
 # Active work
 
-## Current checkpoint: accepted release prepared for after closing
+## Current checkpoint: deployment approved from 22:00 IST tonight
 
 The owner-prioritized [release correction and local rehearsal](../implementation/release-workflow-rehearsal-20261116.md)
 pass before further app simplification: descriptor/config/layer binding, normalized
@@ -23,8 +23,11 @@ and historical-document checks; task containers/credentials are removed.
 
 The [controlled release preparation](../implementation/controlled-release-preparation-20261116.md)
 and exact-image local validation pass. Keep its scoped documentation checkpoint
-local; batch publication with the eventual deployment receipt. Production requires
-separate approval and an exact start time after closing today, 16 November IST.
+local; batch publication with the eventual deployment receipt. The owner approves
+final production deployment after closing today, 16 November 2026, at or after
+22:00 IST (16:30 UTC). Preserve that approval without reconfirmation. No automatic
+trigger is installed; execute and verify in an active session in the window,
+after fresh preflight and drift checks.
 No further app batch or storage retirement is selected. See [Status](../STATUS.md)
 for actual acceptance evidence.
 
