@@ -5,20 +5,6 @@
   const root = () => document.querySelector('[data-new-loan-entry]');
   const form = () => root()?.querySelector('#new-loan-form');
   const status = text => { const node = root()?.querySelector('[data-paper-review-status]') || root()?.querySelector('[data-entry-status]'); if (node) node.textContent = text; };
-  function numberIntent(focus = false) {
-    const current = form(), choice = current?.querySelector('[data-existing-loan-intent]');
-    if (!choice) return;
-    const original = current.querySelector('[data-original-loan-details]');
-    const generated = current.querySelector('[data-new-loan-number]');
-    const number = current.querySelector('[data-original-loan-number]');
-    if (original) original.hidden = !choice.checked;
-    if (generated) generated.hidden = choice.checked;
-    if (number) {
-      number.disabled = !choice.checked;
-      number.required = choice.checked;
-      if (focus && choice.checked) number.focus();
-    }
-  }
   function replaceEditor(replacement) {
     // DOMParser parses noscript markup as elements; those fallback controls must
     // not duplicate the live file inputs in this JavaScript-enhanced editor.
@@ -106,7 +92,6 @@
   document.addEventListener('change', event => {
     if (!root()?.contains(event.target)) return;
     revision += 1;
-    if (event.target.matches('[data-existing-loan-intent]')) { numberIntent(true); return; }
     if (['series', 'series_id', 'include_old_series'].includes(event.target.name) || (event.target.matches('[data-original-loan-number]') && event.target.value.trim())) change();
   });
   document.addEventListener('submit', event => {
@@ -122,7 +107,6 @@
     }
   }, true);
   function enhancedSeries() {
-    numberIntent();
     const select = root()?.querySelector('[name=series], [name=series_id]');
     if (select && window.jQuery) window.jQuery(select).on('select2:select select2:clear', () => { revision += 1; change(); });
   }

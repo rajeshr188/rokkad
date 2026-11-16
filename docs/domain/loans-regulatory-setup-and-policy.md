@@ -22,11 +22,13 @@ valuation. Narrow rate/tenure/upfront changes use the existing policy writers an
 review. A narrower calculation policy remains a complete override, which the
 operator must review; it does not acquire implicit per-field inheritance.
 
-New loan uses one editor and Record loan action. Optional original-record details
-retain an existing number, actual date, agreed terms and known history. Current
-lending and source admission retain their respective validation; no separate
-Workspace entry-path setting selects the operator journey. Retained preference
-rows remain portability/history evidence and do not block or route New loan.
+New loan selects a series and uses its explicit intent: new advances or existing
+paper recording. Configure this once on the series; use the existing exact
+series-scoped entry-preference row. An unset choice requires configuration, with
+no Workspace/licence fallback. Focused forms share Record loan while retaining
+current lending and original-fact validation, actual dates/numbers and known
+history. Broader historical preference rows remain portability/history evidence.
+Changing present series intent never reclassifies existing loans or their evidence.
 Licence/register choices still resolve numbering and economic terms. These
 presentation changes do not rewrite existing contracts or servicing rules.
 See the [implementation and release boundary](../implementation/business-lending-terms-20261017.md).

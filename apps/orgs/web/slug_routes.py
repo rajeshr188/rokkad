@@ -193,9 +193,9 @@ def workspace_slug_loan_list(request, workspace_slug):
 @login_required
 def workspace_slug_loan_create(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    from apps.tenant_apps.loans.views import pawn_loan_create
+    from apps.tenant_apps.loans.views import series_loan_entry
 
-    return pawn_loan_create(request)
+    return series_loan_entry(request)
 
 
 @login_required

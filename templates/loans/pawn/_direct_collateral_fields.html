@@ -1,6 +1,21 @@
 {% load loans_display %}
 <div {% if entry_purpose == 'paper' %}data-paper-item-fields{% else %}data-direct-item-fields{% endif %}>
   {{ item_form.non_field_errors }}
+  {% if series_entry %}<div class="row g-3">
+    <div class="col-md-6">{% include "loans/pawn/_collateral_field.html" with field=item_form.description %}</div>
+    <div class="col-6 col-md-3">{% include "loans/pawn/_collateral_field.html" with field=item_form.metal %}</div>
+    <div class="col-6 col-md-3">{% include "loans/pawn/_collateral_field.html" with field=item_form.quantity %}</div>
+    <div class="col-6 col-md-3">{% include "loans/pawn/_collateral_field.html" with field=item_form.gross_weight %}</div>
+    <div class="col-6 col-md-3">{% include "loans/pawn/_collateral_field.html" with field=item_form.net_weight %}</div>
+    <div class="col-6 col-md-3">{% include "loans/pawn/_collateral_field.html" with field=item_form.purity_percentage %}</div>
+    <div class="col-6 col-md-3">{% include "loans/pawn/_collateral_field.html" with field=item_form.allocated_principal %}</div>
+    {% if entry_purpose != 'paper' and direct_valuation_method != 'CALCULATED_METAL_VALUE' %}<div class="col-md-6" data-direct-appraisal data-policy-required="true">
+      <label class="form-label" data-direct-appraisal-label for="{{ item_form.latest_appraised_value.id_for_label }}">{{ item_form.latest_appraised_value.label }}</label>
+      {{ item_form.latest_appraised_value }}{{ item_form.latest_appraised_value.errors }}
+      <p class="small text-body-secondary mb-0" data-appraisal-basis {% if direct_valuation_method != 'LATEST_APPRAISAL' %}hidden{% endif %}>Loan limit is based on the staff appraisal</p>
+    </div>{% endif %}
+    {% if entry_purpose == 'paper' %}<div class="col-md-4">{% include "loans/pawn/_collateral_field.html" with field=item_form.interest_rate_override %}</div>{% endif %}
+  </div>{% else %}
   <fieldset><legend class="h6">Item details</legend><div class="row g-3">
     <div class="col-8">{% include "loans/pawn/_collateral_field.html" with field=item_form.description %}</div>
     <div class="col-4">{% include "loans/pawn/_collateral_field.html" with field=item_form.quantity %}</div>
@@ -15,14 +30,15 @@
     <div class="col-md-6">{% include "loans/pawn/_collateral_field.html" with field=item_form.allocated_principal %}</div>
     {% if entry_purpose == 'paper' %}<div class="col-md-6">{% include "loans/pawn/_collateral_field.html" with field=item_form.interest_rate_override show_help=True %}</div>{% endif %}
   </div></fieldset>
+  {% endif %}
 </div>
 {% if entry_purpose != 'paper' %}
 <div class="small mt-2" data-item-policy-rate>Policy default: {% if item_form.metal.value == 'SILVER' and direct_silver_rate != None %}{{ direct_silver_rate|compact_decimal }}% / month{% elif item_form.metal.value == 'BRONZE' and direct_bronze_rate != None %}{{ direct_bronze_rate|compact_decimal }}% / month{% elif item_form.metal.value == 'GOLD' and direct_gold_rate != None %}{{ direct_gold_rate|compact_decimal }}% / month{% else %}check the selected series and date{% endif %}</div>
 <div data-direct-valuation-guidance class="mt-2"></div>
-<details class="mt-3" data-direct-appraisal data-policy-required="{% if direct_valuation_method == 'CALCULATED_METAL_VALUE' %}false{% else %}true{% endif %}" {% if direct_valuation_method != 'CALCULATED_METAL_VALUE' or item_form.latest_appraised_value.value != None and item_form.latest_appraised_value.value != '' or item_form.latest_appraised_value.errors %}open{% endif %}>
+{% if not series_entry or direct_valuation_method == 'CALCULATED_METAL_VALUE' %}<details class="mt-3" data-direct-appraisal data-policy-required="{% if direct_valuation_method == 'CALCULATED_METAL_VALUE' %}false{% else %}true{% endif %}" {% if direct_valuation_method != 'CALCULATED_METAL_VALUE' or item_form.latest_appraised_value.value != None and item_form.latest_appraised_value.value != '' or item_form.latest_appraised_value.errors %}open{% endif %}>
   <summary><span data-direct-appraisal-label>{% if direct_valuation_method == 'CALCULATED_METAL_VALUE' %}Staff appraisal (optional){% else %}Staff appraisal — needed for valuation{% endif %}</span></summary>
   <div class="mt-2">{% include "components/forms/accessible.html#field" with field=item_form.latest_appraised_value %}<p class="small text-body-secondary mb-0" data-appraisal-basis {% if direct_valuation_method != 'LATEST_APPRAISAL' %}hidden{% endif %}>Loan limit is based on the staff appraisal</p></div>
-</details>
+</details>{% endif %}
 {% if not item_form.fields.interest_rate_override.disabled or item_form.interest_rate_override.value != None and item_form.interest_rate_override.value != '' %}
 <details class="mt-3" data-direct-rate-exception {% if item_form.interest_rate_override.value != None and item_form.interest_rate_override.value != '' or item_form.interest_rate_override.errors or item_form.interest_override_reason.errors %}open{% endif %}>
   <summary>Use a different item interest rate</summary>

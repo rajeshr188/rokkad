@@ -1287,7 +1287,7 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
     routine_editor = (
         form.routine and form.itemized and not archive and (not draft or prepared)
     )
-    if routine_editor:
+    if routine_editor and not presentation.get("series_entry"):
         from .routine_entry import prepare_paper_number_defaults
 
         prepare_paper_number_defaults(form)

@@ -7,6 +7,17 @@ tags: [plans, active]
 
 # Active work
 
+## Current owner direction: declare intent per series, then focused entry
+
+The [series-first decision](../adr/2026-11-16-series-intent-focused-loan-entry.md)
+supersedes the rejected universal/checkbox form. Review New loan on localhost
+8003 using the sidebar or `/w/origination-review/loans/new/`; series 3 makes new
+advances and series 4 records paper loans. Intent is saved in series configuration,
+not selected repeatedly in loan entry. Keep the existing recording services,
+financial evidence and recovery contracts. Publish only after the owner reviews
+this replacement; no extra CI, production promotion or new worktree is selected.
+Earlier dated sections preserve their checkpoints and are superseded here.
+
 ## Owner review follow-up: number and paper intent
 
 Review the [single-number presentation](../implementation/unified-new-loan-entry-20261115.md#16-november-visible-paper-intent-and-one-number-section)

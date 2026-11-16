@@ -8,40 +8,22 @@ from apps.tenant_apps.loans.models import LoanNumberSequence
 from apps.tenant_apps.loans.services.number_allocation import preview_number
 
 
-class OriginalLoanDetailsForm(forms.Form):
-    existing_paper_loan = forms.BooleanField(
-        required=False,
-        label="Record an existing paper loan",
-        widget=forms.CheckboxInput(
-            attrs={"class": "form-check-input", "data-existing-loan-intent": ""}
-        ),
-    )
-    number = forms.CharField(
-        required=False,
-        max_length=64,
-        label="Original paper loan number",
-        widget=forms.TextInput(
-            attrs={"class": "form-control", "data-original-loan-number": ""}
-        ),
-    )
-
-
 def routine_entry_context(request, form, *, purpose):
     from .entry_presentation import common_entry_fields
+
+    series_entry = getattr(request, "loan_series_entry", {})
+    if series_entry:
+        name = "series_id" if purpose == "paper" else "series"
+        form.fields[name].widget = forms.HiddenInput()
 
     return dict(
         entry_fields=common_entry_fields(form, purpose),
         routine_editor=True,
-        paper_number_required=request.POST.get("existing_paper_loan")
-        in ("on", "true", "True", "1"),
+        paper_number_required=bool(series_entry)
+        or request.POST.get("existing_paper_loan") in ("on", "true", "True", "1"),
         **(_paper_number_context(form) if purpose == "paper" else {}),
         **(_paper_agreement_context(form) if purpose == "paper" else {}),
         entry_photo_reselect=bool(request.FILES),
-        original_details=(
-            OriginalLoanDetailsForm(request.POST if request.method == "POST" else None)
-            if purpose == "direct"
-            else None
-        ),
         can_add_customer=any(
             request.loans_workspace_access.can(action)
             for action in ("contact.create", "data.create")

@@ -7,6 +7,49 @@ tags: [status, architecture]
 
 # Status
 
+## Owner rejects bulky form; series-first replacement verified locally (16 November)
+
+The owner rejects the universal form and per-loan intent checkbox. The selected
+[series-intent decision](adr/2026-11-16-series-intent-focused-loan-entry.md) reuses
+the existing preference table: declare new advances or existing paper recording
+once per series in setup, then New loan opens the corresponding essential form.
+An unset series prompts configuration; Workspace/licence defaults do not guess.
+The normal Workspace slug entry, list and onboarding links use series selection.
+The checkbox, competing number controls, sidebar and counter/navigation strip
+are removed from the focused form; it does not load the mode-expansion script.
+Old guarded source/archive URLs and existing loan evidence remain compatible.
+
+The local fictional preview is available at
+`http://127.0.0.1:8003/w/origination-review/loans/new/`: series 3 is configured for
+new advances; series 4 for paper recording. The earlier bookmarked internal/create
+URL remains a compatibility endpoint and is not this review entry. Existing local
+apps, preview loans/media, print fix and release records are preserved. No image
+build, migration, hosted CI, push, merge or production change occurs. Source stays
+on the existing lifecycle follow-up branch; no extra worktree or branch is added.
+
+Validation covers actual native recording/retry and paper admission, per-series
+configuration authority, independent series choices, missing number refusal,
+changed-intent rejection, existing agreement/counter preservation, legacy request
+compatibility and Workspace-scoped routing. A stale historical-date native fixture
+is correctly refused and corrected to use today and fresh quotes; no lending guard
+is relaxed. A pre-existing closing-route assertion is updated to verify its
+existing explicit scoped redirect and destination, without changing closing code.
+The final local suite passes 92 PostgreSQL cases and 14 JavaScript cases. Desktop,
+mobile and no-JavaScript series entry pass without page errors or overflow.
+Browser review also checks live price/policy and paper-amount requests; the compact
+appraisal field retains the existing readiness controller's label contract.
+Formatting, lint, app boundaries, documentation links/archives and repository
+hygiene pass. Function-level review confirms existing financial service behavior
+is unchanged outside the two configured-series setup writers.
+The task test DB is retired after validation; the guarded fictional preview stays
+running for owner review. The previous checkbox checkpoint remains in Git history
+as a rejected experiment, not the accepted product direction.
+
+The separately accepted `d1349fc8` release artifact remains fixed. Earlier approval
+does not approve this replacement, and the owner's rejection of the presentation
+must be considered before promotion. Next: owner review of this concrete local
+replacement, then one selected publication batch and exact-revision checks.
+
 ## Owner review: one number section and explicit paper intent (16 November)
 
 The owner identifies unclear paper intent and competing generated/original-number

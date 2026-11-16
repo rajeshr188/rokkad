@@ -16,6 +16,8 @@ Accepted and historical architecture decisions live here.
 
 ## Current ADRs
 
+- [Series intent and focused loan entry](2026-11-16-series-intent-focused-loan-entry.md): configure new advances or paper recording once per series, then show the matching essential form; supersedes the per-loan intent experiment.
+
 - [Unpaid valuation returns to ordinary recording](2026-11-16-unpaid-valuation-returns-to-recording.md): prepare a numbered draft with an existing audit receipt, then use Record loan; retain legacy records and exact recovery.
 
 - [Direct loan recording and reversal](2026-11-16-direct-loan-recording-and-reversal.md): new recording/renewal without a persisted APPROVED stage; eligible payout reversal to numbered draft, retaining historical evidence and recovery compatibility.

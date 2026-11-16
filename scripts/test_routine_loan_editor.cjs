@@ -4,39 +4,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-test('one number section switches locally between generated and required original number', () => {
-  const listeners = {};
-  let focused = 0, fetched = 0;
-  const choice = {checked: false, matches: selector => selector === '[data-existing-loan-intent]'};
-  const original = {}, generated = {}, number = {value: '', focus() {focused++;}};
-  const nodes = {'[data-existing-loan-intent]': choice, '[data-original-loan-details]': original,
-    '[data-new-loan-number]': generated, '[data-original-loan-number]': number};
-  const form = {querySelector: selector => nodes[selector] || null};
-  const root = {contains: () => true, querySelector: selector => selector === '#new-loan-form' ? form : null};
-  vm.runInNewContext(fs.readFileSync('static/js/loan-entry.js', 'utf8'), {
-    document: {querySelector: () => root, addEventListener(name, callback) {(listeners[name] ||= []).push(callback);}},
-    window: {}, fetch() {fetched++;},
-  });
-  listeners.DOMContentLoaded.forEach(callback => callback());
-  assert.equal(original.hidden, true);
-  assert.equal(generated.hidden, false);
-  assert.equal(number.disabled, true);
-  assert.equal(number.required, false);
-  choice.checked = true;
-  listeners.change[0]({target: choice});
-  assert.equal(original.hidden, false);
-  assert.equal(generated.hidden, true);
-  assert.equal(number.disabled, false);
-  assert.equal(number.required, true);
-  assert.equal(focused, 1);
-  number.value = 'BOOK-0042';
-  choice.checked = false;
-  listeners.change[0]({target: choice});
-  assert.equal(number.disabled, true, 'an inactive original number cannot submit as paper intent');
-  assert.equal(number.value, 'BOOK-0042', 'the local choice does not destroy typed input');
-  assert.equal(fetched, 0, 'choosing intent alone neither replaces the editor nor saves a loan');
-});
-
 for (const purpose of ['direct', 'paper']) {
   test(`${purpose}: add/remove once, preserve deleted rows and sum active principal`, () => {
     const node = () => ({events: {}, dataset: {}, addEventListener(name, fn) {
