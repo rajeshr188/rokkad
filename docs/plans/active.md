@@ -7,6 +7,16 @@ tags: [plans, active]
 
 # Active work
 
+## Owner review: remove unnecessary setup-to-monitoring work
+
+The [eight-stage source assessment](../implementation/setup-to-monitoring-simplification-assessment-20261116.md)
+identifies proven unused onboarding work, duplicate navigation/checklists/rate
+writers and unnecessary portfolio reads. Review its bounded order before
+implementation. Extra product/scope/calculation retirement needs a read-only
+usage inventory; the restored financial lifecycle and release hold remain.
+The focused setup preview below is retained at `3bba4215`; this assessment changes
+documentation only. Keep the same branch/checkout and batch later publication.
+
 ## Current implementation: smoother setup for flexible bullet lending
 
 The owner approves all eight setup stages and confirms principal part-payments.

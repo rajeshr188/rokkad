@@ -120,13 +120,16 @@ P1 classifies the mature Girvi outcomes as follows:
 
 ## Required Setup Order
 
-New customer Workspaces arrive with four standard loan-product drafts. In Loan
-setup > Loan products, review their repayment rules, term bounds, operational grace
-and availability, then enable only the products the business offers. Drafts cannot
-be selected for new loans. This product choice does not configure or approve the
-licence, series or interest policies below. Existing/import-created Workspaces can
-receive missing drafts through the explicit operator command; existing terms and
-statuses are preserved. See the [preparation decision](../adr/2026-09-24-automatic-draft-loan-products.md).
+Under the local [focused setup decision](../adr/2026-11-16-focused-flexible-loan-setup.md),
+new customer Workspaces prepare one flexible-bullet product draft. Review its
+repayment rules, term bounds, operational grace and availability, then explicitly
+enable it. Drafts cannot be selected for new loans. Other active/historical
+products and existing loan bindings remain intact. Explicit historical/operator
+catalogue seeding still supports all four definitions; it preserves existing
+terms and statuses. This product choice does not configure or approve the licence,
+series or interest policies below. The local change is not claimed deployed;
+the earlier [preparation decision](../adr/2026-09-24-automatic-draft-loan-products.md)
+records the four-draft baseline.
 
 The ticket-template feature adds optional printed business name/address fields
 to each licence, separate from its internal staff-facing name. Licence creation

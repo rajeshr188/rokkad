@@ -7,6 +7,26 @@ tags: [status, architecture]
 
 # Status
 
+## Setup-to-monitoring removal assessment (16 November)
+
+The owner requests an evaluation of unused/unnecessary setup and monitoring
+complexity. The [source-backed assessment](implementation/setup-to-monitoring-simplification-assessment-20261116.md)
+reviews all eight stages at local `3bba4215`. It identifies an uncalled onboarding
+helper, an unused onboarding event-count metric, duplicate licence navigation,
+parallel live checklists and overlapping register-interest writers. A read-only
+fictional-preview observation measures 53 versus 73 checklist queries without/with
+portfolio diagnostics; this is not production capacity evidence. Basic setup
+currently requests diagnostics even on steps where they are not displayed.
+
+Recommend proven deletion, selective reads/checklist consolidation, then duplicate
+rate-writer retirement. Extra products/calculation modes/scopes are usage-inventory
+candidates, not proven globally unused. Preserve restored lifecycle, financial
+history, RLS and release hold. This is an assessment/documentation checkpoint;
+application code, saved settings and production are unchanged. Remote state is
+cached. Keep one task branch and existing recovery/history; no push or hosted CI.
+Next Git step after owner review: one scoped implementation checkpoint for the
+selected removal batch, followed by batched publication/final-revision checks.
+
 ## Focused flexible-bullet setup improvements (16 November)
 
 The owner authorizes improvements across all eight setup-to-monitoring stages

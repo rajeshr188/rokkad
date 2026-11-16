@@ -96,7 +96,8 @@ LTV/calculation values after the Workspace default later changes.
 An applicable row must cover the requested date and scope. A start date with no
 end continues to apply; a new daily policy is unnecessary. Having today's gold
 price or a monthly interest percentage does not establish calculation-rule
-coverage. The current generic missing-policy error omits the selected context.
+coverage. The local missing-rule error identifies the date and register/licence;
+the previous generic message omitted that context.
 Do not invent earlier configuration or change an actual paper-loan date to make
 it pass. Supported paper entry can require actual agreement terms when dated
 digital defaults are absent; native retained-evidence routes keep their guards.
