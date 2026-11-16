@@ -1,11 +1,22 @@
 ---
 status: assessed
 owner: project
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [loans, simplification, mvp, ux, ci, deployment, maintenance]
 ---
 
 # Make maintained Rokkad smaller and easier to operate
+
+## Current setup-to-monitoring assessment (16 November)
+
+The owner selected restoration of production loan behavior after rejecting the
+origination redesign. The dated single-record direction below is historical and
+superseded by the [restoration decision](../adr/2026-11-16-restore-production-loan-behavior.md).
+The release remains held. The [current eight-stage assessment](setup-to-monitoring-simplification-assessment-20261116.md)
+prioritizes unused onboarding work, duplicate navigation/checklists/rate writers
+and unnecessary portfolio reads. It distinguishes evidence-backed removal from
+optional features that still need a usage inventory. No further lifecycle rewrite
+or application deletion is selected by this assessment.
 
 ## Current PawnLoan audit and verified local batch (15 November)
 
