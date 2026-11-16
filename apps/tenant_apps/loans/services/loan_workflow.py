@@ -1,4 +1,4 @@
-"""Owner-managed workflow choice and authorized atomic approval/payout."""
+"""Authorized atomic loan recording and retained workflow-setting compatibility."""
 
 import hashlib
 import json
@@ -13,12 +13,12 @@ from apps.orgs.access import resolve_workspace_access
 from apps.orgs.models import Company
 from apps.tenant_apps.loans.models import PawnLoan, current_tenant_workspace_id
 from .pawn_lifecycle import (
-    approve_pawn_loan,
+    _capture_pawn_agreement,
     _validate_collateral_economics,
     approval_quote_evidence,
     _approval_payload,
 )
-from .pawn_disbursal import disburse_pawn_loan
+from .pawn_disbursal import disburse_pawn_loan, _record_pawn_disbursal
 from .origination_settings import collateral_photos_required
 from .action_access import require_workspace_action
 
@@ -236,7 +236,9 @@ def review_and_disburse(loan_id, *, actor, effective_date, token):
         raise ValueError(
             "Loan policies changed. Review the updated summary before confirming."
         )
-    approval = approve_pawn_loan(loan.pk, actor=actor, combined_review=proof)
+    approval, allocation = _capture_pawn_agreement(
+        loan.pk, actor=actor, combined_review=proof
+    )
     if approval.payload["origination_rates"]["quotes"] != reviewed_quotes:
         raise ValueError(
             "Market quotes changed during confirmation. Review the loan again."
@@ -253,7 +255,13 @@ def review_and_disburse(loan_id, *, actor, effective_date, token):
         raise ValueError(
             "Loan policies changed during confirmation. Review the loan again."
         )
-    return disburse_pawn_loan(loan.pk, actor=actor, effective_date=effective_date)
+    return _record_pawn_disbursal(
+        approval.loan,
+        actor=actor,
+        effective_date=effective_date,
+        approval_snapshot=approval,
+        allocation=allocation,
+    )
 
 
 EARLIER_SALT = "loans.earlier-payout-review.v1"
@@ -327,7 +335,7 @@ def record_earlier_payout(loan_id, *, actor, token, reason, confirmed=False):
         raise ValueError(
             "Loan details or historical evidence changed. Refresh the review before confirming."
         )
-    approval = approve_pawn_loan(
+    approval, allocation = _capture_pawn_agreement(
         loan.pk, actor=actor, earlier_payout_reason=reason, earlier_review_digest=digest
     )
     if approval.payload["origination_rates"]["quotes"] != quotes:
@@ -344,8 +352,10 @@ def record_earlier_payout(loan_id, *, actor, token, reason, confirmed=False):
             raise ValueError(
                 "Historical economics changed during recording. Review again."
             )
-    return disburse_pawn_loan(
-        loan.pk,
+    return _record_pawn_disbursal(
+        approval.loan,
+        approval_snapshot=approval,
+        allocation=allocation,
         actor=actor,
         effective_date=loan.loan_date,
         earlier_payout_reason=reason,

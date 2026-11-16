@@ -234,7 +234,7 @@ class StaffCompletionTests(WorkspaceTestCase):
         loan, path, _, page = self.start_review()
         sequence = list(m.LoanNumberSequence.objects.values())
         with patch(
-            "apps.tenant_apps.loans.services.loan_workflow.disburse_pawn_loan",
+            "apps.tenant_apps.loans.services.loan_workflow._record_pawn_disbursal",
             side_effect=ValueError("Fixture payout failed"),
         ):
             self.assertContains(self.confirm(path, page), "Fixture payout failed")
