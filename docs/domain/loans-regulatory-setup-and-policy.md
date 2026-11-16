@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [loans, license, series, numbering, policy]
 related:
   - ../adr/2026-08-09-girvi-capability-extraction-into-loans.md
@@ -31,6 +31,15 @@ Licence/register choices still resolve numbering and economic terms. These
 presentation changes do not rewrite existing contracts or servicing rules.
 See the [implementation and release boundary](../implementation/business-lending-terms-20261017.md).
 
+An eligible unpaid retained approval can be refreshed to today's reviewed terms
+as a numbered draft, then recorded through the ordinary Record loan review.
+Preserve its saved LTV exception/reason and prior agreement/document evidence;
+draft preparation creates neither a replacement agreement nor a payment. Current
+policy/quote checks and independent edit, approval, recording and applicable LTV
+grants remain enforced. Already-paid source facts keep their actual dates. See
+the [bounded valuation decision](../adr/2026-11-16-unpaid-valuation-returns-to-recording.md)
+and [Status](../STATUS.md) for publication and deployment acceptance.
+
 ## Current monitoring and retained entry references
 
 Calculated monitoring LTV displays as a percentage to at most two decimal places;
@@ -38,12 +47,13 @@ configured six-place ratios retain up to four percentage places. Display roundin
 does not change threshold comparisons, fingerprints or saved financial evidence.
 
 The local [approval numbering implementation](../implementation/approval-numbering-20261017.md)
-keeps new direct preparations unnumbered until first approval. Their existing ID
-supplies a draft reference; register/product can be corrected before issuance
+keeps new direct preparations unnumbered until agreement capture in Record loan.
+Their existing ID supplies a draft reference; register/product can be corrected before issuance
 after ordinary scope, product and economic validation. Issued numbers are never
 recycled or moved, including after reopening. Existing numbered drafts and paper
 original-number claims retain their identity. Number assignment order follows
-first approval, independently of loan dates; SIMPLE combines approval/payout.
+first agreement capture, independently of loan dates. Routine recording captures
+that agreement and payout atomically, without a persisted APPROVED stage.
 
 Routine paper entry prefers a known setup reference applicable on the original
 date, without requiring another economic policy today. A retained current-setup

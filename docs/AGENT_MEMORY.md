@@ -91,6 +91,15 @@ The earlier Workspace-routing baseline remains in the
   omits Django choices, so enum removal alone is not an archive compatibility
   gate. See the [dependency audit](implementation/approved-state-retirement-audit-20261115.md).
 
+- Eligible unpaid legacy valuation refresh now prepares a numbered DRAFT for the
+  ordinary Record loan review; it does not append a replacement approval or
+  payout. Preserve saved LTV exceptions, independent grants and current evidence
+  binding. Its existing return-to-draft audit row owns retries; recognize applied
+  old approval receipts too, including after recording or exact recovery. Retain
+  compatibility services and issued document bytes. See the
+  [bounded decision](adr/2026-11-16-unpaid-valuation-returns-to-recording.md) and
+  Status for publication/deployment acceptance.
+
 - The owner selects one ordinary **Record loan** action. Recording ACTIVE is the
   payout declaration; do not add another payout checkbox or duplicate payment-date
   field. Save draft remains available. Retire separate workflow selection and the

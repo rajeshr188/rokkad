@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-03
+updated: 2026-11-16
 tags: [adr, decisions]
 related: [../README.md, decision-log.md]
 ---
@@ -15,6 +15,8 @@ Accepted and historical architecture decisions live here.
 - [Khata agreements](2026-10-01-khata-agreement-design.md): confirmed rules and accepted local backend slices; integration and pilot gates remain under review.
 
 ## Current ADRs
+
+- [Unpaid valuation returns to ordinary recording](2026-11-16-unpaid-valuation-returns-to-recording.md): prepare a numbered draft with an existing audit receipt, then use Record loan; retain legacy records and exact recovery.
 
 - [Direct loan recording and reversal](2026-11-16-direct-loan-recording-and-reversal.md): new recording/renewal without a persisted APPROVED stage; eligible payout reversal to numbered draft, retaining historical evidence and recovery compatibility.
 

@@ -7,6 +7,44 @@ tags: [status, architecture]
 
 # Status
 
+## Local unpaid-valuation consolidation verified (16 November)
+
+The owner selects the bounded follow-up on
+`work/loan-lifecycle-followup-20261116`, retaining release-record branch `da54f471`
+and tonight's separately approved `d1349fc8` artifact. Fresh fetch confirms main
+unchanged; three stashes and the recovery checkout remain. No push, hosted CI or
+production application change is part of this local batch.
+
+The [new decision](adr/2026-11-16-unpaid-valuation-returns-to-recording.md) changes
+legacy unpaid valuation refresh from reopen/update/reapprove to numbered DRAFT,
+then the existing Record loan review. It uses the existing return-to-draft audit
+row as its retry receipt and recognizes applied old approval receipts. Old
+snapshots/documents, exact recovery and compatibility services remain. Current
+quote/policy/photo binding and independent operation/LTV grants are preserved;
+resolved evidence is checked again after draft update. Saved LTV exception inputs
+are carried through rather than omitted. The queue retains old rows but removes
+its separate disbursal shortcut. The implementation is a local follow-up checkpoint;
+it is not pushed, merged or included in tonight's release.
+
+Real PostgreSQL validation passes 133 surrounding lifecycle/UI regressions. After
+the final shared permission check, all 29 selected valuation/queue/authority tests
+pass (these selections overlap; do not add them as unique coverage). Coverage
+includes concurrent/repeated confirmation, current evidence changing mid-write,
+failure rollback, restricted-role isolation, retained issued PDF bytes, independent
+edit/approval/recording/LTV grants, saved exceptions, ordinary recording and old/new
+completion receipts through exact archive recovery. An initial test fixture tried
+to edit protected APPROVED facts; the database correctly refused it. The fixture
+now uses the supported reopen/edit/approve sequence, without weakening the guard.
+Pinned formatting, Ruff, documentation, hygiene and supported-app import-boundary
+checks pass.
+Static review finds no remaining direct non-test application caller of standalone
+approval; supported compatibility APIs remain. Financial workflow, disbursal,
+renewal, reversal and recovery modules, models/migrations and state vocabulary
+are unchanged. The task's isolated tmpfs PostgreSQL container and synthetic
+credentials are removed; existing databases and persistent volumes are untouched.
+Next Git step is one later reviewed publication batch with required exact-revision
+checks, rather than another hosted run during local consolidation.
+
 ## Release freeze permits continued local consolidation (16 November)
 
 The owner corrects the blanket development pause: tonight's accepted artifact

@@ -3,7 +3,8 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from django.test import SimpleTestCase
+from django.test import RequestFactory, SimpleTestCase
+from django.template.loader import render_to_string
 
 from apps.tenant_apps.loans.selectors.counter_work import get_workspace_counter_work
 from apps.tenant_apps.loans.selectors.obligation_state import _fold_obligation_state
@@ -19,6 +20,54 @@ class Rows(list):
 
 class CounterWorkTests(SimpleTestCase):
     today = date(2026, 9, 8)
+
+    def test_retained_preparation_stays_reachable_without_a_disbursal_shortcut(self):
+        workspace = SimpleNamespace(pk=3, slug="retained-counter")
+        loan = SimpleNamespace(
+            pk=7,
+            state="APPROVED",
+            loan_date=self.today,
+            display_reference="R0007",
+            borrower=SimpleNamespace(display_name="Borrower"),
+        )
+        with (
+            patch(
+                "apps.tenant_apps.loans.selectors.counter_work.current_tenant_workspace_id",
+                return_value=3,
+            ),
+            patch(
+                "apps.tenant_apps.loans.selectors.counter_work.PawnLoan.objects.filter"
+            ) as query,
+            patch(
+                "apps.tenant_apps.loans.selectors.counter_work.get_obligation_states_for_loans",
+                return_value={},
+            ),
+        ):
+            query.return_value.select_related.return_value.order_by.return_value = [
+                loan
+            ]
+            work = get_workspace_counter_work(
+                workspace=workspace, as_of_date=self.today
+            )
+        queue = work["queues"]["approved"]
+        self.assertEqual(queue["count"], 1)
+        request = RequestFactory().get("/")
+        request.workspace = workspace
+        html = render_to_string(
+            "company/_counter_queue.html",
+            {
+                "request": request,
+                "workspace": workspace,
+                "selected_queue": queue,
+                "work_page": queue["rows"],
+                "dashboard_actions": {"loan.disburse"},
+            },
+        )
+        self.assertIn("Retained loans to review", html)
+        self.assertIn("R0007", html)
+        self.assertIn("Review loan", html)
+        self.assertNotIn("/disburse/", html)
+        self.assertNotIn("Review disbursal", html)
 
     def obligation(self, pk, due, principal, allocations=()):
         return SimpleNamespace(
