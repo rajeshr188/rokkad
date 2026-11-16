@@ -26,8 +26,9 @@ configuration packages and the 59 old snapshots in private
   preserved in ten bounded encrypted history archives outside ordinary expiry.
   Each archive requires remote ciphertext verification plus local authenticated
   decryption and every-member SHA-256 verification before exact copy expiry.
-  All ten batches complete. Hourly coverage and six recent copies
-  remain; no restore point or application/database row is deleted.
+  All ten batches complete. At that checkpoint hourly coverage and six recent
+  copies remain; the four-hour routine below subsequently replaces that policy.
+  No restore point or application/database row is deleted by those snapshot expiries.
 - A local build-once tool builds accepted main `5923d971` from `git archive`,
   with pinned Docker inputs and the existing allowlist. Candidate image config
   digest is `634339b345c3ff1ffea89aab1592fd955c251334b76d1c7bf4d17098bc1df2bb`;
@@ -121,9 +122,16 @@ They add no queue, orchestration service or permanent staging server.
 The owner now selects the [four-hour routine](../adr/2026-11-16-lean-four-hour-backups.md):
 one existing timer and whole-cycle command, fast level-1 compressed snapshots,
 two recent local copies plus uncovered holds, every completed remote point within
-24 hours and latest available UTC-daily points for 30 days. Check Status for
-actual rollout acceptance. The scheduled full-dump count falls from 24 to six
-per day; failed upload/verification continues to prevent expiry.
+24 hours and latest available UTC-daily points for 30 days. Rollout from committed
+source `6eb22401` passes at **05:41:28 IST on 16 November**. The controlled cycle
+takes 131 seconds, including full R2 coverage checks before five local copies
+expire; two local copies and all 50 remote points remain. Nice level 10 is observed
+on the actual dump client. The scheduled full-dump count falls from 24 to six per
+day, without claiming a measured 75% CPU reduction. Failed upload/verification
+continues to prevent expiry. Both backup and mail-watchdog timers are active;
+the next scheduled point is 09:30 IST. Post-checks confirm backup health OK,
+HTTPS 200, unchanged application containers and **35.03 GiB free**. The source
+and runtime receipts are retained privately; no hosted CI or app deployment occurs.
 Protected historical archives and compatible image/configuration recovery have
 separate holds. Keep the current image, one compatible recovery image and at
 most one staged candidate locally, plus unresolved explicit preservation holds.
@@ -134,10 +142,18 @@ preserves eighteen encrypted exports and the recovery index in verified private
 R2 custody, then removes only their matching server files and twelve unused
 images. Measured net gain is 5.39 GiB, with 23.07 GiB available afterward; all 119
 other original image IDs remain. The separately approved
-[data/log batch](../plans/production-data-log-retirement-20261116.md) now preserves
-26 older database states, 26 checkpoints and 84 journals before conditional
-retirement. Names containing rehearsal and Docker reclaim labels are not
+[data/log batch](../plans/production-data-log-retirement-20261116.md) closes with
+26 older database states, ten checkpoints and 84 journals independently preserved
+before conditional retirement. Sixteen remaining checkpoint originals stay intact;
+the owner stops expanding that one-time archival batch. Names containing rehearsal
+and Docker reclaim labels are not
 retirement authority. No protected R2 history is expired by local cleanup.
+
+The final 05:45 IST listing totals 39,030,190,374 bytes (39.03 decimal GB):
+13.48 GB operational, 8.61 GB historical dumps, 12.84 GB release/recovery packages
+and 4.11 GB from the now-closed data/log custody batch. This is preserved recovery
+data, not application-media growth. Existing protected holds need their separate
+finite review; the new routine does not silently expire them.
 
 Images in R2 remove application-media growth, not PostgreSQL data/indexes/WAL,
 database snapshots, executable images/layers, static files, host journals or old
