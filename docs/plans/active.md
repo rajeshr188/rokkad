@@ -7,6 +7,17 @@ tags: [plans, active]
 
 # Active work
 
+## Current owner review: setup, policies and defaults
+
+Use the existing [business setup refresher](../flows/business-setup.md), stages
+1-8, to review the journey from Workspace creation to current monitoring. Separate
+actual behavior from proposed defaults. The owner will identify confusing stages
+before another setup redesign. Restored runtime `361816de`, existing policy values
+and the release hold remain. Next implement bounded terminology, defaults and
+per-selection readiness improvements through existing services after that review;
+financial configuration is not automatically backfilled or overwritten.
+
+
 ## Current owner direction: restore production and hold release
 
 Restore production loan origination and lifecycle on the existing follow-up

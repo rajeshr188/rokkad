@@ -7,6 +7,34 @@ tags: [status, architecture]
 
 # Status
 
+## Owner review: Workspace setup, policies and defaults (16 November)
+
+The owner selects a refresher and first-principles review from Workspace creation
+through recording and monitoring, so confusing choices can be identified before
+changing the architecture again. Updated the existing
+[business setup guide](flows/business-setup.md) with eight stages, actual setup
+responsibilities, current versus proposed defaults, source references and seven
+concrete overlap/readiness gaps. Restored loan behavior at `361816de` stays the
+baseline and the application release remains held. Runtime configuration, policy
+values and production are unchanged; this is a documentation-only checkpoint.
+
+Source review confirms creation seeds four DRAFT products but no confirmed
+calculation/rate/monitoring policies. Suggested form defaults are not saved
+configuration. General readiness can pass for one series/metal today, while a
+particular selection/date lacks coverage. Getting started is navigation only;
+saved entry intent and SIMPLE/EXTENDED workflow are separate settings. Complete
+calculation-policy overrides differ from per-metal rate overrides, and current
+monitoring has separate evidence/assessment coverage. No live Workspace policy
+inventory or diagnosis of a specific reported failure is claimed here.
+
+Next: owner identifies confusing stages and reviews vocabulary/default proposals;
+then implement bounded setup improvements using existing services, retaining
+Workspace permissions/RLS, dated agreements, existing overrides and recovery.
+No automatic financial defaults/backfill, new engine, push, hosted CI or release
+is selected by this checkpoint. Remote integration information remains from the
+restoration fetch. Keep one task branch/checkout; publish a reviewed batch later.
+
+
 ## Current direction: restore production loan behavior; release held (16 November)
 
 The owner selects restoration of production loan origination and lifecycle and

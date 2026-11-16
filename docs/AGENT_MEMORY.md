@@ -17,6 +17,16 @@ The earlier Workspace-routing baseline remains in the
 
 ## Product and ownership
 
+- The owner selects an end-to-end [setup/policy refresher and review](flows/business-setup.md)
+  after restoring production loan behavior. Separate current source behavior from
+  proposed defaults. Explain Workspace access, Getting started navigation, saved
+  entry preference, SIMPLE/EXTENDED workflow, products, dated lending/rate/fee
+  configuration and current monitoring. Form initials are not saved policy rows;
+  a generally ready Workspace can still lack selected-series/metal/date coverage.
+  Preserve existing overrides/history and require review of actual financial choices;
+  do not seed over existing businesses or start a fresh engine. The release stays
+  held; owner review of confusing stages precedes another setup redesign.
+
 - The owner prioritizes lower recurring production cost. The 15 November
   same-instance cold resize moves G7 Dedicated/$43 to shared 4 GB/$24 base
   compute, preserving application/schema and disk capacity. Initial operational
