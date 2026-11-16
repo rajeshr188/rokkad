@@ -7,17 +7,33 @@ tags: [status, architecture]
 
 # Status
 
-## Lean four-hour backup routine selected; rollout pending (16 November)
+## Lean four-hour backup routine live and verified (16 November)
 
 The owner explicitly accepts about four hours of potential recent loan/payment
 data loss after a server failure. The [new decision](adr/2026-11-16-lean-four-hour-backups.md)
-selects one existing four-hour timer/pipeline, gzip level 1 and low priority for
-the actual in-container dump client, two local copies plus uncovered holds,
-all remote points within 24 hours and UTC-daily points for 30 days. The old
-local-only deletion CLI is retired. Linux synthetic safety/locking/retention/health
-tests pass: 58 tests, one age-tool integration skipped; real encrypted archival
-verification passes separately. Source formatting/checks pass. Runtime rollout
-is pending; do not infer that the still-hourly production timer has changed.
+is installed from committed source `6eb22401`: one existing four-hour timer/pipeline,
+gzip level 1 and low priority for the actual in-container dump client, two local
+copies plus uncovered holds, all remote points within 24 hours and latest available
+UTC-daily points for 30 days. The old local-only deletion CLI is retired. Linux
+safety/locking/retention/health checks run 58 tests, with one age-tool integration
+skipped; real encrypted archival verification passes separately. Source formatting
+and checks pass. No hosted CI is run.
+
+At **05:41:28 IST**, the controlled verification cycle passes in 131 seconds,
+including full remote-byte checks before five older local copies expire. Two
+local copies and all 50 completed remote points remain; zero remote points or
+protected archives expire. The actual dump client is observed at nice level 10.
+Six scheduled dumps replace 24 per day; this is 75% fewer jobs, not a measured
+75% CPU reduction. The outer service limit still does not cap PostgreSQL work.
+Both the backup and mail-watchdog timers are restored and active. The next
+scheduled backup is **09:30 IST** (04:00 UTC), then every four hours.
+
+At **05:45 IST**, post-checks pass: verified HTTPS 200, restricted read-only role
+without superuser/RLS bypass, backup health OK, ten recent complete receipt cycles
+and zero new web OOM kills. All five container identities, images, start times and
+restart counts remain unchanged. Available disk is **35.03 GiB**. Application
+source/image remain `22bf77a2` / `e4b32e6f2ee0`; accepted main `5923d971` is not deployed.
+The known suppressed verification-email bounce still requires explicit source review.
 
 The owner stops expanding historical archival. Closed custody preserves 26 old
 DBs, ten checkpoints and all 84 archived journals; 16 checkpoint originals remain
@@ -31,9 +47,10 @@ The temporary verification container/volume and 120 diagnostics are removed.
 The archive operator has a deliberate new-capture hold; its next-item stop is
 owner-directed, not a recovery failure. Do not resume it as routine backup work.
 
-Keep checkpoint `05175b50` and ten prior local commits, recovery checkout and
-three stashes. Commit this tested operator batch locally before controlled host
-rollout; no push, PR, hosted CI or application deployment. Remote main remains cached.
+Keep the local checkpoints through `6eb22401` and this scoped outcome receipt,
+recovery checkout and three stashes. Publication remains one selected batch later;
+no push, PR, hosted CI or application deployment is performed. Remote-main
+information remains cached.
 
 ## Data/log execution checkpoints before the owner-selected stop (16 November)
 
@@ -47,7 +64,8 @@ a connection guard and source parity. Live application remains unchanged.
 The generated-column COPY reader and connection-readiness pilot failures are
 preserved; both stop before original data expiry, and corrected pilot passes.
 Resumable per-item host/local receipts are under the dated data/log operation
-folders. Continue verified remaining items; do not repeat a recorded retirement.
+folders. This is a historical execution checkpoint; the owner-selected stop above
+supersedes continuation of remaining items. Do not repeat a recorded retirement.
 
 At **03:26 IST**, five old database retirements pass. All 84 archived journals
 pass encrypted full readback, local owner-key authentication and member hashes.
@@ -79,8 +97,8 @@ latest cycle retains 50
 remote points, six local copies and expires one old remote/local point each.
 Protected archives deliberately bypass ordinary expiry and still need a finite
 retirement review after dependencies close; preservation alone is not completed
-end-to-end cleanup. Keep the accepted hourly RPO/24-hourly/30-day policy while
-reviewing exact protected expiry candidates. Protected R2 history is not expired.
+end-to-end cleanup. At that checkpoint the hourly policy remains installed; the
+four-hour acceptance above supersedes it. Protected R2 history is not expired.
 
 ## Data/log custody audit before owner approval (16 November)
 
