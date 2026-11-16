@@ -1,5 +1,10 @@
 # External PostgreSQL and TLS proxy are configured by the deployment operator.
 name: rokkad
+x-bounded-logging: &bounded-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 services:
   web:
     image: ${ROKKAD_IMAGE:?Set an explicitly versioned ROKKAD_IMAGE}
@@ -10,6 +15,11 @@ services:
     volumes:
       - media:/var/www/rokkad/media
       - staticfiles:/var/www/rokkad/static
+    mem_limit: 768m
+    memswap_limit: 1536m
+    pids_limit: 128
+    stop_grace_period: 60s
+    logging: *bounded-logging
     restart: unless-stopped
   migrate:
     image: ${ROKKAD_IMAGE:?Set an explicitly versioned ROKKAD_IMAGE}
@@ -18,6 +28,7 @@ services:
     environment:
       DJANGO_SETTINGS_MODULE: django_project.settings.migration
     command: ["python", "manage.py", "migrate", "--settings", "django_project.settings.migration", "--noinput"]
+    logging: *bounded-logging
   monitoring:
     image: ${ROKKAD_IMAGE:?Set an explicitly versioned ROKKAD_IMAGE}
     profiles: [monitoring]
@@ -30,11 +41,43 @@ services:
       ROKKAD_MONITOR_REPEAT_SECONDS: ${ROKKAD_MONITOR_REPEAT_SECONDS:-300}
       PYTHONDONTWRITEBYTECODE: "1"
     command: ["python", "-u", "scripts/start_monitoring.py"]
+    volumes:
+      - media:/var/www/rokkad/media
+      - staticfiles:/var/www/rokkad/static
     cpus: "0.35"
     mem_limit: 512m
+    memswap_limit: 1024m
     pids_limit: 128
     stop_grace_period: 60s
+    logging: *bounded-logging
+    restart: unless-stopped
+  reports:
+    image: ${ROKKAD_IMAGE:?Set an explicitly versioned ROKKAD_IMAGE}
+    profiles: [reports]
+    env_file: .env.production.runtime
+    environment:
+      DJANGO_SETTINGS_MODULE: ${ROKKAD_PRODUCTION_SETTINGS:-django_project.settings.prod}
+      PYTHONDONTWRITEBYTECODE: "1"
+    # Explicitly admit authorized queued report requests across Workspaces.
+    command: ["python", "scripts/start_web.py", "python", "manage.py", "prepare_pledge_book_reports", "--all-workspaces", "--repeat-seconds", "5"]
+    volumes:
+      - media:/var/www/rokkad/media
+      - staticfiles:/var/www/rokkad/static
+    cpus: "0.5"
+    mem_limit: 512m
+    memswap_limit: 1024m
+    pids_limit: 128
+    stop_grace_period: 60s
+    logging: *bounded-logging
     restart: unless-stopped
 volumes:
   media:
+    external: true
+    name: ${ROKKAD_MEDIA_VOLUME:?Select the existing persistent media volume}
   staticfiles:
+    external: true
+    name: ${ROKKAD_STATIC_VOLUME:?Select the collected and verified release static volume}
+networks:
+  default:
+    external: true
+    name: ${ROKKAD_NETWORK:?Select the existing DB-connected production network}

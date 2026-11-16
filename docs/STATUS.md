@@ -1,11 +1,536 @@
 ---
 status: active
 owner: project
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [status, architecture]
 ---
 
 # Status
+
+## PR 48: correct a dependency-sensitive test fixture (16 November)
+
+[PR 48](https://github.com/rajeshr188/rokkad/pull/48) publishes the reviewed batch
+at `c17ccd7f`. Its quality job passes formatting/pins, then fails because the
+failed-publisher retention test imports the cloud SDK before reaching its mocked
+failure. The lean quality environment intentionally lacks application packages;
+the earlier local image contained them. This is a local validation gap, not a
+production backup failure. Nothing is merged or application-deployed.
+
+The correction gives this isolated failure-path test explicit fake SDK modules
+and asserts that neither remote client/configuration nor retention starts. The
+original error reproduces locally with all site packages disabled. After the
+correction, all 94 operator cases run successfully in that same offline standard-
+library environment (one age-binary skip); exact discovery passes all nine
+retention cases. Ruff and pinned Black pass. No runtime code, dependencies or
+CI scope change. Publish this scoped correction once; the existing concurrency
+rule cancels the superseded run. Require passing checks on the corrected revision.
+
+## Combined publication selected; final local review (16 November)
+
+The owner selects review and publication of the current combined loan/operations
+batch, exact-revision PR checks, then integration before another simplification
+increment. Production application deployment still requires separate approval.
+The branch is `work/pawn-simplification-batch-20261114`, based on freshly fetched
+`main` / `5923d971`; the recovery checkout and three stashes remain retained.
+
+Final caller review finds one obsolete correction-test setup: eligible reversal
+already returns the loan to DRAFT, so a subsequent reopen is invalid. The setup
+now asserts DRAFT while preserving all financial assertions. All 17 correction,
+restricted-role and concurrency cases pass in a fresh task-owned tmpfs database.
+Two backup tests receive pinned formatting; their shared fake-store import now
+supports both qualified invocation and CI discovery. No runtime behavior, schema,
+CI selection or production services change in these final review fixes.
+
+The unpublished-history scan finds no strong private-key/token patterns;
+generated/private artifact directories remain excluded. This is a scoped review,
+not a guarantee that an automated pattern scan detects every possible secret.
+The next Git step is the scoped final-review commit, then one PR revision and its
+required checks. Hosted acceptance and deployment are not yet claimed.
+
+Final local validation passes: Ruff, all 38 changed Python files under pinned
+Black, dependency pins, 3,476 documentation links, 26 preserved originals,
+repository hygiene, 1,417-file app boundaries, and 39 CI/hygiene/boundary helper
+tests. The offline Linux operator suite reports 94 tests with one unavailable-age
+skip; the separate real encrypted recovery rehearsal remains the crypto evidence.
+All nine root-owned retention tests also pass under the exact CI discovery
+invocation. The final-review tmpfs database/container and synthetic credentials
+are removed; receipts remain in ignored task output.
+
+## Release-tool gap closed; local promotion/recovery rehearsal passes (16 November)
+
+The owner selects closing the image-archive verifier compatibility gap and a
+local end-to-end release rehearsal before further app simplification. The verified
+app increment is committed locally at `d1d4a808`. Artifact profile `/2` now binds
+config/descriptor/ordered-layer hashes and records distinct engine IDs. When import
+normalizes an index, its streamed export must match the original complete config
+and ordered DiffIDs. Twenty-three local tests pass on Windows and native Linux;
+the real streaming fallback also passes without another disk archive.
+
+The [local release rehearsal](implementation/release-workflow-rehearsal-20261116.md)
+builds source `892379d5` once, config `70b3457b2cd1`, and verifies transported
+SHA-256 `efd807f3...` before a fresh Docker import with the builder image absent.
+Restricted/non-root startup, owner-role rejection, version-matched static/HTTP,
+direct recording/reversal/retry and an encrypted independent database restore
+pass; all 459 table/sequence entries match. Restricted HTTP verifies unchanged
+issued-ticket retrieval after reversal and refusal to issue a new draft ticket.
+Both accepted-main and actual deployed-source `22bf77a2` / `590239d22d9a` images
+read the post-change synthetic data without a database rewind. All 64 package
+versions match. The first old-image static probe requests a newer missing asset;
+its retained diagnostic is superseded by a passing version-correct probe, not
+relabelled green. No migration file differs from deployed `22bf77a2`.
+
+An optional live image-export probe is rejected by automatic approval review for
+possible data egress and is not run. Its safer metadata-only alternative passes:
+production `e4b32e6f2ee0`, source `22bf77a2`, nine matching layer hashes, no server
+export/load/files or service changes. This is not new raw production config
+verification. The naturally scheduled 09:30 IST backup passes, next 13:30 IST;
+current local/remote evidence matches, HTTPS 200 and no new web OOM kills.
+
+The final committed tool revision `5be0c24f` also verifies the real canonical
+archive in an offline standalone two-file Linux bundle: no checkout, Django or
+application credentials. Production host metadata confirms Python 3.14.4 and
+Docker 29.8.1 / API 1.56. The source syntax guard also covers Python 3.11.
+
+Verified cleanup removes the labeled task-owned tmpfs PostgreSQL container and
+its synthetic databases, private database credentials, and ten exact temporary
+files including rehearsal credentials and duplicate/synthetic payloads
+(417,388,746 bytes / 398.05 MiB). One canonical 203,469,501-byte candidate archive,
+its image and aggregate/failure receipts remain. Pre-existing images, ordinary
+development/production databases, volumes, recovery checkout and all three
+stashes remain untouched. No hosted CI, push, PR or production app deployment
+occurs. The next Git step is one reviewed publication batch with the required
+exact-revision checks when selected, followed by separate release approval.
+
+## Direct recording and reversal consolidation verified locally (16 November)
+
+The owner selects the [bounded internal lifecycle batch](adr/2026-11-16-direct-loan-recording-and-reversal.md).
+New ordinary/earlier recording and renewal capture the same immutable agreement
+without a persisted APPROVED stage, then finish DRAFT -> ACTIVE. Eligible native
+payout reversal returns directly to numbered DRAFT with the same administrator,
+reason and dependency checks; draft editing and recording retain their own grants.
+Previously issued ticket bytes remain retrievable, but a draft cannot issue a new
+ticket. APPROVED compatibility, old agreements/events and exact recovery remain;
+there is no schema or historical-row removal.
+
+The expanded disposable-PostgreSQL selection runs 225 tests: 224 pass and one
+failure-injection test still targets the old orchestration call. Its corrected
+rerun and additional staff/numbering/legacy-ticket checks all pass (15 tests,
+zero skips). Four stale injection sites now target the shared financial writer;
+their rollback assertions remain. The initial 58-test run also catches a repeated
+approval guard regression; the corrected explicit DRAFT guard passes the final
+selection. That initial run is not claimed wholly green. Populated old migration
+rehearsal passes separately in that run.
+
+Coverage includes direct and earlier payouts, exact active/reversed-draft recovery,
+restricted-role correction and cross-link refusal, concurrent retries, equal-amount
+attempts, renewal/opening/custody, servicing and permission boundaries. AST comparison
+keeps the financial posting body exact except additive final audit metadata, and
+agreement validation/capture exact after the state guard. Twelve model/recovery/
+calculator-reader/draft/valuation source files remain unchanged. Django model drift,
+Ruff, Black on 18 changed Python files, supported-app boundaries, documentation,
+archive and hygiene checks pass. No schema migration is generated.
+
+Retain the scoped local checkpoint on the existing branch after `77cdc498`, keeping
+the fourteen prior local-only commits, recovery checkout and three stashes.
+Remote-main state is cached. No push, PR, hosted CI or production app deployment.
+
+## Lean four-hour backup routine live and verified (16 November)
+
+The owner explicitly accepts about four hours of potential recent loan/payment
+data loss after a server failure. The [new decision](adr/2026-11-16-lean-four-hour-backups.md)
+is installed from committed source `6eb22401`: one existing four-hour timer/pipeline,
+gzip level 1 and low priority for the actual in-container dump client, two local
+copies plus uncovered holds, all remote points within 24 hours and latest available
+UTC-daily points for 30 days. The old local-only deletion CLI is retired. Linux
+safety/locking/retention/health checks run 58 tests, with one age-tool integration
+skipped; real encrypted archival verification passes separately. Source formatting
+and checks pass. No hosted CI is run.
+
+At **05:41:28 IST**, the controlled verification cycle passes in 131 seconds,
+including full remote-byte checks before five older local copies expire. Two
+local copies and all 50 completed remote points remain; zero remote points or
+protected archives expire. The actual dump client is observed at nice level 10.
+Six scheduled dumps replace 24 per day; this is 75% fewer jobs, not a measured
+75% CPU reduction. The outer service limit still does not cap PostgreSQL work.
+Both the backup and mail-watchdog timers are restored and active. The next
+scheduled backup is **09:30 IST** (04:00 UTC), then every four hours.
+
+At **05:45 IST**, post-checks pass: verified HTTPS 200, restricted read-only role
+without superuser/RLS bypass, backup health OK, ten recent complete receipt cycles
+and zero new web OOM kills. All five container identities, images, start times and
+restart counts remain unchanged. Available disk is **35.03 GiB**. Application
+source/image remain `22bf77a2` / `e4b32e6f2ee0`; accepted main `5923d971` is not deployed.
+The known suppressed verification-email bounce still requires explicit source review.
+
+The owner stops expanding historical archival. Closed custody preserves 26 old
+DBs, ten checkpoints and all 84 archived journals; 16 checkpoint originals remain
+intact. The 50-point encrypted recovery index passes full readback and owner-key /
+member verification. Its completion is under
+`releases/v1/protected-data-log-custody-20261116/recovery-index/complete.json`.
+Fresh checks retain live/control/template DBs, all 119 other images, all 40 other
+original large files and the final 13 November migration anchor. Net measured
+gain from this batch is 11,820,437,504 bytes / 11.01 GiB; free disk is 34.07 GiB.
+The temporary verification container/volume and 120 diagnostics are removed.
+The archive operator has a deliberate new-capture hold; its next-item stop is
+owner-directed, not a recovery failure. Do not resume it as routine backup work.
+
+Keep the local checkpoints through `6eb22401` and this scoped outcome receipt,
+recovery checkout and three stashes. Publication remains one selected batch later;
+no push, PR, hosted CI or application deployment is performed. Remote-main
+information remains cached.
+
+## Data/log execution checkpoints before the owner-selected stop (16 November)
+
+The owner explicitly approves scope `5e784204...`: 26 old DBs, 26 checkpoints,
+84 archived journals, isolated owner-key recovery and conditional retirement /
+1 GiB size-only journal policy. The encrypted password-free role/database
+metadata capsule and schema-only pilot pass independent owner-key verification;
+the pilot also matches complete restored/source schema, owners, grants, RLS,
+table fingerprints and sequences. Its old DB is retired only after fresh checks,
+a connection guard and source parity. Live application remains unchanged.
+The generated-column COPY reader and connection-readiness pilot failures are
+preserved; both stop before original data expiry, and corrected pilot passes.
+Resumable per-item host/local receipts are under the dated data/log operation
+folders. This is a historical execution checkpoint; the owner-selected stop above
+supersedes continuation of remaining items. Do not repeat a recorded retirement.
+
+At **03:26 IST**, five old database retirements pass. All 84 archived journals
+pass encrypted full readback, local owner-key authentication and member hashes.
+The approved native HUP reload installs the 1 GiB size-only cap with an 8 GiB
+free-space reserve and existing syslog forwarding. Native retention expires 64
+accepted archived files; both active inodes remain and a new log marker is read
+back successfully. Journal allocation is 1,048,727,552 bytes; available disk is
+28,079,403,008 bytes / 26.15 GiB. All five service identities remain unchanged.
+Checkpoint/customer-data restore gates and final exclusion/health checks remain
+in progress. This batch selects no existing R2 object for extra expiry; normal
+hourly rotation continues. No app release is performed.
+
+At **04:08 IST**, all 26 approved old database retirements pass full isolated
+native recovery, schema/table/sequence comparisons and fresh guarded source
+checks. Customer-data probes prove positive own-Workspace visibility as well as
+cross-Workspace/no-context hiding. The first checkpoint also passes full restore,
+independent original COPY/sequence comparison and TOC-owner checks; remaining
+checkpoints continue sequentially. Production HTTPS 200, restricted role, backup
+health OK, matching local/remote `20261115T220000Z`, ten recent receipt cycles,
+unchanged services and zero new OOM kills pass. Available disk during staging is
+34,566,963,200 bytes / 32.19 GiB. The native journal drop-in is now versioned with
+LF checkout rules and its exact SHA-256 matches the installed server file.
+
+The owner asks about R2 growth. Live listing at 02:45 IST totals 34.76 decimal GB:
+13.31 GB operational, 8.61 GB from the 59 historical dumps and 12.84 GB protected
+image/release/configuration packages. At that listing this batch contains only
+its small pilot; later packets add protected custody. Hourly rotation works: the
+latest cycle retains 50
+remote points, six local copies and expires one old remote/local point each.
+Protected archives deliberately bypass ordinary expiry and still need a finite
+retirement review after dependencies close; preservation alone is not completed
+end-to-end cleanup. At that checkpoint the hourly policy remains installed; the
+four-hour acceptance above supersedes it. Protected R2 history is not expired.
+
+## Data/log custody audit before owner approval (16 November)
+
+The owner selects review of old databases, checkpoints and journals. Read-only
+queries find ten customer-data copies, fifteen with empty core Workspace/Party/
+Loan tables and one small schema-test cohort: 26 old DBs total 6.35 GiB. No sampled
+connections, current reader references, prepared transactions, replication slots,
+subscriptions, foreign tables, large objects or custom tablespaces are found.
+All eleven schema-source suffixes resolve to retained Git commits. Preserve each
+state; names and matching row counts do not establish duplication.
+
+All 27 checkpoint hashes are distinct and TOCs readable. The final 13 November
+quiesced dump has an exact protected R2 copy, freshly verified through full
+ciphertext readback, but retains an operator reference and independent recovery
+gate. Keep that local anchor. Propose the other 26 checkpoints (3.55 GiB), the 26
+old DBs and 84 archived journal files for protected encrypted custody and
+conditional retirement. All 84 archived journals pass native internal-consistency
+checks; the first combined timeout is superseded by saved per-file passes, not
+relabelled as a successful bulk run. Two active journals and text/auth/syslog
+files remain outside archive selection. Size-only 1 GiB journal retention is a
+proposal, not installed; current forwarding remains.
+
+The [exact scope and execution gates](plans/production-data-log-retirement-20261116.md)
+are frozen privately with SHA-256
+`5e784204546bc3ab99e31a9f493f3349475dc5080bfa066a180970b4b7b69c27`.
+This new customer-data/security-log payload needs its own destination and
+isolated-recovery approval; earlier runtime/59-snapshot permission is not extended.
+No new customer payload is exported/uploaded, no DB or source file expires and
+no logging policy changes during this audit. At 02:22 IST, HTTPS 200, restricted
+read-only role, backup health OK, matching local/remote `20261115T200003Z`, eleven
+recent receipt cycles, unchanged five services and zero new web OOM kills pass.
+Available disk remains about 23.06 GiB; application stays `22bf77a2`/`e4b32e6f2ee0`.
+Commit this scoped audit locally, retaining nine prior local commits, recovery
+checkout and three stashes. No push, PR, merge, hosted CI, migration or deployment;
+remote-main information is cached. Next publication remains one selected batch.
+
+## Verified runtime retirement completed (16 November)
+
+The owner approves the exact eighteen-file/twelve-image archival and local cleanup
+scope by replying “ok” to the concrete request. Eighteen encrypted exports
+(4,119,856,245 bytes) are preserved unchanged in private R2 with full readback
+verification. The encrypted recovery index preserves original image aliases,
+source/ref relationships, thirty independent decryption/layer/import proofs,
+authorization and verifier code; local owner-key decryption verifies all eleven
+members. The private key stays local. Fresh source/reference/mount/open-handle
+and remote-custody checks pass before expiry.
+
+At **01:49:48 IST**, exactly eighteen matching server files and twelve unused
+images are removed, without force or parent pruning. Observed free-space gain is
+**5,784,989,696 bytes / 5.39 GiB**, from 17.68 to **23.07 GiB available**. No R2
+restore point is expired. Post-checks retain all **119 other original image IDs**,
+all **50 non-runtime large files** with original inode/size/mtime, and all **28
+database catalog identities**. All databases, volumes, original/import records,
+source/build packages, checkpoints and journals stay outside cleanup. Seven
+deep-layer images remain held; the observed 164-layer import failure and six
+conservative exclusions are not rewritten as recovery acceptance.
+
+At **01:50 IST**, public home/login and verified local HTTPS return 200, the
+restricted read-only DB role passes, backup health is OK, local/remote
+`20261115T200003Z` match, ten recent receipt cycles pass and web OOM kills remain
+zero. All five fixed IDs/images/start times/restarts match the post-resize
+baseline. Application remains `22bf77a2`/`e4b32e6f2ee0`; main `5923d971` is not
+deployed. Cleanup performs no application release, migration or financial-data
+mutation.
+
+The [execution receipt](plans/production-storage-retirement-20261115.md#approved-runtime-retirement-completed-16-november)
+records the frozen scope/derived-plan hashes and protected recovery index. Private
+resumable receipts/journal remain under `.tmp/production-retirement-audit-20261115/`
+and the matching root-only server operation directory. Do not rerun expiry.
+Next storage work is custody review for older databases/checkpoints and journals,
+before any historical R2 expiry. The artifact tool's OCI-index/config equality
+assumption remains a separate gate to close before future promotion.
+
+Keep eight prior local commits (including verification checkpoint `8432edba`),
+the clean recovery checkout and three stashes. Commit this scoped completion
+receipt locally; no push, PR, merge, hosted CI or application deployment. Remote
+main information remains cached. Bundle selected operator/docs work into one
+reviewed publication later, with applicable exact-revision checks.
+
+## Remaining storage retirement audited (15 November)
+
+The owner accepts prioritizing remaining server cleanup before R2 history expiry.
+The [read-only retirement plan](plans/production-storage-retirement-20261115.md)
+records 131 images: twelve container/configuration/recovery holds, nineteen
+existing-archive review candidates and one hundred with unresolved independent
+custody. The sixteen candidate Git commit identities remain reachable from local
+refs; three other identities are documented source-overlay fingerprints. Archive
+metadata alone is not decryption/image recovery acceptance. Shared-layer
+accounting identifies about 1.04 GiB of individual unique candidate image data,
+not the sum of displayed virtual sizes or a physical reclaim guarantee.
+
+The bounded large-file list contains 27 checkpoints (3.81 GiB), eighteen encrypted
+runtime exports (3.84 GiB), thirteen source/build packages (0.75 GiB) and ten
+protected original/import JSONL files (0.76 GiB). Twenty-six older databases total
+6.35 GiB; no sampled connection/current inspected binding is found. Twelve are
+schema-named (0.32 GiB), which does not prove empty/synthetic data. Current hourly
+backups cover only the live DB, so these copies require their own custody review.
+Journal usage is about 3.9 GiB; a bounded cap is proposed after evidence retention.
+
+No resources, R2 points, source evidence, roles, schemas or configuration are
+changed. Available disk remains 17.67 GiB. Exact private manifests and their hash
+are recorded in the plan; they are not blanket expiry authority. Keep recovery,
+stashes, the six previous local commits and the existing clean task checkout.
+Commit this scoped audit locally without push/hosted CI; remote main information
+is cached. Next: independent verification and exact bounded retirement proposals,
+then old-database/log custody, and only afterward selected R2 historical expiry.
+
+## Shared 4 GB resize and overnight optimization accepted (15 November)
+
+The owner explicitly approves the same-instance cold resize of `106198891` from
+G7 Dedicated/$43 to shared `g6-standard-2`/$24, 4 GB RAM/two CPUs/80 GB, with no
+disk resize. The account UI confirms the offer; public metadata also reports
+the original G7 and selected shared plan available. Availability is not reserved.
+Maintenance runs from **16:32:19 to 16:49:34 UTC / 22:02:19 to 22:19:34 IST**,
+about 17 minutes 15 seconds. The original nine timers are paused/disabled for
+reboot safety, writers drain, a fresh encrypted quiesced checkpoint is protected
+in R2 and verified through local authenticated key decryption and dump/config
+hashes, and PostgreSQL stops gracefully. Cloud Manager confirms the completed
+resize, **Linode 4 GB, RUNNING**. Automatic disk resizing is off. The same IP,
+container IDs/images/mounts/networks, database system identifier and migration
+history are retained. No application release, schema change or financial test
+transaction occurs; runtime stays at source `22bf77a2`/image `e4b32e6f2ee0`.
+
+Restoration starts the same services in dependency order and verifies restricted
+read-only DB identity/165 forced-RLS tables, upstream readiness and a fresh
+completed off-server backup `20261115T164658Z` before reopening access. Original
+proxy bytes and all nine timers are restored; the three old receipt timers stay
+disabled. Public home/login HTTPS 200 and selected static-byte parity pass.
+At 16:51 UTC, backup health is **OK**, six local snapshots remain and disk
+availability is **17.67 GiB**. New web-cgroup OOM count is zero; the historical
+four kills are retained in evidence, not erased by interpreting the reboot reset
+as a fix. Two natural post-boot receipt cycles pass all scopes. A transient current-
+image job exits zero and self-removes; only the five fixed services remain.
+
+Initial 30-second samples during timer resumption retain at least 1.87 GiB
+available RAM and 0–0.05% CPU steal, with a short full-CPU burst. They are not
+representative daytime acceptance. The natural **17:00 UTC hourly backup** also
+passes generation/publication/readback/retention in **142 seconds**, with service
+memory peak 538,558,464 bytes. Concurrent-job samples retain at least 2.31 GiB
+available host RAM, CPU steal 0.05–0.46% and CPU busy 81–88%; no synthetic workload
+is added. At 17:03 UTC, local/remote point `20261115T170000Z` matches, backup
+health is OK, ten recent natural receipt cycles pass and web OOM count stays zero.
+Continue daytime observation before any further downsize; 2 GB/Nanode remain outside this operation. The existing
+suppressed real mail bounce remains an explicit review item, without changing
+suppression, cutoff, retry or send authority. Base compute falls **$43 to $24/month**
+(about $19/44% saving before tax/add-ons), not a claim about the full invoice.
+At 16:55 UTC, the mail diagnostic confirms only `recent_bounced`, zero due work
+and zero queued source problems; this is the retained incident, not a new boot/
+dispatch failure. Both accepted timers are active and the old receipt timers
+remain disabled; all five fixed Docker automatic-restart counts remain zero.
+
+Private phase drivers/evidence are in `.tmp/production-optimization-20261115/`;
+the durable host operation record is `/var/lib/rokkad/operations/shared-resize-20261115`.
+Use its phase/accepted files and the exact recorded timer/proxy/container bindings
+for continuation or recovery; never rerun an earlier cutover/migration script.
+The tested tooling/workflow checkpoint is local commit `5379043b`; retain the
+completed operation receipt as the next scoped local documentation commit. No
+push/PR/hosted CI. See the [assessment and procedure](implementation/development-deployment-efficiency-20261115.md)
+for exact cleanup, tests, limitations and the development-to-production flow.
+
+## Pre-resize workflow/storage checkpoint (15 November)
+
+The owner authorizes optimization before 16 November 08:30 IST and explicitly
+approves encrypted rollback/configuration and 59 old backup archives to the
+existing private R2 backup bucket, verification and exact redundant-copy expiry.
+The [execution record](implementation/development-deployment-efficiency-20261115.md)
+supersedes preparation-only status: receipt isolation is installed and enabled;
+real cancellation and supervised/natural cycles pass for all three scopes, with
+the five fixed production services unchanged. Historical backup preservation and
+exact copy expiry complete for all 59 snapshots and the separately approved 11
+runtime copies, retaining every restore point off-host. Available disk rises to
+17.66 GiB. The atomic single-lock backup pipeline is installed; supervised and
+normal restored-timer cycles pass, backup health is OK, six recent local copies
+remain and the web OOM count stays four. A cumulative current operator/unit
+recovery supplement passes remote readback and local key/member verification.
+The 77-case Linux operator selection passes with one age fixture integration
+skip; real archive crypto passes separately. Build-once tooling and all four
+future Compose profiles pass local checks; no application deployment/schema
+change is selected. Signed-in Cloud Manager offers shared 4 GB/80 GB at $24;
+the provider operation and post-boot acceptance are still pending.
+
+Keep the existing branch, prior local commits, recovery, stashes and review data.
+No push/PR/hosted CI or provider resize is performed. Do not treat this in-progress
+record as completion of the overnight acceptance checks.
+
+## Receipt isolation and shared resize prepared (15 November)
+
+The owner selects preparation, diagnosis and backup/rollback checks. The
+[reviewable operation plan](implementation/receipt-isolation-and-shared-resize-preparation-20261115.md)
+includes a local host runner and one replacement service/timer for the same
+three receipt scopes. It initializes Django once and processes scopes sequentially
+in a bounded disposable container outside web. Existing commands, authority,
+receipt semantics and live image remain unchanged. Local boundary tests, live
+metadata-only `--check` and temporary systemd unit syntax validation pass; no
+new receipt cycle or runtime guard is executed on production by preparation.
+Actual natural-cycle/cancellation/performance acceptance is still required.
+
+Mail-health diagnosis confirms `recent_bounced` from a real account-verification
+bounce on 14 November at 11:31:49 IST, with suppression already present. The two
+older terminal records are suppressed simulator tests; no FAILED/UNKNOWN queue
+delivery or sticky alert is found. Preserve the event, suppression and review
+cutoff pending explicit source review/acknowledgement; no restart/retry/send or
+mail-state change is performed.
+
+Public Linode metadata reports shared 4 GB `g6-standard-2` available in Chennai
+at $24/month base compute. Guest disks fit its nominal 80 GB allocation; actual
+account allocation, totals and maintenance-window selection remain pending.
+Fresh backup/recovery acceptance metadata matches the live image; disk-space
+WARNING remains. Read-only checks do not constitute a new restore or fresh
+remote-byte verification. No install, daemon reload, plan change or deployment.
+
+Retain the preparation in one scoped local commit on the existing branch, with
+all earlier checkpoints, recovery and stashes. No hosted CI/push/PR selected.
+Next: review the bounded operator install scope and complete its recovery custody
+and supervised acceptance before selecting a separately reviewed server resize.
+
+## Read-only production capacity baseline completed (15 November)
+
+The owner selects the recommended capacity assessment. The
+[fresh baseline](implementation/production-capacity-baseline-20261115.md)
+finds 66.85 GiB disk used and 7.32 GiB available, with fresh backup completion
+evidence and a disk-space WARNING. Four new web-worker OOM kills occurred since
+the 13 November release. Three timed WhatsApp receipt processes execute together
+inside web's 768 MiB budget; journal windows overlap both kill incidents. The
+host sample does not show whole-host RAM exhaustion or active swap thrashing.
+Prepare receipt isolation and preservation-led artifact cleanup before a smaller
+memory/disk target. Shared 4 GB/$24 remains the first cost candidate, subject to
+actual Chennai availability and performance/recovery preflight; no resize yet.
+
+The five fixed service IDs/images/start times/restart counts remain unchanged;
+web OOM count remains four through final verification. Live source is `22bf77a2`,
+while repository main remains `5923d971` after fresh fetch. No application update,
+provider action, test load, restart, configuration edit or customer-data write
+was performed. The latest mail watchdog exits 1 and needs diagnosis before
+cutover; the assessment does not claim all operational health is green.
+
+Keep private operational collectors/evidence ignored and the reviewed summary
+in one scoped local documentation commit on the existing task branch. Retain
+the previous checkpoints, recovery and stashes. No hosted CI/push/PR is needed.
+Next Git action: carry these local assessment records into the next selected
+publication batch; prepare the bounded operations proposal before any live edit.
+
+## Cost priority and APPROVED dependency audit (15 November)
+
+The owner prioritizes reducing the supplied $43/month G7 Dedicated production
+bill. The [updated capacity review](implementation/production-capacity-review-20261113.md#15-november-cost-priority)
+compares shared 4 GB ($24), shared 2 GB ($12) and Nanode ($5) base compute.
+Assess shared 4 GB first, then the cheapest plan that passes measured memory,
+disk, latency, backup and scheduled-work requirements. The 13 November capacity
+observations are historical; no fresh server metrics or plan change occurred.
+No application refactor is required before this capacity/cost assessment.
+
+The approved [internal-state dependency audit](implementation/approved-state-retirement-audit-20261115.md)
+is complete. It identifies combined native recording, renewal, unpaid valuation
+refresh, reversal, documents, immutable snapshots and native recovery contracts.
+Recommend retaining the existing agreement store while considering direct
+DRAFT-to-ACTIVE finalization in a later bounded batch. Reverse-to-draft changes
+the editable-state boundary and remains a proposal for owner review. No runtime
+implementation, migration, role change or production operation was performed.
+
+Reuse the existing local task branch; retain its integration checkpoint and this
+scoped audit/cost record locally without publication or hosted CI. Main remains
+`5923d971`, freshly fetched and unchanged at task start. Keep recovery, stashes
+and review data. Next Git action: include these local documentation checkpoints
+in the next approved publication batch; do not recreate the retired remote branch
+just to publish audit notes. The working checkout stays on the retained task branch
+for local document review; the earlier return-to-main note describes that earlier
+integration handoff.
+
+## PR #47 integration checkpoint (15 November)
+
+The owner selects merge and local reconciliation after final acceptance.
+[PR #47](https://github.com/rajeshr188/rokkad/pull/47) is merged through ordinary
+merge commit `5923d971baca8bfa030d25e08eece96e3984bf88`, preserving the scoped
+task history. The accepted head is `9f56db6655adb7b4d645b866f08aeacc57a74d81`;
+its [full PR run](https://github.com/rajeshr188/rokkad/actions/runs/43697688283)
+passes all eight database jobs, quality and the aggregate gate. All 5,178 Django
+cases pass without skips. The merge tree is byte-identical to that tested head.
+
+Local main is fast-forwarded normally from `5d88750b` to `5923d971`, with no
+reset, force pull or lost local changes. The automatic
+[main-push validation](https://github.com/rajeshr188/rokkad/actions/runs/43699608799)
+also passes on that exact merge, on attempt 1: all eight database jobs, quality
+and the aggregate gate are green; 5,178 Django cases pass without skips. PR and
+main acceptance are independently verified; neither is production deployment.
+
+This documentation update is prepared on the existing task branch after a
+normal fast-forward to the main merge. It will be retained as one scoped local
+commit for the next approved publication batch, avoiding another result-only
+source push/PR/hosted run. Return the checkout to clean main at handoff. The
+local task ref must remain while it uniquely retains this documentation; do not
+delete it merely because its earlier application commits are integrated.
+After main acceptance, a fresh head/ancestry check confirms the old remote task
+ref still points to accepted head `9f56db66`, has no unique history outside main,
+and has no open PR. That remote ref is retired; the retained local ref has no
+upstream and contains only this pending documentation above accepted main.
+Next Git action: include this one local documentation commit in the next approved
+publication batch before retiring its local ref. No application change remains
+unmerged from this task.
+
+Compatible recovery `7f0721aa`, all three original stashes and historical refs
+are preserved. The existing synthetic review database/media and ignored local
+evidence remain. Production is not deployed or mutated; the last verified local
+review source is `d8ac7392`. No migration or preview rebuild is selected by this merge.
+Full APPROVED/snapshot/schema retirement remains separate future work.
 
 ## PR #47 acceptance correction locally verified (15 November)
 

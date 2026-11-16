@@ -1,13 +1,128 @@
 ---
 status: active
 owner: project
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [plans, active]
 ---
 
 # Active work
 
-## Current correction: PR #47 failed acceptance
+## Current checkpoint: combined publication selected
+
+The owner-prioritized [release correction and local rehearsal](../implementation/release-workflow-rehearsal-20261116.md)
+pass before further app simplification: descriptor/config/layer binding, normalized
+engine IDs, fresh transport import, restricted runtime/static, encrypted independent
+restore and deployed-source image rollback with synthetic data. The temporary
+database/container, credentials and duplicate payloads are removed; one verified
+candidate and aggregate proof records remain. The owner now selects final combined
+review, one PR revision with required checks, then integration. The final local
+caller review corrects a stale reopen-after-reversal test setup; all 17 affected
+cases pass. See [Status](../STATUS.md) for publication and acceptance evidence.
+Production deployment remains a separate approval step. No further app batch or
+storage retirement is selected.
+
+## Verified local loan lifecycle increment
+
+The owner selects [direct recording and reversal](../adr/2026-11-16-direct-loan-recording-and-reversal.md).
+Implement and verify the bounded local batch: capture the existing agreement
+inside recording/renewal, finish DRAFT -> ACTIVE without an intermediate approval
+state, and return eligible native payout reversals to numbered DRAFT. Preserve
+independent grants, historical issued documents, immutable financial evidence
+and legacy APPROVED/recovery compatibility. No schema retirement or deployment
+is selected. See [Status](../STATUS.md) for actual test and Git acceptance.
+
+Production operations return to maintenance: the shared 4 GB resize, receipt
+isolation and four-hour backup routine are installed. Historical custody is
+closed at 26 old DBs, ten checkpoints and 84 journals, with sixteen checkpoint
+originals retained. Do not restart that archival batch. Verify normal scheduled
+work and daytime capacity; keep publication batched. The image-archive verifier
+compatibility correction and local rehearsal pass; publish and accept the combined
+revision before preparing the next app promotion.
+The dated operating checkpoints below preserve their earlier scope and findings;
+they are superseded by current Status, not instructions to repeat the operations.
+
+## Remaining production storage retirement
+
+The [read-only inventory and retirement plan](production-storage-retirement-20261115.md)
+classifies images, large payloads, old databases and logs after the shared 4 GB
+cutover. Nineteen images and eighteen encrypted exports need independent recovery
+verification before exact retirement; retain twelve reader/recovery image holds,
+one hundred unresolved image records and the original/import JSONL sources.
+The 26 old DBs are outside current hourly backup scope. Select their custody and
+bounded log retention before retirement; review protected R2 history afterward.
+No deletion, archival upload, production change, new task ref or hosted CI occurs
+in the audit. Keep its exact private manifest and scoped local documentation.
+
+## Production compute-cost checkpoint (15 November)
+
+The owner-authorized [overnight optimization](../implementation/development-deployment-efficiency-20261115.md)
+supersedes the preparation-only statements below. Receipt isolation and the
+atomic single-lock backup pipeline are installed and verified. All 59 historical
+snapshots and 11 duplicate runtime copies have verified off-host custody and
+exact local-copy expiry; disk availability is 17.66 GiB, backup health OK. The
+signed-in account's shared 4 GB/80 GB resize is approved and completed at $24/month,
+with controlled maintenance, fresh quiesced/post-boot backups and unchanged
+application/schema. Role/static/HTTPS/job checks and the natural 17:00 UTC hourly
+backup pass; concurrent-job memory/CPU samples retain headroom. Observe representative
+daytime CPU/memory/job behavior before any further downsize. The known suppressed
+mail bounce remains an explicit source-review item. Keep all work in
+the existing task branch and use local commits without hosted CI/publication.
+
+The [receipt/mail/resize preparation](../implementation/receipt-isolation-and-shared-resize-preparation-20261115.md)
+is ready for review, with one local bounded sequential runner, replacement units,
+boundary checks and live metadata/unit preflight. No live edit is selected.
+Mail health is a genuine suppressed verification-email bounce requiring source
+review/acknowledgement, not worker restart. Public Chennai shared 4 GB availability
+and base pricing are confirmed; account allocation/price and actual maintenance
+acceptance remain pending. Keep the application release fixed and records local.
+
+The approved read-only [production baseline](../implementation/production-capacity-baseline-20261115.md)
+is complete. Its next sequence supersedes the initial measurement step below:
+prepare receipt-job isolation using the existing bounded runner pattern, diagnose
+the mail-watchdog exit, and stage preservation-led exact artifact cleanup. Shared
+4 GB is the first cost candidate; 2 GB/Nanode are not ready. No live change is
+selected. Keep the scoped assessment committed locally with existing checkpoints,
+without another publication/hosted CI run. Main and production source differ as
+recorded in Status; this read-only work deploys neither.
+
+The owner's supplied G7 bill is $43/month. Follow the
+[capacity/cost comparison](../implementation/production-capacity-review-20261113.md#15-november-cost-priority):
+assess shared 4 GB ($24) first, then target shared 2 GB ($12) or Nanode ($5) only
+with representative memory, disk and scheduled-work evidence. These are base
+compute prices; exact Chennai availability/account totals still need checking.
+No server resize, purchase or cleanup is selected. The next operations step is
+a fresh read-only capacity baseline, separate from application implementation.
+
+The [APPROVED dependency audit](../implementation/approved-state-retirement-audit-20261115.md)
+is complete and retained. Direct native finalization is a later bounded candidate;
+snapshot deletion is not recommended. Reverse-to-draft and historical document/
+recovery contracts require review before implementation. No hosted CI is needed
+for this documentation-only checkpoint. Reuse the existing task ref and keep its
+local integration/audit history until the next approved publication batch; keep
+the working checkout there for local document review. Main remains accepted and
+unchanged at `5923d971`; no new worktree or application changes.
+
+## Current checkpoint: PR #47 main integration
+
+The owner selects merge after the corrected full PR checks pass all 5,178 Django
+cases without skips. PR #47 is merged at `5923d971`, whose tree matches accepted
+head `9f56db66`. Local main is fast-forwarded normally; the automatic main-push
+run also passes all eight database jobs and 5,178 Django cases without skips,
+on attempt 1, in the [integration checkpoint](../STATUS.md#pr-47-integration-checkpoint-15-november).
+Retain recovery, stashes, historical refs and the existing fictional review data.
+No production operation or local preview rebuild is selected.
+
+Keep this scoped integration documentation committed locally on the existing
+task ref for the next approved batch, with the working checkout returned to clean
+main. No separate result-only publication or hosted run is needed. After main
+acceptance and exact head/ancestry/open-PR checks, the old remote task ref is
+retired. The local ref has no upstream and retains its unique documentation until
+that record is integrated. Next Git action: carry this one local documentation
+commit into the next approved batch, then retire its local ref after integration.
+Future work remains a separate reviewed dependency audit before retiring internal
+APPROVED/snapshot/recovery contracts, rather than another origination redesign.
+
+## Earlier correction: PR #47 failed acceptance
 
 The first full run fails in boundary/foundation and all three Loans shards; its
 17 failed/erroring cases are accounted for in the

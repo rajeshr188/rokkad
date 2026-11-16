@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [agents, context, architecture]
 ---
 
@@ -16,6 +16,76 @@ The earlier Workspace-routing baseline remains in the
 [9 September Status](archive/context/2026-09-09/STATUS.md).
 
 ## Product and ownership
+
+- The owner prioritizes lower recurring production cost. The 15 November
+  same-instance cold resize moves G7 Dedicated/$43 to shared 4 GB/$24 base
+  compute, preserving application/schema and disk capacity. Initial operational
+  acceptance is distinct from representative daytime capacity. Do not claim
+  state/code removal reduces RAM or proves Nanode readiness. Use the
+  [capacity review](implementation/production-capacity-review-20261113.md#15-november-cost-priority)
+  and fresh measurements; 13 November OOM/disk figures are historical evidence.
+- The [15 November live baseline](implementation/production-capacity-baseline-20261115.md)
+  identifies three minute-based WhatsApp receipt jobs sharing the web cgroup;
+  their execution overlaps both new OOM incidents. Separate their budget and
+  assess concurrency without disabling receipt work or changing send authority.
+  Preserve live PostgreSQL/Caddy despite rehearsal names. Treat Docker reclaim
+  labels and disconnected old databases as candidates, never deletion approval.
+- Receipt isolation is installed during the [15 November efficiency work](implementation/development-deployment-efficiency-20261115.md).
+  One isolated sequential cycle replaces the three web-cgroup jobs. Real
+  cancellation and supervised/natural cycles pass; final capacity observation
+  is recorded with that operation. Metadata preflight alone is not performance acceptance.
+  The mail watchdog's `recent_bounced` flag reflects a suppressed real verification
+  bounce on 14 November; do not clear it by silently moving the review cutoff,
+  unsuppressing a recipient or replaying mail. Preserve explicit source review.
+- Follow the [development-to-production flow](flows/development-to-production.md):
+  scoped local checkpoints, selected batched publication, accepted committed
+  source and one externally built/verified artifact, controlled migration-aware
+  promotion and explicit retirement. The scheduled backup parent holds one existing
+  kernel file lock across generation/publication/retention. Preserve the selected
+  four-hour RPO and protected historical/image/configuration holds; an upload is
+  not a restore.
+- The owner selects [one four-hour backup routine](adr/2026-11-16-lean-four-hour-backups.md):
+  gzip level 1 and low priority for the actual dump client, two local copies plus
+  uncovered holds, all remote points within 24 hours and latest available UTC-daily
+  points for 30 days. Keep one tested rollback bundle and monthly sampled recovery;
+  do not expand one-time historical archival into normal backup work. Read Status
+  for rollout acceptance; a source change alone is not installed production policy.
+- `rokkad-production-backups` holds rotating operational points and separate
+  protected historical/release custody. Moving verified copies off the server
+  increases R2 use; it does not close remote retention. Give protected holds a
+  named recovery purpose and finite review date, preserving unique unresolved
+  work and migration/runtime dependencies before selecting exact expiry. Never
+  apply a blanket bucket-age rule. See the
+  [bucket explanation](implementation/development-deployment-efficiency-20261115.md#why-the-backup-bucket-grows-during-cleanup).
+- The [remaining storage audit](plans/production-storage-retirement-20261115.md)
+  distinguishes original/import JSONL evidence from generated copies. Current
+  operational dumps cover only the live DB; old rehearsal states require separate
+  custody.
+  Historical 64-character image revision values can be documented source-overlay
+  fingerprints, not missing Git commits. Preserve exact executable/source custody
+  and reader/recovery holds before local or R2 retirement.
+- Runtime image identities can be OCI indexes, distinct from config digests.
+  Verify descriptor hashes/sizes and ordered layer bindings before accepting an
+  engine-specific ID. Authenticated archive decryption is separate from independent
+  Docker import on a compatible engine. Retain deep-layer recovery failures;
+  do not flatten historical images merely to qualify them for expiry.
+  Artifact profile `/2` derives the raw config digest, records engine IDs separately
+  and streams a target export if import normalizes the index. Stage both release
+  tool files together; bind runtime to the verified target ID. See the
+  [local release rehearsal](implementation/release-workflow-rehearsal-20261116.md).
+- The owner selects [direct recording and reversal](adr/2026-11-16-direct-loan-recording-and-reversal.md):
+  capture the existing immutable agreement inside new recording/renewal, then
+  DRAFT -> ACTIVE without the intermediate APPROVED write. Eligible native payout
+  reversal returns to numbered DRAFT under existing administrator/dependency checks;
+  edit and recording grants remain independent. Retrieve existing issued ticket
+  bytes, but never issue a new official ticket for an editable draft. Read Status
+  for implementation acceptance; no schema or old evidence removal is selected.
+- Internal APPROVED-state retirement is distinct from retaining frozen agreement
+  snapshots and historical approval vocabulary. Renewal, payout reversal,
+  documents and exact recovery depend on those contracts. Reverse-to-draft is
+  now selected through the bounded decision above. Recovery's field-shape signature
+  omits Django choices, so enum removal alone is not an archive compatibility
+  gate. See the [dependency audit](implementation/approved-state-retirement-audit-20261115.md).
 
 - The owner selects one ordinary **Record loan** action. Recording ACTIVE is the
   payout declaration; do not add another payout checkbox or duplicate payment-date
@@ -95,9 +165,12 @@ The earlier Workspace-routing baseline remains in the
 - The owner-selected CI optimization phase is complete after PR #45 and full
   PR/main acceptance. PR #46 now integrates the reviewed collateral UI and generic
   model Data tools retirement, with full PR/main acceptance and task-ref retirement.
-  The approved PawnLoan batch is implemented and verified locally; the owner now
-  selects final bundled publication after review. Do not open a PR or start hosted
-  CI for intermediate edits. Merge/deployment remain separate decisions. Previous
+  The approved PawnLoan batch is integrated through PR #47 after corrected full
+  PR acceptance. The owner selects merge and clean local-main reconciliation;
+  production deployment remains separate. Do not open a PR or start hosted CI for
+  intermediate edits. Keep the integration documentation as one local checkpoint
+  for the next approved batch when publication would add a result-only CI run;
+  preserve that unique local ref and identify it explicitly at handoff. Previous
   profiling/backlog suggestions do not select another infrastructure task. Read
   Status for current Git, local UI and release identities.
 
@@ -114,7 +187,8 @@ The earlier Workspace-routing baseline remains in the
   in main, acceptance passes and no open PR uses them. Preserve
   the original UI history in main and compatible recovery checkout. Local
   commits, pushes, merges and pulls remain distinct from deployment; this CI/docs
-  integration does not authorize a production operation.
+  integration does not authorize a production operation. The PawnLoan batch now
+  extends that integrated stack through PR #47; read Status for main validation.
 
 - Separate Django web and standalone Kotlin/Compose Android loan prototypes have
   handover specifications dated 8 November. They are not implemented capabilities

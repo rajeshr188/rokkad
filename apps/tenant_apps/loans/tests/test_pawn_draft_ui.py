@@ -497,7 +497,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
             "confirmed": "on",
         }
         with patch(
-            "apps.tenant_apps.loans.services.loan_workflow.disburse_pawn_loan",
+            "apps.tenant_apps.loans.services.loan_workflow._record_pawn_disbursal",
             side_effect=ValueError("Payment record failed"),
         ):
             self.assertContains(self.client.post(url, data), "Payment record failed")

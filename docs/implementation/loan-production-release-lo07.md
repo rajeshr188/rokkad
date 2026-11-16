@@ -33,6 +33,10 @@ or approve D01623's separate production correction.
 
 ## Retention installed
 
+The retained October installation below is superseded by the
+[current backup procedure](../flows/development-to-production.md). Direct local-only
+expiry is retired; use `scripts/run_operational_backup.py` for verified coverage.
+
 The host-only [operator](../../scripts/retain_operational_backups.py) runs as
 `ExecStartPost` of `rokkad-production-backup.service`, through
 `/etc/systemd/system/rokkad-production-backup.service.d/30-retention.conf`.

@@ -115,7 +115,7 @@ class DelayedNumberingTests(fixtures.OriginationReviewTests):
         loan = self.draft()
         _, token = workflow.make_review(loan, actor=self.owner)
         with patch(
-            "apps.tenant_apps.loans.services.loan_workflow.disburse_pawn_loan",
+            "apps.tenant_apps.loans.services.loan_workflow._record_pawn_disbursal",
             side_effect=ValueError("Failed payout"),
         ):
             with self.assertRaisesMessage(ValueError, "Failed payout"):
@@ -224,7 +224,10 @@ class DelayedNumberingTests(fixtures.OriginationReviewTests):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/pdf")
         lifecycle.reopen_pawn_loan(loan.pk, actor=self.owner, reason="Correct draft")
-        self.assertEqual(self.client.get(path).status_code, 409)
+        historical = self.client.get(path)
+        self.assertEqual(historical.status_code, 200)
+        self.assertEqual(historical.content, response.content)
+        self.assertEqual(self.client.get(path + "?renderer=fixed").status_code, 409)
 
     def test_first_approval_order_and_reopen_cancel_keep_issued_identity(self):
         first, second = self.draft(), self.draft()

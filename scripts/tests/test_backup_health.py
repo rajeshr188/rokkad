@@ -122,12 +122,16 @@ class BackupHealthTests(unittest.TestCase):
         self.assertEqual(report["exit_code"], 2)
         self.assert_issue(report, "insufficient_publication_staging_space")
 
+    def test_four_hour_old_backup_is_healthy_until_the_next_scheduled_cycle(self):
+        self.write_fixture(age=timedelta(hours=4))
+        self.assertEqual(self.check()["status"], "OK")
+
     def test_stale_and_future_local_or_remote_evidence_is_not_healthy(self):
-        for age in (timedelta(minutes=121), timedelta(minutes=-6)):
+        for age in (timedelta(minutes=301), timedelta(minutes=-6)):
             with self.subTest(age=age):
                 self.write_fixture(age=age)
                 self.assert_issue(self.check(), "local_backup_stale_or_future")
-        self.write_fixture(age=timedelta(minutes=120))
+        self.write_fixture(age=timedelta(minutes=300))
         self.assertEqual(self.check()["exit_code"], 0)
 
     def test_bad_local_metadata_and_missing_dump_fail_closed(self):
@@ -170,7 +174,7 @@ class BackupHealthTests(unittest.TestCase):
                 self.assert_issue(self.check(), "remote_completion_invalid_or_missing")
 
     def test_stale_or_naive_remote_check_fails_without_expensive_remote_access(self):
-        self.remote["checked_at"] = (self.now - timedelta(hours=3)).isoformat()
+        self.remote["checked_at"] = (self.now - timedelta(hours=6)).isoformat()
         self.save()
         self.assert_issue(self.check(), "remote_completion_stale_or_future")
         self.remote["checked_at"] = self.now.replace(tzinfo=None).isoformat()
