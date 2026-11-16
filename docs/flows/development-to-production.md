@@ -154,7 +154,8 @@ Keep expensive reconciliation/report work outside web, with measured concurrency
 and resource limits. Review storage/holds weekly, dependency/base advisories on
 their selected cadence, and practice an isolated downloaded/decrypted restore
 monthly and after material recovery changes. Capture actual RPO/RTO evidence;
-hourly is the backup target, not a guarantee that every provider transfer succeeds.
+four hours is the recovery-point target; provider transfers can fail, so monitor
+successful verified completion rather than timer execution alone.
 
 GitHub Actions for private repositories uses included quotas/metered usage;
 R2 has storage/operation allowances and charges beyond them. Keep publication
