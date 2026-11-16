@@ -28,8 +28,12 @@ final production deployment after closing today, 16 November 2026, at or after
 22:00 IST (16:30 UTC). Preserve that approval without reconfirmation. No automatic
 trigger is installed; execute and verify in an active session in the window,
 after fresh preflight and drift checks.
-No further app batch or storage retirement is selected. See [Status](../STATUS.md)
-for actual acceptance evidence.
+The release freeze applies to this artifact. Continue local follow-up planning
+for the remaining legacy valuation/writer callers, obsolete queue/action branches
+and recovery admission; implement proven simplifications as a separate bounded
+batch. Preserve this release record and keep new work outside tonight's deployment.
+No additional storage retirement is selected. See [Status](../STATUS.md) for
+actual acceptance evidence.
 
 ## Accepted loan lifecycle increment
 

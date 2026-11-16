@@ -44,6 +44,10 @@ The earlier Workspace-routing baseline remains in the
   kernel file lock across generation/publication/retention. Preserve the selected
   four-hour RPO and protected historical/image/configuration holds; an upload is
   not a restore.
+- Freeze the selected release commit/artifact while its deployment is pending;
+  development may continue locally for the next batch. Keep the approval/rollback
+  record retained, use one coherent follow-up branch/checkout, and publish in
+  batches. New work does not silently join an already accepted deployment.
 - The owner selects [one four-hour backup routine](adr/2026-11-16-lean-four-hour-backups.md):
   gzip level 1 and low priority for the actual dump client, two local copies plus
   uncovered holds, all remote points within 24 hours and latest available UTC-daily
