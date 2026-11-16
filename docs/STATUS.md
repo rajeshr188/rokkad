@@ -7,6 +7,18 @@ tags: [status, architecture]
 
 # Status
 
+## Release freeze permits continued local consolidation (16 November)
+
+The owner corrects the blanket development pause: tonight's accepted artifact
+remains fixed at `d1349fc8`, while follow-up loan simplification can progress
+locally for a later batch. No new code is added to the approved release. Current
+caller checks confirm live legacy valuation reopen/reapprove and web reopen/
+disburse paths. The next recommended scope is their replacement/retirement design,
+linked queue/action cleanup and semantic recovery compatibility. Do not delete
+APPROVED or immutable agreement evidence solely because ordinary recording now
+uses DRAFT -> ACTIVE. This check changes workflow guidance, not application code;
+retain the release record and keep publication/CI batched.
+
 ## Final deployment approved for tonight, from 22:00 IST (16 November)
 
 The owner explicitly approves the final production deployment **after closing on

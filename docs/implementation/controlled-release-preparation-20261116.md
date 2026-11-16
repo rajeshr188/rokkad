@@ -219,3 +219,7 @@ after closing today, 16 November, from 22:00 IST. This recorded approval does no
 install an automatic deployment trigger. Execution and verification need an active
 agent session in that window, with fresh preflight/drift checks; no further
 confirmation of the same approved release is required.
+
+The freeze applies to this accepted commit/artifact. Local development can
+continue on a separate follow-up task branch, preserving this release record;
+new work is reviewed and published as its own batch without changing this artifact.
