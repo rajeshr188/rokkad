@@ -4412,3 +4412,87 @@ msgstr "गहरा"
 #: templates/components/color_mode.html
 msgid "System"
 msgstr "डिवाइस के अनुसार"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Lending rules"
+msgstr "ऋण नियम"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Applicable lending rules"
+msgstr "लागू ऋण नियम"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Apply to"
+msgstr "लागू क्षेत्र"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Save charge"
+msgstr "शुल्क सहेजें"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "1. Monthly interest and usual tenure"
+msgstr "1. मासिक ब्याज और सामान्य अवधि"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "2. Collateral value and lending limit"
+msgstr "2. गिरवी मूल्य और ऋण सीमा"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "3. Applies from"
+msgstr "3. लागू होने की तारीख"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Advanced: licence, register or end date"
+msgstr "उन्नत: लाइसेंस, रजिस्टर या अंतिम तारीख"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Advanced: interest calculation and rounding"
+msgstr "उन्नत: ब्याज गणना और राउंडिंग"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Maximum lending LTV (0.80 means 80%)"
+msgstr "अधिकतम ऋण अनुपात (0.80 का अर्थ 80%)"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Warning LTV (0.70 means 70%)"
+msgstr "चेतावनी अनुपात (0.70 का अर्थ 70%)"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Breach LTV (0.80 means 80%)"
+msgstr "सीमा उल्लंघन अनुपात (0.80 का अर्थ 80%)"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Critical LTV (0.90 means 90%)"
+msgstr "गंभीर अनुपात (0.90 का अर्थ 90%)"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Different rules for one register (optional)"
+msgstr "एक रजिस्टर के अलग नियम (वैकल्पिक)"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Repayment type"
+msgstr "पुनर्भुगतान का प्रकार"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Review repayment type"
+msgstr "पुनर्भुगतान प्रकार की समीक्षा करें"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Your saved loan choices"
+msgstr "आपकी सहेजी गई ऋण सेटिंग्स"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Metal buying prices"
+msgstr "धातु के खरीद मूल्य"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Lending rules and monthly interest"
+msgstr "ऋण नियम और मासिक ब्याज"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Set up lending rules"
+msgstr "ऋण नियम तय करें"
+
+#. Clearer loan setup wording (16 November 2026).
+msgid "Metal buying prices for valuation"
+msgstr "गिरवी मूल्यांकन के लिए धातु खरीद मूल्य"

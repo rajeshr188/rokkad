@@ -12,13 +12,15 @@ This is the current-state refresher for the owner's setup/policy review. Loan
 origination and lifecycle use the [restored production behavior](../adr/2026-11-16-restore-production-loan-behavior.md).
 The held release is not resumed by this review. Current local setup additionally
 retains separate lending/monitoring presentation and paginated histories; that
-presentation is not claimed deployed. No policy values, defaults, models or
-financial writers change in this documentation checkpoint.
+presentation is not claimed deployed. The owner-approved [focused setup batch](../adr/2026-11-16-focused-flexible-loan-setup.md)
+changes onboarding/product presentation and initial draft preparation. Financial
+policy values change only through existing reviewed settings actions; no model
+or financial lifecycle rewrite is part of this work.
 
 ## 1. Workspace and access
 
 Creating a Workspace establishes the business, Owner membership and isolation.
-It prepares four standard loan-product versions as drafts. It does not provision
+It prepares the existing flexible bullet product as a draft. It does not provision
 confirmed lending/calculation, monthly-rate or monitoring policies. Creation does
 not start a trial or charge the owner. Supported initial configuration can be saved
 before access activation; ordinary customer entry, lending, funding and imports
@@ -57,9 +59,11 @@ source checks. See [series availability](../domain/loan-series-availability.md).
 ## 4. How repayments work: the loan product
 
 A product version controls repayment structure, payment cadence, supported tenor
-range and extra-payment behavior. Four draft choices are prepared: single-payment
-bullet, periodic-interest bullet, flexible partial-payment and installment/EMI.
-Preparing a draft is not activation. Enable only the products the business offers.
+range and extra-payment behavior. New Workspaces prepare one flexible bullet
+draft, allowing principal part-payments before final closure. Preparing a draft
+is not activation. Other active products remain visible, while retained optional
+versions are in a disclosure. Explicit historical catalogue seeding still supports
+the older definitions; existing loan/product bindings are not rewritten.
 
 A product's allowed tenor range and the lending rules' suggested tenor answer
 different questions; the actual loan tenor must satisfy both. Product compatibility
@@ -156,7 +160,7 @@ A form initial or model default is not proof that a usable policy row exists.
 | Lending rules/rates | Form offers lower-of valuation, 80% LTV, simple interest, one upfront period, full-month treatment and paise rounding; gold 2%, silver 4%. Owner must save/review. Default tenor is blank. | One readable review of the business's actual choices; create a complete usable configuration on confirmation, with advanced calculation fields disclosed. |
 | Fees | Separate form suggests INR 10 deducted at payout; no fee row is auto-created. | Explicitly choose charges or no charges. Do not silently add a fee or infer an existing business charges nothing. |
 | Workflow/entry | SIMPLE is the model default; Workspace entry has its own saved setting and legacy fallback. | Show the saved choices together in Getting started and explain what Save changes; navigation alone should not imply configuration. |
-| Products | Four versions seeded as DRAFT; no automatic activation. | Make choosing the business's primary offered repayment type obvious; avoid asking staff to understand a catalogue before first use. |
+| Products | One flexible bullet DRAFT is prepared; no automatic activation. | Review its allowed tenure and enable once. Other active/historical definitions remain retained. |
 | Photos/quote age | Optional photos and seven-day quote-age fallback. | Display these current defaults clearly and retain owner changes. |
 | Monitoring | New form suggests current calculated metal value, 70/80/90% LTV thresholds, seven-day quote freshness and 90-day appraisal freshness; a policy still must be reviewed/saved. | Explain risk warnings separately and offer one reviewed initial setup, preserving all existing Workspace/licence policies. |
 | Start date | New configuration starts today unless deliberately configured otherwise; no end date can remain open. | Explain coverage, identify uncovered dates/scopes and preserve actual source terms rather than blanket backfill. |
@@ -167,10 +171,11 @@ Do not reseed over their rules, auto-activate products, change quoted business
 rates, backdate policies or alter historical agreements. Initial setup should be
 resumable and repeated saves must not multiply equivalent policy revisions.
 
-## Owner review before implementation
+## Current local improvements for owner review
 
-The owner selects an end-to-end setup/policy review before further redesign.
-Use steps 1-8 above to identify confusing decisions. Current source-backed gaps:
+The owner approves improving all eight stages and confirms flexible bullet
+repayments. The local batch addresses the following source-backed gaps; use
+steps 1-8 above to review the changed screens and any remaining confusion:
 
 1. Internal economic-policy jargon and two different meanings of rates.
 2. Suggested form values that look configured before any saved policy exists.
@@ -180,11 +185,13 @@ Use steps 1-8 above to identify confusing decisions. Current source-backed gaps:
 6. General readiness that does not explain selected-date/series/metal coverage.
 7. Loan-recording readiness versus monitoring policy/evidence/assessment readiness.
 
-First agree on a small owner-facing vocabulary and the business decisions that
-really need asking. Then improve wording/contextual errors, guided defaults and
-per-selection readiness through existing services, in bounded local batches.
-The design/defaults list is for review; no fresh lending engine, policy framework
-or automatic financial backfill is selected. The pending release remains held.
+The ordinary UI uses Lending rules, essential-first forms and clearly unsaved
+suggestions. Getting started shows saved entry/workflow choices; it does not write
+settings from navigation. Existing scoped rules and actual date errors remain
+visible. Metal buying prices and monthly percentages are named separately.
+Monitoring setup opens for a new scope and links to its actual section. No new
+engine/framework or automatic financial backfill is selected. Review the local
+screens before publication; the pending release remains held.
 
 Source anchors: [Workspace creation](../../apps/orgs/services/control_plane.py),
 [setup navigation](../../apps/onboarding/services/business_journey.py),

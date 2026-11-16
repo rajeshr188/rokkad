@@ -2,10 +2,11 @@
 {% load onboarding_tags %}
 {% block workspace_content %}
 {% setup_navigation_context as setup_journey %}{% include "components/setup/journey_navigation.html" %}
-<div class="app-heading"><div><h1>Loan entry</h1><p class="text-muted">Workspace rules for preparing and approving loans.</p></div></div>
+<div class="app-heading"><div><h1>Loan entry</h1><p class="text-muted">Entry requirements for new lending. Monthly interest and lending limits are configured under Lending rules.</p></div></div>
 {% include "loans/setup/_navigation.html" %}
 <div class="card card-body mt-3">
-<h2 class="h5">Buying quotes for new lending</h2>
+<h2 class="h5">Metal buying-price freshness</h2>
+<p>Buying prices are rupees per gram used to value collateral, not the monthly interest percentage charged to a borrower. Appraisal-only lending does not need a metal buying quote.</p>
 <p>Use the latest applicable quote, no older than {{ maximum_quote_age_days }} calendar days. The default is 7 days; 0 requires a quote effective today. The limit includes its final local calendar day.</p>
 <p class="small text-muted">This applies when approving a payout now. Loan health has its own freshness policy. Recording a completed paper payout preserves the original facts. Changing this limit requires new review of pending approvals; completed payouts keep their original evidence.</p>
 {% if can_set_quote_age %}

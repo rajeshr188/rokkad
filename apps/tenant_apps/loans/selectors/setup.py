@@ -66,17 +66,17 @@ def _setup_requirement_steps(
         },
         {
             "key": "economics",
-            "title": _("Calculation and interest policies"),
+            "title": _("Lending rules and monthly interest"),
             "complete": economics_ready,
             "description": _(
                 "Set policies effective today, including monthly interest, for the metals you lend against in at least one usable series. Review fees if your business charges them."
             ),
-            "action_label": _("Open Economic Setup"),
+            "action_label": _("Set up lending rules"),
             "action_url": url("pawn_economics_setup"),
         },
         {
             "key": "product",
-            "title": _("Loan product"),
+            "title": _("Repayment type"),
             "complete": LoanProductVersion.objects.filter(
                 workspace=workspace,
                 product__workspace=workspace,
@@ -89,9 +89,9 @@ def _setup_requirement_steps(
             )
             .exists(),
             "description": _(
-                "Standard product drafts are prepared for you. Review their terms and enable the products you offer. Check availability for the loan date."
+                "Review and enable the flexible bullet repayment type. Principal part-payments are allowed before final closure. Existing other products remain available. Check the allowed tenure and availability dates."
             ),
-            "action_label": _("Choose lending products"),
+            "action_label": _("Review repayment type"),
             "action_url": url("loan_product_list"),
         },
     ]
@@ -274,7 +274,7 @@ def get_pawn_setup_checklist(workspace, *, include_monitoring_portfolio=False):
     steps.append(
         {
             "key": "metal_rates",
-            "title": _("Metal valuation prices"),
+            "title": _("Metal buying prices for valuation"),
             "blocking": False,
             "complete": valuation_ready,
             "description": quote_description

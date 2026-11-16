@@ -17,15 +17,19 @@ The earlier Workspace-routing baseline remains in the
 
 ## Product and ownership
 
-- The owner selects an end-to-end [setup/policy refresher and review](flows/business-setup.md)
-  after restoring production loan behavior. Separate current source behavior from
-  proposed defaults. Explain Workspace access, Getting started navigation, saved
-  entry preference, SIMPLE/EXTENDED workflow, products, dated lending/rate/fee
-  configuration and current monitoring. Form initials are not saved policy rows;
-  a generally ready Workspace can still lack selected-series/metal/date coverage.
-  Preserve existing overrides/history and require review of actual financial choices;
-  do not seed over existing businesses or start a fresh engine. The release stays
-  held; owner review of confusing stages precedes another setup redesign.
+- The owner approves improvements across all eight [Workspace setup stages](flows/business-setup.md)
+  and confirms flexible bullet means principal part-payments before final closure.
+  Use existing GOLD-FLEXIBLE/FLEXIBLE_PARTIAL_PAYMENT. New Workspace creation and
+  the ordinary preparation action seed only its DRAFT; explicit old catalogue/
+  operator seeding remains compatible. Do not delete/retire other active or
+  historical products or alter old loan bindings. See the
+  [focused setup decision](adr/2026-11-16-focused-flexible-loan-setup.md).
+  Keep restored financial lifecycle and the release hold. Present reviewed
+  Workspace lending defaults with essential fields first; preserve stored values,
+  dated overrides, signed reviews, input names and current monitoring semantics.
+  Suggested form values are not saved policies. Setup navigation is not stored
+  entry intent; show actual choices. Do not seed over existing businesses or
+  backfill historical terms. No new framework or engine is selected.
 
 - The owner prioritizes lower recurring production cost. The 15 November
   same-instance cold resize moves G7 Dedicated/$43 to shared 4 GB/$24 base

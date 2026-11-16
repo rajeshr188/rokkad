@@ -331,7 +331,7 @@ class LendingSetupTests(WorkspaceTestCase):
     def test_setup_view_shows_effective_terms_and_narrow_changes(self):
         url = reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug])
         page = self.client.get(url, {"series": self.series.pk})
-        self.assertContains(page, "Business lending terms")
+        self.assertContains(page, "Lending rules")
         self.assertContains(page, 'aria-label="Effective business lending terms"')
         self.assertEqual(
             page.context["effective_lending_terms"]["policy"].pk,

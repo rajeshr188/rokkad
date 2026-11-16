@@ -7,6 +7,44 @@ tags: [status, architecture]
 
 # Status
 
+## Focused flexible-bullet setup improvements (16 November)
+
+The owner authorizes improvements across all eight setup-to-monitoring stages
+and confirms principal part-payments before final closure. The
+[decision](adr/2026-11-16-focused-flexible-loan-setup.md) reuses existing flexible
+product, services and restored lifecycle. The release remains held; no production
+configuration, financial policy, loan history, migration or package changes occur.
+
+New Workspaces prepare one flexible DRAFT, with explicit activation retained.
+Other active products stay visible; other retained versions remain in a disclosure.
+The setup catalogue now counts related loans instead of prefetching all rows.
+Getting started shows actual saved entry/workflow choices, with existing change
+links. Optional WhatsApp is collapsed; access/owner/Workspace rules are unchanged.
+Numbering guidance protects used ranges. Lending rules show essential fields
+first, load saved values and disclose advanced overrides/errors; first-time setup
+leads with its main form. Suggestions are explicitly unsaved, charges explicit,
+and existing signed input/service contracts unchanged. Price pages distinguish
+rupees/gram from monthly interest. Date/register-specific missing-rule guidance
+and qualified readiness preserve final lending checks. Monitoring links target
+the correct section, first setup opens and warning levels display as percentages.
+
+Local acceptance passes 308 selected tests in 115.674 seconds, covering setup,
+dated policies, product preparation/activation, restored origination, monitoring,
+permissions and restricted-role RLS. Desktop/mobile and no-JavaScript browser
+review passes 23 checks without page errors or horizontal overflow. Formatting,
+lint, application boundaries, documentation and repository checks pass. The
+initial sweep's stale assertions, immutable-version fixture and Hindi encoding
+are corrected without weakening guards; overlapping runs are not added together.
+The exact disposable test database is retired; fictional review loans and media
+remain available on localhost port 8003. Source snapshots are sealed to the
+scoped local checkpoint after final review. Remote integration information is
+cached from the restoration fetch, not freshly queried during this task.
+No push, hosted CI, image build or deployment is selected. Keep the current branch,
+one root checkout and retained recovery/history refs. The checkpoint is committed
+locally only, not pushed, merged or deployed. Next: review the concrete local setup
+and choose one publication batch with required final-revision checks.
+
+
 ## Owner review: Workspace setup, policies and defaults (16 November)
 
 The owner selects a refresher and first-principles review from Workspace creation

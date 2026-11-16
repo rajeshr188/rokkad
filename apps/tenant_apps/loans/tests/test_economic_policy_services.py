@@ -706,7 +706,9 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
         self.assertEqual(policies[1], override)
 
     def test_missing_rate_fails_explicitly(self):
-        with self.assertRaisesRegex(PawnEconomicPolicyError, "SILVER"):
+        with self.assertRaisesRegex(
+            PawnEconomicPolicyError, "Silver monthly interest rate"
+        ):
             resolve_pawn_metal_interest_rate_policy(
                 workspace_id=self.tenant.pk,
                 license_id=self.license.pk,
