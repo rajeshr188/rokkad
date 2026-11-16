@@ -10,9 +10,13 @@ tags: [status, architecture]
 ## Release workflow verification takes priority (16 November)
 
 The owner selects closing the image-archive verifier compatibility gap and a
-local end-to-end release rehearsal before further app simplification. Preserve
-the verified app increment below in a scoped local checkpoint, then address the
-release tooling. No hosted CI, push, PR or production app deployment is selected.
+local end-to-end release rehearsal before further app simplification. The verified
+app increment is committed locally at `d1d4a808`. Artifact profile `/2` now binds
+config/descriptor/ordered-layer hashes and records distinct engine IDs; twenty
+local tests and a real eight-layer accepted-main OCI/Docker archive pass. The
+[release rehearsal](implementation/release-workflow-rehearsal-20261116.md) is in
+progress; startup/static/recovery acceptance remains pending. No hosted CI, push,
+PR or production app deployment is selected.
 The existing task-owned disposable PostgreSQL cluster is retained temporarily
 for that local rehearsal; ordinary development and production databases remain
 untouched.

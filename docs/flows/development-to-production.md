@@ -37,12 +37,14 @@ is not required for this workflow.
 
 ## Build once outside production
 
-**Current adoption gate (15 November):** independent historical recovery checks
-find that an engine can expose an OCI index as its image ID, distinct from the
-image config digest. The maintained artifact tool currently assumes these are
-equal. Close that assumption with archive-graph validation and builder/target
-boundary tests before using it for production promotion. The existing candidate
-remains build/transport evidence only; no application release is selected.
+**16 November correction:** artifact profile `/2` derives the config digest from
+the archive, validates the descriptor graph and ordered layer DiffIDs, and records
+builder/target engine IDs separately. An engine ID may identify a reachable OCI
+index or manifest instead of the config. Occupied references cannot be overwritten.
+The tool accepts one linux/amd64 Docker save image without attestations and requires
+Docker API 1.48+ for platform-specific save/load. Old `/1` metadata is not promotion
+acceptance. See the [local rehearsal](../implementation/release-workflow-rehearsal-20261116.md)
+for actual startup/static/recovery acceptance; no application release is selected.
 
 Select the **full 40-character accepted commit**, referred to below as
 `COMMIT_SHA`. The artifact tool intentionally rejects a moving branch/tag.

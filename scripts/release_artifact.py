@@ -14,13 +14,20 @@ import re
 import shutil
 import subprocess
 
+if __package__:
+    from .image_archive import inspect_archive
+else:
+    from image_archive import inspect_archive
+
 ROOT = Path(__file__).resolve().parents[1]
-PROFILE = "rokkad-release-artifact/1"
+PROFILE = "rokkad-release-artifact/2"
 IMAGE_FILE = "image.tar.gz"
 
 
 def command(*args):
-    return subprocess.check_output(args, cwd=ROOT, text=True).strip()
+    return subprocess.check_output(
+        args, cwd=ROOT, text=True, stderr=subprocess.PIPE
+    ).strip()
 
 
 def digest(path):
@@ -42,7 +49,7 @@ def image_details(image):
     return json.loads(command("docker", "image", "inspect", image))[0]
 
 
-def verify_image(details, source):
+def verify_image(details, source, graph=None):
     if (details["Config"].get("Labels") or {}).get(
         "org.opencontainers.image.revision"
     ) != source:
@@ -50,8 +57,22 @@ def verify_image(details, source):
     if (details.get("Os"), details.get("Architecture")) != ("linux", "amd64"):
         raise ValueError("Expected the production linux/amd64 image")
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", details["Id"]):
-        raise ValueError("An immutable image config digest is required")
+        raise ValueError("An immutable engine image identity is required")
+    if graph is not None and (
+        details["Id"] not in graph["engine_identity_candidates"]
+        or details.get("RootFS", {}).get("Layers") != graph["diff_ids"]
+    ):
+        raise ValueError(
+            "Engine identity or ordered layers differ from the verified archive graph"
+        )
     return details["Id"]
+
+
+def existing_image(reference):
+    try:
+        return image_details(reference)
+    except subprocess.CalledProcessError:
+        return None
 
 
 def build(source, destination):
@@ -60,7 +81,11 @@ def build(source, destination):
     # The committed .dockerignore still governs which files enter the final image.
     folder = destination.resolve() / source
     folder.mkdir(parents=True, exist_ok=False)
-    tag = "rokkad:release-" + source[:12]
+    tag = "rokkad:release-" + source
+    if existing_image(tag) is not None:
+        raise ValueError(
+            "Release tag already exists; retain its artifact rather than overwrite it"
+        )
     archive = subprocess.Popen(
         ["git", "archive", "--format=tar", source],
         cwd=ROOT,
@@ -76,6 +101,7 @@ def build(source, destination):
                 "--platform",
                 "linux/amd64",
                 "--pull",
+                "--provenance=false",
                 "--build-arg",
                 "ROKKAD_REVISION=" + source,
                 "--tag",
@@ -102,7 +128,7 @@ def build(source, destination):
     image = verify_image(details, source)
     partial = folder / (IMAGE_FILE + ".partial")
     saver = subprocess.Popen(
-        ["docker", "image", "save", image],
+        ["docker", "image", "save", "--platform=linux/amd64", image],
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
     )
@@ -122,6 +148,8 @@ def build(source, destination):
         raise
     artifact = folder / IMAGE_FILE
     partial.rename(artifact)
+    graph = inspect_archive(artifact, source)
+    verify_image(details, source, graph)
     tracked = command("git", "ls-tree", "-r", "--name-only", source).splitlines()
     inputs = ["Dockerfile", ".dockerignore", "requirements.txt", "requirements.lock"]
     inputs += [
@@ -136,7 +164,9 @@ def build(source, destination):
         "source_commit": source,
         "source_tree": command("git", "rev-parse", source + "^{tree}"),
         "platform": "linux/amd64",
-        "image_config_digest": image,
+        "image_config_digest": graph["config_digest"],
+        "builder_engine_image_id": image,
+        "archive_graph": graph,
         "image_virtual_bytes": details["Size"],
         "archive_file": IMAGE_FILE,
         "archive_sha256": digest(artifact),
@@ -176,20 +206,55 @@ def verify(folder, *, load=False):
         artifact
     ) != manifest.get("archive_sha256"):
         raise ValueError("Release archive bytes differ from the reviewed manifest")
+    graph = inspect_archive(artifact, source)
+    if (
+        graph != manifest.get("archive_graph")
+        or graph["config_digest"] != manifest["image_config_digest"]
+        or manifest.get("builder_engine_image_id")
+        not in graph["engine_identity_candidates"]
+    ):
+        raise ValueError("Archive graph differs from the reviewed release manifest")
+    loaded_identity = None
     if load:
+        for reference in graph["archive_tags"]:
+            existing = existing_image(reference)
+            if existing is not None:
+                try:
+                    verify_image(existing, source, graph)
+                except ValueError as exc:
+                    raise ValueError(
+                        "Refusing to overwrite occupied image reference: " + reference
+                    ) from exc
         subprocess.run(
-            ["docker", "image", "load", "--input", str(artifact)], check=True
+            [
+                "docker",
+                "image",
+                "load",
+                "--platform=linux/amd64",
+                "--input",
+                str(artifact),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
         )
-        if (
-            verify_image(image_details(manifest["image_config_digest"]), source)
-            != manifest["image_config_digest"]
-        ):
-            raise ValueError("Loaded image config differs from the reviewed manifest")
+        for reference in graph["archive_tags"] + graph["engine_identity_candidates"]:
+            details = existing_image(reference)
+            if details is not None:
+                loaded_identity = verify_image(details, source, graph)
+                break
+        if loaded_identity is None:
+            raise ValueError(
+                "Loaded image could not be bound to the verified archive graph"
+            )
     return {
         "profile": PROFILE,
         "source_commit": source,
         "archive_sha256": manifest["archive_sha256"],
         "image_config_digest": manifest["image_config_digest"],
+        "builder_engine_image_id": manifest["builder_engine_image_id"],
+        "target_engine_image_id": loaded_identity,
+        "archive_graph_verified": True,
         "archive_verified": True,
         "image_loaded_and_identity_verified": load,
         "ci_acceptance_asserted": False,
