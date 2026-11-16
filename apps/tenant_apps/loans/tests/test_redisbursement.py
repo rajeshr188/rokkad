@@ -19,6 +19,7 @@ from apps.tenant_apps.loans.services import (
     UpdatePawnDraftCommand,
     approve_pawn_loan,
     disburse_pawn_loan,
+    reopen_pawn_loan,
     reverse_pawn_loan_event,
     update_pawn_draft,
     preview_pawn_loan_accruals,
@@ -74,8 +75,9 @@ class RedisbursementTests(WorkspaceTestCase):
         )
         self.assertEqual(get_pawn_principal_tranche_balances(self.loan), ())
         self.assertEqual(reconcile_loan_obligations(self.loan).principal_remaining, 0)
-        self.loan.refresh_from_db()
-        self.assertEqual(self.loan.state, "DRAFT")
+        reopen_pawn_loan(
+            self.loan.pk, reason="Correct original amount", actor=self.actor
+        )
         item = self.loan.collateral_items.get()
         self.loan = update_pawn_draft(
             self.loan.pk,
@@ -198,22 +200,6 @@ class RedisbursementTests(WorkspaceTestCase):
             disburse_pawn_loan(self.loan.pk, effective_date=self.today, actor=outsider)
         self.assertEqual(self.loan.disbursal_snapshots.count(), 1)
 
-    def test_reversal_cannot_reissue_a_draft_through_the_legacy_payout_command(self):
-        from apps.tenant_apps.loans.services.pawn_disbursal import PawnDisbursalError
-
-        first_payload = deepcopy(self.first.loan_event.payload)
-        reverse_pawn_loan_event(
-            self.first.loan_event_id, actor=self.actor, reason="Wrong terms"
-        )
-        self.loan.refresh_from_db()
-        self.assertEqual(self.loan.state, "DRAFT")
-        with self.assertRaises(PawnDisbursalError):
-            self.disburse()
-        self.first.loan_event.refresh_from_db()
-        self.assertEqual(self.first.loan_event.payload, first_payload)
-        self.assertEqual(self.loan.approval_snapshots.count(), 1)
-        self.assertEqual(self.loan.disbursal_snapshots.count(), 1)
-
     def test_historical_tranches_use_the_attempt_effective_on_that_day(self):
         self.correct()
         self.disburse()
@@ -253,12 +239,7 @@ class RedisbursementTests(WorkspaceTestCase):
         self.assertEqual(retry.loan_event.pk, result.loan_event.pk)
 
     def test_restricted_runtime_can_correct_but_cannot_cross_link_snapshots(self):
-        from apps.tenant_apps.loans.services.loan_workflow import (
-            make_review,
-            review_and_disburse,
-        )
-
-        self.correct(approve=False)
+        self.correct()
         other = PawnLoan.objects.create(
             workspace=self.tenant,
             license=self.loan.license,
@@ -295,12 +276,7 @@ class RedisbursementTests(WorkspaceTestCase):
                         f"UPDATE loans_pawnloan SET {field}=%s WHERE id=%s",
                         [pk, other.pk],
                     )
-            _, token = make_review(
-                self.loan, actor=self.actor, effective_date=self.today
-            )
-            result = review_and_disburse(
-                self.loan.pk, effective_date=self.today, actor=self.actor, token=token
-            )
+            result = self.disburse()
             self.assertEqual(result.disbursal_snapshot.gross_principal, Decimal("1100"))
         finally:
             with connection.cursor() as cursor:
@@ -327,10 +303,6 @@ class RedisbursementConcurrencyTests(TransactionTestCase):
         from django.contrib.auth import get_user_model
         from apps.orgs.models import Company, Membership, Role
         from apps.tenancy.context import workspace_context
-        from apps.tenant_apps.loans.services.loan_workflow import (
-            make_review,
-            review_and_disburse,
-        )
 
         self.actor = get_user_model().objects.create_user(username=uuid.uuid4().hex)
         self.tenant = Company.objects.create(
@@ -347,21 +319,15 @@ class RedisbursementConcurrencyTests(TransactionTestCase):
         with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
             with workspace_context(self.tenant.pk):
                 self.make_loan(method="LATEST_APPRAISAL", age_days=0, product_index=2)
-                self.correct(approve=False)
-                _, token = make_review(
-                    self.loan, actor=self.actor, effective_date=self.today
-                )
+                self.correct()
             barrier = Barrier(2)
 
             def issue():
                 try:
                     with workspace_context(self.tenant.pk):
                         barrier.wait(timeout=10)
-                        result = review_and_disburse(
-                            self.loan.pk,
-                            effective_date=self.today,
-                            actor=self.actor,
-                            token=token,
+                        result = disburse_pawn_loan(
+                            self.loan.pk, effective_date=self.today, actor=self.actor
                         )
                         return result.loan_event.pk, result.already_disbursed
                 finally:

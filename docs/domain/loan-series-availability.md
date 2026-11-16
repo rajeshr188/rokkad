@@ -8,11 +8,11 @@ related: [../adr/2026-10-09-series-new-lending-and-servicing.md]
 
 # Running and retained loan series
 
+**16 November:** production loan behavior is restored locally under the
+[restoration decision](../adr/2026-11-16-restore-production-loan-behavior.md).
+The pending application release is held; this is not a production deployment.
+
 A series is a retained licence/register grouping, not the state of its loans.
-Its owner declares once whether routine entry makes new advances or records
-existing paper loans. This exact series setting selects the focused form; it
-does not change saved loans or establish lending authority. See the
-[series-intent decision](../adr/2026-11-16-series-intent-focused-loan-entry.md).
 **Open for new loans** controls future lending. Clear it under Loans setup, open
 the licence, choose the series's **Configure**, and save. Existing records are
 retained and existing loans remain available for repayments, closure, printing,
@@ -31,13 +31,16 @@ availability. Release numbering has its own counter and readiness. An exhausted
 loan counter or stopped/expired lending setup does not disable releases, but an
 inactive/exhausted release sequence still needs a supported numbering decision.
 
-The normal New loan selector includes retained registers. A series configured
-for paper recording admits its actual original numbers under the existing source
-checks; no generated original number is supplied by the focused form. A series
-configured for new advances must satisfy the running conditions above. Unset
-intent requires setup before this ordinary form opens. Old explicit paper/source
-links retain their guarded compatibility presentation and do not reactivate a
-stopped series. Displaying a number preview reserves no number.
+In paper New loan, select **Record an earlier loan from an old series** beside
+the series field to expose retained registers. Without JavaScript, use **Apply
+series list** after changing this choice. A blocked direct-entry setup screen also
+links to this paper path. The selected register's status is visible. Original
+paper numbers stay editable. For a running register, routine paper entry initially
+fills the original number and paper reference with the next automatic suggestion;
+staff check them against the paper record and edit either field as needed. Untouched
+suggestions follow series changes; custom values are retained. An unavailable old
+register supplies no automatic suggestion, so staff enter its actual source identity.
+Displaying or reviewing a suggestion reserves no number.
 
 An unused older original number can be recorded after a range is exhausted. All
 duplicate, applicable range, original-date evidence, agreement and financial

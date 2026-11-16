@@ -88,9 +88,7 @@ class LoanDocumentKind(StringEnum):
 STORED_PAWN_LOAN_STATES = frozenset(PawnLoanState)
 
 ALLOWED_PAWN_LOAN_TRANSITIONS = {
-    PawnLoanState.DRAFT: frozenset(
-        {PawnLoanState.ACTIVE, PawnLoanState.APPROVED, PawnLoanState.CANCELLED}
-    ),
+    PawnLoanState.DRAFT: frozenset({PawnLoanState.APPROVED, PawnLoanState.CANCELLED}),
     PawnLoanState.APPROVED: frozenset(
         {
             PawnLoanState.DRAFT,

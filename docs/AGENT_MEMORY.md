@@ -77,37 +77,15 @@ The earlier Workspace-routing baseline remains in the
   and streams a target export if import normalizes the index. Stage both release
   tool files together; bind runtime to the verified target ID. See the
   [local release rehearsal](implementation/release-workflow-rehearsal-20261116.md).
-- The owner selects [direct recording and reversal](adr/2026-11-16-direct-loan-recording-and-reversal.md):
-  capture the existing immutable agreement inside new recording/renewal, then
-  DRAFT -> ACTIVE without the intermediate APPROVED write. Eligible native payout
-  reversal returns to numbered DRAFT under existing administrator/dependency checks;
-  edit and recording grants remain independent. Retrieve existing issued ticket
-  bytes, but never issue a new official ticket for an editable draft. Read Status
-  for implementation acceptance; no schema or old evidence removal is selected.
-- Internal APPROVED-state retirement is distinct from retaining frozen agreement
-  snapshots and historical approval vocabulary. Renewal, payout reversal,
-  documents and exact recovery depend on those contracts. Reverse-to-draft is
-  now selected through the bounded decision above. Recovery's field-shape signature
-  omits Django choices, so enum removal alone is not an archive compatibility
-  gate. See the [dependency audit](implementation/approved-state-retirement-audit-20261115.md).
-
-- Eligible unpaid legacy valuation refresh now prepares a numbered DRAFT for the
-  ordinary Record loan review; it does not append a replacement approval or
-  payout. Preserve saved LTV exceptions, independent grants and current evidence
-  binding. Its existing return-to-draft audit row owns retries; recognize applied
-  old approval receipts too, including after recording or exact recovery. Retain
-  compatibility services and issued document bytes. See the
-  [bounded decision](adr/2026-11-16-unpaid-valuation-returns-to-recording.md) and
-  Status for publication/deployment acceptance.
-
-- The owner selects one ordinary **Record loan** action. Recording ACTIVE is the
-  payout declaration; do not add another payout checkbox or duplicate payment-date
-  field. Save draft remains available. Retire separate workflow selection and the
-  approval-only web writer while preserving existing operation grants, frozen
-  agreement/payout evidence and exactly-once atomic completion. APPROVED and old
-  snapshot/schema values are compatibility for retained records and specialist
-  recovery, not a separate ordinary entry stage. See the
-  [decision](adr/2026-11-15-single-record-loan-action.md).
+- The owner selects [restoration of production loan behavior](adr/2026-11-16-restore-production-loan-behavior.md)
+  after rejecting the origination redesign. Hold the pending `d1349fc8` artifact
+  and its earlier 22:00 IST deployment approval. Restore production `22bf77a2`
+  entry preferences/forms, SIMPLE/EXTENDED settings, approval/disbursal,
+  reversal-to-APPROVED, renewal, document eligibility and unpaid valuation refresh.
+  Single-action/universal-form/direct-state/per-series experiments are preserved
+  history, not current product instructions. No fresh rewrite is selected.
+  Retain independent fixes, CI/operations, schema, financial evidence and recovery.
+  Review and validate the local restoration before selecting publication/release.
 
 - Immediate loan completion must sign the persisted draft representation. Django
   can retain an input Decimal such as `0.90` after save while PostgreSQL returns
@@ -122,36 +100,15 @@ The earlier Workspace-routing baseline remains in the
   padding, format money with existing paise/grouping rules, and preserve all
   calculation inputs, threshold decisions, fingerprints and frozen evidence.
 
-- The owner rejects the universal form/per-loan checkbox and selects
-  [series-first focused entry](adr/2026-11-16-series-intent-focused-loan-entry.md).
-  Declare new advances or paper recording once in series configuration, using the
-  existing exact series-scoped preference and audited setup writer. No Workspace/
-  licence inheritance guesses intent. New loan selects the series and opens its
-  essential form, with generated numbers for new advances or actual original
-  numbers for paper records. No per-loan intent checkbox, duplicate sidebar or
-  mode-expansion script belongs in the configured form. Keep optional details
-  collapsed and errors/required facts visible. Date alone never chooses source.
-  Configuration changes affect future entry, not saved loans; stale unsaved forms
-  refuse reinterpretation, while completed retries recover their original result.
-  Retain current-lending versus original-fact
-  validation and authority, frozen cash/proceeds meaning and historical limits.
-  Both presentations share one actor/Workspace-bound creation identity and must
-  recover an existing save across source-detail changes. Keep selected photo
-  inputs through browser refreshes; no opposite-form cache or browser storage.
-  Old source URLs, signed confirmations and specialist recovery retain their
-  existing guards. This supersedes the earlier original-details presentation.
-
-- Translate/default original-detail fields only when expanding the native editor
-  (`borrower`, or native `loan_date` without `borrower_id` when the empty customer
-  Select2 omits a value). Already-issued original forms use `borrower_id` and must
-  retain their explicit terms, routine marker and signed preview/confirmation
-  shape. Injecting `routine_entry` into every source POST reinterprets old facts
-  through standing defaults and can block supported historical activity.
-- Operator acceptance must use Record loan for new ordinary loans. Layout checks
-  may construct retained APPROVED fixtures through the existing authorized service,
-  then assert their actual state/number before testing recovery presentation.
-  The retired approval-only HTTP endpoint creates no approval. Draft queues use
-  `display_reference`; an unnumbered draft must not display `None` as its identifier.
+- Production entry uses its Workspace entry preference and existing source/archive
+  exceptions; do not introduce per-series intent configuration or per-loan paper
+  switching. Production supports SIMPLE combined completion and EXTENDED
+  approval/disbursal with their independent grants. Do not infer loan history from
+  its current series preference or change existing financial evidence. Restoring
+  familiar presentation includes restoring its actual command and retry contracts.
+- Preserve JCL contact-frame autofit fix `2bc3e9af` independently of origination.
+  Candidate font measurements can be non-monotonic. Search for a genuine fit,
+  retain frame bounds/readability and fail when none fits rather than clip text.
 
 - The owner wants tenure collapsed by default on loan entry, with its value in
   the summary and manual expansion for changes. Validation errors open it; fields

@@ -16,6 +16,10 @@
 <a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Storage usage" %}</a>
 {% url 'workspace_slug_settings_numbering' workspace_slug=ew.slug as settings_href %}
 <a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Loan setup" %}</a>
+{% if 'workspace.transfer' in nav_actions %}
+{% url 'workspace_loans:loan_workflow_settings' workspace_slug=ew.slug as workflow_href %}
+<a class="nav-link mgmt-nav-link {% if request.path == workflow_href %}active{% endif %}" href="{{ workflow_href }}">{% translate "Loan workflow" %}</a>
+{% endif %}
 {% url 'workspace_loans:document_layout_list' workspace_slug=ew.slug as settings_href %}
 <a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Documents & printing" %}</a>
 {% url 'workspace_loans:statutory_guide' workspace_slug=ew.slug as settings_href %}

@@ -7,7 +7,18 @@ tags: [plans, active]
 
 # Active work
 
-## Current owner direction: declare intent per series, then focused entry
+## Current owner direction: restore production and hold release
+
+Restore production loan origination and lifecycle on the existing follow-up
+branch. The candidate `d1349fc8` and earlier deployment approval are held after
+owner rejection. Preserve independent fixes, CI/operations work and all Git
+history. Verify locally and review the familiar production journey before any
+publication or new release selection. Do not start an architectural rewrite.
+The [restoration decision](../adr/2026-11-16-restore-production-loan-behavior.md)
+supersedes the dated experiment directions below. See [Status](../STATUS.md).
+
+
+## Superseded checkpoint: declare intent per series, then focused entry
 
 The [series-first decision](../adr/2026-11-16-series-intent-focused-loan-entry.md)
 supersedes the rejected universal/checkbox form. Review New loan on localhost

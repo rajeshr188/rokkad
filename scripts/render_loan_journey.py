@@ -75,16 +75,16 @@ card(
     250,
     365,
     183,
-    "02  Draft (optional)",
-    ["Borrower, items and photos", "No official number or payout"],
+    "02  Draft",
+    ["Borrower, items and photos", "Amounts, valuation and terms"],
 )
 card(
     925,
     250,
     365,
     183,
-    "03  Record loan",
-    ["Validate and freeze the terms", "Record number and dated payout"],
+    "03  Approved",
+    ["Checks passed; terms frozen", "Print the approved loan ticket"],
 )
 card(
     1355,
@@ -92,7 +92,7 @@ card(
     380,
     183,
     "04  Active",
-    ["Recorded agreement and payout", "Debt and custody now tracked"],
+    ["Record disbursal and payout", "Debt and custody now tracked"],
 )
 for start in (430, 860, 1290):
     arrow([(start, 340), (start + 65, 340)])
@@ -102,10 +102,10 @@ card(
     485,
     795,
     177,
-    "Before recording",
+    "Before disbursal",
     [
         "Split selected rows into another draft; keep one row here.",
-        "Correct drafts; recover older approvals with their history.",
+        "Correct drafts, or return an approved loan to draft with a reason.",
         "Cancel abandoned loans. Keep the numbers and history.",
     ],
     fill="#fff7e9",
@@ -130,9 +130,9 @@ card(
     705,
     795,
     191,
-    "Earlier records and imports",
+    "Other ways into the same Loans",
     [
-        "Original records: same New loan and Record loan action.",
+        "Completed payouts: actual dates, items and agreed terms.",
         "Verified openings or complete histories: continued servicing.",
         "Historical closed evidence: browsable without invented debt.",
     ],

@@ -15,7 +15,6 @@ from apps.tenant_apps.loans.models import (
     LoanSeries,
     PawnLoan,
     LoanNumberSequence,
-    LoanEntryPreference,
 )
 from apps.tenant_apps.loans.services import (
     create_pawn_loan_economic_policy,
@@ -118,12 +117,6 @@ class LoansWorkspaceRouteContractTests(TestCase):
 
     def _complete_numbering(self):
         with workspace_context(self.workspace_a.pk):
-            LoanEntryPreference.objects.update_or_create(
-                workspace=self.workspace_a,
-                license=self.loan_a.license,
-                series=self.loan_a.series,
-                defaults={"purpose": "DIRECT"},
-            )
             LoanNumberSequence.objects.create(
                 series=self.loan_a.series,
                 document_kind="PAWN_LOAN",
@@ -141,9 +134,11 @@ class LoansWorkspaceRouteContractTests(TestCase):
                 },
             )
         )
-        series_url = f"/w/{self.workspace_a.slug}/loans/setup/series/{self.loan_a.series_id}/edit/?return_to_entry=1"
-        self.assertContains(response, f'href="{series_url}"')
-        self.assertContains(response, "Set this series' intent")
+        license_url = (
+            f"/w/{self.workspace_a.slug}/loans/setup/licenses/{self.loan_a.license_id}/"
+        )
+        self.assertContains(response, f'href="{license_url}"')
+        self.assertContains(response, "Set up a series")
         with workspace_context(self.workspace_a.pk):
             self.assertFalse(
                 LoanNumberSequence.objects.filter(series=self.loan_a.series).exists()
@@ -691,7 +686,12 @@ class DirectLoansAdapterTests(TestCase):
             "public_id": "12345678-1234-1234-1234-123456789abc",
         }
         samples.update(
-            operation_pk=25, handover_pk=26, book_pk=27, loan_pk=28, evidence_pk=29
+            operation_pk=25,
+            handover_pk=26,
+            book_pk=27,
+            loan_pk=28,
+            evidence_pk=29,
+            starter_key="fixture-starter",
         )
         for pattern in urlpatterns:
             legacy = next(p for p in urls.urlpatterns if p.name == pattern.name)

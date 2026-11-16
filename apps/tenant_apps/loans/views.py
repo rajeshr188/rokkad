@@ -4,7 +4,6 @@ Feature handlers live in web/; keep their decorated functions and route names st
 """
 
 from apps.tenant_apps.loans.web.communication_actions import pawn_communication_consent
-from apps.tenant_apps.loans.web.series_entry import series_loan_entry
 
 from apps.tenant_apps.loans.web.communication_policy_actions import (
     pawn_communication_policy,

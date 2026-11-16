@@ -1,11 +1,17 @@
 ---
-status: active
+status: held
 owner: project
 updated: 2026-11-16
 tags: [release, ci, recovery, operations]
 related: [../flows/development-to-production.md, release-workflow-rehearsal-20261116.md]
 ---
 
+
+**Release held by owner direction (16 November).** The owner selects
+[restoration of production loan behavior](../adr/2026-11-16-restore-production-loan-behavior.md).
+Do not promote this candidate under the earlier 22:00 IST approval. Its artifact,
+checks and approval record remain historical custody; a revised release requires
+review of the restored source and fresh final-revision acceptance.
 # Prepare the combined loan release
 
 The owner selects combined review, required checks and integration before further

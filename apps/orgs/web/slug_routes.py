@@ -193,9 +193,9 @@ def workspace_slug_loan_list(request, workspace_slug):
 @login_required
 def workspace_slug_loan_create(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    from apps.tenant_apps.loans.views import series_loan_entry
+    from apps.tenant_apps.loans.views import pawn_loan_create
 
-    return series_loan_entry(request)
+    return pawn_loan_create(request)
 
 
 @login_required
@@ -423,17 +423,17 @@ def workspace_slug_notice_group_detail(request, workspace_slug, pk):
 @login_required
 def workspace_slug_data_tools_export(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug, include_inactive=True)
-    from apps.tenant_apps.utils.importing.views import retired_model_tools
+    from apps.tenant_apps.utils.importing.views import export_form
 
-    return retired_model_tools(request)
+    return export_form(request)
 
 
 @login_required
 def workspace_slug_data_tools_import(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug, include_inactive=True)
-    from apps.tenant_apps.utils.importing.views import retired_model_tools
+    from apps.tenant_apps.utils.importing.views import import_data
 
-    return retired_model_tools(request)
+    return import_data(request)
 
 
 @login_required
@@ -444,9 +444,13 @@ def workspace_slug_data_tools_export_data(
     export_format,
 ):
     _get_workspace_from_slug(workspace_slug, include_inactive=True)
-    from apps.tenant_apps.utils.importing.views import retired_model_tools
+    from apps.tenant_apps.utils.importing.views import export_data
 
-    return retired_model_tools(request)
+    return export_data(
+        request,
+        model_name=model_name,
+        export_format=export_format,
+    )
 
 
 @login_required

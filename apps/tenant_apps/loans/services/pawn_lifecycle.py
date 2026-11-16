@@ -55,49 +55,6 @@ def approve_pawn_loan(
     valuation_review=None,
     combined_review=None,
 ) -> PawnLoanApprovalSnapshot:
-    """Compatibility writer for retained unpaid approvals and recovery callers."""
-    snapshot, allocation = _capture_pawn_agreement(
-        loan_id,
-        actor=actor,
-        earlier_payout_reason=earlier_payout_reason,
-        earlier_review_digest=earlier_review_digest,
-        valuation_review=valuation_review,
-        combined_review=combined_review,
-    )
-    loan = snapshot.loan
-    _set_state(loan, PawnLoanState.APPROVED, actor)
-    LoanChangeLog.objects.create(
-        loan=loan,
-        event_kind=PawnLoanEventKind.APPROVED.value,
-        from_state=PawnLoanState.DRAFT.value,
-        to_state=PawnLoanState.APPROVED.value,
-        actor=actor,
-        reason=earlier_payout_reason or "",
-        metadata={
-            "loan_number": loan.loan_number,
-            "sequence_id": allocation.sequence_id if allocation else None,
-            "approval_snapshot_id": snapshot.pk,
-            "approval_version": snapshot.version,
-            "fingerprint": snapshot.fingerprint,
-        },
-    )
-    return snapshot
-
-
-def _capture_pawn_agreement(
-    loan_id,
-    *,
-    actor,
-    earlier_payout_reason=None,
-    earlier_review_digest="",
-    valuation_review=None,
-    combined_review=None,
-):
-    """Capture the existing immutable agreement inside an atomic recording command.
-
-    The caller must complete payout/renewal or the legacy approval transition in
-    the same transaction. This helper does not create an intermediate loan state.
-    """
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
         raise PawnLifecycleError(
@@ -114,8 +71,7 @@ def _capture_pawn_agreement(
         )
     if loan.ltv_override_ratio is not None:
         require_loan_action(loan, actor, "loan.ltv.override")
-    if loan.state != PawnLoanState.DRAFT.value:
-        raise PawnLifecycleError("Only a draft can capture a new loan agreement.")
+    _require_transition(loan, PawnLoanState.APPROVED)
     historical = None
     if earlier_payout_reason is not None:
         from .historical_origination import authorize, historical_basis
@@ -216,19 +172,29 @@ def _capture_pawn_agreement(
         fingerprint=fingerprint,
         approved_by=actor,
     )
-    return snapshot, allocation
+    _set_state(loan, PawnLoanState.APPROVED, actor)
+    LoanChangeLog.objects.create(
+        loan=loan,
+        event_kind=PawnLoanEventKind.APPROVED.value,
+        from_state=PawnLoanState.DRAFT.value,
+        to_state=PawnLoanState.APPROVED.value,
+        actor=actor,
+        reason=earlier_payout_reason or "",
+        metadata={
+            "loan_number": loan.loan_number,
+            "sequence_id": allocation.sequence_id if allocation else None,
+            "approval_snapshot_id": snapshot.pk,
+            "approval_version": version,
+            "fingerprint": fingerprint,
+        },
+    )
+    return snapshot
 
 
 @transaction.atomic
-def reopen_pawn_loan(
-    loan_id: int, *, reason: str, actor=None, valuation_review=None
-) -> PawnLoan:
+def reopen_pawn_loan(loan_id: int, *, reason: str, actor=None) -> PawnLoan:
     loan = _locked_loan(loan_id)
     require_loan_action(loan, actor, "data.edit")
-    if valuation_review is not None:
-        require_loan_action(loan, actor, "loan.approve")
-        if loan.ltv_override_ratio is not None:
-            require_loan_action(loan, actor, "loan.ltv.override")
     _require_reason(reason)
     _require_transition(loan, PawnLoanState.DRAFT)
     previous = loan.state
@@ -240,11 +206,6 @@ def reopen_pawn_loan(
         to_state=PawnLoanState.DRAFT.value,
         reason=reason.strip(),
         actor=actor,
-        metadata=(
-            {"valuation_review": valuation_review}
-            if valuation_review is not None
-            else {}
-        ),
     )
     return loan
 

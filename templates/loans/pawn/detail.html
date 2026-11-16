@@ -35,15 +35,15 @@
 {% endif %}
 {% if loan.state == 'DRAFT' %}
 <section class="small border rounded p-3 mb-3" data-loan-block="overview" data-draft-numbering><h2 class="h6">Draft preparation</h2>
-<p>{% if loan.loan_number %}This draft retains its previously assigned number.{% else %}The official number is assigned when you record the loan. You can correct the register, product and entered details before then.{% endif %}</p>
-<p class="mb-0">A new loan ticket becomes available after recording. An already-issued ticket remains a historical copy.</p></section>
+<p>{% if loan.loan_number %}This draft retains its previously assigned number.{% else %}The official number is assigned at agreement approval. You can correct the register, product and entered details before then.{% endif %}</p>
+<p class="mb-0">Loan ticket printing becomes available after approval, using the permanent loan number.</p></section>
 {% endif %}
 {% if can_print_ticket %}
-{% if loan.state == 'APPROVED' or loan.state == 'ACTIVE' or ticket_is_issued_copy %}
+{% if loan.state == 'APPROVED' or loan.state == 'ACTIVE' %}
 <section class="alert alert-primary d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4" aria-labelledby="print-loan-ticket-title" data-print-loan-ticket data-loan-block="print">
   <div>
-    <h2 class="h5 mb-1" id="print-loan-ticket-title">{% if ticket_is_issued_copy %}{% translate "View issued loan ticket" %}{% else %}{% translate "Print loan ticket" %}{% endif %}</h2>
-    <p class="mb-0">{% if ticket_is_issued_copy %}This is the unchanged previously issued ticket. It does not confirm the current draft or a new payout.{% elif ticket_is_recorded %}Open the recorded agreement copy, check the original date and terms, then print it for the customer.{% else %}{% translate "Open the approved loan ticket, check the details, then print it for the customer." %}{% endif %}</p>
+    <h2 class="h5 mb-1" id="print-loan-ticket-title">{% translate "Print loan ticket" %}</h2>
+    <p class="mb-0">{% if ticket_is_recorded %}Open the recorded agreement copy, check the original date and terms, then print it for the customer.{% else %}{% translate "Open the approved loan ticket, check the details, then print it for the customer." %}{% endif %}</p>
   </div>
   <a class="btn btn-primary btn-lg" target="_blank" rel="noopener" href="{% counter_url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}"><i class="bi bi-printer me-2" aria-hidden="true"></i>{% translate "Print loan ticket" %}<span class="d-block small">{% translate "PDF opens in a new tab" %}</span></a>
 </section>

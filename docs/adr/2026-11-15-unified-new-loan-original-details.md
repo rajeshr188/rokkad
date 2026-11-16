@@ -6,6 +6,9 @@ tags: [loans, origination, simplification, source-evidence]
 related: [2026-11-15-single-record-loan-action.md, 2026-10-20-loan-preparation-and-payout-timing.md]
 ---
 
+
+**Superseded by owner decision:** [restore production loan behavior](2026-11-16-restore-production-loan-behavior.md).
+The implementation and acceptance below are retained history, not release scope.
 # One New loan editor with optional original details
 
 Routine intent/form selection is superseded by the owner's
