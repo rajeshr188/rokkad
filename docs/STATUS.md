@@ -7,6 +7,24 @@ tags: [status, architecture]
 
 # Status
 
+## PR 48: correct a dependency-sensitive test fixture (16 November)
+
+[PR 48](https://github.com/rajeshr188/rokkad/pull/48) publishes the reviewed batch
+at `c17ccd7f`. Its quality job passes formatting/pins, then fails because the
+failed-publisher retention test imports the cloud SDK before reaching its mocked
+failure. The lean quality environment intentionally lacks application packages;
+the earlier local image contained them. This is a local validation gap, not a
+production backup failure. Nothing is merged or application-deployed.
+
+The correction gives this isolated failure-path test explicit fake SDK modules
+and asserts that neither remote client/configuration nor retention starts. The
+original error reproduces locally with all site packages disabled. After the
+correction, all 94 operator cases run successfully in that same offline standard-
+library environment (one age-binary skip); exact discovery passes all nine
+retention cases. Ruff and pinned Black pass. No runtime code, dependencies or
+CI scope change. Publish this scoped correction once; the existing concurrency
+rule cancels the superseded run. Require passing checks on the corrected revision.
+
 ## Combined publication selected; final local review (16 November)
 
 The owner selects review and publication of the current combined loan/operations

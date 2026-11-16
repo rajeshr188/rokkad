@@ -7,8 +7,9 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+from types import ModuleType
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import finish_off_server_backup as finisher
@@ -270,7 +271,14 @@ class RemoteRetentionTests(unittest.TestCase):
 
         # The orchestration must stop at its failed child, before planning any
         # deletion or constructing a remote client. No real API/file operation.
+        sdk = ModuleType("boto3")
+        sdk.client = Mock(side_effect=AssertionError("Remote client must not start"))
+        sdk_config = ModuleType("botocore.config")
+        sdk_config.Config = Mock(
+            side_effect=AssertionError("Remote configuration must not start")
+        )
         with (
+            patch.dict(sys.modules, {"boto3": sdk, "botocore.config": sdk_config}),
             patch.object(sys, "argv", ["finish", "--apply"]),
             patch.object(finisher.os, "geteuid", return_value=0),
             patch.object(finisher.p, "load_config", return_value=self.config),
@@ -290,6 +298,8 @@ class RemoteRetentionTests(unittest.TestCase):
         ):
             with self.assertRaises(subprocess.CalledProcessError):
                 finisher.main()
+            sdk.client.assert_not_called()
+            sdk_config.Config.assert_not_called()
             remote.assert_not_called()
             local_apply.assert_not_called()
 
