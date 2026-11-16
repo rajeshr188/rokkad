@@ -7,14 +7,17 @@ tags: [plans, active]
 
 # Active work
 
-## Current priority: verify the release workflow
+## Current checkpoint: release workflow verified locally
 
-The owner prioritizes the image-archive verifier compatibility correction and a
-local release rehearsal before further app simplification. Keep the verified
-loan increment below as a scoped local checkpoint. Close archive descriptor /
-config / ordered-layer binding and builder/target identity checks, then rehearse
-the build-once, runtime/static/migration and recovery path with synthetic data.
-No hosted CI, push or production app deployment is selected.
+The owner-prioritized [release correction and local rehearsal](../implementation/release-workflow-rehearsal-20261116.md)
+pass before further app simplification: descriptor/config/layer binding, normalized
+engine IDs, fresh transport import, restricted runtime/static, encrypted independent
+restore and deployed-source image rollback with synthetic data. The temporary
+database/container, credentials and duplicate payloads are removed; one verified
+candidate and aggregate proof records remain. Keep the verified loan increment
+below committed locally. Next: review one combined publication batch and run its
+required final-revision checks when selected. Production deployment remains separate;
+no hosted CI or push has run. No further app batch or storage retirement is selected.
 
 ## Verified local loan lifecycle increment
 
