@@ -70,7 +70,8 @@ def evaluate(
     reserve = 8 * GIB
     if candidate is not None:
         if (
-            candidate.get("profile") != "rokkad-release-artifact/1"
+            candidate.get("profile")
+            not in {"rokkad-release-artifact/1", "rokkad-release-artifact/2"}
             or not re.fullmatch(r"[0-9a-f]{40}", candidate.get("source_commit", ""))
             or not re.fullmatch(
                 r"sha256:[0-9a-f]{64}", candidate.get("image_config_digest", "")

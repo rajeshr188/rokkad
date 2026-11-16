@@ -82,6 +82,21 @@ class ReleaseHostTests(unittest.TestCase):
             "invalid_candidate_manifest", self.evaluate(candidate=candidate)["errors"]
         )
 
+    def test_version_two_candidate_is_only_staging_metadata_not_artifact_acceptance(
+        self,
+    ):
+        candidate = {
+            "profile": "rokkad-release-artifact/2",
+            "source_commit": "b" * 40,
+            "image_config_digest": "sha256:" + "c" * 64,
+            "platform": "linux/amd64",
+            "archive_bytes": 200 * 1024**2,
+            "image_virtual_bytes": 450 * 1024**2,
+        }
+        report = self.evaluate(candidate=candidate)
+        self.assertTrue(report["checks_passed"])
+        self.assertFalse(report["candidate_artifact_verified_by_this_check"])
+
 
 if __name__ == "__main__":
     unittest.main()
