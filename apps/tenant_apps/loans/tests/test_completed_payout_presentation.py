@@ -146,10 +146,8 @@ class CompletedPayoutPresentationTests(WorkspaceTestCase):
         reverse_pawn_loan_event(
             first.loan_event.pk, actor=self.actor, reason="Incorrect original entry"
         )
-        reopen_pawn_loan(
-            self.loan.pk, actor=self.actor, reason="Correct original terms"
-        )
         self.loan.refresh_from_db()
+        self.assertEqual(self.loan.state, "DRAFT")
         path, old, detail = self.paths()
         page = self.client.get(path)
         self.assertContains(page, "reversed-payout evidence")

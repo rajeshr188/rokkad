@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [loans, journey, product, operators, developers]
 ---
 
@@ -43,7 +43,7 @@ are not additional loan states. Custody has its own state and evidence.
 | ACTIVE | Full release | CLOSED; settlement and physical return evidence |
 | ACTIVE | Eligible renewal | Source CLOSED; linked successor ACTIVE under new agreement |
 | ACTIVE | Supported auction completion | CLOSED after notice/custody/settlement guards |
-| ACTIVE | Reverse disbursal, with dependencies resolved | APPROVED; return to draft before correcting and reapproving |
+| ACTIVE | Reverse eligible native payout, with dependencies resolved | Numbered DRAFT; original evidence retained, with independent edit/record grants before another payout |
 | CLOSED | Eligible release or renewal reversal | Source ACTIVE; renewal successor cancellation and custody follow the specialized service |
 | Reviewed import | Opening or supported complete history | ACTIVE or supported historical end state, with source provenance |
 
@@ -168,6 +168,12 @@ Legacy APPROVED loans and specialist correction/reversal states retain their
 guarded compatibility paths. Record loan does not initiate a bank transfer.
 The ordinary action has one final commitment rather than a separate approval
 and disbursal handoff. See [Record a loan](loan-workflow-choice.md).
+
+The [direct-recording decision](../adr/2026-11-16-direct-loan-recording-and-reversal.md)
+removes the intermediate APPROVED write from new recording and renewal. An eligible
+native payout reversal now returns directly to a numbered draft. Staff can retrieve
+an unchanged previously issued ticket as historical evidence; a draft cannot issue
+a new official ticket. Reversal does not itself confirm physical cash was returned.
 
 ## 4. Service debt and physical custody
 

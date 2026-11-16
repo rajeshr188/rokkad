@@ -103,8 +103,14 @@ jobs:
             CHANGE_BASE=HEAD^
           fi
           python scripts/check_python_quality.py --base "$CHANGE_BASE"
-      - name: Check read-only backup health boundaries
-        run: python -m unittest discover -s scripts/tests -p test_backup_health.py
+      - name: Check release and backup operator boundaries
+        run: |
+          python -m unittest discover -s scripts/tests -p test_backup_health.py
+          python -m unittest scripts.tests.test_release_artifact scripts.tests.test_release_host scripts.tests.test_production_backup_generation scripts.tests.test_whatsapp_receipt_runner scripts.tests.test_backup_pipeline
+          python -m unittest discover -s scripts/tests -p test_publish_operational_backup.py
+          python -m unittest discover -s scripts/tests -p test_operational_backup_retention.py
+          # Root ownership checks use fictional temporary files and a fake store.
+          sudo -- "$(command -v python)" -m unittest discover -s scripts/tests -p test_off_server_retention.py
       - name: Check CI selection, result gate and complete shard safeguards
         run: python -m unittest scripts.test_ci_changes scripts.test_ci_result scripts.test_ci_loan_tests
   foundation:

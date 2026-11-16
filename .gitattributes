@@ -20,3 +20,6 @@ docs/archive/context/2026-10-31/** -text
 
 # Keep specification handover manifests valid in Windows and Linux checkouts.
 docs/plans/loan-rebuild-handover-20261108/** text eol=lf
+# Native host configuration is copied and verified byte-for-byte.
+deploy/systemd/journald.conf.d/*.conf text eol=lf
+deploy/systemd/rokkad-production-backup.timer.d/*.conf text eol=lf

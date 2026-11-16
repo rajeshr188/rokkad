@@ -7,6 +7,10 @@ tags: [backups, recovery, storage, rls]
 
 # Independent encrypted database recovery
 
+The [16 November decision](2026-11-16-lean-four-hour-backups.md) supersedes the
+cadence/local-retention values below. Encryption, custody, compatibility and
+independent recovery requirements remain in force.
+
 The owner selects BS-03/04 and a password manager plus an offline recovery copy
 for the private decryption key. Current hourly full PostgreSQL dumps are validated
 but remain on the same host as the live database. A managed PostgreSQL evaluation
