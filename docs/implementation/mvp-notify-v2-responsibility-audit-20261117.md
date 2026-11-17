@@ -65,10 +65,12 @@ interval before any schema decision.
 
 ## Aggregate inventory mechanism
 
-`check_notify_v2_inventory --workspace-id <id>` now implements the Notify portion
-of that evidence contract. It refuses non-PostgreSQL or already-atomic execution,
-opens one repeatable-read transaction in database read-only mode, resolves one
-explicit Workspace and enters its forced-RLS context. Its JSON contains only:
+`check_notify_v2_inventory --all-workspaces` now implements the preferred Notify
+portion of that evidence contract. It refuses non-PostgreSQL or already-atomic
+execution, opens one repeatable-read transaction in database read-only mode, enters
+each non-public Workspace's forced-RLS context in turn and merges the results before
+emitting one report with no Workspace identity. `--workspace-id <id>` remains for
+fictional or explicitly approved scoped diagnosis. Its JSON contains only:
 
 - event, policy, template, batch and job groups by stored enum/status;
 - recipient, attempt and artifact counts with maximum activity dates;
@@ -76,8 +78,13 @@ explicit Workspace and enters its forced-RLS context. Its JSON contains only:
 
 It never selects or emits recipient names, contact details, addresses, message
 content, source identifiers, raw payloads, file paths or provider identifiers.
-Four tests cover the report allowlist, forbidden-key contract, actual scoped ORM
-grouping and transaction/RLS command boundary. A run against the fictional local
-review Workspace completed successfully and returned an empty aggregate report.
+Six tests cover the report allowlist, forbidden-key contract, actual scoped ORM
+grouping, cross-Workspace merging and both transaction/RLS command modes. A merged
+run against the fictional local review database completed successfully for one
+Workspace and returned an empty aggregate report.
 That local zero is a command rehearsal only and says nothing about production
 usage.
+
+The final fresh-database boundary run passes 21 inventory, forced-RLS isolation,
+model Workspace-isolation and access-policy tests. The disposable database was
+destroyed after the run.

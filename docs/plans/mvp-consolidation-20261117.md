@@ -194,8 +194,8 @@ exportable.
 
 Status: source responsibility audit complete; implementation awaits the required
 scope decision and aggregate production evidence. The new PostgreSQL-only
-`check_notify_v2_inventory` command provides the privacy-bounded repeatable-read,
-read-only Workspace report required for that production check; its fictional local
+`check_notify_v2_inventory --all-workspaces` command provides the privacy-bounded
+repeatable-read, read-only merged report required for that production check; its fictional local
 rehearsal returned an empty report and is not production evidence. The
 [Notify v2 responsibility audit](../implementation/mvp-notify-v2-responsibility-audit-20261117.md)
 confirms the Loans delivery kernel and identifies generic non-loan domains,
