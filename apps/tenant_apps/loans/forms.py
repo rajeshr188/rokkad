@@ -170,7 +170,11 @@ class PawnDraftForm(forms.Form):
         label=_("Loan date"), widget=forms.DateInput(attrs={"type": "date"})
     )
     tenure_months = forms.IntegerField(
-        label=_("Tenure (months)"), min_value=1, initial=3
+        label=_("Tenure (months)"),
+        min_value=1,
+        help_text=_(
+            "Loaded from the selected register when standing setup provides it. Otherwise enter the term actually agreed."
+        ),
     )
 
     def __init__(

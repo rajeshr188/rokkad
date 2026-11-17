@@ -371,6 +371,44 @@ class LendingSetupTests(WorkspaceTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(m.LoanEntryPreference.objects.get().purpose, "DIRECT")
 
+    def test_missing_register_tenure_and_shadowed_business_change_are_prominent(self):
+        create_pawn_economic_configuration(
+            workspace=self.tenant,
+            actor=self.owner,
+            license=self.license,
+            series=self.series,
+            valuation_method="LATEST_APPRAISAL",
+            maximum_ltv_ratio=Decimal(".8"),
+            default_tenure_months=None,
+            gold_monthly_interest_rate=Decimal("2"),
+            silver_monthly_interest_rate=Decimal("4"),
+            effective_from=date(2026, 10, 17),
+        )
+        url = reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug])
+
+        page = self.client.get(url, {"series": self.series.pk})
+
+        self.assertContains(
+            page, "No standing tenure is configured for this register and date."
+        )
+        self.assertContains(page, "Set this register's standing tenure")
+        review = self.client.post(
+            url,
+            {
+                "action": "terms",
+                "terms-license": "",
+                "terms-series": "",
+                "terms-effective_from": "2026-10-17",
+                "terms-default_tenure_months": "24",
+                "terms-advance_interest_periods": "",
+            },
+        )
+        self.assertContains(
+            review,
+            "This change will not replace the narrower licence or register policies",
+        )
+        self.assertContains(review, "view that register under Applicable lending rules")
+
     def test_preexisting_review_token_remains_supported_without_new_preferences(self):
         from django.core import signing
         from apps.tenant_apps.loans.services.economic_policy_reviews import SALT, _state

@@ -104,6 +104,7 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
                 ),
             )
             self.assertContains(response, "No standing tenure has been resolved")
+            self.assertIsNone(response.context["form"]["tenure_months"].value())
         m.PawnLoanEconomicPolicy.objects.filter(workspace=self.tenant).update(
             default_tenure_months=12
         )
@@ -131,6 +132,21 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         self.assertEqual(response.context["form"]["tenure_months"].value(), "12")
         self.assertFalse(response.context["direct_tenure_open"])
         self.assertContains(response, "Standing setup: 12 months")
+
+    def test_series_change_clears_old_fallback_when_tenure_is_not_configured(self):
+        data = self._payload(self.license, self.series)
+        data.update(
+            action="entry_change",
+            entry_mode="direct",
+            tenure_months="3",
+        )
+
+        response = self.client.post(self.path, data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["form"]["tenure_months"].value(), "")
+        self.assertTrue(response.context["direct_tenure_open"])
+        self.assertContains(response, "No standing tenure has been resolved")
 
     def test_hidden_exceptions_still_require_reason_and_ltv_still_blocks(self):
         data = self._payload(self.license, self.series)
