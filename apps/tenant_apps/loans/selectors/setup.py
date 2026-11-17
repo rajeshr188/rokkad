@@ -16,10 +16,31 @@ from apps.tenant_apps.loans.models import (
 )
 from apps.tenant_apps.loans.services import (
     NumberAllocationError,
+    PawnEconomicPolicyError,
     preview_number,
     resolve_pawn_loan_economic_policy,
     resolve_pawn_metal_interest_rate_policy,
 )
+
+
+def _resolve_series_economics(*, workspace_id, series, day):
+    """Return the standing policy and configured metal rates for one series."""
+    values = {
+        "workspace_id": workspace_id,
+        "license_id": series.license_id,
+        "series_id": series.pk,
+        "as_of_date": day,
+    }
+    policy = resolve_pawn_loan_economic_policy(**values)
+    rates = {}
+    for metal in ("GOLD", "SILVER", "BRONZE"):
+        try:
+            rates[metal] = resolve_pawn_metal_interest_rate_policy(
+                **values, metal=metal
+            )
+        except PawnEconomicPolicyError:
+            continue
+    return policy, rates
 
 
 def _setup_requirement_steps(
@@ -121,27 +142,12 @@ def get_pawn_setup_requirements(workspace):
             continue
         series_ready = True
         try:
-            resolve_pawn_loan_economic_policy(
-                workspace_id=workspace.pk,
-                license_id=series.license_id,
-                series_id=series.pk,
-                as_of_date=today,
+            _, rates = _resolve_series_economics(
+                workspace_id=workspace.pk, series=series, day=today
             )
-        except ValueError:
+        except PawnEconomicPolicyError:
             continue
-        for metal in ("GOLD", "SILVER", "BRONZE"):
-            try:
-                resolve_pawn_metal_interest_rate_policy(
-                    workspace_id=workspace.pk,
-                    license_id=series.license_id,
-                    series_id=series.pk,
-                    metal=metal,
-                    as_of_date=today,
-                )
-            except ValueError:
-                continue
-            economics_ready = True
-            break
+        economics_ready = bool(rates)
         if economics_ready:
             break
     return _setup_requirement_steps(
@@ -214,28 +220,15 @@ def get_pawn_setup_checklist(workspace):
         except (NumberAllocationError, ValueError) as exc:
             row["release_error"] = str(exc)
         try:
-            policy = resolve_pawn_loan_economic_policy(
-                workspace_id=workspace.pk,
-                license_id=series.license_id,
-                series_id=series.pk,
-                as_of_date=today,
+            policy, rates = _resolve_series_economics(
+                workspace_id=workspace.pk, series=series, day=today
             )
-        except ValueError as exc:
+        except PawnEconomicPolicyError as exc:
             row["error"] = str(exc)
             series_rows.append(row)
             continue
         row["policy"] = policy
-        for metal in ("GOLD", "SILVER", "BRONZE"):
-            try:
-                rate = resolve_pawn_metal_interest_rate_policy(
-                    workspace_id=workspace.pk,
-                    license_id=series.license_id,
-                    series_id=series.pk,
-                    metal=metal,
-                    as_of_date=today,
-                )
-            except ValueError:
-                continue
+        for metal, rate in rates.items():
             appraisal_only = (
                 policy.valuation_method == ValuationMethod.LATEST_APPRAISAL.value
             )

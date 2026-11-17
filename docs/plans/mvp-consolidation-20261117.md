@@ -65,6 +65,14 @@ Map every prospective lending caller to the existing calculation and metal-rate
 resolvers. Standardize structured scope/date/metal failures and the Lending rules
 destination. Remove only replaced messages or orchestration branches.
 
+Status: complete for the bounded setup/readiness responsibility. The readiness
+endpoint preserves canonical resolver guidance, and the compact requirements and
+detailed checklist now share one private dated series-policy/rate resolver. Domain
+configuration absence uses `PawnEconomicPolicyError`; unrelated failures are no
+longer silently treated as incomplete setup. Direct-entry hints, appraisal,
+transaction economics and saved-agreement summaries remain separate consumers
+because their inputs and failure contracts differ.
+
 Keep separate:
 
 - completed-paper actual-term admission;
@@ -73,7 +81,8 @@ Keep separate:
 - buying-price freshness versus monthly interest.
 
 Gate: current precedence, dates, signatures, retries and loan values are unchanged;
-first-loan, paper and monitoring boundary tests pass.
+the earlier 45 readiness/paper/monitoring boundary tests and the six focused
+directory/readiness tests pass.
 
 ## Phase 3: make the ordinary Pawn journey task-focused
 

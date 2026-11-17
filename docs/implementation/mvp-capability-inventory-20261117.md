@@ -26,7 +26,7 @@ measure review surface only.
 | --- | --- | --- | --- |
 | Pawn draft, approval and disbursal | Deployed production lifecycle; SIMPLE/EXTENDED, immutable snapshots, numbering and retries are current behavior. | `ORDINARY` | Preserve exact transition/authority acceptance. |
 | Flexible partial-payment bullet | Selected new-Workspace product; existing other product bindings remain. | `ORDINARY` | Count linked loans/product versions before stopping other creation choices. |
-| Lending rules and rate readiness | One writer is deployed; the pushed readiness follow-up preserves canonical register/date/metal guidance. | `ORDINARY` | Map remaining prospective callers before removing presentation branches. |
+| Lending rules and rate readiness | One writer is deployed; canonical register/date/metal guidance is preserved. The two setup selectors share one dated series-policy/rate helper; distinct appraisal, transaction, historical and saved-agreement consumers retain their own contracts. | `ORDINARY` | Preserve this boundary while simplifying the ordinary Pawn presentation. |
 | Repayment, full settlement and custody return | Canonical event/obligation/custody services and ordinary UI exist. | `ORDINARY` | Preserve financial/custody/reversal tests. |
 | Renewal | Full preview/write/reversal services and current production restoration contract. | `ORDINARY_SUPPORTED` | Aggregate recent/current renewal presence; no removal is proposed. |
 | Monitoring and Loan health | Current risk snapshots, invalidation, worker scheduling and UI are maintained; launch-scale capacity remains unproven. | `ORDINARY_PROJECTION` | Count current/stale/error/unassessed and scheduled backlog without amounts. |
@@ -88,7 +88,7 @@ do not automatically change a capability classification.
 
 ## Current conclusion
 
-The next code change remains prospective policy-caller consolidation. No broad
-Loans/Notify deletion is justified by the source pass. The production aggregate
-pass is the next inventory action once its exact read-only mechanism and output
-shape are reviewed.
+The bounded prospective policy-caller consolidation is complete. No broad
+Loans/Notify deletion is justified by the source pass. Next simplify the ordinary
+Pawn presentation/read ownership; the production aggregate pass remains the next
+inventory action once its exact read-only mechanism and output shape are reviewed.

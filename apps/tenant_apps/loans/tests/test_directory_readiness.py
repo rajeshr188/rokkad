@@ -105,3 +105,12 @@ class DirectoryReadinessTests(WorkspaceTestCase):
 
         with self.assertRaisesMessage(ValueError, "active Workspace"):
             get_pawn_setup_requirements(Company(pk=self.tenant.pk + 1))
+
+    def test_requirements_do_not_hide_unexpected_policy_failures(self):
+        self._configured_setup()
+        with patch(
+            "apps.tenant_apps.loans.selectors.setup.resolve_pawn_loan_economic_policy",
+            side_effect=ValueError("unexpected resolver failure"),
+        ):
+            with self.assertRaisesMessage(ValueError, "unexpected resolver failure"):
+                get_pawn_setup_requirements(self.tenant)
