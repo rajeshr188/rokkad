@@ -295,7 +295,7 @@ ordinary detail presentation. No monitoring selector, policy, snapshot,
 invalidation, worker, financial command, auction check or notification behavior
 changed. The focused 128-test slice had one expected wording failure; its updated
 regression and both native/imported browser layout suites pass. Phase 6 Notify v2
-responsibility reduction is next.
+responsibility reduction is complete locally and is not deployed.
 
 The Phase 6 [Notify v2 responsibility audit](implementation/mvp-notify-v2-responsibility-audit-20261117.md)
 is complete at source level. The active minimum is Loans intent, frozen recipient
@@ -303,11 +303,9 @@ and payload, template/job identity, delivery-time Loans readiness, digital artif
 attempt/provider outcome and retry identity. No non-test runtime creator was found
 for non-loan domains or delivery batches; SMS has no provider; letter, post and
 in-app have no dispatcher; generic staff admin still exposes arbitrary creation.
-These are stop-create candidates, not deletion proof. Workspace WhatsApp remains a
+These were stop-create candidates, not deletion proof. Workspace WhatsApp remains a
 mixed boundary: outbound customer dispatch is closed, while authenticated inbound
-callbacks also support Party phone verification. The next code slice requires an
-owner scope decision and restricted aggregate-only production counts; no Notify
-behavior changed in this audit.
+callbacks also support Party phone verification.
 
 The Phase 6 production-evidence mechanism is now implemented as
 `check_notify_v2_inventory --all-workspaces`. It runs only on PostgreSQL outside an
@@ -316,10 +314,22 @@ Workspace RLS scope and emits one merged report with grouped enums, counts and
 maximum dates but no Workspace identity. The scoped `--workspace-id` mode remains
 for fictional diagnosis. Six contract/query/merge/command tests and Ruff pass. The
 fictional port-8004 merged run covered one Workspace and returned an empty aggregate
-report; this verifies the mechanism, not real usage. No production command has run
-and the owner scope decision remains pending. The final fresh-database Notify
-boundary run passes all 21 selected inventory, RLS, model-isolation and access tests;
-the disposable database was destroyed afterward.
+report; this verified the mechanism, not real usage. The owner then approved the
+recommended boundary and aggregate-only production read. A one-shot SSH-stdin
+operator asserted repeatable-read/read-only and merged six Workspace RLS scopes.
+It found no batches, policies, artifacts, email jobs or webhook receipts. The only
+delivery records were two failed `GENERAL/WHATSAPP` acceptance jobs from 28 October,
+with one enabled integration and two claimed acceptance runs. No identity, content,
+source/provider identifier or payload was emitted and production was not mutated.
+
+The selected stop-create slice is now local: generic Notify admin preserves GET
+inspection but refuses add/POST-change/delete; settings exposes no generic or
+Workspace WhatsApp creation action; direct WhatsApp setup/test GET and POST routes
+return 404. Loans-owned notice creation, the authenticated webhook and Party phone
+verification handoff, existing configuration/evidence, and historical batch/job/
+attempt/artifact/receipt readers remain. No schema or stored data was removed. All
+74 Notify tests pass on the isolated PostgreSQL runner; Ruff passes and Black is
+clean after formatting. This branch remains unpushed, unmerged and undeployed.
 
 The redundant Workspace Loan applications launcher is removed. `/w/<slug>/loans/`
 now redirects to the supported Pawn loan directory, where the existing New loan

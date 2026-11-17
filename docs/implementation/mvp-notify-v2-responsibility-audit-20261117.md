@@ -1,5 +1,5 @@
 ---
-status: active
+status: completed
 owner: notify-v2
 updated: 2026-11-17
 tags: [mvp, notify-v2, notifications, loans, whatsapp, compatibility]
@@ -88,3 +88,38 @@ usage.
 The final fresh-database boundary run passes 21 inventory, forced-RLS isolation,
 model Workspace-isolation and access-policy tests. The disposable database was
 destroyed after the run.
+
+## Owner decision and production evidence
+
+The owner approved the proposed MVP boundary and an aggregate-only production
+inventory on 17 November 2026. The one-shot operator ran through SSH stdin in the
+existing production web container; it asserted PostgreSQL `REPEATABLE READ, READ
+ONLY` before querying. It checked six non-public Workspaces and emitted only the
+merged contract above.
+
+The aggregate contained no batches, policies, artifacts, email jobs or webhook
+receipts. It retained one active `GENERAL` event type, one active Django-rendered
+WhatsApp template, two recipients, two events, two failed WhatsApp jobs and their
+two failed attempts. It also contained one enabled Workspace integration and two
+claimed acceptance runs with two `unknown` results. The latest activity was 28
+October 2026; callback verification was last recorded on 27 October. These are
+historical acceptance-test/evidence records, not demonstrated customer delivery.
+No Workspace, recipient, contact, message, source-record, provider or payload
+identity was selected or emitted, and the inventory made no production change.
+
+## Implemented MVP boundary
+
+- Generic Notify admin models are inspection-only: GET/read access is retained,
+  while add, POST change and delete are refused.
+- Notification settings no longer exposes generic event/policy/template/recipient
+  administration or Workspace WhatsApp configuration actions.
+- Direct Workspace WhatsApp setup and connection-test GET/POST routes return 404.
+- The authenticated WhatsApp webhook, Party phone-verification handoff, existing
+  integration/evidence rows, Loans-owned notice creation, and historical batch,
+  job, attempt, artifact and receipt readers remain intact.
+- No field, choice, table, row, file or provider configuration was deleted.
+
+All 74 Notify v2 tests pass on the isolated PostgreSQL test database, including
+the new direct-write boundary, webhook/delivery behavior, RLS, access policy and
+historical readers. Ruff passes and Black formats the changed Python files. The
+task-owned tmpfs database is destroyed after final verification.
