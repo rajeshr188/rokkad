@@ -34,6 +34,11 @@ deployed; application work begins from one named clean checkpoint.
 
 ## Phase 1: produce a read-only capability inventory
 
+The repository/maintained-evidence pass is complete in the
+[source inventory](../implementation/mvp-capability-inventory-20261117.md). It
+classifies capability boundaries without claiming production use. The restricted
+aggregate production pass below remains pending.
+
 Collect aggregate counts and last-use/status evidence without customer identities
 or amounts:
 
