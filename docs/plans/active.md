@@ -14,23 +14,20 @@ rejected experiments or expired release windows active.
 
 ## Current sequence
 
-1. **Promote the prepared release in a current approved window.** Housekeeping,
-   source/recovery custody review, PR 49 and exact-revision checks are complete.
-   Main `5201b757` has the accepted `f5e98bd9` tree; PR and automatic main checks
-   pass. One image/static package is staged and verified on production, with zero
-   pending migrations and the exact rollback/configuration diff prepared. The
-   owner approves 17 November after 22:00 IST (16:30 UTC); execution is not
-   automatically scheduled. Resume in that window, repeat health/config/timer checks,
-   drain, verify a fresh recovery point and switch only the three app readers.
-   The old `d1349fc8` artifact and its 16 November approval remain held.
-2. **Close production acceptance and the working set.** Verify actual source,
-   HTTPS/static bytes, permissions/RLS, read-only journeys and worker/backup
-   progress. Restore original timer/send states. Keep current/compatible recovery
-   and all unknown-source holds. Integrate the retained release record with the
-   next appropriate publication, update clean main normally and retire this task
-   branch only after its unique documentation and local-file checks. The exact
-   port-8003 review at `3676e837` remains until its owner review purpose ends.
-3. **PawnLoan consolidation after that checkpoint.** Choose the next demonstrable
+1. **Close the accepted release working set.** Release `f5e98bd9` is deployed and
+   accepted on production. Exact source/image/static, HTTPS, restricted RLS,
+   zero migrations, pre/post backups and restored timer states pass. Keep current
+   and compatible rollback anchors through the next observation checkpoint.
+   Classify dated local evidence and remove only exact reproducible candidates.
+2. **Integrate the release record efficiently.** Keep the documentation-only
+   outcome on the existing task branch until its next intentional integration;
+   do not buy a hosted run solely for result prose. Update clean main normally and
+   retire this task branch only after its unique documentation and local-file
+   checks. The port-8003 review remains until its owner-review purpose ends.
+3. **Audit PawnLoan policy resolution, then consolidate one bounded owner.** Trace
+   Workspace defaults, lending terms, economic-policy effective dates, origination
+   and monitoring callers. Explain the missing-policy failure and identify
+   duplicated resolution, validation or presentation. Then choose the next demonstrable
    duplication in validation, policy resolution, orchestration or presentation.
    Name its current callers, retained invariants and replacement owner; remove the
    replaced implementation after boundary acceptance. Do not restart the rejected

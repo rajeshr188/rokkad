@@ -295,3 +295,9 @@ approvals are not authority to repeat an operation.
   its legacy static mount is unused; Django serves the current static volume.
   Verified target engine IDs can differ from archive config IDs. Use the target
   verifier's returned binding, and retain the config/layer proof.
+- The operational backup publisher requires a running accepted web image and
+  rejects a dump that predates that runtime start. For an image-only, zero-migration
+  release, pause scheduled writers, take the normal consistent snapshot while the
+  accepted web runtime remains available, then stop/switch readers. After switching,
+  bind recovery acceptance to the exact verified image and complete a post-switch
+  backup before restoring timers. Never weaken these guards or rewind the database.

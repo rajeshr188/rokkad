@@ -1,5 +1,5 @@
 ---
-status: merged-staged-promotion-window-approved
+status: deployed-accepted
 owner: project
 updated: 2026-11-17
 tags: [release, review, recovery, housekeeping]
@@ -218,3 +218,12 @@ private archives are excluded from source publication. No extra branch, worktree
 discretionary hosted run or provider change is added. Production preparation
 creates only the staged artifacts, verified unused image/static volume and
 configuration preview/rollback records; it does not activate the new application.
+
+## Deployment outcome
+
+The owner subsequently moved the window forward and authorized immediate
+promotion. Source `f5e98bd9` deployed at 09:08 UTC on 17 November and passed full
+production acceptance at 09:14 UTC. No migration is applied. Exact image/static,
+HTTPS, restricted RLS, zero pending migrations, pre/post remote backups, reader
+restart/OOM state and restored timer outcomes pass. The known suppressed mail-health
+bounce remains unchanged. See the [deployment record](integrated-release-deployment-20261117.md).
