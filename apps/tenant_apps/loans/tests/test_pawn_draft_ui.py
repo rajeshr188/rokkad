@@ -1274,6 +1274,11 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertIn(self.party.party_code, label)
 
         form = response.context["form"]
+        product = form.fields["product_version"].queryset.get()
+        self.assertEqual(
+            form.fields["product_version"].label_from_instance(product),
+            "Flexible bullet loan · version 1",
+        )
         self.assertNotIn("license", form.fields)
         self.assertIn("series", form.fields)
         self.assertContains(response, "Series (license / register)")

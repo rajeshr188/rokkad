@@ -403,6 +403,30 @@ uses `LOWER_OF_CALCULATED_AND_APPRAISAL`, matching the production interaction.
 The fictional Gold quote remains its own ₹13,850 dated 17 November value, not a
 copy of production configuration. No production data or policy changed.
 
+The subsequent read-only MVP usability pass confirms the ordinary directory,
+detail, repayment, release, live appraisal/LTV calculation, amount summary and
+Notify inspection boundary are coherent. Loan Health no longer presents unknown
+collateral coverage as zero when no assessment is current; it reports the value as
+unavailable and directs staff to the missing or old evidence below. The first pass
+also found that the retained fictional database still had an active GOLD-BULLET
+version, making its new-loan product choice unlike the production inventory, where
+no legacy product is active. No financial action, notice, risk refresh or
+production write occurred.
+
+The expanded first-business usability pass follows setup through business identity,
+entry choice, licence/numbering, repayment type, lending rules, final review,
+customer creation and first-loan entry. The six-step path and customer form are
+usable, but the retained setup still advertised closed Workspace WhatsApp setup,
+described an already-active repayment type as awaiting enablement and exposed the
+internal `GOLD-FLEXIBLE v1` code on ordinary loan entry. Those presentation gaps
+are removed: setup stays focused on lending, enabled status is explicit and loan
+entry shows `Flexible bullet loan · version 1`. The fictional review Workspace was
+aligned through audited services by retiring its active GOLD-BULLET version and
+activating its existing GOLD-FLEXIBLE draft; existing loan bindings and production
+were unchanged. Broader terminology simplification remains a later usability
+backlog, not authority to weaken dated policies, licence evidence or review gates.
+See the [onboarding usability review](implementation/mvp-onboarding-usability-review-20261117.md).
+
 Recorded installed operations: shared 4 GB/two-CPU/$24 base compute, isolated
 sequential receipt cycles and the owner-selected four-hour backup routine.
 These are operational changes, separate from application deployment. The 17 November

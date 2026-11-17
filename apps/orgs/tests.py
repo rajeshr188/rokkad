@@ -591,6 +591,7 @@ class OrgNavigationFlowTests(SimpleTestCase):
         self.assertIn("workspace_slug_settings", setup_html)
         self.assertIn("workspace_slug_settings_setup_state", setup_html)
         self.assertNotIn("setup_checklist_task.html", setup_html)
+        self.assertNotIn("Optional business WhatsApp", setup_html)
 
     def test_workspace_dashboard_offers_setup_without_evaluating_lending_or_monitoring(
         self,

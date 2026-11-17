@@ -10,10 +10,6 @@
 {% endblock %}
 {% block mgmt_content %}<section class="business-journey" hx-history="false">
 {% include 'components/setup/account_verification.html' %}
-<details class="mb-3"><summary>{% translate "Optional business WhatsApp" %} &middot; {{ business_phone_state.label }}</summary><section class="card card-body mb-3"><h2 class="h5">{% translate "Business WhatsApp" %}</h2>
-<p><strong>{{ business_phone_state.label }}</strong><br>{% translate "Business contact" %}: {{ business_phone_state.business_number|default:'Not provided' }}<br>{% translate "Proposed sender" %}: {{ business_phone_state.sender_number|default:'Not provided' }}</p>
-<p>{% translate "Continue ordinary business setup while WhatsApp is pending. Your personal number and customer phone checks are separate." %}</p>
-<a href="{% url 'workspace_notify:notify_v2_whatsapp_cloud_integration' company.slug %}">{% translate "Review business WhatsApp connection" %}</a></section></details>
 {% if activation_required %}<div class="alert alert-info" role="status"><p>{% translate "You can finish business setup before choosing access. Start an available trial or activate a plan before recording loans." %}</p><a href="{% url 'workspace_subscriptions:plan-list' company.slug %}?setup_step={{ journey.step }}&amp;setup_path={{ journey.path }}">{% translate "Choose free trial or monthly" %}</a></div>{% endif %}
 <nav aria-label="{% translate 'Setup steps' %}" class="mb-4"><ol class="setup-stepper list-unstyled">
 {% for tab in journey.tabs %}<li><a href="{{ tab.url }}" {% if tab.current %}aria-current="step"{% endif %}><span class="setup-step-number" aria-hidden="true">{{ tab.number }}</span><span>{{ tab.title }}</span></a></li>{% endfor %}
@@ -40,9 +36,11 @@
 {% for task in journey.tasks %}{% if task.group == 'license' %}<div class="border rounded p-3 mb-3"><div class="d-flex flex-wrap justify-content-between gap-2"><h3 class="h6 mb-1">{{ task.title }}</h3><span class="badge {% if task.complete %}text-bg-success{% else %}text-bg-warning{% endif %}">{% if task.complete %}{% translate "Available" %}{% else %}{% translate "Needs setup" %}{% endif %}</span></div><p class="small text-muted">{{ task.description }}</p><a href="{{ task.action_url }}">{{ task.action_label }}</a></div>{% endif %}{% endfor %}
 {% include 'components/setup/number_previews.html' %}
 {% elif journey.step == 'lending' %}
-<p>{% translate "Flexible bullet lending allows principal part-payments before final closure. Review and enable this repayment type once; other retained products do not need enabling." %}</p>
-<p class="small text-body-secondary">{% translate "The product sets the allowed tenure range. Lending rules suggest a usual tenure; each loan keeps its agreed tenure." %}</p>
-{% for task in journey.tasks %}{% if task.group == 'lending' %}<a class="btn btn-primary align-self-start mb-4" href="{{ task.action_url }}">{{ task.action_label }}</a>{% endif %}{% endfor %}
+{% for task in journey.tasks %}{% if task.group == 'lending' %}
+<p>{% if task.complete %}{% translate "Flexible bullet lending is enabled. Customers may repay principal in parts before final closure." %}{% else %}{% translate "Enable flexible bullet lending before the first loan. Customers may repay principal in parts before final closure." %}{% endif %}</p>
+<p class="small text-body-secondary">{% translate "The repayment type sets the allowed tenure range. Lending rules suggest a usual tenure; each loan keeps its agreed tenure." %}</p>
+<a class="btn btn-primary align-self-start mb-4" href="{{ task.action_url }}">{{ task.action_label }}</a>
+{% endif %}{% endfor %}
 <h3 class="h6">{% translate "Approval and payout" %}</h3><p>{% if company.loan_workflow == 'SIMPLE' %}{% translate "Authorized staff review and record the actual payout in one combined step." %}{% else %}{% translate "Approve the loan, then record the payout in a separate step." %}{% endif %}</p>
 {% if can_choose_workflow %}
 <form method="post" action="{% url 'workspace_loans:loan_workflow_settings' company.slug %}" class="border rounded p-3 mb-3">{% csrf_token %}
