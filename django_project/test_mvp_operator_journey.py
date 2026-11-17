@@ -241,7 +241,7 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         self._post(url, configuration)
         self._post(self._loan_url("loan_product_seed_defaults"))
         with workspace_context(self.workspace.pk):
-            self.product = LoanProductVersion.objects.get(product__code="GOLD-BULLET")
+            self.product = LoanProductVersion.objects.get(product__code="GOLD-FLEXIBLE")
             self.series = LoanSeries.objects.get()
         self._post(self._loan_url("loan_product_version_activate", self.product.pk))
 
