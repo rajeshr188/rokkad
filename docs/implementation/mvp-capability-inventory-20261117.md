@@ -34,7 +34,7 @@ measure review surface only.
 | Opening position and history import | Extensive models, writers, tests and recovery/export contracts exist; current customer records may depend on them. | `SPECIALIST_COMPATIBILITY` | Count stored imports by profile/state and recovery format. |
 | Closed/archive admission and corrections | Retained evidence and ordinary closed readers depend on these paths. | `SPECIALIST_COMPATIBILITY` | Count stored archive/admission/correction rows and issued copies. |
 | Auction and statutory notices | Guarded auction completion/reversal, notices, handover lists and statutory UI exist. Exact settlement is supported; shortfall/surplus remains limited. | `SPECIALIST_SUPPORTED` | Count auction states, notices, handovers and last activity. |
-| FundingLoan/repledging | Complete create/activate/repay/return/reverse/close writers, models, tests and operator templates exist. Maintained architecture calls it supported, but no fresh usage inventory was found. | `SPECIALIST_SUPPORTED_UNKNOWN_USAGE` | Count loans by state, events, pledges, returns and last activity. |
+| FundingLoan/repledging | Complete create/activate/repay/return/reverse/close writers, models, tests and operator templates exist. The owner confirms it is intentionally not enabled in this MVP but is required for a later release. | `FUTURE_RELEASE_RETAINED_DISABLED` | No MVP inventory or retirement action; later activation requires separate release acceptance. |
 | Khata | Models, writers, reports, dashboard/Party integration, documents, recovery and primary sidebar link exist. The owner explicitly selected leaving Khata as-is on 17 November. | `SPECIALIST_SUPPORTED_OWNER_RETAIN` | No MVP inventory or consolidation action; reopening requires a new owner decision. |
 | Product variants beyond flexible bullet | Readers, obligations and frozen loan bindings are active compatibility contracts. New Workspace setup no longer prepares them routinely. | `COMPATIBILITY_STOP_CREATE_CANDIDATE` | Count active/draft versions and linked loans across all states/import/recovery profiles. |
 | Advanced lending policy scopes/methods | Dated Workspace/licence/register policies and frozen snapshots are real. Routine need beyond current defaults is unknown. | `SPECIALIST_UNKNOWN_USAGE` | Count rows and linked/frozen methods by scope, never financial values. |
@@ -72,7 +72,8 @@ Required aggregate groups:
 
 1. PawnLoan state, product code/version status, origin profile and event kinds.
 2. Renewal, auction, release, import/admission/correction row counts and last dates.
-3. FundingLoan state/event/pledge/return counts and last dates.
+3. Funding/repledging is excluded from this MVP inventory by owner decision; retain
+   it disabled for a later release.
 4. Khata is excluded from this inventory by owner decision; do not query it for
    MVP consolidation without renewed authority.
 5. Policy rows by type/scope/method and product bindings, without values.
