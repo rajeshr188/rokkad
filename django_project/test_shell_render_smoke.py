@@ -450,182 +450,89 @@ class SaaSShellRenderSmokeTests(SimpleTestCase):
         self.assertIn("Acme Jewellers", html)
         self.assertNotIn("Switch workspace", html)
 
-    def test_workspace_dashboard_renders_setup_checklist_card(self):
+    def test_workspace_dashboard_renders_lightweight_setup_reminder(self):
         workspace = _workspace()
-        setup_checklist = SimpleNamespace(
-            completed_count=1,
-            total_count=2,
-            completion_percentage=50,
-            items=(
-                SimpleNamespace(
-                    key="business_profile",
-                    title="Business profile",
-                    description="Confirm workspace identity.",
-                    status="complete",
-                    action_label="Review profile",
-                ),
-                SimpleNamespace(
-                    key="rates",
-                    title="Rates",
-                    description="Configure operational rates.",
-                    status="incomplete",
-                    action_label="Configure rates",
-                ),
-                SimpleNamespace(
-                    key="parties",
-                    title="Parties",
-                    description="Add customers, suppliers, brokers, or employees.",
-                    status="incomplete",
-                    action_label="Add parties",
-                ),
-            ),
-        )
-        setup_state = SimpleNamespace(
-            should_show_dashboard_card=True,
-            is_complete=False,
-            is_dismissed=False,
-        )
+        setup_state = SimpleNamespace(should_show_dashboard_card=True)
         request = _authenticated_request(
             "/orgs/workspace/1/dashboard/", url_name="workspace_dashboard"
         )
         request.workspace = workspace
         html = _render(
-            """
-            {% include "company/workspace_dashboard.html" %}
-            """,
+            '{% include "company/workspace_dashboard.html" %}',
             request=request,
             context={
-                "in_tenant": True,
-                "show_sidebar": False,
                 "workspace": workspace,
                 "user_workspace": workspace,
                 "user_role": "Owner",
-                "user_permissions": set(),
                 "role": "Owner",
-                "can_view": True,
-                "setup_checklist": setup_checklist,
+                "user_permissions": set(),
                 "setup_state": setup_state,
-                "team_count": 1,
-                "pending_invitations": 0,
-                "total_customers": 0,
-                "loan_count": 0,
-                "new_customers": [],
-                "gold_rate": None,
-                "silver_rate": None,
-                "has_active_subscription": True,
-                "sunken": SimpleNamespace(loan_count=0),
+                "can_view": True,
             },
             use_request_processors=False,
         )
-
         self.assertIn("Workspace setup", html)
+        self.assertIn("View setup", html)
+        self.assertIn("Dismiss reminder", html)
+        self.assertNotIn("50%", html)
+        self.assertNotIn("mgmt-setup-hero", html)
         self.assertNotIn("DEA Dashboard", html)
         self.assertNotIn("workspace_slug_accounting", html)
-        self.assertIn("1/2", html)
-        self.assertIn("50%", html)
-        self.assertIn("1/2 complete", html)
-        self.assertIn("mgmt-setup-hero", html)
-        self.assertIn("Rates", html)
-        self.assertIn("Parties", html)
-        self.assertIn("Dismiss", html)
-        self.assertIn(
-            reverse(
-                "workspace_slug_settings_setup_state",
-                kwargs={"workspace_slug": workspace.slug},
-            ),
-            html,
-        )
-        self.assertIn(
-            reverse(
-                "workspace_slug_rates",
-                kwargs={"workspace_slug": workspace.slug},
-            ),
-            html,
-        )
-        self.assertIn(
-            reverse(
-                "workspace_slug_parties", kwargs={"workspace_slug": workspace.slug}
-            ),
-            html,
-        )
+        for name in (
+            "workspace_slug_settings_setup",
+            "workspace_slug_settings_setup_state",
+        ):
+            self.assertIn(
+                reverse(name, kwargs={"workspace_slug": workspace.slug}), html
+            )
 
-    def test_workspace_settings_setup_page_renders_checklist(self):
+    def test_workspace_settings_setup_page_renders_one_saved_lending_summary(self):
         workspace = _workspace()
-        setup_checklist = SimpleNamespace(
-            completed_count=1,
-            total_count=2,
-            completion_percentage=50,
-            items=(
-                SimpleNamespace(
-                    key="business_profile",
-                    title="Business profile",
-                    description="Confirm workspace identity.",
-                    status="complete",
-                    action_label="Review profile",
-                ),
-                SimpleNamespace(
-                    key="rates",
-                    title="Rates",
-                    description="Configure operational rates.",
-                    status="incomplete",
-                    action_label="Configure rates",
-                ),
-                SimpleNamespace(
-                    key="parties",
-                    title="Parties",
-                    description="Add customers, suppliers, brokers, or employees.",
-                    status="incomplete",
-                    action_label="Add parties",
-                ),
+        tasks = [
+            dict(
+                title="Licence and numbering",
+                complete=True,
+                action_url="/configured-licence/",
             ),
-        )
-        setup_state = SimpleNamespace(
-            should_show_dashboard_card=True,
-            is_complete=False,
-            is_dismissed=False,
-        )
+            dict(
+                title="Lending rules and monthly interest",
+                complete=False,
+                action_url="/missing-rules/",
+            ),
+        ]
         html = _render(
-            """
-            {% include "company/workspace_setup.html" %}
-            """,
+            '{% include "company/workspace_setup.html" %}',
             request=_authenticated_request(
-                "/workspace/1/settings/setup/",
-                url_name="workspace_settings_setup",
+                "/workspace/1/settings/setup/", url_name="workspace_settings_setup"
             ),
             context={
                 "workspace": workspace,
                 "user_workspace": workspace,
                 "user_role": "Owner",
                 "company": workspace,
-                "setup_checklist": setup_checklist,
-                "setup_state": setup_state,
+                "business_setup": dict(
+                    completed_count=1, total_count=2, monitoring=dict(ready=False)
+                ),
+                "journey": dict(
+                    step="review", path="new", tasks=tasks, title="Review saved setup"
+                ),
+                "setup_state": SimpleNamespace(is_complete=False, is_dismissed=False),
             },
             use_request_processors=False,
         )
-
         self.assertIn("Set up your business", html)
-        self.assertIn("1/2 Complete", html)
-        self.assertIn("Rates", html)
-        self.assertIn("Parties", html)
-        self.assertIn("Hide completed general checklist", html)
+        self.assertIn("Saved setup summary", html)
+        self.assertIn("1/2", html)
+        self.assertIn("lending settings available", html)
+        self.assertIn("Licence and numbering", html)
+        self.assertIn("Lending rules and monthly interest", html)
+        self.assertIn("Monitoring", html)
+        self.assertIn("Needs attention", html)
+        self.assertIn('href="/configured-licence/"', html)
+        self.assertIn('href="/missing-rules/"', html)
+        self.assertNotIn("Hide completed general checklist", html)
         self.assertIn("Dismiss dashboard card", html)
-        self.assertIn(
-            reverse(
-                "workspace_slug_settings_setup_state",
-                kwargs={"workspace_slug": workspace.slug},
-            ),
-            html,
-        )
-        self.assertIn(
-            reverse(
-                "workspace_slug_rates",
-                kwargs={"workspace_slug": workspace.slug},
-            ),
-            html,
-        )
-        self.assertIn(
-            reverse(
-                "workspace_slug_parties", kwargs={"workspace_slug": workspace.slug}
-            ),
-            html,
-        )
+        for name in ("workspace_slug_settings_setup_state", "workspace_slug_parties"):
+            self.assertIn(
+                reverse(name, kwargs={"workspace_slug": workspace.slug}), html
+            )
