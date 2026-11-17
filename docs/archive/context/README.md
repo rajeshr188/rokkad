@@ -12,6 +12,12 @@ corrected. Historical architecture and "next" steps are not active instructions.
 Use [current documentation](../../README.md), [Status](../../STATUS.md) and
 [Agent memory](../../AGENT_MEMORY.md) first.
 
+## 2026-11-17 current guidance reconciliation
+
+[Snapshot index](2026-11-17/INDEX.md) preserves exact originals, rebased reading
+copies, checksums and all pre-housekeeping Git refs. Superseded release approvals
+and rejected experiments are kept as historical evidence, not active directions.
+
 ## 2026-10-31 current guidance reconciliation
 
 [Snapshot index](2026-10-31/INDEX.md) preserves the full pre-cleanup memory,

@@ -1,0 +1,41 @@
+{
+  "source_commit": "8e5baa6b157d2853e89c80e4df1efd37f838efa7",
+  "documents": [
+    {
+      "source": "docs/AGENT_MEMORY.md",
+      "original": "docs/archive/context/2026-11-17/AGENT_MEMORY.md.source.txt",
+      "archive": "docs/archive/context/2026-11-17/AGENT_MEMORY.md",
+      "bytes": 35569,
+      "sha256": "fcf5916494338bd2c2312424d0a611d2d40659531ead832590af4c887a2e2a51",
+      "archive_sha256": "ecc7930867a9e29588b4c6b42a39dc8bfa727fa6ba6131245890a54680c9b460"
+    },
+    {
+      "source": "docs/STATUS.md",
+      "original": "docs/archive/context/2026-11-17/STATUS.md.source.txt",
+      "archive": "docs/archive/context/2026-11-17/STATUS.md",
+      "bytes": 160424,
+      "sha256": "19c08efb770d743fd34ee823aaa858fae63baf9f9d6a5fe7264bf3b8be555fe0",
+      "archive_sha256": "e0d0d2c31faa4f7f72a525fa21570fe2ab772680cd33271f9cd61a23ce06e739"
+    },
+    {
+      "source": "docs/plans/active.md",
+      "original": "docs/archive/context/2026-11-17/plans/active.md.source.txt",
+      "archive": "docs/archive/context/2026-11-17/plans/active.md",
+      "bytes": 40673,
+      "sha256": "94abca8d64debb9976195f432f85ee096abf96e7456f9983a6f2d762cc02478a",
+      "archive_sha256": "bcf2b6b7d7450142d0f8b0c8e18f6c524b2307b9f08a4bab0a27b1aeb6e8acc4"
+    },
+    {
+      "source": "docs/ROADMAP.md",
+      "original": "docs/archive/context/2026-11-17/ROADMAP.md.source.txt",
+      "archive": "docs/archive/context/2026-11-17/ROADMAP.md",
+      "bytes": 2630,
+      "sha256": "72f8a22880de4cf1b5f12a762af66fe4e519b6f81eefc1373895382e2cc52ba9",
+      "archive_sha256": "79671c5ed5e65842cb1474a869e3c4299045fd58b94cc7561aadc132452a5eda"
+    }
+  ],
+  "evidence": {
+    "git-refs.json": "98982cda5e1d14432b82237ff08579ebd6798e4859aa164ea83406300b5c6613",
+    "local-branch-retirement.json": "c006bcee34af7292f5c455e4076179077220bbce42093f378e0fcbefd5c4f88d"
+  }
+}
