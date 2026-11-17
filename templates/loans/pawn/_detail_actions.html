@@ -1,10 +1,5 @@
 {% load i18n counter_navigation %}
 {% if loan.state != 'CLOSED' %}{% if primary_action or origination_handoff %}<div class="alert alert-primary d-flex flex-wrap justify-content-between align-items-center gap-3" data-loan-block="action"><div>{% if origination_handoff %}<h2 class="h6 mb-1">{{ origination_handoff.title }}</h2>{% else %}<strong>{% translate "Recommended next step" %}</strong>{% endif %}<div>{% if primary_action %}{{ primary_action.message }}{% else %}{{ origination_handoff.message }}{% endif %}</div></div>{% if primary_action %}{% if primary_action.method == 'post' %}<form method="post" action="{% counter_link primary_action.url %}">{% csrf_token %}<button class="btn btn-primary" type="submit">{% translate primary_action.label %}</button></form>{% else %}<a class="btn btn-primary" href="{% counter_link primary_action.url %}">{% translate primary_action.label %}</a>{% endif %}{% endif %}</div>{% endif %}{% endif %}
-{% if can_print_ticket %}
-<div class="mb-3" data-loan-block="ticket-shortcut">
-  <a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% counter_url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}"><i class="bi bi-printer me-2" aria-hidden="true"></i><span>{% translate "Print loan ticket" %}</span></a>
-</div>
-{% endif %}
 <details class="mb-3 loan-more-actions" data-loan-block="more"><summary>{% translate "Actions" %}</summary>
   <div class="d-flex flex-wrap gap-2">
     <span class="loan-enhanced-only dropdown-header">{% translate "Loan servicing" %}</span>

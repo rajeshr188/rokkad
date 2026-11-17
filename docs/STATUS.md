@@ -32,8 +32,8 @@ A local commit, merge or pull remains distinct from deployment. Follow the
 
 ## Current application behavior and acceptance
 
-Loan detail now keeps **Print loan ticket** beside the main servicing action
-for eligible loans, using a printer icon and a visible text label. Eligible
+Loan detail now keeps the **Print loan ticket** icon to the right of the loan
+number, below Previous and Next, for eligible loans. Eligible
 loan-list rows use the same label and icon inside **Actions**. Both open the
 existing ticket PDF in a new tab.
 

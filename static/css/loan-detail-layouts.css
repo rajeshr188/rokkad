@@ -6,11 +6,10 @@
 .loan-detail-grid { grid-template-columns: minmax(0, 1fr); }
 .loan-layout-shell, .loan-layout-panels, .loan-layout-rail { min-width: 0; }
 .loan-layout-shell [data-loan-block="header"] > div { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-.loan-action-bar, .loan-main-actions, .loan-print-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.loan-action-bar, .loan-main-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
 .loan-action-bar { padding: 1rem; border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius-lg); background: var(--bs-tertiary-bg); }
 .loan-secondary-actions { margin-left: auto; }
-.loan-print-actions:empty { display: none; }
-.loan-print-actions > [data-loan-block] { margin-bottom: 0 !important; }
+.loan-header-print { min-width: 44px; min-height: 44px; font-size: 1.125rem; }
 .loan-layout-shell [data-loan-block="action"], .loan-layout-shell [data-loan-block="print"] { margin: 0 !important; padding: 0; border: 0; background: none; color: inherit; }
 .loan-layout-shell [data-loan-block="action"] > div:first-child { font-size: .8rem; max-width: 19rem; }
 .loan-layout-shell [data-loan-block="action"] > div:first-child > strong { display: block; }

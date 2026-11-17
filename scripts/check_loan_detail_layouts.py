@@ -96,14 +96,14 @@ def exercise_pages(pages):
             ), "Bootstrap must load"
             root = page.locator("[data-loan-detail]")
             if state in ("approved", "active"):
-                ticket = root.locator(".loan-action-bar").get_by_role(
+                ticket = root.locator(".loan-detail-header").get_by_role(
                     "link", name="Print loan ticket", exact=True
                 )
                 assert ticket.is_visible()
                 assert ticket.locator(".bi-printer").count() == 1
                 assert ticket.get_attribute("target") == "_blank"
             elif state in ("draft", "blocked"):
-                assert root.locator("[data-loan-block='ticket-shortcut']").count() == 0
+                assert root.locator(".loan-header-print").count() == 0
             assert page.locator("#loan-detail-layout option").evaluate_all(
                 "(es)=>es.map(e=>e.value)"
             ) == ["tabs"]
