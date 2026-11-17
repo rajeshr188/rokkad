@@ -32,6 +32,11 @@ A local commit, merge or pull remains distinct from deployment. Follow the
 
 ## Current application behavior and acceptance
 
+The loan directory's per-row servicing shortcuts now include **Print** for loans
+with an issuable approved loan ticket. It opens the existing audited ticket PDF
+in a new tab; drafts and rows without approval evidence do not receive a
+misleading shortcut.
+
 The next local usability slice adds direct reviewed servicing shortcuts to each
 active loan row: Payment, Close / release and Reminder, each retaining its existing
 permission and review endpoint. New loan's missing-tenure guidance now links to the

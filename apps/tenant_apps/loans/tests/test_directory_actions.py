@@ -54,6 +54,8 @@ class DirectoryActionTests(fixtures.ReleaseBatchTests):
         self.assertContains(oldest, ">Payment<", count=2)
         self.assertContains(oldest, ">Close / release<", count=2)
         self.assertContains(oldest, "?kind=REPAYMENT_REMINDER", count=2)
+        self.assertContains(oldest, ">Print<", count=2)
+        self.assertContains(oldest, 'target="_blank"', count=2)
 
     def test_owner_rankings_report_uses_active_canonical_balances(self):
         response = self.client.get(
@@ -153,6 +155,9 @@ class DirectoryActionTests(fixtures.ReleaseBatchTests):
         self.assertTrue(rows[approved.pk]["select_labels"])
         self.assertFalse(rows[draft.pk]["selectable"])
         self.assertNotContains(response, f'name="loans" value="{draft.pk}"')
+        self.assertNotContains(
+            response, f'aria-label="Print loan ticket for {draft.display_reference}"'
+        )
         self.assertContains(response, "Awaiting payout")
         self.assertEqual(
             sum(
