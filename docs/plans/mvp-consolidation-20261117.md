@@ -64,6 +64,11 @@ an inventory or consolidation target in this plan; its existing creation,
 servicing, navigation, financial/custody evidence, documents, exports and recovery
 remain supported. A new owner decision is required before reopening that scope.
 
+Also skip Funding/repledging in this MVP. It is intentionally not enabled now but
+is required for a later release. Preserve its dormant lifecycle, custody, reversal,
+reader, test and recovery contracts; do not inventory, activate or retire it in
+this plan. Later enablement has a separate release and acceptance boundary.
+
 ## Phase 2: consolidate prospective policy readiness
 
 Map every prospective lending caller to the existing calculation and metal-rate

@@ -220,9 +220,11 @@ production read, application mutation, provider action or deployment.
 The first Phase 1 [capability inventory](implementation/mvp-capability-inventory-20261117.md)
 maps current source and retained aggregate evidence. Pawn lifecycle, servicing and
 monitoring are ordinary; paper/import/archive/auction remain specialist contracts;
-Funding is supported with fresh usage unknown. The owner explicitly keeps Khata
-as-is and removes it from the MVP consolidation sequence, irrespective of its
-earlier production-activation evidence gap. Notify's delivery kernel is real
+Funding/repledging is intentionally not enabled in this MVP and is retained for a
+later release by explicit owner decision; it is no longer a usage-inventory or
+retirement candidate in this consolidation. The owner explicitly keeps Khata as-is
+and removes it from the MVP consolidation sequence, irrespective of its earlier
+production-activation evidence gap. Notify's delivery kernel is real
 while its generic domains/channels and customer WhatsApp breadth remain unproven.
 No capability is retired by this source pass. A privacy-bounded restricted
 aggregate production inventory remains pending.
@@ -231,6 +233,12 @@ The Khata evidence slice proposed after Notify is cancelled by owner decision on
 17 November. No Khata inventory, navigation, creation, servicing, model, document,
 export or recovery change is selected. Khata remains a supported specialist
 capability; reopening its consolidation scope requires a new owner decision.
+
+Funding/repledging is likewise skipped. Its complete lifecycle, custody, reversal,
+reader, test and recovery code remains dormant for a later release. No production
+inventory, activation, navigation change, stop-create work or physical retirement
+is selected here; later enablement requires a separate release decision and
+acceptance.
 
 The bounded Phase 2 policy-caller audit is complete. Compact setup requirements
 and the detailed checklist now share one private prospective series-policy/rate

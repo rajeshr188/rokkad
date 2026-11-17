@@ -74,9 +74,14 @@ approvals are not authority to repeat an operation.
   narrow servicing or propose Khata code/schema retirement as part of this plan.
   Its financial, custody, Party, dashboard, document, export and recovery contracts
   remain supported. Reopening that scope requires a new owner decision.
+- The owner also excludes Funding/repledging from this MVP. It is intentionally
+  not enabled now but is required for a later release. Retain its models, writers,
+  readers, custody/reversal evidence, tests and recovery compatibility; do not run
+  an MVP production inventory, expose/activate it, or retire it under the current
+  consolidation plan. Later activation requires its own release acceptance.
 - The source-only [MVP capability inventory](implementation/mvp-capability-inventory-20261117.md)
-  is complete. Funding is supported with usage unknown; Khata is retained as-is by
-  explicit owner decision; auction/import/document compatibility
+  is complete. Funding is retained disabled for a later release; Khata is retained
+  as-is by explicit owner decision; auction/import/document compatibility
   remain specialist; Notify has a real Loans delivery boundary but generic domains,
   SMS and customer WhatsApp breadth are unproven. Keep these states until a
   privacy-bounded restricted aggregate production inventory and owner decision.
