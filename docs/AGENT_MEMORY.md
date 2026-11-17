@@ -69,9 +69,14 @@ approvals are not authority to repeat an operation.
   Keep Loans creation, authenticated webhook/Party verification compatibility and
   all historical readers. This is stop-create/read-only authority, not schema or
   stored-row deletion authority.
+- On 17 November the owner explicitly removed Khata from the MVP consolidation
+  sequence and selected leaving it as-is. Do not inventory, hide, stop creation,
+  narrow servicing or propose Khata code/schema retirement as part of this plan.
+  Its financial, custody, Party, dashboard, document, export and recovery contracts
+  remain supported. Reopening that scope requires a new owner decision.
 - The source-only [MVP capability inventory](implementation/mvp-capability-inventory-20261117.md)
-  is complete. Funding is supported with usage unknown; Khata is implemented but
-  lacks recorded production activation; auction/import/document compatibility
+  is complete. Funding is supported with usage unknown; Khata is retained as-is by
+  explicit owner decision; auction/import/document compatibility
   remain specialist; Notify has a real Loans delivery boundary but generic domains,
   SMS and customer WhatsApp breadth are unproven. Keep these states until a
   privacy-bounded restricted aggregate production inventory and owner decision.
