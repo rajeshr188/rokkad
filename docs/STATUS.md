@@ -18,7 +18,7 @@ its old approvals and next-step headings are not active instructions.
 | --- | --- | --- |
 | Production, read-only verification 17 November | Source `22bf77a2`, engine `e4b32e6f2ee0` | Reader identity, backup health, restricted DB role, verified HTTPS and staging reserve pass. No deployment. |
 | Integration main, fetched 17 November | `d1349fc852ca2ed0106969009e045489ffe93889` | PR 48 merged; includes the subsequently rejected origination design. |
-| Current application source, local only | `8e5baa6b` plus the reviewed retirement-route correction | Restored production loan behavior plus independent fixes and setup consolidation; not pushed, merged or deployed. |
+| Current application source, local only | `9c1dc3758ec47e232079e141110708cec9a48633` | Includes the reviewed retirement-route correction over `8e5baa6b`; not pushed, merged or deployed. |
 | Root task branch | `work/loan-lifecycle-followup-20261116` | One active checkout; later housekeeping commits change documentation/tooling, not this application source. |
 | Compatible recovery checkout | `.worktrees/release-recovery-20261113`, `7f0721aa` | Retain for schema-compatible recovery; not an ordinary feature branch. |
 | Held release | `d1349fc8` application artifact | Its earlier 16 November, 22:00 IST approval was superseded by the owner's explicit hold. It must not deploy from an old schedule/note. |
@@ -64,7 +64,7 @@ Final-revision hosted checks for the new application candidate remain pending.
 ## Local environments and retained progress
 
 - Review: `http://127.0.0.1:8003/w/origination-review/settings/setup/`, fictional data,
-  source snapshots bound to `8e5baa6b`; its DB/media remain for owner review. It is
+  source snapshots bound to `9c1dc375`; its DB/media remain for owner review. It is
   a source overlay on an existing verified image, not a newly built release image.
 - Ordinary synthetic development: isolated `rokkad-dev`, localhost port 8000,
   separate database/media. Its existing image differs from the port-8003 review.
