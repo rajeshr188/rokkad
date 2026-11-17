@@ -25,7 +25,10 @@ approvals are not authority to repeat an operation.
   fallback and Tabs moving the same blocks client-side. Ordinary detail actions
   now have one server-rendered owner; imported openings no longer repeat their
   close/release action. Keep collectible servicing position distinct from finalized
-  recorded balance. The redundant Workspace `/loans/` application-choice page is
+  recorded balance. Evidence behind these amounts is the detail-page owner for
+  optional book-reconciliation status, explanation and controls; retained source
+  facts and unavailable-history warnings remain separate. The redundant Workspace
+  `/loans/` application-choice page is
   retired; it redirects to the loan directory, which retains New loan. Obtain the privacy-bounded
   production inventory separately. Funding, Khata, auctions,
   imports, document versions and Notify remain supported until source/data/recovery

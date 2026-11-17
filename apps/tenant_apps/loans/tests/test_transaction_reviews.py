@@ -290,7 +290,11 @@ class TransactionReviewTests(RecordedOriginationTests):
         post.update(action="confirm", acknowledged="on", review_token=response.context["form"].data["review_token"])
         response = client.post(url, post)
         self.assertEqual(response.status_code, 302)
-        self.assertContains(client.get(response.url), "Optional book reconciliation: CONFIRMED")
+        detail = client.get(response.url)
+        self.assertContains(detail, "data-monitoring-evidence", count=1)
+        self.assertContains(detail, "CONFIRMED")
+        self.assertContains(detail, "Review paper transaction evidence", count=1)
+        self.assertNotContains(detail, "Optional book reconciliation: CONFIRMED")
         self.assertEqual(client.post(url, post).status_code, 302)
 
 
