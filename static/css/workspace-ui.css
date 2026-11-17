@@ -97,6 +97,8 @@
 @media(max-width:767px){.record-grid{grid-template-columns:minmax(0,1fr)}.record-context{position:static}.app-table td,.app-table th{padding:12px}.app-heading>.d-flex{width:100%}.app-tabs{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.app-tabs .nav-item{flex-shrink:0}}
 
 .workspace-settings-nav>summary{list-style:none;cursor:pointer}.workspace-settings-nav>summary::after{content:"+";margin-left:auto}.workspace-settings-nav[open]>summary::after{content:"-"}.workspace-settings-nav .mgmt-nav-link{font-size:13px;padding:9px 12px 9px 36px;color:var(--rk-muted);border-radius:6px}.workspace-settings-nav .mgmt-nav-link:hover{background:var(--rk-accent-bg);color:var(--rk-link)}
+.workspace-settings-nav .workspace-settings-group-label{margin:18px 12px 5px 36px;color:var(--rk-muted);font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.workspace-settings-nav .workspace-settings-group-label:first-of-type{margin-top:12px}
 
 /* Both app and settings shells share the same navigation geometry. */
 .rokkad-workspace .workspace-nav-link{display:flex;align-items:center;gap:9px;min-height:39px;padding:10px 12px;border-radius:7px;color:var(--rk-muted);font-size:13px;font-weight:600;text-decoration:none;line-height:1.3}
