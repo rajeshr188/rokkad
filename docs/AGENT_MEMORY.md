@@ -42,6 +42,12 @@ approvals are not authority to repeat an operation.
   Paper, batch, correction, aggregate-renewal and mistaken-closure paths are narrow
   evidence adapters, not duplicate engines. Do not replace small action queries
   with the heavy detail loader or add prepared-read APIs without measured need.
+- Phase 5 keeps Loan Health as the owner of saved assessment freshness, refresh
+  work, worker readiness, alerts and detailed saved evidence. Everyday loan detail
+  keeps a concise live maturity/DPD/overdue/valuation/LTV/severity summary plus the
+  independent evidence disclosure. Dashboard GETs aggregate saved assessments;
+  monitoring setup owns warning configuration. Do not add another risk store,
+  scheduler, queue or cache without measured need.
 - The source-only [MVP capability inventory](implementation/mvp-capability-inventory-20261117.md)
   is complete. Funding is supported with usage unknown; Khata is implemented but
   lacks recorded production activation; auction/import/document compatibility

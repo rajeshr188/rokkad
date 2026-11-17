@@ -189,8 +189,19 @@ class MonitoringValuationTests(WorkspaceTestCase):
             self.assertContains(page, text)
         from apps.tenant_apps.loans.web.pawn_reads import pawn_loan_detail
         detail = pawn_loan_detail(request, self.loan.pk)
-        for text in ("Current monitoring assessment", "Saved loan method: Lower of calculated and appraisal", "this need not establish the original lending valuation"):
+        for text in (
+            "Current loan health",
+            "Valuation:</strong> ELIGIBLE",
+            "Saved assessment:</strong> CURRENT",
+            "Loan Health owns assessment refresh, portfolio work and detailed saved evidence",
+        ):
             self.assertContains(detail, text)
+        for text in (
+            "Economic exposure as of",
+            "Current collateral valuation",
+            "Saved loan method: Lower of calculated and appraisal",
+        ):
+            self.assertNotContains(detail, text)
 
     def test_older_saved_contract_is_stale_and_new_contract_records_selected_method(self):
         snapshot = self.refresh()

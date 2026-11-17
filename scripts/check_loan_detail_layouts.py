@@ -184,7 +184,11 @@ def exercise_pages(pages):
                                 page.locator("#loan-section-" + section).click()
                         else:
                             page.locator("#loan-tab-" + section).click()
-                        assert page.locator("#loan-panel-" + section).is_visible()
+                        assert page.locator("#loan-panel-" + section).is_visible(), (
+                            state,
+                            layout,
+                            section,
+                        )
                         checks.append([state, layout, section])
                 # Original hashes activate the right group and unfold its ancestors.
                 page.evaluate("location.hash='business-events'")
