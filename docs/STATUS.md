@@ -16,22 +16,19 @@ its old approvals and next-step headings are not active instructions.
 
 | State | Identity | Meaning |
 | --- | --- | --- |
-| Production, read-only verification 17 November | Source `22bf77a2`, engine `e4b32e6f2ee0` | Reader identity, backup health, restricted DB role, verified HTTPS and staging reserve pass. No deployment. |
+| Production, deployed 17 November | Source `f5e98bd9`, engine `e52c137086c2` | Three readers, exact static bytes, HTTPS, restricted RLS role, zero migrations, post-switch backup and timer restoration pass. |
 | Integration main, fetched 17 November | `5201b75756d6db62fd52f4ea931507801cebffdd` | PR 49 merged; tree exactly matches accepted source `f5e98bd9`. Automatic main checks `44028747657` pass. |
-| Current application source | `3676e837`, with monitoring test follow-up `f5e98bd9` | Includes retained collateral action and verified caller-fixture corrections; not deployed. |
-| Accepted application artifact | `f5e98bd95c5ccaceec3b3ef538f66d37211b4f86`, [PR 49](https://github.com/rajeshr188/rokkad/pull/49) | PR checks `44025378150` pass; integrated, built once and staged. Config `f035a70f4c78`; verified production-engine ID `e52c137086c2`. Traffic is not switched. |
+| Current application source | `3676e837`, with monitoring test follow-up `f5e98bd9` | Deployed accepted application behavior. |
+| Accepted application artifact | `f5e98bd95c5ccaceec3b3ef538f66d37211b4f86`, [PR 49](https://github.com/rajeshr188/rokkad/pull/49) | Integrated, built once and deployed. Config `f035a70f4c78`; production engine `e52c137086c2`. |
 | Root task branch | `work/loan-lifecycle-followup-20261116` | Fast-forwarded to integrated main; release-record follow-up is documentation only and stays branch-scoped until its next integration. |
 | Compatible recovery checkout | `.worktrees/release-recovery-20261113`, `7f0721aa` | Retain for schema-compatible recovery; not an ordinary feature branch. |
 | Held release | `d1349fc8` application artifact | Its earlier 16 November, 22:00 IST approval was superseded by the owner's explicit hold. It must not deploy from an old schedule/note. |
 
-The exact source, integration, artifact, recovery and staging checks are complete.
-The owner approves promotion of `f5e98bd9` after 22:00 IST on 17 November
-(not before 16:30 UTC), with a fresh backup and the verified rollback retained.
-This approval replaces no held artifact and requires no repeat confirmation for
-the same scope/window. Execution is not scheduled automatically; resume the agent
-in that window for fresh checks and controlled promotion. A local commit,
-merge, pull or elapsed window is not a deployment. Follow the
-[release flow](flows/development-to-production.md).
+The owner explicitly moved the window forward and `f5e98bd9` deployed at 09:08 UTC /
+14:38 IST on 17 November. Production acceptance completes at 09:14 UTC / 14:44 IST.
+See the [deployment record](implementation/integrated-release-deployment-20261117.md).
+A local commit, merge or pull remains distinct from deployment. Follow the
+[release flow](flows/development-to-production.md) for the next release.
 
 ## Current application behavior and acceptance
 
@@ -151,17 +148,18 @@ image identities remain, plus the selected candidate. Keep the canonical image,
 archive/static package and acceptance receipts under the dated local Temp task;
 the local artifact phase alone does not assert CI/integration/deployment approval.
 
-The same archive is now staged under the production release directory for
+The same archive remains under the production release directory for
 `f5e98bd9`. Target verification binds engine ID `e52c137086c2` to original config
 `f035a70f4c78` and ordered layers; the IDs must not be substituted. One unused
 static volume contains all 929 verified files. A non-root, restricted read-only
 probe under the actual R2 production settings finds **zero pending migrations**.
 The prepared Compose diff changes only three images and the static-volume alias.
-Original settings/environment/network and live reader identities are unchanged;
-an exact rollback Compose copy is retained on the server. The proxy forwards
+Original settings/environment/network remain unchanged; an exact rollback Compose
+copy and previous reader image are retained on the server. The proxy forwards
 static to Django; its legacy static mount is unused, so it needs no restart.
-No new media volume, R2 upload, traffic switch or application deployment occurs.
-The server retains about 34.0 GiB free after staging, above its 8 GiB reserve.
+No new media volume is created. Production now selects the verified image/static
+binding. The server retains about 33.6 GiB free after the post-switch backup, above
+its 8 GiB reserve.
 
 ## Operational and deferred boundaries
 
@@ -188,8 +186,8 @@ Large local load runs and discretionary portability expansion remain deferred.
 Housekeeping acceptance checks context/source/evidence hashes, current links,
 repository hygiene and unchanged application paths. Its code/records are integrated;
 the subsequent release-status records remain on this task branch for batched
-documentation integration. The exact eight-image expiry, application
-review/integration and candidate staging are complete. In the approved 17 November
-window, run fresh backup/drain checks and promote the already verified
-artifact before deeper PawnLoan refactoring. Keep the release record on this same
-task branch; do not trigger another open-PR run for result-only notes.
+documentation integration. The exact eight-image expiry, application review,
+integration, deployment and production acceptance are complete. Next close the
+local working set and select a bounded PawnLoan policy-resolution consolidation.
+Keep result-only notes on this task branch until their next intentional integration;
+do not open a CI run solely for deployment prose.
