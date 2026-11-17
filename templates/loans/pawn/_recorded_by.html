@@ -1,5 +1,5 @@
 {% load loans_display %}
-<section class="card card-body mb-3" data-loan-block="overview" aria-labelledby="recorded-by-heading">
+<section class="card card-body mb-3" data-loan-block="records" aria-labelledby="recorded-by-heading">
 <h2 class="h6" id="recorded-by-heading">People and recording history</h2>
 <dl class="row small mb-0">
 <dt class="col-sm-3">{% if loan.historical_import %}Imported by{% elif is_opening %}Imported by{% else %}Draft created by{% endif %}</dt><dd class="col-sm-9">{{ loan.created_by|actor_label }} · {{ loan.created_at|date:"d/m/Y, H:i T" }}</dd>

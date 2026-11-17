@@ -26,7 +26,7 @@ from apps.tenant_apps.loans.tests.test_imported_ticket_preview import (
 )
 
 OUTPUT = Path("outputs/loan-detail-mockups/implementation")
-SECTIONS = ("overview", "money", "collateral", "documents", "history", "followup")
+SECTIONS = ("overview", "payments", "collateral", "records")
 
 
 def exercise_pages(pages):
@@ -195,11 +195,11 @@ def exercise_pages(pages):
             page.locator("#loan-tab-overview").focus()
             page.keyboard.press("ArrowRight")
             assert (
-                page.locator("#loan-tab-money").get_attribute("aria-selected") == "true"
+                page.locator("#loan-tab-payments").get_attribute("aria-selected") == "true"
             )
             page.keyboard.press("End")
             assert (
-                page.locator("#loan-tab-followup").get_attribute("aria-selected")
+                page.locator("#loan-tab-records").get_attribute("aria-selected")
                 == "true"
             )
             page.keyboard.press("Home")
@@ -266,7 +266,7 @@ def exercise_pages(pages):
             assert root.locator(".loan-layout-shell").count() == 1
             page.goto("https://loan-layout.test/fixture/" + state + "#business-events")
             page.reload()
-            assert page.locator("#loan-panel-history").is_visible()
+            assert page.locator("#loan-panel-records").is_visible()
         assert not errors, errors
         # The standard layout does not depend on browser storage.
         blocked = browser.new_context()

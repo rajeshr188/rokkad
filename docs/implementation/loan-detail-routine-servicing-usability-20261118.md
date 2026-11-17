@@ -30,6 +30,14 @@ authorization, RLS or evidence-writing commands.
    becomes the primary action. The collection card calls its figures current
    recorded amounts, states that they are not a final quote and links to interest
    review. Unknown or unfinished interest is never presented as zero final debt.
+4. Active loans have a compact **Daily position** summary for recorded amount,
+   maturity, days overdue, collateral count/value, current LTV and last recorded
+   payment. Unavailable evidence remains explicitly unknown.
+5. The enhanced detail uses four business sections: Overview, Payments,
+   Collateral, and Documents & history. Existing hashes still reveal the
+   consolidated destination.
+6. Recording provenance, correction support and technical evidence disclosures
+   live under Documents & history instead of competing with routine Overview.
 
 ## Local acceptance
 
@@ -37,8 +45,8 @@ Ruff, JavaScript syntax, Django system checks and template compilation pass.
 Authenticated Chromium acceptance against the fictional `origination-review`
 Workspace passes at 390 px for active, draft and approved loans. It verifies the
 state-specific primary actions, Actions-menu contents, hidden layout selector,
-interest warning, Documents-owned print section and absence of horizontal
-overflow.
+interest warning, four-tab structure, active Daily position, Documents-owned
+print section and absence of horizontal overflow.
 
 The focused Django assertion was updated. Its execution is currently blocked by
 a pre-existing disposable-test-database migration stall reproduced under both the

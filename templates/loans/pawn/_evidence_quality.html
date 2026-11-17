@@ -1,6 +1,6 @@
 {% load counter_navigation %}
 {% if evidence_quality %}
-<details class="border rounded p-3 mb-3" data-monitoring-evidence {% if loan_detail %}data-loan-block="overview"{% endif %}><summary>Evidence behind these amounts <span class="d-block small text-muted">Saved assessment: {{ evidence_quality.assessment.status }} · Financial calculation: {{ evidence_quality.calculation.status }} · Valuation: {{ evidence_quality.valuation.status }}</span></summary>
+<details class="border rounded p-3 mb-3" data-monitoring-evidence {% if loan_detail %}data-loan-block="records"{% endif %}><summary>Evidence behind these amounts <span class="d-block small text-muted">Saved assessment: {{ evidence_quality.assessment.status }} · Financial calculation: {{ evidence_quality.calculation.status }} · Valuation: {{ evidence_quality.valuation.status }}</span></summary>
 {% if evidence_quality.basis == 'LIVE' %}<p class="small mt-2">Live calculation shown. Saved assessment freshness is a separate check; viewing this page does not refresh it.</p>{% endif %}
 <dl class="row small mt-2 mb-0">
 <dt class="col-sm-4">Risk interpretation</dt><dd class="col-sm-8">{{ evidence_quality.risk.label }} · Advisory severity: {{ evidence_quality.risk.severity }}{% if evidence_quality.risk.message %}<br>{{ evidence_quality.risk.message }}{% endif %}</dd>

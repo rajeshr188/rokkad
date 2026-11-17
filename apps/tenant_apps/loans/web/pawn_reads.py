@@ -565,6 +565,11 @@ def pawn_loan_detail(request, pk):
             financial_inputs = get_pawn_loan_financial_inputs(
                 loan.pk, as_of_date=context["today"]
             )
+            context["business_maturity_date"] = (
+                financial_inputs.schedule.maturity_date
+                if financial_inputs.schedule is not None
+                else financial_inputs.position.recorded_balance.due_date
+            )
         except ObjectDoesNotExist, ValidationError, ValueError:
             pass  # Narrower recorded/collection reads can still be supported.
         try:
@@ -877,6 +882,11 @@ def pawn_loan_detail(request, pk):
         for row in context["event_rows"]
         if row["event"].event_kind == TransactionKind.REPAYMENT.value
     ]
+    context["last_payment_date"] = (
+        context["repayment_rows"][0]["event"].effective_date
+        if context["repayment_rows"]
+        else None
+    )
     context["current_disbursal"] = next(
         (
             row["event"]
