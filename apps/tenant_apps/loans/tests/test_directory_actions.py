@@ -48,6 +48,9 @@ class DirectoryActionTests(fixtures.ReleaseBatchTests):
             [self.loans[1].pk, self.loans[0].pk],
         )
         self.assertContains(oldest, 'name="sort"')
+        self.assertContains(oldest, "List options")
+        self.assertContains(oldest, "Show current balances")
+        self.assertContains(oldest, "Export all matching loans (Excel)")
 
     def test_owner_rankings_report_uses_active_canonical_balances(self):
         response = self.client.get(

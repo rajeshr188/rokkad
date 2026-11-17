@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-17
+updated: 2026-11-18
 tags: [status, release, housekeeping]
 ---
 
@@ -32,7 +32,19 @@ A local commit, merge or pull remains distinct from deployment. Follow the
 
 ## Current application behavior and acceptance
 
-The current local MVP presentation working tree now also adds owner-facing
+The ten-item MVP navigation review is reconciled against source. Items 1-8 are
+implemented in shared Workspace/Settings navigation; item 10 was already
+completed by the canonical ordinary-loan header/action/detail consolidation.
+Item 9 is now complete: the ordinary directory keeps result count and sorting
+visible while balance calculation and Excel export sit under List options. A
+separate new-loan regression is fixed: selecting a running series now applies
+that series/date's effective standing tenure, so an updated 12-month lending
+configuration no longer leaves the form's former three-month presentation
+fallback in place. The existing explicit Change control still permits a
+supported operator-entered tenure after the standing value loads. Ruff and 27
+focused direct-entry/directory tests pass.
+
+The committed local MVP presentation also adds owner-facing
 portfolio reads. Dashboard Business view groups active ordinary loans by their
 single recorded metal (with explicit Mixed metals and Unspecified buckets), shows
 canonical principal outstanding, usable saved collateral value and weighted
@@ -41,10 +53,10 @@ allowlisted sort control shared by screen and export ordering. Operational repor
 add bounded borrower and loan rankings for active-loan count, principal owed,
 original/current principal, economic exposure, collateral value and LTV. Khata
 remains separate and unchanged. Focused Ruff, Django checks and 12 selector/view
-tests pass. These changes are uncommitted and remain combined with the reversible
-navigation presentation slice pending local visual review.
+tests pass. Navigation is committed at `a283c011`; portfolio reporting and sorting
+are committed at `f58d0ff0`. Neither commit is pushed, merged or deployed.
 
-The reversible MVP navigation presentation slice is in progress on
+The reversible MVP navigation presentation slice is committed on
 `work/loan-lifecycle-followup-20261116`, with rollback ref
 `checkpoint/mvp-navigation-before-20261117` fixed at `111d2549`. The shared
 Workspace sidebar now prioritizes Dashboard, New loan, Loans, Customers and Loan
@@ -52,8 +64,9 @@ health; moves collateral, release and customer-message registers below daily wor
 and groups Workspace settings into business, lending configuration, data/operations
 and lifecycle sections. This changes labels and placement only. Permissions,
 routes, Khata behavior, statutory guides, financial workflows and stored records
-are unchanged. Focused static navigation coverage, Ruff and Django checks pass;
-exact rendered desktop/mobile acceptance remains pending before commit and push.
+are unchanged. Focused static navigation coverage, Ruff and Django checks pass,
+and the local desktop presentation was reviewed before commit. Push and
+exact-revision CI remain pending.
 
 The owner selected [restoration](adr/2026-11-16-restore-production-loan-behavior.md)
 after rejecting the accumulated origination redesign. Workspace entry preferences,

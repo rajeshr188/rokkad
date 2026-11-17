@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-17
+updated: 2026-11-18
 tags: [agents, context, architecture]
 ---
 
@@ -14,6 +14,12 @@ preserves all earlier wording, including superseded experiments. Its historical
 approvals are not authority to repeat an operation.
 
 ## Current product direction
+
+- Ordinary new-loan entry must re-resolve the selected series/date's standing
+  tenure when the series changes. The form may start without a series when more
+  than one register is running; do not let its presentation fallback become the
+  saved agreement by silently retaining an old three-month value. Staff may use
+  the existing explicit Change control after the standing term is loaded.
 
 - Owner portfolio presentation uses canonical recorded principal for active-loan
   money and usable current saved assessments for collateral value/economic-exposure
