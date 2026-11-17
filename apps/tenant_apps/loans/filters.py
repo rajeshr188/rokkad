@@ -132,6 +132,20 @@ class PawnLoanFilter(django_filters.FilterSet):
         label=_("Loan date to"),
         widget=forms.DateInput(attrs={"class": "form-control", "type": "date"}),
     )
+    sort = django_filters.ChoiceFilter(
+        method="filter_sort",
+        label=_("Sort by"),
+        choices=[
+            ("default", _("Open first, newest loan date")),
+            ("loan_date_desc", _("Loan date: newest first")),
+            ("loan_date_asc", _("Loan date: oldest first")),
+            ("recorded_desc", _("Recently recorded")),
+            ("loan_number", _("Loan number: A to Z")),
+            ("borrower", _("Customer: A to Z")),
+        ],
+        empty_label=None,
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
 
     class Meta:
         model = PawnLoan
@@ -185,6 +199,11 @@ class PawnLoanFilter(django_filters.FilterSet):
     def filter_records(self, queryset, name, value):
         # The directory combines retained evidence with ordinary loans after
         # validating the shared form. This is not a financial model predicate.
+        return queryset
+
+    def filter_sort(self, queryset, name, value):
+        # The combined ordinary/source-record directory applies the allowlisted
+        # ordering after both record types have the same sortable aliases.
         return queryset
 
     def filter_search(self, queryset, name, value):

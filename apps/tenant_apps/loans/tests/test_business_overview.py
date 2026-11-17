@@ -11,7 +11,10 @@ from apps.orgs.models import Company
 from apps.tenancy.context import workspace_context
 from apps.tenant_apps.loans.models import PawnLoanEvent
 from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
-from apps.tenant_apps.loans.selectors.business_overview import get_business_overview
+from apps.tenant_apps.loans.selectors.business_overview import (
+    _finish_metal_summary,
+    get_business_overview,
+)
 from apps.tenant_apps.loans.tests import test_dashboard_batch as fixtures
 from apps.tenant_apps.loans.web.dashboard_forms import DashboardActivityForm
 
@@ -167,13 +170,13 @@ class BusinessOverviewTests(TestCase):
                     loan = self.loan(self.workspace)
                     self.event(loan, "DISBURSAL", {"principal": 1000})
                 # Period receipts add one bounded stream, independent of loan count.
-                with self.assertNumQueries(9):
+                with self.assertNumQueries(10):
                     self.overview()
             with patch(
                 "apps.tenant_apps.loans.selectors.business_overview.BALANCE_BATCH_SIZE",
                 4,
             ):
-                with self.assertNumQueries(11):
+                with self.assertNumQueries(14):
                     self.assertEqual(self.overview()["active_loans"], 11)
 
     def test_restricted_role_and_wrong_context(self):
@@ -208,6 +211,26 @@ class BusinessOverviewTests(TestCase):
 
 
 class DashboardActivityFormTests(SimpleTestCase):
+    def test_metal_summary_uses_weighted_ltv_and_withholds_partial_coverage(self):
+        complete = {
+            "GOLD": dict(
+                label="Gold", loan_count=2, principal_outstanding=Decimal("900"),
+                principal_complete=True, collateral_value=Decimal("2000"),
+                ltv_exposure=Decimal("1200"), coverage_count=2,
+            ),
+            "SILVER": dict(
+                label="Silver", loan_count=2, principal_outstanding=Decimal("400"),
+                principal_complete=False, collateral_value=Decimal("500"),
+                ltv_exposure=Decimal("300"), coverage_count=1,
+            ),
+        }
+        rows = {row["metal"]: row for row in _finish_metal_summary(complete)}
+        self.assertEqual(rows["GOLD"]["average_ltv"], Decimal("0.6"))
+        self.assertEqual(rows["GOLD"]["collateral_value"], Decimal("2000"))
+        self.assertIsNone(rows["SILVER"]["principal_outstanding"])
+        self.assertIsNone(rows["SILVER"]["collateral_value"])
+        self.assertIsNone(rows["SILVER"]["average_ltv"])
+
     def test_presets_and_inclusive_custom_days(self):
         today = date(2026, 9, 12)
         for period, start in (

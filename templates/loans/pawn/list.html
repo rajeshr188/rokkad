@@ -16,7 +16,7 @@
 
   <form id="loan-search-form" method="get" action="{{ request.path }}" class="app-filter-panel"
     hx-get="{{ request.path }}" hx-target="#loan-results" hx-swap="outerHTML" hx-push-url="true"
-    hx-trigger="submit, input changed delay:400ms from:#id_q, change from:#id_state, change from:#id_records, change[event.target.id == 'directory-amounts'] from:body"
+    hx-trigger="submit, input changed delay:400ms from:#id_q, change from:#id_state, change from:#id_records, change from:#id_sort, change[event.target.id == 'directory-amounts'] from:body"
     hx-sync="#loan-search-form:replace" hx-indicator="#loan-loading">
     <label class="form-label fw-semibold" for="{{ loan_filter.form.q.id_for_label }}">{{ loan_filter.form.q.label }}</label>
     <div class="d-flex gap-2">{{ loan_filter.form.q }}<button class="btn btn-primary" type="submit">{% translate "Search" %}</button></div>
@@ -24,7 +24,7 @@
     {{ loan_filter.form.borrower_q }}
     <details id="loan-filters" class="mt-1" {% if loan_filter.form.errors or filters_open %}open{% endif %}><summary>{% translate "More filters" %}</summary>
       <div class="row g-3 mt-1">
-        {% for field in loan_filter.form %}{% if field.name != 'q' and field.name != 'borrower_q' %}<div class="col-sm-6 col-xl-4"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endif %}{% endfor %}
+        {% for field in loan_filter.form %}{% if field.name != 'q' and field.name != 'borrower_q' and field.name != 'sort' %}<div class="col-sm-6 col-xl-4"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endif %}{% endfor %}
         <div class="d-flex gap-2"><button class="btn btn-outline-primary" type="submit">{% translate "Apply filters" %}</button><a class="btn btn-outline-secondary" href="{{ request.path }}">Clear all</a></div>
       </div>
     </details>
@@ -46,6 +46,7 @@
       <div class="directory-results-toolbar">
         <div><h2 id="loan-results-title" class="h6 mb-0" tabindex="-1">{% blocktranslate count total=page_obj.paginator.count %}{{ total }} loan record found{% plural %}{{ total }} loan records found{% endblocktranslate %}</h2>{% if page_obj.paginator.count %}<span class="small text-body-secondary">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }}</span>{% endif %}</div>
         <div class="directory-results-options">
+          <div><label class="visually-hidden" for="{{ loan_filter.form.sort.id_for_label }}">{{ loan_filter.form.sort.label }}</label>{{ loan_filter.form.sort }}</div>
           <div class="form-check mb-0"><input class="form-check-input" form="loan-search-form" type="checkbox" name="amounts" value="1" id="directory-amounts" {% if show_amounts %}checked{% endif %}><label class="form-check-label small" for="directory-amounts">Show current balances</label><noscript><button class="btn btn-sm btn-outline-primary" form="loan-search-form">Apply</button></noscript></div>
           {% if can_export %}{% querystring export="xlsx" page=None as export_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ export_url }}" hx-boost="false" data-loan-export title="Includes every matching page, regardless of selected checkboxes">Export all matching loans (Excel)</a>{% endif %}
         </div>
@@ -79,7 +80,7 @@
     {% endif %}
     <details class="small mt-3"><summary>About amounts, ordering and source records</summary>      <p class="small text-body-secondary">{% translate "Principal is the amount recorded when the loan was created or imported. Open the loan for current balances and the collection amount." %}</p>
       <p class="small text-body-secondary">Current balances are calculated only for active loans on this page. Eligible unposted interest is included where supported; retained contracts may show recorded debt only. Unavailable amounts are not zero.</p>
-      <p class="small text-body-secondary">Open loans first, then completed records, newest original loan dates first. Unknown dates appear last within each group.</p>
+      <p class="small text-body-secondary">The default order shows open loans first, then completed records, with newest original loan dates first. Use Sort by to change this order.</p>
       {% if has_retained_source_rows %}<p class="small text-body-secondary">Source records awaiting admission retain their original claims and documents. Open them to review unresolved details.</p>{% endif %}
       {% if historical_mapping_filter %}<p class="alert alert-info py-2">Customer selection, licence and series filters show loans with local mappings. To find unadmitted source records, clear these filters and search the original loan number or customer name.</p>{% endif %}
 <p>Excel includes every matching page, separate loan-age and unpaid-interest months, principal, interest, fees, collateral and totals.</p></details>
