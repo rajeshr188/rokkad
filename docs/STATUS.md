@@ -274,8 +274,14 @@ rows remain active. Of 1,268 official documents, 1,265 loan tickets reference bo
 custom published layouts and profiles; active assignments remain and activity is
 current through 17 November. Preserve their writers, assignments, immutable
 revisions, artifacts, diagnostics and reprints. The sole remaining owner decision
-is whether to stop future creation/activation of the three unused product types;
-no stored row, reader or historical binding is proposed for deletion.
+was approved: future creation and activation of the three unused product types
+stops in the MVP. Catalog services, direct setup routes and the operator recovery
+command enforce flexible-only creation/activation; the UI labels non-flexible
+drafts as retained history. Existing rows, active versions, readers, loan
+bindings, servicing and recovery remain unchanged. This local change has not
+been pushed, merged or deployed. Twenty-seven focused catalog/setup tests pass;
+the adjacent operator, Workspace-creation and setup-action checks pass. Ruff,
+changed-file formatting, documentation links and migration drift also pass.
 
 The bounded Phase 2 policy-caller audit is complete. Compact setup requirements
 and the detailed checklist now share one private prospective series-policy/rate

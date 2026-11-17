@@ -63,7 +63,7 @@ class SetupExperienceTests(WorkspaceTestCase):
         )
 
     def test_primary_seed_is_one_flexible_draft_and_retry_preserves_terms(self):
-        (version,) = seed_default_loan_products(actor=self.owner, primary_only=True)
+        (version,) = seed_default_loan_products(actor=self.owner)
         self.assertEqual(version.product.code, "GOLD-FLEXIBLE")
         self.assertEqual(version.repayment_structure, "FLEXIBLE_PARTIAL_PAYMENT")
         self.assertEqual(version.status, "DRAFT")
@@ -71,7 +71,7 @@ class SetupExperienceTests(WorkspaceTestCase):
         m.LoanProduct.objects.filter(pk=version.product_id).update(
             name="Our flexible loan"
         )
-        (repeated,) = seed_default_loan_products(actor=self.owner, primary_only=True)
+        (repeated,) = seed_default_loan_products(actor=self.owner)
         self.assertEqual(repeated.pk, version.pk)
         self.assertEqual(list(m.LoanProductVersion.objects.values()), before)
         self.assertEqual(repeated.product.name, "Our flexible loan")
@@ -79,7 +79,11 @@ class SetupExperienceTests(WorkspaceTestCase):
         self.assertFalse(m.LoanProductVersion.objects.filter(status="ACTIVE").exists())
 
     def test_product_get_retains_unused_catalogue_and_separates_it_from_primary(self):
-        versions = seed_default_loan_products(actor=self.owner)
+        from apps.tenant_apps.loans.services.product_catalog import (
+            _seed_default_loan_products,
+        )
+
+        versions = _seed_default_loan_products(actor=self.owner)
         before = list(m.LoanProductVersion.objects.order_by("pk").values())
         response = self.client.get(self.url("loan_product_list"))
         self.assertEqual(response.status_code, 200)
@@ -95,11 +99,44 @@ class SetupExperienceTests(WorkspaceTestCase):
         ):
             self.assertEqual(product.versions.all()[0].loan_count, 0)
         self.assertEqual(
-            len(versions), 4, "explicit old catalogue seeding remains supported"
+            len(versions), 4, "historical catalogue fixtures remain readable"
         )
+        self.assertContains(response, "new activation is closed in the MVP", count=3)
+        self.assertContains(response, "Create next version", count=1)
+
+        retained = next(
+            version
+            for version in versions
+            if version.repayment_structure != "FLEXIBLE_PARTIAL_PAYMENT"
+        )
+        create_response = self.client.get(
+            reverse(
+                "workspace_loans:loan_product_version_create",
+                args=[self.tenant.slug, retained.product_id],
+            ),
+            follow=True,
+        )
+        self.assertRedirects(create_response, self.url("loan_product_list"))
+        self.assertContains(create_response, "read-only in the MVP")
+
+        activate_response = self.client.post(
+            reverse(
+                "workspace_loans:loan_product_version_activate",
+                args=[self.tenant.slug, retained.pk],
+            ),
+            follow=True,
+        )
+        self.assertRedirects(activate_response, self.url("loan_product_list"))
+        self.assertContains(activate_response, "read-only in the MVP")
+        retained.refresh_from_db()
+        self.assertEqual(retained.status, "DRAFT")
 
     def test_other_active_product_stays_in_the_ordinary_catalogue(self):
-        versions = seed_default_loan_products(actor=self.owner)
+        from apps.tenant_apps.loans.services.product_catalog import (
+            _seed_default_loan_products,
+        )
+
+        versions = _seed_default_loan_products(actor=self.owner)
         m.LoanProductVersion.objects.filter(pk=versions[0].pk).update(status="ACTIVE")
         response = self.client.get(self.url("loan_product_list"))
         self.assertEqual(

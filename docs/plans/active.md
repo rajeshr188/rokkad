@@ -72,9 +72,11 @@ rejected experiments or expired release windows active.
    The authorized production aggregate is now complete. It proves policy scope/
    method breadth and custom document authoring are active production contracts,
    so both remain. All product-bound loans use flexible partial payment; the three
-   other structures exist only as zero-binding drafts. Await the owner decision on
-   stopping their future creation/activation while preserving every stored draft,
-   historical loan and reader.
+   other structures exist only as zero-binding drafts. The owner approved stopping
+   their future creation/activation while preserving every stored draft, active
+   historical configuration, loan binding, servicing path and reader. The local
+   flexible-only boundary is verified locally and now awaits a scoped commit; it
+   is not pushed, merged or deployed.
 
 ## Housekeeping finish line
 

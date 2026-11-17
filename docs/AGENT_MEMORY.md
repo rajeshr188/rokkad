@@ -94,8 +94,11 @@ approvals are not authority to repeat an operation.
   at Workspace and Series scope, including PAPER and STARTED_WEEKS cohorts, so no
   policy reduction is supported. Custom layout/profile evidence is live: 1,265
   official tickets reference both and active assignments remain, so document
-  authoring/readers must remain. Only stopping future creation/activation of the
-  three unused product types remains an owner decision.
+  authoring/readers must remain. The owner approved the sole evidence-backed
+  reduction on 17 November: only flexible partial-payment versions may now be
+  created or activated. Preserve all stored versions, active historical
+  configurations, bindings, servicing/readers and recovery; this is not deletion
+  or automatic retirement authority.
 - The source-only [MVP capability inventory](implementation/mvp-capability-inventory-20261117.md)
   is complete. Funding is retained disabled for a later release; Khata is retained
   as-is by explicit owner decision; auction/import/document compatibility

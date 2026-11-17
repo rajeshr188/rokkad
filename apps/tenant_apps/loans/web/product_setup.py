@@ -11,7 +11,10 @@ from django.views.decorators.http import require_POST
 from apps.tenant_apps.loans.access import loans_setup_required
 from apps.tenant_apps.loans.forms import LoanProductVersionDraftForm
 from apps.tenant_apps.loans.models import LoanProduct, LoanProductVersion
-from apps.tenant_apps.loans.services.product_catalog import PRIMARY_PRODUCT_CODE
+from apps.tenant_apps.loans.services.product_catalog import (
+    MVP_REPAYMENT_STRUCTURE,
+    PRIMARY_PRODUCT_CODE,
+)
 from apps.tenant_apps.loans.services import (
     activate_product_version,
     create_product_version_draft,
@@ -36,6 +39,10 @@ def loan_product_list(request):
     )
     primary, other = [], []
     for product in products:
+        product.mvp_creation_supported = any(
+            version.repayment_structure == MVP_REPAYMENT_STRUCTURE
+            for version in product.versions.all()
+        )
         if product.code == PRIMARY_PRODUCT_CODE or any(
             v.status == "ACTIVE" for v in product.versions.all()
         ):
@@ -60,9 +67,7 @@ def loan_product_list(request):
 @loans_setup_required
 def loan_product_seed_defaults(request):
     try:
-        seed_default_loan_products(
-            actor=request.user, request=request, primary_only=True
-        )
+        seed_default_loan_products(actor=request.user, request=request)
     except ValueError as exc:
         messages.error(request, str(exc))
     else:
@@ -139,12 +144,33 @@ def loan_product_version_create(request, product_pk):
     product = get_object_or_404(
         LoanProduct, pk=product_pk, workspace=request.loans_workspace
     )
+    if not product.versions.filter(
+        repayment_structure=MVP_REPAYMENT_STRUCTURE
+    ).exists():
+        messages.error(
+            request,
+            "This retained repayment type is read-only in the MVP; its saved versions remain available for history.",
+        )
+        return redirect(
+            setup_link(
+                request,
+                reverse(
+                    "workspace_loans:loan_product_list",
+                    kwargs={"workspace_slug": request.workspace.slug},
+                ),
+            )
+        )
     active = product.versions.filter(status="ACTIVE").first()
     initial = {}
     if active:
         for name in LoanProductVersionDraftForm.Meta.fields:
             initial[name] = getattr(active, name)
     form = LoanProductVersionDraftForm(request.POST or None, initial=initial)
+    form.fields["repayment_structure"].choices = [
+        choice
+        for choice in form.fields["repayment_structure"].choices
+        if choice[0] == MVP_REPAYMENT_STRUCTURE
+    ]
     if request.method == "POST" and form.is_valid():
         try:
             version = create_product_version_draft(

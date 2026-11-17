@@ -35,6 +35,11 @@ for each intended active Workspace when deploying to an existing installation.
 Direct operator/import creation of Company rows does not invoke customer onboarding
 and must continue to prepare its own required configuration.
 
+The later [flexible-only MVP decision](2026-11-17-flexible-only-mvp-product-creation.md)
+supersedes this decision's four-draft creation breadth. Historical versions and
+their readers remain; ordinary and operator recovery preparation is now
+flexible-only.
+
 The setup page says “Choose your lending products” and “Enable for new loans.”
 The manual seed button is removed. Its old authorized POST endpoint is retained
 for compatibility; the operator command is the documented recovery path.

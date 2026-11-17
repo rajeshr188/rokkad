@@ -35,6 +35,7 @@ class DefaultProductDefinition:
 
 
 PRIMARY_PRODUCT_CODE = "GOLD-FLEXIBLE"
+MVP_REPAYMENT_STRUCTURE = LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value
 
 
 DEFAULT_PRODUCTS = (
@@ -74,16 +75,14 @@ DEFAULT_PRODUCTS = (
 
 
 @transaction.atomic
-def seed_default_loan_products(*, actor=None, request=None, primary_only=False):
+def seed_default_loan_products(*, actor=None, request=None):
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
         raise LoanProductCatalogError(
             "Product seeding requires an active tenant schema."
         )
     require_setup_administration(workspace_id, actor)
-    return _seed_default_loan_products(
-        actor=actor, request=request, primary_only=primary_only
-    )
+    return _seed_default_loan_products(actor=actor, request=request, primary_only=True)
 
 
 @transaction.atomic
@@ -149,6 +148,10 @@ def activate_product_version(version_id, *, actor=None, request=None):
         return version
     if version.status != LoanProductVersionStatus.DRAFT.value:
         raise LoanProductCatalogError("Only a draft product version can be activated.")
+    if version.repayment_structure != MVP_REPAYMENT_STRUCTURE:
+        raise LoanProductCatalogError(
+            "This retained repayment type is read-only in the MVP and cannot be activated."
+        )
     if (
         LoanProductVersion.objects.filter(
             product=version.product, status=LoanProductVersionStatus.ACTIVE.value
@@ -207,6 +210,10 @@ def create_product_version_draft(product_id, *, actor=None, request=None, **term
         raise LoanProductCatalogError(
             "Loan product was not found in the active workspace."
         ) from exc
+    if terms.get("repayment_structure") != MVP_REPAYMENT_STRUCTURE:
+        raise LoanProductCatalogError(
+            "Only flexible partial-payment product versions can be created in the MVP."
+        )
     if product.versions.filter(status=LoanProductVersionStatus.DRAFT.value).exists():
         raise LoanProductCatalogError(
             "Review the existing draft before creating another version."

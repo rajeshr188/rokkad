@@ -124,9 +124,12 @@ Under the local [focused setup decision](../adr/2026-11-16-focused-flexible-loan
 new customer Workspaces prepare one flexible-bullet product draft. Review its
 repayment rules, term bounds, operational grace and availability, then explicitly
 enable it. Drafts cannot be selected for new loans. Other active/historical
-products and existing loan bindings remain intact. Explicit historical/operator
-catalogue seeding still supports all four definitions; it preserves existing
-terms and statuses. This product choice does not configure or approve the licence,
+products and existing loan bindings remain intact. Following the 17 November
+production inventory and owner decision, ordinary and operator recovery seeding
+now prepares only the flexible definition. The other three definitions remain
+read-only historical configuration and cannot be newly created or activated in
+the MVP. Existing active versions are not automatically retired. This product
+choice does not configure or approve the licence,
 series or interest policies below. The local change is not claimed deployed;
 the earlier [preparation decision](../adr/2026-09-24-automatic-draft-loan-products.md)
 records the four-draft baseline.
