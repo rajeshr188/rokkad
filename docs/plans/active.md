@@ -19,19 +19,20 @@ rejected experiments or expired release windows active.
    zero migrations, pre/post backups and restored timer states pass. Keep current
    and compatible rollback anchors through the next observation checkpoint.
    Classify dated local evidence and remove only exact reproducible candidates.
+   The two local environments and compatible recovery checkout remain intentional;
+   global Docker reclaimable totals are not a deletion scope.
 2. **Integrate the release record efficiently.** Keep the documentation-only
    outcome on the existing task branch until its next intentional integration;
    do not buy a hosted run solely for result prose. Update clean main normally and
    retire this task branch only after its unique documentation and local-file
    checks. The port-8003 review remains until its owner-review purpose ends.
-3. **Audit PawnLoan policy resolution, then consolidate one bounded owner.** Trace
-   Workspace defaults, lending terms, economic-policy effective dates, origination
-   and monitoring callers. Explain the missing-policy failure and identify
-   duplicated resolution, validation or presentation. Then choose the next demonstrable
-   duplication in validation, policy resolution, orchestration or presentation.
-   Name its current callers, retained invariants and replacement owner; remove the
-   replaced implementation after boundary acceptance. Do not restart the rejected
-   origination/lifecycle redesign or create a second lending engine.
+3. **Consolidate prospective policy readiness vocabulary.** The audit confirms one
+   financial resolver/composer and a deliberately separate monitoring resolver.
+   Standardize the remaining prospective caller result and source/date-specific
+   error presentation, replacing the generic rate-readiness message and preserving
+   optional layout suppression. Keep historical paper admission and monitoring
+   contracts separate. Remove only replaced presentation branches after caller
+   acceptance; do not create a second resolver or restart lifecycle redesign.
 4. **Architecture refinement from measured findings.** Simplify responsibility
    boundaries using current domain contracts. No fresh rewrite, cache/queue,
    new framework or new configuration layer without a concrete current need.
@@ -62,7 +63,7 @@ remaining selected release work is controlled promotion and acceptance above.
   Report local-only, pushed, merged and deployed states explicitly. Keep Git
   publication batched; do not turn housekeeping into another CI project.
 
-## Integrated application batch; production promotion pending
+## Integrated application batch; deployed and accepted
 
 - [Production behavior restoration](../implementation/production-loan-restoration-20261116.md):
   familiar entry/workflow/lifecycle plus retained independent fixes; 788 selected
@@ -75,8 +76,9 @@ remaining selected release work is controlled promotion and acceptance above.
   archive compatibility correction and independent recovery acceptance. This is
   not authorization to deploy the rejected application artifact.
 
-These counts overlap. Publication/integration and both required CI runs are
-complete; production promotion/acceptance remain separate.
+These counts overlap. Publication/integration, both required CI runs and production
+promotion/acceptance are complete. The release record remains branch-scoped for
+the next intentional documentation integration.
 Extra product/scope/calculation retirement requires a read-only usage inventory;
 zero current active loans does not prove no historical/recovery dependency.
 

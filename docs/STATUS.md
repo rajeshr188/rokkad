@@ -113,6 +113,15 @@ Physical host reclaim is not measured. The [exact custody receipt](implementatio
 preserves every reviewed identity, decisions and proof hashes. Unresolved source
 builds stay held; resolving every historical hold does not block release review.
 
+The post-deployment [local and capacity review](implementation/local-environment-and-2gb-capacity-review-20261117.md)
+confirms VS Code, the clean root checkout and pushed task branch are aligned. Both
+local port-8000 development and port-8003 owner review environments retain current
+purposes; the compatible recovery checkout remains separate. A fresh production
+sample does not justify the $12 shared 2 GB/one-vCPU plan: current disk allocation
+cannot fit, used bytes leave no safe 50 GB reserve, and representative CPU/backup
+headroom is not yet established. No local deletion, service stop or provider change
+is made by this assessment.
+
 Release review reproduced a restoration regression: three slug-based generic
 Data tools aliases imported removed handlers. They now retain the supported
 retirement notice instead. Existing retirement tests cover these exact routes;
