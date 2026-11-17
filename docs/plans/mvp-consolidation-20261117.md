@@ -133,6 +133,16 @@ For each ordinary action, name one writer and one authoritative read model. Remo
 duplicate selectors, review composers or view orchestration only after all callers
 use the owner. Keep compatibility adapters narrow and named.
 
+Status: source audit complete. The
+[ordinary servicing ownership audit](../implementation/mvp-servicing-ownership-audit-20261117.md)
+maps repayment, full release, renewal, recognition/capitalization and reversal.
+Each action already converges on one atomic writer. Paper, batch, correction,
+renewal-aggregate and mistaken-closure adapters preserve distinct signed, dated,
+custody or dependency evidence and remain required. The audit rejects replacing
+small action queries with the much heavier detail loader or adding optional
+prepared-container APIs without a measured problem. No financial path is removed
+by this phase. Continue to bounded monitoring ownership in Phase 5.
+
 Required invariants:
 
 - payment allocation remains fee/interest/principal aware;

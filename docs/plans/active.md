@@ -41,8 +41,10 @@ rejected experiments or expired release windows active.
    disclosure now owns optional book-reconciliation presentation and links. The
    duplicate Classic detail sidebar is removed while action forms retain their
    contextual summary; browser coverage passes for Tabs, Classic, mobile and no-
-   JavaScript. Next map repayment/full-release read and writer ownership for the
-   first Phase 4 orchestration audit; the restricted
+   JavaScript. The Phase 4 source audit confirms one existing writer per ordinary
+   repayment, release, renewal, recognition and reversal action; evidence adapters
+   remain necessary and no artificial loader/prepared-input layer is added. Next
+   audit everyday monitoring versus Loan health ownership in Phase 5; the restricted
    aggregate production inventory remains pending. Funding, Khata,
    auctions, imports, document versions and Notify capabilities remain supported
    until source/data/recovery evidence and an owner decision change their state. Follow the

@@ -274,6 +274,16 @@ no-JavaScript fallback. No financial fact, selector, command or permission chang
 The selected ordinary-detail presentation consolidation is complete; Phase 4 begins
 with a read-only repayment/full-release ownership map before any code is removed.
 
+The Phase 4 [ordinary servicing ownership audit](implementation/mvp-servicing-ownership-audit-20261117.md)
+is complete across repayment, full release, renewal, interest recognition/
+capitalization and reversal. Each action already converges on one atomic writer.
+Paper receipt/closure, grouped release, recorded correction, renewal aggregate and
+mistaken-closure paths preserve distinct review, date, custody or dependency
+evidence and are retained. The audit rejects substituting the heavy detail loader
+for small action queries and rejects a new optional prepared-read API without a
+measured problem. No financial selector, writer, route or stored evidence changed;
+Phase 5 monitoring ownership is next.
+
 The redundant Workspace Loan applications launcher is removed. `/w/<slug>/loans/`
 now redirects to the supported Pawn loan directory, where the existing New loan
 action remains available. The port-8004 fictional review initially appeared to
