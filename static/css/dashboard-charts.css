@@ -1,0 +1,26 @@
+.dashboard-chart-track {
+  height: .45rem;
+  margin-top: .25rem;
+  overflow: hidden;
+  border-radius: .25rem;
+  background: var(--bs-secondary-bg);
+}
+
+.dashboard-chart-bar {
+  display: block;
+  height: 100%;
+  background: var(--bs-primary-text-emphasis);
+}
+
+.dashboard-chart-bar-alt {
+  background: var(--bs-warning-text-emphasis);
+}
+
+.dashboard-week {
+  display: grid;
+  gap: .5rem 1rem;
+}
+
+@media (min-width: 768px) {
+  .dashboard-week { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); }
+}

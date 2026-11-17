@@ -210,7 +210,7 @@ class DashboardPeriodReceiptTests(TestCase):
         self,
     ):
         today = timezone.localdate()
-        start = today - timedelta(days=6)
+        start = today - timedelta(days=8)
         with workspace_context(self.workspace.pk):
             loan = self.loan(self.workspace)
             self.event(
@@ -238,6 +238,12 @@ class DashboardPeriodReceiptTests(TestCase):
             self.assertEqual(result["activity"]["receipts"]["total"], Decimal("123"))
             self.assertEqual(result["activity"]["receipts"]["receipts_count"], 1)
             self.assertEqual(result["activity"]["receipts"]["interest"], Decimal("20"))
+            weeks = result["activity"]["weeks"]
+            self.assertEqual(
+                [(week["cash"], week["receipts"]) for week in weeks],
+                [(Decimal("980"), Decimal("123")), (Decimal("0"), Decimal("0"))],
+            )
+            self.assertEqual(weeks[1]["end"], today)
             self.assertIsNotNone(kept.pk)
 
 
@@ -348,10 +354,23 @@ class DashboardHttpTests(WorkspaceTestCase):
         self.client.force_login(viewer)
         response = self.client.get(self.url)
         self.assertEqual(response.context["dashboard_view"], "today")
+        self.assertNotContains(response, ">Business overview</a>")
         response = self.client.get(self.url, {"view": "risk", "section": "full"})
         self.assertContains(response, "Loan health")
         self.assertNotContains(response, "Loan monitoring guide")
         self.assertNotContains(response, "Monitoring administration")
+        for params in (
+            {"view": "business"},
+            {"view": "business", "section": "full"},
+            {"section": "overview"},
+        ):
+            self.assertEqual(self.client.get(self.url, params).status_code, 403)
+        business_permission = Permission.objects.get(codename="dashboard_view_business")
+        workspace_role_permissions(role, self.tenant).set([permission, business_permission])
+        response = self.client.get(self.url, {"section": "overview"})
+        self.assertContains(response, "Principal outstanding by metal")
+        self.assertContains(response, "Overdue loans by age")
+        self.assertContains(response, "Weekly recorded activity")
         workspace_role_permissions(role, self.tenant).clear()
         for section in ("queues", "overview", "health"):
             self.assertEqual(

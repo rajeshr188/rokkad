@@ -32,6 +32,11 @@ A local commit, merge or pull remains distinct from deployment. Follow the
 
 ## Current application behavior and acceptance
 
+Business overview uses a separate Workspace grant for full and partial views,
+defaulted to Owner and Admin. The dashboard leads with principal, recorded
+receipts and known overdue loans. Charts show principal by metal, overdue age
+linked to its worklist, and weekly recorded payouts and receipts.
+
 The Customers & parties list supports sorting by name, date added or party
 code in either direction. Name A–Z is the default. Sorting works with search
 and filters, and the list preserves the chosen order in pagination and

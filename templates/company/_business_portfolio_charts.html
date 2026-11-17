@@ -1,0 +1,40 @@
+{% load humanize loans_display %}
+<div class="row g-3 mb-4">
+  <section class="col-md-6" aria-labelledby="business-principal-chart-title">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h5" id="business-principal-chart-title">Principal outstanding by metal</h2>
+      <p class="small text-body-secondary">Active ordinary loans. Amounts in INR.</p>
+      <ul class="list-unstyled mb-2">
+        {% for row in business_overview.metal_summary %}
+        <li class="mb-2">
+          <div class="d-flex justify-content-between gap-2">
+            <span>{{ row.label }}</span>
+            <strong>{% if row.principal_outstanding != None %}₹{{ row.principal_outstanding|indian_money }}{% else %}Unavailable{% endif %}</strong>
+          </div>
+          {% include "company/_dashboard_chart_bar.html" with value=row.principal_outstanding scale=business_overview.metal_chart_max only %}
+        </li>
+        {% empty %}<li>No active ordinary loans.</li>{% endfor %}
+      </ul>
+      {% if business_overview.metal_summary %}<a class="small" href="#metal-portfolio-title">View collateral values and portfolio LTV</a>{% endif %}
+    </div></div>
+  </section>
+  <section class="col-md-6" aria-labelledby="business-overdue-chart-title">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h5" id="business-overdue-chart-title">Overdue loans by age</h2>
+      {% with health=business_overview.health %}
+      <p class="small text-body-secondary">{{ health.financial_count|intcomma }} of {{ health.loan_count|intcomma }} active ordinary loans have usable current assessments.</p>
+      {% endwith %}
+      <ul class="list-unstyled mb-2">
+        {% for row in business_overview.overdue_bands %}
+        <li class="mb-2">
+          <a class="d-flex justify-content-between gap-2" href="{{ dashboard_risk_url }}&amp;work={{ row.work }}"><span>{{ row.label }} past due</span><strong>{{ row.count|intcomma }}</strong></a>
+          {% include "company/_dashboard_chart_bar.html" with value=row.count scale=business_overview.overdue_chart_max alternate=True only %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% if business_overview.health.financial_count != business_overview.health.loan_count %}
+      <a class="small" href="{{ dashboard_risk_url }}&amp;work=assessment">Review assessment coverage</a>
+      {% endif %}
+    </div></div>
+  </section>
+</div>

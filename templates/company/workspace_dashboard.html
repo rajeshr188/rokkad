@@ -1,7 +1,7 @@
 {% extends 'base_tenant.html' %}
 {% load static humanize orgs_tags counter_navigation i18n %}
 {% block title %}{{ workspace.name }} Dashboard{% endblock %}
-{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/management.css' %}">{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/management.css' %}"><link rel="stylesheet" href="{% static 'css/dashboard-charts.css' %}">{% endblock %}
 {% block breadcrumbs %}
 {% include "components/navigation/breadcrumbs.html" with show_home=True workspace_name=workspace.name current_page="Dashboard" %}
 {% endblock %}

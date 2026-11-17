@@ -1,5 +1,6 @@
 """Workspace business metrics from canonical records, without risk recalculation."""
 
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.db.models import Count, Exists, OuterRef, Prefetch, Q
@@ -231,17 +232,56 @@ def get_business_overview(*, workspace, activity_start=None, activity_end=None):
         metal_summary=_finish_metal_summary(metal_groups),
     )
     if activity_start is not None:
+        weeks = [
+            {
+                "start": start,
+                "end": min(start + timedelta(days=6), activity_end),
+                "cash": ZERO,
+                "receipts": ZERO,
+            }
+            for offset in range(0, (activity_end - activity_start).days + 1, 7)
+            for start in (activity_start + timedelta(days=offset),)
+        ]
         result["activity"] = _activity(
-            workspace.pk, activity_start, activity_end, today
+            workspace.pk, activity_start, activity_end, today, weeks=weeks
         )
         result["activity"]["receipts"] = _receipt_activity(
-            workspace.pk, activity_start, activity_end, today
+            workspace.pk, activity_start, activity_end, today, weeks=weeks
+        )
+        result["activity"]["weeks"] = weeks
+        result["activity"]["weekly_max"] = max(
+            (row[key] or ZERO for row in weeks for key in ("cash", "receipts")),
+            default=ZERO,
         )
     result["health"] = get_dashboard_health_summary(workspace=workspace)
+    result["metal_chart_max"] = max(
+        (row["principal_outstanding"] or ZERO for row in result["metal_summary"]),
+        default=ZERO,
+    )
+    health = result["health"]
+    result["overdue_bands"] = [
+        {"label": label, "work": work, "count": health[key]}
+        for label, work, key in (
+            ("1–29 days", "dpd1", "dpd_1_29"),
+            ("30–59 days", "dpd30", "dpd_30_59"),
+            ("60–89 days", "dpd60", "dpd_60_89"),
+            ("90+ days", "dpd90", "dpd_90_plus"),
+        )
+    ]
+    result["overdue_chart_max"] = max(row["count"] for row in result["overdue_bands"])
+    result["known_overdue_count"] = sum(row["count"] for row in result["overdue_bands"])
     return result
 
 
-def _activity(workspace_id, start, end, today):
+def _add_week_amount(weeks, start, effective_date, key, amount):
+    if weeks is None:
+        return
+    row = weeks[(effective_date - start).days // 7]
+    if row[key] is not None:
+        row[key] = None if amount is None else row[key] + amount
+
+
+def _activity(workspace_id, start, end, today, *, weeks=None):
     # Reversed issues are excluded using today's knowledge even when the reversal
     # falls outside the selected issue period. Closed loans remain historical issues.
     reversals = PawnLoanEvent.objects.filter(
@@ -260,9 +300,9 @@ def _activity(workspace_id, start, end, today):
     )
     cash = ZERO
     unavailable = 0
-    for payload in (
+    for effective_date, payload in (
         openings.filter(event_kind="DISBURSAL")
-        .values_list("payload", flat=True)
+        .values_list("effective_date", "payload")
         .iterator(chunk_size=1000)
     ):
         try:
@@ -281,6 +321,8 @@ def _activity(workspace_id, start, end, today):
             cash += amount
         except KeyError, TypeError, ValueError, InvalidOperation:
             unavailable += 1
+            amount = None
+        _add_week_amount(weeks, start, effective_date, "cash", amount)
     days = (end - start).days + 1
     return dict(
         start=start,
@@ -293,7 +335,7 @@ def _activity(workspace_id, start, end, today):
     )
 
 
-def _receipt_activity(workspace_id, start, end, today):
+def _receipt_activity(workspace_id, start, end, today, *, weeks=None):
     """Actual-date repayment/release receipts with existing reversal/component rules."""
     reversals = PawnLoanEvent.objects.filter(
         workspace_id=workspace_id,
@@ -307,7 +349,9 @@ def _receipt_activity(workspace_id, start, end, today):
     ).filter(~Exists(reversals))
     principal = interest = fees = ZERO
     count = unavailable = 0
-    for payload in receipts.values_list("payload", flat=True).iterator(chunk_size=250):
+    for effective_date, payload in receipts.values_list(
+        "effective_date", "payload"
+    ).iterator(chunk_size=250):
         count += 1
         try:
             values = payload["values"]
@@ -322,8 +366,11 @@ def _receipt_activity(workspace_id, start, end, today):
             principal += amounts[0]
             interest += amounts[1]
             fees += amounts[2]
+            total = sum(amounts, ZERO)
         except KeyError, TypeError, ValueError, InvalidOperation, AttributeError:
             unavailable += 1
+            total = None
+        _add_week_amount(weeks, start, effective_date, "receipts", total)
     return dict(
         receipts_count=count,
         unavailable_receipts=unavailable,

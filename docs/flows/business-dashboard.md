@@ -9,16 +9,24 @@ tags: [dashboard, metrics, loans]
 
 ## Choose the task
 
-The dashboard now has three views under the existing loan-read permission.
-Owners, administrators and platform overrides start at **Business overview**;
-other loan viewers start at **Today**. Choose another view within your existing
-permissions. Selection stays in the URL and does not grant rights or change roles.
+The dashboard has three views. **Today** and **Loan health** require loan-read
+permission. **Business overview** additionally requires the stored
+`dashboard.business.view` permission, granted to Owner and Admin by default.
+Authorized Owners, Admins and platform overrides start at Business overview.
+Other loan viewers start at Today, and the Workspace Owner can delegate Business
+overview through role settings. See the
+[dashboard access decision](../adr/2026-11-18-business-dashboard-access-and-charts.md).
 
 | View | Contents |
 | --- | --- |
 | Today | Borrower/loan search, today's actual-date recorded activity and draft/payout/payment/schedule queues. |
 | Business overview | Current portfolio, period lending and repayment/release receipts, and major known exceptions. |
 | Loan health | Saved-assessment DPD bands, financial/valuation/position coverage, product exposure and paginated worklists. |
+
+Business overview shows principal by metal, overdue cases by age, and recorded
+new-loan payouts alongside repayment and release receipts in seven-day periods.
+The activity date filter applies to recorded transactions. Current portfolio and
+assessment charts describe the position as of the dashboard date.
 
 Only the selected view loads. Use its loading/retry control or **Open this view
 without deferred loading** for the server-rendered fallback. Tabs keep activity
