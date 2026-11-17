@@ -566,6 +566,7 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
                 )
 
     def test_form_and_history_offer_a_preserving_amendment(self):
+        original_policy = model_to_dict(self.policy)
         request = RequestFactory().get("/", {"section": "monitoring"})
         request.user, request.workspace = self.actor, self.tenant
         page = pawn_economics_setup(request)
@@ -577,7 +578,13 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         request = RequestFactory().get("/", {"amend_monitoring": self.policy.pk})
         request.user, request.workspace = self.actor, self.tenant
         page = pawn_economics_setup(request)
-        self.assertContains(page, "Review the limits before saving")
+        self.assertContains(page, "Proposed warning levels")
+        self.assertContains(
+            page, "These values are saved only after preview and confirmation."
+        )
+        self.assertContains(
+            page, "Saving adds a new version and preserves earlier history."
+        )
         self.assertContains(page, "Amend monitoring policy")
         self.assertContains(page, "Preview monitoring change")
         self.assertContains(page, f'value="{self.policy.pk}"')
@@ -585,6 +592,9 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         data["license"], data["supersedes"] = "", self.policy.pk
         form = LoanMonitoringPolicyForm(data, workspace=self.tenant, actor=self.actor)
         self.assertTrue(form.is_valid(), form.errors)
+        self.policy.refresh_from_db()
+        self.assertEqual(model_to_dict(self.policy), original_policy)
+        self.assertEqual(LoanMonitoringPolicy.objects.count(), 1)
 
     def test_amendment_post_preserves_mode_on_error_and_rejects_repeat(self):
         data = self.amendment_data()
