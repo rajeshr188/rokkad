@@ -250,7 +250,8 @@ read-only across explicit RLS scopes and emits one anonymous aggregate containin
 only enums/statuses, counts and maximum dates. It excludes identity, references,
 money, rates, limits, names, definitions, payloads and paths.
 
-Six inventory tests pass, including a real scoped ORM query; Ruff and Black pass.
+Seven inventory tests pass, including a real scoped ORM query and a two-Workspace
+anonymous merge under a `NOSUPERUSER NOBYPASSRLS` role; Ruff and Black pass.
 The fictional port-8004 rehearsal succeeds for one Workspace and validates query
 shape only. No production command has run, and no creation or navigation boundary
 has changed. Production access and all three product-scope decisions remain owner

@@ -72,9 +72,11 @@ It excludes product/layout/profile names and codes, customer/staff identity, loa
 or document references, money, rates, LTV/fee values, addresses, definitions,
 payloads, source snapshots, assets, paths and raw evidence.
 
-Six tests cover the output allowlist, cohort merge, scoped and all-Workspace
-operator modes, invalid scope rejection and a real Workspace-scoped ORM query.
-Ruff and Black pass. A real command rehearsal against the fictional port-8004
+Seven tests cover the output allowlist, cohort merge, scoped and all-Workspace
+operator modes, invalid scope rejection, a real Workspace-scoped ORM query and a
+two-Workspace query under a `NOSUPERUSER NOBYPASSRLS` role. The restricted test
+proves each report sees only its active Workspace and the merged report contains
+no Workspace identity. Ruff and Black pass. A real command rehearsal against the fictional port-8004
 review database succeeded for one Workspace. It showed four product versions,
 seven product-bound fictional loans, three economic-policy rows, three metal-rate
 rows, one built-in official ticket and no custom layout/profile rows or assignments.

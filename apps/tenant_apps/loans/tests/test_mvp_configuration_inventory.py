@@ -3,11 +3,15 @@ from datetime import datetime, timezone
 from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
+from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import CommandError, OutputWrapper
-from django.test import SimpleTestCase
+from django.db import connection, transaction
+from django.test import SimpleTestCase, TransactionTestCase
 
+from apps.orgs.models import Company
+from apps.tenancy.context import workspace_context
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans.models import LoanProduct, LoanProductVersion
 from apps.tenant_apps.loans.selectors.mvp_configuration_inventory import (
@@ -240,6 +244,73 @@ class MvpConfigurationInventoryQueryTests(WorkspaceTestCase):
         rendered = str(report)
         self.assertNotIn("PRIVATE-CODE", rendered)
         self.assertNotIn("Private product name", rendered)
+
+
+class MvpConfigurationInventoryRlsTests(TransactionTestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        suffix = uuid4().hex[:12]
+        cls.role = f"mvp_inventory_{suffix}"
+        quoted_role = connection.ops.quote_name(cls.role)
+        with connection.cursor() as cursor:
+            cursor.execute(f"CREATE ROLE {quoted_role} NOLOGIN NOSUPERUSER NOBYPASSRLS")
+            cursor.execute(f"GRANT USAGE ON SCHEMA public TO {quoted_role}")
+            cursor.execute(
+                f"GRANT SELECT ON ALL TABLES IN SCHEMA public TO {quoted_role}"
+            )
+        owner = get_user_model().objects.create_user(username=f"mvp-rls-{suffix}")
+        cls.first = Company.objects.create(
+            name="First private workspace",
+            schema_name=f"mvp-inventory-one-{suffix}",
+            owner=owner,
+            creator=owner,
+        )
+        cls.second = Company.objects.create(
+            name="Second private workspace",
+            schema_name=f"mvp-inventory-two-{suffix}",
+            owner=owner,
+            creator=owner,
+        )
+        for workspace, code in (
+            (cls.first, "FIRST-PRIVATE"),
+            (cls.second, "SECOND-PRIVATE"),
+        ):
+            with workspace_context(workspace.pk):
+                LoanProduct.objects.create(
+                    workspace=workspace, code=code, name=f"{code} name"
+                )
+
+    def test_restricted_role_reports_only_active_workspace_and_merge_is_anonymous(self):
+        reports = []
+        for workspace in (self.first, self.second):
+            with workspace_context(workspace.pk):
+                self._assume_runtime_role()
+                report = mvp_configuration_inventory()
+                self.assertEqual(report["products"]["catalog"][0]["count"], 1)
+                self.assertNotIn("PRIVATE", str(report))
+                reports.append(report)
+
+        merged = merge_mvp_configuration_inventories(reports)
+        self.assertEqual(merged["workspace_count"], 2)
+        self.assertEqual(merged["products"]["catalog"][0]["count"], 2)
+        self.assertNotIn("workspace_id", {key.lower() for key in _all_keys(merged)})
+
+    def _assume_runtime_role(self):
+        with connection.cursor() as cursor:
+            cursor.execute(f"SET LOCAL ROLE {connection.ops.quote_name(self.role)}")
+
+    @classmethod
+    def tearDownClass(cls):
+        quoted_role = connection.ops.quote_name(cls.role)
+        with connection.cursor() as cursor:
+            cursor.execute("RESET ROLE")
+            cursor.execute(f"DROP OWNED BY {quoted_role}")
+            cursor.execute(f"DROP ROLE {quoted_role}")
+        super().tearDownClass()
+
+    def _fixture_teardown(self):
+        pass
 
 
 _COMMAND = (
