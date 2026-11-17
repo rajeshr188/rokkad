@@ -1,0 +1,19 @@
+{% load loans_display %}
+{% if loan.state == 'ACTIVE' %}
+<section class="card mb-3" data-loan-block="header" aria-labelledby="daily-position-title">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h2 class="h6 mb-0" id="daily-position-title">Daily position</h2>
+      {% if risk_assessment %}<span class="badge {% if risk_assessment.severity == 'CRITICAL' or risk_assessment.severity == 'HIGH' %}text-bg-danger{% elif risk_assessment.severity == 'MEDIUM' %}text-bg-warning{% else %}text-bg-success{% endif %}">{{ risk_assessment.severity|title }}</span>{% endif %}
+    </div>
+    <div class="row g-3">
+      <div class="col-6 col-lg-2"><div class="small text-body-secondary">{% if accrual_previews %}Recorded total so far{% else %}Total pending{% endif %}</div><strong>{% if collection_position %}&#8377;{{ collection_position.balance.total_due|indian_money }}{% else %}Unavailable{% endif %}</strong>{% if accrual_previews %}<div class="small text-warning">Interest review required</div>{% endif %}</div>
+      <div class="col-6 col-lg-2"><div class="small text-body-secondary">Maturity date</div><strong>{{ business_maturity_date|date:"d/m/Y"|default:"Unknown" }}</strong>{% if risk_assessment %}<div class="small">{% if risk_assessment.days_to_maturity < 0 %}{{ risk_assessment.days_to_maturity|stringformat:"d"|cut:"-" }} days past maturity{% elif risk_assessment.days_to_maturity == 0 %}Due today{% else %}{{ risk_assessment.days_to_maturity }} days remaining{% endif %}</div>{% endif %}</div>
+      <div class="col-6 col-lg-2"><div class="small text-body-secondary">Days overdue</div><strong>{% if delinquency %}{{ delinquency.assessment.days_past_due }}{% else %}Unknown{% endif %}</strong></div>
+      <div class="col-6 col-lg-2"><div class="small text-body-secondary">Collateral</div><strong>{{ loan.collateral_items.count }} item{{ loan.collateral_items.count|pluralize }}</strong><div class="small">{% if collateral_valuation.eligible_collateral_value != None %}Value &#8377;{{ collateral_valuation.eligible_collateral_value|indian_money }}{% else %}Value unknown{% endif %}</div></div>
+      <div class="col-6 col-lg-2"><div class="small text-body-secondary">Current LTV</div><strong>{% if collateral_valuation.ltv.ltv_ratio != None %}{{ collateral_valuation.ltv.ltv_ratio|ratio_percent:2 }}%{% else %}Unknown{% endif %}</strong></div>
+      <div class="col-6 col-lg-2"><div class="small text-body-secondary">Last payment</div><strong>{{ last_payment_date|date:"d/m/Y"|default:"None recorded" }}</strong></div>
+    </div>
+  </div>
+</section>
+{% endif %}

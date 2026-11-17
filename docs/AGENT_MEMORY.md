@@ -20,7 +20,10 @@ approvals are not authority to repeat an operation.
   fallback. Daily work has one state-aware primary action plus an Actions menu.
   When interest periods await finalization, interest review owns the primary action
   and displayed recorded amounts must explicitly say they are not a final
-  collection quote. This presentation never changes financial or evidence writers.
+  collection quote. Active detail starts with a Daily position and uses four
+  sections: Overview, Payments, Collateral, and Documents & history. Recording,
+  corrections and technical evidence belong with records, not routine Overview.
+  This presentation never changes financial or evidence writers.
 
 - The proposed JCL pre-auction reminder is a separate customer-grouped print
   workflow, not the statutory auction notice and not generic Notify delivery.

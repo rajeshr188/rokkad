@@ -13,10 +13,17 @@
     const slots = Array.from(root.querySelectorAll('[data-loan-block]'), node => {
       const marker = document.createComment('loan-layout-position');
       node.before(marker);
+      const region = {
+        money: 'payments',
+        print: 'records',
+        documents: 'records',
+        history: 'records',
+        followup: 'records',
+      }[node.dataset.loanBlock] || node.dataset.loanBlock;
       return {
         node,
         marker,
-        region: node.dataset.loanBlock === 'print' ? 'documents' : node.dataset.loanBlock,
+        region,
       };
     });
     const folded = Array.from(root.querySelectorAll('details[data-loan-section]'), node => ({node, open: node.open}));

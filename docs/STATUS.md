@@ -45,6 +45,14 @@ horizontal overflow. The focused Django assertion is updated, but its runner is
 blocked by the existing disposable-test-database migration stall reproduced in
 both host and isolated Docker owner environments.
 
+The next separately committable loan-detail slice adds an active-loan **Daily
+position** for recorded amount, maturity, overdue days, collateral value/LTV and
+last payment; unknown facts stay unknown. Six enhanced tabs are consolidated to
+Overview, Payments, Collateral and Documents & history. Recording provenance,
+correction controls and technical evidence move from Overview into records. Live
+authenticated Chromium acceptance passes for active, draft and approved loans at
+390 px with the four exact sections and no horizontal overflow.
+
 The loan directory now consolidates each row's Open/Review, Payment, Close /
 release, Reminder and eligible Print shortcuts under one compact **Actions**
 dropdown. Existing permissions and review destinations remain authoritative;
