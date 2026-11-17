@@ -252,6 +252,16 @@ closing and native-active lifecycle tests plus 21 submission-guard/CI-selection
 tests pass. The new partial remains in the reviewed loan-UI browser-check set; no
 financial selector, writer, permission, route or stored evidence changed.
 
+The third Phase 3 slice removes the two adjacent duplicate optional-book blocks
+from ordinary detail and puts their review and Loan health links inside the
+existing Evidence behind these amounts disclosure. That disclosure already owns
+the independent transaction-coverage, optional book, valuation, calculation and
+saved-assessment meanings. Recorded-paper source identity, actual collection
+position and unavailable earlier history remain visible separately. One focused
+review/retry/detail regression and 44 monitoring, servicing-eligibility and paper-
+repayment tests pass. The evidence partial is included in the reviewed loan-UI
+browser-check set; no selector, review record, authority or stored fact changed.
+
 The redundant Workspace Loan applications launcher is removed. `/w/<slug>/loans/`
 now redirects to the supported Pawn loan directory, where the existing New loan
 action remains available. The port-8004 fictional review initially appeared to

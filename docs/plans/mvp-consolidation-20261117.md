@@ -96,9 +96,12 @@ the browser. The second slice gives ordinary primary/secondary actions one share
 server-rendered partial and removes the duplicate close/release button shown for
 an imported opening loan. The audit retains both the collectible servicing
 position and finalized recorded balance because they answer different financial
-questions. No layout preference, command, selector or lifecycle rule was removed.
-Next inspect whether the detail page repeats evidence/provenance explanations that
-can share an owner without concealing unknown or incompatible financial evidence.
+questions. The third slice makes the existing Evidence behind these amounts
+disclosure the sole detail-page owner of optional book-reconciliation status,
+explanation and review/navigation controls; recorded-paper source facts and
+unavailable-history warnings remain separate. No layout preference, command,
+selector or lifecycle rule was removed. Next inspect the repeated original-term
+summary/sidebar fields while preserving the complete no-JavaScript reading path.
 
 The Workspace `/loans/` launcher is also retired: with PawnLoan as the sole
 supported customer-loan workflow, that URL now opens the existing loan directory

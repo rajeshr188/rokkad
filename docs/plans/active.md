@@ -37,8 +37,10 @@ rejected experiments or expired release windows active.
    server-rendered header and one shared action partial. The duplicate imported-
    opening close/release button and redundant Loans application-choice page are
    removed; the Workspace Loans root opens the directory directly. The collection
-   position and recorded balance remain separate by design. Next inspect duplicate
-   detail evidence/provenance presentation; the restricted
+   position and recorded balance remain separate by design. The canonical evidence
+   disclosure now owns optional book-reconciliation presentation and links. Next
+   inspect repeated original-term/sidebar fields while preserving no-JavaScript;
+   the restricted
    aggregate production inventory remains pending. Funding, Khata,
    auctions, imports, document versions and Notify capabilities remain supported
    until source/data/recovery evidence and an owner decision change their state. Follow the
