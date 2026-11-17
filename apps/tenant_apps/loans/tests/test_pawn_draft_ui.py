@@ -3865,6 +3865,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
             workspace=self.tenant, initial={"loan_date": date(2026, 7, 18)}
         )
         self.assertNotIn("series", form.initial)
+        self.assertIsNone(form["tenure_months"].value())
         LoanLicense.objects.all().update(expires_on=date(2026, 6, 1))
         type(self.product_version).objects.filter(pk=self.product_version.pk).update(
             available_from=date(2027, 1, 1)

@@ -40,9 +40,15 @@ visible while balance calculation and Excel export sit under List options. A
 separate new-loan regression is fixed: selecting a running series now applies
 that series/date's effective standing tenure, so an updated 12-month lending
 configuration no longer leaves the form's former three-month presentation
-fallback in place. The existing explicit Change control still permits a
-supported operator-entered tenure after the standing value loads. Ruff and 27
-focused direct-entry/directory tests pass.
+fallback in place. The follow-up removes that fallback entirely when the complete
+effective licence/register policy has no tenure: New loan leaves the required
+field blank and explains that staff must enter the actual agreement. Applicable
+lending rules link directly to the register-scoped tenure action, and broader
+configuration review now warns prominently that listed narrower policies remain
+unchanged. The existing explicit Change control still permits a supported
+operator-entered tenure after a standing value loads. Ruff passes; five focused
+regressions pass after one corrected HTML-escaping assertion, and its exact rerun
+passes.
 
 The committed local MVP presentation also adds owner-facing
 portfolio reads. Dashboard Business view groups active ordinary loans by their

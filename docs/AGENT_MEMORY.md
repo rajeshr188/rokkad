@@ -17,9 +17,11 @@ approvals are not authority to repeat an operation.
 
 - Ordinary new-loan entry must re-resolve the selected series/date's standing
   tenure when the series changes. The form may start without a series when more
-  than one register is running; do not let its presentation fallback become the
-  saved agreement by silently retaining an old three-month value. Staff may use
-  the existing explicit Change control after the standing term is loaded.
+  than one register is running. When the complete effective policy has no
+  standing tenure, leave the agreement field blank and require the actual term;
+  never present an invented three-month fallback. Staff may use the existing
+  explicit Change control after a standing term is loaded. Broader setup reviews
+  must prominently disclose narrower complete policies that remain unchanged.
 
 - Owner portfolio presentation uses canonical recorded principal for active-loan
   money and usable current saved assessments for collateral value/economic-exposure

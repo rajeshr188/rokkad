@@ -267,7 +267,7 @@ def pawn_loan_create(request):
         initial=initial,
         can_override_ltv=request.loans_workspace_access.can("loan.ltv.override"),
     )
-    if presentation["entry_changing"]:
+    if request.POST.get("action") == "entry_change":
         try:
             series = form.fields["series"].clean(form.data.get("series"))
             loan_date = form.fields["loan_date"].clean(form.data.get("loan_date"))
@@ -290,9 +290,12 @@ def pawn_loan_create(request):
                 except PawnEconomicPolicyError:
                     pass
                 else:
-                    if policy.default_tenure_months:
-                        form.data = form.data.copy()
-                        form.data["tenure_months"] = str(policy.default_tenure_months)
+                    form.data = form.data.copy()
+                    form.data["tenure_months"] = (
+                        str(policy.default_tenure_months)
+                        if policy.default_tenure_months
+                        else ""
+                    )
     from .direct_entry_layout import direct_entry_layout_context
 
     layout_context = direct_entry_layout_context(request, form)
