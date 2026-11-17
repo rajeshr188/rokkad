@@ -20,8 +20,10 @@ approvals are not authority to repeat an operation.
   the bounded prospective policy-caller pass is complete: setup requirements and
   its detailed checklist share one dated series-policy/rate helper, while appraisal,
   transaction, historical and saved-agreement contracts remain separate. Next
-  simplify ordinary Pawn presentation/read ownership and obtain the privacy-bounded
-  production inventory. Funding, Khata, auctions,
+  continue ordinary Pawn presentation/read ownership: both supported detail layouts
+  now use one canonical server-rendered header, with Classic still the no-JavaScript
+  fallback and Tabs moving the same blocks client-side. Obtain the privacy-bounded
+  production inventory separately. Funding, Khata, auctions,
   imports, document versions and Notify remain supported until source/data/recovery
   evidence and an owner decision select stop-create/read-only/retirement. Never
   use file counts, hidden navigation or a point-in-time zero as deletion proof.

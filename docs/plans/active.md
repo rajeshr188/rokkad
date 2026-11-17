@@ -32,8 +32,9 @@ rejected experiments or expired release windows active.
    intentional application publication; do not create another resolver or restart
    the lifecycle redesign.
 4. **Execute the evidence-gated MVP consolidation plan.** The source capability
-   inventory and bounded prospective setup-policy consolidation are complete. Next
-   select the ordinary Pawn presentation/read-ownership slice; the restricted
+   inventory and bounded prospective setup-policy consolidation are complete. The
+   first ordinary-detail slice now gives Classic/no-JavaScript and Tabs one shared
+   server-rendered header. Next inspect duplicate action/balance presentation; the restricted
    aggregate production inventory remains pending. Funding, Khata,
    auctions, imports, document versions and Notify capabilities remain supported
    until source/data/recovery evidence and an owner decision change their state. Follow the
