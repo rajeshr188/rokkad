@@ -25,6 +25,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.vary import vary_on_headers
 from django.views.decorators.http import require_POST
@@ -61,6 +62,15 @@ from .services.sandbox_kyc import sandbox_available
 PARTY_EXPORT_FORMATS = {
     "csv": "text/csv",
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
+
+PARTY_DIRECTORY_SORTS = {
+    "name_asc": (gettext_lazy("Name (A–Z)"), ("display_name", "party_code", "pk")),
+    "name_desc": (gettext_lazy("Name (Z–A)"), ("-display_name", "party_code", "pk")),
+    "newest": (gettext_lazy("Newest added"), ("-created_at", "-pk")),
+    "oldest": (gettext_lazy("Oldest added"), ("created_at", "pk")),
+    "code_asc": (gettext_lazy("Party code (ascending)"), ("party_code", "pk")),
+    "code_desc": (gettext_lazy("Party code (descending)"), ("-party_code", "pk")),
 }
 
 
@@ -143,6 +153,9 @@ def _party_queryset_from_request(request):
     query = (request.GET.get("q") or "").strip()
     status = request.GET.get("status") or ""
     role_key = request.GET.get("role") or ""
+    sort = request.GET.get("sort", "name_asc")
+    if sort not in PARTY_DIRECTORY_SORTS:
+        sort = "name_asc"
 
     parties = (
         Party.objects.prefetch_related("roles__role_type")
@@ -153,7 +166,6 @@ def _party_queryset_from_request(request):
                 distinct=True,
             )
         )
-        .order_by("display_name", "party_code")
     )
 
     if query:
@@ -174,7 +186,8 @@ def _party_queryset_from_request(request):
             roles__status=PartyRole.RoleStatus.ACTIVE,
         )
 
-    return parties.distinct(), query, status, role_key
+    _, order_by = PARTY_DIRECTORY_SORTS[sort]
+    return parties.order_by(*order_by).distinct(), query, status, role_key, sort
 
 
 def _party_export_querystring(request):
@@ -334,7 +347,7 @@ def _image_file_from_data_uri(image_data):
 @never_cache
 @vary_on_headers("HX-Request", "HX-Target", "HX-History-Restore-Request", "HX-Boosted")
 def party_list(request):
-    parties, query, status, role_key = _party_queryset_from_request(request)
+    parties, query, status, role_key, sort = _party_queryset_from_request(request)
     export_format = request.GET.get("_export")
     if export_format:
         return _export_parties(request, parties, export_format)
@@ -363,6 +376,10 @@ def party_list(request):
             "query": query,
             "status": status,
             "role_key": role_key,
+            "sort": sort,
+            "sort_choices": [
+                (key, label) for key, (label, _) in PARTY_DIRECTORY_SORTS.items()
+            ],
             "status_choices": Party.PartyStatus.choices,
             "role_options": role_options,
             "can_export_parties": _can_export_party_data(request),

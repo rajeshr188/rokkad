@@ -32,6 +32,11 @@ A local commit, merge or pull remains distinct from deployment. Follow the
 
 ## Current application behavior and acceptance
 
+The Customers & parties list supports sorting by name, date added or party
+code in either direction. Name A–Z is the default. Sorting works with search
+and filters, and the list preserves the chosen order in pagination and
+filtered CSV/XLSX exports.
+
 Loan Overview shows the licence and series together and links directly to
 Business events. The event timeline explains effective-date ordering and shows
 events before the supporting correction histories. The loan list gives its sort
