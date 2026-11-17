@@ -61,6 +61,14 @@ approvals are not authority to repeat an operation.
   diagnosis. Both run repeatable-read/read-only and exclude identities, content,
   payloads, paths and provider identifiers. A local empty result is never
   production retirement evidence.
+- The owner approved the Notify MVP boundary on 17 November. The aggregate-only
+  production run covered six Workspaces and found no batches, policies, artifacts,
+  email jobs or webhook receipts; only two failed General/WhatsApp acceptance jobs,
+  one enabled integration and retained acceptance evidence existed. Generic admin
+  is therefore inspection-only and Workspace WhatsApp setup/test creation is closed.
+  Keep Loans creation, authenticated webhook/Party verification compatibility and
+  all historical readers. This is stop-create/read-only authority, not schema or
+  stored-row deletion authority.
 - The source-only [MVP capability inventory](implementation/mvp-capability-inventory-20261117.md)
   is complete. Funding is supported with usage unknown; Khata is implemented but
   lacks recorded production activation; auction/import/document compatibility

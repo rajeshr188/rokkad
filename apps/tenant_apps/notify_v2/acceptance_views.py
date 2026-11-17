@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
@@ -40,6 +41,8 @@ class TestConfirmationForm(forms.Form):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def acceptance_setup(request):
+    raise Http404("Workspace WhatsApp connection testing is outside the Notify MVP.")
+
     workspace = request.notify_v2_workspace
     form = TestReviewForm(
         request.POST if request.method == "POST" else None, workspace_id=workspace.pk

@@ -214,32 +214,6 @@ def index(request):
     )
 
 
-def _notify_admin_urls(request):
-    if not request.user.is_staff or not request.notify_v2_workspace_access.can(
-        "workspace.settings.manage"
-    ):
-        return {}
-    from apps.orgs.models import Domain
-
-    domain = (
-        Domain.objects.filter(tenant=request.workspace)
-        .order_by("-is_primary", "pk")
-        .first()
-    )
-    if domain is None:
-        return {}
-    return {
-        key: f"{request.scheme}://{domain.domain}"
-        + reverse(f"admin:notify_v2_{model}_changelist")
-        for key, model in {
-            "templates": "notificationtemplate",
-            "policies": "notificationpolicy",
-            "event_types": "notificationeventtype",
-            "recipients": "notificationrecipient",
-        }.items()
-    }
-
-
 @notify_v2_action_required("view")
 @never_cache
 def settings_overview(request):
@@ -249,24 +223,18 @@ def settings_overview(request):
         args=[request.workspace.slug],
     )
     whatsapp_readiness = assess_whatsapp_cloud_readiness()
-    workspace = getattr(request, "workspace", None)
-    admin_urls = _notify_admin_urls(request)
-    can_manage_admin_models = bool(admin_urls)
     context = {
         "notify_settings": settings_summary,
         "whatsapp_readiness": whatsapp_readiness,
-        "can_manage_admin_models": can_manage_admin_models,
-        "can_manage_whatsapp": bool(
-            workspace
-            and request.notify_v2_workspace_access.can("workspace.settings.manage")
-        ),
+        "can_manage_admin_models": False,
+        "can_manage_whatsapp": False,
         "counts": {
             "event_types": NotificationEventType.objects.filter(is_active=True).count(),
             "policies": NotificationPolicy.objects.filter(is_active=True).count(),
             "templates": NotificationTemplate.objects.filter(is_active=True).count(),
             "recipients": NotificationRecipient.objects.filter(is_active=True).count(),
         },
-        "admin_urls": admin_urls,
+        "admin_urls": {},
     }
     return render(request, "notify_v2/settings.html", context)
 
@@ -275,6 +243,8 @@ def settings_overview(request):
 @never_cache
 @sensitive_post_parameters("access_token", "webhook_verify_token", "app_secret")
 def whatsapp_cloud_integration_setup(request):
+    raise Http404("Workspace WhatsApp self-service is outside the Notify MVP.")
+
     workspace = request.notify_v2_workspace
     integration = get_whatsapp_cloud_integration(workspace.pk)
     from .services.whatsapp_onboarding import (

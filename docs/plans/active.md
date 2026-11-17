@@ -46,12 +46,13 @@ rejected experiments or expired release windows active.
    remain necessary and no artificial loader/prepared-input layer is added. Next
    Phase 5 now keeps Loan Health as the saved assessment/refresh/evidence owner and
    reduces ordinary detail to one live health summary without changing selectors,
-   snapshots or policy. The Phase 6 Notify v2 source audit confirms the Loans
-   delivery kernel and identifies generic creation/batch/channel breadth as
-   compatibility candidates. A tested aggregate-only read command is ready;
-   owner scope confirmation and a restricted production run are required before
-   stop-create changes. The restricted
-   aggregate production inventory remains pending. Funding, Khata,
+   snapshots or policy. Phase 6 is now evidence-backed and implemented: the owner
+   approved the Notify boundary, and a transaction-read-only aggregate production
+   inventory across six Workspaces found only retained failed WhatsApp acceptance
+   evidence and one enabled integration—no batches, policies, artifacts, email
+   jobs or webhook receipts. Generic admin is inspection-only; Workspace WhatsApp
+   setup/test creation is closed; Loans notice creation, webhook/Party verification
+   compatibility and all historical readers remain. Funding, Khata,
    auctions, imports, document versions and Notify capabilities remain supported
    until source/data/recovery evidence and an owner decision change their state. Follow the
    [reassessment](../implementation/mvp-consolidation-reassessment-20261117.md)
