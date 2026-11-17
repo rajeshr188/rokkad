@@ -1,5 +1,5 @@
 ---
-status: active
+status: evidence-complete
 owner: loans
 updated: 2026-11-17
 tags: [mvp, loans, products, policy, documents, inventory]
@@ -96,3 +96,56 @@ make—separate decisions on:
 
 No navigation, route, writer, schema, stored row, issued artifact or recovery
 contract changes in this audit.
+
+## Production aggregate, 17 November 2026
+
+The owner authorized the final aggregate-only production run. The reviewed
+one-shot operator was rehearsed against the fictional review database, then piped
+through SSH stdin into the existing production web container without installing a
+file or changing a service. It asserted `REPEATABLE READ, READ ONLY` before querying
+six Workspace RLS scopes and emitted one merged report. No production row,
+configuration or provider state changed.
+
+### Products
+
+- 27 active catalogue identities have 27 versions.
+- Every product-bound production loan uses `FLEXIBLE_PARTIAL_PAYMENT`: 1,509
+  active, 514 closed, 12 cancelled and 3 draft loans on active versions, plus
+  4,617 active and 1,774 closed loans on retained retired versions.
+- The three other repayment structures have only draft versions: six installment,
+  six single-payment bullet and six periodic-interest bullet. They have zero loan
+  bindings.
+- Three flexible drafts remain alongside three active and three retired flexible
+  versions.
+- 39,196 older loans are unbound to a product version. They are historical/
+  compatibility evidence and cannot be inferred into a product or rewritten.
+
+This supports one narrow owner decision: stop future creation and activation of
+installment, single-payment bullet and periodic-interest bullet while preserving
+their drafts/readers and all flexible/historical bindings. It does not support
+deleting product models, versions or unbound loans.
+
+### Lending policies
+
+Production contains 12 active economic policies, 22 active metal-rate rows and
+four active fixed-fee rows. Workspace and Series scopes are both used. Economic
+cohorts include ordinary and paper entry, and one Series uses the non-default
+`STARTED_WEEKS` part-month method. The latest economic-policy activity is 17
+November. The live writer, scope precedence and supported methods must remain;
+there is no evidence-backed policy reduction.
+
+### Documents
+
+Production contains 1,268 official issues. Of these, 1,265 loan tickets reference
+both a custom published layout and a custom published print profile; the remaining
+three use built-in output. There are two active and five historical inactive
+Workspace layout assignments, two active Workspace print-profile assignments,
+seven published layout revisions, two published profile revisions and no draft or
+retired revisions in the aggregate. Layout authoring/assignment activity is as
+recent as 16 November and official issuance as recent as 17 November. Custom
+authoring, assignment, immutable revisions, artifacts, diagnostics and reprints
+remain production-supported; there is no evidence-backed document reduction.
+
+The aggregate exposed no Workspace identity, product/layout/profile names or
+codes, loan/document references, customer/staff identity, money, rates, LTV/fee
+values, definitions, payloads, source snapshots, assets, paths or raw evidence.

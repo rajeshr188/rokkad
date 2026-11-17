@@ -257,6 +257,26 @@ shape only. No production command has run, and no creation or navigation boundar
 has changed. Production access and all three product-scope decisions remain owner
 gates.
 
+The owner authorized the final production aggregate on 17 November. The reviewed
+SSH-stdin operator asserted repeatable-read/read-only inside the existing web
+container, merged six Workspace RLS scopes and made no production change. Every
+product-bound loan uses flexible partial payment; installment, single-payment
+bullet and periodic-interest bullet have six draft versions each and zero loan
+bindings. Flexible versions account for all 8,429 bound loans across active,
+closed, cancelled and draft states, including retained retired versions. Another
+39,196 older loans have no product binding and remain untouched compatibility
+evidence.
+
+Policies and configurable printing are demonstrated production capabilities, not
+MVP reduction candidates. Twelve active economic policies use Workspace and Series
+scope, including PAPER entry and STARTED_WEEKS; 22 metal-rate and four fixed-fee
+rows remain active. Of 1,268 official documents, 1,265 loan tickets reference both
+custom published layouts and profiles; active assignments remain and activity is
+current through 17 November. Preserve their writers, assignments, immutable
+revisions, artifacts, diagnostics and reprints. The sole remaining owner decision
+is whether to stop future creation/activation of the three unused product types;
+no stored row, reader or historical binding is proposed for deletion.
+
 The bounded Phase 2 policy-caller audit is complete. Compact setup requirements
 and the detailed checklist now share one private prospective series-policy/rate
 resolver and catch only the domain configuration exception. Appraisal,

@@ -240,6 +240,13 @@ repeatable-read/read-only aggregate; production execution and each stop-create
 decision await explicit owner authorization. No existing reader or writer is
 changed by the audit.
 
+Production evidence is now complete. Policy configuration and custom document
+authoring are active and remain supported. Every product-bound loan uses flexible
+partial payment; the other three repayment structures are zero-binding drafts.
+The only remaining Phase 7 scope gate is an owner decision on stopping future
+creation/activation of those unused product types while retaining all stored
+drafts, historical bindings, unbound legacy loans and readers.
+
 ## Phase 8: release one bounded batch at a time
 
 Each batch names the responsibility removed, replacement owner, preserved behavior
