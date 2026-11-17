@@ -3,6 +3,7 @@
 [data-loan-detail]:not([data-loan-layout="classic"]) [data-loan-classic-only],
 [data-loan-detail]:not([data-loan-layout="classic"]) .loan-summary { display: none !important; }
 [data-loan-detail]:not([data-loan-layout="classic"]) .loan-workflow-grid { display: block; }
+.loan-detail-grid { grid-template-columns: minmax(0, 1fr); }
 .loan-layout-shell, .loan-layout-panels, .loan-layout-rail { min-width: 0; }
 .loan-layout-shell [data-loan-block="header"] > div { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .loan-action-bar, .loan-main-actions, .loan-print-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }

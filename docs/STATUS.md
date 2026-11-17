@@ -262,6 +262,18 @@ review/retry/detail regression and 44 monitoring, servicing-eligibility and pape
 repayment tests pass. The evidence partial is included in the reviewed loan-UI
 browser-check set; no selector, review record, authority or stored fact changed.
 
+The fourth Phase 3 slice removes the Classic-only sticky Loan summary from ordinary
+detail. Its borrower/reference/state/principal/rate fields duplicated the canonical
+header, while its collateral rows duplicated the full collateral section. The
+header now also preserves opening-checkpoint and verified-terminal principal labels;
+the compact original-terms card owns only tenure, licence and product. Repayment,
+release, transition and review forms continue using their contextual summary.
+Two native/opening lifecycle tests and two actual-browser suites pass across native
+and imported records, desktop/mobile widths, Tabs, Classic, storage failure and the
+no-JavaScript fallback. No financial fact, selector, command or permission changed.
+The selected ordinary-detail presentation consolidation is complete; Phase 4 begins
+with a read-only repayment/full-release ownership map before any code is removed.
+
 The redundant Workspace Loan applications launcher is removed. `/w/<slug>/loans/`
 now redirects to the supported Pawn loan directory, where the existing New loan
 action remains available. The port-8004 fictional review initially appeared to

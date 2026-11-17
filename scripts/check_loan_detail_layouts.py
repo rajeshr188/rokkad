@@ -101,6 +101,7 @@ def exercise_pages(pages):
             assert root.locator(".loan-detail-header [data-loan-state]").is_visible()
             assert root.locator(".loan-borrower-card").is_visible()
             assert not root.locator("[data-loan-classic-header]").is_visible()
+            assert root.locator(".loan-summary").count() == 0
             photo = root.locator("[data-borrower-photo]")
             if photo.count():
                 if state == "approved":
@@ -166,8 +167,8 @@ def exercise_pages(pages):
                         files.first.evaluate("(e)=>e.files[0].name") == "kept-photo.jpg"
                     )
                 if layout == "classic":
-                    assert root.locator("[data-loan-classic-header]").is_visible()
-                    assert not root.locator(".loan-detail-header").is_visible()
+                    assert root.locator(".loan-detail-header").is_visible()
+                    assert not root.locator("[data-loan-classic-header]").is_visible()
                     assert (
                         root.locator(".loan-more-actions > div").evaluate(
                             "(e)=>getComputedStyle(e).position"
@@ -323,7 +324,8 @@ def exercise_pages(pages):
             == "classic"
         )
         assert not other.locator("[data-loan-layout-controls]").is_visible()
-        assert other.locator("[data-loan-classic-header]").is_visible()
+        assert other.locator(".loan-detail-header").is_visible()
+        assert other.locator(".loan-summary").count() == 0
         browser.close()
     (OUTPUT / ("checks-" + next(iter(pages)) + ".json")).write_text(
         json.dumps({"state": "PASS", "sections_checked": checks}, indent=2)

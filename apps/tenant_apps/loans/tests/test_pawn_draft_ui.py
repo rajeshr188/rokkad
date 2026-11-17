@@ -3160,6 +3160,8 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertContains(detail, 'class="loan-detail-header', count=1)
         self.assertContains(detail, f">{loan.display_reference}</h1>", count=1)
         self.assertNotContains(detail, "data-loan-classic-header")
+        self.assertContains(detail, "data-loan-original-terms", count=1)
+        self.assertNotContains(detail, 'aria-label="Loan summary"')
         self.assertContains(detail, 'href="#loan-overview"')
         self.assertContains(detail, 'id="loan-overview"')
         self.assertContains(

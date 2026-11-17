@@ -100,8 +100,14 @@ questions. The third slice makes the existing Evidence behind these amounts
 disclosure the sole detail-page owner of optional book-reconciliation status,
 explanation and review/navigation controls; recorded-paper source facts and
 unavailable-history warnings remain separate. No layout preference, command,
-selector or lifecycle rule was removed. Next inspect the repeated original-term
-summary/sidebar fields while preserving the complete no-JavaScript reading path.
+selector or lifecycle rule was removed. The fourth slice removes the redundant
+Classic-only sticky summary from ordinary detail, keeps the canonical header as
+the owner of identity/principal/rate and leaves tenure/licence/product with the
+original-terms card. Action/confirmation forms retain their contextual summary.
+Native/imported desktop, mobile, Tabs, Classic and no-JavaScript browser checks
+pass. The selected ordinary-detail presentation consolidation is complete; next
+start Phase 4 with a read-only map of repayment and full-release read/writer
+ownership before selecting any orchestration change.
 
 The Workspace `/loans/` launcher is also retired: with PawnLoan as the sole
 supported customer-loan workflow, that URL now opens the existing loan directory
