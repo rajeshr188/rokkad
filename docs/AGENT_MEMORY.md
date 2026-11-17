@@ -16,10 +16,12 @@ approvals are not authority to repeat an operation.
 ## Current product direction
 
 - The 17 November [MVP reassessment](implementation/mvp-consolidation-reassessment-20261117.md)
-  replaces the earlier pre-release sequence. Setup consolidation is deployed, not
-  future work. Next close the current working set, inventory production capability
-  use without customer details, consolidate prospective policy callers, then
-  simplify ordinary Pawn presentation/read ownership. Funding, Khata, auctions,
+  replaces the earlier pre-release sequence. Setup consolidation is deployed and
+  the bounded prospective policy-caller pass is complete: setup requirements and
+  its detailed checklist share one dated series-policy/rate helper, while appraisal,
+  transaction, historical and saved-agreement contracts remain separate. Next
+  simplify ordinary Pawn presentation/read ownership and obtain the privacy-bounded
+  production inventory. Funding, Khata, auctions,
   imports, document versions and Notify remain supported until source/data/recovery
   evidence and an owner decision select stop-create/read-only/retirement. Never
   use file counts, hidden navigation or a point-in-time zero as deletion proof.

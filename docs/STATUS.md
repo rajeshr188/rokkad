@@ -226,6 +226,13 @@ while its generic domains/channels and customer WhatsApp breadth remain unproven
 No capability is retired by this source pass. A privacy-bounded restricted
 aggregate production inventory remains pending.
 
+The bounded Phase 2 policy-caller audit is complete. Compact setup requirements
+and the detailed checklist now share one private prospective series-policy/rate
+resolver and catch only the domain configuration exception. Appraisal,
+transaction economics, historical admission, monitoring and saved-agreement
+summaries remain separate responsibilities. Six focused directory/readiness tests
+pass; no loan values, writers, transitions or stored evidence changed.
+
 Recorded installed operations: shared 4 GB/two-CPU/$24 base compute, isolated
 sequential receipt cycles and the owner-selected four-hour backup routine.
 These are operational changes, separate from application deployment. The 17 November
@@ -251,6 +258,6 @@ repository hygiene and unchanged application paths. Its code/records are integra
 the subsequent release-status records remain on this task branch for batched
 documentation integration. The exact eight-image expiry, application review,
 integration, deployment and production acceptance are complete. Next close the
-local working set and select a bounded PawnLoan policy-resolution consolidation.
+local working set and select the ordinary Pawn presentation/read-ownership slice.
 Keep result-only notes on this task branch until their next intentional integration;
 do not open a CI run solely for deployment prose.

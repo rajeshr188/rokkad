@@ -18,8 +18,8 @@ rejected experiments or expired release windows active.
    `f5e98bd9` is deployed and
    accepted on production. Exact source/image/static, HTTPS, restricted RLS,
    zero migrations, pre/post backups and restored timer states pass. Keep current
-   and compatible rollback anchors through the next observation checkpoint. Keep
-   the current uncommitted backup-health changes separate from application work.
+   and compatible rollback anchors through the next observation checkpoint. The
+   backup-health telemetry is committed separately from application work.
 2. **Integrate the release record efficiently.** Keep the documentation-only
    outcome on the existing task branch until its next intentional integration;
    do not buy a hosted run solely for result prose. Update clean main normally and
@@ -31,10 +31,10 @@ rejected experiments or expired release windows active.
    boundary tests and local checks pass. Keep its scoped checkpoint in the next
    intentional application publication; do not create another resolver or restart
    the lifecycle redesign.
-4. **Execute the evidence-gated MVP consolidation plan.** Start with the read-only
-   capability inventory, then consolidate prospective policy callers and the
-   ordinary Pawn journey. The repository/retained-evidence inventory is complete;
-   its restricted aggregate production pass remains pending. Funding, Khata,
+4. **Execute the evidence-gated MVP consolidation plan.** The source capability
+   inventory and bounded prospective setup-policy consolidation are complete. Next
+   select the ordinary Pawn presentation/read-ownership slice; the restricted
+   aggregate production inventory remains pending. Funding, Khata,
    auctions, imports, document versions and Notify capabilities remain supported
    until source/data/recovery evidence and an owner decision change their state. Follow the
    [reassessment](../implementation/mvp-consolidation-reassessment-20261117.md)
