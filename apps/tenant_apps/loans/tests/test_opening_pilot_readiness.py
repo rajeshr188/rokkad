@@ -98,7 +98,7 @@ class OpeningPilotReadinessTests(OpeningImportFixture):
             response = pawn_loan_detail(request, origin.loan_id)
             html = response.content.decode()
             self.assertEqual(response.status_code, 200)
-            self.assertIn("Close / release loan", html)
+            self.assertEqual(html.count("Close / release loan"), 1)
             self.assertIn(reverse("workspace_loans:pawn_loan_close",
                 kwargs={"workspace_slug": self.a.slug, "pk": origin.loan_id}), html)
             self.assertIn("Amount to collect for full release", html)

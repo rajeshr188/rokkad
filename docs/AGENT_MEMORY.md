@@ -22,9 +22,11 @@ approvals are not authority to repeat an operation.
   transaction, historical and saved-agreement contracts remain separate. Next
   continue ordinary Pawn presentation/read ownership: both supported detail layouts
   now use one canonical server-rendered header, with Classic still the no-JavaScript
-  fallback and Tabs moving the same blocks client-side. The redundant Workspace
-  `/loans/` application-choice page is retired; it redirects to the loan directory,
-  which retains New loan. Obtain the privacy-bounded
+  fallback and Tabs moving the same blocks client-side. Ordinary detail actions
+  now have one server-rendered owner; imported openings no longer repeat their
+  close/release action. Keep collectible servicing position distinct from finalized
+  recorded balance. The redundant Workspace `/loans/` application-choice page is
+  retired; it redirects to the loan directory, which retains New loan. Obtain the privacy-bounded
   production inventory separately. Funding, Khata, auctions,
   imports, document versions and Notify remain supported until source/data/recovery
   evidence and an owner decision select stop-create/read-only/retirement. Never

@@ -92,9 +92,13 @@ Status: in progress. The first detail-page slice removes the separate Classic an
 Tabs header implementations. One canonical server-rendered header now owns the
 loan reference, state, dates, series navigation and borrower summary; Classic
 remains the no-JavaScript fallback and Tabs continues to move that same block in
-the browser. No layout preference, command, financial read or lifecycle rule was
-removed. The next slice should inspect duplicate action/balance presentation, not
-the underlying financial selectors or writers.
+the browser. The second slice gives ordinary primary/secondary actions one shared
+server-rendered partial and removes the duplicate close/release button shown for
+an imported opening loan. The audit retains both the collectible servicing
+position and finalized recorded balance because they answer different financial
+questions. No layout preference, command, selector or lifecycle rule was removed.
+Next inspect whether the detail page repeats evidence/provenance explanations that
+can share an owner without concealing unknown or incompatible financial evidence.
 
 The Workspace `/loans/` launcher is also retired: with PawnLoan as the sole
 supported customer-loan workflow, that URL now opens the existing loan directory
