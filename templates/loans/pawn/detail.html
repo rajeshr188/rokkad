@@ -105,7 +105,7 @@
 {% if balance %}<div class="card mb-4" data-loan-block="money"><div class="card-header">Recorded balance as of {{ today }} (before eligible unposted interest)</div><div class="card-body"><div class="row g-3"><div class="col-md-3"><div class="small text-muted">Principal outstanding</div>{{ balance.principal_outstanding|indian_money }}</div><div class="col-md-3"><div class="small text-muted">Interest outstanding</div>{{ balance.interest_outstanding|indian_money }}</div><div class="col-md-3"><div class="small text-muted">Fees outstanding</div>{{ balance.fees_outstanding|indian_money }}</div><div class="col-md-3"><div class="small text-muted">Recorded total</div><strong>{{ balance.total_due|indian_money }}</strong></div></div></div></div>{% endif %}
 <div data-loan-block="money">{% include "loans/pawn/_monitoring_summary.html" %}</div>
 
-<div class="card mb-4" data-loan-block="overview" data-loan-original-terms><div class="card-body"><div class="row g-3"><div class="col-md-4"><div class="small text-muted">Tenure</div>{{ loan.tenure_months }} months</div><div class="col-md-4"><div class="small text-muted">License</div>{{ loan.license.license_number }}</div><div class="col-md-4"><div class="small text-muted">Product contract</div>{% if loan.product_version_id %}{{ loan.product_version }}{% else %}Legacy / unspecified{% endif %}</div></div></div></div>
+<div class="card mb-4" data-loan-block="overview" data-loan-original-terms><div class="card-body"><div class="row g-3"><div class="col-md-4"><div class="small text-muted">Tenure</div>{{ loan.tenure_months }} months</div><div class="col-md-4"><div class="small text-muted">{% translate "License / series" %}</div>{{ loan.license.license_number }} / {{ loan.series.pawn_display_name }}</div><div class="col-md-4"><div class="small text-muted">Product contract</div>{% if loan.product_version_id %}{{ loan.product_version }}{% else %}Legacy / unspecified{% endif %}</div></div><a class="small d-inline-block mt-3" href="#business-events">{% translate "View business events" %}</a></div></div>
 
 <div data-loan-block="attention">
 {% if loan.state == 'ACTIVE' and accrual_previews and can_accrue %}<div class="alert alert-info">{{ accrual_previews|length }} interest period{{ accrual_previews|length|pluralize }} available to finalize. <a href="{% counter_url 'workspace_loans:pawn_loan_accrue' request.workspace.slug loan.pk %}">Review accruals</a>{% if loan.policy_snapshot.interest_method == 'COMPOUND' and can_capitalize %} or <a href="{% counter_url 'workspace_loans:pawn_loan_capitalize' request.workspace.slug loan.pk %}">capitalize eligible interest</a>{% endif %}.</div>{% endif %}
@@ -158,22 +158,21 @@
 </div>
 <div data-loan-block="history">
 <h2 class="h5" id="business-events" tabindex="-1">Business events</h2>
-{% include "loans/pawn/_collateral_correction_history.html" %}
-{% include "loans/pawn/_agreement_correction_history.html" %}
+{% if event_rows %}<p class="small text-body-secondary">{% translate "Latest effective date first. Each event also shows when it was recorded." %}</p>{% endif %}
 <div class="card"><ul class="list-group list-group-flush">
 {% for row in event_rows %}
-  <li class="list-group-item d-flex justify-content-between gap-3">
+  <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
     <div>
       <strong>{{ row.event.get_event_kind_display }}</strong>
       {% if row.event.payload.agreement_correction %}<div class="small">{% if row.event.payload.agreement_correction.role == 'RECOGNITION' %}Calculated under corrected agreement revision {{ row.event.payload.agreement_correction.revision }}.{% else %}Reviewed agreement correction: {{ row.event.payload.agreement_correction.reason }}. Reference: {{ row.event.payload.agreement_correction.reference }}. This restates retained financial evidence; no new payout, collection or refund.{% endif %}</div>{% endif %}
       {% if row.event.payload.repayment.recording %}<div class="small">Paper receipt: {{ row.event.payload.repayment.recording.receipt_reference }} &middot; total received {{ row.event.payload.repayment.recording.amount_received|indian_money }}. Allocation calculated from agreed terms; original receiver not recorded.</div>{% endif %}
       {% if row.event.payload.history_correction %}<div class="small">Historical correction: {{ row.event.payload.history_correction.description|default:"Revised historical evidence" }}{% if row.event.payload.history_correction.source_event_id %}; source event #{{ row.event.payload.history_correction.source_event_id }}{% endif %}. {{ row.event.payload.history_correction.reason }}. Business-date balances restated; no new collection or refund.</div>{% endif %}
-      <div class="small text-muted">Effective {{ row.event.effective_date|date:"d/m/Y" }} &middot; Event #{{ row.event.pk }}</div><div class="small text-muted">Recorded by {{ row.event.created_by|actor_label }} ? {{ row.event.created_at|date:"d/m/Y, H:i T" }}</div>
+      <div class="small text-muted">Effective {{ row.event.effective_date|date:"d/m/Y" }} &middot; Event #{{ row.event.pk }}</div><div class="small text-muted">Recorded by {{ row.event.created_by|actor_label }} &middot; {{ row.event.created_at|date:"d/m/Y, H:i T" }}</div>
       {% if row.reversed_event %}<div class="small text-warning">Corrected by compensating event #{{ row.reversed_event.pk }}. Original evidence retained.</div>
       {% elif row.event.event_kind == 'REVERSAL' %}<div class="small text-warning">Compensates event #{{ row.event.reversal_of_id }} &middot; reason: {{ row.event.payload.reversal.reason }}</div>
       {% elif row.reversal_blocker and can_administer %}<div class="small text-muted">{{ row.reversal_blocker }}</div>{% endif %}
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap align-items-start gap-2">
       {% if row.event.event_kind == 'REPAYMENT' %}<a class="btn btn-sm btn-outline-primary" href="{% url 'workspace_loans:pawn_repayment_receipt_pdf' request.workspace.slug loan.pk row.event.pk %}">Receipt PDF</a>{% endif %}
       {% if row.can_reverse %}<a class="btn btn-sm btn-outline-danger" href="{% counter_url 'workspace_loans:pawn_loan_reverse_event' request.workspace.slug loan.pk row.event.pk %}">Correct newest event</a>{% endif %}
       {% if can_administer and recorded_history and row.event.event_kind == 'REPAYMENT' and not row.reversed_event %}<a class="btn btn-sm btn-outline-secondary" href="{% counter_url 'workspace_loans:pawn_loan_correct_paper_history' request.workspace.slug loan.pk %}?event={{ row.event.pk }}">Correct receipt</a>{% endif %}
@@ -181,6 +180,10 @@
   </li>
 {% empty %}<li class="list-group-item text-muted">No business events yet.</li>{% endfor %}
 </ul></div>
+<div class="mt-3">
+  {% include "loans/pawn/_collateral_correction_history.html" %}
+  {% include "loans/pawn/_agreement_correction_history.html" %}
+</div>
 </div>
 
 </div></details>

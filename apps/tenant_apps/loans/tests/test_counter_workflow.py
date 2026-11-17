@@ -86,7 +86,7 @@ class CounterNavigationTests(SimpleTestCase):
     def test_return_context_is_scoped_and_strips_fragment_export_controls(self):
         from apps.tenant_apps.loans.web.counter_navigation import counter_return
         origin = reverse('workspace_loans:pawn_loan_list', args=['counter'])
-        self.assertEqual(counter_return(self.request(origin + '?q=ring&page=2&export=xlsx')), origin + '?q=ring&page=2')
+        self.assertEqual(counter_return(self.request(origin + '?q=ring&page=2&sort=loan_date_asc&export=xlsx')), origin + '?q=ring&page=2&sort=loan_date_asc')
         dashboard = reverse('workspace_slug_dashboard', args=['counter'])
         self.assertEqual(counter_return(self.request(dashboard + '?queue=overdue&section=queues')), dashboard + '?queue=overdue')
         for target in ('//elsewhere.test/', 'https://elsewhere.test/', 'http://[',

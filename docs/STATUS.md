@@ -32,6 +32,12 @@ A local commit, merge or pull remains distinct from deployment. Follow the
 
 ## Current application behavior and acceptance
 
+Loan Overview shows the licence and series together and links directly to
+Business events. The event timeline explains effective-date ordering and shows
+events before the supporting correction histories. The loan list gives its sort
+control a visible label and preserves its selected order when returning from
+loan detail.
+
 Loan detail now keeps the **Print loan ticket** icon to the right of the loan
 number, below Previous and Next, for eligible loans. Eligible
 loan-list rows use the same label and icon inside **Actions**. Both open the
