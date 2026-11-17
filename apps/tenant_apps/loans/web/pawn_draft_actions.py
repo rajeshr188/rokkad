@@ -267,7 +267,7 @@ def pawn_loan_create(request):
         initial=initial,
         can_override_ltv=request.loans_workspace_access.can("loan.ltv.override"),
     )
-    if presentation["entry_changing"] and not form.data.get("tenure_months"):
+    if presentation["entry_changing"]:
         try:
             series = form.fields["series"].clean(form.data.get("series"))
             loan_date = form.fields["loan_date"].clean(form.data.get("loan_date"))
