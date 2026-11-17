@@ -35,6 +35,24 @@ checkpoint. Global shared-layer/cache figures cannot be added into a Rokkad-only
 physical disk-saving claim. Next prepare an exact image retention/expiry list
 from source and recovery evidence; no blanket Docker pruning.
 
+### Follow-up: exact local image custody and expiry
+
+The [17 November receipt](local-image-custody-20261117.json) records the complete
+96-image review and eight exact local retirements. Inspection never starts the
+images. Thirty-three project trees match labelled Git content after selected text
+line endings; unknown/fingerprint builds remain retained rather than assuming
+their source was committed. The retirement subset uses stronger executable proof:
+matching config digest and ordered layers in previously independently decrypted,
+fully verified and Docker-loaded exports, plus fresh unchanged R2 completion and
+object identities. Those protected remote copies remain; no new archive is uploaded.
+
+Only eight old October local images are removed, without force or parent pruning.
+Global image count is now 230; 88 of the originally unreferenced Rokkad images
+remain held. All 13 original containers, their mounts, other image identities,
+volumes, cache, checkout/stash/source and remote objects survive. No physical host
+disk reclaim is claimed. The previous inventory above describes preparation,
+not a current deletion queue. Continue release review before more storage cleanup.
+
 Do not move or delete `media`, backup/export/recovery packets, `output`, `outputs`
 or task folders based on names. `outputs/` is the preferred new synthetic-capture
 location; old paths may still be source or reader dependencies. The generated
