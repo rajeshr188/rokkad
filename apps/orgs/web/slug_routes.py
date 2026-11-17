@@ -423,17 +423,17 @@ def workspace_slug_notice_group_detail(request, workspace_slug, pk):
 @login_required
 def workspace_slug_data_tools_export(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug, include_inactive=True)
-    from apps.tenant_apps.utils.importing.views import export_form
+    from apps.tenant_apps.utils.importing.views import retired_model_tools
 
-    return export_form(request)
+    return retired_model_tools(request)
 
 
 @login_required
 def workspace_slug_data_tools_import(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug, include_inactive=True)
-    from apps.tenant_apps.utils.importing.views import import_data
+    from apps.tenant_apps.utils.importing.views import retired_model_tools
 
-    return import_data(request)
+    return retired_model_tools(request)
 
 
 @login_required
@@ -444,13 +444,9 @@ def workspace_slug_data_tools_export_data(
     export_format,
 ):
     _get_workspace_from_slug(workspace_slug, include_inactive=True)
-    from apps.tenant_apps.utils.importing.views import export_data
+    from apps.tenant_apps.utils.importing.views import retired_model_tools
 
-    return export_data(
-        request,
-        model_name=model_name,
-        export_format=export_format,
-    )
+    return retired_model_tools(request)
 
 
 @login_required

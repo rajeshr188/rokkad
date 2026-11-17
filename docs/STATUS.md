@@ -16,9 +16,9 @@ its old approvals and next-step headings are not active instructions.
 
 | State | Identity | Meaning |
 | --- | --- | --- |
-| Production, last verified 16 November | Source `22bf77a2`, engine `e4b32e6f2ee0` | Not freshly inspected during this local housekeeping. |
-| Integration main, cached | `d1349fc852ca2ed0106969009e045489ffe93889` | PR 48 merged; includes the subsequently rejected origination design. No fresh fetch in this task. |
-| Current application source, local only | `8e5baa6b157d2853e89c80e4df1efd37f838efa7` | Restored production loan behavior plus independent fixes and setup consolidation; not pushed, merged or deployed. |
+| Production, read-only verification 17 November | Source `22bf77a2`, engine `e4b32e6f2ee0` | Reader identity, backup health, restricted DB role, verified HTTPS and staging reserve pass. No deployment. |
+| Integration main, fetched 17 November | `d1349fc852ca2ed0106969009e045489ffe93889` | PR 48 merged; includes the subsequently rejected origination design. |
+| Current application source, local only | `8e5baa6b` plus the reviewed retirement-route correction | Restored production loan behavior plus independent fixes and setup consolidation; not pushed, merged or deployed. |
 | Root task branch | `work/loan-lifecycle-followup-20261116` | One active checkout; later housekeeping commits change documentation/tooling, not this application source. |
 | Compatible recovery checkout | `.worktrees/release-recovery-20261113`, `7f0721aa` | Retain for schema-compatible recovery; not an ordinary feature branch. |
 | Held release | `d1349fc8` application artifact | Its earlier 16 November, 22:00 IST approval was superseded by the owner's explicit hold. It must not deploy from an old schedule/note. |
@@ -87,8 +87,8 @@ stashes remain; no Git object or remote ref is pruned. The
 [retirement receipt](archive/context/2026-11-17/local-branch-retirement.json)
 records exact restoration identities. The [environment map](implementation/development-baseline-20261114.md#17-november-intentional-environment-map)
 classifies the two intentional local environments and protected shared resources.
-No production/provider action, push, hosted CI, database migration or application
-change is selected here.
+This original housekeeping checkpoint made no production/provider change, push,
+hosted CI, database migration or application change.
 
 The local Docker inventory is shared across projects: 238 images in total,
 including 100 Rokkad-tagged images, 96 other/shared and 42 untagged. Four running
@@ -97,12 +97,38 @@ usage is not a Rokkad deletion scope; do not add shared-layer size figures or
 claim physical host disk reclaimed. Unknown-source builds, offline legacy custody,
 recovery/runtime images and data volumes remain protected pending exact review.
 
+The subsequent source audit inspected `/code` in all 96 unreferenced Rokkad images
+without starting them. Thirty-three match their labelled Git project content
+after selected text line-ending normalization; this is not executable recovery
+proof. Eight old images additionally match independently decrypted, layer-checked
+and Docker-loaded encrypted exports. Fresh R2 completion/ETag/length checks confirm
+their existing protected custody. Only those eight local identities are expired:
+238 global images become 230; the other 88 unreferenced Rokkad images and all 13
+original containers remain. No volume, cache or remote expiry and no new upload.
+Physical host reclaim is not measured. The [exact custody receipt](implementation/local-image-custody-20261117.json)
+preserves every reviewed identity, decisions and proof hashes. Unresolved source
+builds stay held; resolving every historical hold does not block release review.
+
+Release review reproduced a restoration regression: three slug-based generic
+Data tools aliases imported removed handlers. They now retain the supported
+retirement notice instead. Existing retirement tests cover these exact routes;
+no importer/exporter capability is restored. Publication remains one combined
+batch after this correction's acceptance, without unrelated PawnLoan refactoring.
+All eight retirement tests pass after reproducing the three broken aliases;
+39 JavaScript checks, 350 internal import statements, seven core production-writer
+syntax trees, 16 retained files, ticket-fix preservation and pinned formatting
+also pass. See the [release review and remaining gates](implementation/pending-release-review-20261117.md).
+
 ## Operational and deferred boundaries
 
 Recorded installed operations: shared 4 GB/two-CPU/$24 base compute, isolated
 sequential receipt cycles and the owner-selected four-hour backup routine.
-These are operational changes, separate from application deployment. Fresh health,
-capacity, timer and backup checks are required at the next production preflight.
+These are operational changes, separate from application deployment. The 17 November
+read-only preflight passes, with about 34.9 GiB free, backup health OK, matching web/
+monitoring/report readers, restricted non-superuser/non-BYPASSRLS DB access and
+HTTPS 200. It ran the reviewed current preflight through stdin without installing
+over the older host copy. Stage accepted release tools at deployment, and repeat
+time-sensitive health, capacity, timer and backup checks immediately before promotion.
 See [efficiency work](implementation/development-deployment-efficiency-20261115.md)
 and [four-hour backup decision](adr/2026-11-16-lean-four-hour-backups.md).
 
@@ -117,6 +143,6 @@ Large local load runs and discretionary portability expansion remain deferred.
 
 Housekeeping acceptance checks context/source/evidence hashes, current links,
 repository hygiene and unchanged application paths. Its scoped checkpoint stays
-local. Next prepare exact Rokkad image custody/expiry candidates, review the
-retained application preview, and select one publication/release batch before
+local. The exact eight-image expiry is complete. Finish the revised application's
+review and select one publication/release batch before
 deeper PawnLoan refactoring. Do not reopen unrelated cleanup or CI optimization.

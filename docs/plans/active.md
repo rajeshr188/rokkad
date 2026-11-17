@@ -43,9 +43,14 @@ rejected experiments or expired release windows active.
 The first checkpoint is locally complete: concise current guidance with four
 exact archived originals, seven verified local names retired (42 to 35), two
 checkouts/three stashes retained and the dev/review/shared-Docker map recorded.
-No application or Docker/data deletion occurred. Remaining storage work is an
-exact Rokkad image custody/expiry list, followed by owner preview review and the
-single publication/release sequence above.
+That original checkpoint made no application or Docker/data deletion. The follow-up
+source/recovery review is now bounded and complete: all 96 unreferenced Rokkad
+images inspected, eight archive-covered local images expired and the other 88
+retained. See the [exact receipt](../implementation/local-image-custody-20261117.json).
+Unknown-source/recovery holds stay protected while the existing release proceeds;
+do not expand archival work to resolve every hold first. Next finish application
+review, including the discovered legacy-route correction, and the single
+publication/release sequence above.
 
 - Current Status/Memory/plan/roadmap are concise and consistent; historical source,
   approvals, evidence and linked anchors remain recoverable.
