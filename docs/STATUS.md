@@ -309,6 +309,14 @@ callbacks also support Party phone verification. The next code slice requires an
 owner scope decision and restricted aggregate-only production counts; no Notify
 behavior changed in this audit.
 
+The Phase 6 production-evidence mechanism is now implemented as
+`check_notify_v2_inventory --workspace-id <id>`. It runs only on PostgreSQL outside
+an existing transaction, establishes repeatable-read/read-only before one explicit
+Workspace RLS scope, and emits grouped enums, counts and maximum dates only. Four
+contract/query/command tests and Ruff pass. The fictional port-8004 Workspace run
+completed with an empty aggregate report; this verifies the mechanism, not real
+usage. No production command has run and the owner scope decision remains pending.
+
 The redundant Workspace Loan applications launcher is removed. `/w/<slug>/loans/`
 now redirects to the supported Pawn loan directory, where the existing New loan
 action remains available. The port-8004 fictional review initially appeared to

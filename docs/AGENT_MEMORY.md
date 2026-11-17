@@ -55,6 +55,10 @@ approvals are not authority to repeat an operation.
   current runtime creator. Preserve historical readers. Workspace WhatsApp outbound
   customer delivery remains closed, but its authenticated inbound callback also
   supports Party phone verification and cannot be removed as an isolated feature.
+  Use `check_notify_v2_inventory --workspace-id <id>` for the approved aggregate-
+  only evidence shape; its transaction is repeatable-read/read-only and its output
+  excludes identities, content, payloads, paths and provider identifiers. A local
+  empty result is never production retirement evidence.
 - The source-only [MVP capability inventory](implementation/mvp-capability-inventory-20261117.md)
   is complete. Funding is supported with usage unknown; Khata is implemented but
   lacks recorded production activation; auction/import/document compatibility
