@@ -141,6 +141,16 @@ byte release/history cohort remain. Backup health is OK. Protected historical
 bundles preserving 59 retired server snapshots remain a custody-review cohort,
 not an orphan deletion cohort.
 
+Local backup tooling now detects schema-valid incomplete operational R2 uploads
+during the locked retention scan, records count/bytes and raises a credential-free
+health warning without automatic deletion. Thirty Linux operator tests pass. Use
+a staged production rollout: retention worker before the next ordinary scheduled
+cycle, stricter health reader only after that cycle emits the extended evidence;
+do not create an extra full dump for telemetry. Historical manifest review finds
+59 unique hashes across ten bundles, with 22 snapshots on 9 October and 16 on 25
+October. Individual expiry is impossible inside those ciphertexts; anchor
+selection, repacking and restore proof must precede any whole-bundle deletion.
+
 Prospective rate readiness now preserves the canonical resolver's register/date/
 metal guidance and uses the current **Lending rules** vocabulary. Paper admission,
 monitoring and financial writers remain separate and unchanged. All 45 combined

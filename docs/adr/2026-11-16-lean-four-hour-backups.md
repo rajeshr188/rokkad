@@ -29,7 +29,10 @@ Failed publication/verification stops expiry. Source identity, checksums, privat
 bucket/key separation, image/schema compatibility and the single whole-cycle
 file lock remain. The retired standalone local-deletion CLI cannot bypass those
 gates. Health checks accept the four-hour interval, alert on failed service work,
-and treat evidence older than five hours as stale.
+and treat evidence older than five hours as stale. The retention scan also counts
+schema-valid operational ciphertext uploads that lack a sibling completion
+marker. It records their count and bytes; health reports a warning for operator
+review. These incomplete objects never receive automatic deletion authority.
 
 Keep the current release and one tested compatible rollback bundle, with a matching
 database checkpoint/configuration. Name and review exceptional migration/evidence
