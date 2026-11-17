@@ -14,25 +14,27 @@ rejected experiments or expired release windows active.
 
 ## Current sequence
 
-1. **Close the accepted release working set.** Release `f5e98bd9` is deployed and
+1. **Select exact cleanup candidates from the completed classification.** Release
+   `f5e98bd9` is deployed and
    accepted on production. Exact source/image/static, HTTPS, restricted RLS,
    zero migrations, pre/post backups and restored timer states pass. Keep current
    and compatible rollback anchors through the next observation checkpoint.
-   Classify dated local evidence and remove only exact reproducible candidates.
-   The two local environments and compatible recovery checkout remain intentional;
-   global Docker reclaimable totals are not a deletion scope.
+   Metadata classification is complete. Preserve the two local environments,
+   compatible recovery checkout, source/customer output and current release
+   evidence. Reconcile new Rokkad image identities, then select only exact old
+   cache/release payloads with recoverable owners. The protected uncovered 09:01
+   UTC dump becomes a candidate only after its release-recovery purpose closes.
 2. **Integrate the release record efficiently.** Keep the documentation-only
    outcome on the existing task branch until its next intentional integration;
    do not buy a hosted run solely for result prose. Update clean main normally and
    retire this task branch only after its unique documentation and local-file
    checks. The port-8003 review remains until its owner-review purpose ends.
-3. **Consolidate prospective policy readiness vocabulary.** The audit confirms one
-   financial resolver/composer and a deliberately separate monitoring resolver.
-   Standardize the remaining prospective caller result and source/date-specific
-   error presentation, replacing the generic rate-readiness message and preserving
-   optional layout suppression. Keep historical paper admission and monitoring
-   contracts separate. Remove only replaced presentation branches after caller
-   acceptance; do not create a second resolver or restart lifecycle redesign.
+3. **Integrate the bounded prospective policy-readiness change.** The generic
+   message is replaced locally with canonical register/date/metal guidance and
+   the Lending rules destination. Forty-five readiness, paper and monitoring
+   boundary tests and local checks pass. Keep its scoped checkpoint in the next
+   intentional application publication; do not create another resolver or restart
+   the lifecycle redesign.
 4. **Architecture refinement from measured findings.** Simplify responsibility
    boundaries using current domain contracts. No fresh rewrite, cache/queue,
    new framework or new configuration layer without a concrete current need.
