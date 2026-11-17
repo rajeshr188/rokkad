@@ -32,3 +32,10 @@ class DirectoryDefaultNavigationTests(SimpleTestCase):
         request = RequestFactory().get(origin + "?state=&q=&borrower=&export=xlsx")
         request.workspace = SimpleNamespace(slug="counter")
         self.assertEqual(counter_return(request, from_page=True), origin + "?state=")
+
+    def test_sidebar_loan_list_preserves_search_and_sort(self):
+        origin = reverse("workspace_slug_loan_list", args=["counter"])
+        origin += "?q=ring&sort=loan_date_asc"
+        request = RequestFactory().get(origin)
+        request.workspace = SimpleNamespace(slug="counter")
+        self.assertEqual(counter_return(request, from_page=True), origin)

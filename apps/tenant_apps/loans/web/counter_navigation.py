@@ -48,6 +48,7 @@ def counter_return(request, *, from_page=False):
         return ""
     allowed = {
         reverse("workspace_loans:pawn_loan_list", args=[workspace.slug]),
+        reverse("workspace_slug_loan_list", args=[workspace.slug]),
         reverse("workspace_loans:overdue_payments", args=[workspace.slug]),
         reverse("workspace_slug_dashboard", args=[workspace.slug]),
     }
