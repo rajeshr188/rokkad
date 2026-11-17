@@ -23,7 +23,10 @@ claims are preserved in the [17 November snapshot](archive/context/2026-11-17/IN
 4. Release bounded, reviewed batches using one accepted source and one verified
    artifact, with proportional local checks and required final-revision CI.
 5. Refine PawnLoan architecture incrementally from demonstrated operator and
-   engineering problems, after closing the current release checkpoint.
+   engineering problems, after closing the current release checkpoint. Use the
+   [MVP consolidation plan](plans/mvp-consolidation-20261117.md): inventory first,
+   consolidate one authority at a time, stop creation before deleting historical
+   readers or storage.
 
 Use current services/commands/selectors and ordinary Django. No new lending
 engine, permanent staging server, framework or infrastructure layer is selected.

@@ -207,6 +207,16 @@ its 8 GiB reserve.
 
 ## Operational and deferred boundaries
 
+The post-release [MVP reassessment](implementation/mvp-consolidation-reassessment-20261117.md)
+updates the next application sequence. Setup consolidation and restored production
+lifecycle are complete; do not repeat them as future work or revive rejected
+origination experiments. The [active plan](plans/mvp-consolidation-20261117.md)
+starts with a read-only capability inventory, then prospective policy-caller and
+ordinary Pawn responsibility consolidation. Funding, Khata, auction, import,
+document and Notify capabilities are not declared optional/dead without current
+source, stored-data and recovery evidence. This documentation change performs no
+production read, application mutation, provider action or deployment.
+
 Recorded installed operations: shared 4 GB/two-CPU/$24 base compute, isolated
 sequential receipt cycles and the owner-selected four-hour backup routine.
 These are operational changes, separate from application deployment. The 17 November
