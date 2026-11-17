@@ -125,6 +125,20 @@ installment, single-payment bullet and periodic-interest bullet while preserving
 their drafts/readers and all flexible/historical bindings. It does not support
 deleting product models, versions or unbound loans.
 
+## Approved product boundary
+
+The owner approved that narrow decision on 17 November. The local implementation
+allows only flexible partial-payment version creation and draft activation. The
+ordinary setup action and operator recovery command prepare only the flexible
+draft; direct service calls reject the other structures; retained catalogue cards
+remain readable without activation or next-version actions. Retirement remains
+available for already-active versions, and no stored row or existing loan is
+changed. The boundary is local only and has not been deployed.
+
+Twenty-seven focused catalog/setup tests pass. Adjacent operator-command,
+Workspace-creation and setup-action checks also pass, together with Ruff,
+changed-file formatting, current-document links and migration-drift checks.
+
 ### Lending policies
 
 Production contains 12 active economic policies, 22 active metal-rate rows and
