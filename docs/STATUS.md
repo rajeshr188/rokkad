@@ -25,8 +25,11 @@ its old approvals and next-step headings are not active instructions.
 | Held release | `d1349fc8` application artifact | Its earlier 16 November, 22:00 IST approval was superseded by the owner's explicit hold. It must not deploy from an old schedule/note. |
 
 The exact source, integration, artifact, recovery and staging checks are complete.
-Choose a current maintenance window and obtain fresh promotion approval; the old
-held approval does not authorize this revision. A local commit,
+The owner approves promotion of `f5e98bd9` after 22:00 IST on 17 November
+(not before 16:30 UTC), with a fresh backup and the verified rollback retained.
+This approval replaces no held artifact and requires no repeat confirmation for
+the same scope/window. Execution is not scheduled automatically; resume the agent
+in that window for fresh checks and controlled promotion. A local commit,
 merge, pull or elapsed window is not a deployment. Follow the
 [release flow](flows/development-to-production.md).
 
@@ -186,7 +189,7 @@ Housekeeping acceptance checks context/source/evidence hashes, current links,
 repository hygiene and unchanged application paths. Its code/records are integrated;
 the subsequent release-status records remain on this task branch for batched
 documentation integration. The exact eight-image expiry, application
-review/integration and candidate staging are complete. Next choose the current
-maintenance window, run fresh backup/drain checks and promote the already verified
+review/integration and candidate staging are complete. In the approved 17 November
+window, run fresh backup/drain checks and promote the already verified
 artifact before deeper PawnLoan refactoring. Keep the release record on this same
 task branch; do not trigger another open-PR run for result-only notes.
