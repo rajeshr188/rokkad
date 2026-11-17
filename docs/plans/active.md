@@ -75,8 +75,8 @@ rejected experiments or expired release windows active.
    other structures exist only as zero-binding drafts. The owner approved stopping
    their future creation/activation while preserving every stored draft, active
    historical configuration, loan binding, servicing path and reader. The local
-   flexible-only boundary is verified locally and now awaits a scoped commit; it
-   is not pushed, merged or deployed.
+   flexible-only boundary is verified and pushed in draft PR #50; it is not merged
+   or deployed. Exact-revision CI is intentionally cost-deferred until final review.
 
 ## Housekeeping finish line
 

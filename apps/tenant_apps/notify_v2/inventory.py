@@ -73,7 +73,13 @@ def notify_v2_inventory():
             "event__event_type__domain",
             "channel",
             "status",
-            dates=("created", "modified", "scheduled_for", "sent_at", "last_attempt_at"),
+            dates=(
+                "created",
+                "modified",
+                "scheduled_for",
+                "sent_at",
+                "last_attempt_at",
+            ),
         ),
         "attempts": _groups(
             NotificationAttemptLog.objects.all(),
@@ -140,20 +146,17 @@ def merge_notify_v2_inventories(reports):
     )
     merged["whatsapp"] = {
         "integrations": _merge_summary_rows(
-            report.get("whatsapp", {}).get("integrations", {})
-            for report in reports
+            report.get("whatsapp", {}).get("integrations", {}) for report in reports
         ),
         "acceptance_runs": _merge_summary_rows(
-            report.get("whatsapp", {}).get("acceptance_runs", {})
-            for report in reports
+            report.get("whatsapp", {}).get("acceptance_runs", {}) for report in reports
         ),
         "acceptance_results": _merge_group_rows(
             report.get("whatsapp", {}).get("acceptance_results", ())
             for report in reports
         ),
         "receipts": _merge_group_rows(
-            report.get("whatsapp", {}).get("receipts", ())
-            for report in reports
+            report.get("whatsapp", {}).get("receipts", ()) for report in reports
         ),
     }
     return merged

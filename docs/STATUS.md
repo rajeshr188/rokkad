@@ -278,8 +278,8 @@ was approved: future creation and activation of the three unused product types
 stops in the MVP. Catalog services, direct setup routes and the operator recovery
 command enforce flexible-only creation/activation; the UI labels non-flexible
 drafts as retained history. Existing rows, active versions, readers, loan
-bindings, servicing and recovery remain unchanged. This local change has not
-been pushed, merged or deployed. Twenty-seven focused catalog/setup tests pass;
+bindings, servicing and recovery remain unchanged. The consolidation branch is
+pushed and draft PR #50 targets `main`; it is not merged or deployed. Twenty-seven focused catalog/setup tests pass;
 the adjacent operator, Workspace-creation and setup-action checks pass. Ruff,
 changed-file formatting, documentation links and migration drift also pass.
 
@@ -386,7 +386,12 @@ return 404. Loans-owned notice creation, the authenticated webhook and Party pho
 verification handoff, existing configuration/evidence, and historical batch/job/
 attempt/artifact/receipt readers remain. No schema or stored data was removed. All
 74 Notify tests pass on the isolated PostgreSQL runner; Ruff passes and Black is
-clean after formatting. This branch remains unpushed, unmerged and undeployed.
+clean after formatting. This branch is pushed in draft PR #50 and remains
+unmerged and undeployed. The owner requested cost-deferred exact-revision CI.
+The automatically queued PR run was cancelled; its lightweight quality job first
+identified seven mechanically unformatted earlier-slice files. Those files are
+formatted in the follow-up draft revision, while the database matrix remains
+deferred until the PR is intentionally made ready for final review.
 
 The redundant Workspace Loan applications launcher is removed. `/w/<slug>/loans/`
 now redirects to the supported Pawn loan directory, where the existing New loan
