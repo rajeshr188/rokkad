@@ -168,6 +168,15 @@ bounded explicit Workspace turns.
 Gate: monitoring remains projection-only and cannot create financial, appraisal,
 auction or borrower-message facts.
 
+Status: complete for the current MVP boundary. The
+[bounded monitoring ownership review](../implementation/mvp-monitoring-ownership-20261117.md)
+keeps Loan Health as the saved-assessment, refresh, worker, alert and detailed
+evidence owner. The ordinary detail now shows one concise live health summary and
+the existing independent evidence disclosure, rather than duplicating exposure,
+item valuation and assessment cards. Dashboard aggregation and monitoring setup
+already respect the intended boundary. No risk calculation or persisted fact
+changed. Continue to the evidence-gated Notify v2 reduction in Phase 6.
+
 ## Phase 6: reduce Notify v2 to demonstrated responsibilities
 
 Keep the minimum delivery boundary: Loans intent, frozen recipient/content,

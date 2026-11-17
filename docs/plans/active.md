@@ -44,7 +44,10 @@ rejected experiments or expired release windows active.
    JavaScript. The Phase 4 source audit confirms one existing writer per ordinary
    repayment, release, renewal, recognition and reversal action; evidence adapters
    remain necessary and no artificial loader/prepared-input layer is added. Next
-   audit everyday monitoring versus Loan health ownership in Phase 5; the restricted
+   Phase 5 now keeps Loan Health as the saved assessment/refresh/evidence owner and
+   reduces ordinary detail to one live health summary without changing selectors,
+   snapshots or policy. Next perform the Phase 6 Notify v2 responsibility audit;
+   the restricted
    aggregate production inventory remains pending. Funding, Khata,
    auctions, imports, document versions and Notify capabilities remain supported
    until source/data/recovery evidence and an owner decision change their state. Follow the

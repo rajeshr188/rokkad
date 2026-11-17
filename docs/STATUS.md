@@ -284,6 +284,19 @@ for small action queries and rejects a new optional prepared-read API without a
 measured problem. No financial selector, writer, route or stored evidence changed;
 Phase 5 monitoring ownership is next.
 
+Phase 5 [bounded monitoring ownership](implementation/mvp-monitoring-ownership-20261117.md)
+is complete. Loan Health remains the owner of saved assessments, refresh work,
+worker readiness, alerts, filters and detailed saved evidence. Ordinary loan detail
+now shows one concise live health summary with maturity, overdue/DPD, severity,
+valuation availability, LTV and saved-assessment freshness; its independent
+evidence disclosure and fallback collateral observation remain. The duplicate
+economic-exposure, item-valuation and full-assessment cards were removed from the
+ordinary detail presentation. No monitoring selector, policy, snapshot,
+invalidation, worker, financial command, auction check or notification behavior
+changed. The focused 128-test slice had one expected wording failure; its updated
+regression and both native/imported browser layout suites pass. Phase 6 Notify v2
+responsibility reduction is next.
+
 The redundant Workspace Loan applications launcher is removed. `/w/<slug>/loans/`
 now redirects to the supported Pawn loan directory, where the existing New loan
 action remains available. The port-8004 fictional review initially appeared to

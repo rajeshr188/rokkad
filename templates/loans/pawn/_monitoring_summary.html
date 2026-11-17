@@ -1,0 +1,28 @@
+{% load loans_display counter_navigation %}
+{% if risk_assessment %}
+<section class="card mb-3" aria-labelledby="current-loan-health-title">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span id="current-loan-health-title">Current loan health &middot; live as of {{ today|date:"d/m/Y" }}</span>
+    <a href="{% url 'workspace_loans:pawn_risk_portfolio' request.workspace.slug %}">Open Loan health</a>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-6 col-lg-2"><div class="small text-body-secondary">Maturity</div>{% if risk_assessment.days_to_maturity < 0 %}Passed {{ risk_assessment.days_to_maturity|stringformat:"d"|cut:"-" }} day{{ risk_assessment.days_to_maturity|stringformat:"d"|cut:"-"|pluralize }} ago{% elif risk_assessment.days_to_maturity == 0 %}Today{% else %}In {{ risk_assessment.days_to_maturity }} day{{ risk_assessment.days_to_maturity|pluralize }}{% endif %}</div>
+      <div class="col-6 col-lg-2"><div class="small text-body-secondary">Overdue / DPD</div>{{ delinquency.assessment.overdue|indian_money }} / {{ delinquency.assessment.days_past_due }}</div>
+      <div class="col-6 col-lg-2"><div class="small text-body-secondary">Performance</div>{{ risk_assessment.performance_class }}</div>
+      <div class="col-6 col-lg-2"><div class="small text-body-secondary">Severity</div><strong>{{ risk_assessment.severity }}</strong></div>
+      <div class="col-6 col-lg-2"><div class="small text-body-secondary">Eligible collateral</div>{{ collateral_valuation.eligible_collateral_value|default_if_none:"Unknown"|indian_money }}</div>
+      <div class="col-6 col-lg-2"><div class="small text-body-secondary">Monitoring LTV</div>{% if collateral_valuation.ltv.ltv_ratio != None %}{{ collateral_valuation.ltv.ltv_ratio|ratio_percent:2 }}%{% else %}Unknown{% endif %}</div>
+    </div>
+    <p class="small mt-3 mb-1"><strong>Valuation:</strong> {{ evidence_quality.valuation.status }} &middot; <strong>Saved assessment:</strong> {{ evidence_quality.assessment.status }}{% if evidence_quality.assessment.as_of_date %} ({{ evidence_quality.assessment.as_of_date|date:"d/m/Y" }}){% endif %} &middot; <strong>Suggested follow-up:</strong> {{ risk_assessment.action_hint }}</p>
+    {% for explanation in risk_assessment.explanations %}<div class="small">{{ explanation }}</div>{% empty %}<div class="small text-success">No monitoring flags.</div>{% endfor %}
+    <p class="small text-body-secondary mt-2 mb-0">This is advisory and does not change the agreement or authorize an action. Loan Health owns assessment refresh, portfolio work and detailed saved evidence.{% if can_print_schedule %} <a href="{% counter_url 'workspace_loans:pawn_loan_kfs_schedule_pdf' request.workspace.slug loan.pk %}">Open KFS and repayment schedule</a>.{% endif %}</p>
+  </div>
+</section>
+{% elif collateral_observation %}
+<section class="card mb-3" data-independent-observation><div class="card-body"><h2 class="h6">Independent current collateral observation</h2><p class="mb-1">Eligible value: {% if collateral_observation.eligible_collateral_value != None %}{{ collateral_observation.eligible_collateral_value|indian_money }}{% else %}Unavailable{% endif %}</p><p class="small text-body-secondary mb-0">Debt coverage and a complete risk assessment are unavailable. <a href="{% url 'workspace_loans:pawn_risk_portfolio' request.workspace.slug %}">Open Loan health</a> to review assessment and evidence work.</p></div></section>
+{% elif loan.state == "DRAFT" or loan.state == "APPROVED" %}
+<section class="card mb-3"><div class="card-body"><h2 class="h6">Loan health</h2><p class="small text-body-secondary mb-0">Live repayment and collateral monitoring begins after payout. Approval valuation is reviewed separately before the loan becomes active.</p></div></section>
+{% elif loan.state == "CLOSED" %}
+<section class="card mb-3"><div class="card-body"><h2 class="h6">Loan health</h2><p class="small text-body-secondary mb-0">Live health monitoring has stopped because this loan is closed. Retained financial, custody and assessment evidence remains available in this loan record.</p></div></section>
+{% endif %}
