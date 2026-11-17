@@ -21,7 +21,7 @@ rejected experiments or expired release windows active.
    and custody before any image/container/volume expiry. One scoped local commit;
    no production action or hosted CI for inventory.
 2. **Review the existing application batch.** Owner review uses port 8003 at
-   application source `8e5baa6b`: restored production origination/lifecycle plus
+   application source `9c1dc375`: restored production origination/lifecycle plus
    independent fixes and focused setup consolidation. Review the visible setup,
    direct/paper entry, rate changes, repayment and printing without enlarging scope.
 3. **Publish and release one accepted revision.** Freshly reconcile remote main;

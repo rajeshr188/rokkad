@@ -18,7 +18,9 @@ archival and deeper PawnLoan refactoring are outside this release checkpoint.
 
 Use the existing `work/loan-lifecycle-followup-20261116` branch and checkout.
 Remote main was freshly fetched on 17 November and remains `d1349fc8`. The
-application base is `8e5baa6b`, with the small retirement-route correction below.
+application base is `8e5baa6b`, with the small retirement-route correction committed
+as `9c1dc375`. The fictional preview on port 8003 binds 74 source snapshots to that
+checkpoint while preserving its database and media.
 Select the exact final commit through one combined PR; do not deploy the old
 `d1349fc8` artifact using its superseded approval.
 
@@ -56,6 +58,10 @@ exact disposable test database is removed after both runs; preview/dev data rema
 Static inspection resolves 350 internal import statements in changed runtime
 modules without another missing local symbol. This is a bounded static check,
 not proof of every dynamic import or complete runtime behavior.
+
+The refreshed `9c1dc375` preview also passes the existing 29 desktop/mobile/
+no-JavaScript checks with no page errors. Its 74 mounted snapshots match committed
+source; it still uses the retained executable base, not a newly built artifact.
 
 Recorded application acceptance remains the overlapping 788/308/480 selections
 and 29 setup browser checks in [Status](../STATUS.md); these counts are not summed
