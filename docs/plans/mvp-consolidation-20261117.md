@@ -59,6 +59,11 @@ establish retirement.
 Gate: no capability changes state without source callers, stored-data dependency,
 open-request/retry compatibility and recovery evidence.
 
+Owner scope update, 17 November: skip Khata and leave it as-is. Khata is no longer
+an inventory or consolidation target in this plan; its existing creation,
+servicing, navigation, financial/custody evidence, documents, exports and recovery
+remain supported. A new owner decision is required before reopening that scope.
+
 ## Phase 2: consolidate prospective policy readiness
 
 Map every prospective lending caller to the existing calculation and metal-rate

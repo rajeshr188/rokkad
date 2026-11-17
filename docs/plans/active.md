@@ -52,7 +52,8 @@ rejected experiments or expired release windows active.
    evidence and one enabled integration—no batches, policies, artifacts, email
    jobs or webhook receipts. Generic admin is inspection-only; Workspace WhatsApp
    setup/test creation is closed; Loans notice creation, webhook/Party verification
-   compatibility and all historical readers remain. Funding, Khata,
+   compatibility and all historical readers remain. The owner explicitly excludes
+   Khata from further MVP consolidation and keeps it as-is. Funding,
    auctions, imports, document versions and Notify capabilities remain supported
    until source/data/recovery evidence and an owner decision change their state. Follow the
    [reassessment](../implementation/mvp-consolidation-reassessment-20261117.md)
