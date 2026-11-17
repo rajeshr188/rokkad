@@ -105,6 +105,7 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
             )
             self.assertContains(response, "No standing tenure has been resolved")
             self.assertIsNone(response.context["form"]["tenure_months"].value())
+            self.assertContains(response, "Set tenure for this register")
         m.PawnLoanEconomicPolicy.objects.filter(workspace=self.tenant).update(
             default_tenure_months=12
         )

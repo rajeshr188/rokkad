@@ -32,6 +32,18 @@ A local commit, merge or pull remains distinct from deployment. Follow the
 
 ## Current application behavior and acceptance
 
+The next local usability slice adds direct reviewed servicing shortcuts to each
+active loan row: Payment, Close / release and Reminder, each retaining its existing
+permission and review endpoint. New loan's missing-tenure guidance now links to the
+exact selected register/date instead of the broader default. The public landing
+hero is refocused on pawn-broker outcomes, with a concrete daily-work preview and
+clear trial proof points. Three focused directory/direct-entry/public-render tests,
+Ruff and Django checks pass. The actual Chromium landing acceptance passes at
+1440 px and 390 px without horizontal overflow after the Windows browser connector
+was unavailable. The proposed JCL pre-auction
+reminder print boundary is documented separately; implementation awaits a flat
+blank-stock scan, physical dimensions and approved fixed wording.
+
 The ten-item MVP navigation review is reconciled against source. Items 1-8 are
 implemented in shared Workspace/Settings navigation; item 10 was already
 completed by the canonical ordinary-loan header/action/detail consolidation.

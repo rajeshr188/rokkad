@@ -195,6 +195,8 @@ def pawn_loan_list(request):
         "amounts_date": timezone.localdate(),
         "can_collect": workspace_activity(request.loans_workspace).can_write
         and request.loans_workspace_access.can("loan.repay"),
+        "can_send_notice": workspace_activity(request.loans_workspace).can_write
+        and request.loans_workspace_access.can("data.edit"),
         "applied_scope_filters": [],
         "selection_scope": sha256(selection_filters.encode()).hexdigest(),
         "selection_storage_key": f"loan-selection:{request.loans_workspace.pk}:{request.user.pk}",
