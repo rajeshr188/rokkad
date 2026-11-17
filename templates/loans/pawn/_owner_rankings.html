@@ -1,0 +1,17 @@
+{% load loans_display %}
+<h2 class="h5">Borrower and loan rankings</h2>
+<p class="small text-body-secondary">Active ordinary loans as of {{ rankings.as_of_date }}. Each list is limited to 10 records. Khata is reported separately.</p>
+{% if rankings.unavailable_balance_count or rankings.unavailable_coverage_count %}<div class="alert alert-warning" role="status">{{ rankings.unavailable_balance_count }} active loan balance{{ rankings.unavailable_balance_count|pluralize }} and {{ rankings.unavailable_coverage_count }} collateral assessment{{ rankings.unavailable_coverage_count|pluralize }} are unavailable. Ranked money lists omit those records; unavailable does not mean zero.</div>{% endif %}
+<div class="row g-3 mb-4">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body"><h3 class="h6">Borrowers with most active loans</h3>{% include "loans/pawn/_borrower_ranking_table.html" with rows=rankings.most_loans value="count" %}</div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body"><h3 class="h6">Borrowers with fewest active loans</h3>{% include "loans/pawn/_borrower_ranking_table.html" with rows=rankings.least_loans value="count" %}</div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body"><h3 class="h6">Highest principal owed</h3>{% include "loans/pawn/_borrower_ranking_table.html" with rows=rankings.highest_owed value="money" %}</div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body"><h3 class="h6">Lowest principal owed</h3>{% include "loans/pawn/_borrower_ranking_table.html" with rows=rankings.lowest_owed value="money" %}</div></div></div>
+</div>
+<div class="card mb-4"><div class="card-body"><h3 class="h6">Largest loans</h3><p class="small text-body-secondary">Compare original agreement principal, current principal, current economic exposure and usable collateral value.</p>
+{% include "loans/pawn/_loan_ranking_table.html" with rows=rankings.largest_original heading="Largest original principal" field="original" %}
+{% include "loans/pawn/_loan_ranking_table.html" with rows=rankings.largest_current heading="Largest current principal" field="principal" %}
+{% include "loans/pawn/_loan_ranking_table.html" with rows=rankings.highest_exposure heading="Highest economic exposure" field="exposure" %}
+{% include "loans/pawn/_loan_ranking_table.html" with rows=rankings.largest_collateral heading="Highest collateral value" field="collateral" %}
+{% include "loans/pawn/_loan_ranking_table.html" with rows=rankings.highest_ltv heading="Highest portfolio-risk LTV" field="ltv" %}
+</div></div>

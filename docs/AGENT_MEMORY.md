@@ -15,6 +15,22 @@ approvals are not authority to repeat an operation.
 
 ## Current product direction
 
+- Owner portfolio presentation uses canonical recorded principal for active-loan
+  money and usable current saved assessments for collateral value/economic-exposure
+  LTV. Per-metal dashboard rows classify a single-metal loan once, place multi-metal
+  loans in an explicit Mixed metals bucket, and never duplicate a whole loan across
+  metals. Weighted portfolio LTV is total economic exposure divided by total
+  collateral value, not an unweighted mean. Any missing group evidence withholds
+  that group total. Borrower/loan rankings are bounded views over the same reads;
+  Khata remains separate.
+
+- The selected MVP navigation direction prioritizes Dashboard, New loan, Loans,
+  Customers and Loan health as daily work. Collateral, release and customer-message
+  destinations remain supported registers under records; Rates and the staff guide
+  are reference destinations. Workspace settings are grouped by business, lending
+  configuration, data/operations and lifecycle. These are presentation boundaries,
+  not authority to remove routes, specialist workflows, Khata or retained evidence.
+
 - The 17 November [MVP reassessment](implementation/mvp-consolidation-reassessment-20261117.md)
   replaces the earlier pre-release sequence. Setup consolidation is deployed and
   the bounded prospective policy-caller pass is complete: setup requirements and

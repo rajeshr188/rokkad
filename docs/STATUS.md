@@ -32,6 +32,29 @@ A local commit, merge or pull remains distinct from deployment. Follow the
 
 ## Current application behavior and acceptance
 
+The current local MVP presentation working tree now also adds owner-facing
+portfolio reads. Dashboard Business view groups active ordinary loans by their
+single recorded metal (with explicit Mixed metals and Unspecified buckets), shows
+canonical principal outstanding, usable saved collateral value and weighted
+portfolio LTV, and withholds incomplete group money. The loan directory has an
+allowlisted sort control shared by screen and export ordering. Operational reports
+add bounded borrower and loan rankings for active-loan count, principal owed,
+original/current principal, economic exposure, collateral value and LTV. Khata
+remains separate and unchanged. Focused Ruff, Django checks and 12 selector/view
+tests pass. These changes are uncommitted and remain combined with the reversible
+navigation presentation slice pending local visual review.
+
+The reversible MVP navigation presentation slice is in progress on
+`work/loan-lifecycle-followup-20261116`, with rollback ref
+`checkpoint/mvp-navigation-before-20261117` fixed at `111d2549`. The shared
+Workspace sidebar now prioritizes Dashboard, New loan, Loans, Customers and Loan
+health; moves collateral, release and customer-message registers below daily work;
+and groups Workspace settings into business, lending configuration, data/operations
+and lifecycle sections. This changes labels and placement only. Permissions,
+routes, Khata behavior, statutory guides, financial workflows and stored records
+are unchanged. Focused static navigation coverage, Ruff and Django checks pass;
+exact rendered desktop/mobile acceptance remains pending before commit and push.
+
 The owner selected [restoration](adr/2026-11-16-restore-production-loan-behavior.md)
 after rejecting the accumulated origination redesign. Workspace entry preferences,
 SIMPLE/EXTENDED approval/disbursal, reversal-to-APPROVED, renewal, document eligibility

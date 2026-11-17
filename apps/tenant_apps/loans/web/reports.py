@@ -57,6 +57,7 @@ REPORT_EXPORT_FORMATS = (("csv", "CSV"), ("xlsx", "XLSX"), ("pdf", "PDF"))
 REPORT_SECTIONS = (
     ("portfolio", "Loan balances"),
     ("summary", "Portfolio summary"),
+    ("rankings", "Borrower and loan rankings"),
     ("daily", "Daily activity"),
     ("issues", "Integrity findings"),
     ("license_expiry", "License expiry"),
@@ -106,6 +107,15 @@ def pawn_loan_reports(request):
                 status = 400
         else:
             status = 400
+    elif section == "rankings":
+        from apps.tenant_apps.loans.selectors.owner_rankings import get_owner_rankings
+
+        context = {
+            "rankings": get_owner_rankings(
+                workspace=request.loans_workspace, as_of_date=as_of_date
+            ),
+            "as_of_date": as_of_date,
+        }
     elif section in dict(ANALYSIS_SECTIONS):
         analysis = get_portfolio_analysis(section=section, as_of_date=as_of_date)
         for row in analysis["rows"]:

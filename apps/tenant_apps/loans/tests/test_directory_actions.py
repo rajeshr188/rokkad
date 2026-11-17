@@ -1,5 +1,6 @@
 """List selection prepares closing and atomically prints ordinary audited labels."""
 
+from datetime import date
 from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
 from uuid import uuid4
@@ -28,6 +29,35 @@ from . import test_release_batches as fixtures
 
 
 class DirectoryActionTests(fixtures.ReleaseBatchTests):
+    def test_directory_sort_choices_order_active_loans(self):
+        m.PawnLoan.objects.filter(pk=self.loans[0].pk).update(
+            loan_date=date(2026, 7, 2)
+        )
+        m.PawnLoan.objects.filter(pk=self.loans[1].pk).update(
+            loan_date=date(2026, 7, 12)
+        )
+        url = reverse("loans:pawn_loan_list")
+        oldest = self.client.get(url, {"sort": "loan_date_asc"})
+        newest = self.client.get(url, {"sort": "loan_date_desc"})
+        self.assertEqual(
+            [row["loan"].pk for row in oldest.context["directory_rows"]],
+            [self.loans[0].pk, self.loans[1].pk],
+        )
+        self.assertEqual(
+            [row["loan"].pk for row in newest.context["directory_rows"]],
+            [self.loans[1].pk, self.loans[0].pk],
+        )
+        self.assertContains(oldest, 'name="sort"')
+
+    def test_owner_rankings_report_uses_active_canonical_balances(self):
+        response = self.client.get(
+            reverse("loans:pawn_loan_reports"), {"section": "rankings"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Borrowers with most active loans")
+        self.assertContains(response, "Largest current principal")
+        self.assertEqual(response.context["rankings"]["active_loan_count"], 2)
+
     def test_default_list_is_active_and_skips_historical_admission_checks(self):
         draft = self.draft()
         url = reverse("loans:pawn_loan_list")

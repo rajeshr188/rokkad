@@ -228,8 +228,11 @@ def loan_directory_references(*, workspace_id, loan_filter):
         "directory_kind",
         "directory_rank",
         "directory_day",
+        "directory_date_missing",
         "directory_at",
         "directory_pk",
+        "directory_reference",
+        "directory_borrower",
     )
     ordinary = (
         loans.order_by()
@@ -241,8 +244,19 @@ def loan_directory_references(*, workspace_id, loan_filter):
                 output_field=IntegerField(),
             ),
             directory_day=Coalesce(Cast("loan_date", CharField()), Value("")),
+            directory_date_missing=Case(
+                When(loan_date__isnull=True, then=Value(1)),
+                default=Value(0),
+                output_field=IntegerField(),
+            ),
             directory_at=F("created_at"),
             directory_pk=F("pk"),
+            directory_reference=Coalesce(
+                "loan_number", Value(""), output_field=CharField()
+            ),
+            directory_borrower=Coalesce(
+                "borrower__display_name", Value(""), output_field=CharField()
+            ),
         )
         .values(*columns)
     )
@@ -254,17 +268,36 @@ def loan_directory_references(*, workspace_id, loan_filter):
             directory_day=Coalesce(
                 "search_opened_on", Value(""), output_field=CharField()
             ),
+            directory_date_missing=Case(
+                When(
+                    Q(search_opened_on="") | Q(search_opened_on__isnull=True),
+                    then=Value(1),
+                ),
+                default=Value(0),
+                output_field=IntegerField(),
+            ),
             directory_at=F("accepted_at"),
             directory_pk=F("pk"),
+            directory_reference=Coalesce(
+                "search_loan_number", Value(""), output_field=CharField()
+            ),
+            directory_borrower=Coalesce(
+                "search_borrower_name", Value(""), output_field=CharField()
+            ),
         )
         .values(*columns)
     )
+    ordering = {
+        "loan_date_desc": ("directory_date_missing", "-directory_day", "-directory_at", "directory_kind", "-directory_pk"),
+        "loan_date_asc": ("directory_date_missing", "directory_day", "directory_at", "directory_kind", "directory_pk"),
+        "recorded_desc": ("-directory_at", "directory_kind", "-directory_pk"),
+        "loan_number": ("directory_reference", "directory_kind", "directory_pk"),
+        "borrower": ("directory_borrower", "directory_kind", "directory_pk"),
+        "default": ("directory_rank", "-directory_day", "-directory_at", "directory_kind", "-directory_pk"),
+    }
+    selected_sort = fields.get("sort") or "default"
     references = ordinary.union(historical, all=True).order_by(
-        "directory_rank",
-        "-directory_day",
-        "-directory_at",
-        "directory_kind",
-        "-directory_pk",
+        *ordering.get(selected_sort, ordering["default"])
     )
     return references, bool(mapped_filters)
 

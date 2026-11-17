@@ -38,6 +38,7 @@
 {% elif section == 'license_expiry' %}<p class="small text-body-secondary">License expiry compared with {{ as_of_date }}.</p>
 {% elif section == 'custody' %}<p class="small text-body-secondary">Current collateral custody and storage. This is not a historical stock snapshot.</p>
 {% elif section == 'statements' %}<p class="small text-body-secondary">Choose a borrower to open their statement as of {{ as_of_date }}.</p>
+{% elif section == 'rankings' %}<p class="small text-body-secondary">Current active ordinary-loan rankings use the selected report date for balances and saved assessment currentness.</p>
 {% else %}<p class="small text-body-secondary">All recorded history, including later records and retained corrections. The report date does not filter this list.</p>{% endif %}
 <div data-report-section="{{ section }}">
 {% if prepare_report %}
@@ -48,6 +49,8 @@
 <p class="text-body-secondary">Choose valid filters to load this report.</p>
 {% elif analysis %}
 {% include "loans/pawn/_analysis.html" %}
+{% elif rankings %}
+{% include "loans/pawn/_owner_rankings.html" %}
 {% elif section == "summary" %}
 {% include "loans/pawn/_portfolio_summary.html" %}
 {% elif section == "daily" %}

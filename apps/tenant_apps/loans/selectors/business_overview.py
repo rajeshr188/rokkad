@@ -7,10 +7,13 @@ from django.utils import timezone
 
 from apps.tenant_apps.party.facade import party_detail_queryset
 from apps.tenant_apps.loans.models import (
+    PawnCollateralItem,
     PawnLoan,
     PawnLoanEvent,
     current_tenant_workspace_id,
 )
+from .assessment_evidence import snapshot_coverage_usable
+from .risk_portfolio import snapshot_is_current
 from .balances import (
     PawnLoanBalanceSelectorError,
     calculate_pawn_loan_balance,
@@ -22,6 +25,49 @@ from apps.tenant_apps.loans.models import KhataAccount
 
 ZERO = Decimal("0")
 BALANCE_BATCH_SIZE = 250
+
+
+def _metal_bucket(loan):
+    metals = {item.metal for item in loan.collateral_items.all()}
+    if not metals:
+        return "UNSPECIFIED", "Unspecified"
+    if len(metals) > 1:
+        return "MIXED", "Mixed metals"
+    metal = metals.pop()
+    return metal, metal.title()
+
+
+def _finish_metal_summary(groups):
+    rows = []
+    for key in sorted(groups, key=lambda value: (value in {"MIXED", "UNSPECIFIED"}, value)):
+        group = groups[key]
+        coverage_complete = group["coverage_count"] == group["loan_count"]
+        collateral = group["collateral_value"] if coverage_complete else None
+        exposure = group["ltv_exposure"] if coverage_complete else None
+        rows.append(
+            {
+                "metal": key,
+                "label": group["label"],
+                "loan_count": group["loan_count"],
+                "principal_outstanding": (
+                    group["principal_outstanding"]
+                    if group["principal_complete"]
+                    else None
+                ),
+                "collateral_value": collateral,
+                # Weighted portfolio LTV is additive and does not let a tiny loan
+                # count as much as a large one. It uses the same economic exposure
+                # as each saved current assessment, not principal outstanding.
+                "average_ltv": (
+                    exposure / collateral
+                    if collateral is not None and collateral > ZERO
+                    else None
+                ),
+                "coverage_count": group["coverage_count"],
+                "coverage_complete": coverage_complete,
+            }
+        )
+    return rows
 
 
 def get_business_overview(*, workspace, activity_start=None, activity_end=None):
@@ -74,7 +120,7 @@ def get_business_overview(*, workspace, activity_start=None, activity_end=None):
     # Share the repayment/reversal fold, batch database reads, and bound retained
     # models to one batch. No schedule, appraisal, price or health calculation.
     rows = (
-        active.select_related("policy_snapshot")
+        active.select_related("policy_snapshot", "risk_snapshot")
         .prefetch_related(
             Prefetch(
                 "loan_events",
@@ -87,11 +133,41 @@ def get_business_overview(*, workspace, activity_start=None, activity_end=None):
                     "payload",
                     "created_by_id",
                 ),
-            )
+            ),
+            Prefetch(
+                "collateral_items",
+                queryset=PawnCollateralItem.objects.filter(
+                    workspace_id=workspace.pk
+                ).only("pk", "loan_id", "metal"),
+            ),
         )
         .order_by("pk")
     )
+    metal_groups = {}
     for loan in rows.iterator(chunk_size=BALANCE_BATCH_SIZE):
+        metal, metal_label = _metal_bucket(loan)
+        group = metal_groups.setdefault(
+            metal,
+            dict(
+                label=metal_label,
+                loan_count=0,
+                principal_outstanding=ZERO,
+                principal_complete=True,
+                collateral_value=ZERO,
+                ltv_exposure=ZERO,
+                coverage_count=0,
+            ),
+        )
+        group["loan_count"] += 1
+        snapshot = getattr(loan, "risk_snapshot", None)
+        if (
+            snapshot is not None
+            and snapshot_is_current(snapshot, today)
+            and snapshot_coverage_usable(snapshot)
+        ):
+            group["coverage_count"] += 1
+            group["collateral_value"] += snapshot.collateral_value
+            group["ltv_exposure"] += snapshot.exposure
         try:
             # Opening corrections consult this same relation cache. Retain all
             # source events there, but fold/check only today's financial rows.
@@ -134,8 +210,10 @@ def get_business_overview(*, workspace, activity_start=None, activity_end=None):
                 raise PawnLoanBalanceSelectorError("Non-finite recorded balance.")
             principal += balance.principal_outstanding
             interest += balance.interest_outstanding
+            group["principal_outstanding"] += balance.principal_outstanding
         except PawnLoanBalanceSelectorError, ValueError, InvalidOperation, TypeError:
             unavailable += 1
+            group["principal_complete"] = False
 
     result = dict(
         as_of_date=today,
@@ -150,6 +228,7 @@ def get_business_overview(*, workspace, activity_start=None, activity_end=None):
         unavailable_balance_count=unavailable + khata["unavailable"],
         activity=None,
         khata=khata,
+        metal_summary=_finish_metal_summary(metal_groups),
     )
     if activity_start is not None:
         result["activity"] = _activity(

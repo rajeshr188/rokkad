@@ -1,4 +1,4 @@
-{% load humanize %}
+{% load humanize loans_display %}
 <section class="mb-4" aria-labelledby="business-overview-title">
   <h2 class="h5" id="business-overview-title">Business overview</h2>
   <p class="small text-muted">Current portfolio as of {{ business_overview.as_of_date }}. Amounts in INR.</p>
@@ -11,6 +11,14 @@
   </div>
   {% if business_overview.unavailable_balance_count %}<div class="alert alert-warning mt-3" role="status">Recorded balances need review for {{ business_overview.unavailable_balance_count }} active loan{{ business_overview.unavailable_balance_count|pluralize }}. Portfolio money totals are unavailable until that evidence is resolved. <a href="{% url 'workspace_slug_loan_list' workspace_slug=workspace.slug %}">Review loans</a>.</div>{% endif %}
 </section>
+<section class="card mb-4" aria-labelledby="metal-portfolio-title"><div class="card-body">
+  <h2 class="h5" id="metal-portfolio-title">Active ordinary loans by metal</h2>
+  <p class="small text-muted">Current principal and usable saved collateral assessments as of {{ business_overview.as_of_date }}. A loan containing more than one metal appears once under Mixed metals.</p>
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Metal</th><th>Active loans</th><th>Principal outstanding</th><th>Collateral value</th><th>Portfolio LTV</th></tr></thead><tbody>
+  {% for row in business_overview.metal_summary %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.loan_count|intcomma }}</td><td>{% if row.principal_outstanding != None %}₹{{ row.principal_outstanding|floatformat:2|intcomma }}{% else %}Unavailable{% endif %}</td><td>{% if row.collateral_value != None %}₹{{ row.collateral_value|floatformat:2|intcomma }}{% else %}Unavailable{% endif %}</td><td>{% if row.average_ltv != None %}{{ row.average_ltv|ratio_percent:2 }}%{% else %}Unavailable{% endif %}</td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No active ordinary loans.</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="small text-muted mt-3 mb-0">Portfolio LTV is the weighted economic exposure divided by collateral value for loans with usable current assessments; it is not the simple average of loan percentages. If any loan in a metal group lacks a usable assessment, that group’s collateral value and LTV stay unavailable rather than showing a partial total.</p>
+</div></section>
 {% include 'company/_khata_overview.html' %}
 <section class="card mb-4" aria-labelledby="business-exceptions-title"><div class="card-body">
 <h2 class="h5" id="business-exceptions-title">Portfolio exceptions</h2>
