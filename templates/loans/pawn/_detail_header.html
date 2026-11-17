@@ -8,9 +8,18 @@
       {% if next_loan %}<a rel="next" href="{% counter_url 'workspace_loans:pawn_loan_detail' request.workspace.slug next_loan.pk %}" class="text-decoration-none" title="{{ next_loan.display_reference }}">{% translate "Next" %} &rarr;</a>{% else %}<span class="text-body-secondary" aria-disabled="true">{% translate "Next" %} &rarr;</span>{% endif %}
     </nav>
   </div>
-  <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-    <h1 class="loan-detail-number mb-0">{{ loan.display_reference }}</h1>
-    {% include "loans/pawn/_state_badge.html" %}
+  <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+    <div class="d-flex flex-wrap align-items-center gap-2" style="min-width: 0">
+      <h1 class="loan-detail-number mb-0">{{ loan.display_reference }}</h1>
+      {% include "loans/pawn/_state_badge.html" %}
+    </div>
+    {% if can_print_ticket %}
+    <a class="btn btn-outline-primary loan-header-print d-inline-flex align-items-center justify-content-center flex-shrink-0"
+       target="_blank" rel="noopener" href="{% counter_url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}"
+       aria-label="{% translate 'Print loan ticket' %}" title="{% translate 'Print loan ticket' %}">
+      <i class="bi bi-printer" aria-hidden="true"></i>
+    </a>
+    {% endif %}
   </div>
   <div class="d-flex flex-wrap gap-2 small mb-1">
     <span>{% translate "Loan date" %} <strong><time datetime="{{ loan.loan_date|date:'Y-m-d' }}">{{ loan.loan_date|date:"d/m/Y" }}</time></strong></span>
