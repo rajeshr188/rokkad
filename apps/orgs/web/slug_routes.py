@@ -170,7 +170,7 @@ def workspace_slug_party_merge(request, workspace_slug, pk):
 @login_required
 def workspace_slug_loans(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    return render(request, "company/loan_application_choice.html")
+    return redirect("workspace_slug_loan_list", workspace_slug=workspace_slug)
 
 
 @login_required

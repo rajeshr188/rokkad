@@ -96,6 +96,11 @@ the browser. No layout preference, command, financial read or lifecycle rule was
 removed. The next slice should inspect duplicate action/balance presentation, not
 the underlying financial selectors or writers.
 
+The Workspace `/loans/` launcher is also retired: with PawnLoan as the sole
+supported customer-loan workflow, that URL now opens the existing loan directory
+and the established New loan action remains the creation entrypoint. The deleted
+choice page owned no authorization or business behavior.
+
 - Entry: customer, register, date, collateral, principal, interest, deductions,
   payout and the applicable SIMPLE/EXTENDED action.
 - Detail: identity, amount due, held collateral, next action and one actionable

@@ -241,6 +241,16 @@ summary therefore have one presentation owner. One focused lifecycle test and 63
 counter/completed-payout/monitoring presentation tests pass; no financial read,
 command, permission, lifecycle state or stored evidence changed.
 
+The redundant Workspace Loan applications launcher is removed. `/w/<slug>/loans/`
+now redirects to the supported Pawn loan directory, where the existing New loan
+action remains available. The port-8004 fictional review initially appeared to
+lose production appraisal automation because its selected series resolved
+`LATEST_APPRAISAL`; application code correctly hid calculated-metal guidance and
+waited for staff appraisal. A new immutable fictional series-policy revision now
+uses `LOWER_OF_CALCULATED_AND_APPRAISAL`, matching the production interaction.
+The fictional Gold quote remains its own ₹13,850 dated 17 November value, not a
+copy of production configuration. No production data or policy changed.
+
 Recorded installed operations: shared 4 GB/two-CPU/$24 base compute, isolated
 sequential receipt cycles and the owner-selected four-hour backup routine.
 These are operational changes, separate from application deployment. The 17 November
