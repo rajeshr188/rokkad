@@ -122,6 +122,21 @@ cannot fit, used bytes leave no safe 50 GB reserve, and representative CPU/backu
 headroom is not yet established. No local deletion, service stop or provider change
 is made by this assessment.
 
+The follow-up [cleanup, backup and policy-readiness checkpoint](implementation/local-cleanup-backup-retention-and-policy-readiness-20261117.md)
+classifies 15.68 GB under `.tmp`, 4.04 GB under `outputs`, all 231 local Docker
+images and 880 BuildKit records without deleting them. Protected release/recovery,
+source/customer evidence and shared Docker ownership prevent a blanket cleanup.
+The installed four-hour backup policy remains lean: the latest ordinary cycle
+takes 130 seconds, peaks near 513 MiB and leaves two R2-covered local points plus
+one protected failed-publication point. Operational R2 currently uses 9.37 GB for
+33 completed points and remains bounded by the selected 24-hour/30-daily policy.
+
+Prospective rate readiness now preserves the canonical resolver's register/date/
+metal guidance and uses the current **Lending rules** vocabulary. Paper admission,
+monitoring and financial writers remain separate and unchanged. All 45 combined
+readiness, paper-entry and monitoring tests pass locally. The change remains
+task-branch scoped; it is not merged or deployed.
+
 Release review reproduced a restoration regression: three slug-based generic
 Data tools aliases imported removed handlers. They now retain the supported
 retirement notice instead. Existing retirement tests cover these exact routes;

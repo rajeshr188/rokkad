@@ -21,6 +21,7 @@ from apps.tenant_apps.loans.domain import (
 from apps.tenant_apps.loans.models import LoanLicense, LoanSeries
 from apps.tenant_apps.loans.selectors.rate_readiness import get_metal_rate_readiness
 from apps.tenant_apps.loans.selectors.setup import get_pawn_setup_checklist
+from apps.tenant_apps.loans.services.economic_policies import PawnEconomicPolicyError
 from apps.tenant_apps.loans.web.rate_readiness import pawn_valuation_readiness
 from apps.tenant_apps.rates.models import Rate, RateSource
 
@@ -218,6 +219,38 @@ class RateReadinessTests(WorkspaceTestCase):
         request = self.request()
         request.method = "POST"
         self.assertEqual(pawn_valuation_readiness(request).status_code, 405)
+
+    @patch(
+        "apps.tenant_apps.loans.web.rate_readiness.resolve_pawn_loan_economic_policy"
+    )
+    def test_missing_policy_preserves_scope_and_date_guidance(self, policy):
+        message = (
+            f"No lending rules cover register {self.series.pawn_display_name} on "
+            f"{self.today}. Review Lending rules and their Applies from date."
+        )
+        policy.side_effect = PawnEconomicPolicyError(message)
+
+        response = pawn_valuation_readiness(self.request())
+
+        self.assertContains(response, message)
+        self.assertContains(response, ">Lending rules</a>", html=False)
+        self.assertNotContains(response, "Review Economic Setup")
+
+    @patch(
+        "apps.tenant_apps.loans.web.rate_readiness.resolve_pawn_metal_interest_rate_policy"
+    )
+    @patch(
+        "apps.tenant_apps.loans.web.rate_readiness.resolve_pawn_loan_economic_policy"
+    )
+    def test_missing_monthly_rate_preserves_selected_metal_and_date(self, policy, rate):
+        policy.return_value = SimpleNamespace(valuation_method="CALCULATED_METAL_VALUE")
+        message = (
+            f"No Gold monthly interest rate covers the selected register on {self.today}. "
+            "Review Lending rules and the rate start date."
+        )
+        rate.side_effect = PawnEconomicPolicyError(message)
+
+        self.assertContains(pawn_valuation_readiness(self.request()), message)
 
     @patch(
         "apps.tenant_apps.loans.web.rate_readiness.resolve_pawn_loan_economic_policy"
