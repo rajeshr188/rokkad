@@ -155,7 +155,9 @@ class NotifyInventoryContractTests(SimpleTestCase):
             companies.exclude.return_value.values_list.return_value.get.call_args.kwargs,
             {"pk": 7},
         )
-        self.assertIn('"contract": "notify-v2-aggregate-inventory/1"', output.getvalue())
+        self.assertIn(
+            '"contract": "notify-v2-aggregate-inventory/1"', output.getvalue()
+        )
 
     def test_operator_command_rejects_invalid_workspace_before_database_access(self):
         from apps.tenant_apps.notify_v2.management.commands.check_notify_v2_inventory import (
@@ -303,7 +305,9 @@ class NotifyInventoryQueryTests(WorkspaceTestCase):
 
     @classmethod
     def setup_tenant(cls, tenant):
-        cls.owner = get_user_model().objects.create_user(username="notify-inventory-owner")
+        cls.owner = get_user_model().objects.create_user(
+            username="notify-inventory-owner"
+        )
         tenant.owner = tenant.creator = cls.owner
         tenant.name = "Notify inventory"
 

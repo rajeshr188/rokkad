@@ -40,7 +40,9 @@ class Command(BaseCommand):
                 "Run this operator command on PostgreSQL outside an existing transaction."
             )
         if current_workspace_id() is not None:
-            raise CommandError("The requested Workspace conflicts with the active context.")
+            raise CommandError(
+                "The requested Workspace conflicts with the active context."
+            )
 
         with transaction.atomic():
             with connection.cursor() as cursor:
@@ -66,6 +68,4 @@ class Command(BaseCommand):
                 with workspace_context(selected_id):
                     report = notify_v2_inventory()
 
-        self.stdout.write(
-            json.dumps(report, cls=DjangoJSONEncoder, sort_keys=True)
-        )
+        self.stdout.write(json.dumps(report, cls=DjangoJSONEncoder, sort_keys=True))
