@@ -192,6 +192,16 @@ Gate: payment/correction/borrower/risk changes still block stale delivery;
 delivery never determines loan state; existing evidence remains readable and
 exportable.
 
+Status: source responsibility audit complete; implementation awaits the required
+scope decision and aggregate production evidence. The
+[Notify v2 responsibility audit](../implementation/mvp-notify-v2-responsibility-audit-20261117.md)
+confirms the Loans delivery kernel and identifies generic non-loan domains,
+unsupported channels/renderers, unrestricted admin creation and uncreated batch
+breadth as stop-create candidates. Workspace WhatsApp cannot be deleted as a unit:
+customer dispatch is closed, but authenticated callbacks also support Party phone
+verification. Preserve all historical readers and evidence while the owner selects
+the intended MVP administration boundary.
+
 ## Phase 7: stop creation before physical deletion
 
 For every selected capability:

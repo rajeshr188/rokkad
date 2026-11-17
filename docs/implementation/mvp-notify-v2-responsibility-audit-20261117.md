@@ -1,0 +1,64 @@
+---
+status: active
+owner: notify-v2
+updated: 2026-11-17
+tags: [mvp, notify-v2, notifications, loans, whatsapp, compatibility]
+related: [../plans/mvp-consolidation-20261117.md, mvp-capability-inventory-20261117.md, ../flows/loan-risk-notice.md]
+---
+
+# Notify v2 MVP responsibility audit
+
+## Demonstrated minimum kernel
+
+Current Loans workflows use Notify v2 as a delivery boundary, not as the owner of
+loan decisions. Loans creates a reviewed notice intent and frozen recipient/payload,
+then Notify v2 retains the event, template version, scheduled job, rendered digital
+artifact, attempt history, provider outcome and idempotent provider identity.
+Delivery calls back into Loans readiness immediately before dispatch, so a changed
+payment, correction, borrower, assessment or transaction position can block stale
+delivery. Delivery success or failure never changes the loan.
+
+The currently demonstrated ordinary channel is email. WhatsApp has a guarded
+acceptance-only path and authenticated receipt storage. Its webhook also hands
+inbound customer messages to Party phone verification, so the Workspace WhatsApp
+integration cannot be treated as isolated notification dead weight.
+
+## Compatibility breadth without a demonstrated current creator
+
+| Surface | Source finding | Safe conclusion now |
+|---|---|---|
+| Non-loan event domains | Sales, Purchase, Inventory, Accounting, HR and General remain model choices; no non-test runtime creator was found. | Do not create more through routine administration; query production aggregates before altering stored choices. |
+| SMS | Included in digital-channel selection, but dispatch deliberately fails because no provider exists. | Unsupported for new MVP delivery; historical jobs must remain readable. |
+| Letter, Post and In-App | Persisted channel choices exist, but no current dispatcher was found. | Compatibility only until stored jobs/artifacts/batches are inventoried. |
+| Renderer variants | PDF/Text/HTML/Django choices persist, while current message rendering uses the same Django string-template path; digital artifacts choose HTML for email and text otherwise. | Do not expose arbitrary new renderer selection without a demonstrated workflow. |
+| Generic policies/templates/recipients | Staff admin links expose unrestricted model creation from Notification settings. Loans itself creates or selects its required Loan-domain rows. | This is the clearest stop-create candidate, subject to owner scope confirmation. |
+| Delivery batches | List/detail/send/export/printed/posted readers remain. No non-test current batch creator was found; ordinary Loans jobs are unbatched. | Preserve readers and artifacts; hide routine batch prominence only after production batch/job counts and owner confirmation. |
+| Workspace WhatsApp setup | Configuration, controlled acceptance, receipts and webhook code remain; customer outbound messaging is stated closed. Inbound callbacks support Party phone verification. | Preserve callback/evidence compatibility. Decide separately whether Workspace self-service configuration remains an MVP feature. |
+
+Platform-owner WhatsApp is a separate control-plane system and is outside this
+audit.
+
+## Smallest proposed Phase 6 change
+
+After production aggregate evidence and owner confirmation:
+
+1. Keep Loans intent creation, frozen recipient/content, templates required by
+   Loans, jobs, artifacts, attempts, email delivery and delivery-time readiness.
+2. Keep read/export access to all historical jobs, batches, attempts, artifacts and
+   WhatsApp receipts.
+3. Stop routine creation of generic event domains, unsupported channels and
+   arbitrary renderer/policy/template/recipient rows; remove their generic admin
+   links from the Workspace page.
+4. Keep Workspace WhatsApp callback and retained acceptance evidence, but do not
+   reopen customer dispatch. Treat self-service sender setup as a separate owner
+   decision because Party verification currently consumes inbound messages.
+5. Do not remove model fields, choices, tables or files in this phase.
+
+## Required evidence before code retirement
+
+Use restricted aggregate-only production access to count event types by domain,
+policies/templates/jobs by channel, batches by status, artifacts and attempts, and
+WhatsApp integrations/runs/results/receipts with last activity. Do not expose
+recipient identifiers, addresses, message bodies or provider payloads. A zero or
+hidden navigation is not deletion authority; retain readers through a compatibility
+interval before any schema decision.

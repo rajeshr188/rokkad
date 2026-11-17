@@ -46,8 +46,10 @@ rejected experiments or expired release windows active.
    remain necessary and no artificial loader/prepared-input layer is added. Next
    Phase 5 now keeps Loan Health as the saved assessment/refresh/evidence owner and
    reduces ordinary detail to one live health summary without changing selectors,
-   snapshots or policy. Next perform the Phase 6 Notify v2 responsibility audit;
-   the restricted
+   snapshots or policy. The Phase 6 Notify v2 source audit confirms the Loans
+   delivery kernel and identifies generic creation/batch/channel breadth as
+   compatibility candidates; owner scope confirmation and restricted aggregate
+   production evidence are required before stop-create changes. The restricted
    aggregate production inventory remains pending. Funding, Khata,
    auctions, imports, document versions and Notify capabilities remain supported
    until source/data/recovery evidence and an owner decision change their state. Follow the

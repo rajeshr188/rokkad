@@ -297,6 +297,18 @@ changed. The focused 128-test slice had one expected wording failure; its update
 regression and both native/imported browser layout suites pass. Phase 6 Notify v2
 responsibility reduction is next.
 
+The Phase 6 [Notify v2 responsibility audit](implementation/mvp-notify-v2-responsibility-audit-20261117.md)
+is complete at source level. The active minimum is Loans intent, frozen recipient
+and payload, template/job identity, delivery-time Loans readiness, digital artifact,
+attempt/provider outcome and retry identity. No non-test runtime creator was found
+for non-loan domains or delivery batches; SMS has no provider; letter, post and
+in-app have no dispatcher; generic staff admin still exposes arbitrary creation.
+These are stop-create candidates, not deletion proof. Workspace WhatsApp remains a
+mixed boundary: outbound customer dispatch is closed, while authenticated inbound
+callbacks also support Party phone verification. The next code slice requires an
+owner scope decision and restricted aggregate-only production counts; no Notify
+behavior changed in this audit.
+
 The redundant Workspace Loan applications launcher is removed. `/w/<slug>/loans/`
 now redirects to the supported Pawn loan directory, where the existing New loan
 action remains available. The port-8004 fictional review initially appeared to
