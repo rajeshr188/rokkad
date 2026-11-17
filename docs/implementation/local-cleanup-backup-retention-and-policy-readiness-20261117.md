@@ -115,6 +115,26 @@ bucket-wide age rule to `releases/v1/`, because those objects include the only
 off-server custody for server-retired databases, runtime images, configuration
 and selected journal evidence.
 
+That reporting change is now implemented locally. The retention worker records
+the count, bytes and private audit keys for schema-valid operational ciphertext
+without a sibling completion marker. The credential-free health reader consumes
+only the count and bytes from local retention evidence and raises a warning when
+review is needed. It neither contacts R2 nor deletes an orphan. Thirty Linux
+host-operator tests pass. Production rollout must install the retention worker
+first, let one ordinary scheduled cycle write the extended evidence, and only
+then install the stricter health reader; this avoids an extra dump and avoids a
+false alert from old evidence.
+
+Metadata-only review of the ten protected historical manifests confirms 59
+unique snapshots with no duplicate dump hashes, spanning 25 September through 1
+November. The storage is not evenly distributed: 22 points are from 9 October
+and 16 from 25 October. The encrypted payloads were not downloaded. Because each
+of the ten ciphertext bundles contains multiple snapshots, individual old points
+cannot be removed in place. A smaller policy requires selecting daily and named
+release/migration anchors, creating newly encrypted replacement bundles, proving
+an isolated restore, and only then retiring exact superseded bundles. Until that
+replacement custody exists, the current 8.01 GiB historical cohort remains.
+
 ## Prospective policy-readiness consolidation
 
 `pawn_valuation_readiness` previously caught every `ValueError` and replaced the

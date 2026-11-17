@@ -53,6 +53,8 @@ class BackupHealthTests(unittest.TestCase):
             actual_recovery_accepted=True,
             latest_remote_download_verified=True,
             local_expiry_remote_bytes_verified=True,
+            remote_orphan_objects=0,
+            remote_orphan_bytes=0,
         )
         self.accepted = dict(
             policy=health.POLICY,
@@ -170,6 +172,32 @@ class BackupHealthTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.write_fixture()
                 self.remote[key] = False
+                self.save()
+                self.assert_issue(self.check(), "remote_completion_invalid_or_missing")
+
+    def test_remote_orphans_warn_without_remote_access_or_automatic_expiry(self):
+        self.remote["remote_orphan_objects"] = 2
+        self.remote["remote_orphan_bytes"] = 500_387_472
+        self.save()
+        report = self.check()
+        self.assertEqual(report["exit_code"], 1)
+        self.assertEqual(report["remote_orphan_objects"], 2)
+        self.assertEqual(report["remote_orphan_bytes"], 500_387_472)
+        self.assert_issue(report, "incomplete_remote_uploads_require_review", "WARNING")
+
+    def test_remote_orphan_counts_are_required_and_non_negative(self):
+        for key, value in (
+            ("remote_orphan_objects", None),
+            ("remote_orphan_objects", -1),
+            ("remote_orphan_bytes", None),
+            ("remote_orphan_bytes", -1),
+        ):
+            with self.subTest(key=key, value=value):
+                self.write_fixture()
+                if value is None:
+                    self.remote.pop(key)
+                else:
+                    self.remote[key] = value
                 self.save()
                 self.assert_issue(self.check(), "remote_completion_invalid_or_missing")
 

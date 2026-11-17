@@ -165,6 +165,17 @@ def check_health(
             )
         ):
             raise ValueError("Incomplete applied publication evidence")
+        if (
+            type(remote.get("remote_orphan_objects")) is not int
+            or remote["remote_orphan_objects"] < 0
+            or type(remote.get("remote_orphan_bytes")) is not int
+            or remote["remote_orphan_bytes"] < 0
+        ):
+            raise ValueError("Missing operational orphan evidence")
+        report["remote_orphan_objects"] = remote["remote_orphan_objects"]
+        report["remote_orphan_bytes"] = remote["remote_orphan_bytes"]
+        if remote["remote_orphan_objects"]:
+            issue("incomplete_remote_uploads_require_review", "WARNING")
         remote_stamp = datetime.strptime(match[1], "%Y%m%dT%H%M%SZ").replace(
             tzinfo=timezone.utc
         )

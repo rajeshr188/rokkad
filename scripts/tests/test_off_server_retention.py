@@ -30,7 +30,13 @@ class RemoteStore(Store):
             raise PermissionError("denied")
         yield {
             "Contents": [
-                {"Key": key} for key in sorted(self.objects) if key.startswith(Prefix)
+                {
+                    "Key": key,
+                    "Size": len(self.objects[key]),
+                    "ETag": hashlib.sha256(self.objects[key]).hexdigest(),
+                }
+                for key in sorted(self.objects)
+                if key.startswith(Prefix)
             ]
         }
 
@@ -96,6 +102,7 @@ class RemoteRetentionTests(unittest.TestCase):
         orphan = finisher.p.PREFIX + "orphan.age"
         self.store.objects[release] = self.store.objects[orphan] = b"protected"
         plan = self.plan()
+        self.assertEqual(len(plan["orphans"]), 0)
         self.assertTrue(
             {row["key"] for row in plan["records"][-24:]} <= plan["retained"]
         )
@@ -116,6 +123,27 @@ class RemoteRetentionTests(unittest.TestCase):
                 if row["key"] in plan["retained"]
             )
         )
+
+    def test_incomplete_schema_valid_upload_is_reported_but_never_expired(self):
+        key, marker = self.create(self.now - timedelta(hours=1))
+        del self.store.objects[key]
+        self.create(self.now)
+        plan = self.plan()
+        self.assertEqual(
+            plan["orphans"],
+            [
+                {
+                    "key": marker["artifact_key"],
+                    "bytes": len(self.store.objects[marker["artifact_key"]]),
+                    "etag": hashlib.sha256(
+                        self.store.objects[marker["artifact_key"]]
+                    ).hexdigest(),
+                    "last_modified": None,
+                }
+            ],
+        )
+        finisher.apply_remote(self.store, plan)
+        self.assertIn(marker["artifact_key"], self.store.objects)
 
     def test_denied_future_stale_missing_and_corrupt_evidence_refuse_expiry(self):
         key, marker = self.create(self.now)
