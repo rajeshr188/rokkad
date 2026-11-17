@@ -1,12 +1,63 @@
 ---
 status: completed-local-publication-held
 owner: project
-updated: 2026-11-14
+updated: 2026-11-17
 tags: [development, git, containers, retention, verification]
 related: [container-and-ci.md, worktree-retirement-20261114.md, ../plans/active.md]
 ---
 
 # Development consolidation and isolated local baseline
+
+## 17 November intentional environment map
+
+Use [current Status](../STATUS.md) for the release ledger. The dated publication
+and source descriptions below are historical, not today's branch instructions.
+
+| Purpose | Running resources | Source/data custody |
+| --- | --- | --- |
+| Ordinary synthetic development | `rokkad-dev-web-1` on localhost 8000; `rokkad-dev-db-1` | Existing Compose image `bbb2b1b96a36`, separate dev DB/media; private owner/runtime configuration stays local. |
+| Current owner review | `rokkad-origination-review-20261116-web` on localhost 8003; paired review DB | Fictional source overlay `9c1dc375` on verified base image `26bdff65bf2a`, snapshots checked against commit. Preserve its DB/media until owner review ends. It is not a built release artifact. |
+| Compatible recovery source | `.worktrees/release-recovery-20261113` at `7f0721aa` | Retained recovery purpose; no additional checkout is created. |
+
+The local Docker engine is shared with other projects. Metadata inventory finds
+238 unique images: 100 Rokkad-tagged, 96 other/shared and 42 untagged. Four running
+containers serve the two environments above. Forty-five Rokkad images name an
+existing full Git revision; that label alone does not prove an old build contains
+only committed source or establish release custody. Ninety-six Rokkad images have
+no container reference and require provenance/recovery review before expiry.
+Other projects, stopped prototypes, legacy offline custody, all data volumes,
+unlabelled/working-tree images and release/recovery artifacts stay retained.
+
+The non-secret metadata selection and Rokkad-only review queue are kept privately
+under `.tmp/housekeeping-20261117/`. No environment variables were printed. No
+Docker container, image, cache, volume, network or database is removed in this
+checkpoint. Global shared-layer/cache figures cannot be added into a Rokkad-only
+physical disk-saving claim. Next prepare an exact image retention/expiry list
+from source and recovery evidence; no blanket Docker pruning.
+
+### Follow-up: exact local image custody and expiry
+
+The [17 November receipt](local-image-custody-20261117.json) records the complete
+96-image review and eight exact local retirements. Inspection never starts the
+images. Thirty-three project trees match labelled Git content after selected text
+line endings; unknown/fingerprint builds remain retained rather than assuming
+their source was committed. The retirement subset uses stronger executable proof:
+matching config digest and ordered layers in previously independently decrypted,
+fully verified and Docker-loaded exports, plus fresh unchanged R2 completion and
+object identities. Those protected remote copies remain; no new archive is uploaded.
+
+Only eight old October local images are removed, without force or parent pruning.
+Global image count is now 230; 88 of the originally unreferenced Rokkad images
+remain held. All 13 original containers, their mounts, other image identities,
+volumes, cache, checkout/stash/source and remote objects survive. No physical host
+disk reclaim is claimed. The previous inventory above describes preparation,
+not a current deletion queue. Continue release review before more storage cleanup.
+
+Do not move or delete `media`, backup/export/recovery packets, `output`, `outputs`
+or task folders based on names. `outputs/` is the preferred new synthetic-capture
+location; old paths may still be source or reader dependencies. The generated
+`staticfiles/` directory is not maintained source, but active readers still need
+checking before expiry. Application source stays in its normal versioned paths.
 
 The owner requests the recommended sequence: consolidate pending documentation,
 establish a current synthetic development environment, then review exact artifact

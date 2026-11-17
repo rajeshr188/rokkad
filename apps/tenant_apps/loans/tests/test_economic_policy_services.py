@@ -249,16 +249,14 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
             PawnLoanEconomicPolicy,
             PawnMetalInterestRatePolicy,
         )
-        from apps.tenant_apps.loans.services.economic_policies import (
-            create_pawn_series_interest_rates,
-        )
+        from apps.tenant_apps.loans.tests.factories import confirm_test_series_rates
 
         first = self.configuration()
         original = PawnLoanEconomicPolicy.objects.values().get(
             pk=first.economic_policy.pk
         )
         series = LoanSeries.objects.create(license=self.license, name="WH", code="WH")
-        create_pawn_series_interest_rates(
+        confirm_test_series_rates(
             workspace=self.tenant,
             actor=self.user,
             series=series,
@@ -405,9 +403,7 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
             LoanSeries,
             PawnMetalInterestRatePolicy,
         )
-        from apps.tenant_apps.loans.services.economic_policies import (
-            create_pawn_series_interest_rates,
-        )
+        from apps.tenant_apps.loans.tests.factories import confirm_test_series_rates
 
         series = LoanSeries.objects.create(license=self.license, name="WH", code="WH")
         other = LoanSeries.objects.create(
@@ -422,7 +418,7 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
                 effective_from=date(2026, 1, 1),
                 actor=self.user,
             )
-        policies = create_pawn_series_interest_rates(
+        policies = confirm_test_series_rates(
             workspace=self.tenant,
             series=series,
             gold_monthly_interest_rate=Decimal("1.1"),
@@ -457,7 +453,7 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
                 resolve(None, date(2026, 9, 25)).monthly_interest_rate, Decimal(default)
             )
         with self.assertRaises(ValidationError):
-            create_pawn_series_interest_rates(
+            confirm_test_series_rates(
                 workspace=self.tenant,
                 series=series,
                 gold_monthly_interest_rate=Decimal("1.2"),
@@ -706,7 +702,9 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
         self.assertEqual(policies[1], override)
 
     def test_missing_rate_fails_explicitly(self):
-        with self.assertRaisesRegex(PawnEconomicPolicyError, "SILVER"):
+        with self.assertRaisesRegex(
+            PawnEconomicPolicyError, "Silver monthly interest rate"
+        ):
             resolve_pawn_metal_interest_rate_policy(
                 workspace_id=self.tenant.pk,
                 license_id=self.license.pk,

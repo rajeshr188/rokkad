@@ -62,7 +62,7 @@ from apps.tenant_apps.loans.services.pawn_interest import (
     persist_pawn_accrual_lines,
     should_record_pawn_accrual_event,
 )
-from apps.tenant_apps.loans.services.pawn_lifecycle import _capture_pawn_agreement
+from apps.tenant_apps.loans.services.pawn_lifecycle import approve_pawn_loan
 from apps.tenant_apps.loans.selectors.origination_rates import (
     assert_approved_quotes_current,
 )
@@ -681,8 +681,8 @@ def renew_pawn_loan(
             actor=actor,
             workflow_source="RENEWAL",
         )
-    approval, allocation = _capture_pawn_agreement(successor.pk, actor=actor)
-    # Agreement capture issues the identity; opening evidence must use it.
+    approval = approve_pawn_loan(successor.pk, actor=actor)
+    # Approval now issues the identity; downstream opening evidence must use it.
     successor.refresh_from_db()
     successor_economics = _successor_approval_economics(successor, approval)
     successor_policy = _successor_policy_from_approval(
@@ -1017,18 +1017,13 @@ def renew_pawn_loan(
     LoanChangeLog.objects.create(
         loan=successor,
         event_kind=PawnLoanEventKind.RENEWAL_SUCCESSOR_ACTIVATED.value,
-        from_state=PawnLoanState.DRAFT.value,
+        from_state=PawnLoanState.APPROVED.value,
         to_state=PawnLoanState.ACTIVE.value,
         actor=actor,
         metadata={
             "renewal_id": renewal.pk,
             "source_loan_id": source.pk,
             "opening_event_id": opening_event.pk,
-            "loan_number": successor.loan_number,
-            "sequence_id": allocation.sequence_id if allocation else None,
-            "approval_snapshot_id": approval.pk,
-            "approval_version": approval.version,
-            "fingerprint": approval.fingerprint,
             "activated_at": effective_now.isoformat(),
         },
     )

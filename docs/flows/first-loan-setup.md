@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-09-28
+updated: 2026-11-16
 tags: [loans, onboarding, workspace, ux]
 related: [../domain/loans-regulatory-setup-and-policy.md, ../plans/workspace-navigation-simplification.md]
 ---
@@ -24,8 +24,9 @@ An authorized owner or administrator follows the checklist:
 
 1. Add a license, validity dates, and supporting evidence.
 2. Open that license and add a numbering series with PawnLoan and release numbers.
-3. Configure effective calculation and metal-interest policies; review fees.
-4. Review and activate a loan product version.
+3. Review and confirm Lending rules and monthly interest; add charges only if collected.
+4. Review and enable the flexible bullet draft, which allows principal part-payments.
+   New Workspaces prepare this one type; existing other products and loan history remain.
 5. Review metal buying rates for calculated-metal valuation. Monthly interest
    rates and metal buying rates are separate settings.
 6. Review document layouts and print profiles. Built-in layouts remain available;

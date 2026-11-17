@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-14
+updated: 2026-11-17
 tags: [docs, navigation, architecture]
 ---
 
@@ -14,6 +14,19 @@ not an instruction to reintroduce it.
 
 ## Current work and decisions
 
+- [Status](STATUS.md): authoritative current production/local/release ledger.
+- [Active work](plans/active.md): bounded housekeeping, owner review, then one
+  accepted release before further PawnLoan refactoring.
+- [Agent memory](AGENT_MEMORY.md): durable rules and preservation boundaries.
+- [Business setup](flows/business-setup.md): the maintained owner-facing refresher;
+  [setup cleanup](implementation/setup-to-monitoring-simplification-assessment-20261116.md#authorized-local-delivery)
+  records the latest local delivery. Current release remains held.
+- [17 November context archive](archive/context/2026-11-17/INDEX.md): exact originals,
+  historical execution and pre-housekeeping Git identities.
+
+The references below include historical deliveries and deferred specifications;
+their dated status is not a replacement for the current ledger above.
+
 - [Independent Django/Android rebuild handovers](plans/loan-rebuild-handover-20261108/README.md):
   self-contained agent instructions, setup/architecture/domain/UX, staged roadmaps,
   initial status, future work and examples. Specifications prepared; application
@@ -21,9 +34,9 @@ not an instruction to reintroduce it.
 
 
 - [Portability redundancy audit](architecture/data-portability-redundancy-audit-20261107.md):
-  discretionary expansion frozen; source-backed customer-surface simplification
-  and repeated-test fixture recommendations, with financial/evidence compatibility
-  preserved. Audit complete; implementation not started.
+  discretionary expansion frozen; selected fixture reuse and generic Data tools
+  retirement are integrated. Other recommendations retain their separate scope,
+  with financial/evidence compatibility preserved.
 
 - [Counter and monitoring production release](implementation/counter-release-20261016.md): commit 1889e488, V13/policy lifecycle/represented coverage and counter workflows deployed 17 October after full CI and recovery acceptance.
 

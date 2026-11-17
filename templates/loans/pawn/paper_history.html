@@ -12,7 +12,7 @@
   {% include "loans/pawn/_entry_monitoring.html" %}
   {% if not completed_draft and request.workspace.owner_id == request.user.pk %}<p class="small">Already closed, but earlier receipts are incomplete? <a href="{% url 'workspace_loans:pawn_loan_record_closed_position' request.workspace.slug %}{% if archive %}?archive={{ archive.public_id }}{% endif %}">Record a verified closed position</a>.</p>{% endif %}
   <form id="new-loan-form" method="post" action="{% if form_action %}{{ form_action }}{% else %}{% url 'workspace_loans:pawn_loan_create' request.workspace.slug %}{% endif %}" novalidate {% if form.routine %}data-paper-entry{% endif %}>
-    {% csrf_token %}<input type="hidden" name="entry_mode" value="paper">
+    {% csrf_token %}<input type="hidden" name="entry_mode" value="paper"><input type="hidden" name="entry_values" value="{{ entry_values|default:'{}' }}">
     {% if form.routine %}{{ form.routine_entry }}{% endif %}
     {% if archive %}<input type="hidden" name="archive_evidence_id" value="{{ archive.public_id }}">{% endif %}
     <input type="hidden" name="intent_token" value="{{ intent_token }}">

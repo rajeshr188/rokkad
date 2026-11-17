@@ -21,7 +21,6 @@ class PawnLoanVocabularyTests(SimpleTestCase):
     def test_transition_matrix_matches_mvp_lifecycle(self):
         expected = {
             PawnLoanState.DRAFT: {
-                PawnLoanState.ACTIVE,
                 PawnLoanState.APPROVED,
                 PawnLoanState.CANCELLED,
             },

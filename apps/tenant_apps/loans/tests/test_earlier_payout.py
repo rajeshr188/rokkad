@@ -233,8 +233,9 @@ class EarlierPayoutTests(WorkspaceTestCase):
         reverse_pawn_loan_event(
             first.loan_event.pk, actor=self.actor, reason="Correct paper entry"
         )
-        self.loan.refresh_from_db()
-        self.assertEqual(self.loan.state, "DRAFT")
+        reopen_pawn_loan(
+            self.loan.pk, actor=self.actor, reason="Correct recorded terms"
+        )
         self.loan.refresh_from_db()
         second = self.record(self.review()[1])
         self.assertNotEqual(second.loan_event.pk, first.loan_event.pk)

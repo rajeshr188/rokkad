@@ -1,46 +1,33 @@
 ---
 status: active
 owner: project
-updated: 2026-10-31
+updated: 2026-11-17
 tags: [roadmap, planning]
 ---
 
 # Roadmap
 
-The [active hardening plan](plans/project-hardening.md) owns the delivery order and
-[Status](STATUS.md) owns current progress. This roadmap is direction, not a second
-list of stale milestones. Earlier priorities are [archived](archive/context/2026-09-09/ROADMAP.md).
+[Status](STATUS.md) owns current source/release identities and the
+[active plan](plans/active.md#current-sequence) owns the selected order. This is
+product direction, not a second release ledger. Earlier milestones and deployment
+claims are preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md).
 
-1. Keep supported-app documentation and onboarding consistent with Party, Loans,
-   Rates and Notify v2; remove confirmed obsolete configuration/guardrails.
-2. Prove package/template reachability before cleanup. Preserve intentional
-   compatibility behavior and historical migrations.
-3. Expose incomplete loan-dashboard totals, measure representative portfolios, and
-   address justified query/index issues before adding caches or projections.
-4. Convert routing/module responsibilities incrementally while preserving Workspace
-   identity, action checks, HTMX/download behavior and immutable evidence.
-5. Complete selected-deployment privacy, backup/restore and operational acceptance
-   before production. Physical phone/camera and printer checks remain deferred.
+1. Keep the existing Rokkad trustworthy: preserve financial agreements, evidence,
+   recovery, authorization and Workspace isolation.
+2. Make Workspace setup, lending configuration and monitoring easy to understand.
+   Focus ordinary setup on flexible bullet with principal part-payments; retain
+   actual historical contracts and clearly separate prices, interest and warnings.
+3. Reduce ongoing maintenance: one clear owner per responsibility, remove proven
+   duplicate code/callers, shorten active documentation and keep an intentional
+   development/recovery working set.
+4. Release bounded, reviewed batches using one accepted source and one verified
+   artifact, with proportional local checks and required final-revision CI.
+5. Refine PawnLoan architecture incrementally from demonstrated operator and
+   engineering problems, after closing the current release checkpoint.
 
-Follow the [current sequence](plans/active.md#current-sequence) and
-[current source/release distinctions](STATUS.md). The owner selects the bounded
-[31 October cleanup](implementation/project-cleanup-20261031.md); the unmerged
-origination experiments remain preserved rather than entering main with cleanup.
-
-The last recorded production release is the
-[27 October appearance release](implementation/icons-color-mode-release-20261027.md).
-Local closing and cleanup work are not production deployments. Older release and
-operational details are preserved in the [roadmap snapshot](archive/context/2026-10-31/ROADMAP.md).
-
-Billing retains renewal/failure/settlement acceptance after its verified first
-payment and public monthly activation. Workspace WhatsApp retains the 28 October
-Meta authorization blocker; all earlier send windows have expired. Identity paid
-metering still requires durable dispatch/delivery evidence and commercial terms.
-See [future work](plans/future-work.md) for their dated evidence and acceptance limits.
-
-The earlier mail/headroom cleanup is completed work; historical disk readings do
-not establish current server health. Broader capacity work remains measurement-led.
-Optional license scoping and other owner-deferred features remain shelved.
-This cleanup does not resume them or authorize deployment.
-General-ledger accounting, inventory,
-sales/purchase and retired Girvi/Contact/Notify modules are not current delivery.
+Use current services/commands/selectors and ordinary Django. No new lending
+engine, permanent staging server, framework or infrastructure layer is selected.
+Retired accounting/ERP modules stay retired. Separate rebuild specifications are
+not implemented substitutes. Billing/provider, printing/regulatory, portability
+and capacity gates remain in [future work](plans/future-work.md). Paused or
+superseded work and historical approvals do not become active from this roadmap.

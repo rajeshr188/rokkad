@@ -105,7 +105,7 @@ class OriginationReviewTests(WorkspaceTestCase):
         self.assertContains(page, "data-origination-agreement")
         self.assertContains(page, "Gold chain")
         self.assertContains(page, "9,800")
-        self.assertContains(page, "Record loan")
+        self.assertContains(page, "Confirm payout")
         self.assertEqual(loan.state, "DRAFT")
         self.assertEqual(loan.loan_events.count(), 0)
         self.assertEqual(loan.approval_snapshots.count(), 0)
@@ -120,15 +120,6 @@ class OriginationReviewTests(WorkspaceTestCase):
         self.assertEqual(loan.loan_events.filter(event_kind="DISBURSAL").count(), 1)
         self.assertEqual(loan.approval_snapshots.count(), 1)
         self.assertEqual(loan.disbursal_snapshot.net_disbursed, 9800)
-        self.assertFalse(loan.change_log.filter(event_kind="APPROVED").exists())
-        activation = loan.change_log.get(event_kind="DISBURSED")
-        self.assertEqual(
-            (activation.from_state, activation.to_state), ("DRAFT", "ACTIVE")
-        )
-        self.assertEqual(
-            activation.metadata["approval_snapshot_id"],
-            loan.approval_snapshots.get().pk,
-        )
         self.assertEqual(
             loan.approval_snapshots.get().payload["combined_review"]["actor"],
             self.owner.pk,
@@ -150,49 +141,6 @@ class OriginationReviewTests(WorkspaceTestCase):
                 "workspace_loans:pawn_loan_detail", args=[self.tenant.slug, loan.pk]
             ),
         )
-
-    def test_reversed_payout_returns_to_draft_and_retrieves_only_the_issued_ticket(
-        self,
-    ):
-        from apps.tenant_apps.loans.services import reverse_pawn_loan_event
-
-        loan, path, _, page = self.start_review()
-        self.assertEqual(self.confirm(path, page).status_code, 302)
-        ticket_path = reverse("loans:pawn_loan_ticket_pdf", args=[loan.pk])
-        issued = self.client.get(ticket_path)
-        self.assertEqual(issued.status_code, 200)
-        original_bytes = issued.content
-        issue_count = m.LoanDocumentIssue.objects.count()
-        loan.refresh_from_db()
-        number = loan.loan_number
-        event = loan.loan_events.get(event_kind="DISBURSAL")
-        reverse_pawn_loan_event(
-            event.pk, actor=self.owner, reason="Wrong original facts"
-        )
-        loan.refresh_from_db()
-        self.assertEqual((loan.state, loan.loan_number), ("DRAFT", number))
-        copied = self.client.get(ticket_path)
-        self.assertEqual(copied.status_code, 200)
-        self.assertEqual(copied.content, original_bytes)
-        self.assertEqual(m.LoanDocumentIssue.objects.count(), issue_count)
-        self.assertEqual(
-            self.client.get(ticket_path + "?renderer=fixed").status_code, 409
-        )
-        self.assertContains(self.confirm(path, page), "changed")
-        detail = self.client.get(reverse("loans:pawn_loan_detail", args=[loan.pk]))
-        self.assertContains(detail, "View issued loan ticket")
-        self.assertContains(detail, "does not confirm the current draft")
-
-    def test_draft_without_an_issued_ticket_cannot_create_one_after_reversal(self):
-        from apps.tenant_apps.loans.services import reverse_pawn_loan_event
-
-        loan, path, _, page = self.start_review()
-        self.assertEqual(self.confirm(path, page).status_code, 302)
-        event = loan.loan_events.get(event_kind="DISBURSAL")
-        reverse_pawn_loan_event(event.pk, actor=self.owner, reason="Incorrect entry")
-        ticket_path = reverse("loans:pawn_loan_ticket_pdf", args=[loan.pk])
-        self.assertEqual(self.client.get(ticket_path).status_code, 409)
-        self.assertFalse(m.LoanDocumentIssue.objects.exists())
 
     def test_review_explains_resolved_terms_and_changed_calculation_without_posting(
         self,
@@ -286,7 +234,7 @@ class OriginationReviewTests(WorkspaceTestCase):
     def test_final_payout_failure_rolls_back_approval_and_all_financial_effects(self):
         loan, path, _, page = self.start_review()
         with patch(
-            "apps.tenant_apps.loans.services.loan_workflow._record_pawn_disbursal",
+            "apps.tenant_apps.loans.services.loan_workflow.disburse_pawn_loan",
             side_effect=ValueError("Payout failed"),
         ):
             self.assertContains(self.confirm(path, page), "Payout failed")
@@ -345,19 +293,17 @@ class OriginationReviewTests(WorkspaceTestCase):
         self.assertEqual(loan.loan_events.filter(event_kind="DISBURSAL").count(), 1)
 
     def test_full_frozen_contract_is_checked_even_when_four_totals_match(self):
-        from apps.tenant_apps.loans.services.pawn_lifecycle import (
-            _capture_pawn_agreement,
-        )
+        from apps.tenant_apps.loans.services.pawn_lifecycle import approve_pawn_loan
 
         loan, path, _, page = self.start_review()
 
         def changed_contract(*args, **kwargs):
-            approval, allocation = _capture_pawn_agreement(*args, **kwargs)
+            approval = approve_pawn_loan(*args, **kwargs)
             approval.payload["collateral_economics"]["partial_month_cutoff_days"] += 1
-            return approval, allocation
+            return approval
 
         with patch(
-            "apps.tenant_apps.loans.services.loan_workflow._capture_pawn_agreement",
+            "apps.tenant_apps.loans.services.loan_workflow.approve_pawn_loan",
             side_effect=changed_contract,
         ):
             self.assertContains(
@@ -367,11 +313,9 @@ class OriginationReviewTests(WorkspaceTestCase):
         self.assertEqual(loan.loan_events.count(), 0)
 
     def test_extended_and_staff_can_review_without_combined_authority(self):
-        from apps.orgs.models import Company
-
-        Company.objects.filter(pk=self.tenant.pk).update(loan_workflow="EXTENDED")
+        set_loan_workflow(actor=self.owner, mode="EXTENDED")
         entry = reverse("loans:pawn_loan_create")
-        self.assertContains(self.client.get(entry), 'value="record"')
+        self.assertContains(self.client.get(entry), 'value="review"')
         response = self.client.post(
             entry, dict(self._payload(self.license, self.series), action="review")
         )
@@ -381,8 +325,8 @@ class OriginationReviewTests(WorkspaceTestCase):
             args=[self.tenant.slug, loan.pk],
         )
         self.assertEqual(response.url, path)
-        self.assertNotContains(self.client.get(path), "Approve loan")
-        self.assertContains(self.client.get(path), 'value="record"')
+        self.assertContains(self.client.get(path), "Approve loan")
+        self.assertNotContains(self.client.get(path), "Confirm payout")
         set_loan_workflow(actor=self.owner, mode="SIMPLE")
         staff = get_user_model().objects.create_user(username="lo03-staff")
         role, _ = Role.objects.get_or_create(name="Member")
@@ -391,7 +335,7 @@ class OriginationReviewTests(WorkspaceTestCase):
         self.assertContains(self.client.get(entry), 'value="review"')
         page = self.client.get(path)
         self.assertEqual(page.status_code, 200)
-        self.assertNotContains(page, "Record loan")
+        self.assertNotContains(page, "Confirm payout")
         self.assertEqual(self.confirm(path, page).status_code, 403)
         self.assertEqual(loan.loan_events.count(), 0)
 
@@ -450,31 +394,3 @@ class OriginationReviewTests(WorkspaceTestCase):
         self.assertEqual(self.confirm(path, page).status_code, 302)
         self.assertEqual(loan.approval_snapshots.count(), 1)
         self.assertEqual(loan.loan_events.filter(event_kind="DISBURSAL").count(), 1)
-
-    def test_reversed_numbered_draft_and_original_evidence_survive_exact_recovery(self):
-        from apps.tenant_apps.loans.services import reverse_pawn_loan_event
-
-        loan, path, _, page = self.start_review()
-        self.assertEqual(self.confirm(path, page).status_code, 302)
-        loan.refresh_from_db()
-        number = loan.loan_number
-        event = loan.loan_events.get(event_kind="DISBURSAL")
-        reverse_pawn_loan_event(
-            event.pk, actor=self.owner, reason="Correct entered facts"
-        )
-        original = self.export()
-        self.empty()
-        self.assertTrue(self.restore(commit=True)["committed"])
-        restored = self.export()
-        for name in ("tables", "files", "reconciliation", "schema", "guards_sha256"):
-            self.assertEqual(original[name], restored[name], name)
-        loan.refresh_from_db()
-        self.assertEqual((loan.state, loan.loan_number), ("DRAFT", number))
-        self.assertContains(self.confirm(path, page), "changed")
-        _, token = make_review(loan, actor=self.owner, effective_date=loan.loan_date)
-        result = review_and_disburse(
-            loan.pk, actor=self.owner, effective_date=loan.loan_date, token=token
-        )
-        self.assertNotEqual(result.loan_event.pk, event.pk)
-        self.assertEqual(result.loan.loan_number, number)
-        self.assertEqual(result.loan.approval_snapshots.count(), 2)

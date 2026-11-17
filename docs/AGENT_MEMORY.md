@@ -1,215 +1,82 @@
 ---
 status: active
 owner: project
-updated: 2026-11-16
+updated: 2026-11-17
 tags: [agents, context, architecture]
 ---
 
 # Agent memory
 
-Read [Status](STATUS.md) for current source and release identities. This document
-holds durable rules; the full previous chronology is preserved in the
-[31 October snapshot](archive/context/2026-10-31/INDEX.md). Dated authorizations
-in that archive are historical, never permission to repeat an operation.
-The earlier Workspace-routing baseline remains in the
-[9 September memory](archive/context/2026-09-09/AGENT_MEMORY.md) and
-[9 September Status](archive/context/2026-09-09/STATUS.md).
+Read [Status](STATUS.md) for current source/release identities and the
+[active plan](plans/active.md) for selected work. This file holds durable rules,
+not an execution log. The [17 November snapshot](archive/context/2026-11-17/INDEX.md)
+preserves all earlier wording, including superseded experiments. Its historical
+approvals are not authority to repeat an operation.
 
-## Product and ownership
+## Current product direction
 
-- The owner prioritizes lower recurring production cost. The 15 November
-  same-instance cold resize moves G7 Dedicated/$43 to shared 4 GB/$24 base
-  compute, preserving application/schema and disk capacity. Initial operational
-  acceptance is distinct from representative daytime capacity. Do not claim
-  state/code removal reduces RAM or proves Nanode readiness. Use the
-  [capacity review](implementation/production-capacity-review-20261113.md#15-november-cost-priority)
-  and fresh measurements; 13 November OOM/disk figures are historical evidence.
-- The [15 November live baseline](implementation/production-capacity-baseline-20261115.md)
-  identifies three minute-based WhatsApp receipt jobs sharing the web cgroup;
-  their execution overlaps both new OOM incidents. Separate their budget and
-  assess concurrency without disabling receipt work or changing send authority.
-  Preserve live PostgreSQL/Caddy despite rehearsal names. Treat Docker reclaim
-  labels and disconnected old databases as candidates, never deletion approval.
-- Receipt isolation is installed during the [15 November efficiency work](implementation/development-deployment-efficiency-20261115.md).
-  One isolated sequential cycle replaces the three web-cgroup jobs. Real
-  cancellation and supervised/natural cycles pass; final capacity observation
-  is recorded with that operation. Metadata preflight alone is not performance acceptance.
-  The mail watchdog's `recent_bounced` flag reflects a suppressed real verification
-  bounce on 14 November; do not clear it by silently moving the review cutoff,
-  unsuppressing a recipient or replaying mail. Preserve explicit source review.
-- Follow the [development-to-production flow](flows/development-to-production.md):
-  scoped local checkpoints, selected batched publication, accepted committed
-  source and one externally built/verified artifact, controlled migration-aware
-  promotion and explicit retirement. The scheduled backup parent holds one existing
-  kernel file lock across generation/publication/retention. Preserve the selected
-  four-hour RPO and protected historical/image/configuration holds; an upload is
-  not a restore.
-- The owner selects [one four-hour backup routine](adr/2026-11-16-lean-four-hour-backups.md):
-  gzip level 1 and low priority for the actual dump client, two local copies plus
-  uncovered holds, all remote points within 24 hours and latest available UTC-daily
-  points for 30 days. Keep one tested rollback bundle and monthly sampled recovery;
-  do not expand one-time historical archival into normal backup work. Read Status
-  for rollout acceptance; a source change alone is not installed production policy.
-- `rokkad-production-backups` holds rotating operational points and separate
-  protected historical/release custody. Moving verified copies off the server
-  increases R2 use; it does not close remote retention. Give protected holds a
-  named recovery purpose and finite review date, preserving unique unresolved
-  work and migration/runtime dependencies before selecting exact expiry. Never
-  apply a blanket bucket-age rule. See the
-  [bucket explanation](implementation/development-deployment-efficiency-20261115.md#why-the-backup-bucket-grows-during-cleanup).
-- The [remaining storage audit](plans/production-storage-retirement-20261115.md)
-  distinguishes original/import JSONL evidence from generated copies. Current
-  operational dumps cover only the live DB; old rehearsal states require separate
-  custody.
-  Historical 64-character image revision values can be documented source-overlay
-  fingerprints, not missing Git commits. Preserve exact executable/source custody
-  and reader/recovery holds before local or R2 retirement.
-- Runtime image identities can be OCI indexes, distinct from config digests.
-  Verify descriptor hashes/sizes and ordered layer bindings before accepting an
-  engine-specific ID. Authenticated archive decryption is separate from independent
-  Docker import on a compatible engine. Retain deep-layer recovery failures;
-  do not flatten historical images merely to qualify them for expiry.
-  Artifact profile `/2` derives the raw config digest, records engine IDs separately
-  and streams a target export if import normalizes the index. Stage both release
-  tool files together; bind runtime to the verified target ID. See the
-  [local release rehearsal](implementation/release-workflow-rehearsal-20261116.md).
-- The owner selects [direct recording and reversal](adr/2026-11-16-direct-loan-recording-and-reversal.md):
-  capture the existing immutable agreement inside new recording/renewal, then
-  DRAFT -> ACTIVE without the intermediate APPROVED write. Eligible native payout
-  reversal returns to numbered DRAFT under existing administrator/dependency checks;
-  edit and recording grants remain independent. Retrieve existing issued ticket
-  bytes, but never issue a new official ticket for an editable draft. Read Status
-  for implementation acceptance; no schema or old evidence removal is selected.
-- Internal APPROVED-state retirement is distinct from retaining frozen agreement
-  snapshots and historical approval vocabulary. Renewal, payout reversal,
-  documents and exact recovery depend on those contracts. Reverse-to-draft is
-  now selected through the bounded decision above. Recovery's field-shape signature
-  omits Django choices, so enum removal alone is not an archive compatibility
-  gate. See the [dependency audit](implementation/approved-state-retirement-audit-20261115.md).
+- Maintain existing Rokkad, with clear setup and fewer duplicated responsibilities.
+  Party, Loans, Rates and Notify v2 are the supported business apps. General-ledger
+  accounting, DEA, Girvi, Contact, Product and legacy Notify are retired.
+- The owner rejected the origination redesign and selected
+  [restored production behavior](adr/2026-11-16-restore-production-loan-behavior.md).
+  Workspace entry preferences and SIMPLE/EXTENDED approval/disbursal remain live
+  behavior. Preserve reversal-to-APPROVED, renewal, issued documents, unpaid
+  valuation and action-specific authority/retry contracts. Single Record loan,
+  universal-form, direct-state and per-series intent experiments remain history.
+  The old release candidate and its 16 November deployment approval remain held.
+- Improve the existing application incrementally. Do not start a fresh lending
+  engine, rewrite financial history or silently join new work to a frozen release.
+  Refactoring must name the replaced responsibility and remove its duplicate.
+- The owner confirms flexible bullet allows principal part-payments before closure.
+  Use GOLD-FLEXIBLE/FLEXIBLE_PARTIAL_PAYMENT. New Workspace creation prepares only
+  its DRAFT; explicit activation remains. Historical/operator catalogue seeding
+  stays compatible. Preserve other active products and old loan bindings.
+- [Focused setup](adr/2026-11-16-focused-flexible-loan-setup.md) uses reviewed
+  Workspace defaults, essential-first fields and explicit advanced scope/errors.
+  Suggestions are unsaved. Do not seed over existing settings or backfill earlier
+  financial terms. Keep fractional input/signature contracts and dated overrides.
+- Business setup owns the live summary. The dashboard retains a lightweight
+  authorized reminder with existing dismiss/complete/reopen state; it does not
+  calculate another checklist. Team invitations remain optional. Keep active
+  borrower guidance and command checks. Loan health owns detailed portfolio
+  evidence/worker diagnostics. One reviewed rate writer serves all scopes, with
+  a small old paired-metal POST/signature adapter preserving open forms/retries.
+- Quote age concerns collateral buying prices, not monthly interest. Retain the
+  owner-selected seven-day prospective fallback and existing saved limits;
+  monitoring freshness is independent. Completed paper recording preserves actual
+  source facts. New financial defaults require review and explicit confirmation.
+- Preserve independent fixes: persisted-decimal LTV review, compact numbers, ticket
+  contact-frame autofit, shared collateral conversion, repayment-balance attention,
+  earlier-receipt disclosure, paginated lending/monitoring history and supported
+  workflows replacing generic Data tools. The print fix `2bc3e9af` searches a real
+  readable fit; font measurements need not be monotonic. Fail rather than clip.
+- Immediate completion signs the persisted draft representation: reload before
+  internal review so `0.90` versus `0.900000` does not falsely change evidence.
+  Preserve contract checks and both immediate and saved-draft regression cases.
+- Calculated monitoring LTV uses at most two percentage decimals; configured
+  six-place ratios may need four percentage decimals. Unknown is not zero.
+  Display formatting never changes inputs, thresholds, fingerprints or evidence.
+- Tenure on ordinary loan entry is collapsed by default with a summary; users can
+  expand it. Validation errors open controls. Preserve enabled fields, saved-term
+  edit restrictions, exceptions, actual files and no-JavaScript access.
+- An unavailable repayment balance renders attention, never zero or HTTP 500.
+  An unbound GET exposes the error in context rather than calling form.add_error.
+  Preserve date-only opening cutover restrictions. Earlier-receipt fields disclose
+  the existing PAPER workflow and preserve unknown fees versus explicit zero.
 
-- The owner selects one ordinary **Record loan** action. Recording ACTIVE is the
-  payout declaration; do not add another payout checkbox or duplicate payment-date
-  field. Save draft remains available. Retire separate workflow selection and the
-  approval-only web writer while preserving existing operation grants, frozen
-  agreement/payout evidence and exactly-once atomic completion. APPROVED and old
-  snapshot/schema values are compatibility for retained records and specialist
-  recovery, not a separate ordinary entry stage. See the
-  [decision](adr/2026-11-15-single-record-loan-action.md).
+## Workspace and application boundaries
 
-- Immediate loan completion must sign the persisted draft representation. Django
-  can retain an input Decimal such as `0.90` after save while PostgreSQL returns
-  `0.900000`; string-valued LTV contract evidence then falsely changes on reload.
-  Refresh before the internal review, retain complete contract/authority checks,
-  and test direct exception completion as well as the separate draft/review path.
-  See the [local investigation](implementation/immediate-ltv-review-fix-20261114.md).
-
-- Display calculated monitoring LTV as a percentage to at most two decimals;
-  configured six-place ratios need up to four percentage decimals to preserve
-  the actual limit. Keep unknown distinct from zero. Trim saved weight/rate
-  padding, format money with existing paise/grouping rules, and preserve all
-  calculation inputs, threshold decisions, fingerprints and frozen evidence.
-
-- New loan has one editor and Record loan action. Optional Original loan details
-  uses an existing number to expose source-specific fields; no Workspace default
-  or date alone selects the journey. Retain current-lending versus original-fact
-  validation and authority, frozen cash/proceeds meaning and historical limits.
-  Both presentations share one actor/Workspace-bound creation identity and must
-  recover an existing save across source-detail changes. Keep selected photo
-  inputs through browser refreshes; no opposite-form cache or browser storage.
-  Old source URLs, signed confirmations and specialist recovery retain their
-  existing guards. See the [decision](adr/2026-11-15-unified-new-loan-original-details.md).
-
-- Translate/default original-detail fields only when expanding the native editor
-  (its `borrower` field). Already-issued original forms use `borrower_id` and must
-  retain their explicit terms, routine marker and signed preview/confirmation
-  shape. Injecting `routine_entry` into every source POST reinterprets old facts
-  through standing defaults and can block supported historical activity.
-- Operator acceptance must use Record loan for new ordinary loans. Layout checks
-  may construct retained APPROVED fixtures through the existing authorized service,
-  then assert their actual state/number before testing recovery presentation.
-  The retired approval-only HTTP endpoint creates no approval. Draft queues use
-  `display_reference`; an unnumbered draft must not display `None` as its identifier.
-
-- The owner wants tenure collapsed by default on loan entry, with its value in
-  the summary and manual expansion for changes. Validation errors open it; fields
-  remain enabled and original-term edit rules still apply. Preserve expanded
-  source-tenure details through calculation refreshes.
-
-- An unavailable repayment servicing balance must render attention, never zero
-  or an HTTP 500. On GET the form is unbound: expose the calculation error in
-  context rather than calling add_error without cleaned_data. Preserve bound
-  POST errors, disable recording without a supported balance, and retain the
-  date-only opening cutover restriction. The local review pack catches this
-  boundary without selecting a broader financial/state refactor.
-
-- Earlier-receipt payment fields are a disclosure of the existing PAPER workflow,
-  not a second payment engine. Keep bound fields enabled, open source-field errors,
-  retain no-JS access, and preserve unknown fee components versus an explicit zero.
-
-- Lending terms and Monitoring share the protected setup route but construct only
-  their selected presentation. Retain old monitoring POST actions and amendment/
-  cancellation links. All four policy histories use independent bounded pages;
-  pagination must retain scope and make every historical row reachable.
-
-- Simplification covers operator journeys and internal engineering/architecture.
-  Remove proven redundant routes, wrappers, representations and build/runtime
-  machinery in small verified changes. Fewer files alone is not acceptance:
-  retain supported behavior, financial evidence, recovery and authority/isolation
-  boundaries. Prefer ordinary Django and one clear owner for each responsibility.
-  The owner reports no known generic Data tools use and selects the supported
-  workflows; its retirement must cover every old alias, without replaying uploads
-  or removing Party exports, reviewed import/recovery or published formats.
-  To control CI costs, finish local checks and batch a coherent final PR revision;
-  avoid separate cloud runs for intermediate changes or a documentation follow-up.
-
-- The owner-selected CI optimization phase is complete after PR #45 and full
-  PR/main acceptance. PR #46 now integrates the reviewed collateral UI and generic
-  model Data tools retirement, with full PR/main acceptance and task-ref retirement.
-  The approved PawnLoan batch is integrated through PR #47 after corrected full
-  PR acceptance. The owner selects merge and clean local-main reconciliation;
-  production deployment remains separate. Do not open a PR or start hosted CI for
-  intermediate edits. Keep the integration documentation as one local checkpoint
-  for the next approved batch when publication would add a result-only CI run;
-  preserve that unique local ref and identify it explicitly at handoff. Previous
-  profiling/backlog suggestions do not select another infrastructure task. Read
-  Status for current Git, local UI and release identities.
-
-- Current synthetic development uses the isolated `rokkad-dev` Compose database
-  and media volumes, with ignored `.env.container` and owner/runtime separation.
-  See the [14 November baseline](implementation/development-baseline-20261114.md).
-  Preserve the old shared development database; its earlier 118-pending-migration
-  finding is not authorization to upgrade it. Local fixture credentials stay private.
-  The documentation/CI/simplification stack is integrated through PRs #43-46 after full
-  validation and integration. Earlier
-  branch-only/PR holds in dated records are historical for this completed stack.
-  Read Status and its linked runs for exact source and acceptance identities.
-  Completed documentation/CI task refs are retired after their history is verified
-  in main, acceptance passes and no open PR uses them. Preserve
-  the original UI history in main and compatible recovery checkout. Local
-  commits, pushes, merges and pulls remain distinct from deployment; this CI/docs
-  integration does not authorize a production operation. The PawnLoan batch now
-  extends that integrated stack through PR #47; read Status for main validation.
-
-- Separate Django web and standalone Kotlin/Compose Android loan prototypes have
-  handover specifications dated 8 November. They are not implemented capabilities
-  or replacements for maintained Rokkad. If pursued, use separate repositories,
-  synthetic data and the documented fictional prototype profile; do not reinterpret
-  current customer contracts.
-
-- Rokkad is shared-schema pawn-lending SaaS. Party, Loans, Rates and Notify v2
-  are the supported business apps. DEA/accounting, Girvi, Contact, Product and
-  legacy Notify are retired. Compatibility names and redirects are not new apps.
-- Use ordinary Django, services/commands for business writes and selectors/facades
-  for cross-app reads. KISS must preserve authorization, audit, immutable financial
-  evidence and tenant isolation. See the [constitution](constitution.md) and
-  [dependency policy](implementation/dependency-policy.md).
-- Workspace identity is explicit domain/path identity. Company.slug is the
-  immutable routing key; schema_name is retained metadata, not database tenancy.
-  Membership, ownership, authorization, lifecycle, billing, entitlements and RLS
-  are separate checks. Follow [control-plane contracts](architecture/control-plane-contracts.md).
-- Workspace-owned tables need direct non-null ownership, forced RLS, registry
-  coverage and adversarial tests under a restricted role. Never infer authority
-  from a profile preference, an owner label or a selected Workspace alone.
+- Follow [control-plane contracts](architecture/control-plane-contracts.md).
+  Workspace identity is explicit domain/path identity; Company.slug is immutable.
+  schema_name is retained metadata, not database tenancy. Membership, ownership,
+  authorization, lifecycle, billing, entitlements and RLS are separate checks.
+- Workspace-owned tables require direct non-null ownership, forced RLS, registry
+  coverage and adversarial tests under a restricted role. Profile preferences or
+  owner labels never establish authority. Preserve matching request/DB context.
+- Use ordinary Django services/commands for business writes and selectors/facades
+  for cross-app reads. Templates do not calculate/post financial actions. See the
+  [constitution](constitution.md) and [dependency policy](implementation/dependency-policy.md).
 
 ## Financial and physical evidence
 
@@ -259,16 +126,6 @@ The earlier Workspace-routing baseline remains in the
   `web/recording_preparations.py`; keep them separate from archive and correction
   dispatch in the historical recording view. Shared confirmation still calls the
   selected existing financial command.
-- Original-detail browser refreshes retain entered values and move actual file
-  inputs into the replacement editor. A full page reload requires reselecting new
-  photos and warns about it. Shared field presentation adapts existing source
-  validators; preserve entered tenure/rate exceptions, actual agreement facts,
-  saved preparation revisions and photo compensation. Source-specific validation
-  is not an additional operator workflow. Retired Workspace entry preference rows
-  remain history/portability metadata; do not reintroduce their routing or setup UI.
-- Current ordinary Record loan reuses the atomic completion engine. Historical
-  SIMPLE/EXTENDED values and migration 0014 records retain their earlier meaning
-  in recovery/portability; those values no longer choose separate entry stages.
 - The Guided/Compact application-view preference was removed on 7 November 2026.
   Keep one consistent presentation across pages. It never affected authority or
   financial facts. Loan detail Tabs/Classic remains a separate, still-supported
@@ -338,141 +195,90 @@ The earlier Workspace-routing baseline remains in the
   shared DNS/mail or other instances. See
   [legacy preservation](implementation/legacy-offline-preservation-20261105.md).
 
-## Development and repository practice
+## Development, operations and preservation
 
-- The owner expects proactive commit/push/pull/PR/retirement recommendations at
-  each meaningful task stage. Follow the active Git/worktree rules in AGENTS.md:
-  account for existing dirty/local-only work first, keep one coherent active task
-  branch, add checkouts only for real isolation, and report uncommitted/local/
-  pushed/merged/deployed states separately. Keep preserved history/recovery refs;
-  a low active branch/worktree target never authorizes discarding unfinished work.
-- The production PostgreSQL and Caddy containers retain historical rehearsal
-  names. They serve the live database and HTTPS; do not retire their whole
-  containers/volume as obsolete rehearsals. Individual old database copies need
-  their own reference/recovery review. The [13 November diagnosis](implementation/production-oom-and-cleanup-assessment-20261113.md)
-  identifies eight web OOM kills overlapping daily storage reconciliation through
-  `docker exec` sharing the web cgroup. On 13 November the approved inventory
-  helper `/etc/rokkad/run-storage-inventory.py` replaced that service command;
-  its disposable container has 512 MiB, no extra swap and half a CPU. Actor,
-  image/configuration and timer are unchanged; cancellation and real-run
-  acceptance passed without another web OOM. Its encrypted release-configuration
-  supplement is outside hourly expiry; ordinary hourly backups do not capture
-  these systemd/helper files. Preserve/review this reader at each release.
-  Four explicitly approved local September archive duplicates were expired;
-  their five R2 recovery objects and local manifest remain protected. Keep
-  current runtime resources until the other seven incidents and full workload
-  are measured. This approval does not authorize another cleanup batch.
-- Python 3.14/PostgreSQL 16 are the development/CI baseline. Runtime, development
-  and browser requirements have separate exact pins/locks. Do not upgrade packages
-  during cleanup or freeze developer extras into runtime dependencies.
-- Worktrees share the repository-root `.venv314`; invoke it by its relative path
-  from a worktree. Django resolves `.env` from that worktree's `BASE_DIR`, so load
-  the root `.env` into the test process when needed; never copy or print secrets.
-- Migrations use django_project.settings.migration and owner credentials only.
-  Web/workers use restricted runtime credentials. Tests use
-  django_project.settings.test and a uniquely named disposable local database;
-  never share one database between competing suites or test business databases.
-- Image rollback requires a compatible schema and write contract. The
-  [13 November origination recovery rehearsal](implementation/origination-upgrade-recovery-rehearsal-20261113.md)
-  proves original-image incompatibility after accounts 0004 and no exact reversal
-  of orgs 0014 defaults. The local compatibility recovery branch is a distinct
-  release source, not a main feature. Preserve subsequent customer writes;
-  pre-release database restore is a pre-reopen recovery path, not automatic
-  rollback after activity resumes.
-- Production has applied accounts 0004 and orgs 0014 in the
-  [13 November deployment](implementation/origination-production-cutover-20261113.md).
-  The original pre-upgrade image is not an image-only rollback for the current
-  schema. A migration role's privileged schema/RLS capability does not imply
-  SELECT on every retained legacy table: use the existing backup read path with
-  forced read-only SQL for complete fingerprints, not blanket grants. Financial
-  parity payloads need deterministic outer Workspace ordering. Production smoke
-  checks must respect real subscription restrictions; owner status is not a
-  commercial write bypass. Observe a slow active backup through genuine remote
-  completion instead of inventing acceptance or blindly starting another dump.
-- Desktop and server Docker archive readers can select different image manifests.
-  The [13 November cutover preparation](implementation/origination-production-cutover-20261113.md)
-  verifies an explicit streamed Docker-manifest import retaining all configuration
-  and layer blobs; bind actual server image IDs to source, complete runtime
-  configuration and ordered layers. A local config digest is not necessarily the
-  server manifest ID. Do not silently substitute images or overwrite occupied
-  tags. Derived operational configuration exports need their own payload/destination
-  authorization; approval of the original snapshot does not automatically include
-  a newly generated packet. Preserve the final quiesced backup before migration;
-  background writers reopening also ends the pre-write restore boundary.
-- The [13 November release-readiness check](implementation/release-readiness-20261113.md)
-  restored the explicitly approved real encrypted snapshot into disposable local
-  Docker, compared all table/sequence fingerprints and restricted-role reads,
-  then removed that customer-data volume. Plaintext customer dumps/configuration
-  must not enter the synced repository; encrypted transfer approval is specific
-  to its payload and private destination. Configuration capture preserves the
-  approved 127 files and current static assets, not exhaustive new-host bootstrap.
-  The final recovery branch follows main's existing permission-test fixture by
-  explicitly choosing EXTENDED before proving forbidden SIMPLE requests cannot
-  change it. Keep fixture corrections separate from business-rule changes.
-  Its later full recovery run had one obsolete UI-caption assertion; the exact
-  main correction and complete hosted scenario follow-up passed. Acceptance
-  retains the failed full run and combines its other passing cases with that
-  follow-up, using explicit verification-only Git-tree equivalence. Never call
-  the old run green or relabel the frozen runtime image as a later test commit.
-- Migration tests restore the full original leaf graph. Fresh migration-seeded
-  roles are not equivalent to a flushed/reused database missing those seeds.
-- Loan CI discovers every test occurrence and balances complete classes; timing
-  cannot select omissions. Docs-only selection is narrow and fails to full checks
-  when history or change classification is uncertain.
-  The 14 November extension permits reduced PR coverage only for five exact
-  loan-detail presentation paths listed in the [CI guide](implementation/container-and-ci.md#ci).
-  It retains foundation, boundary, portability, all three Loans shards and existing
-  native/imported browser cases; only billing and Rates are omitted. Code pushes,
-  manual runs and any unmapped/shared/financial/migration/RLS path stay full.
-  Quality and selector/result/shard guards run independently of the selected
-  matrix; the final result validates the complete plan and required statuses.
-  Manual/uncertain-history runs include browser acceptance. Full hosted PR
-  acceptance is recorded in Status; the reduced UI route has selector/gate and
-  local native/imported browser acceptance, not its own hosted UI exercise yet.
-  Shared portability setup now uses `LoanHistoryFixture`, `LegacyOpeningFixture`
-  and `PortabilityConcurrencyFixture`; original parent test suites remain. Four
-  fixture-reuse children supply only their own scenarios, guarded by
-  `test_fixture_discovery.py`. The dated identity map accounts for 77 removed
-  repeats and one new guard. Other inheritance variants have distinct setup/
-  configuration and are not blanket deduplication candidates. Read Status for
-  integration state and action-specific publication/validation authorization.
-  The navigation index `docs/README.md` now joins eligible prose checkpoints;
-  root agent instructions, architecture/domain contracts, executable changes,
-  JSON/hash files and checkout attributes retain full checks. The selector change
-  itself requires full CI. Batch local edits before publishing the final PR head.
-  Read the [setup profile](implementation/ci-setup-profile-20261114.md) before
-  changing CI database setup. The final bounded cut retains role provisioning
-  in every `schema` step and limits base migration/drift/startup checks to mandatory
-  foundation; every lane keeps ordinary test migrations and restricted-role RLS.
-  The step itself must not be foundation-only because regression guards depend
-  on its success. Read Status and exact PR/main runs for acceptance. After this
-  cut, close CI optimization and return to preserved loan-detail work. Django outer
-  `_pre_setup`/`_post_teardown` hooks can fall outside unittest per-case durations;
-  residual runner time is not automatically class-fixture cost. No timing weights
-  are changed by this cut; the earlier profiling checkpoint itself was docs-only.
-  Use scripts/ci_loan_tests.py for complete Loans verification: the 31 October
-  multi-label direct invocation found 1,943 combined tests, while the existing
-  explicit-top-level CI discovery proves 3,188 Loans occurrences. Do not label a
-  smaller direct selection as complete-suite evidence without comparing discovery.
-- F401 findings can be intentional exports or signal registration. Django discovers
-  apps, commands, templates, settings and formats dynamically. Inspect callers and
-  clean-install compatibility before removing modules or dependencies.
-- main is the maintained integration/default branch. Switching main does not deploy.
-  Cleanup is isolated; preserve FW-032 c80b0d22, experiment ffa1c2e8 and preparation
-  f881a6af. No push, merge, provider call or production deployment is implied.
-- Keep logs in .tmp/<dated-task>/ and synthetic captures in outputs/<dated-task>/.
-  Static source is static/ and app static folders; staticfiles/ is generated.
-  Use pinned offline browser fixtures. See [contributing](../CONTRIBUTING.md).
-- Worktree retirement requires a verified recovery checkpoint plus review of
-  untracked/ignored contents and active processes. No blanket git clean, recursive
-  artifact deletion or pruning of preserved/dirty worktrees.
-- The [14 November retirement](implementation/worktree-retirement-20261114.md)
-  preserves all branch/stash history, the root's uncommitted files and a complete
-  Git-object recovery packet, including eleven unreferenced commits. Consult its
-  progress register and archive dependencies before further cleanup. The older
-  consolidation's expanded folders are expired; its compact artifact archives
-  remain dependencies. Keep paused experiments as refs/evidence and do not merge
-  historical variants or apply old stashes merely because they were recovered.
-- Windows PowerShell previously exhausted memory. Prefer cmd.exe. The sandboxed
-  cleanup baseline also had severe local file-I/O delays; use bounded logs and
-  direct local test access rather than repeatedly launching the same suite.
+- Follow AGENTS.md and [Contributing](../CONTRIBUTING.md). Account for dirty,
+  local-only, pushed, merged and deployed work separately. Use one coherent task
+  branch/checkout plus the currently needed recovery checkout. No blanket stash,
+  reset, clean, force pull, history rewrite or pruning as routine housekeeping.
+  Delete a local branch only after its history, files, processes and recovery
+  purpose are accounted for. Keep unique experiments and all three old stashes.
+- The [14 November preservation](implementation/worktree-retirement-20261114.md)
+  retains exact local files, branch/stash history and eleven unreferenced commits
+  in a verified recovery packet. Its compact archives remain dependencies after
+  expanded source folders were expired. Never apply old stashes or merge variants
+  merely because they were recovered. Preserve FW-032 `c80b0d22`, experiment
+  `ffa1c2e8`, preparation `f881a6af` and compatible recovery `7f0721aa`.
+- Local synthetic development uses the isolated `rokkad-dev` Compose DB/media and
+  private `.env.container`; the current owner review is a separate source overlay
+  on port 8003. See [development baseline](implementation/development-baseline-20261114.md)
+  and Status. Preserve the old shared development DB; its earlier schema gap is
+  not permission to migrate it. Worktrees share root `.venv314`; environment files
+  resolve from each checkout. Never copy/print credentials as a shortcut.
+- Use Python 3.14/PostgreSQL 16 and exact runtime/development/browser locks. Do not
+  upgrade packages during housekeeping. Migrate only with owner settings; web and
+  workers use the restricted role. Test with test settings in an exact disposable
+  DB. Do not run competing suites on one DB. Reused fixtures/roles can differ from
+  a fresh migration-seeded database; final checks must account for that distinction.
+  Migration tests restore the original full leaf graph.
+- CI discovers all test occurrences and balances complete classes; timing cannot
+  omit tests. Selected local coverage is not a full hosted matrix. Preserve failed
+  run evidence and report overlapping coverage honestly. Shared fixture reuse is
+  guarded by discovery checks; do not blanket-deduplicate inherited tests.
+  See [CI guide](implementation/container-and-ci.md#ci) and
+  [setup profiling](implementation/ci-setup-profile-20261114.md). CI optimization is
+  complete; publish coherent batches and run required exact-revision checks.
+- F401 can represent exports/registration. Django discovers apps, commands,
+  templates and formats dynamically; literal-reference search alone cannot prove
+  code unused. No new framework, queue, cache or permanent staging server without
+  a demonstrated need. Separate Django/Android rebuild handovers are specifications,
+  not implemented replacements or authorization to reinterpret customer contracts.
+- [Development to production](flows/development-to-production.md) selects an accepted
+  commit, builds one artifact outside production and promotes the same verified
+  bytes. Archive descriptor/config/layer hashes and engine IDs are different
+  identities; preserve `/2` verification and compatible target import. Do not
+  overwrite occupied tags or relabel failed recovery as acceptance. Preserve all
+  web/worker/timer readers and release-specific static/configuration bindings.
+- accounts 0004 and orgs 0014 are applied in the recorded production baseline.
+  The old pre-upgrade image is not an image-only rollback for that schema. A
+  pre-release DB restore is a pre-reopen path; preserve writes after reopening.
+  Follow [recovery rehearsal](implementation/origination-upgrade-recovery-rehearsal-20261113.md)
+  and [cutover evidence](implementation/origination-production-cutover-20261113.md).
+  Owner migration authority is not blanket legacy-table SELECT authority; use the
+  existing read-only backup path for fingerprints. Owner status does not bypass
+  commercial access during production checks.
+- The owner prioritizes low recurring cost. Shared 4 GB/$24 compute, isolated
+  sequential receipt cycles and [four-hour backups](adr/2026-11-16-lean-four-hour-backups.md)
+  are recorded installed operations, separate from app deployment. Do not infer
+  Nanode readiness or CPU savings from code deletion or job counts. Preserve the
+  isolated storage-inventory reader and assess capacity from fresh measurements.
+  Live PostgreSQL/Caddy have historical rehearsal names; do not retire them as
+  obsolete. Preserve owner-paused large local load tests.
+- Four-hour backup RPO is explicit: gzip level 1, low-priority dump client, two
+  local copies plus uncovered holds, all remote points within 24 hours and latest
+  available UTC-daily points for 30 days. One parent lock covers generation,
+  publication and retention. Keep tested rollback custody and monthly sampled
+  recovery. Upload success is not restore proof. Do not expand closed one-time
+  historical archival into normal backup work or apply blanket bucket-age expiry.
+- The private R2 bucket is `rokkad-production-backups`. Protected historical,
+  release and journal custody needs a named recovery purpose/review date before
+  expiry. Old 64-character revision values may be source-overlay fingerprints,
+  not missing commits. Preserve executable/source reader dependencies. See
+  [efficiency record](implementation/development-deployment-efficiency-20261115.md)
+  and [remaining storage audit](plans/production-storage-retirement-20261115.md).
+- The known mail watchdog bounce is a suppressed verification failure; do not
+  clear it by moving cutoffs, unsuppressing or replaying mail. Receipt processing
+  and sending authority remain independent. Provider acceptance needs explicit
+  source review, not assumptions from a configured account.
+- Keep logs in `.tmp/<dated-task>/` and synthetic captures in `outputs/<dated-task>/`.
+  `static/` is source; `staticfiles/` is generated. Ignored data, backups, customer
+  imports, media and recovery packets are not disposable. Never print raw secrets,
+  recovery keys or customer dumps; plaintext customer DB/configuration must not
+  enter this synced repository. Transfer approvals are destination/payload-specific.
+- Docker resources are shared with other projects. Global reclaimable figures
+  are not a Rokkad deletion list. Preserve active review/dev resources, offline
+  legacy custody, recovery images, unknown-source builds and all data volumes
+  until their exact dependencies/custody are verified. No blanket Docker prune.
+- Use bounded, serialized filesystem inventories on Windows; earlier PowerShell
+  and concurrent broad scans exhausted resources. Never compose destructive moves
+  across shells. Verify exact resolved workspace paths before recursive operations.

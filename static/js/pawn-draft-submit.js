@@ -26,17 +26,15 @@ function initPawnDraftSubmit() {
     if (form.dataset.draftSubmitting === 'true') { event.preventDefault(); return; }
     if (event.defaultPrevented) return;
     const submitter = event.submitter || buttons[0];
-    const action = ['preview', 'review', 'record', 'complete'].includes(submitter?.value) ? submitter.value : 'save';
+    const action = ['preview', 'review', 'complete'].includes(submitter?.value) ? submitter.value : 'save';
     actionInput = document.createElement('input');
     actionInput.type = 'hidden'; actionInput.name = 'action'; actionInput.value = action;
     form.append(actionInput);
     form.dataset.draftSubmitting = 'true';
     form.setAttribute('aria-busy', 'true');
     buttons.forEach(button => { button.disabled = true; });
-    if (submitter) submitter.textContent = action === 'preview' ? 'Preparing preview…' : action === 'review' ? 'Preparing review…' : action === 'record' ? 'Recording loan…' : action === 'complete' ? 'Completing loan…' : 'Saving…';
-    status.textContent = action === 'record'
-      ? 'Recording the agreement and its dated payout. Please wait.'
-      : action === 'complete'
+    if (submitter) submitter.textContent = action === 'preview' ? 'Preparing preview…' : action === 'review' ? 'Preparing review…' : action === 'complete' ? 'Completing loan…' : 'Saving…';
+    status.textContent = action === 'complete'
       ? 'Saving the agreement, approval and confirmed payout together. Please wait.'
       : action === 'preview'
       ? 'Please wait while the amounts are checked. Checking does not save changes.'

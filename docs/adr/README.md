@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-03
+updated: 2026-11-16
 tags: [adr, decisions]
 related: [../README.md, decision-log.md]
 ---
@@ -16,7 +16,15 @@ Accepted and historical architecture decisions live here.
 
 ## Current ADRs
 
-- [Direct loan recording and reversal](2026-11-16-direct-loan-recording-and-reversal.md): new recording/renewal without a persisted APPROVED stage; eligible payout reversal to numbered draft, retaining historical evidence and recovery compatibility.
+- [Focused flexible-bullet setup and reviewed defaults](2026-11-16-focused-flexible-loan-setup.md): one initial DRAFT product, essential-first lending setup, clear scope/date guidance and separate monitoring; preserve the restored financial lifecycle.
+
+- [Restore production loan origination and lifecycle](2026-11-16-restore-production-loan-behavior.md): hold the pending release, retain independent fixes and restore the production baseline; supersedes the origination experiments below.
+
+- Superseded experiment: [Series intent and focused loan entry](2026-11-16-series-intent-focused-loan-entry.md): configure new advances or paper recording once per series, then show the matching essential form; supersedes the per-loan intent experiment.
+
+- Superseded experiment: [Unpaid valuation returns to ordinary recording](2026-11-16-unpaid-valuation-returns-to-recording.md): prepare a numbered draft with an existing audit receipt, then use Record loan; retain legacy records and exact recovery.
+
+- Superseded experiment: [Direct loan recording and reversal](2026-11-16-direct-loan-recording-and-reversal.md): new recording/renewal without a persisted APPROVED stage; eligible payout reversal to numbered draft, retaining historical evidence and recovery compatibility.
 
 - [Shared pending-submission protection](2026-11-08-shared-form-submission-guard.md): native/HTMX pending-request feedback with explicit exclusions; server-side identities and authorization remain authoritative.
 

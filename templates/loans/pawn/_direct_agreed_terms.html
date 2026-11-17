@@ -1,7 +1,7 @@
 {% load loans_display %}
 <section class="card mb-4" aria-labelledby="agreed-terms-title"><div class="card-body">
   <h2 class="h5" id="agreed-terms-title">Agreed terms</h2>
-  <details data-direct-tenure {% if entry_fields.tenure.errors %}open{% endif %}><summary class="small">Tenure: <strong><span data-direct-tenure-label>{{ entry_fields.tenure.value|default_if_none:"—" }}</span> months</strong> &middot; Change</summary><div class="mt-2">{% include "components/forms/accessible.html#field" with field=entry_fields.tenure %}</div></details>
+  <details data-direct-tenure {% if direct_tenure_open %}open{% endif %}><summary class="small">Tenure: <strong><span data-direct-tenure-label>{{ entry_fields.tenure.value|default_if_none:"—" }}</span> months</strong> &middot; Change</summary><div class="mt-2">{% include "components/forms/accessible.html#field" with field=entry_fields.tenure %}</div></details>
   <p class="small text-body-secondary mt-2 mb-0">{% if direct_standing_tenure %}Standing setup: {{ direct_standing_tenure }} months. Use Change for a permitted different tenure.{% else %}No standing tenure has been resolved. Confirm the agreed tenure.{% endif %}</p>
   <p class="small mt-3 mb-0">{% if direct_upfront_periods != None %}Interest deducted upfront: {{ direct_upfront_periods }} period(s). {% endif %}Charges and the resulting net payout are shown in Loan amounts below.</p>
 </div></section>

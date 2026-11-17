@@ -19,7 +19,6 @@ class WorkspaceSetupStateServiceTests(SimpleTestCase):
         )
         queryset = MagicMock()
         queryset.order_by.return_value.first.return_value = state_row
-        checklist = SimpleNamespace(is_complete=False)
 
         with patch(
             "apps.onboarding.services.setup_state.WorkspaceSetupState.objects.filter",
@@ -28,7 +27,7 @@ class WorkspaceSetupStateServiceTests(SimpleTestCase):
             state = build_workspace_setup_display_state(
                 user=SimpleNamespace(id=1),
                 workspace=SimpleNamespace(id=2),
-                checklist=checklist,
+                setup_ready=False,
             )
 
         self.assertTrue(state.is_dismissed)
@@ -42,7 +41,6 @@ class WorkspaceSetupStateServiceTests(SimpleTestCase):
         )
         queryset = MagicMock()
         queryset.order_by.return_value.first.return_value = state_row
-        checklist = SimpleNamespace(is_complete=False)
 
         with patch(
             "apps.onboarding.services.setup_state.WorkspaceSetupState.objects.filter",
@@ -51,7 +49,7 @@ class WorkspaceSetupStateServiceTests(SimpleTestCase):
             state = build_workspace_setup_display_state(
                 user=SimpleNamespace(id=1),
                 workspace=SimpleNamespace(id=2),
-                checklist=checklist,
+                setup_ready=False,
             )
 
         self.assertTrue(state.is_complete)
@@ -60,7 +58,6 @@ class WorkspaceSetupStateServiceTests(SimpleTestCase):
     def test_display_state_shows_dashboard_card_for_incomplete_active_setup(self):
         queryset = MagicMock()
         queryset.order_by.return_value.first.return_value = None
-        checklist = SimpleNamespace(is_complete=False)
 
         with patch(
             "apps.onboarding.services.setup_state.WorkspaceSetupState.objects.filter",
@@ -69,7 +66,7 @@ class WorkspaceSetupStateServiceTests(SimpleTestCase):
             state = build_workspace_setup_display_state(
                 user=SimpleNamespace(id=1),
                 workspace=SimpleNamespace(id=2),
-                checklist=checklist,
+                setup_ready=False,
             )
 
         self.assertFalse(state.is_complete)
@@ -82,12 +79,15 @@ class WorkspaceSetupStateServiceTests(SimpleTestCase):
             save=MagicMock(),
         )
 
-        with patch(
-            "apps.onboarding.services.setup_state.WorkspaceSetupState.objects.get_or_create",
-            return_value=(state_row, True),
-        ), patch(
-            "apps.onboarding.services.setup_state.timezone.now",
-            return_value="now",
+        with (
+            patch(
+                "apps.onboarding.services.setup_state.WorkspaceSetupState.objects.get_or_create",
+                return_value=(state_row, True),
+            ),
+            patch(
+                "apps.onboarding.services.setup_state.timezone.now",
+                return_value="now",
+            ),
         ):
             dismiss_workspace_setup(user=SimpleNamespace(), workspace=SimpleNamespace())
             mark_workspace_setup_complete(

@@ -19,6 +19,7 @@ from apps.tenant_apps.loans.services.recorded_history import (
     admit_recorded_history,
 )
 from apps.tenant_apps.loans.services.pawn_reversal import _reverse_pawn_loan_event_at
+from apps.tenant_apps.loans.services.pawn_lifecycle import reopen_pawn_loan
 from apps.tenant_apps.loans.services.origination_corrections import (
     correction_source,
     retained_attempt_event_ids,
@@ -71,8 +72,9 @@ class OriginationCorrectionTests(WorkspaceTestCase):
                 else self.native.effective_date
             ),
         )
-        self.loan.refresh_from_db()
-        self.assertEqual(self.loan.state, "DRAFT")
+        self.loan = reopen_pawn_loan(
+            self.loan.pk, reason="Record actual paper agreement", actor=self.actor
+        )
         self.original_day = self.today - timedelta(days=13)
         self.loan.loan_date = self.original_day
         self.loan.save(update_fields=["loan_date"])

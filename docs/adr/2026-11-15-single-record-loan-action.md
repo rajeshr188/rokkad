@@ -1,11 +1,14 @@
 ---
-status: accepted-local
+status: superseded
 owner: loans
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [loans, origination, lifecycle, compatibility]
 related: [2026-10-23-authorized-staff-loan-completion.md, 2026-10-20-loan-preparation-and-payout-timing.md, ../implementation/loan-origination-lifecycle-review-20261115.md]
 ---
 
+
+**Superseded by owner decision:** [restore production loan behavior](2026-11-16-restore-production-loan-behavior.md).
+The implementation and acceptance below are retained history, not release scope.
 # Record an ordinary loan through one final action
 
 The owner explicitly defines recording an ACTIVE ordinary loan as the declaration

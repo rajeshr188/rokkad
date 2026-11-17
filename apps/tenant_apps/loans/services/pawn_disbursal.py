@@ -63,36 +63,13 @@ def disburse_pawn_loan(
     """Activate an approved loan; a fully reversed attempt may be replaced."""
     loan = _locked_loan(loan_id)
     require_loan_action(loan, actor, "loan.disburse")
-    if loan.state not in {PawnLoanState.APPROVED.value, PawnLoanState.ACTIVE.value}:
-        raise PawnDisbursalError("Only an approved PawnLoan can be disbursed.")
-    return _record_pawn_disbursal(
-        loan,
-        effective_date=effective_date,
-        actor=actor,
-        earlier_payout_reason=earlier_payout_reason,
-    )
-
-
-def _record_pawn_disbursal(
-    loan,
-    *,
-    effective_date,
-    actor,
-    approval_snapshot=None,
-    allocation=None,
-    earlier_payout_reason=None,
-):
-    """Shared financial writer; atomic callers capture a draft's agreement first."""
-    require_loan_action(loan, actor, "loan.disburse")
     if loan.disbursal_snapshots.filter(basis="RECORDED").exists():
         raise PawnDisbursalError(
             "A recorded origin cannot be reissued through native approval and disbursal."
         )
     if loan.state == PawnLoanState.ACTIVE.value:
         return _existing_disbursal_result(loan)
-    if loan.state != PawnLoanState.APPROVED.value and not (
-        loan.state == PawnLoanState.DRAFT.value and approval_snapshot is not None
-    ):
+    if loan.state != PawnLoanState.APPROVED.value:
         raise PawnDisbursalError("Only an approved PawnLoan can be disbursed.")
     if loan.loan_events.filter(
         event_kind="DISBURSAL", reversed_by_event__isnull=True
@@ -101,17 +78,7 @@ def _record_pawn_disbursal(
             "Reverse the existing disbursal before disbursing again."
         )
 
-    latest_approval = loan.approval_snapshots.order_by("-version").first()
-    if approval_snapshot is not None and (
-        approval_snapshot.loan_id != loan.pk
-        or approval_snapshot.workspace_id != loan.workspace_id
-        or latest_approval is None
-        or latest_approval.pk != approval_snapshot.pk
-    ):
-        raise PawnDisbursalError(
-            "The captured agreement does not belong to this loan's current recording."
-        )
-    approval_snapshot = latest_approval
+    approval_snapshot = loan.approval_snapshots.order_by("-version").first()
     if approval_snapshot is None:
         raise PawnDisbursalError("Approved PawnLoan is missing its approval snapshot.")
     economics = _approved_economics(loan, approval_snapshot)
@@ -244,11 +211,6 @@ def _record_pawn_disbursal(
         reason=earlier_payout_reason or "",
         metadata={
             "effective_date": effective_date.isoformat(),
-            "loan_number": loan.loan_number,
-            "sequence_id": allocation.sequence_id if allocation else None,
-            "approval_snapshot_id": approval_snapshot.pk,
-            "approval_version": approval_snapshot.version,
-            "fingerprint": approval_snapshot.fingerprint,
             "policy_snapshot_id": policy_snapshot.pk,
             "loan_event_id": event.pk,
             "idempotency_key": event.idempotency_key,

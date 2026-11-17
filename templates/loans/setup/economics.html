@@ -1,14 +1,14 @@
 {% extends "base_tenant.html" %}
 {% load loans_display onboarding_tags i18n static %}
-{% block title %}{% if setup_section == 'monitoring' %}{% translate "Loan monitoring" %}{% else %}{% translate "Business lending terms" %}{% endif %}{% endblock %}
+{% block title %}{% if setup_section == 'monitoring' %}{% translate "Loan monitoring" %}{% else %}{% translate "Lending rules" %}{% endif %}{% endblock %}
 {% block workspace_content %}
 {% setup_navigation_context as setup_journey %}{% include "components/setup/journey_navigation.html" %}
 <section class="setup-entry" hx-history="false">
 {% include "loans/setup/_navigation.html" %}
 <a {% url 'workspace_loans:license_list' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">&larr; {% translate "Loan setup" %}</a>
-<h1 class="h3 mt-3">{% if setup_section == 'monitoring' %}{% translate "Loan monitoring" %}{% else %}{% translate "Business lending terms" %}{% endif %}</h1>
+<h1 class="h3 mt-3">{% if setup_section == 'monitoring' %}{% translate "Loan monitoring" %}{% else %}{% translate "Lending rules" %}{% endif %}</h1>
 <nav class="nav nav-tabs mb-3" aria-label="{% translate 'Lending and monitoring setup' %}">
-  <a class="nav-link{% if setup_section == 'lending' %} active{% endif %}"{% if setup_section == 'lending' %} aria-current="page"{% endif %} href="{% querystring section='lending' amend_monitoring=None cancel_monitoring=None new_monitoring=None %}">{% translate "Lending terms" %}</a>
+  <a class="nav-link{% if setup_section == 'lending' %} active{% endif %}"{% if setup_section == 'lending' %} aria-current="page"{% endif %} href="{% querystring section='lending' amend_monitoring=None cancel_monitoring=None new_monitoring=None %}">{% translate "Lending rules" %}</a>
   <a class="nav-link{% if setup_section == 'monitoring' %} active{% endif %}"{% if setup_section == 'monitoring' %} aria-current="page"{% endif %} href="{% querystring section='monitoring' copy_economics=None %}">{% translate "Monitoring" %}</a>
 </nav>
 {% if setup_section == 'monitoring' %}

@@ -1,138 +1,221 @@
 ---
 status: active
 owner: project
-updated: 2026-11-15
-tags: [onboarding, workspace, loans]
+updated: 2026-11-16
+tags: [onboarding, workspace, loans, policies, owner-review]
+related: [first-loan-setup.md, loan-workflow-choice.md, ../domain/loans-regulatory-setup-and-policy.md]
 ---
 
 # Set up your business
 
-The [14 October refinement](../implementation/new-user-journey-refinement-20261014.md)
-is verified locally, pending a separate release. Existing accounts support email
-or username signin. Verify the account email through the visible task/resend page
-before explicit trial activation; configuration can be saved first. Confirmation
-returns through normal signin and current owned membership to business setup.
-Invitations and ordinary counter navigation keep their existing authorization.
+This is the current-state refresher for the owner's setup/policy review. Loan
+origination and lifecycle use the [restored production behavior](../adr/2026-11-16-restore-production-loan-behavior.md).
+The held release is not resumed by this review. Current local setup additionally
+retains separate lending/monitoring presentation and paginated histories; that
+presentation is not claimed deployed. The owner-approved [focused setup batch](../adr/2026-11-16-focused-flexible-loan-setup.md)
+changes onboarding/product presentation and initial draft preparation. Financial
+policy values change only through existing reviewed settings actions; no model
+or financial lifecycle rewrite is part of this work.
 
-Guided setup focuses its menu on the journey, with the full authorized menu still
-available. Ordinary entry uses one Record loan action; there is no workflow-mode
-selection. Review and begin puts the first-loan
-action before detailed terms; the worked example is optional. Monitoring readiness
-is shown separately from lending readiness and requires staff to save an applicable
-policy. It does not claim evidence completeness or a fresh portfolio assessment.
-For earlier paper/imported loans, review when standing terms actually applied;
-the setup path does not select a separate origination workflow. Existing records
-use optional Original loan details on New loan. Save draft retains unfinished
-work; Record loan records the agreement as active with its dated payout.
+## 1. Workspace and access
 
-From My Workspaces, choose **Set up your business**. The existing creation service
-creates the Workspace and Owner membership, then opens that business's setup page.
-There is no new tenant model or separate onboarding wizard to synchronize.
+Creating a Workspace establishes the business, Owner membership and isolation.
+It prepares the existing flexible bullet product as a draft. It does not provision
+confirmed lending/calculation, monthly-rate or monitoring policies. Creation does
+not start a trial or charge the owner. Supported initial configuration can be saved
+before access activation; ordinary customer entry, lending, funding and imports
+still require applicable access and operation permissions. Staff invitations and
+branding are optional. See [Workspace onboarding](workspace-onboarding.md).
 
-Creating a Workspace does not start a trial or charge the owner. Its owner can
-complete the configuration journey before choosing access. The final review links
-to available trial/plan activation; recording loans, importing records, funding
-and adding customers still require ordinary commercial access. Expired or
-restricted workspaces do not gain configuration writes from this initial-setup
-exception.
+## 2. Getting started and what its choices mean
 
-The guided page has six steps: **Your business**, **Getting started**, **Licence and
-numbering**, **How you lend**, **Interest and charges**, and **Review and begin**.
-Getting started offers new lending, working alongside paper books, or the supported
-existing-loan register import. The choice is a navigation hint, not a stored entry
-purpose, import approval or automatic change to existing loan facts. Paper entries
-and imports retain their original dates, numbers and terms; imports still follow
-the existing template and review constraints.
+The six guided steps are Your business, Getting started, Licence and numbering,
+How you lend, Interest and charges, and Review and begin. They open existing
+forms and resume from saved records; a progress checkbox grants no authority.
 
-Each step opens the existing authorized form and service. Guided forms preserve a
-bounded step/path marker and return to the current Workspace after a successful
-save. Invalid submissions retain values and the return link. Existing links outside
-the journey retain their ordinary redirects. Reloading or returning after signing
-in derives availability from saved records; there is no wizard completion table.
-The first unavailable saved setting selects the initial step. Users can move freely
-between steps without making changes.
+Three different choices currently coexist:
 
-Review shows saved terms, non-consuming loan/release number previews, and an optional
-fictional cash example. The example uses the saved effective calculation policy,
-metal interest rate and fee policies for a selected series as of today. Multiple
-series require an explicit choice. It shows principal, upfront interest, deducted
-and separate fees, payout, and simple-interest closing amounts using the native
-inclusive monthly anniversaries and part-month rules. It assumes no repayments,
-concessions or collateral valuation. Compound closing balances require actual
-capitalization events and are not predicted. The ticket summary is labelled
-**EXAMPLE — NOT ISSUED**; actual agreement schedules and printed output must be
-reviewed through the real loan and Documents & printing workflows.
+| Choice | Current effect |
+| --- | --- |
+| Getting started: new, paper or import | Navigation hint in the setup URL; it does not persist a loan-entry choice or authorize an import. |
+| Workspace New loan entry path | Saved setting: prepare new lending or record completed payouts. Consistent legacy scoped values supply a fallback; conflicts need owner configuration. |
+| Approval/payout workflow | SIMPLE combines saving, approval and actual payout recording; EXTENDED keeps approval and disbursal separate. Permissions remain independent. |
 
-Business readiness does not require a borrower. Add the customer when recording
-the first loan. Configuration readiness still requires a current non-legacy
-licence, a running numbering series, applicable calculation and chosen-metal
-interest rates, an active product, and usable valuation evidence for at least one
-metal within the same series. Price freshness follows the current prospective
-quote-age setting. Release number errors are visible separately. No example,
-progress read or number preview creates a loan, allocates a number or posts money.
+This distinction is intentional behavior but poorly connected presentation. Do not
+introduce per-series intent or infer payment from the setup-navigation choice.
 
-An available step is a configuration check as of today, not a certification of
-regulatory compliance or approval for an individual loan. Review license evidence,
-metal buying rates, terms and document output. Commands retain final validation.
-Loan product and policy effective dates still matter. Invalid or incomplete settings
-can become unavailable again when dates or configuration change.
+## 3. Licence and register numbering
 
-**Metal valuation prices** shows gold/silver quote availability and dates using
-the same lookup as loan valuation. A source alone does not complete the general
-Rates task. The lending checklist can be ready for one supported metal or an
-appraisal-only policy; it does not require silver to originate a gold-only loan.
-The price step guides setup rather than blocking the form before the user selects
-a series, loan date and collateral metals.
+The licence identifies the lending business and its validity/evidence. A register
+or series groups numbered loans under that licence. Loan numbers and release
+numbers have separate sequences. New lending needs an eligible running series;
+retained historical references do not establish authority for new advances.
 
-On the new/edit loan form, **Metal prices for this loan** checks that actual
-selection. With JavaScript/HTMX available it checks again before Save/Preview,
-without uploading borrower details or files. Missing prices keep the existing
-page and file inputs in place. Open Rates in another tab, add the needed quote,
-return and select **Check prices again**. This also refreshes appraisal suggestions
-without overwriting manual values. Manual appraisal alone cannot satisfy a
-lower-of policy that also requires a metal price.
+Configure prefixes, width, next available range and limits against the actual
+books. Previews consume no number; changing settings does not reset counters or
+reserve paper-book numbers. Existing paper entries keep their actual numbers and
+source checks. See [series availability](../domain/loan-series-availability.md).
 
-The current quote contract is a positive INR buying price per gram of pure metal,
-labelled **Pure metal (100%)** for both metals, effective on/before the loan date.
-The compatible storage key remains `24k`. Quote entry separates effective time
-from recorded time and preserves corrections/withdrawals as linked history; see
-[entering metal prices](metal-rate-entry.md). Dates are visible; a usable lookup
-enforces the configured prospective quote-age limit. Active-loan monitoring separately
-enforces the configured quote/appraisal ages; see [reassessment](collateral-reassessment.md). An appraisal-only
-policy bypasses the price requirement. Server commands always revalidate; without
-JavaScript, or if evidence changes after preflight, normal server form errors apply
-and new photo uploads must be reselected after the response reloads the page.
+## 4. How repayments work: the loan product
 
-Economic forms retain editable defaults: gold 2% monthly, silver 4% monthly, and a
-separate fixed INR 10 document fee deducted at disbursal. **Business default (all
-licenses)** remains the default policy scope. Selecting a license creates an override;
-the presence of only one license does not silently change the policy's scope. Saving
-requires explicit review/submission and never rewrites existing policy evidence.
-Choose gold only, silver only, or both metals when saving a calculation revision.
-Only chosen metals receive a new monthly-rate revision; earlier rates for other
-metals remain applicable under the ordinary scope/effective-date resolution. This
-choice does not disable a metal or rewrite a loan.
+A product version controls repayment structure, payment cadence, supported tenor
+range and extra-payment behavior. New Workspaces prepare one flexible bullet
+draft, allowing principal part-payments before final closure. Preparing a draft
+is not activation. Other active products remain visible, while retained optional
+versions are in a disclosure. Explicit historical catalogue seeding still supports
+the older definitions; existing loan/product bindings are not rewritten.
 
-For an unbound new-loan form:
+A product's allowed tenor range and the lending rules' suggested tenor answer
+different questions; the actual loan tenor must satisfy both. Product compatibility
+also limits supported calculation and paper-recording behavior. Choosing a product
+does not replace interest-rate or calculation setup.
 
-- Select the sole active series with an active license covering the loan date and
-  an available number under the existing issuance check. The selected series visibly
-  identifies its license; no separate license selection is needed.
-- Select the sole active product version available for that date.
-- Leave multiple eligible options for the user to choose. Respect explicitly supplied
-  initial selections. Never select a borrower automatically.
-- Keep defaults visible and editable. Changing the loan date requires reviewing them;
-  the form does not silently replace a user's selections when the date changes.
-- Bound forms retain submitted values, including blanks/invalid values, for correction.
-  Existing draft edits retain their fixed series/product behavior. Services still
-  enforce date, lifecycle, economics, product tenure and numbering constraints.
+## 5. Lending rules, monthly interest, fees and dates
 
-Team invitations are optional and excluded from general checklist completion counts.
-The older general checklist and its dashboard reminder controls remain in a collapsed
-section. Hiding/marking that reminder complete never marks lending settings ready.
-An owner can work alone; adding staff never changes the selected loan workflow.
+Economic policy is the internal calculation/lending-rule record: valuation method,
+maximum LTV, interest calculation, part-month rules, rounding, upfront interest
+and default tenure. Lending policy is broader wording for the same lending rules,
+not an additional setup entity. Lending terms is the assembled view of these
+rules, the applicable monthly rates, fees and product support for a register/date.
 
-The setup page retains settings-administration authorization. Staff without setup
-access continue to receive the existing owner/admin handoff. Organization-wide access
-and RLS are unchanged; optional license scoping remains deferred for separate review
-and explicit owner approval.
+| Saved responsibility | Scope and use |
+| --- | --- |
+| Calculation/lending rules | Series override, then licence, then Workspace default; valid on the requested date. A narrower rule is a complete policy, not field-by-field inheritance. |
+| Monthly interest percentages | Separate per-metal dated rows; series, licence and Workspace precedence. Rates can change independently of calculation rules. |
+| Fees | Separate named dated rows at Workspace/licence scope; not a generic per-series policy hierarchy. |
+| Entry path and workflow | Operational choices; do not change interest, actual payment or historical agreements. |
+| Current monitoring | Separate Workspace/licence policy; see step 8. |
+
+The existing full lending-setup command already saves a calculation configuration
+and selected-metal rates atomically. Separate tables do not require separate
+operator tasks. Fees and monitoring use their existing services. A narrow
+rate-only action does not copy calculation rules. A tenor/upfront change copies
+the applicable complete calculation policy, so a series override can retain old
+LTV/calculation values after the Workspace default later changes.
+
+An applicable row must cover the requested date and scope. A start date with no
+end continues to apply; a new daily policy is unnecessary. Having today's gold
+price or a monthly interest percentage does not establish calculation-rule
+coverage. The local missing-rule error identifies the date and register/licence;
+the previous generic message omitted that context.
+Do not invent earlier configuration or change an actual paper-loan date to make
+it pass. Supported paper entry can require actual agreement terms when dated
+digital defaults are absent; native retained-evidence routes keep their guards.
+
+Approval/recording freezes the accepted agreement. Later lending setup does not
+reprice an existing approved/active loan. See [policy rules](../domain/loans-regulatory-setup-and-policy.md)
+and [the restored workflow](loan-workflow-choice.md).
+
+## 6. Metal prices, appraisal and entry requirements
+
+A monthly interest rate is the percentage charged. A metal buying quote is INR
+per gram of pure metal, effective on/before the valuation date. They are separate.
+Calculated-metal lending needs usable quotes, appraisal-only needs appraisal, and
+lower-of needs both. Paper photographs are current evidence, not proof of original
+approval. Photos are optional by default; an owner can require them before approval.
+The prospective quote-age fallback is seven inclusive calendar days.
+
+Maintain [metal prices](metal-rate-entry.md), using a new quote or supported
+unchanged-price confirmation. Live preflight keeps entered facts/files in place;
+server commands recheck evidence. Manual appraisal cannot replace a required
+metal quote under a lower-of rule.
+
+## 7. Review readiness and record the first loan
+
+The general setup check is a today-based summary. It can be complete because one
+running series and one configured metal are usable. It does not establish that
+every series, metal, product or historical date is ready. Release numbering,
+monitoring and commercial access have their own checks. The New loan gate checks
+licence, numbering, calculation/rates, product and an active customer; the selected
+loan's final checks remain authoritative. A dismissed reminder changes none of this.
+
+In SIMPLE, review amounts/date, confirm actual payment and use Save, approve and
+record payout. Save draft retains unfinished work. In EXTENDED, approve then
+record disbursal separately. Completed-paper entry preserves original number,
+date, rates and amounts through its existing review; it never hands out cash again.
+Review built-in/custom document layouts and physical print output. Custom layouts
+are optional; a number preview or fictional cash example issues no document.
+
+## 8. Existing loans: servicing and current monitoring
+
+Repayments, closure and corrections use the saved agreement and immutable events.
+Current monitoring uses today's supported evidence to identify overdue obligations,
+approaching maturity and collateral/LTV risk. Its warning thresholds are not the
+maximum LTV permission for a new loan. Monitoring amendments can change present
+risk results for existing loans without changing their debt or interest contract.
+
+A monitoring setup needs an applicable saved policy, evidence that is fresh enough
+and actual assessment coverage. A configured worker assignment alone is not a
+heartbeat. Monitoring readiness is separate from permission to record loans.
+Notification delivery is another downstream facility; recording an alert does not
+prove an email or WhatsApp message was sent. See [reassessment](collateral-reassessment.md).
+
+## Defaults: current behavior and review proposals
+
+These are observed application values, not a recommendation of financial terms.
+A form initial or model default is not proof that a usable policy row exists.
+
+| Setting | Current behavior | Proposed improvement for owner review |
+| --- | --- | --- |
+| Scope | Business/Workspace default is offered; optional narrower overrides exist. | Start with one clear Workspace default. Show narrower exceptions and their actual sources only when needed. |
+| Lending rules/rates | Form offers lower-of valuation, 80% LTV, simple interest, one upfront period, full-month treatment and paise rounding; gold 2%, silver 4%. Owner must save/review. Default tenor is blank. | One readable review of the business's actual choices; create a complete usable configuration on confirmation, with advanced calculation fields disclosed. |
+| Fees | Separate form suggests INR 10 deducted at payout; no fee row is auto-created. | Explicitly choose charges or no charges. Do not silently add a fee or infer an existing business charges nothing. |
+| Workflow/entry | SIMPLE is the model default; Workspace entry has its own saved setting and legacy fallback. | Show the saved choices together in Getting started and explain what Save changes; navigation alone should not imply configuration. |
+| Products | One flexible bullet DRAFT is prepared; no automatic activation. | Review its allowed tenure and enable once. Other active/historical definitions remain retained. |
+| Photos/quote age | Optional photos and seven-day quote-age fallback. | Display these current defaults clearly and retain owner changes. |
+| Monitoring | New form suggests current calculated metal value, 70/80/90% LTV thresholds, seven-day quote freshness and 90-day appraisal freshness; a policy still must be reviewed/saved. | Explain risk warnings separately and offer one reviewed initial setup, preserving all existing Workspace/licence policies. |
+| Start date | New configuration starts today unless deliberately configured otherwise; no end date can remain open. | Explain coverage, identify uncovered dates/scopes and preserve actual source terms rather than blanket backfill. |
+
+For existing Workspaces, first inventory saved settings, effective dates,
+overrides and gaps. Preserve them; propose explicit repairs to demonstrated gaps.
+Do not reseed over their rules, auto-activate products, change quoted business
+rates, backdate policies or alter historical agreements. Initial setup should be
+resumable and repeated saves must not multiply equivalent policy revisions.
+
+## Current local improvements for owner review
+
+The owner approves improving all eight stages and confirms flexible bullet
+repayments. The local batch addresses the following source-backed gaps; use
+steps 1-8 above to review the changed screens and any remaining confusion:
+
+1. Internal economic-policy jargon and two different meanings of rates.
+2. Suggested form values that look configured before any saved policy exists.
+3. Navigation intent, saved entry preference and workflow presented separately.
+4. Product tenor limits versus suggested tenure and actual loan terms.
+5. Whole-policy overrides that look like individual-field inheritance.
+6. General readiness that does not explain selected-date/series/metal coverage.
+7. Loan-recording readiness versus monitoring policy/evidence/assessment readiness.
+
+The ordinary UI uses Lending rules, essential-first forms and clearly unsaved
+suggestions. Getting started shows saved entry/workflow choices; it does not write
+settings from navigation. Existing scoped rules and actual date errors remain
+visible. Metal buying prices and monthly percentages are named separately.
+Monitoring setup opens for a new scope and links to its actual section. No new
+engine/framework or automatic financial backfill is selected. Review the local
+screens before publication; the pending release remains held.
+
+Source anchors: [Workspace creation](../../apps/orgs/services/control_plane.py),
+[setup navigation](../../apps/onboarding/services/business_journey.py),
+[readiness](../../apps/tenant_apps/loans/selectors/setup.py),
+[forms](../../apps/tenant_apps/loans/web/economic_forms.py),
+[atomic setup](../../apps/tenant_apps/loans/services/economic_policies.py),
+[monitoring](../../apps/tenant_apps/loans/selectors/monitoring_readiness.py).
+
+The subsequent authorized cleanup removes the parallel general checklist and its
+unused event count. This page owns the current summary; the dashboard keeps only
+a dismissible reminder linking here. Dismiss, mark complete and reopen affect
+reminder visibility only. The dashboard no longer automatically scans setup to
+hide its reminder. Team access stays optional and borrower guidance remains.
+Detailed portfolio diagnostics are reached through Loan health, not calculated
+inside each setup page. Monthly-rate changes use one reviewed editor/writer;
+the old paired-metal form is accepted only through its compatibility adapter.
+
+Quote age measures the age of a buying price used for collateral, not a monthly
+interest rate. The inclusive seven-day default prevents an arbitrarily old price
+from supporting a new metal-dependent lending decision. Owners retain existing
+limits; zero requires today's effective quote. Record a current quote or use the
+supported unchanged-price confirmation in Rates when the price has been checked.
+The check is an ordinary read/date comparison, not another scheduled job. Current
+monitoring has an independent evidence-age setting; an old price does not change
+an existing agreement's debt. Completed paper recording retains actual source
+facts and is not a request to approve a new advance using today's prices.

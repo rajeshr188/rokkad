@@ -1,0 +1,96 @@
+{
+  "source_commit": "8e5baa6b157d2853e89c80e4df1efd37f838efa7",
+  "remote_information": "cached; remote refs unchanged",
+  "retired": [
+    {
+      "branch": "chore/python-quality-20261107",
+      "sha": "f5c09a1b6a77ad0377e76040d0185ae03d9082b0",
+      "retained_by_main": "d1349fc852ca2ed0106969009e045489ffe93889",
+      "upstream_cached": "",
+      "restore": [
+        "git",
+        "branch",
+        "chore/python-quality-20261107",
+        "f5c09a1b6a77ad0377e76040d0185ae03d9082b0"
+      ]
+    },
+    {
+      "branch": "feature/ticket-template-designer",
+      "sha": "e2fae88de3add1acf1d4b2e0b0648deaf3343055",
+      "retained_by_main": "d1349fc852ca2ed0106969009e045489ffe93889",
+      "upstream_cached": "",
+      "restore": [
+        "git",
+        "branch",
+        "feature/ticket-template-designer",
+        "e2fae88de3add1acf1d4b2e0b0648deaf3343055"
+      ]
+    },
+    {
+      "branch": "fix/closed-source-details-20261101",
+      "sha": "ce1c552c59e864d2d160edebdf66135c340b2780",
+      "retained_by_main": "d1349fc852ca2ed0106969009e045489ffe93889",
+      "upstream_cached": "origin/fix/closed-source-details-20261101",
+      "restore": [
+        "git",
+        "branch",
+        "fix/closed-source-details-20261101",
+        "ce1c552c59e864d2d160edebdf66135c340b2780"
+      ]
+    },
+    {
+      "branch": "girvi-django6-partials-refactor",
+      "sha": "98d0a1624fc3146b19bda219bd270aec531e299a",
+      "retained_by_main": "d1349fc852ca2ed0106969009e045489ffe93889",
+      "upstream_cached": "",
+      "restore": [
+        "git",
+        "branch",
+        "girvi-django6-partials-refactor",
+        "98d0a1624fc3146b19bda219bd270aec531e299a"
+      ]
+    },
+    {
+      "branch": "work/icons-color-mode-20261027",
+      "sha": "ba2443cbbdcc6e6d10e50f949e6a46e68ed91c51",
+      "retained_by_main": "d1349fc852ca2ed0106969009e045489ffe93889",
+      "upstream_cached": "origin/work/icons-color-mode-20261027",
+      "restore": [
+        "git",
+        "branch",
+        "work/icons-color-mode-20261027",
+        "ba2443cbbdcc6e6d10e50f949e6a46e68ed91c51"
+      ]
+    },
+    {
+      "branch": "work/origination-entry-default-visibility-20261107",
+      "sha": "c493417fc0851bd11b25793840c6098886d8e16c",
+      "retained_by_main": "d1349fc852ca2ed0106969009e045489ffe93889",
+      "upstream_cached": "origin/work/origination-entry-default-visibility-20261107",
+      "restore": [
+        "git",
+        "branch",
+        "work/origination-entry-default-visibility-20261107",
+        "c493417fc0851bd11b25793840c6098886d8e16c"
+      ]
+    },
+    {
+      "branch": "work/origination-simplification-20261105",
+      "sha": "8bff8b9fcbe77f7e533b2568532b1b46b9a1a544",
+      "retained_by_main": "d1349fc852ca2ed0106969009e045489ffe93889",
+      "upstream_cached": "origin/work/origination-simplification-20261105",
+      "restore": [
+        "git",
+        "branch",
+        "work/origination-simplification-20261105",
+        "8bff8b9fcbe77f7e533b2568532b1b46b9a1a544"
+      ]
+    }
+  ],
+  "all_other_refs_unchanged": true,
+  "stashes_unchanged": true,
+  "worktrees_unchanged": true,
+  "branches_before": 42,
+  "branches_after": 35,
+  "objects_pruned": false
+}

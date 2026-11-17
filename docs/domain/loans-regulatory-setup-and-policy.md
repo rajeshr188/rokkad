@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [loans, license, series, numbering, policy]
 related:
   - ../adr/2026-08-09-girvi-capability-extraction-into-loans.md
@@ -12,30 +12,31 @@ related:
 
 # Loans Regulatory Setup And Policy
 
+**16 November:** production loan behavior is restored locally under the
+[restoration decision](../adr/2026-11-16-restore-production-loan-behavior.md).
+The pending application release is held; this is not a production deployment.
+
+Independent changes retained locally: separate lending/monitoring setup with
+paginated histories and compact numeric display. Calculated monitoring LTV uses
+at most two percentage decimals; configured limits retain up to four. These
+presentation rules preserve stored inputs and thresholds.
+
 ## Business lending terms and entry preference
 
-Setup has separate **Lending terms** and **Monitoring** sections. Each loads its
-own forms and paginated history; all saved policy versions remain reachable.
-Lending terms presents effective terms for a selected register
+The local setup simplification presents effective terms for a selected register
 and date, with source-aware rates, calculation rules, fees, tenure and prospective
 valuation. Narrow rate/tenure/upfront changes use the existing policy writers and
 review. A narrower calculation policy remains a complete override, which the
 operator must review; it does not acquire implicit per-field inheritance.
 
-New loan uses one editor and Record loan action. Optional original-record details
-retain an existing number, actual date, agreed terms and known history. Current
-lending and source admission retain their respective validation; no separate
-Workspace entry-path setting selects the operator journey. Retained preference
-rows remain portability/history evidence and do not block or route New loan.
-Licence/register choices still resolve numbering and economic terms. These
-presentation changes do not rewrite existing contracts or servicing rules.
+The New loan screen uses one saved Workspace entry preference. When absent,
+consistent legacy scoped preferences can supply that one default; a conflict
+requires an owner decision in lending setup. Scoped historical preferences stay
+stored for portability and history. The screen preference does not establish
+payment, change loan terms, number assignment, monitoring or servicing behavior.
 See the [implementation and release boundary](../implementation/business-lending-terms-20261017.md).
 
 ## Current monitoring and retained entry references
-
-Calculated monitoring LTV displays as a percentage to at most two decimal places;
-configured six-place ratios retain up to four percentage places. Display rounding
-does not change threshold comparisons, fingerprints or saved financial evidence.
 
 The local [approval numbering implementation](../implementation/approval-numbering-20261017.md)
 keeps new direct preparations unnumbered until first approval. Their existing ID
@@ -119,13 +120,16 @@ P1 classifies the mature Girvi outcomes as follows:
 
 ## Required Setup Order
 
-New customer Workspaces arrive with four standard loan-product drafts. In Loan
-setup > Loan products, review their repayment rules, term bounds, operational grace
-and availability, then enable only the products the business offers. Drafts cannot
-be selected for new loans. This product choice does not configure or approve the
-licence, series or interest policies below. Existing/import-created Workspaces can
-receive missing drafts through the explicit operator command; existing terms and
-statuses are preserved. See the [preparation decision](../adr/2026-09-24-automatic-draft-loan-products.md).
+Under the local [focused setup decision](../adr/2026-11-16-focused-flexible-loan-setup.md),
+new customer Workspaces prepare one flexible-bullet product draft. Review its
+repayment rules, term bounds, operational grace and availability, then explicitly
+enable it. Drafts cannot be selected for new loans. Other active/historical
+products and existing loan bindings remain intact. Explicit historical/operator
+catalogue seeding still supports all four definitions; it preserves existing
+terms and statuses. This product choice does not configure or approve the licence,
+series or interest policies below. The local change is not claimed deployed;
+the earlier [preparation decision](../adr/2026-09-24-automatic-draft-loan-products.md)
+records the four-draft baseline.
 
 The ticket-template feature adds optional printed business name/address fields
 to each licence, separate from its internal staff-facing name. Licence creation
