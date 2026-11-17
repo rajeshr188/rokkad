@@ -32,6 +32,11 @@ A local commit, merge or pull remains distinct from deployment. Follow the
 
 ## Current application behavior and acceptance
 
+Loan detail now keeps **Print loan ticket** beside the main servicing action
+for eligible loans, using a printer icon and a visible text label. Eligible
+loan-list rows use the same label and icon inside **Actions**. Both open the
+existing ticket PDF in a new tab.
+
 The first reversible loan-detail usability slice is implemented locally from
 checkpoint `checkpoint/loan-detail-usability-before-20261118` (`0ec78a05`). Tabs
 is now the single enhanced layout with Classic retained only as the complete
