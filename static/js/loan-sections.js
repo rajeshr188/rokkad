@@ -32,16 +32,6 @@
     const more = root.querySelector('.loan-more-actions');
     const moreSummary = more.querySelector('summary');
     const menu = more.querySelector(':scope > div');
-    const originalActions = Array.from(menu.children).filter(e => !e.classList.contains('loan-enhanced-only'));
-    for (const [group, label] of [['records', more.dataset.recordsLabel], ['operations', more.dataset.operationsLabel]]) {
-      const first = originalActions.find(e => (e.dataset.loanActionGroup || 'operations') === group);
-      if (first) {
-        const heading = document.createElement('span');
-        heading.className = 'loan-enhanced-only dropdown-header';
-        heading.textContent = label;
-        first.before(heading);
-      }
-    }
     for (const photo of root.querySelectorAll('[data-borrower-photo]')) {
       const fallback = () => { photo.hidden = true; };
       photo.addEventListener('error', fallback);

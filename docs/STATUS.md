@@ -53,6 +53,15 @@ correction controls and technical evidence move from Overview into records. Live
 authenticated Chromium acceptance passes for active, draft and approved loans at
 390 px with the four exact sections and no horizontal overflow.
 
+The final separately committable loan-detail usability slice groups Actions into
+servicing, customer/communication, advanced operations and records/corrections;
+the Workspace recovery backup remains supported from operations but no longer
+appears as a per-loan action. Approved loans state the normal valuation-review then
+actual-payout sequence, while earlier-payout recording stays secondary. At mobile
+widths the primary action and Actions menu use a compact sticky bar. Authenticated
+Chromium acceptance confirms the groups, sequence, sticky position and contained
+390 px width across active, draft and approved loans.
+
 The loan directory now consolidates each row's Open/Review, Payment, Close /
 release, Reminder and eligible Print shortcuts under one compact **Actions**
 dropdown. Existing permissions and review destinations remain authoritative;
