@@ -282,3 +282,16 @@ approvals are not authority to repeat an operation.
 - Use bounded, serialized filesystem inventories on Windows; earlier PowerShell
   and concurrent broad scans exhausted resources. Never compose destructive moves
   across shells. Verify exact resolved workspace paths before recursive operations.
+- Use the established pinned offline Linux formatter path with one worker when
+  Windows Black multiprocessing stalls. Mount the local pinned tool packages and
+  source read-only for checks; do not download/rebuild tools or start many workers.
+- Setup changes need their real first-loan caller, shell rendering and relevant
+  browser contracts checked before publication. Selected service tests alone miss
+  old product-selection fixtures, removed-checklist contexts and retained action
+  labels. Keep these caller checks; do not weaken CI to hide a coverage gap.
+- The existing production host uses its R2 `production_settings.py` binding;
+  preserve it and the effective environment/network. Do not create a local media
+  volume to satisfy the generic Compose template. Inspect actual proxy routes:
+  its legacy static mount is unused; Django serves the current static volume.
+  Verified target engine IDs can differ from archive config IDs. Use the target
+  verifier's returned binding, and retain the config/layer proof.

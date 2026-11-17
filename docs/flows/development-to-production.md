@@ -51,6 +51,12 @@ for actual startup/static/recovery acceptance; no application release is selecte
 Select the **full 40-character accepted commit**, referred to below as
 `COMMIT_SHA`. The artifact tool intentionally rejects a moving branch/tag.
 
+After local review freezes a candidate's full commit, its one build and synthetic
+recovery rehearsal may overlap the required hosted checks. These are preparation
+records, not CI or production acceptance. A source change invalidates that
+candidate. Promote only after exact-revision checks pass and integration retains
+the accepted source/tree, with the artifact/static/recovery gates below complete.
+
 ```sh
 python scripts/release_artifact.py build --revision COMMIT_SHA --output .tmp/releases
 python scripts/release_artifact.py verify .tmp/releases/COMMIT_SHA --load
@@ -98,6 +104,13 @@ directory for the selected source, not another complete dated repository copy.
 Render non-secret reader bindings from the versioned template and preserve the
 encrypted effective configuration separately. Keep every web/worker/timer reader
 in the release inventory, including scheduled mail and provider receipt consumers.
+
+On the existing R2-only host, preserve its actual `production_settings.py`,
+environment and network bindings. The generic template is not a reason to create
+a new local media volume. Prepare and compare the effective Compose configuration;
+the current release needs only three image bindings and the existing static-volume
+alias changed. Inspect live proxy routing before treating a mount as a consumer:
+this host forwards static to Django and does not use its legacy proxy static mount.
 
 ```sh
 python3 scripts/check_release_host.py --current-image sha256:CURRENT_RUNTIME_IMAGE_ID
