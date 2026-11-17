@@ -116,4 +116,87 @@ def notify_v2_inventory():
     }
 
 
-__all__ = ["notify_v2_inventory"]
+def merge_notify_v2_inventories(reports):
+    """Merge Workspace reports without exposing a Workspace identifier or cohort."""
+
+    reports = list(reports)
+    merged = {
+        "contract": "notify-v2-aggregate-inventory/1",
+        "workspace_count": len(reports),
+    }
+    for key in (
+        "event_types",
+        "events",
+        "policies",
+        "templates",
+        "batches",
+        "jobs",
+        "attempts",
+        "artifacts",
+    ):
+        merged[key] = _merge_group_rows(report.get(key, ()) for report in reports)
+    merged["recipients"] = _merge_summary_rows(
+        report.get("recipients", {}) for report in reports
+    )
+    merged["whatsapp"] = {
+        "integrations": _merge_summary_rows(
+            report.get("whatsapp", {}).get("integrations", {})
+            for report in reports
+        ),
+        "acceptance_runs": _merge_summary_rows(
+            report.get("whatsapp", {}).get("acceptance_runs", {})
+            for report in reports
+        ),
+        "acceptance_results": _merge_group_rows(
+            report.get("whatsapp", {}).get("acceptance_results", ())
+            for report in reports
+        ),
+        "receipts": _merge_group_rows(
+            report.get("whatsapp", {}).get("receipts", ())
+            for report in reports
+        ),
+    }
+    return merged
+
+
+def _merge_group_rows(row_groups):
+    grouped = {}
+    for rows in row_groups:
+        for row in rows:
+            dimensions = tuple(
+                sorted(
+                    (key, value)
+                    for key, value in row.items()
+                    if key != "count" and not key.startswith("latest_")
+                )
+            )
+            target = grouped.setdefault(
+                dimensions,
+                {key: value for key, value in dimensions} | {"count": 0},
+            )
+            target["count"] += row.get("count", 0)
+            for key, value in row.items():
+                if key.startswith("latest_") and value is not None:
+                    target[key] = max(value, target.get(key) or value)
+    return sorted(
+        grouped.values(),
+        key=lambda row: tuple(
+            str(value)
+            for key, value in sorted(row.items())
+            if key != "count" and not key.startswith("latest_")
+        ),
+    )
+
+
+def _merge_summary_rows(rows):
+    merged = {}
+    for row in rows:
+        for key, value in row.items():
+            if key.endswith("_count") or key == "count":
+                merged[key] = merged.get(key, 0) + (value or 0)
+            elif key.startswith("latest_") and value is not None:
+                merged[key] = max(value, merged.get(key) or value)
+    return merged
+
+
+__all__ = ["merge_notify_v2_inventories", "notify_v2_inventory"]
