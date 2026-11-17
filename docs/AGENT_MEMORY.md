@@ -27,7 +27,10 @@ approvals are not authority to repeat an operation.
   close/release action. Keep collectible servicing position distinct from finalized
   recorded balance. Evidence behind these amounts is the detail-page owner for
   optional book-reconciliation status, explanation and controls; retained source
-  facts and unavailable-history warnings remain separate. The redundant Workspace
+  facts and unavailable-history warnings remain separate. Ordinary detail no longer
+  repeats a Classic-only sticky summary: its canonical header owns identity,
+  principal and rate, while original terms own tenure/licence/product. Action and
+  confirmation forms retain their contextual summary. The redundant Workspace
   `/loans/` application-choice page is
   retired; it redirects to the loan directory, which retains New loan. Obtain the privacy-bounded
   production inventory separately. Funding, Khata, auctions,
