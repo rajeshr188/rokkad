@@ -1,6 +1,7 @@
 {% load i18n %}
 {% load orgs_tags %}
 {% navigation_actions as nav_actions %}
+<div class="workspace-settings-group-label">{% translate "Business" %}</div>
 {% if 'workspace.view' in nav_actions %}
 {% url 'workspace_slug_settings' workspace_slug=ew.slug as settings_href %}
 <a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Business profile" %}</a>
@@ -12,18 +13,18 @@
 {% if 'billing.view' in nav_actions %}{% url 'workspace_subscriptions:dashboard' workspace_slug=ew.slug as settings_href %}
 <a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Subscription" %}</a>{% endif %}
 {% if 'workspace.settings.manage' in nav_actions %}
-{% url 'workspace_storage' workspace_slug=ew.slug as settings_href %}
-<a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Storage usage" %}</a>
+<div class="workspace-settings-group-label">{% translate "Lending configuration" %}</div>
 {% url 'workspace_slug_settings_numbering' workspace_slug=ew.slug as settings_href %}
-<a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Loan setup" %}</a>
+<a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Lending configuration" %}</a>
 {% if 'workspace.transfer' in nav_actions %}
 {% url 'workspace_loans:loan_workflow_settings' workspace_slug=ew.slug as workflow_href %}
-<a class="nav-link mgmt-nav-link {% if request.path == workflow_href %}active{% endif %}" href="{{ workflow_href }}">{% translate "Loan workflow" %}</a>
+<a class="nav-link mgmt-nav-link {% if request.path == workflow_href %}active{% endif %}" href="{{ workflow_href }}">{% translate "Approval and payout workflow" %}</a>
 {% endif %}
 {% url 'workspace_loans:document_layout_list' workspace_slug=ew.slug as settings_href %}
 <a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Documents & printing" %}</a>
-{% url 'workspace_loans:statutory_guide' workspace_slug=ew.slug as settings_href %}
-<a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Statutory workflow guide" %}</a>
+<div class="workspace-settings-group-label">{% translate "Data and operations" %}</div>
+{% url 'workspace_storage' workspace_slug=ew.slug as settings_href %}
+<a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Storage usage" %}</a>
 {% url 'workspace_slug_settings_modules' workspace_slug=ew.slug as settings_href %}
 <a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Enabled apps" %}</a>
 {% url 'workspace_slug_settings_security' workspace_slug=ew.slug as settings_href %}
@@ -35,4 +36,5 @@
 {% endif %}{% url 'workspace_portability:upload' workspace_slug=ew.slug as settings_href %}
 <a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Import customers" %}</a>{% endif %}
 {% if 'workspace.archive' in nav_actions %}{% url 'workspace_slug_settings_archive' workspace_slug=ew.slug as settings_href %}
+<div class="workspace-settings-group-label">{% translate "Workspace lifecycle" %}</div>
 <a class="nav-link mgmt-nav-link text-danger {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Archive Workspace" %}</a>{% endif %}

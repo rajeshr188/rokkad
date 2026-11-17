@@ -558,7 +558,32 @@ class OrgNavigationFlowTests(SimpleTestCase):
             "data_import:import_data",
         ):
             self.assertNotIn("{% url '" + unscoped_route + "'", sidebar_html)
-        self.assertEqual(sidebar_html.count('{% translate "Parties" %}'), 1)
+        for label in (
+            "Customers",
+            "Loan health",
+            "Collateral register",
+            "Release register",
+            "Customer messages",
+            "Staff guide",
+        ):
+            self.assertEqual(sidebar_html.count('{% translate "' + label + '" %}'), 1)
+
+        with open(
+            "templates/components/navigation/workspace_settings_sidebar.html", "r"
+        ) as f:
+            settings_sidebar_html = f.read()
+        for label in (
+            "Business",
+            "Lending configuration",
+            "Approval and payout workflow",
+            "Data and operations",
+            "Workspace lifecycle",
+        ):
+            self.assertIn('{% translate "' + label + '" %}', settings_sidebar_html)
+        self.assertNotIn('{% translate "Loan workflow" %}', settings_sidebar_html)
+        self.assertNotIn(
+            '{% translate "Statutory workflow guide" %}', settings_sidebar_html
+        )
 
         # Verify deprecated route names are NOT used
         self.assertNotIn("orgs_invite_delete", sidebar_html)
