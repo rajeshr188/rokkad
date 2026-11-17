@@ -69,6 +69,13 @@ rejected experiments or expired release windows active.
    ready; production execution and any stop-create classification require owner
    approval. See the [final creation-surface audit](../implementation/mvp-final-creation-surfaces-audit-20261117.md).
 
+   The authorized production aggregate is now complete. It proves policy scope/
+   method breadth and custom document authoring are active production contracts,
+   so both remain. All product-bound loans use flexible partial payment; the three
+   other structures exist only as zero-binding drafts. Await the owner decision on
+   stopping their future creation/activation while preserving every stored draft,
+   historical loan and reader.
+
 ## Housekeeping finish line
 
 The first checkpoint is locally complete: concise current guidance with four
