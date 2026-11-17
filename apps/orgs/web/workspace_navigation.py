@@ -172,14 +172,20 @@ def workspace_dashboard(request, workspace_id):
     from urllib.parse import urlencode
 
     access = access_context["access"]
+    can_use_counter = access.can("data.view")
+    can_view_business = can_use_counter and access.can("dashboard.business.view")
     from apps.orgs.services.dashboard_views import dashboard_presentation
 
     try:
         presentation = dashboard_presentation(
-            request.GET, role_name=access_context["role_name"]
+            request.GET,
+            role_name=access_context["role_name"],
+            can_view_business=can_view_business,
         )
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
+    if presentation["dashboard_view"] == "business" and not can_view_business:
+        return HttpResponseForbidden("Business overview permission is required.")
     if (
         not fragment
         and access.can("data.view")
@@ -206,7 +212,7 @@ def workspace_dashboard(request, workspace_id):
         or SimpleNamespace(role=SimpleNamespace(name=role_name)),
         "role": role_name,
         "can_view": role_name in ("Owner", "Admin", "Superuser"),
-        "can_use_counter": access.can("data.view"),
+        "can_use_counter": can_use_counter,
         "can_create_loan": access.can("data.view") and access.can("data.create"),
         "can_manage_health": access.can("workspace.settings.manage"),
         "user_permissions": access_context["effective_permissions"],

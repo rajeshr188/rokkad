@@ -1,0 +1,5 @@
+{% if value != None %}
+<div class="dashboard-chart-track" aria-hidden="true">
+  <span class="dashboard-chart-bar{% if alternate %} dashboard-chart-bar-alt{% endif %}" style="width:{% widthratio value scale 100 %}%"></span>
+</div>
+{% endif %}

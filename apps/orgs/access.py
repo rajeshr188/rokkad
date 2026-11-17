@@ -37,6 +37,7 @@ ACTION_ALIASES = {
     "data_delete": "data.delete",
     "data_import": "data.import",
     "data_export": "data.export",
+    "dashboard_view_business": "dashboard.business.view",
 }
 
 

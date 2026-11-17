@@ -3,14 +3,22 @@
   <h2 class="h5" id="business-overview-title">Business overview</h2>
   <p class="small text-muted">Current portfolio as of {{ business_overview.as_of_date }}. Amounts in INR.</p>
   <div class="row g-3">
+    <div class="col-sm-4"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Principal outstanding</div><div class="h3 mb-1">{% if business_overview.principal_outstanding != None %}₹{{ business_overview.principal_outstanding|indian_money }}{% else %}Unavailable{% endif %}</div><div class="small text-body-secondary">Current ordinary loans and Khata</div></div></div></div>
+    <div class="col-sm-4"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Recorded receipts</div><div class="h3 mb-1">{% if business_overview.activity.receipts.total != None and business_overview.activity %}₹{{ business_overview.activity.receipts.total|indian_money }}{% else %}Unavailable{% endif %}</div><a class="small" href="#lending-activity-title">Repayments and releases for the selected period</a></div></div></div>
+    <div class="col-sm-4"><div class="card h-100"><div class="card-body"><div class="small text-body-secondary">Known overdue loans</div><div class="h3 mb-1">{{ business_overview.known_overdue_count|intcomma }}</div><a class="small" href="#business-overdue-chart-title">Review overdue bands and assessment coverage</a></div></div></div>
+  </div>
+  <details class="mt-3">
+  <summary>More portfolio figures</summary>
+  <div class="row g-3 mt-1">
     <div class="col-6 col-lg-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Total customers</div><div class="h3 mb-1">{{ business_overview.total_customers|intcomma }}</div><div class="small text-muted">Customers registered for lending or with loan history, counted once.</div></div></div></div>
     <div class="col-6 col-lg-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Active borrowers</div><div class="h3 mb-1">{{ business_overview.active_borrowers|intcomma }}</div><div class="small text-muted">Customers with at least one active ordinary loan or khata, counted once.</div></div></div></div>
     <div class="col-6 col-lg-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Active loans</div><div class="h3 mb-1">{{ business_overview.active_loans|intcomma }}</div><div class="small text-muted">Ordinary loans and khatas. Excludes drafts, approvals awaiting payout and financially settled accounts.</div></div></div></div>
-    <div class="col-6"><div class="card h-100"><div class="card-body"><div class="small text-muted">Principal outstanding</div><div class="h3 mb-1">{% if business_overview.principal_outstanding != None %}₹{{ business_overview.principal_outstanding|floatformat:2|intcomma }}{% else %}Unavailable{% endif %}</div><div class="small text-muted">Active loans, after repayments and reversals. Includes interest already capitalized into principal.</div></div></div></div>
     <div class="col-6"><div class="card h-100"><div class="card-body"><div class="small text-muted">Recorded interest outstanding</div><div class="h3 mb-1">{% if business_overview.interest_outstanding != None %}₹{{ business_overview.interest_outstanding|floatformat:2|intcomma }}{% else %}Unavailable{% endif %}</div><div class="small text-muted">Finalized, unpaid ordinary-loan interest. Khata accrued interest is shown separately below.</div></div></div></div>
   </div>
+  </details>
   {% if business_overview.unavailable_balance_count %}<div class="alert alert-warning mt-3" role="status">Recorded balances need review for {{ business_overview.unavailable_balance_count }} active loan{{ business_overview.unavailable_balance_count|pluralize }}. Portfolio money totals are unavailable until that evidence is resolved. <a href="{% url 'workspace_slug_loan_list' workspace_slug=workspace.slug %}">Review loans</a>.</div>{% endif %}
 </section>
+{% include 'company/_business_portfolio_charts.html' %}
 <section class="card mb-4" aria-labelledby="metal-portfolio-title"><div class="card-body">
   <h2 class="h5" id="metal-portfolio-title">Active ordinary loans by metal</h2>
   <p class="small text-muted">Current principal and usable saved collateral assessments as of {{ business_overview.as_of_date }}. A loan containing more than one metal appears once under Mixed metals.</p>
@@ -62,5 +70,6 @@
   <p class="small text-muted">Actual transaction dates using current corrected records; reversed receipts are excluded. Includes entered paper repayments and release settlements. Excludes upfront interest deductions, renewal offsets, auction recoveries and Khata. This is recorded receipt activity, not profit or a certification of physical cash.</p>
   {% if receipts.unavailable_receipts %}<p class="text-warning" role="status">{{ receipts.unavailable_receipts }} receipt{{ receipts.unavailable_receipts|pluralize }} need amount evidence review; incomplete totals are unavailable.</p>{% endif %}
   {% endwith %}
+  {% include 'company/_business_weekly_activity.html' %}
   {% else %}<p class="text-muted mb-0">Correct the period to view lending activity. Current portfolio metrics remain shown above.</p>{% endif %}{% endwith %}
 </div></section>

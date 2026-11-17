@@ -9,7 +9,7 @@ DASHBOARD_VIEWS = {
 }
 
 
-def dashboard_presentation(query, *, role_name):
+def dashboard_presentation(query, *, role_name, can_view_business=True):
     section = query.get("section", "")
     if section not in ("", "queues", "overview", "health", "full"):
         raise ValueError("Unknown dashboard section.")
@@ -25,7 +25,9 @@ def dashboard_presentation(query, *, role_name):
             "today"
             if query.get("queue")
             else (
-                "business" if role_name in ("Owner", "Admin", "Superuser") else "today"
+                "business"
+                if can_view_business and role_name in ("Owner", "Admin", "Superuser")
+                else "today"
             )
         )
     if legacy_view and legacy_view != selected:
@@ -51,5 +53,6 @@ def dashboard_presentation(query, *, role_name):
                 "selected": key == selected,
             }
             for key, values in DASHBOARD_VIEWS.items()
+            if key != "business" or can_view_business
         ),
     }

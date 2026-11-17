@@ -1,0 +1,20 @@
+{% load loans_display %}
+<section class="mt-4" aria-labelledby="weekly-activity-title">
+  <h3 class="h6" id="weekly-activity-title">Weekly recorded activity</h3>
+  <p class="small text-body-secondary">Seven-day periods from the selected start date. The final period may be shorter. Both series share an INR scale.</p>
+  <ul class="list-unstyled">
+    {% for row in activity.weeks %}
+    <li class="border-top py-2 dashboard-week">
+      <span class="small fw-semibold">{{ row.start|date:"d M" }} – {{ row.end|date:"d M Y" }}</span>
+      <div>
+        <div class="d-flex justify-content-between gap-2 small"><span>New-loan payouts</span><strong>{% if row.cash != None %}₹{{ row.cash|indian_money }}{% else %}Unavailable{% endif %}</strong></div>
+        {% include "company/_dashboard_chart_bar.html" with value=row.cash scale=activity.weekly_max only %}
+      </div>
+      <div>
+        <div class="d-flex justify-content-between gap-2 small"><span>Repayment and release receipts</span><strong>{% if row.receipts != None %}₹{{ row.receipts|indian_money }}{% else %}Unavailable{% endif %}</strong></div>
+        {% include "company/_dashboard_chart_bar.html" with value=row.receipts scale=activity.weekly_max alternate=True only %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
