@@ -646,6 +646,17 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         self.assertContains(response, "The metal price is older")
         self.assertContains(response, "Unavailable")
 
+    def test_portfolio_does_not_present_zero_coverage_when_none_are_current(self):
+        request = RequestFactory().get("/")
+        request.user, request.workspace = self.actor, self.tenant
+        with patch(
+            "apps.tenant_apps.loans.web.operations.assess_risk_alert_communication_readiness"
+        ):
+            response = pawn_risk_portfolio(request)
+        self.assertContains(response, "Unknown collateral coverage")
+        self.assertContains(response, "No current assessments")
+        self.assertContains(response, ">Unavailable<", html=False)
+
     def test_restricted_role_enforces_policy_history_and_source_invalidation(self):
         snapshot = self.refresh()
         role = connection.ops.quote_name("monitoring_rls_" + uuid.uuid4().hex)
