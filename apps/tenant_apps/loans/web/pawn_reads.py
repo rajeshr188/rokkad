@@ -1008,6 +1008,15 @@ def _primary_action(loan, context):
                 ),
                 "message": "Collect and return collateral now, or record a settlement already completed.",
             }
+        if context.get("accrual_previews") and context.get("can_accrue", False):
+            return {
+                "label": "Review interest before payment",
+                "url": reverse(
+                    "workspace_loans:pawn_loan_accrue",
+                    args=[loan.workspace.slug, loan.pk],
+                ),
+                "message": "One or more interest periods are not finalized. Review them before quoting a collection or releasing collateral.",
+            }
         if not context.get("can_repay", False):
             return None
         return {
@@ -1015,7 +1024,7 @@ def _primary_action(loan, context):
             "url": reverse(
                 "workspace_loans:pawn_loan_repay", args=[loan.workspace.slug, loan.pk]
             ),
-            "message": "Continue with repayment, accrual, or collateral release.",
+            "message": "Record the customer's payment. The review screen checks the exact allocation before confirmation.",
         }
     if loan.state == PawnLoanState.CLOSED.value:
         return {

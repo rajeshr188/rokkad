@@ -13,22 +13,15 @@
     const slots = Array.from(root.querySelectorAll('[data-loan-block]'), node => {
       const marker = document.createComment('loan-layout-position');
       node.before(marker);
-      return {node, marker, region: node.dataset.loanBlock};
+      return {
+        node,
+        marker,
+        region: node.dataset.loanBlock === 'print' ? 'documents' : node.dataset.loanBlock,
+      };
     });
-    // Explanations remain in Documents while print buttons stay prominent.
-    for (const block of root.querySelectorAll('[data-loan-block="print"]')) {
-      const node = block.firstElementChild;
-      if (node?.tagName === 'DIV') {
-        const marker = document.createComment('loan-print-explanation');
-        node.before(marker);
-        slots.push({node, marker, region: 'documents'});
-      }
-    }
     const folded = Array.from(root.querySelectorAll('details[data-loan-section]'), node => ({node, open: node.open}));
     let shell = null;
     let active = 'overview';
-    const key = root.dataset.layoutKey;
-    const message = root.querySelector('[data-layout-message]');
     const more = root.querySelector('.loan-more-actions');
     const moreSummary = more.querySelector('summary');
     const menu = more.querySelector(':scope > div');
@@ -82,8 +75,8 @@
         if (focus && chosen) tab.focus();
       }
     }
-    function apply(layout, persist = false) {
-      if (!['tabs', 'classic'].includes(layout)) layout = 'tabs';
+    function apply(layout) {
+      if (layout !== 'tabs') layout = 'tabs';
       if (root.dataset.loanLayout === 'classic') {
         for (const saved of folded) saved.open = saved.node.open;
       }
@@ -97,10 +90,6 @@
         select(active);
       }
       selector.value = layout;
-      if (persist) {
-        try { localStorage.setItem(key, layout); message.textContent = message.dataset.saved; }
-        catch { message.textContent = message.dataset.unsaved; }
-      }
     }
     function revealTarget(target) {
       if (!root.contains(target)) return;
@@ -117,7 +106,6 @@
     controllers.set(root, {reveal: revealTarget, dismiss: target => {
       if (shell && !more.contains(target)) more.open = false;
     }});
-    selector.addEventListener('change', () => apply(selector.value, true));
     root.addEventListener('click', event => {
       if (shell && (!more.contains(event.target) || event.target.closest('a'))) more.open = false;
       const tab = event.target.closest('[data-loan-tab]');
@@ -137,12 +125,8 @@
       else index = (index + (['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : -1) + tabs.length) % tabs.length;
       select(tabs[index].dataset.loanTab, true);
     });
-    let preferred = 'tabs';
-    try { preferred = localStorage.getItem(key) || preferred; }
-    catch { message.textContent = message.dataset.unsaved; }
-    try { apply(preferred); }
+    try { apply('tabs'); }
     catch { restore(); selector.value = 'classic'; }
-    root.querySelector('[data-loan-layout-controls]').hidden = false;
     root.addEventListener('focusout', event => {
       if (shell && more.contains(event.target) && event.relatedTarget && !more.contains(event.relatedTarget)) more.open = false;
     });

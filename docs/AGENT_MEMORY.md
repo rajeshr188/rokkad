@@ -15,6 +15,13 @@ approvals are not authority to repeat an operation.
 
 ## Current product direction
 
+- Ordinary loan detail has one enhanced Tabs layout; do not restore an owner-facing
+  layout choice. Keep complete Classic rendering only as the no-JavaScript/error
+  fallback. Daily work has one state-aware primary action plus an Actions menu.
+  When interest periods await finalization, interest review owns the primary action
+  and displayed recorded amounts must explicitly say they are not a final
+  collection quote. This presentation never changes financial or evidence writers.
+
 - The proposed JCL pre-auction reminder is a separate customer-grouped print
   workflow, not the statutory auction notice and not generic Notify delivery.
   Preprinted mode may overlay only reviewed variable facts; full-content mode

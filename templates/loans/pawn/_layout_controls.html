@@ -1,13 +1,6 @@
 {% load i18n %}
-<div class="loan-layout-controls d-flex flex-wrap align-items-center gap-2 mb-3" data-loan-layout-controls hidden>
-  <label for="loan-detail-layout" class="small fw-semibold">{% translate "Page layout" %}</label>
-  <select id="loan-detail-layout" class="form-select form-select-sm w-auto" aria-describedby="loan-layout-preference">
-    <option value="tabs">{% translate "A · Tabs" %}</option>
-    <option value="classic">{% translate "Classic · Previous design" %}</option>
-  </select>
-  <span id="loan-layout-preference" class="small text-body-secondary" role="status" aria-live="polite" data-layout-message data-saved="{% translate 'Remembered for you in this browser.' %}" data-unsaved="{% translate 'Changed for this page. Browser storage is unavailable.' %}">{% translate "Remembered for you in this browser." %}</span>
-</div>
-<noscript><p class="small text-body-secondary">{% translate "Classic layout is shown. Enable JavaScript to try the other page layouts." %}</p></noscript>
+<select id="loan-detail-layout" hidden aria-hidden="true" tabindex="-1"><option value="tabs">{% translate "Tabs" %}</option></select>
+<noscript><p class="small text-body-secondary">{% translate "Classic layout is shown because JavaScript is unavailable." %}</p></noscript>
 <template data-loan-layout-template>
   <div class="loan-layout-shell">
     <div data-loan-region="header"></div>
@@ -15,7 +8,6 @@
     <div data-loan-region="attention"></div>
     <div class="loan-action-bar mb-3">
       <div class="loan-main-actions" data-loan-region="action"></div>
-      <div class="loan-print-actions" data-loan-region="print"></div>
       <div class="loan-secondary-actions" data-loan-region="more"></div>
     </div>
     <div data-loan-region="balance"></div>

@@ -32,6 +32,19 @@ A local commit, merge or pull remains distinct from deployment. Follow the
 
 ## Current application behavior and acceptance
 
+The first reversible loan-detail usability slice is implemented locally from
+checkpoint `checkpoint/loan-detail-usability-before-20261118` (`0ec78a05`). Tabs
+is now the single enhanced layout with Classic retained only as the complete
+no-JavaScript/error fallback. The top bar exposes one state-aware primary action
+and one Actions menu; print moves to Actions/Documents and corrections move to
+History. Unfinalized interest now makes **Review interest before payment** primary
+and labels the displayed recorded amount as not being a final collection quote.
+Ruff, JavaScript syntax, Django checks, template compilation and live authenticated
+Chromium acceptance for active/draft/approved loans at 390 px pass without
+horizontal overflow. The focused Django assertion is updated, but its runner is
+blocked by the existing disposable-test-database migration stall reproduced in
+both host and isolated Docker owner environments.
+
 The loan directory now consolidates each row's Open/Review, Payment, Close /
 release, Reminder and eligible Print shortcuts under one compact **Actions**
 dropdown. Existing permissions and review destinations remain authoritative;
