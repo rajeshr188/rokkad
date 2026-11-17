@@ -52,7 +52,7 @@ function initPaperEntry() {
       const terms = doc.querySelector('#standing-terms');
       if (!terms) throw new Error('unavailable');
       // Refresh calculations without closing the optional details being edited.
-      for (const selector of ['[data-paper-tenure]', '[data-paper-payout-details]', '[data-paper-term-exceptions]', '[data-paper-license-details]']) {
+      for (const selector of ['[data-paper-payout-details]', '[data-paper-term-exceptions]', '[data-paper-license-details]']) {
         const before = form.querySelector(selector), after = terms.querySelector(selector);
         if (before && after) after.open = before.open || after.open;
       }

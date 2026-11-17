@@ -1,0 +1,18 @@
+{% load onboarding_tags %}
+<section class="card card-body mb-3">
+  <h2 class="h5">{% if product.code == 'GOLD-FLEXIBLE' %}Flexible bullet loan{% else %}{{ product.name }}{% endif %}</h2>
+  {% if product.code == 'GOLD-FLEXIBLE' and product.name != 'Flexible partial-payment loan' %}<p>{{ product.name }}</p>{% endif %}
+  {% for version in product.versions.all %}
+  <div class="border-top pt-3 mt-2">
+    <div class="d-flex flex-wrap justify-content-between gap-2"><strong>Version {{ version.version }}</strong><span>{{ version.get_status_display }}</span></div>
+    <p class="mb-1">Allowed loan tenure: {{ version.minimum_tenor_months }}&ndash;{{ version.maximum_tenor_months }} months.</p>
+    <p class="small text-body-secondary">{% if product.code == 'GOLD-FLEXIBLE' %}Principal can be paid in parts before final closure.{% else %}{{ version.get_repayment_structure_display }}.{% endif %} Existing loans keep this saved version.</p>
+    {% if version.status == 'DRAFT' %}<form method="post" action="{% url 'workspace_loans:loan_product_version_activate' request.workspace.slug version.pk %}">{% csrf_token %}{% include "components/setup/journey_fields.html" %}<button class="btn btn-primary" type="submit" aria-label="Enable {{ product.name }} version {{ version.version }} for new loans">Enable for new loans</button></form>{% endif %}
+    <details class="mt-3"><summary>Version details and administration</summary>
+      <dl class="small mt-2"><dt>Repayment rules</dt><dd>{{ version.get_repayment_structure_display }} &middot; {{ version.get_payment_frequency_display }} &middot; {{ version.get_extra_payment_rule_display }}</dd><dt>Availability</dt><dd>{{ version.available_from|default:"No start limit" }} &middot; {{ version.available_until|default:"No end limit" }}</dd><dt>Operational grace</dt><dd>{{ version.operational_grace_days }} days; this does not move the payment due date.</dd><dt>Existing loans</dt><dd>{{ version.loan_count }}</dd><dt>Calculation reference</dt><dd>{{ version.calculation_contract_version }}</dd><dt>Product code</dt><dd>{{ product.code }}</dd></dl>
+      <a {% url 'workspace_loans:loan_product_version_create' request.workspace.slug product.pk as setup_target %}href="{% setup_url setup_target %}">Create next version</a>
+      {% if version.status == 'ACTIVE' %}<form method="post" action="{% url 'workspace_loans:loan_product_version_retire' request.workspace.slug version.pk %}" class="mt-2">{% csrf_token %}{% include "components/setup/journey_fields.html" %}<button class="btn btn-outline-danger" type="submit">Retire from new lending</button></form>{% endif %}
+    </details>
+  </div>
+  {% endfor %}
+</section>

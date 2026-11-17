@@ -1,0 +1,1368 @@
+{
+  "profile": "rokkad-local-image-custody/1",
+  "at_utc": "2026-11-17T04:53:43.469493+00:00",
+  "source_audit_root": "/code",
+  "docker_context": "desktop-linux",
+  "images_audited": 96,
+  "successful_source_scans": 96,
+  "images_with_project_content_matching_labelled_git": 33,
+  "git_comparison_limitation": "Selected text line endings normalized; not full-image or exact-byte recovery proof. Git labels alone never authorize expiry.",
+  "images_removed": 8,
+  "unreferenced_rokkad_images_retained": 88,
+  "all_13_original_containers_unchanged": true,
+  "all_other_230_image_identities_retained": true,
+  "volumes_build_cache_remote_objects_deleted": 0,
+  "physical_host_reclaim_measured": false,
+  "plan_sha256": "07d4b16c418ab3dcea87fbac08022ddd307d807a80c368391de3aa37d99c1607",
+  "custody_record_sha256": "6a6cba12ef8e005a5a0d4d604eb265a6411671a5908444b7db80e0aa7caa2574",
+  "expiry_acceptance_sha256": "2578b8903796db4b03a6f1aa9357b2d22061abe60d50ff4901d57a8749028992",
+  "recovery_verification": "15 November full encrypted-byte readback, owner-key decryption, all OCI/layer checks and Docker load, plus 17 November matching config and ordered layers, fresh R2 completion marker and unchanged object ETag/length. No fresh full download, new upload or R2 expiry.",
+  "expired": [
+    {
+      "id": "sha256:120f5a85ad22075b1c4a0c83a9651bcde041118cd08130d9a69da41e943c05d4",
+      "tags": [
+        "rokkad:closing-release-20261022-08f558b5f580"
+      ],
+      "revision": "08f558b5f580299d961b6cf39943d780f71a73bd",
+      "prior_accepted_proof": "local-07",
+      "accepted_proof_sha256": "5637fb4851cfcd0aecebe8fc082b278878d6179c576050bfa00f15bb93e7d994",
+      "publication_proof_sha256": "8fa2af2551477ef271903d838511c82db1dfe6c34d06f5e50d292ce794407002",
+      "fresh_completion_marker_sha256": "6b309490acf6260e6144f59be00f69b168f64e68268c9e4d58ea12978d137358",
+      "encrypted_archive_bytes": 228057962
+    },
+    {
+      "id": "sha256:1ae92f3b5889d569858a5b8853a96e105fbd877cf428b2ec1f6ab522603375e4",
+      "tags": [
+        "rokkad:owner-reports-release-20261021-c1ae606e6cef"
+      ],
+      "revision": "c1ae606e6cefb636d0e0f026ee298d98d622e279",
+      "prior_accepted_proof": "local-08",
+      "accepted_proof_sha256": "c9e5a8a7621b1870342fc5d8857941ec49c0edbdde23d5429eac04070ed723b1",
+      "publication_proof_sha256": "6b6cdfbc7fb969ab50513d4d327f845ea6a3a7040487497fd2dfeb219e4827f9",
+      "fresh_completion_marker_sha256": "a275d6dc7fd7a32d3080af08e1ab43208abb332f4ffdd4e0ab1d898e763f8719",
+      "encrypted_archive_bytes": 228026518
+    },
+    {
+      "id": "sha256:5df8aa36376741d696c2c2c5e957b780248b8ab22b773bb12066ef2d8b286f4c",
+      "tags": [
+        "rokkad:dashboard-production-20261022-cdd39842e86e"
+      ],
+      "revision": "cdd39842e86e230904ad4ba990ad014dfd20a8cb",
+      "prior_accepted_proof": "local-04",
+      "accepted_proof_sha256": "9070e69bbca9812b9b1ff7a45e6d96f35141974536187088d0f7cd030db80820",
+      "publication_proof_sha256": "d38c2032206126308f9bf6b84f238ceeaf5f08fd28e420cc864670daf6979ead",
+      "fresh_completion_marker_sha256": "1caf9bc2fc3f00795597837308e0fadf0d250d27c230cb3b5835c5f66323bcdf",
+      "encrypted_archive_bytes": 228253111
+    },
+    {
+      "id": "sha256:6faba077b11a0903609714cbedf52e8e3b9ff4c353a5487471b70fc5faa7cf4c",
+      "tags": [
+        "rokkad:counter-release-20261019-9a01e763346f"
+      ],
+      "revision": "9a01e763346f56b6573c75a91150084b9828c15f",
+      "prior_accepted_proof": "local-12",
+      "accepted_proof_sha256": "95f70501faa12974eb6cf6b33241f13daa002a3d1547e5772189c9460022fb0c",
+      "publication_proof_sha256": "2d9986b9c82ce4c4553211fb958969f04fa6c9c5e4d66c8813dbe7389896c509",
+      "fresh_completion_marker_sha256": "6bc72357fddd0faf6e40ec9cb7b6ffc20d5106e737987aa0f1aee08fd751b9cc",
+      "encrypted_archive_bytes": 227635022
+    },
+    {
+      "id": "sha256:8a9108206463734073f6121b80ef7a63d3bea2ee4da04c27e7529257caf0a3fb",
+      "tags": [
+        "rokkad:whatsapp-receive-only-20261022-b043c27c4659"
+      ],
+      "revision": "b043c27c465926035a77424d31529e12301ca9d0",
+      "prior_accepted_proof": "local-03",
+      "accepted_proof_sha256": "eabe49b9401b0b0f0b8f992e9305305c0e2854cc489b650abbb7ec649e49d067",
+      "publication_proof_sha256": "35c090ad18190f7305a8246826788b4a3ee5dc4e377b03f428f1a7301f6128ec",
+      "fresh_completion_marker_sha256": "687689ff2adf016fec1dc7296163f0af7d0ba3928debfa9748695ed400ff57ae",
+      "encrypted_archive_bytes": 235035451
+    },
+    {
+      "id": "sha256:99c8cfc58cf3749b277ad005ff010a9506d3d2f2bf720e922cc90d759aa8a151",
+      "tags": [
+        "rokkad:loan-list-default-20261023-9e347c130476"
+      ],
+      "revision": "9e347c130476625706e20191552db69a6320c681",
+      "prior_accepted_proof": "local-02",
+      "accepted_proof_sha256": "000df60195710b080b172b4641ba4aa53a1b55a4d35e2e6bab1216f68fde00f9",
+      "publication_proof_sha256": "1900dc206b5df676cf2347e5a802226771ec424be5a3a7f2ca7560ad50f04246",
+      "fresh_completion_marker_sha256": "9b35edc2214d062e87060d960de41bb716247ba69ff9eb1ed08f1b87164f26ba",
+      "encrypted_archive_bytes": 235093056
+    },
+    {
+      "id": "sha256:ed40df2bc0326e97c0bff5f1d3222cbc92d7ceca9be766b868707a980f0d7956",
+      "tags": [
+        "rokkad:counter-release-20261019-17df4ee292d9"
+      ],
+      "revision": "17df4ee292d908e2703ee1f8435215100679035f",
+      "prior_accepted_proof": "local-10",
+      "accepted_proof_sha256": "ef5a6e6e7bc8a688e46789b90126e04f90bbf55931ef01359339309a60766737",
+      "publication_proof_sha256": "158b094e4c96250bd8cb7b68fa71350a71c1900ecaf10a2e657fa583166697ce",
+      "fresh_completion_marker_sha256": "680747d4d73a1708f989d8ed4a5396c3ab672536be2331c3d48aa08bc1aa705f",
+      "encrypted_archive_bytes": 227677683
+    },
+    {
+      "id": "sha256:fc4be624ed52139c158bbee9a4b3804d99c7ed34a32e5d8b3064c8fd12f89f1d",
+      "tags": [
+        "rokkad:loan-list-performance-20261023-5ec176e2b64e"
+      ],
+      "revision": "5ec176e2b64e61e7840b436be3c5f8c17fbcffbb",
+      "prior_accepted_proof": "local-01",
+      "accepted_proof_sha256": "46457b7d7fb3627d95ee9cfedaebe75259088bb0ce88fcfd65d91b7cec685195",
+      "publication_proof_sha256": "0cd9e7968413e299cec0d44a772e0c12a5b0282d2bd677ac4558632d87ad13fc",
+      "fresh_completion_marker_sha256": "5eb9339d300192388d5db4551e92c29c4057b34f4cee747efc4754e0ba4b5ad7",
+      "encrypted_archive_bytes": 235126342
+    }
+  ],
+  "inventory": [
+    {
+      "id": "sha256:00bc86975a07b929e1fa887735c0334f64f81fbea3ae66c559033d17c41695d2",
+      "tags": [
+        "rokkad:whatsapp-jcl-pilot-staged-20261022-bff1316667c2"
+      ],
+      "revision_label": "workingtree-bff1316667c22b74",
+      "project_files": 2067,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "be682a5c8909d11ced82e02a116c146587fbd376302f227bee286868719788fa",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:012dff8a71cdb0b86a801f79c232b6a30f50389cb460fae43c4928ffdc751896",
+      "tags": [
+        "rokkad:whatsapp-privacy-staged-20261021"
+      ],
+      "revision_label": "workingtree-4257ee848d9b44b2",
+      "project_files": 2012,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "31cec7110f91ec7b8026f4cd17b1f3303bc74a594f6a4442886e288d58bf02dd",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:05034aa4f1971e67a700004b84c6c96170fbd8ef50a0e3c6b9a97bac50079c82",
+      "tags": [
+        "rokkad-review-checkpoint:latest"
+      ],
+      "revision_label": "",
+      "project_files": 809,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "01271feda2cdf228535731b954897bd72908cbfa008849b8a3d4e07dee85d2a1",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:06f7970074913db752104ea62c18cd2e0aa461948744a618782d591b0048af5e",
+      "tags": [
+        "rokkad:khata-local-20261003-ac52235bea54"
+      ],
+      "revision_label": "khata-local-20261003-ac52235bea54",
+      "project_files": 1461,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "59bc75d2dd467d47079b1f995abc9ea423b9ea3a901d351ae3d3623b0155c43a",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:0a763226b6c8fae3c7cb3628aec2f0f1f313589d15d5e02d87ed6a7136cc5a8b",
+      "tags": [
+        "rokkad:khata-local-20261002-2fc1557b6beb"
+      ],
+      "revision_label": "khata-local-20261002-2fc1557b6beb",
+      "project_files": 1455,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "24b5fd4b8a35ab9e7787fa39682329bfd9246e009a1226d4a6a681f7f6cb4ea7",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:0c865188048aa179eb4d3a4f26145563aeff3c1616f8399ca18d63b0675ca417",
+      "tags": [
+        "rokkad:khata-local-20261003-2216df647199"
+      ],
+      "revision_label": "khata-local-20261003-2216df647199",
+      "project_files": 1472,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "40fbc16c13609f46359d76467a1b9be9df90e08d1f8e1196daa9e7d1da9265c9",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:0eb8a81a4af89bf4d13a797f1f5793916cc63f401c3b5e9aafe58e2569af7f0d",
+      "tags": [
+        "rokkad:compatible-recovery-hosted-20261113"
+      ],
+      "revision_label": "40ba6c12b676a62f699c769e4050ee9c8073ca8d",
+      "project_files": 3443,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "e65c84774ad6317de03604fe49b0dc3b1985a3d0e90429aa84b7238347a73017",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:0f1ec190fe95269a8b6a11764891de9c945a7af327a619e70d8bf4ec9ecc7807",
+      "tags": [
+        "rokkad:whatsapp-jcl-pilot-staged-20261022-e207e74fd681"
+      ],
+      "revision_label": "workingtree-e207e74fd681b44c",
+      "project_files": 2067,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "e477a8737d7bf9a1850cba4b55c04934843ab4ae69e94a7529200461965c856f",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:0f6b6951ec8e0f3723e1710e5b89627e000ba8818819f44f1372984802460865",
+      "tags": [
+        "rokkad:whatsapp-subscription-20261026-0f0ac5bf259c"
+      ],
+      "revision_label": "0f0ac5bf259caaeaffee64c1afd2ea98da81a9db",
+      "project_files": 2205,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "c5f518ff54678b597e0cd08741f5da7b943629c839bab00d08694e907304e512",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:11a1793e5fb33a85e360edbe5945c5fc407294c04916edd22ec0879553ae9e92",
+      "tags": [
+        "rokkad-review-smoke-web:latest"
+      ],
+      "revision_label": "",
+      "project_files": 809,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "910f37ae2f5aff06bf24d084a25c50ac1a74a4d7cab9d5774c8dcb718fa0837d",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:120f5a85ad22075b1c4a0c83a9651bcde041118cd08130d9a69da41e943c05d4",
+      "tags": [
+        "rokkad:closing-release-20261022-08f558b5f580"
+      ],
+      "revision_label": "08f558b5f580299d961b6cf39943d780f71a73bd",
+      "project_files": 2031,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 2,
+      "source_manifest_sha256": "a1d3bd1908777d0eee54142e79d1cc69c50090a6a2c37b7510a90fffaedeed46",
+      "decision": "expired-local-executable-archive-covered",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:180c541f8b193b0311fc8c37f64c67dc5417910d2c84926b02c0274fa2c5890f",
+      "tags": [
+        "rokkad-review-r13:latest"
+      ],
+      "revision_label": "",
+      "project_files": 813,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "ede20feeb7fa4f7acd38e0a1e4da5bfad5312dd2021551956f91d06c1ec3b805",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:18bd706e4a176ef65997944e18191a61bc9c823cff7d05876b2e5243d4a99069",
+      "tags": [
+        "rokkad:loan-continuation-59f62107"
+      ],
+      "revision_label": "59f62107067c6311cbaed77d4761a78c8f4a9b6e",
+      "project_files": 1655,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "b554d1ecaa1d3d43b40d730b74b11642b8bcb717b31b115f1073550163d2d2f8",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:1ae92f3b5889d569858a5b8853a96e105fbd877cf428b2ec1f6ab522603375e4",
+      "tags": [
+        "rokkad:owner-reports-release-20261021-c1ae606e6cef"
+      ],
+      "revision_label": "c1ae606e6cefb636d0e0f026ee298d98d622e279",
+      "project_files": 2031,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 2,
+      "source_manifest_sha256": "b59c4ce5f51f86c11385d7029e20ac54469834de8e7fc22b4197b8bb2d6c28b3",
+      "decision": "expired-local-executable-archive-covered",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:1b8d27d5f7bb8f8488c788368723973a87027dbe03ebee7b5001e2b8d878c37f",
+      "tags": [
+        "rokkad:loan-continuation-dce0d00a"
+      ],
+      "revision_label": "dce0d00a5e9b31979ed6d5ab98d50841cca3f91c",
+      "project_files": 1654,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "263e379b3f7640bd856cd6ee5196750b5c197a67b036090fb96d6a588ac1ff1b",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:1d07c59b462bac5288fbba9730ba94423d18b7f7550cdbb8d081c57a6808ed37",
+      "tags": [
+        "rokkad:whatsapp-release-20261026-7db0982d6c1f"
+      ],
+      "revision_label": "7db0982d6c1ffc32f9b37de04f2eebb675be5523",
+      "project_files": 2200,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "6826608a0538803bc0dbd50c3e38d1066325e2c3eed2a3a1f0fefe5a1dc98acd",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:1fbc068f470fd22c98a4507e1023e5aa284f83b82d648686f2391ff04fe10ab9",
+      "tags": [
+        "rokkad:loan-lifecycle-guidance-20261023-e903d5f20118"
+      ],
+      "revision_label": "e903d5f2011850b41afd35e09e974bb95042e187",
+      "project_files": 2084,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "0e924b7f53616cf2b2b364f61a87de81076043ed7ad270efd44699ec0f9f295d",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:2183782cc59045fe32d0327a581643000019bc7c2790b7c71153ad74a26420a8",
+      "tags": [
+        "rokkad:khata-local-20261003-797b8ae1b60e"
+      ],
+      "revision_label": "khata-local-20261003-797b8ae1b60e",
+      "project_files": 1466,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "4b13dc136af18b3c7e36282b7b31c6dadf943b381ef3073e99e9102ad98727b3",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:22dbca122fcd60a0bc3a2c2e3ddd16a805d424a19934a8981e14af5859e35986",
+      "tags": [
+        "rokkad:staff-completion-release-20261023-151a472f3171"
+      ],
+      "revision_label": "151a472f3171176333fdedbfa694f5843518bd16",
+      "project_files": 2085,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "f3d9ef3b97d454152bb036afd23de9b32100ad1b9e9a63b27f076b31f2a1df1e",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:23bfd0057c7b1f62927e0811b3ffd08771dcc8da7f970ec9d6c8b2872ede961e",
+      "tags": [
+        "rokkad:shared-entry-20261003-830f1a96"
+      ],
+      "revision_label": "22db74f8+ur19-22-830f1a96",
+      "project_files": 1531,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "cdfc55274542b26fd42585e43d8dca48fc3da36aabc08bec73eb97f6d305fafe",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:2453bbf53a5cd0642138b76d7900a2aad7cd7230638ec556162063e8ae4d629a",
+      "tags": [
+        "rokkad:loan-continuation-b69df6ab"
+      ],
+      "revision_label": "b69df6ab71af27a85100cfa59325bd85f097323f",
+      "project_files": 1654,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "c988882563e4ac3859a756335114087df35bdabb9d66099a85e391995261052c",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:278011389dcb1f4af623fcbafeeb90e2f468b83634139494d7c9d52294b595e7",
+      "tags": [
+        "rokkad:entry-refined-20261003-c7a28740"
+      ],
+      "revision_label": "22db74f8+ur23-c7a28740",
+      "project_files": 1535,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "cbce97fa59402fba2c753a8750258d08d340b49a0827bc7a758ecbc65487e801",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:2976aaa239e65b9fd95e2606345a5cd48200618cda4f07a6942d1c27c0c61a0c",
+      "tags": [
+        "rokkad:whatsapp-service-20261027-15ee6874ecb0"
+      ],
+      "revision_label": "15ee6874ecb0a098ffa9c2067a639b15abdfe674",
+      "project_files": 2209,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "350e61219ff781af591e0aa7266da090e7d9f84ed2f281d2d5be2e283547e779",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:2a9626960db504b9238a90e1384bd5f322ac7d073de1fa7364f8fae1430893e7",
+      "tags": [
+        "rokkad:khata-local-20261002-ca72f8df142b"
+      ],
+      "revision_label": "khata-local-20261002-ca72f8df142b",
+      "project_files": 1431,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "a4200c52a858aa56c3bdacd9a98646ae73411d8df99068fe1a86d429a07136e8",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:2c56003466a383a15f59835e73170ccf300e7b4a114504b1d24bb3be2160a303",
+      "tags": [
+        "rokkad:whatsapp-jcl-pilot-staged-20261022-3046fea25c6b"
+      ],
+      "revision_label": "workingtree-3046fea25c6bd8a6",
+      "project_files": 2067,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "f96683fcbf4336922330ae9ee49c779d79a10d0d26b05e1c0e309012f700ac6c",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:2df6e2b445badaf1b9a4494e48f84660c2e2e9f914de98920f065862d9082193",
+      "tags": [
+        "rokkad:loan-continuation-lc07-20261006"
+      ],
+      "revision_label": "5d2f03562d6b037940ae456d11af4028318b334b+lc07-3d83d3f5500a",
+      "project_files": 1654,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "54b295e75a1b4d14e20fa7cea6cb95b076838961d3beda45a728d3ec60e7332a",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:31dabdc493e9070bd4d8a68d58a819974f7e6d4fa8e747f66172abdf8ef4d85f",
+      "tags": [
+        "rokkad:khata-local-20261003-6bfe7f30d391"
+      ],
+      "revision_label": "khata-local-20261003-6bfe7f30d391",
+      "project_files": 1466,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "50be8ed4943fa47d7a1b7793939e296ff804a4cdc9f61fc63b8db338d195a87b",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:3d8656d49093e43e92a34e7ecb6f4a7684ca23077c21da8f73bfc0a7e379b9c7",
+      "tags": [
+        "rokkad:paper-simple-20261003-e7fc7d6b"
+      ],
+      "revision_label": "22db74f8+ur15-18-e7fc7d6b",
+      "project_files": 1525,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "20c735144755f8fa72e4b177b88ab0e53f4ecbfd8b5ccd038369ee63bec01476",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:3dfa6e325a653f0c3a07486030d64b170b6c56f476b2367fa17ac7b3989c3623",
+      "tags": [
+        "rokkad:shared-entry-20261003-0f5554e4"
+      ],
+      "revision_label": "22db74f8+ur19-22-0f5554e4",
+      "project_files": 1531,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "1946cd75760f6f679d08efa59c42b6a9cb2769e5a09130e959ca79cdd19a0787",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:46c5fdb4030c4583f7c569efecb6376e19ec30c456ffdee6c5d9c8390847cea5",
+      "tags": [
+        "rokkad:khata-local-20261002-569b1175f32e"
+      ],
+      "revision_label": "khata-local-20261002-569b1175f32e",
+      "project_files": 1431,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "21c7781b8e7eb74cb34c5a391617df784be680aa673551ea7e2784d8769ccb39",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:479cae2c9445a35211ac3535d4c9b18414033f415cf43f62577535b72a745b3e",
+      "tags": [
+        "rokkad:whatsapp-jcl-pilot-staged-20261022-30a0da321b31"
+      ],
+      "revision_label": "workingtree-30a0da321b310067",
+      "project_files": 2067,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "86cb1a673b1b9f19b065d926867bb0faadc50668973b80c0d5b434b8c2970d10",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:4c79f2f92fe261031814509ad7f3c41e9f56394a82afcfbf1ecd5a54a72c6a97",
+      "tags": [
+        "rokkad-review-smoke-migrate:latest"
+      ],
+      "revision_label": "",
+      "project_files": 809,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "d1b337e03621e612ba560c8c5e8a406832c4c22f1b8adf95afe4583bee53eb94",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:4f6630e45e98b0dfabc40dc0d0b25216f08c7b134d3d90ccdc9fe3e81fafff5f",
+      "tags": [
+        "rokkad:khata-local-20261002-cbb08c7071bf"
+      ],
+      "revision_label": "khata-local-20261002-cbb08c7071bf",
+      "project_files": 1432,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "5096e3913ab7fdfb50dcd02c060c2a3957c6a59f3453d8df8cfa5eba9c6149b7",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:51d3fe51099cc750948300a9a941808ef43044aa53e605e2ffa5af0ee1056112",
+      "tags": [
+        "rokkad:khata-local-20261002-535598b92cbb"
+      ],
+      "revision_label": "khata-local-20261002-535598b92cbb",
+      "project_files": 1440,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "352141f7baceaa22c5590da86dc7b66d3ec3e3ccfe938e533aed5815df3f912f",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:52c3178a87147f1a47ee7be26a27cfc233e5cb2fcfcbd1ee32a444a5b3ecab91",
+      "tags": [
+        "rokkad:loan-domain-ld08-20261005"
+      ],
+      "revision_label": "3c7666bb38b759ec5f380cda27727967cd324104+ld08-scoped",
+      "project_files": 1570,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "bebd93c76ef54f070ceabce410e28ef989a0a54c475eeed799a6cf0584c0a67d",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:533cc63d32c1891bbe16d9bd250ec9005037b02d5c006981e1aff156b5e4fb54",
+      "tags": [
+        "rokkad:paper-simple-20261003-c5462662"
+      ],
+      "revision_label": "22db74f8+ur15-18-c5462662",
+      "project_files": 1525,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "4d6379611622ae83dd1ca2f6d03cb684ede0677608d9977143cc7797a53894f2",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:544544d43ae6ced2c9c62d97644a608baba46497afd431459265612beb0caa92",
+      "tags": [
+        "rokkad:khata-local-20261002-0d22c65edc36"
+      ],
+      "revision_label": "khata-local-20261002-0d22c65edc36",
+      "project_files": 1436,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "d5f84eeac7367e88bdff464f2bd2c40abde2ae2207f0cb94a831dbdd8bd8a020",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:5554563c04c8191c584b48544566821b443b8f9bf72afde9284e7a26d5f017d8",
+      "tags": [
+        "rokkad:entry-refined-20261003-a80e473e"
+      ],
+      "revision_label": "22db74f8+ur23-a80e473e",
+      "project_files": 1535,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "9ac8530f7d192c9078e49ca216976008c73d56e24e7c5396189093b3a54eda99",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:590239d22d9aad1bbffac27f0a97df82c4264580944a21cc513661cfdd6ec53a",
+      "tags": [
+        "rokkad:recovery-rehearsal-candidate-20261113"
+      ],
+      "revision_label": "22bf77a2a74f19678ac2bfae3cb5eed896bbc922",
+      "project_files": 3452,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "fccb5b3cf17092e6bfc8bc3bd83dcd9825360d1fea2ba9b1ab655c7749aaed0a",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:59e99d1077c2aea9afb24d8656a550215d50a24ef4ebd3a95c609320f6c994fb",
+      "tags": [
+        "rokkad:shared-entry-20261003-e35b0078"
+      ],
+      "revision_label": "22db74f8+ur19-22-e35b0078",
+      "project_files": 1531,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "0e325928879f46f5e82106176fb0764c3188672ed8aa9918e8c8556be1973277",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:5a90ae525f8a0ddda8e745e74c16baec59b4e1d5cde78e142545d73257505168",
+      "tags": [
+        "rokkad-project-cleanup:without-mptt-20261031"
+      ],
+      "revision_label": "unknown",
+      "project_files": 2128,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "5ce34caa535c5936416454d4c1443ed8d330fd0e27c089bdc9b231e5f4179e52",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:5d56440d570d02aceeb57167496f9c850b95f3388f2707b8d286da7429b67991",
+      "tags": [
+        "rokkad:owner-reports-release-20261021-95cffc412d40"
+      ],
+      "revision_label": "95cffc412d40b0877ab15243617f86a47165f73a",
+      "project_files": 2023,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 2,
+      "source_manifest_sha256": "883c4ab8802c8bbc9aa687290dbbabf1bb305eec7379933ae8843aad4ed84619",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:5db5ae92b9ac3f3e770abb95ed4d450a5ff0a53b7d3d7b41593ff9b5fc6f7f09",
+      "tags": [
+        "rokkad-dev-migrate:latest"
+      ],
+      "revision_label": "d8ac7392da896177bf330306cab398db6097b6c4",
+      "project_files": 2133,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 3,
+      "source_manifest_sha256": "6cd82c5dd1e9202ed29ce02fe2bcde41b722dcfce9fe510e88f893346c988e35",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:5df8aa36376741d696c2c2c5e957b780248b8ab22b773bb12066ef2d8b286f4c",
+      "tags": [
+        "rokkad:dashboard-production-20261022-cdd39842e86e"
+      ],
+      "revision_label": "cdd39842e86e230904ad4ba990ad014dfd20a8cb",
+      "project_files": 2059,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 2,
+      "source_manifest_sha256": "73bd0b0336112f2a11d63cacf58b3b288590337b88e89085cfec3a0977043869",
+      "decision": "expired-local-executable-archive-covered",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:61566d5de5fafc19fd9e047fe618eaf60aa2c00f903c050f9b41a05eab31d25d",
+      "tags": [
+        "rokkad:loan-continuation-lc07-final-20261006"
+      ],
+      "revision_label": "5d2f03562d6b037940ae456d11af4028318b334b+lc07-fd0d9d469b55",
+      "project_files": 1654,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "a90aa00f3beff412c3dfdab55944cae1f78e24b4c66b6a38a5bec686d8e05021",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:634339b345c3ff1ffea89aab1592fd955c251334b76d1c7bf4d17098bc1df2bb",
+      "tags": [
+        "rokkad:release-5923d971baca"
+      ],
+      "revision_label": "5923d971baca8bfa030d25e08eece96e3984bf88",
+      "project_files": 3520,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "b83d821a58a97c6b439c049d7bad453d75b79d4875937efcf57f47d229a9c373",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:644497df09bbeab9c5f3e365bdb98b58c92a4a495af838a5f23c55f68c463c55",
+      "tags": [
+        "rokkad:dashboard-release-44973447"
+      ],
+      "revision_label": "44973447a0da07de0f8388cde29cef5b898d0628",
+      "project_files": 2059,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "c46dba5a91fac469102e2963dfc8865b50bd7c2fe5f41fab5cb254c8f4618062",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:65c636c8949cdf6be641a6c40c3647891a23e2b4d0b59ec69e11115b63022f88",
+      "tags": [
+        "rokkad:whatsapp-jcl-pilot-staged-20261022-6c872fbef096"
+      ],
+      "revision_label": "workingtree-6c872fbef09645f7",
+      "project_files": 2067,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "6e313a03f8ba80e7b41a6851279560e7bea3d7a117a0cb7e98a84a208616972f",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:6619d23b71a032f873258f4e6d49e51c88e5251ee44622f93e57ec93fe129baf",
+      "tags": [
+        "rokkad:khata-local-20261003-06a27b766e86"
+      ],
+      "revision_label": "khata-local-20261003-06a27b766e86",
+      "project_files": 1461,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "1e7b31dc7b0d36f82d5cbf9f86efae4c72c00234284a1f7d710d80c52cd2b757",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:6d4f3c0765cc234bcbc3461490b97e29ac92cab49b6ef307b515dd77d4a00e05",
+      "tags": [
+        "rokkad:khata-local-20261003-18db87130591"
+      ],
+      "revision_label": "khata-local-20261003-18db87130591",
+      "project_files": 1469,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "3e1075db76b33f13ed6cbef0ec6b86a0cd6e104902bacb89266ecd30ee915201",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:6d7bcd1c39541f6dba56eaa5fda71c744f195b7f3b9f0c861d210cd4ec8a802e",
+      "tags": [
+        "rokkad:entry-refined-20261003-d8296768"
+      ],
+      "revision_label": "22db74f8+ur23-d8296768",
+      "project_files": 1535,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "22b75472f4b424157a085c0ad3963275bcc84792809203ffe59ea368e17d54cf",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:6d94451db4aa109037154f16d04c27d46dd2f5f58742cc01ace790531da53659",
+      "tags": [
+        "rokkad:paper-simple-20261003-f064c311"
+      ],
+      "revision_label": "22db74f8+ur15-18-f064c311",
+      "project_files": 1525,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "640fa275701324437eafff647b2071904a0f98788b2bc7fd0035c2338af8f22a",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:6e7589ad269751b37ce818859232fd85ab94a694c9e32a813e64fc6ae2cffd49",
+      "tags": [
+        "rokkad:loan-continuation-e3c95ba4"
+      ],
+      "revision_label": "e3c95ba4c137f5c83a9d14a872f6b0b41c9aa1d8",
+      "project_files": 1655,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "8895b316ec7444de4f2b80d0f6261f3f432386594b4be0cbd57fdfd1b0d41045",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:6faba077b11a0903609714cbedf52e8e3b9ff4c353a5487471b70fc5faa7cf4c",
+      "tags": [
+        "rokkad:counter-release-20261019-9a01e763346f"
+      ],
+      "revision_label": "9a01e763346f56b6573c75a91150084b9828c15f",
+      "project_files": 1999,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 2,
+      "source_manifest_sha256": "78f11ffb3bb8eb6bd4690e1dd96b204063f754a2a0fcf604645cea010230e7d5",
+      "decision": "expired-local-executable-archive-covered",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:6ffa11969dd5dff83e892218c5422d07a85e645806b383e814201c4b88237f4a",
+      "tags": [
+        "rokkad:shared-entry-20261003-785723f7"
+      ],
+      "revision_label": "22db74f8+ur19-22-785723f7",
+      "project_files": 1531,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "955c8ed1571ed13d4d0ab1e1b36c09709944f4f5f8f04a5941382d029934832c",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:70b3457b2cd1f41930dbb56a22a7c5989a33893dd083abcb29d6dffec42a8cca",
+      "tags": [
+        "rokkad:release-892379d5538c4a4738d339245b40362c1d38e664"
+      ],
+      "revision_label": "892379d5538c4a4738d339245b40362c1d38e664",
+      "project_files": 3547,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "b7aa4e13111b128bffe53d84d126242b35157e5c9d04037b5c100d8c39f9e72e",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:7cd500e9f609080a4a9b80e9793b3a5d4b2aeda0167b38d6e8d66390ea31ab01",
+      "tags": [
+        "rokkad:khata-local-20261002-79f60bb3eaee"
+      ],
+      "revision_label": "khata-local-20261002-79f60bb3eaee",
+      "project_files": 1447,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "2219f0ee01ec236dc385afea9d34fe316e055df70d2d8119e29052c4d314a2ee",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:86fe1625f1138bae237b56cc5fa8182b990fdc759d4f37077e1be73b8986ba99",
+      "tags": [
+        "rokkad:joint-loans-20261003-22db74f8"
+      ],
+      "revision_label": "22db74f86db42ef175547fd38a4b96206dde4324",
+      "project_files": 1521,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "360367f1b810cc1a56c588598add0215f31e1bf1de9d2aa770e0862746ba7791",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:8a9108206463734073f6121b80ef7a63d3bea2ee4da04c27e7529257caf0a3fb",
+      "tags": [
+        "rokkad:whatsapp-receive-only-20261022-b043c27c4659"
+      ],
+      "revision_label": "b043c27c465926035a77424d31529e12301ca9d0",
+      "project_files": 2067,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "87e07e68fd6c2a9f813bcd43e3999c71691c74d75b20133f7614763dda5031cc",
+      "decision": "expired-local-executable-archive-covered",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:8df542de0b1ac06103c4609ed42b8b9b75142525700c9b99611d6c99f70edc76",
+      "tags": [
+        "rokkad:khata-local-20261002-9001897dcaef"
+      ],
+      "revision_label": "khata-local-20261002-9001897dcaef",
+      "project_files": 1436,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "79bd29f04f7ee8dcb7294487e3c46159cc820c204023b7935ba10d7b0dc80033",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:94cb201c8089c6786ea3f108d625a1f35ecbb7ecf1a3355f19782d188b100937",
+      "tags": [
+        "rokkad:khata-local-20261003-d93ca8fa4f57"
+      ],
+      "revision_label": "khata-local-20261003-d93ca8fa4f57",
+      "project_files": 1469,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "8f02443ba1c2229bc51bfa7d8cc4eeb506a65baa3658b2f91eac971a61fbf5ce",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:99c8cfc58cf3749b277ad005ff010a9506d3d2f2bf720e922cc90d759aa8a151",
+      "tags": [
+        "rokkad:loan-list-default-20261023-9e347c130476"
+      ],
+      "revision_label": "9e347c130476625706e20191552db69a6320c681",
+      "project_files": 2068,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "a11b11cd97a2764259c5c0325fe48ec2361ba5f818c832c4d92d7c4cddc4041a",
+      "decision": "expired-local-executable-archive-covered",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:99e06dc08f1f00b0e7edb54f77c746b4fcdbce070dee0259108c69c11dce3c2a",
+      "tags": [
+        "rokkad:integration-release-20261026-b09f3fb43881"
+      ],
+      "revision_label": "b09f3fb438815cce73978c49a831c448f7290e68",
+      "project_files": 2197,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "60202bb47192cf842ae49b2d4530a92ff0579461df3670db94a973dc08434bcd",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:9ab8f2cca64eb08571b70549dfee1b04966ee995742972a348cd652b5b9dc46a",
+      "tags": [
+        "rokkad:loan-domain-ld08-792662b5"
+      ],
+      "revision_label": "792662b5b8b5b70dd7a313be2b64c75308b45afa",
+      "project_files": 1603,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "ddb525045da55ec20ee8db8562675cb20f77ca851c04bd18519591f41dd86726",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:9b4301d96e24133b5a31b97d66db1e0742105c82447fd1aecda88749a2271ec3",
+      "tags": [
+        "rokkad-project-cleanup:20261031"
+      ],
+      "revision_label": "unknown",
+      "project_files": 2128,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "d2760088e27020d1c4f3fecde48eaf29747302c14910ac882c0b392cdb34d6b0",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:9ed0ec87c5a4039099ac8bf96d2443c06d4209d15830335cca902e588d2a91df",
+      "tags": [
+        "rokkad:whatsapp-subscription-20261026-25709faf3043"
+      ],
+      "revision_label": "25709faf3043bdc29bf032ab6eca00b10005772d",
+      "project_files": 2205,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "71962b9f7e9d00cead92d44413a338fca4de835aea8f5c5d9324197e778ba18e",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:9fbb44e6e13bdf83eaf7133376e001857ac7d2ba3af6e72df8e88177ad8c057b",
+      "tags": [
+        "rokkad:loan-lifecycle-guidance-20261023-81f7498edf0f"
+      ],
+      "revision_label": "81f7498edf0f68d9763d8cdf8e4d4ee8f7e9b01f",
+      "project_files": 2084,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "8dcc4b9650e1ecfe39c64f9e4fa0a5f8d6106e5e0e72a5f75cda81468e30aaa4",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:a2e4c33f1ccd8870fc02a104eecabfceb8ce56de2feb0874aeeb83508ba1f87c",
+      "tags": [
+        "rokkad:loan-continuation-b172c7bb"
+      ],
+      "revision_label": "b172c7bbcfa5d309588bf0a9582858ce1cb6115e",
+      "project_files": 1673,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "461b926c151e34181f8b1de3a4fc9b0be179d56b6c35598acf397a9b2c61397f",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:a464bccd56a7af13a357ac587b624795a0aa9a52d729aff08e2c7edb774a3edf",
+      "tags": [
+        "rokkad:owner-reports-release-20261021-b6450d165938"
+      ],
+      "revision_label": "b6450d165938822ec9c5acd20c87ca13ca811d9d",
+      "project_files": 2031,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 2,
+      "source_manifest_sha256": "94c8c9b6fdd9051a54bafacbd92233f3eeb01c271c1ec160c19ad3a04b1a0376",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:a7a03b562498cd8bf8a310368f1343a69de936f5015e2c7fe867001a045fac1f",
+      "tags": [
+        "rokkad:khata-local-20261002-10e98f81aa49"
+      ],
+      "revision_label": "khata-local-20261002-10e98f81aa49",
+      "project_files": 1435,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "9f665e0423a636b44e5dd149678489bda57eb9c6addaf3a51f51ccea1da60169",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:a84bef3712092d0c99a67b0d0a697356551a0bccc3c9f8834248013b07d41bf3",
+      "tags": [
+        "rokkad:khata-local-20261002-8e030b414955"
+      ],
+      "revision_label": "khata-local-20261002-8e030b414955",
+      "project_files": 1423,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "47343436d69141f8721e4743163919dcc2f522615140048e52b93951adf4439a",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:a9a50c37778f39356faa5a85a22eef2f09432ec56a6f7c800c83415ecb039878",
+      "tags": [
+        "rokkad:loan-continuation-13be3ae9"
+      ],
+      "revision_label": "13be3ae90360aa7445fe5c6fdb00924824e333a4",
+      "project_files": 1654,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "ce5e68f6b7dc52026c526bb7ca711d608d59fa1d83dd37ba35dccb59aedc84b2",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:aaeb02624407c21f230af351b95b027928171debf7ec3590a35d8b3b2c4065ac",
+      "tags": [
+        "rokkad:loan-continuation-422763d5"
+      ],
+      "revision_label": "422763d5fdf25f03e0d3774d6242b3f428980673",
+      "project_files": 1654,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "4e00a9249cb284630414599f7a3f302a640fbe15e4622cecdd44ded0f053fd02",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:af765dcde11804d43fe3a26ad4ae477d27c92310328ec59e4e8fbaf5f08c9e21",
+      "tags": [
+        "rokkad:recovery-rehearsal-fallback-20261113"
+      ],
+      "revision_label": "653c93a415fd641ffeafbcb08ad980fc97e5d5d3",
+      "project_files": 3443,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "612ac6a9aecdaf214aa81995eb3e50dcd80f2dc3f96c49d8f703da3cf5fea943",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:b172b4a74c2f180d7dde96bc4f39e098cc960a975be0c4a67b921f97afa39499",
+      "tags": [
+        "rokkad:paper-simple-20261003-a113c3bc"
+      ],
+      "revision_label": "22db74f8+ur15-18-a113c3bc",
+      "project_files": 1525,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "78ec74ab4f88b1b3bd313425a07f34ce145983c6db907d91536e4bbaa5521794",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:b770557c664a8f5b22eed4553ebc855508b73b25c923feecf9b60edf01525eb7",
+      "tags": [
+        "rokkad:khata-local-20261002-16c741a72ede"
+      ],
+      "revision_label": "khata-local-20261002-16c741a72ede",
+      "project_files": 1435,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "acdcac6fae697fcbffbeeac73f239e373fefbb9a194c489f1f396f5ebb393af6",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:be9b0f546d35b766fc07aa55220d74aa6ce8baca555f8b38516a8c29031add42",
+      "tags": [
+        "rokkad:staff-completion-release-v2-20261023-dd72eabbeae4"
+      ],
+      "revision_label": "dd72eabbeae49e32d7793864092e82c5f73400de",
+      "project_files": 2085,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "799ee11bf2f9d7a10a23bd321223407843749d34f574fc5c912c2ce74edb8a14",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:c00ccd5d43210648f3869d951564ffe11d492fbbe92f9f4909a9ce985fa576ae",
+      "tags": [
+        "rokkad:loan-continuation-7a7bc8e6"
+      ],
+      "revision_label": "7a7bc8e6e8a2ad1539a1597173bbaeae508eac04",
+      "project_files": 1673,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "18e702a502ec629b422d53700d33d35ed150af57219da798b1e4aea46ca30124",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:c56cbdea092eb2c4510b417f1a29c863beecb082c5a45c5e724a64cf51fce87e",
+      "tags": [
+        "rokkad:loan-domain-ld08-20261005-contracts"
+      ],
+      "revision_label": "3c7666bb38b759ec5f380cda27727967cd324104+ld08-scoped",
+      "project_files": 1603,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "2937806a1dd6b981bf846ed8ea0906fcdfcd926b2bc017fe0f60ac60daccdfe5",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:c737e7dcbfe3321e4e2a5f500d6cd871452074cc32d9c7a96b1143e6379266d0",
+      "tags": [
+        "rokkad:khata-local-20261003-09678674437c"
+      ],
+      "revision_label": "khata-local-20261003-09678674437c",
+      "project_files": 1469,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "2385477d3897b33847eaa65568d33cb3926bdcacd0b6ff5c6da07c24936afe40",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:cbbe06df321c7735853536110cbfbe671f70c9c05f35af1ab3536b352e5f72ec",
+      "tags": [
+        "rokkad:shared-entry-20261003-d91d4ea3"
+      ],
+      "revision_label": "22db74f8+ur19-22-d91d4ea3",
+      "project_files": 1531,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "e659e3c9cae8145825b2d645ce6bf7f4a9e4d5b156da928f6570ade785328150",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:d0b5e7ba0956eda181cde7b13cc3626b42f7bb1e30d39fb7806b632ff73e0559",
+      "tags": [
+        "rokkad:dashboard-release-2bc051f7"
+      ],
+      "revision_label": "2bc051f7c91451cf90963601b122448e9137d301",
+      "project_files": 2036,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "9ca8be1d772f5907d8e34dc49d3ade41dd42b1c2358ad767361350c58039c7a4",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:d42219a8f89055fab6930d92e1733dbb32d5879484a72b646343dae5169eca6c",
+      "tags": [
+        "rokkad:khata-local-20261002-4c4ab10a1ae5"
+      ],
+      "revision_label": "khata-local-20261002-4c4ab10a1ae5",
+      "project_files": 1440,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "994532e074e96ec4042d0fea7dfd32df17265a40adaff75fba16dc84126d0367",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:d77bec75f979798efee894f447ae3f5d08f5028db5adca5f8f99f53fdccc3b7d",
+      "tags": [
+        "rokkad:dashboard-release-c146c6d1"
+      ],
+      "revision_label": "c146c6d12ce7f9b3259b1b011455cd3cca4fce2d",
+      "project_files": 2036,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "4eb0f54f9a45038ed13f7f58c519496b63331a2ba393a1e082a2ecf121d9b8f2",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:de5f1cda93cd08f69dd050281f40152bd76d46a1ad327f3bf94cf8c18bb285aa",
+      "tags": [
+        "rokkad:lo05-preview-925a6b4a"
+      ],
+      "revision_label": "925a6b4a1b4ff4fe51b7de2a4b8e2cc734b1b45c",
+      "project_files": 1672,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "1bc88a1e98bc09b35e9546f878e4943d616faae06c551ed850bf3bf5f2cc5cf3",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:e15622700500892478706b358173bf8ad3104c09989f8c433fa8c95ee15684be",
+      "tags": [
+        "rokkad:paper-simple-20261003-0f3e802d"
+      ],
+      "revision_label": "22db74f8+ur15-18-0f3e802d",
+      "project_files": 1525,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "3a333e2bca32edeb40b0f3065bacbde8f5031569bd97dbdfdac5888db6af3749",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:e547bb0d1bfb80676a18d354a60970718db8fb2f45f559e34657e63348d90951",
+      "tags": [
+        "rokkad:khata-local-20261003-5f3b7b44efb2"
+      ],
+      "revision_label": "khata-local-20261003-5f3b7b44efb2",
+      "project_files": 1466,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "d09d8f8da874b5d436db03d1d6a9aaf1d237c8b9b1a978611e985ec4baff0376",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:e5cd51eb489c7c16d6adc75816b73e75acbf4f5aeae88267893ac9ae97ea3b82",
+      "tags": [
+        "rokkad:khata-local-20261002-1cde3312c625"
+      ],
+      "revision_label": "khata-local-20261002-1cde3312c625",
+      "project_files": 1439,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "7371735bc5d1aa7fcc58587677061196d71da37e6ac081f6fff4f7e45ad9ed22",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:e7277b1c306fd240e3df54607c1cc74f90b49b211c489dc48a82e7fadf679f8d",
+      "tags": [
+        "rokkad:khata-local-20261003-4c4f47455973"
+      ],
+      "revision_label": "khata-local-20261003-4c4f47455973",
+      "project_files": 1466,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "e7164383c72172179dd18bb83010011ef0e41252de4ba8ec05331a20d6615644",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:e88a1702536ad698865b772dad8596db0234a9022a4fd0854d58d06a52d1510d",
+      "tags": [
+        "rokkad:compatible-recovery-final-20261113"
+      ],
+      "revision_label": "2964af5adeb9a525d0ef73b4150b928788b9f6f5",
+      "project_files": 3443,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "dceccac6d49895449825a1de94cc635aac4a5da09df2994e3a63446888fe1481",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:e9ed6dba4f839396650ab9546c5aee1f202cc8e84d577b939e08f86931b41f08",
+      "tags": [
+        "rokkad:owner-reports-release-20261021-f4c0fa008058"
+      ],
+      "revision_label": "f4c0fa0080585062a378f1b113cbf6cd59b320e0",
+      "project_files": 2023,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 2,
+      "source_manifest_sha256": "8072ca6294d9e1f09310de176a08a4ed2dee3ceef116a69704b9bee29008b351",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:ed40df2bc0326e97c0bff5f1d3222cbc92d7ceca9be766b868707a980f0d7956",
+      "tags": [
+        "rokkad:counter-release-20261019-17df4ee292d9"
+      ],
+      "revision_label": "17df4ee292d908e2703ee1f8435215100679035f",
+      "project_files": 2005,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 2,
+      "source_manifest_sha256": "c840e4e35b7adc2e4aea970ee0fe414d14d9bcd9f492516a2337820fb450a673",
+      "decision": "expired-local-executable-archive-covered",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:ee6828a981c32a8e96a42bb83319f8328f27a0014cdb191445312c79c4c48e65",
+      "tags": [
+        "rokkad:loan-continuation-5f10b597"
+      ],
+      "revision_label": "5f10b597d6229d3a74b4c5fd6f1207595b80a143",
+      "project_files": 1673,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "1df88812e01acc44fef095f554df6f42bf691955caf92eee14e943d189e5f4cf",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:f8a4023a4b0020b867798afeb457e29e7d6376badee38d2387744f00e26b1ae7",
+      "tags": [
+        "rokkad:khata-local-20261002-de09e77ef1d9"
+      ],
+      "revision_label": "khata-local-20261002-de09e77ef1d9",
+      "project_files": 1442,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "3bf4633a626f3304ace7feb4fbb980ef13452a318895f3cb3c04492b955eda14",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:fc4be624ed52139c158bbee9a4b3804d99c7ed34a32e5d8b3064c8fd12f89f1d",
+      "tags": [
+        "rokkad:loan-list-performance-20261023-5ec176e2b64e"
+      ],
+      "revision_label": "5ec176e2b64e61e7840b436be3c5f8c17fbcffbb",
+      "project_files": 2070,
+      "project_content_matches_labelled_git_after_text_line_endings": true,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "8728af5fa0f95ce65b0fd4c8af64bf0b1c2c62d2d56bcbc327b2d1a345bd905b",
+      "decision": "expired-local-executable-archive-covered",
+      "never_started_for_inspection": true
+    },
+    {
+      "id": "sha256:ff9b400b815abc4a9be261f24ed9ab3597794cae1dd4940ea84f4d0579e4343b",
+      "tags": [
+        "rokkad:khata-local-20261002-53cb3807081f"
+      ],
+      "revision_label": "khata-local-20261002-53cb3807081f",
+      "project_files": 1447,
+      "project_content_matches_labelled_git_after_text_line_endings": false,
+      "unmatched_project_files": 0,
+      "source_manifest_sha256": "4e07a222873adb77a7051c81ceb07dcd3d6470c3ead3004f0338d09d56d02e2f",
+      "decision": "retain-pending-purpose-or-source-custody",
+      "never_started_for_inspection": true
+    }
+  ]
+}

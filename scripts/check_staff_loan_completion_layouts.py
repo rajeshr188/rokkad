@@ -1,11 +1,11 @@
-"""Offline review of fictional staff recording and retained approval screens."""
+"""Offline responsive review of real fictional staff and staged loan screens."""
 
 from pathlib import Path
 from unittest.mock import patch
 
 from django.urls import reverse
 
-from apps.tenant_apps.loans.services import approve_pawn_loan
+from apps.tenant_apps.loans.services.loan_workflow import set_loan_workflow
 from apps.tenant_apps.loans.tests import test_staff_completion as fixtures
 from scripts import check_counter_workflow_layouts as layouts
 
@@ -45,16 +45,21 @@ class StaffCompletionLayouts(fixtures.StaffCompletionTests):
         )
         approver, _ = self.staff("browser-approver", ("data_view", "loan_approve"))
         cashier, _ = self.staff("browser-cashier", ("data_view", "loan_disburse"))
+        set_loan_workflow(actor=self.owner, mode="EXTENDED")
         self.client.force_login(preparer)
         capture("pawn_loan_review_disburse", "preparer-review", loan)
         capture("pawn_loan_detail", "preparer-handoff", loan)
         self.client.force_login(approver)
         capture("pawn_loan_review_disburse", "approver-review", loan)
-        # Only the compatibility fixture uses a standalone service approval;
-        # the ordinary editor never exposes a separate approval stage.
-        approve_pawn_loan(loan.pk, actor=approver)
-        loan.refresh_from_db()
-        self.assertEqual(loan.state, "APPROVED")
+        self.assertEqual(
+            self.client.post(
+                reverse(
+                    "workspace_loans:pawn_loan_approve",
+                    args=[self.tenant.slug, loan.pk],
+                )
+            ).status_code,
+            302,
+        )
         capture("pawn_loan_detail", "approver-handoff", loan)
         self.client.force_login(cashier)
         capture("pawn_loan_disburse", "cashier-payout", loan)
@@ -63,13 +68,15 @@ class StaffCompletionLayouts(fixtures.StaffCompletionTests):
             if label == "combined-review":
                 self.assertTrue(
                     page.get_by_role(
-                        "button", name="Record loan", exact=True
+                        "button", name="Confirm payout", exact=True
                     ).is_visible()
                 )
                 self.assertIn("9,800", page.locator("body").inner_text())
             elif label == "preparer-review":
                 self.assertEqual(
-                    page.get_by_role("button", name="Record loan", exact=True).count(),
+                    page.get_by_role(
+                        "button", name="Confirm payout", exact=True
+                    ).count(),
                     0,
                 )
                 self.assertEqual(
@@ -77,12 +84,15 @@ class StaffCompletionLayouts(fixtures.StaffCompletionTests):
                     0,
                 )
             elif label == "approver-review":
-                self.assertEqual(
-                    page.get_by_role("button", name="Approve loan", exact=True).count(),
-                    0,
+                self.assertTrue(
+                    page.get_by_role(
+                        "button", name="Approve loan", exact=True
+                    ).is_visible()
                 )
                 self.assertEqual(
-                    page.get_by_role("button", name="Record loan", exact=True).count(),
+                    page.get_by_role(
+                        "button", name="Confirm payout", exact=True
+                    ).count(),
                     0,
                 )
             elif label == "approver-handoff":
@@ -98,7 +108,7 @@ class StaffCompletionLayouts(fixtures.StaffCompletionTests):
             if label in {"combined-draft", "preparer-handoff"}:
                 self.assertTrue(
                     page.get_by_role(
-                        "heading", name="Draft — not yet recorded", exact=True
+                        "heading", name="Draft — awaiting approval", exact=True
                     ).is_visible()
                 )
 

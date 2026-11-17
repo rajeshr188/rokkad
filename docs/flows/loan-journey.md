@@ -7,13 +7,17 @@ tags: [loans, journey, product, operators, developers]
 
 # The loan journey
 
+**16 November:** production loan behavior is restored locally under the
+[restoration decision](../adr/2026-11-16-restore-production-loan-behavior.md).
+The pending application release is held; this is not a production deployment.
+
 Rokkad connects borrower debt, physical collateral and staff action history.
 This reference describes the implemented system, not a proposed feature list.
 The workspace handbook is available at `/w/<workspace-slug>/loans/guide/`, linked
 from Loans and loan details. Its source is
 [the staff guide template](../../templates/loans/journey.html).
 
-![Overall loan journey: preparation, optional draft, Record loan, active servicing and closure, with renewal, reviewed imports and corrections](../../static/images/loan-journey.png)
+![Overall loan journey: preparation, draft, approval, disbursal, servicing and closure, with split, renewal, reviewed imports and corrections](../../static/images/loan-journey.png)
 
 The full-resolution PNG is shared by the repository and workspace guide.
 Regenerate it with `python scripts/render_loan_journey.py` (Pillow and Arial or
@@ -22,19 +26,16 @@ source. The prose below is the accessible, detailed equivalent of the map.
 
 ## 1. The state map
 
-The ordinary journey is editable `DRAFT` to `ACTIVE`, then supported closure.
-Stored states also retain `APPROVED` for legacy evidence and recovery, plus
-`CANCELLED` and `CLOSED`; those compatibility meanings are not new entry stages.
+Stored states are `DRAFT`, `APPROVED`, `ACTIVE`, `CANCELLED` and `CLOSED`.
 Overdue, partly paid, imported and undercovered describe other dimensions; they
 are not additional loan states. Custody has its own state and evidence.
 
 | From | Action | Result and evidence |
 |---|---|---|
-| New | Save draft | DRAFT; stable draft reference, no official number or payout |
-| New / DRAFT | Record loan | ACTIVE; validated frozen terms, official number and dated payout committed atomically |
-| DRAFT | Edit | Same draft identity; recalculated proposed economics |
-| DRAFT | Split selected collateral rows | Source and new unnumbered destination both DRAFT; at least one row remains; original item identities/photos move |
-| Retained/internal approval | Compatibility evidence | APPROVED and frozen snapshots remain readable; ordinary entry has no approval-only web action |
+| New | Create validated draft | DRAFT; licence/series number allocated |
+| DRAFT | Edit | Same draft and number; recalculated proposed economics |
+| DRAFT | Split selected collateral rows | Source and new numbered destination both DRAFT; at least one row remains; original item identities/photos move |
+| DRAFT | Approve | APPROVED; frozen approval evidence and terms |
 | APPROVED | Return to draft with reason | DRAFT; prior approval evidence retained |
 | APPROVED, cash unpaid and prices outdated | Review updated valuation | Compare old/current prices and terms; edit/approve-authorized confirmation appends today's approval on the same number; disbursal remains separate |
 | DRAFT / APPROVED | Cancel with reason | CANCELLED; number not recycled |
@@ -43,7 +44,7 @@ are not additional loan states. Custody has its own state and evidence.
 | ACTIVE | Full release | CLOSED; settlement and physical return evidence |
 | ACTIVE | Eligible renewal | Source CLOSED; linked successor ACTIVE under new agreement |
 | ACTIVE | Supported auction completion | CLOSED after notice/custody/settlement guards |
-| ACTIVE | Reverse eligible native payout, with dependencies resolved | Numbered DRAFT; original evidence retained, with independent edit/record grants before another payout |
+| ACTIVE | Reverse disbursal, with dependencies resolved | APPROVED; return to draft before correcting and reapproving |
 | CLOSED | Eligible release or renewal reversal | Source ACTIVE; renewal successor cancellation and custody follow the specialized service |
 | Reviewed import | Opening or supported complete history | ACTIVE or supported historical end state, with source provenance |
 
@@ -63,20 +64,17 @@ Unused drafts can be cancelled with a reason; numbers remain in history.
 
 ## 2. Prepare a business, identify a borrower, describe the pledge
 
-Routine **New loan** has one editor and one **Record loan** action. For a record
-that already has an original number, expand **Original loan details** and enter
-that number; source-specific fields become available. There is no Workspace
-entry-path choice or payout-status question. Licence/register choices govern
-numbering and economic terms.
-Both purposes share searchable customer, series/product/date/tenure,
-item allocation, add/remove, camera/upload and the entered-facts summary.
-Current entry validates lending and records ACTIVE or saves a draft; paper records the actual
-original agreement/number/source with standing defaults or explained exceptions.
-Known paper receipts/closure are optional. Paper photos are current captures,
-not proof of original-day approval. Register/review refreshes retain entered facts
-and, with JavaScript, selected files; after a full page reload staff select files again.
-New loan and Edit draft use the shared editor and agreement summary. A saved draft
-can be reviewed before Record loan. Pending lending
+Routine **New loan** uses the Workspace's saved entry path. Consistent legacy
+scoped preferences supply a compatibility fallback; conflicting legacy choices
+require the owner to save one Workspace path in lending setup. There is no new
+per-series intent setup or per-loan intent switch. Direct entry validates current
+lending; completed-payout entry records the actual original agreement, number,
+date and source facts. Supported retained-series/archive routes keep their guards.
+Both presentations retain collateral item allocation, uploads/camera, optional
+paper receipts/closure and the entered-facts summary. Paper photographs are current
+evidence, not proof of original-day approval.
+New loan and Edit draft use the shared Save/Review presentation. Review shows the
+saved agreement before the configured approval/payout action. Pending lending
 still requires current authorization and a real payout; completed-payout entry
 records actual historical facts and never approves or pays again. The detailed
 entry choices and handoffs are in [Choose a loan workflow](loan-workflow-choice.md).
@@ -112,16 +110,15 @@ produces INR 2,400 monthly interest. If one advance month and INR 10 fee are
 deducted, the recorded net payout is INR 97,590. Payout, principal and monthly
 interest are distinct amounts.
 
-## 3. Record the agreement and payout once
+## 3. Draft, approve, print and disburse
 
-Routine New loan offers **Record loan** and **Save draft**. Recording is the
-operator's declaration that payout occurred on the loan date. The same transaction
-freezes the validated agreement, assigns its number and records payout once;
-there is no second payout-date field or checkbox. Save draft stops before that
-commitment. A saved draft can be reviewed and recorded later. Staff retain the
-existing financial operation grants; data-entry access alone cannot activate it.
-SIMPLE/EXTENDED selection and the standalone approval web writer are retired.
-Completed-source admission retains its actual dates, numbers and evidence rules.
+In the simple workflow, routine New loan offers **Save, approve and record payout**
+for staff with data view, approval and payout permissions. It saves the agreement,
+records current approval and records the actual payout in one transaction, after
+the operator enters the payment date and confirms that payment happened. **Save
+draft** remains available when preparation should stop before payment. Separate
+workflow keeps approval and payout as distinct stages for workspaces that need
+handoffs. Completed paper entry uses the same summary but finishes with **Record completed payout**, preserving actual terms and dates without approving or paying again.
 Calculated-metal and lower-of valuation require positive INR pure-metal buying
 quotes within the Workspace's configured maximum age (seven days by default),
 in that same Workspace for each consumed metal. A price
@@ -135,8 +132,8 @@ explicitly changes and saves it. To lend today, correct that date and review the
 recalculated terms. Adding today's rate alone cannot fix a prior-date draft.
 Review validates the date before quote freshness and identifies both dates in
 DD/MM/YYYY. Never move an actual historical payout date just to pass approval.
-Use **Record completed payout** on an unpaid saved draft, for retained native evidence, or enter **Original loan details** on **New loan**
-and choose **Record loan**, to preserve actual agreed terms and dates. General completed
+Use **Record completed payout** on an unpaid saved draft, or the completed-entry
+purpose on **New loan**, to record actual agreed terms and dates. General completed
 admission does not require old digital quotes or invent a native approval. Genuine
 retained approvals/tickets remain evidence; conflicts need explicit correction.
 The specialist retained-native payout route keeps its narrower historical evidence
@@ -157,23 +154,15 @@ and per-item shortcuts remain. Approved/active loans never gain split access.
 Transferring a draft away from unavailable/expired licence setup is a separate,
 reasoned setup correction, not a general number-editing tool.
 
-Record loan retains validated, frozen agreement evidence. Subsequent policy
-changes do not retroactively rewrite contracts. New tickets are available after
-recording; older retained approvals keep their existing document boundary. Saved
-official PDFs reprint byte-for-byte. Original/duplicate copies and signature
-spaces do not constitute electronic signing.
+Approval validates evidence and freezes terms. Subsequent policy changes do not
+retroactively rewrite approved contracts. The ticket can be issued after
+approval; its saved official PDF is reprinted byte-for-byte. Original/duplicate
+copies and signature spaces do not constitute electronic signing.
 
-Internal approval-linked snapshots and atomic payout evidence remain protected.
-Legacy APPROVED loans and specialist correction/reversal states retain their
-guarded compatibility paths. Record loan does not initiate a bank transfer.
-The ordinary action has one final commitment rather than a separate approval
-and disbursal handoff. See [Record a loan](loan-workflow-choice.md).
-
-The [direct-recording decision](../adr/2026-11-16-direct-loan-recording-and-reversal.md)
-removes the intermediate APPROVED write from new recording and renewal. An eligible
-native payout reversal now returns directly to a numbered draft. Staff can retrieve
-an unchanged previously issued ticket as historical evidence; a draft cannot issue
-a new official ticket. Reversal does not itself confirm physical cash was returned.
+Separate approval and disbursal are supported, as is an authorized combined
+review/disburse workflow. Combined mode retains both records; it does not promise
+mandatory approval by two different people. Disbursal records financial evidence,
+cash payout and obligations; it does not initiate a bank transfer.
 
 ## 4. Service debt and physical custody
 
@@ -182,15 +171,6 @@ and principal. Native interest accrual finalizes applicable completed periods;
 capitalization requires the supported compound policy. Keep these read models
 distinct: recorded balance, projected/unfinalized interest, contractual dues,
 economic exposure, and a current full-settlement quote.
-
-**Record repayment** starts with **Receive and record now** and the amount. For
-money already received, choose **Record a payment already received**; the
-**Earlier receipt details** section opens for the actual date, reference, fee
-component, known receipt time and confirmation. It can also be opened by keyboard
-or without JavaScript. Source-field errors open it automatically. Keep an unknown
-fee component blank; when the supported receipt needs an explicit fee component,
-enter the actual amount, including zero. Preview and confirm the earlier receipt;
-confirmation records that payment and does not collect money again.
 
 Paying the balance does not establish physical return. A full release records
 the payer, recipient and actual handover. Photos, stable item identifiers/labels,
@@ -338,7 +318,7 @@ label. They retain source closure claims and unknown facts, not active balances.
 Customers may start new lending in a new series while leaving existing paper
 loans outside Rokkad. Then portfolio totals describe the digitized portion only.
 Old paper loans can be entered through the ordinary New loan screen with the
-optional Original loan details, series terms, actual item amounts, dates and later receipts
+Workspace's completed-payout entry path, series terms, actual item amounts, dates and later receipts
 or closure. Different-rate principal receipts need the staff's actual item split.
 A complete supported closed history can become an ordinary closed loan after
 reconciliation. General arbitrary Excel loan uploads remain separately bounded;

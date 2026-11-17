@@ -10,10 +10,10 @@
 {% endblock %}
 {% block mgmt_content %}<section class="business-journey" hx-history="false">
 {% include 'components/setup/account_verification.html' %}
-<section class="card card-body mb-3"><h2 class="h5">{% translate "Business WhatsApp" %}</h2>
+<details class="mb-3"><summary>{% translate "Optional business WhatsApp" %} &middot; {{ business_phone_state.label }}</summary><section class="card card-body mb-3"><h2 class="h5">{% translate "Business WhatsApp" %}</h2>
 <p><strong>{{ business_phone_state.label }}</strong><br>{% translate "Business contact" %}: {{ business_phone_state.business_number|default:'Not provided' }}<br>{% translate "Proposed sender" %}: {{ business_phone_state.sender_number|default:'Not provided' }}</p>
 <p>{% translate "Continue ordinary business setup while WhatsApp is pending. Your personal number and customer phone checks are separate." %}</p>
-<a href="{% url 'workspace_notify:notify_v2_whatsapp_cloud_integration' company.slug %}">{% translate "Review business WhatsApp connection" %}</a></section>
+<a href="{% url 'workspace_notify:notify_v2_whatsapp_cloud_integration' company.slug %}">{% translate "Review business WhatsApp connection" %}</a></section></details>
 {% if activation_required %}<div class="alert alert-info" role="status"><p>{% translate "You can finish business setup before choosing access. Start an available trial or activate a plan before recording loans." %}</p><a href="{% url 'workspace_subscriptions:plan-list' company.slug %}?setup_step={{ journey.step }}&amp;setup_path={{ journey.path }}">{% translate "Choose free trial or monthly" %}</a></div>{% endif %}
 <nav aria-label="{% translate 'Setup steps' %}" class="mb-4"><ol class="setup-stepper list-unstyled">
 {% for tab in journey.tabs %}<li><a href="{{ tab.url }}" {% if tab.current %}aria-current="step"{% endif %}><span class="setup-step-number" aria-hidden="true">{{ tab.number }}</span><span>{{ tab.title }}</span></a></li>{% endfor %}
@@ -28,16 +28,33 @@
 {% elif journey.step == 'starting' %}
 <p>{% translate "Choose how you want to begin. You can keep using paper books and bring older records in gradually." %}</p>
 <div class="d-grid gap-3">{% for choice in journey.choices %}<a class="card card-body text-decoration-none setup-path-choice" href="{{ choice.url }}"><strong class="mb-1">{{ choice.title }}</strong><span class="text-body-secondary">{{ choice.description }}</span></a>{% endfor %}</div>
-<p class="small text-muted mt-3 mb-0">{% translate "This choice guides your next steps. The selected series supplies the standing entry purpose and terms; staff can use a different purpose when recording a particular transaction." %}</p>
+<p class="small text-muted mt-3 mb-0">{% translate "These links choose the setup pages to visit; they do not change saved loan settings. Review your saved entry and payout choices below." %}</p>
+<div class="border rounded p-3 mt-3"><h3 class="h6">{% translate "Your saved loan choices" %}</h3>
+<p>{% translate "New loan starts with" %}: <strong>{% if business_setup.entry_purpose == 'PAPER' %}{% translate "Recording a completed paper payout" %}{% elif business_setup.entry_purpose == 'DIRECT' %}{% translate "Preparing a new advance" %}{% else %}{% translate "Owner setup required" %}{% endif %}</strong></p>
+{% if business_setup.entry_error %}<p role="status">{{ business_setup.entry_error }}</p>{% endif %}
+<p>{% translate "Approval and payout" %}: {% if company.loan_workflow == 'SIMPLE' %}{% translate "Save, approve and record payout together" %}{% else %}{% translate "Approve first, record payment separately" %}{% endif %}</p>
+<a href="{% url 'workspace_loans:pawn_economics_setup' company.slug %}?edit_entry=1&amp;setup_step=terms&amp;setup_path={{ journey.path }}#change-entry">{% translate "Change the saved New loan default" %}</a> &middot; <a href="{% url 'workspace_slug_settings_setup' company.slug %}?step=lending&amp;path={{ journey.path }}">{% translate "Review approval and payout" %}</a>
+</div>
 {% elif journey.step == 'license' %}
 <p>{% translate "Use the details on your licence document, then choose how your loan and release numbers should look." %}</p>
 {% for task in journey.tasks %}{% if task.group == 'license' %}<div class="border rounded p-3 mb-3"><div class="d-flex flex-wrap justify-content-between gap-2"><h3 class="h6 mb-1">{{ task.title }}</h3><span class="badge {% if task.complete %}text-bg-success{% else %}text-bg-warning{% endif %}">{% if task.complete %}{% translate "Available" %}{% else %}{% translate "Needs setup" %}{% endif %}</span></div><p class="small text-muted">{{ task.description }}</p><a href="{{ task.action_url }}">{{ task.action_label }}</a></div>{% endif %}{% endfor %}
 {% include 'components/setup/number_previews.html' %}
 {% elif journey.step == 'lending' %}
-<p>{% translate "Choose the repayment arrangements your business offers. Review the prepared drafts before enabling them for new loans." %}</p>
-<div class="row g-3 mb-3"><div class="col-sm-6"><strong>{% translate "Pay everything at closing" %}</strong><p class="small text-muted">{% translate "One final principal payment; choose whether interest is collected periodically or at closing." %}</p></div><div class="col-sm-6"><strong>{% translate "Pay gradually" %}</strong><p class="small text-muted">{% translate "Flexible part payments or scheduled instalments, according to the product you enable." %}</p></div></div>
+<p>{% translate "Flexible bullet lending allows principal part-payments before final closure. Review and enable this repayment type once; other retained products do not need enabling." %}</p>
+<p class="small text-body-secondary">{% translate "The product sets the allowed tenure range. Lending rules suggest a usual tenure; each loan keeps its agreed tenure." %}</p>
 {% for task in journey.tasks %}{% if task.group == 'lending' %}<a class="btn btn-primary align-self-start mb-4" href="{{ task.action_url }}">{{ task.action_label }}</a>{% endif %}{% endfor %}
-<h3 class="h6">{% translate "Record a loan" %}</h3><p>{% translate "Enter the ticket and collateral, check the amounts, then Record loan to make it active. Save draft keeps unfinished work without recording payout. Staff permissions remain under the owner's control." %}</p>
+<h3 class="h6">{% translate "Approval and payout" %}</h3><p>{% if company.loan_workflow == 'SIMPLE' %}{% translate "Authorized staff review and record the actual payout in one combined step." %}{% else %}{% translate "Approve the loan, then record the payout in a separate step." %}{% endif %}</p>
+{% if can_choose_workflow %}
+<form method="post" action="{% url 'workspace_loans:loan_workflow_settings' company.slug %}" class="border rounded p-3 mb-3">{% csrf_token %}
+<input type="hidden" name="setup_step" value="lending"><input type="hidden" name="setup_path" value="{{ journey.path }}">
+<fieldset><legend class="h6">{% translate "How should staff confirm a new payout?" %}</legend>
+<div class="form-check mb-2"><input class="form-check-input" type="radio" name="mode" value="SIMPLE" id="setup-workflow-simple" {% if company.loan_workflow == 'SIMPLE' %}checked{% endif %} required><label class="form-check-label" for="setup-workflow-simple">{% translate "Save, approve and record payout together" %}</label><p class="small text-muted">{% translate "Staff with view, approval and payout permissions save the agreement, confirm the actual payment date and record approval and payout together. Staff permissions remain under the owner's control." %}</p></div>
+<div class="form-check mb-2"><input class="form-check-input" type="radio" name="mode" value="EXTENDED" id="setup-workflow-extended" {% if company.loan_workflow == 'EXTENDED' %}checked{% endif %} required><label class="form-check-label" for="setup-workflow-extended">{% translate "Approve first, record payment separately" %}</label><p class="small text-muted">{% translate "For separate review and payment responsibilities. Staff permissions continue to apply." %}</p></div>
+</fieldset><button class="btn btn-outline-primary" type="submit">{% translate "Save workflow choice" %}</button>
+<p class="small text-muted mt-2 mb-0">{% translate "This changes the steps for future payouts, not existing loan terms or completed history." %}</p>
+</form>
+{% endif %}
+<p class="small text-muted mb-0">{% translate "Working alone is supported. Inviting staff does not change your chosen workflow." %}</p>
 {% elif journey.step == 'terms' %}
 <p>{% translate "Set your monthly interest, loan tenure, upfront collections and collateral valuation. Review the date from which each setting applies." %}</p>
 {% if journey.path == 'paper' or journey.path == 'import' %}<p class="small text-muted">{% translate "For earlier loans, configure the dates when these terms actually applied. A policy starting today does not supply an earlier loan's agreement. This setup choice does not change a series's standing entry purpose." %}</p>{% endif %}
@@ -50,6 +67,7 @@
 {% include 'components/setup/monitoring_readiness.html' %}
 <ul class="list-group mb-4">{% for task in journey.tasks %}<li class="list-group-item d-flex flex-wrap justify-content-between gap-2"><span>{{ task.title }} <span class="badge {% if task.complete %}text-bg-success{% else %}text-bg-warning{% endif %}">{% if task.complete %}{% translate "Available" %}{% else %}{% translate "Needs setup" %}{% endif %}</span></span><a href="{{ task.action_url }}">{% translate "Review" %}</a></li>{% endfor %}</ul>
 {% include 'components/setup/number_previews.html' %}
+<p class="small text-body-secondary">{% translate "This summary checks today's saved settings. Availability for one register and metal does not cover every loan date or metal. New loan checks your actual selection; missing historical rules do not justify changing a paper loan's date." %}</p>
 {% include 'components/setup/terms_review.html' %}
 {% include 'components/setup/worked_example.html' %}
 <p class="small mt-3 mb-0">{% translate "Add the borrower when you are ready to record the first loan. A customer record is not required to finish business configuration." %}</p>
@@ -58,14 +76,15 @@
 </section></div>
 <aside class="col-xl-4" aria-label="{% translate 'Saved setup summary' %}"><section class="card card-body mb-3"><h2 class="h6">{% translate "Saved setup summary" %}</h2><p class="h4">{{ business_setup.completed_count }}/{{ business_setup.total_count }} <span class="small">{% translate "lending settings available" %}</span></p><p class="small text-muted">{{ business_setup.as_of_date }} · {% translate "Calculated from saved settings each time you return." %}</p><ul class="list-unstyled small mb-0">{% for task in journey.tasks %}<li class="mb-2"><span aria-hidden="true">{% if task.complete %}✓{% else %}○{% endif %}</span> {{ task.title }} — {% if task.complete %}{% translate "Available" %}{% else %}{% translate "Needs setup" %}{% endif %}</li>{% endfor %}</ul><p class="small border-top pt-2 mt-2 mb-0">{% translate "Monitoring" %}: {% if business_setup.monitoring.ready %}{% translate "Policy configured" %}{% else %}{% translate "Needs attention" %}{% endif %}</p></section>
 <section class="card card-body"><h2 class="h6">{% translate "Existing paper loans" %}</h2><p class="small">{% translate "Keep actual dates, original numbers and agreed terms. Review which records are included before relying on portfolio totals." %}</p>{% if can_create_loan %}<a class="mb-2" href="{% url 'workspace_slug_loan_create' company.slug %}?entry=paper">{% translate "Record an earlier loan" %}</a>{% endif %}{% if can_import_loans %}<a href="{% url 'workspace_portability:guided_upload' company.slug %}">{% translate "Import an outstanding register" %}</a><p class="small text-muted mt-2 mb-0">{% translate "The supported template covers unchanged-principal bullet loans with upfront first-month interest. Other source formats need separate preparation." %}</p>{% endif %}</section>
+<p class="small mt-3"><a href="{% url 'workspace_slug_parties' company.slug %}">{% translate "Review or add borrowers" %}</a>. {% translate "New loan entry needs an active borrower." %}</p>
 <details class="mt-3"><summary>{% translate "Optional finishing touches" %}</summary><div class="d-grid gap-2 mt-2">{% if not activation_required %}<a href="{% url 'workspace_slug_settings_invite' company.slug %}">{% translate "Invite your team" %}</a>{% endif %}<a href="{% url 'workspace_loans:document_layout_list' company.slug %}">{% translate "Review document layouts" %}</a></div></details>
 </aside></div>
 <details class="mb-4">
-<summary class="fw-semibold mb-3">{% translate "General checklist and dashboard reminders" %}</summary>
+<summary class="fw-semibold mb-3">{% translate "Dashboard reminder" %}</summary>
 {% if setup_state.is_complete %}
 <div class="alert alert-success mgmt-state-alert d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
     <div>
-        <div class="fw-semibold">{% translate "General checklist is complete or marked complete." %}</div>
+        <div class="fw-semibold">{% translate "Setup is available or the reminder was marked complete." %}</div>
         <div class="small">{% translate "Lending checks remain independent and are recalculated whenever you return." %}</div>
     </div>
     <form method="post" action="{% url 'workspace_slug_settings_setup_state' workspace_slug=company.slug %}">
@@ -90,45 +109,10 @@
 </div>
 {% endif %}
 
-<section class="mgmt-setup-hero mb-4" aria-labelledby="setup-progress-title">
-    <div class="mgmt-setup-summary">
-        <div>
-            <div class="mgmt-kicker mb-1">{% translate "Progress" %}</div>
-            <h2 id="setup-progress-title" class="h4 fw-bold mb-1">{{ setup_checklist.completed_count }}/{{ setup_checklist.total_count }} {% translate "Complete" %}</h2>
-            <p class="text-muted mb-0">{% translate "General profile, borrower and rate information. Optional team invitations do not affect this count." %}</p>
-        </div>
-        <div class="text-lg-end">
-            <div class="mgmt-progress-value">{{ setup_checklist.completion_percentage }}%</div>
-            <div class="small text-muted">{% translate "general setup progress" %}</div>
-        </div>
-    </div>
-    <div class="mgmt-progress-track mt-3">
-        <div class="progress-bar mgmt-progress-bar" role="progressbar" style="width: {{ setup_checklist.completion_percentage }}%;" aria-valuenow="{{ setup_checklist.completion_percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
-    </div>
-    <div class="mgmt-setup-actions">
-        {% if not setup_state.is_complete %}
-        <form method="post" action="{% url 'workspace_slug_settings_setup_state' workspace_slug=company.slug %}">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="complete">
-            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-            <button type="submit" class="btn btn-sm btn-primary">{% translate "Hide completed general checklist" %}</button>
-        </form>
-        {% endif %}
-        {% if not setup_state.is_dismissed and not setup_state.is_complete %}
-        <form method="post" action="{% url 'workspace_slug_settings_setup_state' workspace_slug=company.slug %}">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="dismiss">
-            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-            <button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Dismiss dashboard card" %}</button>
-        </form>
-        {% endif %}
-    </div>
-</section>
-
-<div class="mgmt-setup-grid">
-    {% for item in setup_checklist.items %}
-    {% include "components/setup/setup_checklist_task.html" with item=item workspace_id=company.id workspace_slug=company.slug task_id_prefix="setup-task" heading_level="h2" %}
-    {% endfor %}
+<p class="small">{% translate "The saved setup summary above is the current lending checklist. Hiding this reminder does not complete setup or change lending permission." %}</p>
+<div class="d-flex flex-wrap gap-2">
+  {% if not setup_state.is_complete %}<form method="post" action="{% url 'workspace_slug_settings_setup_state' workspace_slug=company.slug %}">{% csrf_token %}<input type="hidden" name="action" value="complete"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Mark reminder complete" %}</button></form>{% endif %}
+  {% if not setup_state.is_dismissed and not setup_state.is_complete %}<form method="post" action="{% url 'workspace_slug_settings_setup_state' workspace_slug=company.slug %}">{% csrf_token %}<input type="hidden" name="action" value="dismiss"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="btn btn-sm btn-outline-secondary">{% translate "Dismiss dashboard card" %}</button></form>{% endif %}
 </div>
 </details></section>
 {% endblock %}

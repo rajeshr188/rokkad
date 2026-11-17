@@ -2,6 +2,7 @@
 
 from django import forms
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from apps.tenant_apps.loans.models import LoanLicense, LoanSeries
 from .economic_forms import PawnEconomicConfigurationForm, GroupedPolicyForm
@@ -9,9 +10,39 @@ from .economic_forms import PawnEconomicConfigurationForm, GroupedPolicyForm
 
 class BusinessLendingTermsForm(PawnEconomicConfigurationForm):
     # Keep the old wire field for open forms/reviews; new UI has a separate action.
-    groups = tuple(
-        (title, tuple(name for name in names if name != "default_entry_purpose"))
-        for title, names in PawnEconomicConfigurationForm.groups
+    groups = (
+        (
+            _("1. Monthly interest and usual tenure"),
+            (
+                "metals_to_configure",
+                "gold_monthly_interest_rate",
+                "silver_monthly_interest_rate",
+                "bronze_monthly_interest_rate",
+                "default_tenure_months",
+                "advance_interest_periods",
+            ),
+        ),
+        (
+            _("2. Collateral value and lending limit"),
+            ("valuation_method", "maximum_ltv_ratio"),
+        ),
+        (_("3. Applies from"), ("effective_from",)),
+        (
+            _("Advanced: licence, register or end date"),
+            ("license", "series", "effective_until"),
+        ),
+        (
+            _("Advanced: interest calculation and rounding"),
+            (
+                "interest_method",
+                "partial_month_method",
+                "partial_month_cutoff_days",
+                "partial_month_lower_fraction",
+                "capitalization_interval_periods",
+                "rounding_method",
+                "currency_quantum",
+            ),
+        ),
     )
 
     def __init__(self, *args, **kwargs):
@@ -69,6 +100,29 @@ class LendingScopeForm(GroupedPolicyForm, forms.Form):
 
 
 class LendingRatesForm(LendingScopeForm):
+    def __init__(self, *args, legacy_series_rates=False, **kwargs):
+        self.legacy_series_rates = legacy_series_rates
+        super().__init__(*args, **kwargs)
+        if legacy_series_rates:
+            # Already-open forms keep their original fields and signed values.
+            del self.fields["license"], self.fields["bronze_monthly_interest_rate"]
+            for name in (
+                "series",
+                "gold_monthly_interest_rate",
+                "silver_monthly_interest_rate",
+            ):
+                self.fields[name].required = True
+            self.groups = tuple(
+                (title, tuple(name for name in names if name in self.fields))
+                for title, names in self.groups
+            )
+
+    def clean(self):
+        data = super().clean()
+        if self.legacy_series_rates:
+            data.pop("license", None)
+        return data
+
     gold_monthly_interest_rate = forms.DecimalField(
         required=False,
         max_digits=9,
@@ -123,6 +177,31 @@ class LendingTermsAmendForm(LendingScopeForm):
             ("default_tenure_months", "advance_interest_periods"),
         ),
     )
+
+
+class LoanEntryPreferenceForm(LendingScopeForm):
+    purpose = forms.ChoiceField(
+        choices=(
+            ("DIRECT", "New loan; payout not yet made"),
+            ("PAPER", "Record loans whose payout is already completed"),
+        ),
+        label="New loan entry path",
+    )
+    groups = (("Workspace default for every new loan", ("purpose",)),)
+
+    def __init__(self, *args, **kwargs):
+        initial = dict(kwargs.get("initial") or {})
+        initial.update(license=None, series=None, effective_from=timezone.localdate())
+        kwargs["initial"] = initial
+        super().__init__(*args, **kwargs)
+        for name in ("license", "series", "effective_from"):
+            self.fields[name].widget = forms.HiddenInput()
+
+    def clean(self):
+        data = super().clean()
+        data["license"] = None
+        data["series"] = None
+        return data
 
 
 class LendingTermsPreviewForm(LendingScopeForm):

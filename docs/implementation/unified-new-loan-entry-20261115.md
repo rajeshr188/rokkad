@@ -1,12 +1,28 @@
 ---
 status: verified-local
 owner: loans
-updated: 2026-11-15
+updated: 2026-11-16
 tags: [loans, simplification, origination, validation]
 related: [../adr/2026-11-15-unified-new-loan-original-details.md, single-record-loan-action-20261115.md, pawn-lending-simplification-audit-20261114.md]
 ---
 
+
+**Superseded implementation direction (16 November):** the owner selects
+[restoration of production loan behavior](../adr/2026-11-16-restore-production-loan-behavior.md)
+and holds the pending application release. The findings/checkpoints below remain
+historical evidence; they do not authorize continuing or deploying the redesign.
 # Unified New loan and original record details
+
+**Superseded routine presentation:** the owner rejects this universal form and
+the 16 November per-loan checkbox as bulky. The selected
+[series-first replacement](../adr/2026-11-16-series-intent-focused-loan-entry.md)
+configures intent once per series and shows the matching essential form. The
+dated implementation/acceptance records below remain historical evidence; shared
+recording, source validation, retry and recovery contracts are retained.
+
+The 16 November owner-review refinement is recorded in the
+[single-number follow-up](#16-november-visible-paper-intent-and-one-number-section).
+The earlier checkpoints below preserve their acceptance dates and scope.
 
 The owner reviews the first local Record loan increment, identifies remaining
 entry paths around payout evidence, and authorizes the recommended unification.
@@ -122,3 +138,55 @@ those final presentation checks. The task-owned temporary test database and its
 credentials are removed after acceptance; receipts remain privately retained.
 The following scoped documentation checkpoint records this completed local
 refresh. Git/source publication and all production operations remain held.
+
+## 16 November: visible paper intent and one number section
+
+The owner identifies two usability problems in local review: existing-paper
+intent is buried and the generated-number preview competes with an original-number
+input elsewhere. Continue on the existing lifecycle follow-up branch, preserving
+the separate printing-fix/review record and accepted release artifact.
+
+One Loan number section below the register now offers a visible **Record an
+existing paper loan** choice. For a new loan it shows the unreserved expected
+number, assigned at Record loan. Selecting paper entry hides that preview and
+enables the required actual original-number field in the same section. Entering
+the number expands the existing source-aware editor, headed **Record existing
+paper loan**. Its number section shows only the original number and optional
+register-format/reference details. No competing next available number is shown.
+Saved native drafts retain their permanent number or draft reference unchanged.
+
+The request-level paper declaration keeps a missing original number blank through
+entry/register changes and actual submission; ordinary source validation rejects
+it. It does not silently become new lending or take a generated original number.
+The declaration persists across source-form redisplays without adding a model,
+Workspace preference, lifecycle state or independent command. Old explicit source
+forms and number-based expansion remain supported under their existing contracts.
+JavaScript only toggles the local number controls before the existing server
+expansion; it keeps the actual file inputs and original creation identity.
+The apply button also works without JavaScript.
+
+Browser acceptance finds an existing edge case: an empty Select2 customer has no
+submitted `borrower` option. The adapter now also recognizes native `loan_date`
+when `borrower_id` is absent, keeping early paper selection in the shared editor.
+Older source forms use `borrower_id`/`date` and keep their interpretation. No
+financial service, immutable record, migration or source-admission rule changes.
+
+Acceptance passes 51 real-PostgreSQL unified/routine form cases, including missing
+number refusal, empty-customer expansion, no number reservation, source/current
+identity retries, financial rollback, media and exact recovery. All six shared
+JavaScript cases pass. Desktop 1365 px and mobile 390 px browser checks verify
+one number section, mutually exclusive visible controls, required original input,
+explicit retained paper intent and no horizontal overflow; there are no page
+errors. No-JavaScript keyboard apply reaches the same source-aware editor.
+Screenshots are visually reviewed. A browser locator-scroll timeout in the
+no-JavaScript harness is resolved by using full-page capture and keyboard submit;
+no product bypass is introduced. The separate test DB is retired afterward.
+
+The existing fictional preview on `127.0.0.1:8003` is updated in place using exact
+source file snapshots, preserving its data/media and the separately committed
+printing fix. It uses the existing verified base image; no build or hosted CI
+occurs. Source hashes and current container IDs are retained under the existing
+private preview receipt for guarded cleanup after owner review. Publication,
+integration and deployment remain pending; tonight's accepted `d1349fc8` artifact
+does not change. Next Git step: review this scoped local checkpoint, then one
+selected publication batch and required exact-revision checks.

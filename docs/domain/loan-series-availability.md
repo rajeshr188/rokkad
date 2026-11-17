@@ -1,12 +1,16 @@
 ---
 status: implemented
 owner: project
-updated: 2026-10-09
+updated: 2026-11-16
 tags: [loans, series, numbering, paper-entry]
 related: [../adr/2026-10-09-series-new-lending-and-servicing.md]
 ---
 
 # Running and retained loan series
+
+**16 November:** production loan behavior is restored locally under the
+[restoration decision](../adr/2026-11-16-restore-production-loan-behavior.md).
+The pending application release is held; this is not a production deployment.
 
 A series is a retained licence/register grouping, not the state of its loans.
 **Open for new loans** controls future lending. Clear it under Loans setup, open

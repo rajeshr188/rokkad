@@ -34,6 +34,9 @@ class DefaultProductDefinition:
     extra_payment_rule: LoanExtraPaymentRule
 
 
+PRIMARY_PRODUCT_CODE = "GOLD-FLEXIBLE"
+
+
 DEFAULT_PRODUCTS = (
     DefaultProductDefinition(
         "GOLD-BULLET",
@@ -71,22 +74,30 @@ DEFAULT_PRODUCTS = (
 
 
 @transaction.atomic
-def seed_default_loan_products(*, actor=None, request=None):
+def seed_default_loan_products(*, actor=None, request=None, primary_only=False):
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
-        raise LoanProductCatalogError("Product seeding requires an active tenant schema.")
+        raise LoanProductCatalogError(
+            "Product seeding requires an active tenant schema."
+        )
     require_setup_administration(workspace_id, actor)
-    return _seed_default_loan_products(actor=actor, request=request)
+    return _seed_default_loan_products(
+        actor=actor, request=request, primary_only=primary_only
+    )
 
 
 @transaction.atomic
-def _seed_default_loan_products(*, actor=None, request=None):
+def _seed_default_loan_products(*, actor=None, request=None, primary_only=False):
     """Internal bootstrap used by the operator command and authorized setup."""
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
-        raise LoanProductCatalogError("Product seeding requires an active tenant schema.")
+        raise LoanProductCatalogError(
+            "Product seeding requires an active tenant schema."
+        )
     versions = []
     for definition in DEFAULT_PRODUCTS:
+        if primary_only and definition.code != PRIMARY_PRODUCT_CODE:
+            continue
         product, _ = LoanProduct.objects.get_or_create(
             workspace_id=workspace_id,
             code=definition.code,
@@ -113,7 +124,9 @@ def _seed_default_loan_products(*, actor=None, request=None):
             },
         )
         if version_created:
-            _audit_product_status(version, actor=actor, request=request, action="SEEDED")
+            _audit_product_status(
+                version, actor=actor, request=request, action="SEEDED"
+            )
         versions.append(version)
     return tuple(versions)
 
@@ -123,17 +136,29 @@ def activate_product_version(version_id, *, actor=None, request=None):
     require_setup_administration(current_tenant_workspace_id(), actor)
     workspace_id = current_tenant_workspace_id()
     try:
-        version = LoanProductVersion.objects.select_for_update().select_related("product__workspace").get(
-            pk=version_id, product__workspace_id=workspace_id
+        version = (
+            LoanProductVersion.objects.select_for_update()
+            .select_related("product__workspace")
+            .get(pk=version_id, product__workspace_id=workspace_id)
         )
     except LoanProductVersion.DoesNotExist as exc:
-        raise LoanProductCatalogError("Product version was not found in the active workspace.") from exc
+        raise LoanProductCatalogError(
+            "Product version was not found in the active workspace."
+        ) from exc
     if version.status == LoanProductVersionStatus.ACTIVE.value:
         return version
     if version.status != LoanProductVersionStatus.DRAFT.value:
         raise LoanProductCatalogError("Only a draft product version can be activated.")
-    if LoanProductVersion.objects.filter(product=version.product, status=LoanProductVersionStatus.ACTIVE.value).exclude(pk=version.pk).exists():
-        raise LoanProductCatalogError("Retire the product's current active version before activating another.")
+    if (
+        LoanProductVersion.objects.filter(
+            product=version.product, status=LoanProductVersionStatus.ACTIVE.value
+        )
+        .exclude(pk=version.pk)
+        .exists()
+    ):
+        raise LoanProductCatalogError(
+            "Retire the product's current active version before activating another."
+        )
     if not version.product.is_active:
         version.product.is_active = True
         version.product.updated_by = actor
@@ -149,11 +174,15 @@ def retire_product_version(version_id, *, actor=None, request=None):
     require_setup_administration(current_tenant_workspace_id(), actor)
     workspace_id = current_tenant_workspace_id()
     try:
-        version = LoanProductVersion.objects.select_for_update().select_related("product__workspace").get(
-            pk=version_id, product__workspace_id=workspace_id
+        version = (
+            LoanProductVersion.objects.select_for_update()
+            .select_related("product__workspace")
+            .get(pk=version_id, product__workspace_id=workspace_id)
         )
     except LoanProductVersion.DoesNotExist as exc:
-        raise LoanProductCatalogError("Product version was not found in the active workspace.") from exc
+        raise LoanProductCatalogError(
+            "Product version was not found in the active workspace."
+        ) from exc
     if version.status == LoanProductVersionStatus.RETIRED.value:
         return version
     if version.status != LoanProductVersionStatus.ACTIVE.value:
@@ -169,17 +198,26 @@ def create_product_version_draft(product_id, *, actor=None, request=None, **term
     require_setup_administration(current_tenant_workspace_id(), actor)
     workspace_id = current_tenant_workspace_id()
     try:
-        product = LoanProduct.objects.select_for_update().select_related("workspace").get(
-            pk=product_id, workspace_id=workspace_id
+        product = (
+            LoanProduct.objects.select_for_update()
+            .select_related("workspace")
+            .get(pk=product_id, workspace_id=workspace_id)
         )
     except LoanProduct.DoesNotExist as exc:
-        raise LoanProductCatalogError("Loan product was not found in the active workspace.") from exc
+        raise LoanProductCatalogError(
+            "Loan product was not found in the active workspace."
+        ) from exc
     if product.versions.filter(status=LoanProductVersionStatus.DRAFT.value).exists():
-        raise LoanProductCatalogError("Review the existing draft before creating another version.")
+        raise LoanProductCatalogError(
+            "Review the existing draft before creating another version."
+        )
     next_version = (product.versions.aggregate(value=Max("version"))["value"] or 0) + 1
     version = LoanProductVersion.objects.create(
-        product=product, version=next_version,
-        status=LoanProductVersionStatus.DRAFT.value, created_by=actor, **terms
+        product=product,
+        version=next_version,
+        status=LoanProductVersionStatus.DRAFT.value,
+        created_by=actor,
+        **terms,
     )
     _audit_product_status(version, actor=actor, request=request, action="CREATED")
     return version
@@ -188,8 +226,18 @@ def create_product_version_draft(product_id, *, actor=None, request=None, **term
 def _audit_product_status(version, *, actor, request, action):
     workspace = version.product.workspace
     AuditLog.log(
-            "SETTINGS_UPDATE", user=actor, company=workspace,
-            description=f"{action.title()} loan product {version.product.code} v{version.version}.",
-            data={"entity": "loan_product_version", "product_id": version.product_id, "version_id": version.pk, "version": version.version, "status": version.status, "action": action},
-            request=request, success=True,
+        "SETTINGS_UPDATE",
+        user=actor,
+        company=workspace,
+        description=f"{action.title()} loan product {version.product.code} v{version.version}.",
+        data={
+            "entity": "loan_product_version",
+            "product_id": version.product_id,
+            "version_id": version.pk,
+            "version": version.version,
+            "status": version.status,
+            "action": action,
+        },
+        request=request,
+        success=True,
     )

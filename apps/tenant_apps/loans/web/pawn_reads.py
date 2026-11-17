@@ -501,28 +501,6 @@ def pawn_loan_detail(request, pk):
     context["can_print_ticket"] = loan.state != "DRAFT" and (
         approval is not None or recorded_contract is not None
     )
-    context["ticket_is_issued_copy"] = False
-    if loan.state == "DRAFT" and approval is not None:
-        from apps.tenant_apps.loans.services.borrower_corrections import (
-            borrower_document_fingerprint,
-        )
-        from apps.tenant_apps.loans.services.document_layouts import (
-            LoanDocumentLayoutService,
-        )
-
-        context["ticket_is_issued_copy"] = (
-            LoanDocumentLayoutService.find_official_issue(
-                workspace=loan.workspace,
-                document_type="loan_ticket",
-                source_type="PawnLoan",
-                source_id=loan.pk,
-                source_fingerprint=borrower_document_fingerprint(
-                    loan, approval.fingerprint
-                ),
-            )
-            is not None
-        )
-        context["can_print_ticket"] = context["ticket_is_issued_copy"]
     context["ticket_is_recorded"] = recorded_contract is not None
     context["can_preview_imported_ticket"] = opening is not None and approval is None
     context["can_print_schedule"] = loan.repayment_schedules.exists()
@@ -909,9 +887,15 @@ def pawn_loan_detail(request, pk):
         and not loan.disbursal_snapshots.exists()
     ):
         context["origination_handoff"] = {
-            "title": _("Draft — not yet recorded"),
-            "message": _(
-                "Review the agreement, then Record loan to make it active. Recording declares that payout occurred on the loan date."
+            "title": _("Draft — awaiting approval"),
+            "message": (
+                _(
+                    "Authorized staff with approval and payout permissions can review and complete this loan together. Separate approval remains available to an authorized approver."
+                )
+                if request.loans_workspace.loan_workflow == "SIMPLE"
+                else _(
+                    "An authorized approver reviews the agreement first. Staff with payout permission then record the actual payment. The same person may perform both steps if authorized."
+                )
             ),
         }
     elif loan.state == "APPROVED":
@@ -931,13 +915,13 @@ def _primary_action(loan, context):
                 return None
             can_record = context.get("can_record_completed_payout", False)
             return {
-                "label": "Record loan" if can_record else "Review loan",
+                "label": "Review completed payout" if can_record else "Review loan",
                 "url": reverse(
                     "workspace_loans:pawn_loan_update",
                     args=[loan.workspace.slug, loan.pk],
                 )
-                + ("" if can_record else "?review=1"),
-                "message": "Check the original agreement and amounts, then record this loan without paying again.",
+                + "?review=1",
+                "message": "These are unconfirmed facts about a payout already made. Review and record them without paying again.",
             }
         if context.get("can_resume_native_payout"):
             return {
@@ -968,12 +952,12 @@ def _primary_action(loan, context):
             }
         if context.get("can_complete_payout"):
             return {
-                "label": "Record loan",
+                "label": "Review and disburse",
                 "url": reverse(
                     "workspace_loans:pawn_loan_review_disburse",
                     args=[loan.workspace.slug, loan.pk],
                 ),
-                "message": "Check the summary, then record this agreement as active on its loan date.",
+                "message": "Review the summary and confirm payment in one action.",
             }
         return {
             "label": "Review loan",
@@ -982,7 +966,7 @@ def _primary_action(loan, context):
                 args=[loan.workspace.slug, loan.pk],
             ),
             "message": _(
-                "Review the saved agreement. An authorized colleague can record it as active."
+                "Review the saved agreement. An authorized approver can approve it; payout is recorded separately."
             ),
         }
     if loan.state == PawnLoanState.APPROVED.value:

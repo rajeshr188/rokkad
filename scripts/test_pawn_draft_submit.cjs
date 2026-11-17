@@ -5,15 +5,13 @@ const {readFileSync} = require('node:fs');
 const vm = require('node:vm');
 const source = readFileSync('static/js/pawn-draft-submit.js', 'utf8');
 
-function harness(withReview = false, existingDraft = false, withCompletion = false, withRecording = false) {
+function harness(withReview = false, existingDraft = false, withCompletion = false) {
   const status = {hidden: true, textContent: ''};
   const save = {name: 'action', value: 'save', textContent: 'Save draft', disabled: false};
   const preview = {name: 'action', value: 'preview', textContent: 'Preview economics', disabled: false};
   const review = {name: 'action', value: 'review', textContent: 'Review loan', disabled: false};
   const complete = {name: 'action', value: 'complete', textContent: 'Save, approve and record payout', disabled: false};
-  const record = {name: 'action', value: 'record', textContent: 'Record loan', disabled: false};
-  const buttons = withRecording ? [record, save, preview]
-    : withCompletion ? [complete, ...(withReview ? [review] : []), save, preview]
+  const buttons = withCompletion ? [complete, ...(withReview ? [review] : []), save, preview]
     : withReview ? [review, save, preview] : [save, preview];
   const fields = [{name: 'borrower', value: '4'}, {name: 'submission_token', value: 'same-form-reference'},
     {name: 'photograph', files: ['camera-photo.jpg']}];
@@ -34,27 +32,8 @@ function harness(withReview = false, existingDraft = false, withCompletion = fal
     form.submit(event);
     return event;
   }
-  return {form, status, save, preview, review, complete, record, window, submit};
+  return {form, status, save, preview, review, complete, window, submit};
 }
-
-test('Record loan preserves its action, identity and photo through submit, repeat and Back', () => {
-  const h = harness(false, false, false, true);
-  h.submit(h.record);
-  assert.equal(h.form.fields.find(row => row.name === 'action').value, 'record');
-  assert.match(h.status.textContent, /Recording the agreement and its dated payout/);
-  assert.equal(h.record.disabled, true);
-  assert.equal(h.save.disabled, true);
-  assert.equal(h.form.fields.find(row => row.name === 'submission_token').value, 'same-form-reference');
-  assert.deepEqual(h.form.fields.find(row => row.name === 'photograph').files, ['camera-photo.jpg']);
-  assert.equal(h.submit(h.record).defaultPrevented, true);
-  assert.equal(h.form.fields.filter(row => row.name === 'action').length, 1);
-  h.window.pageshow({persisted: true});
-  assert.equal(h.record.disabled, false);
-  assert.equal(h.record.textContent, 'Record loan');
-  assert.equal(h.form.fields.find(row => row.name === 'action'), undefined);
-  h.submit(null);
-  assert.equal(h.form.fields.find(row => row.name === 'action').value, 'record');
-});
 
 test('saving locks buttons and preserves action, identity and photograph input', () => {
   const h = harness();

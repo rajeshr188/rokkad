@@ -31,6 +31,17 @@ from apps.tenant_apps.loans.services.origination_summary import (
 )
 
 
+class WorkflowForm(forms.Form):
+    mode = forms.ChoiceField(
+        label="Loan workflow",
+        choices=[
+            ("EXTENDED", "Separate approval and disbursal"),
+            ("SIMPLE", "Save, approve and record payout together"),
+        ],
+        widget=forms.RadioSelect,
+    )
+
+
 class ReviewForm(PawnDisbursalForm):
     review_token = forms.CharField(widget=forms.HiddenInput)
     confirmed = forms.BooleanField(
@@ -39,27 +50,22 @@ class ReviewForm(PawnDisbursalForm):
     )
 
 
-class RecordLoanForm(forms.Form):
-    review_token = forms.CharField(widget=forms.HiddenInput)
-
-
 @loans_owner_required
 def loan_workflow_settings(request):
-    if request.method == "POST":
-        try:
-            set_loan_workflow(actor=request.user, mode=request.POST.get("mode"))
-        except ValueError as exc:
-            return render(
-                request,
-                "loans/setup/workflow.html",
-                {"retirement_error": str(exc)},
-                status=410,
-            )
+    form = WorkflowForm(
+        request.POST or None, initial={"mode": request.loans_workspace.loan_workflow}
+    )
+    if request.method == "POST" and form.is_valid():
+        set_loan_workflow(actor=request.user, mode=form.cleaned_data["mode"])
+        messages.success(
+            request,
+            "Loan workflow updated. Existing loans and their history are unchanged.",
+        )
         return setup_saved_redirect(request, step="lending") or redirect(
             "workspace_loans:loan_workflow_settings",
             workspace_slug=request.workspace.slug,
         )
-    return render(request, "loans/setup/workflow.html")
+    return render(request, "loans/setup/workflow.html", {"form": form})
 
 
 @loans_workspace_required
@@ -71,14 +77,16 @@ def pawn_loan_review_disburse(request, pk):
         pk=pk,
         workspace=request.loans_workspace,
     )
-    recording = request.method != "POST" or request.POST.get("action") == "record"
-    form = (RecordLoanForm if recording else ReviewForm)(
+    form = ReviewForm(
         request.POST if request.method == "POST" else None,
         initial={"effective_date": timezone.localdate()},
     )
     from .pawn_draft_actions import _can_review_payout
 
     can_confirm = _can_review_payout(request, loan)
+    from apps.subscriptions.access_policy import workspace_activity
+
+    can_write = workspace_activity(request.loans_workspace).can_write
     if request.method == "POST":
         for action in combined_payout_actions(loan):
             request.loans_workspace_access.require(action)
@@ -87,16 +95,14 @@ def pawn_loan_review_disburse(request, pk):
             review_and_disburse(
                 loan.pk,
                 actor=request.user,
-                effective_date=(
-                    loan.loan_date if recording else form.cleaned_data["effective_date"]
-                ),
+                effective_date=form.cleaned_data["effective_date"],
                 token=form.cleaned_data["review_token"],
             )
         except (ValueError, ValidationError) as exc:
             form.add_error(None, str(exc))
         else:
             messages.success(
-                request, "Loan recorded and active. You can now print its documents."
+                request, "Loan approved and disbursed. You can now print its documents."
             )
             return redirect(
                 "workspace_loans:pawn_loan_detail",
@@ -110,7 +116,7 @@ def pawn_loan_review_disburse(request, pk):
     try:
         if available:
             economics, token = make_review(
-                loan, actor=request.user, effective_date=loan.loan_date
+                loan, actor=request.user, effective_date=form.initial["effective_date"]
             )
             from apps.tenant_apps.loans.services.origination_settings import (
                 collateral_photos_required,
@@ -151,6 +157,12 @@ def pawn_loan_review_disburse(request, pk):
             "economics": economics,
             "available": available,
             "can_confirm": can_confirm,
+            "can_approve": can_write
+            and request.loans_workspace_access.can("loan.approve")
+            and (
+                loan.ltv_override_ratio is None
+                or request.loans_workspace_access.can("loan.ltv.override")
+            ),
             "review_error": review_error,
             "preparation_attention": preparation_attention,
             "can_edit_loan": request.loans_workspace_access.can("data.edit"),

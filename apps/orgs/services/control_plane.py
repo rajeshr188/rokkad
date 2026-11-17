@@ -25,10 +25,12 @@ def _control_plane_transaction():
 def _prepare_workspace_loan_products(*, workspace, actor, request):
     """Prepare draft choices inside the creating transaction and explicit RLS scope."""
     from apps.tenancy.context import workspace_context
-    from apps.tenant_apps.loans.services.product_catalog import seed_default_loan_products
+    from apps.tenant_apps.loans.services.product_catalog import (
+        seed_default_loan_products,
+    )
 
     with workspace_context(workspace.pk):
-        seed_default_loan_products(actor=actor, request=request)
+        seed_default_loan_products(actor=actor, request=request, primary_only=True)
 
 
 def assert_verified_invitation_identity(*, invitation, user):
@@ -272,7 +274,9 @@ def create_membership(*, user, company, role, request, actor=None, invite_reason
         company = Company.all_objects.select_for_update().get(pk=company.id)
         if not Membership.objects.filter(user=user, company=company).exists():
             ensure_workspace_has_member_capacity(
-                workspace=company, include_pending_invitations=True, extra_slots=1,
+                workspace=company,
+                include_pending_invitations=True,
+                extra_slots=1,
             )
         membership, created = Membership.objects.get_or_create(
             user=user,
@@ -357,10 +361,14 @@ def send_team_invitation(*, form, actor, company, request):
     with _control_plane_transaction():
         company = Company.all_objects.select_for_update().get(pk=company.id)
         role_policy.assert_can_invite_role(
-            actor=actor, workspace=company, role=form.cleaned_data["role"],
+            actor=actor,
+            workspace=company,
+            role=form.cleaned_data["role"],
         )
         ensure_workspace_has_member_capacity(
-            workspace=company, include_pending_invitations=True, extra_slots=1,
+            workspace=company,
+            include_pending_invitations=True,
+            extra_slots=1,
         )
         invitation = form.save()
 
@@ -453,16 +461,29 @@ def accept_invitation(*, invitation, user, request):
         ).first()
         created = False
         if state == CompanyInvitation.Status.ACCEPTED and membership is None:
-            raise ValidationError("This invitation was already used. Ask for a new invitation.")
+            raise ValidationError(
+                "This invitation was already used. Ask for a new invitation."
+            )
         if state != CompanyInvitation.Status.ACCEPTED:
             from apps.orgs.services.workspace_roles import role_grant_fingerprint
             from apps.orgs.models import WorkspaceRole
             from apps.tenancy.context import workspace_context
+
             with workspace_context(locked.company_id):
-                WorkspaceRole.objects.select_for_update().get(workspace_id=locked.company_id, role_id=locked.role_id)
-            role_policy.assert_can_invite_role(actor=locked.inviter, workspace=locked.company, role=locked.role)
-            if not locked.role_fingerprint or locked.role_fingerprint != role_grant_fingerprint(locked.company_id, locked.role_id):
-                raise ValidationError("Role permissions changed. Ask the owner for a new invitation.")
+                WorkspaceRole.objects.select_for_update().get(
+                    workspace_id=locked.company_id, role_id=locked.role_id
+                )
+            role_policy.assert_can_invite_role(
+                actor=locked.inviter, workspace=locked.company, role=locked.role
+            )
+            if (
+                not locked.role_fingerprint
+                or locked.role_fingerprint
+                != role_grant_fingerprint(locked.company_id, locked.role_id)
+            ):
+                raise ValidationError(
+                    "Role permissions changed. Ask the owner for a new invitation."
+                )
         if membership is None:
             ensure_workspace_has_member_capacity(
                 workspace=locked.company,

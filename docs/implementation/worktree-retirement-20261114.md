@@ -1,12 +1,39 @@
 ---
 status: completed
 owner: project
-updated: 2026-11-14
+updated: 2026-11-17
 tags: [repository, worktrees, retention, recovery, progress]
 related: [worktree-retention-assessment-20261113.md, ../plans/repository-consolidation-20261105.md, ../STATUS.md]
 ---
 
 # Worktree retirement and preserved progress
+
+## 17 November local branch-name retirement
+
+The bounded housekeeping pass keeps the two purposeful checkouts and all three
+stashes. Seven completed local branch names are retired after verifying every
+tip is fully reachable from main `d1349fc8`, any cached upstream contains it,
+and no checkout uses it. Normal `git branch -d` succeeds; no object, remote ref,
+tag, worktree, stash or unmerged history is pruned. Local branch names fall from
+42 to 35. The remaining names include unique experiments and release/recovery
+anchors, so they are not declared unused to meet a numeric target.
+
+| Retired local name | Tip retained in main |
+| --- | --- |
+| chore/python-quality-20261107 | `f5c09a1b` |
+| feature/ticket-template-designer | `e2fae88d` |
+| fix/closed-source-details-20261101 | `ce1c552c` |
+| girvi-django6-partials-refactor | `98d0a162` |
+| work/icons-color-mode-20261027 | `ba2443cb` |
+| work/origination-entry-default-visibility-20261107 | `c493417f` |
+| work/origination-simplification-20261105 | `8bff8b9f` |
+
+The [pre-operation inventory](../archive/context/2026-11-17/git-refs.json) and
+[retirement receipt](../archive/context/2026-11-17/local-branch-retirement.json)
+record full identities and exact restoration arguments. Checksum verification
+binds both records. Remote state is cached; no remote branch is changed.
+The original verified recovery packet below remains protected. The rest of this
+document records the dated 14 November operation and its original acceptance.
 
 The owner authorizes proceeding with the reviewed recommendation, then explicitly
 requires preservation of critical unfinished, uncommitted and unmerged work. The

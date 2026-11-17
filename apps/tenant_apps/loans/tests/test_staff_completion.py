@@ -129,9 +129,9 @@ class StaffCompletionTests(WorkspaceTestCase):
         )
         self.assert_unposted(loan)
         draft = self.detail(loan)
-        self.assertContains(draft, "Draft — not yet recorded")
+        self.assertContains(draft, "Draft — awaiting approval")
         self.assertTrue(draft.context["can_complete_payout"])
-        self.assertContains(page, "Record loan")
+        self.assertContains(page, "Confirm payout")
         for _ in range(2):
             self.assertEqual(self.confirm(path, page).status_code, 302)
         loan.refresh_from_db()
@@ -217,16 +217,17 @@ class StaffCompletionTests(WorkspaceTestCase):
         )
         self.assert_unposted(loan)
 
-    def test_retained_workflow_does_not_reintroduce_separate_stages(self):
+    def test_changed_workflow_rejects_previously_reviewed_combined_completion(self):
         actor, _ = self.staff("changed-workflow")
         loan, path, _, _ = self.start_review()
         self.client.force_login(actor)
         page = self.client.get(path)
-        Company.objects.filter(pk=self.tenant.pk).update(loan_workflow="EXTENDED")
-        self.assertEqual(self.confirm(path, page).status_code, 302)
-        loan.refresh_from_db()
-        self.assertEqual(loan.state, "ACTIVE")
-        self.assertEqual(loan.loan_events.filter(event_kind="DISBURSAL").count(), 1)
+        set_loan_workflow(actor=self.owner, mode="EXTENDED")
+        self.assertContains(self.confirm(path, page), "separate approval and disbursal")
+        fresh = self.client.get(path)
+        self.assertContains(fresh, "Approve loan")
+        self.assertNotContains(fresh, "Confirm payout")
+        self.assert_unposted(loan)
 
     def test_staff_payout_failure_rolls_back_approval_numbering_and_events(self):
         actor, _ = self.staff("rollback-counter")
@@ -234,7 +235,7 @@ class StaffCompletionTests(WorkspaceTestCase):
         loan, path, _, page = self.start_review()
         sequence = list(m.LoanNumberSequence.objects.values())
         with patch(
-            "apps.tenant_apps.loans.services.loan_workflow._record_pawn_disbursal",
+            "apps.tenant_apps.loans.services.loan_workflow.disburse_pawn_loan",
             side_effect=ValueError("Fixture payout failed"),
         ):
             self.assertContains(self.confirm(path, page), "Fixture payout failed")
@@ -282,7 +283,7 @@ class StaffCompletionTests(WorkspaceTestCase):
         actor, grants = self.staff("exception-counter")
         self.client.force_login(actor)
         page = self.client.get(path)
-        self.assertNotContains(page, "Record loan")
+        self.assertNotContains(page, "Confirm payout")
         self.assertEqual(self.confirm(path, page).status_code, 403)
         with self.assertRaises(PermissionDenied):
             self.command(loan, actor, page.context["form"].initial["review_token"])
@@ -293,7 +294,7 @@ class StaffCompletionTests(WorkspaceTestCase):
         )
         grants.add(permission)
         page = self.client.get(path)
-        self.assertContains(page, "Record loan")
+        self.assertContains(page, "Confirm payout")
         self.assertEqual(self.confirm(path, page).status_code, 302)
         self.assertEqual(
             loan.approval_snapshots.get().payload["ltv_exception_authorization"][
@@ -306,15 +307,15 @@ class StaffCompletionTests(WorkspaceTestCase):
             self.command(loan, actor, page.context["form"].initial["review_token"])
 
     def test_three_staff_can_handoff_with_only_their_stage_permissions(self):
-        Company.objects.filter(pk=self.tenant.pk).update(loan_workflow="EXTENDED")
+        set_loan_workflow(actor=self.owner, mode="EXTENDED")
         preparer, _ = self.staff("preparer", ("data_view", "data_create", "data_edit"))
         approver, _ = self.staff("approver", ("data_view", "loan_approve"))
         cashier, _ = self.staff("cashier", ("data_view", "loan_disburse"))
         self.client.force_login(preparer)
         loan, path, _, page = self.start_review()
-        self.assertNotContains(page, "Record loan")
+        self.assertNotContains(page, "Confirm payout")
         self.assertNotContains(page, ">Approve loan<")
-        self.assertContains(self.detail(loan), "Draft — not yet recorded")
+        self.assertContains(self.detail(loan), "Draft — awaiting approval")
         approve = reverse(
             "workspace_loans:pawn_loan_approve", args=[self.tenant.slug, loan.pk]
         )
@@ -325,12 +326,8 @@ class StaffCompletionTests(WorkspaceTestCase):
         self.client.force_login(cashier)
         self.assertEqual(self.client.post(approve).status_code, 403)
         self.client.force_login(approver)
-        self.assertNotContains(self.client.get(path), ">Approve loan<")
+        self.assertContains(self.client.get(path), "Approve loan")
         self.assertEqual(self.client.post(approve).status_code, 302)
-        self.assert_unposted(loan)
-        from apps.tenant_apps.loans.services.pawn_lifecycle import approve_pawn_loan
-
-        approve_pawn_loan(loan.pk, actor=approver)
         self.assertContains(self.detail(loan), "Approved — awaiting payout")
         self.assertIsNone(self.detail(loan).context["primary_action"])
         self.assertEqual(
@@ -358,13 +355,13 @@ class StaffCompletionTests(WorkspaceTestCase):
         )
 
     def test_same_authorized_staff_can_perform_both_separate_stages(self):
-        Company.objects.filter(pk=self.tenant.pk).update(loan_workflow="EXTENDED")
+        set_loan_workflow(actor=self.owner, mode="EXTENDED")
         actor, _ = self.staff("flexible-counter")
         self.client.force_login(actor)
         loan, path, _, page = self.start_review()
-        self.assertNotContains(page, ">Approve loan<")
-        self.assertContains(page, 'value="record"')
-        self.assertContains(self.detail(loan), "Draft — not yet recorded")
+        self.assertContains(page, "Approve loan")
+        self.assertNotContains(page, "Confirm payout")
+        self.assertContains(self.detail(loan), "Draft — awaiting approval")
         self.assertEqual(
             self.client.post(
                 reverse(
@@ -374,10 +371,6 @@ class StaffCompletionTests(WorkspaceTestCase):
             ).status_code,
             302,
         )
-        self.assert_unposted(loan)
-        from apps.tenant_apps.loans.services.pawn_lifecycle import approve_pawn_loan
-
-        approve_pawn_loan(loan.pk, actor=actor)
         number = m.PawnLoan.objects.get(pk=loan.pk).loan_number
         # An approved loan remains payable after a workflow switch.
         set_loan_workflow(actor=self.owner, mode="SIMPLE")

@@ -294,9 +294,6 @@ class PaperHistoryForm(forms.Form):
             or self.data.get("routine_entry") in ("on", "true", "True", "1")
         )
         self.terms = None
-        incoming_terms = (
-            self.data.copy() if self.is_bound and "borrower" in self.data else None
-        )
         self.source_license_resolved = False
         if not auto_source_license:
             self.fields["source_license_from_setup"].widget = forms.HiddenInput()
@@ -529,70 +526,6 @@ class PaperHistoryForm(forms.Form):
                                     )
                                 except ValueError, TypeError, ArithmeticError:
                                     pass
-                    if incoming_terms is not None and self.itemized:
-                        # Expanding original details must not replace a typed
-                        # tenure or item rate with the standing suggestion.
-                        entered = {"tenure": incoming_terms.get("tenure_months")}
-                        entered.update(
-                            {
-                                name: value
-                                for name, value in incoming_terms.items()
-                                if name.endswith("-interest_rate_override")
-                            }
-                        )
-                        changed = False
-                        for name, value in entered.items():
-                            if value not in (None, ""):
-                                try:
-                                    differs = Decimal(
-                                        str(data.get(name) or "0")
-                                    ) != Decimal(str(value))
-                                except ArithmeticError:
-                                    differs = True
-                                changed = changed or differs
-                                data[name] = value
-                        if changed:
-                            data["exceptions"] = "on"
-                            reasons = [
-                                value
-                                for name, value in incoming_terms.items()
-                                if name.endswith("-interest_override_reason") and value
-                            ]
-                            data.setdefault(
-                                "exception_reason", "; ".join(reasons)[:160]
-                            )
-                            try:
-                                from apps.tenant_apps.loans.services.recorded_items import (
-                                    effective_rate,
-                                    monthly_interest,
-                                )
-
-                                count = max(
-                                    0,
-                                    min(
-                                        100,
-                                        int(data.get("collateral-TOTAL_FORMS") or 0),
-                                    ),
-                                )
-                                entered_items = [
-                                    {
-                                        "principal": data.get(
-                                            f"collateral-{index}-allocated_principal"
-                                        ),
-                                        "rate": data.get(
-                                            f"collateral-{index}-interest_rate_override"
-                                        ),
-                                    }
-                                    for index in range(count)
-                                    if data.get(f"collateral-{index}-DELETE")
-                                    not in ("on", "1", "true")
-                                ]
-                                data["rate"] = str(effective_rate(entered_items))
-                                self.item_monthly = monthly_interest(
-                                    entered_items, Decimal(data["currency_quantum"])
-                                )
-                            except ArithmeticError, ValueError, TypeError:
-                                pass  # Bound field errors retain malformed input.
                     data["payout_basis"] = data.get("payout_basis") or "PROCEEDS"
                     data["confirmed_rule"] = "on"
                     self.data = data
@@ -1164,10 +1097,6 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
         initial["include_old_series"] = True
     if not draft and request.GET.get("party"):
         initial["borrower_id"] = request.GET["party"]
-    if not draft and not archive_id and request.GET.get("number"):
-        initial.update(
-            number=request.GET["number"], source_reference=request.GET["number"]
-        )
     if archive_id and draft:
         raise PermissionDenied(
             "Archive admission and existing draft recording are separate source contexts."
@@ -1208,8 +1137,7 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
             for row in facts["payments"] or []
         ]
     intent = (
-        getattr(request, "loan_entry_intent", "")
-        or (post.get("intent_token", "") if post is not None else "")
+        post.get("intent_token", "") if post is not None else ""
     ) or new_recording_intent(
         workspace=workspace,
         actor=actor,
@@ -1246,8 +1174,6 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
         ),
     )
     form.saved_draft = draft is not None and not prepared
-    if getattr(request, "loan_entry_token_error", None):
-        form.add_error(None, request.loan_entry_token_error)
     if prepared:
         form.fields["exception_reason"].label = "Agreement or source note"
         form.preparation_reason = initial["exception_reason"]
@@ -1408,48 +1334,6 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
             data = _data(form, rows, collateral)
             correction_reason = data.pop("correction_reason", None)
             reconciliation = data.pop("reconciliation", "")
-            if (
-                routine_editor
-                and post.get("action") == "record"
-                and not origination_correction
-            ):
-                from apps.tenant_apps.loans.services.recorded_entry_photos import (
-                    record_completed_entry,
-                )
-
-                actual = [
-                    row
-                    for row in collateral
-                    if row.cleaned_data and not row.cleaned_data.get("DELETE")
-                ]
-                loan, created = record_completed_entry(
-                    workspace=workspace,
-                    actor=actor,
-                    data=data,
-                    intent_token=intent,
-                    draft_id=draft.pk if prepared else None,
-                    expected_revision=(
-                        post.get("preparation_revision") if prepared else None
-                    ),
-                    photos=tuple(
-                        (index, row.cleaned_data["photograph"])
-                        for index, row in enumerate(actual, 1)
-                        if row.cleaned_data.get("photograph")
-                    ),
-                )
-                messages.success(
-                    request,
-                    (
-                        "Loan recorded."
-                        if created
-                        else "This form already saved a loan; no duplicate was created."
-                    ),
-                )
-                return redirect(
-                    "workspace_loans:pawn_loan_detail",
-                    workspace_slug=workspace.slug,
-                    pk=loan.pk,
-                )
             if (
                 routine_editor
                 and post.get("action") in ("save_draft", "preview")
@@ -1641,7 +1525,6 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
                 _preparation_revision(post, draft) if prepared else ""
             ),
             can_review_completed=request.loans_workspace_access.can("data.edit"),
-            can_record_completed=_can_confirm_completed(request, draft, rows),
             agreement_only_review=agreement_only_review and agreement is not None,
             reviewing_preparation=bool(review)
             or (agreement_only_review and agreement is not None),

@@ -5,20 +5,20 @@
 <div hx-history="false" data-origination-review>
 <div class="mb-4"><a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}">&larr; {{ loan.display_reference }}</a>
 <h1 class="h3 mt-2">{% translate "Review loan" %}</h1>
-<p>{% if can_confirm %}{% translate "Record loan accepts the agreement as active and records the payout on its loan date. It does not send a bank transfer." %}{% else %}{% translate "Check the agreement. An authorized colleague can record it as active." %}{% endif %}</p></div>
+<p>{% if can_confirm %}{% translate "Confirm only after paying the customer. This records payment and activates the loan; it does not send a bank transfer." %}{% else %}{% translate "Check the agreement before approval. Payout will be recorded separately by authorized staff." %}{% endif %}</p></div>
 <div class="loan-workflow-grid"><div class="loan-workflow-main">
 {% include "components/forms/accessible.html#errors" %}
 {% if review_changes %}<section class="alert alert-warning" aria-labelledby="review-changes-title"><h2 class="h5" id="review-changes-title">Changed since your review</h2><p>No payout was recorded. Review the current terms again before confirming.</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Term</th><th>Previously reviewed</th><th>Current</th></tr></thead><tbody>{% for change in review_changes %}<tr><th>{{ change.field }}</th><td class="text-break">{{ change.before }}</td><td class="text-break">{{ change.after }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
 {% include "loans/pawn/_origination_review.html#review" %}
 {% if preparation_attention %}<p class="alert alert-warning" role="status">{{ preparation_attention }}{% if can_edit_loan %} <a href="{% url 'workspace_loans:pawn_loan_update' request.workspace.slug loan.pk %}">Edit draft</a>{% endif %}</p>{% endif %}
 {% if can_confirm %}<div class="card card-body mb-3">
-<h2 class="h5">{% translate "Record this loan" %}</h2>
+<h2 class="h5">{% translate "What confirmation records" %}</h2>
 <form method="post" novalidate>{% csrf_token %}
 {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% for field in form.visible_fields %}{% include "components/forms/accessible.html#field" %}{% endfor %}
-<div class="d-flex flex-wrap gap-2">{% if available %}<button type="submit" class="btn btn-primary" name="action" value="record">{% translate "Record loan" %}</button>{% endif %}
+<div class="d-flex flex-wrap gap-2">{% if available %}<button type="submit" class="btn btn-primary">{% translate "Confirm payout" %}</button>{% endif %}
 <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}">{% translate "Back to loan" %}</a></div>
-</form></div>{% else %}<div class="card card-body mb-3"><h2 class="h5">{% if available %}Ready to record{% else %}Needs attention{% endif %}</h2>{% if available %}<p>Staff with the required loan-recording permissions can record this agreement as active. This draft has not recorded a payout.</p>{% endif %}{% if can_edit_loan %}<a class="mt-2" href="{% url 'workspace_loans:pawn_loan_update' request.workspace.slug loan.pk %}">Edit draft</a>{% endif %}</div>{% endif %}
+</form></div>{% else %}<div class="card card-body mb-3"><h2 class="h5">{% if available %}Ready for approval{% else %}Needs attention{% endif %}</h2>{% if available and can_approve %}<form method="post" action="{% url 'workspace_loans:pawn_loan_approve' request.workspace.slug loan.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Approve loan</button></form>{% elif available %}<p>An authorized approver can complete the next step. This draft has not been approved or paid.</p>{% endif %}{% if can_edit_loan %}<a class="mt-2" href="{% url 'workspace_loans:pawn_loan_update' request.workspace.slug loan.pk %}">Edit draft</a>{% endif %}</div>{% endif %}
 <p class="small">{% translate "If the terms or rates changed, refresh the review and check the amounts again before confirming." %} <a href="{% url 'workspace_loans:pawn_loan_review_disburse' request.workspace.slug loan.pk %}">{% translate "Refresh review" %}</a></p>
 <details data-guidance-disclosure><summary>{% translate "Documents after payout" %}</summary><p class="small">{% translate "After payment is recorded, open the loan documents to download or print them." %}</p></details>
 </div><details class="mb-3"><summary>Loan and collateral details</summary><div class="mt-3">{% include "loans/pawn/_loan_summary.html" %}</div></details></div>

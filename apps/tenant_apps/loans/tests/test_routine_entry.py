@@ -184,19 +184,19 @@ class RoutineEntryTests(WorkspaceTestCase):
             self.assertNotContains(configured, retired)
         self.assertNotContains(configured, "data-entry-override")
 
-    def test_old_entry_link_is_supported_without_using_workspace_default(self):
+    def test_entry_query_cannot_override_workspace_default(self):
         self.set_entry_path("DIRECT")
         client, path = self._entry_client()
         query_page = client.get(path + "?entry=paper")
-        self.assertEqual(query_page.context["entry_purpose"], "paper")
+        self.assertEqual(query_page.context["entry_purpose"], "direct")
         self.assertContains(query_page, "New loan")
         self.assertNotContains(query_page, "Workspace payout:")
         self.assertNotContains(query_page, 'name="entry_selection"')
 
         self.set_entry_path("PAPER")
         paper_page = client.get(path)
-        self.assertEqual(paper_page.context["entry_purpose"], "direct")
-        self.assertContains(paper_page, "Record loan")
+        self.assertEqual(paper_page.context["entry_purpose"], "paper")
+        self.assertContains(paper_page, "Record completed payout")
         self.assertNotContains(paper_page, "Workspace payout:")
         self.assertNotContains(paper_page, 'name="entry_selection"')
 
@@ -633,12 +633,12 @@ class RoutineEntryTests(WorkspaceTestCase):
         )
         self.assertEqual(m.PawnLoan.objects.count(), count)
 
-    def test_saved_workspace_choice_does_not_route_the_new_form(self):
+    def test_workspace_path_is_not_changed_by_stale_query_or_form_values(self):
         self.set_entry_path("PAPER")
         client, path = self._entry_client()
-        page = client.get(path)
-        self.assertEqual(page.context["entry_purpose"], "direct")
-        self.assertContains(page, "Original loan details")
+        page = client.get(path + "?entry=direct")
+        self.assertEqual(page.context["entry_purpose"], "paper")
+        self.assertEqual(page.context["form"]["tenure"].value(), 12)
         self.assertNotContains(page, 'name="entry_selection"')
 
     def test_invalid_item_retains_entered_facts_and_does_not_allocate_number(self):

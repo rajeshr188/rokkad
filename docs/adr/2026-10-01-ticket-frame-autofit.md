@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: loans
-updated: 2026-10-01
+updated: 2026-11-16
 tags: [loans, tickets, pdf]
 ---
 
@@ -34,3 +34,12 @@ issued PDFs continue to reprint their stored bytes; published definitions are no
 edited in place. There is no schema migration. Review fictional PDFs visually and
 real ticket output only on the production host, without issuing documents during
 verification. Physical printer calibration remains separate.
+
+## 16 November: non-monotonic wrapping correction
+
+The [JCL C08099 incident](../implementation/jcl-ticket-contact-autofit-20261116.md)
+shows that actual ReportLab line widths need not improve monotonically as fonts
+shrink. Minimum-font failure is not proof that no size fits. Measure descending
+tenths after the configured size fails, preserving the largest valid size and
+the existing 6 pt/readability/complete-text bounds. The corrected renderer uses
+`layout-reportlab-profile-v4-fit3`; earlier issued artifacts remain unchanged.

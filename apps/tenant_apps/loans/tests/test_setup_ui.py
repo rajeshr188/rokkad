@@ -130,7 +130,11 @@ class LoansSetupUiTests(WorkspaceTestCase):
         payload.update(
             economic_confirm="1",
             economic_acknowledged="on",
-            economic_review_token=response.context[key],
+            economic_review_token=(
+                response.context["narrow_forms"][0]["token"]
+                if key == "series_review_token"
+                else response.context[key]
+            ),
         )
         return self.tenant_post(reverse("loans:pawn_economics_setup"), payload)
 
@@ -198,7 +202,7 @@ class LoansSetupUiTests(WorkspaceTestCase):
                 "metal_rates": False,
             },
         )
-        self.assertContains(page, "Open Economic Setup")
+        self.assertContains(page, "Set up lending rules")
         self.assertEqual(page.context["next_setup_step"]["key"], "economics")
         self.assertContains(page, "Next setup step")
         self.assertNotContains(page, "Metal buying rates")
@@ -280,15 +284,15 @@ class LoansSetupUiTests(WorkspaceTestCase):
     def test_owner_can_seed_review_activate_and_retire_loan_products(self):
         response = self.tenant_post(reverse("loans:loan_product_seed_defaults"))
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(LoanProduct.objects.filter(workspace=self.tenant).count(), 4)
+        self.assertEqual(LoanProduct.objects.filter(workspace=self.tenant).count(), 1)
         version = LoanProductVersion.objects.get(
-            product__workspace=self.tenant, product__code="GOLD-BULLET"
+            product__workspace=self.tenant, product__code="GOLD-FLEXIBLE"
         )
         page = self.tenant_get(reverse("loans:loan_product_list"))
-        self.assertContains(page, "Single-payment bullet")
-        self.assertContains(page, "Operational only; DPD date unchanged")
-        self.assertContains(page, "Choose your lending products")
-        self.assertContains(page, "Enable for new loans", count=4)
+        self.assertContains(page, "Flexible bullet")
+        self.assertContains(page, "this does not move the payment due date")
+        self.assertContains(page, "Your repayment type")
+        self.assertContains(page, "Enable for new loans", count=1)
         self.assertNotContains(page, "Seed four standard products")
         self.assertNotContains(page, "Catalog active")
         self.assertNotContains(
@@ -813,7 +817,7 @@ class LoansSetupUiTests(WorkspaceTestCase):
         self.assertEqual(policy.partial_month_method, "SLAB")
         self.assertEqual(PawnMetalInterestRatePolicy.objects.count(), 2)
         page = self.tenant_get(reverse("loans:pawn_economics_setup"))
-        self.assertContains(page, "Business lending terms")
+        self.assertContains(page, "Lending rules")
         self.assertContains(page, "Gold")
         self.assertContains(page, "Silver")
         self.assertContains(page, "Compound")
@@ -877,15 +881,15 @@ class LoansSetupUiTests(WorkspaceTestCase):
     def test_policy_forms_render_hindi_labels_and_linked_fields(self):
         self.client.cookies["django_language"] = "hi"
         page = self.tenant_get(reverse("loans:pawn_economics_setup"))
-        self.assertContains(page, "व्यवसाय की ऋण शर्तें")
+        self.assertContains(page, "ऋण नियम")
         self.assertContains(page, "सोना: मासिक ब्याज (%)")
-        self.assertContains(page, "नीति का लागू क्षेत्र")
-        self.assertContains(page, "शुल्क नीति सहेजें")
+        self.assertContains(page, "लागू क्षेत्र")
+        self.assertContains(page, "शुल्क सहेजें")
         monitoring = self.tenant_get(
             reverse("loans:pawn_economics_setup") + "?section=monitoring"
         )
         self.assertContains(monitoring, "गिरवी का जोखिम और साक्ष्य की उम्र")
-        self.assertContains(page, "प्रारंभिक मासिक दरें")
+        self.assertContains(page, "मासिक ब्याज और सामान्य अवधि")
         self.assertContains(page, f'value="{timezone.localdate().isoformat()}"')
 
     def test_legacy_verification_page_is_explicit_scoped_and_does_not_activate_on_get(

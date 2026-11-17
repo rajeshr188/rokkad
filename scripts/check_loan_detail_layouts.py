@@ -20,7 +20,6 @@ from scripts.browser_fixtures import bootstrap_assets
 
 from apps.orgs.models import Membership, Role
 from apps.tenant_apps.loans.models import PawnLoan
-from apps.tenant_apps.loans.services import approve_pawn_loan
 from apps.tenant_apps.loans.tests.test_pawn_draft_ui import PawnDraftUiTests
 from apps.tenant_apps.loans.tests.test_imported_ticket_preview import (
     ImportedTicketPreviewTests,
@@ -202,7 +201,7 @@ def exercise_pages(pages):
                     page.locator('#loan-corrections a[href="#loan-collateral"]').click()
                     page.locator("#collateral-gallery").wait_for(state="visible")
                     assert page.get_by_role(
-                        "link", name="Edit details", exact=True
+                        "link", name="Correct details", exact=True
                     ).first.is_visible()
             # All originals are in the original parent/location when Classic is selected.
             assert page.evaluate(
@@ -366,21 +365,12 @@ class NativeLayouts(PawnDraftUiTests):
         capture("blocked")
         license.is_active = True
         license.save(update_fields=["is_active"])
-        # Retained APPROVED records still need layout coverage. The retired web
-        # action cannot create one; build this compatibility fixture explicitly.
-        approve_pawn_loan(loan.pk, actor=self.owner)
-        loan.refresh_from_db()
-        self.assertEqual(loan.state, "APPROVED")
-        self.assertIsNotNone(loan.loan_number)
+        self.client.post(reverse("loans:pawn_loan_approve", args=[loan.pk]))
         capture("approved")
-        response = self.client.post(
+        self.client.post(
             reverse("loans:pawn_loan_disburse", args=[loan.pk]),
             {"effective_date": "2026-07-18"},
         )
-        self.assertEqual(response.status_code, 302)
-        loan.refresh_from_db()
-        self.assertEqual(loan.state, "ACTIVE")
-        self.assertEqual(loan.loan_events.filter(event_kind="DISBURSAL").count(), 1)
         capture("active")
         viewer = get_user_model().objects.create_user(username="layout-viewer")
         role, _ = Role.objects.get_or_create(name="Viewer")

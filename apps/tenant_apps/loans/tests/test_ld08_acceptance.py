@@ -85,7 +85,7 @@ class GeneratedLakshmiAcceptanceTests(WorkspaceTestCase):
             actor=self.actor,
         )
         path = reverse("workspace_loans:pawn_loan_create", args=[self.tenant.slug])
-        page = self.client.get(path, {"number": "LD08-FICTIONAL-001"})
+        page = self.client.get(path)
         self.assertEqual(page.context["entry_purpose"], "paper")
         values = dict(
             borrower_id=self.data["borrower_id"],
@@ -95,7 +95,7 @@ class GeneratedLakshmiAcceptanceTests(WorkspaceTestCase):
             date=self.original_date.isoformat(),
             source_reference="FICTIONAL acceptance book / page 1",
             routine_entry="on",
-            submission_token=page.context["submission_token"],
+            entry_mode="paper",
             intent_token=page.context["intent_token"],
             action="preview",
             payout_basis="CASH",
