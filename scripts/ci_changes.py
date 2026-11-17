@@ -18,7 +18,9 @@ DOC_FOLDERS = ("docs/implementation/", "docs/plans/", "docs/archive/")
 LOAN_UI_FILES = frozenset(
     {
         "templates/loans/pawn/detail.html",
+        "templates/loans/pawn/_detail_actions.html",
         "templates/loans/pawn/_detail_header.html",
+        "templates/loans/pawn/_evidence_quality.html",
         "templates/loans/pawn/_correction_actions.html",
         "static/css/loan-detail-layouts.css",
         "static/js/loan-sections.js",

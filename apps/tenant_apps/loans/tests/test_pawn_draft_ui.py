@@ -1274,6 +1274,11 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertIn(self.party.party_code, label)
 
         form = response.context["form"]
+        product = form.fields["product_version"].queryset.get()
+        self.assertEqual(
+            form.fields["product_version"].label_from_instance(product),
+            "Flexible bullet loan · version 1",
+        )
         self.assertNotIn("license", form.fields)
         self.assertIn("series", form.fields)
         self.assertContains(response, "Series (license / register)")
@@ -3157,6 +3162,11 @@ class PawnDraftUiTests(WorkspaceTestCase):
             ),
         )
         self.assertContains(detail, "More loan actions")
+        self.assertContains(detail, 'class="loan-detail-header', count=1)
+        self.assertContains(detail, f">{loan.display_reference}</h1>", count=1)
+        self.assertNotContains(detail, "data-loan-classic-header")
+        self.assertContains(detail, "data-loan-original-terms", count=1)
+        self.assertNotContains(detail, 'aria-label="Loan summary"')
         self.assertContains(detail, 'href="#loan-overview"')
         self.assertContains(detail, 'id="loan-overview"')
         self.assertContains(

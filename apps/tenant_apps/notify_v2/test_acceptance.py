@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 import requests
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import Http404
 from django.db import (
     DatabaseError,
     connection,
@@ -520,7 +521,7 @@ class WorkspaceWhatsAppAcceptanceTests(TransactionTestCase):
             )
         self.assertEqual(WhatsAppAcceptanceRun.objects.count(), 0)
 
-    def test_get_page_is_read_only_and_member_cannot_enter_test_form(self):
+    def test_connection_test_page_is_closed_and_member_remains_denied(self):
         from apps.tenant_apps.notify_v2.acceptance_views import acceptance_setup
 
         self.get.reset_mock()
@@ -528,10 +529,8 @@ class WorkspaceWhatsAppAcceptanceTests(TransactionTestCase):
             "/w/wa-test/notifications/settings/whatsapp-cloud/test/"
         )
         request.workspace, request.user = self.workspace, self.owner
-        with workspace_context(self.workspace.pk):
-            response = acceptance_setup(request)
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Test business WhatsApp connection")
+        with workspace_context(self.workspace.pk), self.assertRaises(Http404):
+            acceptance_setup(request)
         self.get.assert_not_called()
         self.post.assert_not_called()
         request.user = self.member

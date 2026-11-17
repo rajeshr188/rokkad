@@ -337,6 +337,13 @@ class BusinessJourneyTests(WorkspaceTestCase):
         self.assertFalse(PawnLoan.objects.filter(workspace=self.tenant).exists())
         self.assertFalse(PawnLoanEvent.objects.filter(workspace=self.tenant).exists())
 
+    def test_active_repayment_type_is_described_as_enabled(self):
+        self.configure()
+        response = self.client.get(self.url, {"step": "lending", "path": "new"})
+        self.assertContains(response, "Flexible bullet lending is enabled")
+        self.assertNotContains(response, "Review and enable this repayment type")
+        self.assertNotContains(response, "Optional business WhatsApp")
+
     def test_review_uses_saved_series_rate_and_fee_without_fictitious_customer(self):
         licence, series, policy = self.configure()
         PawnLoanFeePolicy.objects.create(

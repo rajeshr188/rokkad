@@ -55,7 +55,9 @@ class WorkspaceBusinessEntrypointTests(TestCase):
         from django.core.cache import cache
         from apps.tenancy.context import workspace_context
         from apps.tenant_apps.rates.facade import (
-            RATE_FOUND, RATE_MISSING, get_latest_commodity_valuation_rate,
+            RATE_FOUND,
+            RATE_MISSING,
+            get_latest_commodity_valuation_rate,
         )
         from apps.tenant_apps.rates.models import Rate, RateSource
 
@@ -64,33 +66,49 @@ class WorkspaceBusinessEntrypointTests(TestCase):
         outage = Mock(side_effect=ConnectionError("Simulated default-cache outage"))
         scope = {"workspace_slug": self.workspace.slug}
         data = {
-            "rate_source": source.pk, "metal": "Gold", "currency": "INR",
-            "purity": "24k", "buying_rate": "7000.00", "selling_rate": "7100.00",
+            "rate_source": source.pk,
+            "metal": "Gold",
+            "currency": "INR",
+            "purity": "24k",
+            "buying_rate": "7000.00",
+            "selling_rate": "7100.00",
         }
         with patch.multiple(cache, get=outage, set=outage, delete=outage):
-            response = self.client.get(reverse("workspace_rates:rate_list", kwargs=scope))
+            response = self.client.get(
+                reverse("workspace_rates:rate_list", kwargs=scope)
+            )
             self.assertEqual(response.status_code, 200)
-            response = self.client.post(reverse("workspace_rates:rate_create", kwargs=scope), data)
+            response = self.client.post(
+                reverse("workspace_rates:rate_create", kwargs=scope), data
+            )
             self.assertEqual(response.status_code, 302)
             with workspace_context(self.workspace.pk):
                 lookup = get_latest_commodity_valuation_rate(
-                    commodity_code="GOLD", as_of=timezone.localdate(),
+                    commodity_code="GOLD",
+                    as_of=timezone.localdate(),
                 )
                 self.assertEqual(lookup.status, RATE_FOUND)
                 self.assertEqual(lookup.rate.buying_rate, Decimal("7000.00"))
                 rate_id = lookup.rate.pk
             detail_scope = {**scope, "pk": rate_id}
-            response = self.client.get(reverse("workspace_rates:rate_detail", kwargs=detail_scope))
+            response = self.client.get(
+                reverse("workspace_rates:rate_detail", kwargs=detail_scope)
+            )
             self.assertEqual(response.status_code, 200)
             data["buying_rate"] = "7200.00"
             data["reason"] = "Correct amount"
-            response = self.client.post(reverse("workspace_rates:rate_update", kwargs=detail_scope), data)
+            response = self.client.post(
+                reverse("workspace_rates:rate_update", kwargs=detail_scope), data
+            )
             self.assertEqual(response.status_code, 302)
             with workspace_context(self.workspace.pk):
                 lookup = get_latest_commodity_valuation_rate(commodity_code="GOLD")
                 self.assertEqual(lookup.rate.buying_rate, Decimal("7200.00"))
                 detail_scope["pk"] = lookup.rate.pk
-            response = self.client.post(reverse("workspace_rates:rate_delete", kwargs=detail_scope), {"reason": "Withdraw test quote"})
+            response = self.client.post(
+                reverse("workspace_rates:rate_delete", kwargs=detail_scope),
+                {"reason": "Withdraw test quote"},
+            )
             self.assertEqual(response.status_code, 302)
             with workspace_context(self.workspace.pk):
                 self.assertTrue(Rate.objects.filter(pk=rate_id).exists())
@@ -123,3 +141,20 @@ class WorkspaceBusinessEntrypointTests(TestCase):
                     response,
                     "Select a workspace before accessing this feature.",
                 )
+
+    def test_loans_root_opens_the_supported_loan_directory(self):
+        response = self.client.get(
+            reverse(
+                "workspace_slug_loans",
+                kwargs={"workspace_slug": self.workspace.slug},
+            )
+        )
+
+        self.assertRedirects(
+            response,
+            reverse(
+                "workspace_slug_loan_list",
+                kwargs={"workspace_slug": self.workspace.slug},
+            ),
+            fetch_redirect_response=False,
+        )

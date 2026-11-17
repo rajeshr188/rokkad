@@ -35,7 +35,7 @@ class SharedFormSubmissionGuardTests(SimpleTestCase):
             "templates/data_portability/export.html",
             "templates/data_portability/loan_history_review.html",
             "templates/loans/pawn/closed_position_detail.html",
-            "templates/loans/pawn/detail.html",
+            "templates/loans/pawn/_detail_actions.html",
             "templates/loans/pawn/recovery_backup.html",
             "templates/loans/statutory/pledge_book.html",
         )

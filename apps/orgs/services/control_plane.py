@@ -30,7 +30,7 @@ def _prepare_workspace_loan_products(*, workspace, actor, request):
     )
 
     with workspace_context(workspace.pk):
-        seed_default_loan_products(actor=actor, request=request, primary_only=True)
+        seed_default_loan_products(actor=actor, request=request)
 
 
 def assert_verified_invitation_identity(*, invitation, user):

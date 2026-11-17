@@ -15,6 +15,96 @@ approvals are not authority to repeat an operation.
 
 ## Current product direction
 
+- The 17 November [MVP reassessment](implementation/mvp-consolidation-reassessment-20261117.md)
+  replaces the earlier pre-release sequence. Setup consolidation is deployed and
+  the bounded prospective policy-caller pass is complete: setup requirements and
+  its detailed checklist share one dated series-policy/rate helper, while appraisal,
+  transaction, historical and saved-agreement contracts remain separate. Next
+  continue ordinary Pawn presentation/read ownership: both supported detail layouts
+  now use one canonical server-rendered header, with Classic still the no-JavaScript
+  fallback and Tabs moving the same blocks client-side. Ordinary detail actions
+  now have one server-rendered owner; imported openings no longer repeat their
+  close/release action. Keep collectible servicing position distinct from finalized
+  recorded balance. Evidence behind these amounts is the detail-page owner for
+  optional book-reconciliation status, explanation and controls; retained source
+  facts and unavailable-history warnings remain separate. Ordinary detail no longer
+  repeats a Classic-only sticky summary: its canonical header owns identity,
+  principal and rate, while original terms own tenure/licence/product. Action and
+  confirmation forms retain their contextual summary. The redundant Workspace
+  `/loans/` application-choice page is
+  retired; it redirects to the loan directory, which retains New loan. Obtain the privacy-bounded
+  production inventory separately. Funding, Khata, auctions,
+  imports, document versions and Notify remain supported until source/data/recovery
+  evidence and an owner decision select stop-create/read-only/retirement. Never
+  use file counts, hidden navigation or a point-in-time zero as deletion proof.
+- The Phase 4 ordinary servicing audit confirms one atomic writer per repayment,
+  full release, renewal, recognition/capitalization and reversal responsibility.
+  Paper, batch, correction, aggregate-renewal and mistaken-closure paths are narrow
+  evidence adapters, not duplicate engines. Do not replace small action queries
+  with the heavy detail loader or add prepared-read APIs without measured need.
+- Phase 5 keeps Loan Health as the owner of saved assessment freshness, refresh
+  work, worker readiness, alerts and detailed saved evidence. Everyday loan detail
+  keeps a concise live maturity/DPD/overdue/valuation/LTV/severity summary plus the
+  independent evidence disclosure. Dashboard GETs aggregate saved assessments;
+  monitoring setup owns warning configuration. Do not add another risk store,
+  scheduler, queue or cache without measured need.
+- Notify v2's demonstrated MVP kernel is Loans intent plus frozen recipient/content,
+  template version, scheduled job, delivery-time Loans readiness, digital artifact,
+  attempt/provider outcome and idempotent provider identity. Non-loan domains,
+  SMS/letter/post/in-app, generic renderers/admin creation and batch creation lack a
+  current runtime creator. Preserve historical readers. Workspace WhatsApp outbound
+  customer delivery remains closed, but its authenticated inbound callback also
+  supports Party phone verification and cannot be removed as an isolated feature.
+  Use `check_notify_v2_inventory --all-workspaces` for the preferred aggregate-only
+  production evidence shape; it merges scoped RLS reads without emitting Workspace
+  identity. `--workspace-id <id>` is for fictional or explicitly approved scoped
+  diagnosis. Both run repeatable-read/read-only and exclude identities, content,
+  payloads, paths and provider identifiers. A local empty result is never
+  production retirement evidence.
+- The owner approved the Notify MVP boundary on 17 November. The aggregate-only
+  production run covered six Workspaces and found no batches, policies, artifacts,
+  email jobs or webhook receipts; only two failed General/WhatsApp acceptance jobs,
+  one enabled integration and retained acceptance evidence existed. Generic admin
+  is therefore inspection-only and Workspace WhatsApp setup/test creation is closed.
+  Keep Loans creation, authenticated webhook/Party verification compatibility and
+  all historical readers. This is stop-create/read-only authority, not schema or
+  stored-row deletion authority.
+- On 17 November the owner explicitly removed Khata from the MVP consolidation
+  sequence and selected leaving it as-is. Do not inventory, hide, stop creation,
+  narrow servicing or propose Khata code/schema retirement as part of this plan.
+  Its financial, custody, Party, dashboard, document, export and recovery contracts
+  remain supported. Reopening that scope requires a new owner decision.
+- The owner also excludes Funding/repledging from this MVP. It is intentionally
+  not enabled now but is required for a later release. Retain its models, writers,
+  readers, custody/reversal evidence, tests and recovery compatibility; do not run
+  an MVP production inventory, expose/activate it, or retire it under the current
+  consolidation plan. Later activation requires its own release acceptance.
+- The final MVP pass is limited to creation breadth for product versions, advanced
+  lending policy scopes/methods and configurable layout/print-profile authoring.
+  Product bindings, frozen policies, assignments, issued documents, artifacts,
+  reprints and recovery are retained evidence. Use
+  `check_mvp_configuration_inventory --all-workspaces` for the anonymous aggregate
+  evidence shape; it excludes identities, references, financial values, names,
+  definitions, payloads and paths. Production execution and every resulting
+  stop-create decision require explicit owner authority.
+- The authorized final production aggregate covered six Workspaces. Every
+  product-bound loan uses flexible partial payment; installment, single-payment
+  bullet and periodic-interest bullet exist only as unbound drafts. Retain 39,196
+  older unbound loans and all flexible active/retired bindings. Policies are active
+  at Workspace and Series scope, including PAPER and STARTED_WEEKS cohorts, so no
+  policy reduction is supported. Custom layout/profile evidence is live: 1,265
+  official tickets reference both and active assignments remain, so document
+  authoring/readers must remain. The owner approved the sole evidence-backed
+  reduction on 17 November: only flexible partial-payment versions may now be
+  created or activated. Preserve all stored versions, active historical
+  configurations, bindings, servicing/readers and recovery; this is not deletion
+  or automatic retirement authority.
+- The source-only [MVP capability inventory](implementation/mvp-capability-inventory-20261117.md)
+  is complete. Funding is retained disabled for a later release; Khata is retained
+  as-is by explicit owner decision; auction/import/document compatibility
+  remain specialist; Notify has a real Loans delivery boundary but generic domains,
+  SMS and customer WhatsApp breadth are unproven. Keep these states until a
+  privacy-bounded restricted aggregate production inventory and owner decision.
 - Maintain existing Rokkad, with clear setup and fewer duplicated responsibilities.
   Party, Loans, Rates and Notify v2 are the supported business apps. General-ledger
   accounting, DEA, Girvi, Contact, Product and legacy Notify are retired.
@@ -282,3 +372,22 @@ approvals are not authority to repeat an operation.
 - Use bounded, serialized filesystem inventories on Windows; earlier PowerShell
   and concurrent broad scans exhausted resources. Never compose destructive moves
   across shells. Verify exact resolved workspace paths before recursive operations.
+- Use the established pinned offline Linux formatter path with one worker when
+  Windows Black multiprocessing stalls. Mount the local pinned tool packages and
+  source read-only for checks; do not download/rebuild tools or start many workers.
+- Setup changes need their real first-loan caller, shell rendering and relevant
+  browser contracts checked before publication. Selected service tests alone miss
+  old product-selection fixtures, removed-checklist contexts and retained action
+  labels. Keep these caller checks; do not weaken CI to hide a coverage gap.
+- The existing production host uses its R2 `production_settings.py` binding;
+  preserve it and the effective environment/network. Do not create a local media
+  volume to satisfy the generic Compose template. Inspect actual proxy routes:
+  its legacy static mount is unused; Django serves the current static volume.
+  Verified target engine IDs can differ from archive config IDs. Use the target
+  verifier's returned binding, and retain the config/layer proof.
+- The operational backup publisher requires a running accepted web image and
+  rejects a dump that predates that runtime start. For an image-only, zero-migration
+  release, pause scheduled writers, take the normal consistent snapshot while the
+  accepted web runtime remains available, then stop/switch readers. After switching,
+  bind recovery acceptance to the exact verified image and complete a post-switch
+  backup before restoring timers. Never weaken these guards or rewind the database.

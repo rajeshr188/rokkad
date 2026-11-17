@@ -110,6 +110,19 @@ class LoanSeriesChoiceField(forms.ModelChoiceField):
         return label if status["running"] else f"{label} — {status['label']}"
 
 
+class LoanProductVersionChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        name = (
+            _("Flexible bullet loan")
+            if obj.product.code == "GOLD-FLEXIBLE"
+            else obj.product.name
+        )
+        return _("%(name)s · version %(version)s") % {
+            "name": name,
+            "version": obj.version,
+        }
+
+
 class PawnDraftForm(forms.Form):
     ltv_override_ratio = forms.DecimalField(
         max_digits=7,
@@ -149,7 +162,7 @@ class PawnDraftForm(forms.Form):
             attrs={"data-placeholder": "Search by license number or series"},
         ),
     )
-    product_version = forms.ModelChoiceField(
+    product_version = LoanProductVersionChoiceField(
         label=_("Loan product"),
         queryset=LoanProductVersion.objects.none(),
     )
@@ -447,7 +460,7 @@ class PawnDraftSplitForm(forms.Form):
         help_text="For one loan per collateral: every other entry moves to its own draft. Quantity within an entry stays together.",
     )
     series = forms.ModelChoiceField(queryset=LoanSeries.objects.none())
-    product_version = forms.ModelChoiceField(
+    product_version = LoanProductVersionChoiceField(
         queryset=LoanProductVersion.objects.none(), label=_("Loan product")
     )
     loan_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))

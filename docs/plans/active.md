@@ -14,29 +14,69 @@ rejected experiments or expired release windows active.
 
 ## Current sequence
 
-1. **Bounded housekeeping now.** Reconcile one release ledger; preserve/archive
-   context; classify all refs/stashes/checkouts and local environments. Retire only
-   completed local branch names whose complete history is retained. Keep unique
-   progress, source originals, recovery and data. Classify exact Docker ownership
-   and custody before any image/container/volume expiry. One scoped local commit;
-   no production action or hosted CI for inventory.
-2. **Review the existing application batch.** Owner review uses port 8003 at
-   application source `9c1dc375`: restored production origination/lifecycle plus
-   independent fixes and focused setup consolidation. Review the visible setup,
-   direct/paper entry, rate changes, repayment and printing without enlarging scope.
-3. **Publish and release one accepted revision.** Freshly reconcile remote main;
-   review one coherent PR and run its required final-revision checks once ready.
-   Merge, fast-forward clean main, build/verify one artifact and prepare fresh
-   migration/backup/rollback/reader preflight. Select a new maintenance window.
-   The `d1349fc8` artifact and its old 22:00 IST approval remain held.
-4. **PawnLoan consolidation after that checkpoint.** Choose the next demonstrable
-   duplication in validation, policy resolution, orchestration or presentation.
-   Name its current callers, retained invariants and replacement owner; remove the
-   replaced implementation after boundary acceptance. Do not restart the rejected
-   origination/lifecycle redesign or create a second lending engine.
-5. **Architecture refinement from measured findings.** Simplify responsibility
-   boundaries using current domain contracts. No fresh rewrite, cache/queue,
-   new framework or new configuration layer without a concrete current need.
+1. **Close the current working set without mixing responsibilities.** Release
+   `f5e98bd9` is deployed and
+   accepted on production. Exact source/image/static, HTTPS, restricted RLS,
+   zero migrations, pre/post backups and restored timer states pass. Keep current
+   and compatible rollback anchors through the next observation checkpoint. The
+   backup-health telemetry is committed separately from application work.
+2. **Integrate the release record efficiently.** Keep the documentation-only
+   outcome on the existing task branch until its next intentional integration;
+   do not buy a hosted run solely for result prose. Update clean main normally and
+   retire this task branch only after its unique documentation and local-file
+   checks. The port-8003 review remains until its owner-review purpose ends.
+3. **Integrate the bounded prospective policy-readiness change.** The generic
+   message is replaced locally with canonical register/date/metal guidance and
+   the Lending rules destination. Forty-five readiness, paper and monitoring
+   boundary tests and local checks pass. Keep its scoped checkpoint in the next
+   intentional application publication; do not create another resolver or restart
+   the lifecycle redesign.
+4. **Execute the evidence-gated MVP consolidation plan.** The source capability
+   inventory and bounded prospective setup-policy consolidation are complete. The
+   first ordinary-detail slices now give Classic/no-JavaScript and Tabs one shared
+   server-rendered header and one shared action partial. The duplicate imported-
+   opening close/release button and redundant Loans application-choice page are
+   removed; the Workspace Loans root opens the directory directly. The collection
+   position and recorded balance remain separate by design. The canonical evidence
+   disclosure now owns optional book-reconciliation presentation and links. The
+   duplicate Classic detail sidebar is removed while action forms retain their
+   contextual summary; browser coverage passes for Tabs, Classic, mobile and no-
+   JavaScript. The Phase 4 source audit confirms one existing writer per ordinary
+   repayment, release, renewal, recognition and reversal action; evidence adapters
+   remain necessary and no artificial loader/prepared-input layer is added. Next
+   Phase 5 now keeps Loan Health as the saved assessment/refresh/evidence owner and
+   reduces ordinary detail to one live health summary without changing selectors,
+   snapshots or policy. Phase 6 is now evidence-backed and implemented: the owner
+   approved the Notify boundary, and a transaction-read-only aggregate production
+   inventory across six Workspaces found only retained failed WhatsApp acceptance
+   evidence and one enabled integration—no batches, policies, artifacts, email
+   jobs or webhook receipts. Generic admin is inspection-only; Workspace WhatsApp
+   setup/test creation is closed; Loans notice creation, webhook/Party verification
+   compatibility and all historical readers remain. The owner explicitly excludes
+   Khata from further MVP consolidation and keeps it as-is. Funding/repledging is
+   intentionally disabled and retained for a later release, outside this MVP audit.
+   Auctions, imports, document versions and Notify capabilities remain supported
+   until source/data/recovery evidence and an owner decision change their state. Follow the
+   [reassessment](../implementation/mvp-consolidation-reassessment-20261117.md)
+   [inventory](../implementation/mvp-capability-inventory-20261117.md) and
+   [plan](mvp-consolidation-20261117.md). No fresh rewrite, cache/queue, new
+   framework or configuration layer without a concrete current need.
+
+   The final consolidated source audit now covers only product-version creation,
+   advanced policy scope/method breadth and configurable layout/print-profile
+   authoring. Existing bindings, frozen financial terms, assignments, issued
+   artifacts, readers and recovery remain. A tested aggregate-only command is
+   ready; production execution and any stop-create classification require owner
+   approval. See the [final creation-surface audit](../implementation/mvp-final-creation-surfaces-audit-20261117.md).
+
+   The authorized production aggregate is now complete. It proves policy scope/
+   method breadth and custom document authoring are active production contracts,
+   so both remain. All product-bound loans use flexible partial payment; the three
+   other structures exist only as zero-binding drafts. The owner approved stopping
+   their future creation/activation while preserving every stored draft, active
+   historical configuration, loan binding, servicing path and reader. The local
+   flexible-only boundary is verified and pushed in draft PR #50; it is not merged
+   or deployed. Exact-revision CI is intentionally cost-deferred until final review.
 
 ## Housekeeping finish line
 
@@ -48,9 +88,9 @@ source/recovery review is now bounded and complete: all 96 unreferenced Rokkad
 images inspected, eight archive-covered local images expired and the other 88
 retained. See the [exact receipt](../implementation/local-image-custody-20261117.json).
 Unknown-source/recovery holds stay protected while the existing release proceeds;
-do not expand archival work to resolve every hold first. Next finish application
-review, including the discovered legacy-route correction, and the single
-publication/release sequence above.
+do not expand archival work to resolve every hold first. Application review,
+caller corrections, PR integration and exact artifact staging now pass. The
+remaining selected release work is controlled promotion and acceptance above.
 
 - Current Status/Memory/plan/roadmap are concise and consistent; historical source,
   approvals, evidence and linked anchors remain recoverable.
@@ -64,7 +104,7 @@ publication/release sequence above.
   Report local-only, pushed, merged and deployed states explicitly. Keep Git
   publication batched; do not turn housekeeping into another CI project.
 
-## Already locally completed; awaiting review/publication
+## Integrated application batch; deployed and accepted
 
 - [Production behavior restoration](../implementation/production-loan-restoration-20261116.md):
   familiar entry/workflow/lifecycle plus retained independent fixes; 788 selected
@@ -77,7 +117,9 @@ publication/release sequence above.
   archive compatibility correction and independent recovery acceptance. This is
   not authorization to deploy the rejected application artifact.
 
-These counts overlap. Publication and production acceptance remain separate.
+These counts overlap. Publication/integration, both required CI runs and production
+promotion/acceptance are complete. The release record remains branch-scoped for
+the next intentional documentation integration.
 Extra product/scope/calculation retirement requires a read-only usage inventory;
 zero current active loans does not prove no historical/recovery dependency.
 
