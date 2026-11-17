@@ -51,10 +51,12 @@ class DirectoryActionTests(fixtures.ReleaseBatchTests):
         self.assertContains(oldest, "List options")
         self.assertContains(oldest, "Show current balances")
         self.assertContains(oldest, "Export all matching loans (Excel)")
-        self.assertContains(oldest, ">Payment<", count=2)
+        self.assertContains(oldest, ">Actions<", count=2)
+        self.assertContains(oldest, 'data-bs-toggle="dropdown"', count=2)
+        self.assertContains(oldest, ">Record payment<", count=2)
         self.assertContains(oldest, ">Close / release<", count=2)
         self.assertContains(oldest, "?kind=REPAYMENT_REMINDER", count=2)
-        self.assertContains(oldest, ">Print<", count=2)
+        self.assertContains(oldest, ">Print loan ticket<", count=2)
         self.assertContains(oldest, 'target="_blank"', count=2)
 
     def test_owner_rankings_report_uses_active_canonical_balances(self):
