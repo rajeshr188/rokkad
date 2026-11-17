@@ -33,10 +33,12 @@ rejected experiments or expired release windows active.
    the lifecycle redesign.
 4. **Execute the evidence-gated MVP consolidation plan.** The source capability
    inventory and bounded prospective setup-policy consolidation are complete. The
-   first ordinary-detail slice now gives Classic/no-JavaScript and Tabs one shared
-   server-rendered header. The redundant Loans application-choice page is removed;
-   the Workspace Loans root opens the directory directly. Next inspect duplicate
-   action/balance presentation; the restricted
+   first ordinary-detail slices now give Classic/no-JavaScript and Tabs one shared
+   server-rendered header and one shared action partial. The duplicate imported-
+   opening close/release button and redundant Loans application-choice page are
+   removed; the Workspace Loans root opens the directory directly. The collection
+   position and recorded balance remain separate by design. Next inspect duplicate
+   detail evidence/provenance presentation; the restricted
    aggregate production inventory remains pending. Funding, Khata,
    auctions, imports, document versions and Notify capabilities remain supported
    until source/data/recovery evidence and an owner decision change their state. Follow the

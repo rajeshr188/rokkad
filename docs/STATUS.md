@@ -241,6 +241,17 @@ summary therefore have one presentation owner. One focused lifecycle test and 63
 counter/completed-payout/monitoring presentation tests pass; no financial read,
 command, permission, lifecycle state or stored evidence changed.
 
+The second Phase 3 slice moves the ordinary recommended, lifecycle and overflow
+controls into one server-rendered action partial consumed by both layouts. An
+imported opening loan now presents its recommended close/release action once
+instead of also rendering a separate identical button. Native active loans retain
+their distinct repayment and close/release tasks. The audit keeps the collectible
+servicing position and finalized recorded balance because eligible unposted
+interest makes their meanings intentionally different. Three focused opening,
+closing and native-active lifecycle tests plus 21 submission-guard/CI-selection
+tests pass. The new partial remains in the reviewed loan-UI browser-check set; no
+financial selector, writer, permission, route or stored evidence changed.
+
 The redundant Workspace Loan applications launcher is removed. `/w/<slug>/loans/`
 now redirects to the supported Pawn loan directory, where the existing New loan
 action remains available. The port-8004 fictional review initially appeared to
