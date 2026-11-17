@@ -23,7 +23,11 @@ approvals are not authority to repeat an operation.
   collection quote. Active detail starts with a Daily position and uses four
   sections: Overview, Payments, Collateral, and Documents & history. Recording,
   corrections and technical evidence belong with records, not routine Overview.
-  This presentation never changes financial or evidence writers.
+  Actions are grouped by servicing, customer communication, advanced operations
+  and records/corrections; Workspace recovery backup does not belong in a single
+  loan menu. Approved loans explain valuation review then actual payout. Mobile
+  keeps the primary action and Actions menu sticky. This presentation never
+  changes financial or evidence writers.
 
 - The proposed JCL pre-auction reminder is a separate customer-grouped print
   workflow, not the statutory auction notice and not generic Notify delivery.

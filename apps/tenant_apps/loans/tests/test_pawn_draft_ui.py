@@ -3162,6 +3162,11 @@ class PawnDraftUiTests(WorkspaceTestCase):
             ),
         )
         self.assertContains(detail, ">Actions<")
+        self.assertContains(detail, "Loan servicing")
+        self.assertContains(detail, "Customer &amp; communication")
+        self.assertContains(detail, "Advanced operations")
+        self.assertContains(detail, "Records &amp; corrections")
+        self.assertNotContains(detail, "Loans recovery backup")
         self.assertNotContains(detail, "Page layout")
         self.assertContains(detail, 'id="loan-detail-layout" hidden')
         self.assertContains(detail, "Daily position")

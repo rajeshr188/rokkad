@@ -994,7 +994,7 @@ def _primary_action(loan, context):
                     "workspace_loans:pawn_loan_review_updated_valuation",
                     args=[loan.workspace.slug, loan.pk],
                 ),
-                "message": "Cash not yet paid? Compare the approved prices with today's prices and review the terms before payment. If cash was already paid earlier, keep the actual date and use Record completed payout.",
+                "message": "Step 1 of 2: compare the approved valuation with today's prices. After this review, record the actual payout to activate the loan.",
             }
         if not context.get("can_disburse", False):
             return None
@@ -1004,7 +1004,7 @@ def _primary_action(loan, context):
                 "workspace_loans:pawn_loan_disburse",
                 args=[loan.workspace.slug, loan.pk],
             ),
-            "message": "Record disbursal to activate the loan.",
+            "message": "Final step: record the actual payout date and amount to activate the loan.",
         }
     if loan.state == PawnLoanState.ACTIVE.value:
         if context.get("is_opening"):

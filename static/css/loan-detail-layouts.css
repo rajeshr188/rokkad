@@ -24,6 +24,7 @@
 .loan-layout-shell details[data-loan-section] > .card-body { padding: 0; }
 .loan-layout-shell [data-loan-block="collateral"] .d-flex { flex-wrap: wrap; }
 @media (max-width: 767.98px) {
+  .loan-action-bar { position: sticky; bottom: .5rem; z-index: 1010; box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.16); }
   .loan-secondary-actions { width: 100%; margin-left: 0; }
   .loan-layout-nav { flex-wrap: nowrap; overflow-x: auto; }
   .loan-layout-nav .nav-link { white-space: nowrap; }

@@ -38,6 +38,14 @@ authorization, RLS or evidence-writing commands.
    consolidated destination.
 6. Recording provenance, correction support and technical evidence disclosures
    live under Documents & history instead of competing with routine Overview.
+7. The Actions menu is grouped as Loan servicing, Customer & communication,
+   Advanced operations, and Records & corrections. Workspace recovery backup is
+   removed from this per-loan menu but remains supported from its operations page.
+8. Approved loans describe the normal two-step path: review current valuation,
+   then record the actual payout to activate the loan. Earlier-payout recording
+   remains a secondary recovery action.
+9. At mobile widths the primary action and Actions menu remain in a compact sticky
+   bar, without changing any action endpoint or confirmation boundary.
 
 ## Local acceptance
 
@@ -45,8 +53,9 @@ Ruff, JavaScript syntax, Django system checks and template compilation pass.
 Authenticated Chromium acceptance against the fictional `origination-review`
 Workspace passes at 390 px for active, draft and approved loans. It verifies the
 state-specific primary actions, Actions-menu contents, hidden layout selector,
-interest warning, four-tab structure, active Daily position, Documents-owned
-print section and absence of horizontal overflow.
+interest warning, four-tab structure, active Daily position, grouped actions,
+approved payout sequence, sticky mobile action bar, Documents-owned print section
+and absence of horizontal overflow.
 
 The focused Django assertion was updated. Its execution is currently blocked by
 a pre-existing disposable-test-database migration stall reproduced under both the
