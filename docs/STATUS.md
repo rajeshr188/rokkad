@@ -217,6 +217,15 @@ document and Notify capabilities are not declared optional/dead without current
 source, stored-data and recovery evidence. This documentation change performs no
 production read, application mutation, provider action or deployment.
 
+The first Phase 1 [capability inventory](implementation/mvp-capability-inventory-20261117.md)
+maps current source and retained aggregate evidence. Pawn lifecycle, servicing and
+monitoring are ordinary; paper/import/archive/auction remain specialist contracts;
+Funding is supported with fresh usage unknown; Khata is implemented but its
+maintained record says no production activation; Notify's delivery kernel is real
+while its generic domains/channels and customer WhatsApp breadth remain unproven.
+No capability is retired by this source pass. A privacy-bounded restricted
+aggregate production inventory remains pending.
+
 Recorded installed operations: shared 4 GB/two-CPU/$24 base compute, isolated
 sequential receipt cycles and the owner-selected four-hour backup routine.
 These are operational changes, separate from application deployment. The 17 November

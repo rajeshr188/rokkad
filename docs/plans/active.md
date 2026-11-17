@@ -33,11 +33,13 @@ rejected experiments or expired release windows active.
    the lifecycle redesign.
 4. **Execute the evidence-gated MVP consolidation plan.** Start with the read-only
    capability inventory, then consolidate prospective policy callers and the
-   ordinary Pawn journey. Funding, Khata, auctions, imports, document versions and
-   Notify capabilities remain supported until source/data/recovery evidence and an
-   owner decision change their state. Follow the
+   ordinary Pawn journey. The repository/retained-evidence inventory is complete;
+   its restricted aggregate production pass remains pending. Funding, Khata,
+   auctions, imports, document versions and Notify capabilities remain supported
+   until source/data/recovery evidence and an owner decision change their state. Follow the
    [reassessment](../implementation/mvp-consolidation-reassessment-20261117.md)
-   and [plan](mvp-consolidation-20261117.md). No fresh rewrite, cache/queue, new
+   [inventory](../implementation/mvp-capability-inventory-20261117.md) and
+   [plan](mvp-consolidation-20261117.md). No fresh rewrite, cache/queue, new
    framework or configuration layer without a concrete current need.
 
 ## Housekeeping finish line

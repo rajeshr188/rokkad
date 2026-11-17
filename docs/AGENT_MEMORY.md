@@ -23,6 +23,12 @@ approvals are not authority to repeat an operation.
   imports, document versions and Notify remain supported until source/data/recovery
   evidence and an owner decision select stop-create/read-only/retirement. Never
   use file counts, hidden navigation or a point-in-time zero as deletion proof.
+- The source-only [MVP capability inventory](implementation/mvp-capability-inventory-20261117.md)
+  is complete. Funding is supported with usage unknown; Khata is implemented but
+  lacks recorded production activation; auction/import/document compatibility
+  remain specialist; Notify has a real Loans delivery boundary but generic domains,
+  SMS and customer WhatsApp breadth are unproven. Keep these states until a
+  privacy-bounded restricted aggregate production inventory and owner decision.
 - Maintain existing Rokkad, with clear setup and fewer duplicated responsibilities.
   Party, Loans, Rates and Notify v2 are the supported business apps. General-ledger
   accounting, DEA, Girvi, Contact, Product and legacy Notify are retired.
