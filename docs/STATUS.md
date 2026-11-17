@@ -131,6 +131,16 @@ takes 130 seconds, peaks near 513 MiB and leaves two R2-covered local points plu
 one protected failed-publication point. Operational R2 currently uses 9.37 GB for
 33 completed points and remains bounded by the selected 24-hour/30-daily policy.
 
+The full private backup bucket audit found two incomplete operational uploads
+with no completion authority. After exact owner approval and live identity,
+missing-marker and cross-marker reference checks, both were expired and verified
+absent, reclaiming 500,387,472 R2 bytes. The bucket now uses 34,420,003,494 bytes
+across 345 objects; operational storage is 8,869,095,168 bytes. All 33 completed
+operational points, all 133 completion markers and the unchanged 25,550,908,326-
+byte release/history cohort remain. Backup health is OK. Protected historical
+bundles preserving 59 retired server snapshots remain a custody-review cohort,
+not an orphan deletion cohort.
+
 Prospective rate readiness now preserves the canonical resolver's register/date/
 metal guidance and uses the current **Lending rules** vocabulary. Paper admission,
 monitoring and financial writers remain separate and unchanged. All 45 combined
