@@ -11,6 +11,7 @@ FILTERS = {
     "borrower_q",
     "state",
     "records",
+    "sort",
     "license",
     "series",
     "loan_date_from",

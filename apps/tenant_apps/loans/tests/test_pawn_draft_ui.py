@@ -3388,6 +3388,9 @@ class PawnDraftUiTests(WorkspaceTestCase):
 
         self.assertContains(detail, "Business events")
         self.assertContains(detail, "Correct newest event", count=1)
+        self.assertContains(detail, "Latest effective date first.")
+        self.assertContains(detail, "License / series")
+        self.assertContains(detail, f"{license.license_number} / {series.pawn_display_name}")
         self.assertContains(detail, f"Reverse later event #{repayment.pk} first.")
         self.assertNotContains(
             detail,
