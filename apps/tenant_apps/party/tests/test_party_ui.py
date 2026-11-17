@@ -1,3 +1,4 @@
+import csv
 import tempfile
 import uuid
 from datetime import date, timedelta
@@ -112,6 +113,41 @@ class PartyUITests(WorkspaceTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Asha Traders")
         self.assertContains(response, "P1001")
+
+    def test_party_directory_sort_options_and_invalid_fallback(self):
+        zoya = Party.objects.create(party_code="P2002", display_name="Zoya Shop")
+        asha = Party.objects.create(party_code="P2003", display_name="Asha Shop")
+        bala = Party.objects.create(party_code="P2001", display_name="Bala Shop")
+        Party.objects.create(display_name="Other person")
+        Party.objects.create(
+            display_name="Closed Shop", status=Party.PartyStatus.INACTIVE
+        )
+        cases = {
+            "name_asc": [asha, bala, zoya],
+            "name_desc": [zoya, bala, asha],
+            "newest": [bala, asha, zoya],
+            "oldest": [zoya, asha, bala],
+            "code_asc": [bala, zoya, asha],
+            "code_desc": [asha, zoya, bala],
+            "-primary_phone": [asha, bala, zoya],
+        }
+        url = reverse("party:party_list")
+        for sort, expected in cases.items():
+            with self.subTest(sort=sort):
+                response = self.client.get(
+                    url, {"q": "Shop", "status": "ACTIVE", "sort": sort}
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(list(response.context["page_obj"].object_list), expected)
+        self.assertContains(response, 'value="name_asc" selected')
+
+        export = self.client.get(
+            url,
+            {"q": "Shop", "status": "ACTIVE", "sort": "code_desc", "_export": "csv"},
+        )
+        self.assertEqual(export.status_code, 200)
+        rows = csv.DictReader(export.content.decode("utf-8").splitlines())
+        self.assertEqual([row["party_code"] for row in rows], ["P2003", "P2002", "P2001"])
 
     def test_party_loan_pages_sort_dates_and_preserve_complete_totals(self):
         from apps.tenant_apps.loans.models import LoanLicense, LoanSeries, PawnLoan
@@ -230,9 +266,24 @@ class PartyUITests(WorkspaceTestCase):
     def test_pagination_preserves_encoded_search(self):
         for number in range(51):
             Party.objects.create(party_code=f"P{number:04d}", display_name=f"A & B {number}")
-        response = self.client.get(reverse("party:party_list"), {"q":"A & B"})
+        url = reverse("party:party_list")
+        params = {"q": "A & B", "sort": "code_desc"}
+        response = self.client.get(url, params)
         self.assertContains(response, "q=A+%26+B")
-        self.assertContains(response, "page=2")
+        self.assertContains(response, "sort=code_desc&amp;page=2")
+        self.assertEqual(response.context["page_obj"].object_list[0].party_code, "P0050")
+
+        fragment = self.client.get(
+            url,
+            {**params, "page": 2},
+            HTTP_HX_REQUEST="true",
+            HTTP_HX_TARGET="party-results",
+        )
+        self.assertEqual(fragment["X-Rokkad-Fragment"], "party-results")
+        self.assertEqual(
+            [party.party_code for party in fragment.context["page_obj"].object_list],
+            ["P0000"],
+        )
 
     def test_party_list_allows_member_with_view_permission(self):
         Party.objects.create(party_code="P1001", display_name="Asha Traders")

@@ -12,7 +12,7 @@
   </div>
   <form id="party-search-form" method="get" action="{{ request.path }}" class="app-filter-panel"
         hx-get="{{ request.path }}" hx-target="#party-results" hx-swap="outerHTML" hx-push-url="true"
-        hx-trigger="submit, input changed delay:400ms from:#party-search, change from:#party-role, change from:#party-status"
+        hx-trigger="submit, input changed delay:400ms from:#party-search, change from:#party-role, change from:#party-status, change from:#party-sort"
         hx-sync="#party-search-form:replace" hx-indicator="#party-loading">
     <label class="form-label fw-semibold" for="party-search">{% translate "Find a customer or party" %}</label>
     <div class="d-flex gap-2">
@@ -21,17 +21,22 @@
     </div>
     <p id="party-search-help" class="form-text">{% translate "Search by name, code, phone, email, PAN or GSTIN." %}</p>
     <div class="row g-3 align-items-end">
-      <div class="col-sm-5"><label class="form-label" for="party-role">{% translate "Role" %}</label>
+      <div class="col-md-4"><label class="form-label" for="party-role">{% translate "Role" %}</label>
         <select id="party-role" class="form-select" name="role"><option value="">{% translate "All roles" %}</option>
           {% for key, label in role_options %}<option value="{{ key }}" {% if role_key == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>
       </div>
-      <div class="col-sm-5"><label class="form-label" for="party-status">{% translate "Status" %}</label>
+      <div class="col-md-3"><label class="form-label" for="party-status">{% translate "Status" %}</label>
         <select id="party-status" class="form-select" name="status"><option value="">{% translate "All statuses" %}</option>
           {% for value, label in status_choices %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{% translate label %}</option>{% endfor %}
         </select>
       </div>
-      <div class="col-sm-2"><a class="btn btn-outline-secondary w-100" href="{{ request.path }}">{% translate "Clear" %}</a></div>
+      <div class="col-md-3"><label class="form-label" for="party-sort">{% translate "Sort by" %}</label>
+        <select id="party-sort" class="form-select" name="sort">
+          {% for value, label in sort_choices %}<option value="{{ value }}" {% if sort == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2"><a class="btn btn-outline-secondary w-100" href="{{ request.path }}">{% translate "Clear" %}</a></div>
     </div>
   </form>
   <div id="party-loading" class="htmx-indicator small my-2" role="status">{% translate "Searching…" %}</div>
