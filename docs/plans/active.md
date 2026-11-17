@@ -18,8 +18,9 @@ rejected experiments or expired release windows active.
    source/recovery custody review, PR 49 and exact-revision checks are complete.
    Main `5201b757` has the accepted `f5e98bd9` tree; PR and automatic main checks
    pass. One image/static package is staged and verified on production, with zero
-   pending migrations and the exact rollback/configuration diff prepared. Obtain
-   a new window/approval, then repeat time-sensitive health/config/timer checks,
+   pending migrations and the exact rollback/configuration diff prepared. The
+   owner approves 17 November after 22:00 IST (16:30 UTC); execution is not
+   automatically scheduled. Resume in that window, repeat health/config/timer checks,
    drain, verify a fresh recovery point and switch only the three app readers.
    The old `d1349fc8` artifact and its 16 November approval remain held.
 2. **Close production acceptance and the working set.** Verify actual source,

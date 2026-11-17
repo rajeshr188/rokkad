@@ -1,5 +1,5 @@
 ---
-status: merged-staged-awaiting-promotion
+status: merged-staged-promotion-window-approved
 owner: project
 updated: 2026-11-17
 tags: [release, review, recovery, housekeeping]
@@ -203,7 +203,11 @@ no file-server handler, and verified HTTPS asset bytes match Django's web volume
 No proxy restart or TLS change is needed. Current reader IDs/start times are
 unchanged after preparation; traffic still uses production source `22bf77a2`.
 
-Use a fresh maintenance window and deployment approval. Old rollback
+The owner explicitly approves this exact `f5e98bd9` promotion after 22:00 IST on
+17 November (16:30 UTC), with a fresh backup and the verified rollback retained.
+At approval capture it is still before that window; no promotion or automatic
+scheduling occurs. Resume the agent in the approved window; the same scope does
+not need another approval. Superseded `d1349fc8` remains held. Old rollback
 anchors and the compatible recovery checkout remain protected. Review current
 backup/timer/receipt-reader states, preserve a fresh recovery point and promote
 all affected readers together. Record actual deployment acceptance separately.
