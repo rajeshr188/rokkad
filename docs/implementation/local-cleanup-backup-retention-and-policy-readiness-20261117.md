@@ -66,12 +66,31 @@ retains it instead of deleting evidence after a failed publication. Once release
 observation/recovery custody closes, it is an exact 356 MB-class manual expiry
 candidate; do not weaken the general uncovered-copy guard to remove it.
 
-The private operational R2 prefix contains 68 objects using 9,369,482,640 bytes,
-including 33 completed recovery points. All 33 are currently retained by the
+Before orphan cleanup, the private operational R2 prefix contained 68 objects
+using 9,369,482,640 bytes, including 33 completed recovery points. All 33 are
+currently retained by the
 24-hour recent window plus latest UTC-daily selection. As time advances, recent
 manual/release points leave the 24-hour window; the routine converges toward the
 latest point per UTC day for 30 days plus the current 24-hour points. R2 storage
 does not consume Linode disk and causes no production CPU use after upload.
+
+A bucket-wide metadata and completion-record audit found 347 objects using
+34,920,390,966 bytes: 9,369,482,640 operational bytes and 25,550,908,326
+release/history bytes. Exactly two operational ciphertext uploads, dated 29
+October and 13 November, had no completion marker and were therefore not valid
+restore points or eligible for automatic expiry. The owner approved their exact
+immutable manifest (`89d461c69a721211350c7240e6159d27965c0d54a380cb43c9d4e7bcdd7b531b`).
+Live key, size, ETag, list timestamp, missing-marker and all-marker-reference
+checks passed before deletion; both objects were then verified absent.
+
+The operation removed 500,387,472 bytes. The post-operation bucket contains 345
+objects using 34,420,003,494 bytes. Operational storage is 8,869,095,168 bytes
+across 66 objects; all 33 completed operational recovery points and all 133
+bucket completion markers remain. The 279-object, 25,550,908,326-byte
+release/history cohort is unchanged. Backup health remains OK and the four-hour
+timer remains enabled. The ten protected historical bundles use about 8.01 GiB
+and preserve 59 retired server snapshots; they are a review cohort, not an
+orphan cohort, and were not deleted.
 
 Keep the current policy:
 
@@ -87,6 +106,14 @@ retention would save R2 storage, not server disk or CPU. The useful next storage
 gain is the exact failed 09:01 point after its release hold ends, followed by
 older deployment packages/databases already identified in the production storage
 plan. Backup health is currently OK with no issues.
+
+For future efficiency, teach the retention finisher to report old unmarked
+operational uploads as a health issue and produce an exact candidate manifest;
+do not grant it automatic deletion authority. Review protected historical and
+release custody by named recovery purpose and review date. Never apply a
+bucket-wide age rule to `releases/v1/`, because those objects include the only
+off-server custody for server-retired databases, runtime images, configuration
+and selected journal evidence.
 
 ## Prospective policy-readiness consolidation
 
