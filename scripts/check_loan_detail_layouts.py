@@ -97,7 +97,8 @@ def exercise_pages(pages):
             root = page.locator("[data-loan-detail]")
             assert page.locator("#loan-detail-layout option").evaluate_all(
                 "(es)=>es.map(e=>e.value)"
-            ) == ["tabs", "classic"]
+            ) == ["tabs"]
+            assert not page.locator("#loan-detail-layout").is_visible()
             assert root.locator(".loan-detail-header [data-loan-state]").is_visible()
             assert root.locator(".loan-borrower-card").is_visible()
             assert not root.locator("[data-loan-classic-header]").is_visible()
@@ -148,8 +149,7 @@ def exercise_pages(pages):
                         "buffer": b"synthetic photo selection",
                     }
                 )
-            for layout in ("tabs", "classic", "tabs", "classic"):
-                page.locator("#loan-detail-layout").select_option(layout)
+            for layout in ("tabs",):
                 assert root.get_attribute("data-loan-layout") == layout
                 assert root.locator(".loan-more-actions > summary").is_visible()
                 root.locator(".loan-more-actions").evaluate("(e)=>e.open=true")
@@ -166,30 +166,14 @@ def exercise_pages(pages):
                     assert (
                         files.first.evaluate("(e)=>e.files[0].name") == "kept-photo.jpg"
                     )
-                if layout == "classic":
-                    assert root.locator(".loan-detail-header").is_visible()
-                    assert not root.locator("[data-loan-classic-header]").is_visible()
-                    assert (
-                        root.locator(".loan-more-actions > div").evaluate(
-                            "(e)=>getComputedStyle(e).position"
-                        )
-                        == "static"
+                for section in SECTIONS:
+                    page.locator("#loan-tab-" + section).click()
+                    assert page.locator("#loan-panel-" + section).is_visible(), (
+                        state,
+                        layout,
+                        section,
                     )
-                if layout != "classic":
-                    for section in SECTIONS:
-                        if layout == "sections":
-                            page.locator("#loan-section-" + section).click()
-                            fold = page.locator("#loan-panel-" + section).locator("..")
-                            if fold.get_attribute("open") is None:
-                                page.locator("#loan-section-" + section).click()
-                        else:
-                            page.locator("#loan-tab-" + section).click()
-                        assert page.locator("#loan-panel-" + section).is_visible(), (
-                            state,
-                            layout,
-                            section,
-                        )
-                        checks.append([state, layout, section])
+                    checks.append([state, layout, section])
                 # Original hashes activate the right group and unfold its ancestors.
                 page.evaluate("location.hash='business-events'")
                 page.locator("#business-events").wait_for(state="visible")
@@ -208,11 +192,6 @@ def exercise_pages(pages):
                     assert page.get_by_role(
                         "link", name="Correct details", exact=True
                     ).first.is_visible()
-            # All originals are in the original parent/location when Classic is selected.
-            assert page.evaluate(
-                """() => originalBlocks.every(e => e.previousSibling.nodeType === Node.COMMENT_NODE)"""
-            )
-            page.locator("#loan-detail-layout").select_option("tabs")
             page.locator("#loan-tab-overview").focus()
             page.keyboard.press("ArrowRight")
             assert (
@@ -231,7 +210,6 @@ def exercise_pages(pages):
             for width in (1280, 736, 390, 320):
                 page.set_viewport_size({"width": width, "height": 1000})
                 for layout in ("tabs",):
-                    page.locator("#loan-detail-layout").select_option(layout)
                     more.locator("summary").click()
                     bounds = more.locator(":scope > div").bounding_box()
                     assert (
@@ -281,32 +259,16 @@ def exercise_pages(pages):
                             full_page=True,
                         )
             page.set_viewport_size({"width": 1280, "height": 1000})
-            page.locator("#loan-detail-layout").select_option("classic")
             page.reload()
-            assert root.get_attribute("data-loan-layout") == "classic"
+            assert root.get_attribute("data-loan-layout") == "tabs"
             # Duplicate/HTMX initialization must not duplicate listeners or shells.
             page.evaluate("window.rokkadLoanLayouts.init(document)")
-            assert root.locator(".loan-layout-shell").count() == 0
-            key = root.get_attribute("data-layout-key")
-            page.evaluate("(key)=>localStorage.removeItem(key)", key)
+            assert root.locator(".loan-layout-shell").count() == 1
             page.goto("https://loan-layout.test/fixture/" + state + "#business-events")
             page.reload()
             assert page.locator("#loan-panel-history").is_visible()
-            # Separate user/workspace preference key is never read as this user's choice.
-            page.evaluate(
-                "localStorage.setItem('rokkad.loanDetailLayout.v1:other-user:other-workspace','classic')"
-            )
-            page.reload()
-            assert root.get_attribute("data-loan-layout") == "tabs"
-            for retired in ("desk", "sections", "obsolete-layout"):
-                page.evaluate(
-                    "([key,value])=>localStorage.setItem(key,value)", [key, retired]
-                )
-                page.reload()
-                assert root.get_attribute("data-loan-layout") == "tabs"
-            page.evaluate("(key)=>localStorage.removeItem(key)", key)
         assert not errors, errors
-        # Storage failure still permits every layout for this visit.
+        # The standard layout does not depend on browser storage.
         blocked = browser.new_context()
         blocked.route("**/*", external)
         blocked.add_init_script(
@@ -315,8 +277,7 @@ def exercise_pages(pages):
         other = blocked.new_page()
         other.route("https://loan-layout.test/**", respond)
         other.goto("https://loan-layout.test/fixture/" + next(iter(pages)))
-        other.locator("#loan-detail-layout").select_option("classic")
-        assert "unavailable" in other.locator("[data-layout-message]").inner_text()
+        assert other.locator("[data-loan-detail]").get_attribute("data-loan-layout") == "tabs"
         # Without JS the complete server-rendered Classic remains accessible.
         nojs = browser.new_context(java_script_enabled=False)
         nojs.route("**/*", external)
@@ -327,7 +288,7 @@ def exercise_pages(pages):
             other.locator("[data-loan-detail]").get_attribute("data-loan-layout")
             == "classic"
         )
-        assert not other.locator("[data-loan-layout-controls]").is_visible()
+        assert not other.locator("#loan-detail-layout").is_visible()
         assert other.locator(".loan-detail-header").is_visible()
         assert other.locator(".loan-summary").count() == 0
         browser.close()

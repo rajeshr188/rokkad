@@ -3150,7 +3150,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
             detail = self.client.get(reverse("loans:pawn_loan_detail", args=[loan.pk]))
 
         self.assertContains(detail, "Record repayment")
-        self.assertContains(detail, "Accrue interest")
+        self.assertContains(detail, "Review interest")
         self.assertNotContains(detail, "Partial release")
         self.assertContains(detail, "Release and renew")
         self.assertContains(detail, "Close / release loan")
@@ -3161,7 +3161,9 @@ class PawnDraftUiTests(WorkspaceTestCase):
                 args=[self.tenant.slug, loan.pk],
             ),
         )
-        self.assertContains(detail, "More loan actions")
+        self.assertContains(detail, ">Actions<")
+        self.assertNotContains(detail, "Page layout")
+        self.assertContains(detail, 'id="loan-detail-layout" hidden')
         self.assertContains(detail, 'class="loan-detail-header', count=1)
         self.assertContains(detail, f">{loan.display_reference}</h1>", count=1)
         self.assertNotContains(detail, "data-loan-classic-header")
@@ -3196,6 +3198,19 @@ class PawnDraftUiTests(WorkspaceTestCase):
             recognized_interest=Decimal("200.00"),
             lines=(accrual_line,),
         )
+        with patch(
+            "apps.tenant_apps.loans.web.pawn_reads.preview_pawn_loan_accruals",
+            return_value=(accrual_preview,),
+        ):
+            interest_due_detail = self.client.get(
+                reverse("loans:pawn_loan_detail", args=[loan.pk])
+            )
+        self.assertContains(interest_due_detail, "Review interest before payment")
+        self.assertContains(
+            interest_due_detail, "This is not a final collection quote."
+        )
+        self.assertContains(interest_due_detail, "Current recorded total")
+        self.assertContains(interest_due_detail, "Record payment")
         with patch(
             "apps.tenant_apps.loans.web.pawn_financial_actions.preview_pawn_loan_accruals",
             return_value=(accrual_preview,),
