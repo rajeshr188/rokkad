@@ -37,6 +37,11 @@ approvals are not authority to repeat an operation.
   imports, document versions and Notify remain supported until source/data/recovery
   evidence and an owner decision select stop-create/read-only/retirement. Never
   use file counts, hidden navigation or a point-in-time zero as deletion proof.
+- The Phase 4 ordinary servicing audit confirms one atomic writer per repayment,
+  full release, renewal, recognition/capitalization and reversal responsibility.
+  Paper, batch, correction, aggregate-renewal and mistaken-closure paths are narrow
+  evidence adapters, not duplicate engines. Do not replace small action queries
+  with the heavy detail loader or add prepared-read APIs without measured need.
 - The source-only [MVP capability inventory](implementation/mvp-capability-inventory-20261117.md)
   is complete. Funding is supported with usage unknown; Khata is implemented but
   lacks recorded production activation; auction/import/document compatibility
