@@ -1,0 +1,576 @@
+{
+  "source_commit": "8e5baa6b157d2853e89c80e4df1efd37f838efa7",
+  "remote_information": "cached; no fetch",
+  "refs": [
+    {
+      "ref": "refs/agents/b3c37c64-5940-473b-8c78-ab1de189df30/checkpoints/turn/0",
+      "sha": "3186626eae9dbce32caf82bf9971296396cd470f",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/agents/b3c37c64-5940-473b-8c78-ab1de189df30/checkpoints/turn/1",
+      "sha": "6caa34d07b1362d565c3de9b5693ca0d60cf59c8",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/codex/turn-diffs/captures/1794888298598/4e062178-14ad-4ee5-bbe3-9b01a4b22e82/base",
+      "sha": "23eb8fb24223702a4a955a2fffaaa8c4a4fc8134",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/codex/turn-diffs/checkpoints/41748b2478c457e3982e6da02c310212/7cb6cf0642b596d82f89138d1d8ccd8d/1794582882903/ba34a2d9-90b7-4cd1-8e48-4c06fb7ff4bb",
+      "sha": "65f34aff5479937671099416d23073fe76cc1834",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/codex/turn-diffs/checkpoints/66f8814883f3f02586f23c311e07eb73/18fc8824ce079589b8a988c4dcfcb0fd/1794840971627/cd49801d-20e0-4bd3-bbcc-5c61edaf5a7a",
+      "sha": "23eb8fb24223702a4a955a2fffaaa8c4a4fc8134",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/codex/turn-diffs/checkpoints/7b5e08bb514a338b63c3b4297593c21a/270d0814a62eaff0d4af14a29885f548/1794886633499/eedcdd20-3055-462c-855c-595d63a6ffee",
+      "sha": "23eb8fb24223702a4a955a2fffaaa8c4a4fc8134",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/codex/turn-diffs/checkpoints/96107955410071a44f168c35e85928ce/b7907f89df167cb6cbd5be8b188af796/1794886175497/27f16b9a-b59e-428b-a097-ba67125e330c",
+      "sha": "23eb8fb24223702a4a955a2fffaaa8c4a4fc8134",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/codex/turn-diffs/checkpoints/a73d4710dd18cea3bf4fc9730f3bda02/7c13a1f472dde6ad87d76c81dbd6a875/1794888136604/455e5b91-7d35-45c0-a294-b5d4d16732ec",
+      "sha": "23eb8fb24223702a4a955a2fffaaa8c4a4fc8134",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/codex/turn-diffs/checkpoints/c250570784b6ab4d885b67120d0a1c07/5d78fe41565bb591d873301f317ebef1/1794553407879/66f3b6a4-0bdf-4a00-bb4c-1bc8877e3d82",
+      "sha": "6e0bf3cd6b079cc8adc17311363958fa39840fd9",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/codex/turn-diffs/checkpoints/dfc14954b3409ef6719c12467d3b76e9/81fd7b5d82921aa59c8315ffc4152abc/1794715205676/de19a77b-8152-436b-9eb6-7039565a7ba9",
+      "sha": "42922b8b0dcd5e4fd6638039ec51e1176152f6eb",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/codex/turn-diffs/checkpoints/fd767231ef24381ab4eac2d621236370/8f7d847d407a5c60b158fdcdb99b4c1e/1794841320308/4119c87d-38f3-4b3b-8fd1-5091266e6d46",
+      "sha": "23eb8fb24223702a4a955a2fffaaa8c4a4fc8134",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/checkpoint/rls-mvp-before-ticket-designer-20260922",
+      "sha": "8b0e1ba37dcc73ce81d76ed91c42a32d3da9bbfe",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/chore/python-quality-20261107",
+      "sha": "f5c09a1b6a77ad0377e76040d0185ae03d9082b0",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/docs/release-preparation-20261102",
+      "sha": "7bdaea07d7461f884d749b5504be8805b6afce66",
+      "upstream_cached": "origin/docs/release-preparation-20261102"
+    },
+    {
+      "ref": "refs/heads/docs/workspace-whatsapp-release-20261027",
+      "sha": "12009f1f62bdce5fbc275d75ec3d9996295ff300",
+      "upstream_cached": "origin/docs/workspace-whatsapp-release-20261027"
+    },
+    {
+      "ref": "refs/heads/experiment/loan-origination-simplicity-20261030",
+      "sha": "ffa1c2e8e805ac71fdcb087ec15aba12bd566d53",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/feature/ticket-template-designer",
+      "sha": "e2fae88de3add1acf1d4b2e0b0648deaf3343055",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/fix/closed-source-details-20261101",
+      "sha": "ce1c552c59e864d2d160edebdf66135c340b2780",
+      "upstream_cached": "origin/fix/closed-source-details-20261101"
+    },
+    {
+      "ref": "refs/heads/fix/jcl-ticket-contact-frame-20261116",
+      "sha": "b86d16c2f22f41bf2cab13cf6b4e14285d5e501d",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/girvi-django6-partials-refactor",
+      "sha": "98d0a1624fc3146b19bda219bd270aec531e299a",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/main",
+      "sha": "d1349fc852ca2ed0106969009e045489ffe93889",
+      "upstream_cached": "origin/main"
+    },
+    {
+      "ref": "refs/heads/preserve/closing-review-20261017-20261022",
+      "sha": "bdd82d9f92e2702b361176c735c87bb25624008d",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/preserve/local-main-before-reconciliation-20261031",
+      "sha": "30f6b7194fbba57d477a9a31c4578cc2d11cff04",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/preserve/origination-experiment-before-reconciliation-20261031",
+      "sha": "91dbe9e0fce3a5eb50e6d9c5db628633c0327471",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/preserve/origination-review-20261017-20261022",
+      "sha": "a5a5f7e3c5478808179452be0b5981e12c427b7c",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/preserve/shared-preparation-before-reconciliation-20261031",
+      "sha": "4725b36e1246751854326aea0fd310d60849762e",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/release/2026-09-24-rc1",
+      "sha": "4b93f67fe9412f6f401db97707e78d7ffaca9566",
+      "upstream_cached": "origin/release/2026-09-24-rc1"
+    },
+    {
+      "ref": "refs/heads/rls",
+      "sha": "c54824c2d766be9f35a9233f3320f58e7b9f8d93",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/rls-mvp",
+      "sha": "a9f793fc40fbc6d3f295acdc7cd16fdbe579e5bd",
+      "upstream_cached": "origin/rls-mvp"
+    },
+    {
+      "ref": "refs/heads/tenants_workspace",
+      "sha": "2540d040e7ee4d59f921306ce7158160e77f789e",
+      "upstream_cached": "origin/tenants_workspace"
+    },
+    {
+      "ref": "refs/heads/work/closing-handover-20261021",
+      "sha": "1dd4c0144565fd533adc50a300871d131f73039a",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/work/controlled-release-preparation-20261116",
+      "sha": "da54f471679b5d8b0cbefa5633cdb0fdefa2a235",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/work/dashboard-views-20261021",
+      "sha": "afa1a1b643e92f4a2c59897fdf4b61cbaddbea9a",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/work/form-submit-guard-20261108",
+      "sha": "16e2bb6a97d6b20eace9e6e7efa1d1ba73474cdf",
+      "upstream_cached": "origin/work/form-submit-guard-20261108"
+    },
+    {
+      "ref": "refs/heads/work/future-work-review-20261021",
+      "sha": "08f558b5f580299d961b6cf39943d780f71a73bd",
+      "upstream_cached": "origin/work/future-work-review-20261021"
+    },
+    {
+      "ref": "refs/heads/work/fw-032-same-screen-completion-20261031",
+      "sha": "c80b0d22782bb9c56465469e38ee7152bbf522eb",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/work/icons-color-mode-20261027",
+      "sha": "ba2443cbbdcc6e6d10e50f949e6a46e68ed91c51",
+      "upstream_cached": "origin/work/icons-color-mode-20261027"
+    },
+    {
+      "ref": "refs/heads/work/loan-lifecycle-followup-20261116",
+      "sha": "8e5baa6b157d2853e89c80e4df1efd37f838efa7",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/work/loan-list-release-record-20261023",
+      "sha": "65afa7f70000a9718c3a03f4a949734532c37de4",
+      "upstream_cached": "origin/work/loan-list-release-record-20261023"
+    },
+    {
+      "ref": "refs/heads/work/loan-servicing-contract-ld01",
+      "sha": "b0d572940dd2ed3f33f8e860d6a1a3ba6202e1b2",
+      "upstream_cached": "origin/work/loan-servicing-contract-ld01"
+    },
+    {
+      "ref": "refs/heads/work/local-review-20261020",
+      "sha": "2635d64211f8140cc3c032672093f9d1db99d72f",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/work/origination-entry-default-visibility-20261107",
+      "sha": "c493417fc0851bd11b25793840c6098886d8e16c",
+      "upstream_cached": "origin/work/origination-entry-default-visibility-20261107"
+    },
+    {
+      "ref": "refs/heads/work/origination-simplification-20261105",
+      "sha": "8bff8b9fcbe77f7e533b2568532b1b46b9a1a544",
+      "upstream_cached": "origin/work/origination-simplification-20261105"
+    },
+    {
+      "ref": "refs/heads/work/owner-reports-release-20261021",
+      "sha": "5b9d5ac655027dd6b928fa79263ae9e39a854a59",
+      "upstream_cached": "origin/work/owner-reports-release-20261021"
+    },
+    {
+      "ref": "refs/heads/work/payout-timing-20261020",
+      "sha": "5bbabd37dc23dfc641f6f8305fa1ca8c9e5a83e8",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/work/phone-onboarding-20261026",
+      "sha": "88cd64a54ddc1d54038cdf844b55dd1e802ad2d2",
+      "upstream_cached": "origin/work/phone-onboarding-20261026"
+    },
+    {
+      "ref": "refs/heads/work/read-performance-20261021",
+      "sha": "f822ad5f78e348d63488ff6f28f9e8ca8bef6853",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/work/register-lending-simplicity-20261101",
+      "sha": "d0acf50d7aed9bf6cbe8035fef07e2e1362307dd",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/work/release-recovery-compatibility-20261113",
+      "sha": "7f0721aa0b81003cab9acd112a14d558a0593f9f",
+      "upstream_cached": "origin/work/release-recovery-compatibility-20261113"
+    },
+    {
+      "ref": "refs/heads/work/shared-loan-preparation-20261028",
+      "sha": "f881a6af30ef524394a9f975798f022221b7600c",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/work/ticket-setup-20261020",
+      "sha": "a07d96e0d68c02845cc1c7a5756d5cddc9154d2d",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/work/whatsapp-pairing-refresh-20261017",
+      "sha": "fa91a47191b74b013bc3780ef5486594303bdece",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/heads/work/whatsapp-privacy-checkpoint-20261022",
+      "sha": "6d60a7eff5c18460846888968df2443106bc7757",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/HEAD",
+      "sha": "d1349fc852ca2ed0106969009e045489ffe93889",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/copilot/analyze-project-settings",
+      "sha": "141a77f16305ad03655db60ef3c7096ee266d759",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/dea-core-phase-1-4",
+      "sha": "5687ad59a161c2a25e3301bf219c5a852de8b796",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/dea-kiss",
+      "sha": "f5894471bc4b004616baa36b283c845cf763b4ad",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/docs/closing-release-acceptance-20261022",
+      "sha": "253df66fabce5560c7ca57c4b90e977ef3df23ed",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/docs/dashboard-release-acceptance-20261022",
+      "sha": "60999370e5c73aa0ab0f0f12519c4a1ead24617c",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/docs/icons-color-mode-release-20261027",
+      "sha": "a90fdccbfa11a1c98a803fe5c9f373fd28d0a5ff",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/docs/release-preparation-20261102",
+      "sha": "7bdaea07d7461f884d749b5504be8805b6afce66",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/docs/whatsapp-deployment-record-20261026",
+      "sha": "03672d8bfeb608a147d8c98e46024ea264c89e36",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/docs/whatsapp-release-review-20261026",
+      "sha": "928200aee95f2b65c12201110603fafaa6453eff",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/docs/whatsapp-rollout-record-20261026",
+      "sha": "31d9d2c0e533146c2bc9c14cfd0225ef0f07c182",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/docs/whatsapp-service-deployment-20261027",
+      "sha": "919bca5bdb1e322f999382ef835f68f46bdb439c",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/docs/workspace-whatsapp-release-20261027",
+      "sha": "12009f1f62bdce5fbc275d75ec3d9996295ff300",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/fix/closed-source-details-20261101",
+      "sha": "ce1c552c59e864d2d160edebdf66135c340b2780",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/main",
+      "sha": "d1349fc852ca2ed0106969009e045489ffe93889",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/no-tenants-no-acc",
+      "sha": "3e3db9b1e45e12dbcb67e77c4a4033caf876d124",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/orgs-phase-d-workspace-mgmt",
+      "sha": "c1f1fe345557e4e0475030b6328c7d1d52944f14",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/release/2026-09-24-rc1",
+      "sha": "3209eec64f95743b4e111e08c1ec31bbd565725e",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/release/collateral-20261015",
+      "sha": "0f91a4b2c90fac68bd4db4b4d0a5497a7d06577c",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/review/main-baseline-20261031",
+      "sha": "a6f96d4dc4a21f77600c370c592b12cb63a93043",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/rls-mvp",
+      "sha": "92aa3600c5a60bc87ed95775c966ba81faad2b05",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/tenants",
+      "sha": "d66920654b77173f3e3918090d59e9bb8c2b7f73",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/tenants_workspace",
+      "sha": "2540d040e7ee4d59f921306ce7158160e77f789e",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/ci-speedup-20261019",
+      "sha": "25c330ab0ac2841bfe9f8c88b309337448fdea37",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/closing-main-integration-20261022",
+      "sha": "1c723f836d0728275db95665c77e7f0aab6bcf27",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/counter-release-20261019",
+      "sha": "9de836952094515441f7d0d43c058849b5059eac",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/dashboard-release-20261021",
+      "sha": "cdd39842e86e230904ad4ba990ad014dfd20a8cb",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/form-submit-guard-20261108",
+      "sha": "16e2bb6a97d6b20eace9e6e7efa1d1ba73474cdf",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/future-work-review-20261021",
+      "sha": "08f558b5f580299d961b6cf39943d780f71a73bd",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/icons-color-mode-20261027",
+      "sha": "ba2443cbbdcc6e6d10e50f949e6a46e68ed91c51",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/integrated-release-preparation-20261026",
+      "sha": "c5d04e1c6a931d240ee7bc4d64d89f413ea8f3be",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/loan-lifecycle-guidance-20261023",
+      "sha": "e903d5f2011850b41afd35e09e974bb95042e187",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/loan-lifecycle-merge-record-20261023",
+      "sha": "1a9fa09b2b8b74eba1b7e86d983c0fde77bc9cdd",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/loan-list-active-default-20261023",
+      "sha": "9e347c130476625706e20191552db69a6320c681",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/loan-list-performance-20261023",
+      "sha": "5ec176e2b64e61e7840b436be3c5f8c17fbcffbb",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/loan-list-release-record-20261023",
+      "sha": "65afa7f70000a9718c3a03f4a949734532c37de4",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/loan-servicing-contract-ld01",
+      "sha": "b0d572940dd2ed3f33f8e860d6a1a3ba6202e1b2",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/loan-workflow-release-20261017",
+      "sha": "aab8b4d7cdca12e06cce1d97bd706f615bb8ce60",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/origination-entry-default-visibility-20261107",
+      "sha": "c493417fc0851bd11b25793840c6098886d8e16c",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/origination-simplification-20261105",
+      "sha": "8bff8b9fcbe77f7e533b2568532b1b46b9a1a544",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/origination-ux-20261018",
+      "sha": "9a01e763346f56b6573c75a91150084b9828c15f",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/owner-reports-release-20261021",
+      "sha": "c1ae606e6cefb636d0e0f026ee298d98d622e279",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/phone-onboarding-20261026",
+      "sha": "88cd64a54ddc1d54038cdf844b55dd1e802ad2d2",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/project-cleanup-20261031",
+      "sha": "36851be01b0aac6e9e000fc3fc4946f98bce5a70",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/release-recovery-compatibility-20261113",
+      "sha": "7f0721aa0b81003cab9acd112a14d558a0593f9f",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/reviewed-candidate-20261025",
+      "sha": "b09f3fb438815cce73978c49a831c448f7290e68",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/staff-completion-merge-record-20261023",
+      "sha": "844aa3dd3d32319e5c6029431a64897952dbbeee",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/staff-loan-completion-20261023",
+      "sha": "dd72eabbeae49e32d7793864092e82c5f73400de",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/ticket-printing-pr-20261021",
+      "sha": "7fc4da8a0e76f95e68c4db6a77ba81455a3f8d59",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/whatsapp-jcl-pilot-20261022",
+      "sha": "d7f07e8c0f4caf7cc2868398e86a6df21fd12389",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/whatsapp-owner-experience-20261026",
+      "sha": "ec8b44ef8d8f6ecfb7a6afbcebe58beb56057d69",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/whatsapp-rollout-plan-20261026",
+      "sha": "f0c41a6b4c362c22dcdad5d6f37ab179a7680ad5",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/whatsapp-service-20261026",
+      "sha": "63fe9fc7693f611506eb3aff27f931bcb756c7a3",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/whatsapp-setup-delivery-20261026",
+      "sha": "95a8b8042b9a02bbcded58db884f4485713818b2",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/whatsapp-subscription-20261026",
+      "sha": "25709faf3043bdc29bf032ab6eca00b10005772d",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/remotes/origin/work/workspace-whatsapp-acceptance-20261027",
+      "sha": "4d104935eb5eed17dfd4a94324708740152103d6",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/sessions/521a42b6-5194-4b9d-80f2-4346a88330a1/checkpoints/turn/0",
+      "sha": "8468ae26b0694aa13fed8ed8c19b0ecbacda1671",
+      "upstream_cached": ""
+    },
+    {
+      "ref": "refs/stash",
+      "sha": "7523f863b1fef47da5434b8564862a475ec05101",
+      "upstream_cached": ""
+    }
+  ],
+  "stashes": [
+    "7523f863b1fef47da5434b8564862a475ec05101 stash@{0}",
+    "c17c026c9e70a4497e259059bdfa3eb3a55565c8 stash@{1}",
+    "c8f6cb0cb42bb5af0cfc44dc241d9b90059edf56 stash@{2}"
+  ],
+  "worktrees": [
+    "worktree C:/Users/rajes/OneDrive/Desktop/rokkad",
+    "HEAD 8e5baa6b157d2853e89c80e4df1efd37f838efa7",
+    "branch refs/heads/work/loan-lifecycle-followup-20261116",
+    "",
+    "worktree C:/Users/rajes/OneDrive/Desktop/rokkad/.worktrees/release-recovery-20261113",
+    "HEAD 7f0721aa0b81003cab9acd112a14d558a0593f9f",
+    "branch refs/heads/work/release-recovery-compatibility-20261113",
+    ""
+  ]
+}
