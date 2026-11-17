@@ -88,6 +88,14 @@ directory/readiness tests pass.
 
 Use existing commands and reduce presentation around them:
 
+Status: in progress. The first detail-page slice removes the separate Classic and
+Tabs header implementations. One canonical server-rendered header now owns the
+loan reference, state, dates, series navigation and borrower summary; Classic
+remains the no-JavaScript fallback and Tabs continues to move that same block in
+the browser. No layout preference, command, financial read or lifecycle rule was
+removed. The next slice should inspect duplicate action/balance presentation, not
+the underlying financial selectors or writers.
+
 - Entry: customer, register, date, collateral, principal, interest, deductions,
   payout and the applicable SIMPLE/EXTENDED action.
 - Detail: identity, amount due, held collateral, next action and one actionable

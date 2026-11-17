@@ -233,6 +233,14 @@ transaction economics, historical admission, monitoring and saved-agreement
 summaries remain separate responsibilities. Six focused directory/readiness tests
 pass; no loan values, writers, transitions or stored evidence changed.
 
+The first Phase 3 ordinary-detail slice replaces the duplicate Classic and Tabs
+loan headers with one canonical server-rendered header. Classic remains the
+no-JavaScript fallback and Tabs retains its browser preference while moving the
+same header block. The reference, state, dates, series navigation and borrower
+summary therefore have one presentation owner. One focused lifecycle test and 63
+counter/completed-payout/monitoring presentation tests pass; no financial read,
+command, permission, lifecycle state or stored evidence changed.
+
 Recorded installed operations: shared 4 GB/two-CPU/$24 base compute, isolated
 sequential receipt cycles and the owner-selected four-hour backup routine.
 These are operational changes, separate from application deployment. The 17 November
@@ -258,6 +266,6 @@ repository hygiene and unchanged application paths. Its code/records are integra
 the subsequent release-status records remain on this task branch for batched
 documentation integration. The exact eight-image expiry, application review,
 integration, deployment and production acceptance are complete. Next close the
-local working set and select the ordinary Pawn presentation/read-ownership slice.
+local working set and inspect duplicate ordinary Pawn action/balance presentation.
 Keep result-only notes on this task branch until their next intentional integration;
 do not open a CI run solely for deployment prose.
