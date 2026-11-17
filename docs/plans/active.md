@@ -14,27 +14,27 @@ rejected experiments or expired release windows active.
 
 ## Current sequence
 
-1. **Bounded housekeeping now.** Reconcile one release ledger; preserve/archive
-   context; classify all refs/stashes/checkouts and local environments. Retire only
-   completed local branch names whose complete history is retained. Keep unique
-   progress, source originals, recovery and data. Classify exact Docker ownership
-   and custody before any image/container/volume expiry. One scoped local commit;
-   no production action or hosted CI for inventory.
-2. **Review the existing application batch.** Owner review uses port 8003 at
-   application source `9c1dc375`: restored production origination/lifecycle plus
-   independent fixes and focused setup consolidation. Review the visible setup,
-   direct/paper entry, rate changes, repayment and printing without enlarging scope.
-3. **Publish and release one accepted revision.** Freshly reconcile remote main;
-   review one coherent PR and run its required final-revision checks once ready.
-   Merge, fast-forward clean main, build/verify one artifact and prepare fresh
-   migration/backup/rollback/reader preflight. Select a new maintenance window.
-   The `d1349fc8` artifact and its old 22:00 IST approval remain held.
-4. **PawnLoan consolidation after that checkpoint.** Choose the next demonstrable
+1. **Promote the prepared release in a current approved window.** Housekeeping,
+   source/recovery custody review, PR 49 and exact-revision checks are complete.
+   Main `5201b757` has the accepted `f5e98bd9` tree; PR and automatic main checks
+   pass. One image/static package is staged and verified on production, with zero
+   pending migrations and the exact rollback/configuration diff prepared. Obtain
+   a new window/approval, then repeat time-sensitive health/config/timer checks,
+   drain, verify a fresh recovery point and switch only the three app readers.
+   The old `d1349fc8` artifact and its 16 November approval remain held.
+2. **Close production acceptance and the working set.** Verify actual source,
+   HTTPS/static bytes, permissions/RLS, read-only journeys and worker/backup
+   progress. Restore original timer/send states. Keep current/compatible recovery
+   and all unknown-source holds. Integrate the retained release record with the
+   next appropriate publication, update clean main normally and retire this task
+   branch only after its unique documentation and local-file checks. The exact
+   port-8003 review at `3676e837` remains until its owner review purpose ends.
+3. **PawnLoan consolidation after that checkpoint.** Choose the next demonstrable
    duplication in validation, policy resolution, orchestration or presentation.
    Name its current callers, retained invariants and replacement owner; remove the
    replaced implementation after boundary acceptance. Do not restart the rejected
    origination/lifecycle redesign or create a second lending engine.
-5. **Architecture refinement from measured findings.** Simplify responsibility
+4. **Architecture refinement from measured findings.** Simplify responsibility
    boundaries using current domain contracts. No fresh rewrite, cache/queue,
    new framework or new configuration layer without a concrete current need.
 
@@ -48,9 +48,9 @@ source/recovery review is now bounded and complete: all 96 unreferenced Rokkad
 images inspected, eight archive-covered local images expired and the other 88
 retained. See the [exact receipt](../implementation/local-image-custody-20261117.json).
 Unknown-source/recovery holds stay protected while the existing release proceeds;
-do not expand archival work to resolve every hold first. Next finish application
-review, including the discovered legacy-route correction, and the single
-publication/release sequence above.
+do not expand archival work to resolve every hold first. Application review,
+caller corrections, PR integration and exact artifact staging now pass. The
+remaining selected release work is controlled promotion and acceptance above.
 
 - Current Status/Memory/plan/roadmap are concise and consistent; historical source,
   approvals, evidence and linked anchors remain recoverable.
@@ -64,7 +64,7 @@ publication/release sequence above.
   Report local-only, pushed, merged and deployed states explicitly. Keep Git
   publication batched; do not turn housekeeping into another CI project.
 
-## Already locally completed; awaiting review/publication
+## Integrated application batch; production promotion pending
 
 - [Production behavior restoration](../implementation/production-loan-restoration-20261116.md):
   familiar entry/workflow/lifecycle plus retained independent fixes; 788 selected
@@ -77,7 +77,8 @@ publication/release sequence above.
   archive compatibility correction and independent recovery acceptance. This is
   not authorization to deploy the rejected application artifact.
 
-These counts overlap. Publication and production acceptance remain separate.
+These counts overlap. Publication/integration and both required CI runs are
+complete; production promotion/acceptance remain separate.
 Extra product/scope/calculation retirement requires a read-only usage inventory;
 zero current active loans does not prove no historical/recovery dependency.
 

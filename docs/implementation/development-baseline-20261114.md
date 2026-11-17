@@ -16,7 +16,7 @@ and source descriptions below are historical, not today's branch instructions.
 | Purpose | Running resources | Source/data custody |
 | --- | --- | --- |
 | Ordinary synthetic development | `rokkad-dev-web-1` on localhost 8000; `rokkad-dev-db-1` | Existing Compose image `bbb2b1b96a36`, separate dev DB/media; private owner/runtime configuration stays local. |
-| Current owner review | `rokkad-origination-review-20261116-web` on localhost 8003; paired review DB | Fictional source overlay `9c1dc375` on verified base image `26bdff65bf2a`, snapshots checked against commit. Preserve its DB/media until owner review ends. It is not a built release artifact. |
+| Current owner review | `rokkad-origination-review-20261116-web` on localhost 8003; paired review DB | Fictional source overlay `3676e837` on verified base image `26bdff65bf2a`, snapshots checked against commit. Preserve its DB/media until owner review ends. It is not a built release artifact. |
 | Compatible recovery source | `.worktrees/release-recovery-20261113` at `7f0721aa` | Retained recovery purpose; no additional checkout is created. |
 
 The local Docker engine is shared with other projects. Metadata inventory finds

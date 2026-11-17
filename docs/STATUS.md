@@ -17,14 +17,16 @@ its old approvals and next-step headings are not active instructions.
 | State | Identity | Meaning |
 | --- | --- | --- |
 | Production, read-only verification 17 November | Source `22bf77a2`, engine `e4b32e6f2ee0` | Reader identity, backup health, restricted DB role, verified HTTPS and staging reserve pass. No deployment. |
-| Integration main, fetched 17 November | `d1349fc852ca2ed0106969009e045489ffe93889` | PR 48 merged; includes the subsequently rejected origination design. |
-| Current application source, local only | `9c1dc3758ec47e232079e141110708cec9a48633` | Includes the reviewed retirement-route correction over `8e5baa6b`; not pushed, merged or deployed. |
-| Root task branch | `work/loan-lifecycle-followup-20261116` | One active checkout; later housekeeping commits change documentation/tooling, not this application source. |
+| Integration main, fetched 17 November | `5201b75756d6db62fd52f4ea931507801cebffdd` | PR 49 merged; tree exactly matches accepted source `f5e98bd9`. Automatic main checks `44028747657` pass. |
+| Current application source | `3676e837`, with monitoring test follow-up `f5e98bd9` | Includes retained collateral action and verified caller-fixture corrections; not deployed. |
+| Accepted application artifact | `f5e98bd95c5ccaceec3b3ef538f66d37211b4f86`, [PR 49](https://github.com/rajeshr188/rokkad/pull/49) | PR checks `44025378150` pass; integrated, built once and staged. Config `f035a70f4c78`; verified production-engine ID `e52c137086c2`. Traffic is not switched. |
+| Root task branch | `work/loan-lifecycle-followup-20261116` | Fast-forwarded to integrated main; release-record follow-up is documentation only and stays branch-scoped until its next integration. |
 | Compatible recovery checkout | `.worktrees/release-recovery-20261113`, `7f0721aa` | Retain for schema-compatible recovery; not an ordinary feature branch. |
 | Held release | `d1349fc8` application artifact | Its earlier 16 November, 22:00 IST approval was superseded by the owner's explicit hold. It must not deploy from an old schedule/note. |
 
-Select the new accepted revision through review/final-revision checks, then build
-one verified artifact and choose a current maintenance window. A local commit,
+The exact source, integration, artifact, recovery and staging checks are complete.
+Choose a current maintenance window and obtain fresh promotion approval; the old
+held approval does not authorize this revision. A local commit,
 merge, pull or elapsed window is not a deployment. Follow the
 [release flow](flows/development-to-production.md).
 
@@ -59,12 +61,14 @@ unique count or a full hosted matrix. Initial stale assertions and reused-databa
 fixture failures remain diagnostic evidence; the final consolidation suite passes
 on a fresh exact disposable DB. That test DB is retired. Formatting, lint, app
 boundaries, documentation and repository checks pass at the recorded checkpoints.
-Final-revision hosted checks for the new application candidate remain pending.
+Final-revision PR and automatic main checks now pass. The first PR run remains
+failed diagnostic evidence; all identified corrections were locally verified
+before one combined follow-up push. No required gate was weakened.
 
 ## Local environments and retained progress
 
 - Review: `http://127.0.0.1:8003/w/origination-review/settings/setup/`, fictional data,
-  source snapshots bound to `9c1dc375`; its DB/media remain for owner review. It is
+  source snapshots bound to `3676e837`; its DB/media remain for owner review. It is
   a source overlay on an existing verified image, not a newly built release image.
 - Ordinary synthetic development: isolated `rokkad-dev`, localhost port 8000,
   separate database/media. Its existing image differs from the port-8003 review.
@@ -112,19 +116,56 @@ builds stay held; resolving every historical hold does not block release review.
 Release review reproduced a restoration regression: three slug-based generic
 Data tools aliases imported removed handlers. They now retain the supported
 retirement notice instead. Existing retirement tests cover these exact routes;
-no importer/exporter capability is restored. Publication remains one combined
-batch after this correction's acceptance, without unrelated PawnLoan refactoring.
+no importer/exporter capability is restored. Publication used one combined
+batch with one correction update, without unrelated PawnLoan refactoring.
 All eight retirement tests pass after reproducing the three broken aliases;
 39 JavaScript checks, 350 internal import statements, seven core production-writer
 syntax trees, 16 retained files, ticket-fix preservation and pinned formatting
 also pass. See the [release review and remaining gates](implementation/pending-release-review-20261117.md).
+The first combined PR run additionally exposes two old shell-checklist fixtures,
+the MVP journey's old product selection and the restored collateral button label.
+The correction retains the existing translated `Correct details` action and
+updates tests to the selected single summary/reminder and flexible product.
+All 35 local shell/MVP/native-and-imported browser regressions pass in 128.021
+seconds; their exact disposable DB is removed. Financial services are unchanged.
+The remaining first-run loan failure was old monitoring warning copy. Follow-up
+`f5e98bd9` verifies the current review text and that GET preserves the exact saved
+policy/version count; all 17 portfolio tests pass in 22.716 seconds. The first run
+`44022034975` remains failed evidence; its other loan shards, billing, Rates,
+portability and quality passed. Do not carry those results to the changed head.
+
+The exact candidate image is `f035a70f4c78`; one 203,725,169-byte executable archive
+has SHA-256 `fc5c8e8bebaa9a849cce89f502b3a249cce0b71b477d8cee5834c4106a075380`.
+Fresh import, restricted runtime/owner rejection, approval/payout/retry/reversal,
+unchanged financial events and issued ticket bytes pass. Actual DRAFT ticket
+refusal is checked separately from APPROVED reversal. Encrypted independent
+synthetic restore matches all 459 table/sequence fingerprints before further
+probe writes; retained production source reads the post-change data. All 929
+collected static files match their package/tree proof, and standalone two-file
+archive verification passes. The temporary DB and ten identified synthetic
+payload/credential files are retired; original environments and 230 protected
+image identities remain, plus the selected candidate. Keep the canonical image,
+archive/static package and acceptance receipts under the dated local Temp task;
+the local artifact phase alone does not assert CI/integration/deployment approval.
+
+The same archive is now staged under the production release directory for
+`f5e98bd9`. Target verification binds engine ID `e52c137086c2` to original config
+`f035a70f4c78` and ordered layers; the IDs must not be substituted. One unused
+static volume contains all 929 verified files. A non-root, restricted read-only
+probe under the actual R2 production settings finds **zero pending migrations**.
+The prepared Compose diff changes only three images and the static-volume alias.
+Original settings/environment/network and live reader identities are unchanged;
+an exact rollback Compose copy is retained on the server. The proxy forwards
+static to Django; its legacy static mount is unused, so it needs no restart.
+No new media volume, R2 upload, traffic switch or application deployment occurs.
+The server retains about 34.0 GiB free after staging, above its 8 GiB reserve.
 
 ## Operational and deferred boundaries
 
 Recorded installed operations: shared 4 GB/two-CPU/$24 base compute, isolated
 sequential receipt cycles and the owner-selected four-hour backup routine.
 These are operational changes, separate from application deployment. The 17 November
-read-only preflight passes, with about 34.9 GiB free, backup health OK, matching web/
+read-only preflight passes, with about 34.0 GiB free after staging, backup health OK, matching web/
 monitoring/report readers, restricted non-superuser/non-BYPASSRLS DB access and
 HTTPS 200. It ran the reviewed current preflight through stdin without installing
 over the older host copy. Stage accepted release tools at deployment, and repeat
@@ -142,7 +183,10 @@ windows and D00062 discussions grant no new sending or financial authority.
 Large local load runs and discretionary portability expansion remain deferred.
 
 Housekeeping acceptance checks context/source/evidence hashes, current links,
-repository hygiene and unchanged application paths. Its scoped checkpoint stays
-local. The exact eight-image expiry is complete. Finish the revised application's
-review and select one publication/release batch before
-deeper PawnLoan refactoring. Do not reopen unrelated cleanup or CI optimization.
+repository hygiene and unchanged application paths. Its code/records are integrated;
+the subsequent release-status records remain on this task branch for batched
+documentation integration. The exact eight-image expiry, application
+review/integration and candidate staging are complete. Next choose the current
+maintenance window, run fresh backup/drain checks and promote the already verified
+artifact before deeper PawnLoan refactoring. Keep the release record on this same
+task branch; do not trigger another open-PR run for result-only notes.
