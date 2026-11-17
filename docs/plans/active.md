@@ -48,8 +48,9 @@ rejected experiments or expired release windows active.
    reduces ordinary detail to one live health summary without changing selectors,
    snapshots or policy. The Phase 6 Notify v2 source audit confirms the Loans
    delivery kernel and identifies generic creation/batch/channel breadth as
-   compatibility candidates; owner scope confirmation and restricted aggregate
-   production evidence are required before stop-create changes. The restricted
+   compatibility candidates. A tested aggregate-only read command is ready;
+   owner scope confirmation and a restricted production run are required before
+   stop-create changes. The restricted
    aggregate production inventory remains pending. Funding, Khata,
    auctions, imports, document versions and Notify capabilities remain supported
    until source/data/recovery evidence and an owner decision change their state. Follow the
