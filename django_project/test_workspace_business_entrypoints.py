@@ -123,3 +123,20 @@ class WorkspaceBusinessEntrypointTests(TestCase):
                     response,
                     "Select a workspace before accessing this feature.",
                 )
+
+    def test_loans_root_opens_the_supported_loan_directory(self):
+        response = self.client.get(
+            reverse(
+                "workspace_slug_loans",
+                kwargs={"workspace_slug": self.workspace.slug},
+            )
+        )
+
+        self.assertRedirects(
+            response,
+            reverse(
+                "workspace_slug_loan_list",
+                kwargs={"workspace_slug": self.workspace.slug},
+            ),
+            fetch_redirect_response=False,
+        )
