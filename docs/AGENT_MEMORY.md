@@ -48,6 +48,13 @@ approvals are not authority to repeat an operation.
   independent evidence disclosure. Dashboard GETs aggregate saved assessments;
   monitoring setup owns warning configuration. Do not add another risk store,
   scheduler, queue or cache without measured need.
+- Notify v2's demonstrated MVP kernel is Loans intent plus frozen recipient/content,
+  template version, scheduled job, delivery-time Loans readiness, digital artifact,
+  attempt/provider outcome and idempotent provider identity. Non-loan domains,
+  SMS/letter/post/in-app, generic renderers/admin creation and batch creation lack a
+  current runtime creator. Preserve historical readers. Workspace WhatsApp outbound
+  customer delivery remains closed, but its authenticated inbound callback also
+  supports Party phone verification and cannot be removed as an isolated feature.
 - The source-only [MVP capability inventory](implementation/mvp-capability-inventory-20261117.md)
   is complete. Funding is supported with usage unknown; Khata is implemented but
   lacks recorded production activation; auction/import/document compatibility
