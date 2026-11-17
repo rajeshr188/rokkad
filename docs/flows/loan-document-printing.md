@@ -27,8 +27,8 @@ Existing templates can use standard paper presets directly from **Use this
 template**, without creating a named profile first. Custom starter creation opens
 the visual editor; advanced JSON, assets, profiles and layout packs remain available.
 
-After approval, use the large **Print loan ticket** button directly below the
-loan heading. It remains prominent for active loans with approval evidence,
+After approval, use the printer-icon **Print loan ticket** button in the loan
+detail action bar or the loan row's **Actions** menu. It is available for active loans with approval evidence,
 including loans approved and disbursed together. Drafts and imported loans without
 approval evidence do not show it. The **Loan documents** card retains ticket
 access for other eligible states and reprints. Key facts and repayment

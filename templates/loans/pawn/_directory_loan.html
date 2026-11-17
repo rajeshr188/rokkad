@@ -22,7 +22,9 @@
           {% if loan.state == 'ACTIVE' and can_collect %}<li><a class="dropdown-item" href="{% counter_url 'workspace_loans:pawn_loan_repay' request.workspace.slug loan.pk from_page=True %}">Record payment</a></li>{% endif %}
           {% if loan.state == 'ACTIVE' and row.select_close %}<li><a class="dropdown-item" href="{% counter_url 'workspace_loans:pawn_loan_close' request.workspace.slug loan.pk from_page=True %}">Close / release</a></li>{% endif %}
           {% if loan.state == 'ACTIVE' and can_send_notice %}<li><a class="dropdown-item" href="{% url 'workspace_loans:pawn_loan_notice_create' request.workspace.slug loan.pk %}?kind=REPAYMENT_REMINDER">Create reminder</a></li>{% endif %}
-          {% if row.can_print_ticket %}<li><a class="dropdown-item" target="_blank" rel="noopener" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}" aria-label="Print loan ticket for {{ loan.display_reference }}">Print loan ticket</a></li>{% endif %}
+          {% if row.can_print_ticket %}
+          <li><a class="dropdown-item" target="_blank" rel="noopener" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}" aria-label="{% blocktranslate with reference=loan.display_reference %}Print loan ticket for {{ reference }}{% endblocktranslate %}"><i class="bi bi-printer me-2" aria-hidden="true"></i><span>{% translate "Print loan ticket" %}</span></a></li>
+          {% endif %}
         </ul>
       </div>
     </div>
