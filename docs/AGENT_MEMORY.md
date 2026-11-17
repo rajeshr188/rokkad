@@ -15,6 +15,12 @@ approvals are not authority to repeat an operation.
 
 ## Current product direction
 
+- The proposed JCL pre-auction reminder is a separate customer-grouped print
+  workflow, not the statutory auction notice and not generic Notify delivery.
+  Preprinted mode may overlay only reviewed variable facts; full-content mode
+  needs exact approved Unicode wording and physical-stock evidence. A perspective
+  photograph is a visual reference, not production artwork or legal authority.
+
 - Ordinary new-loan entry must re-resolve the selected series/date's standing
   tenure when the series changes. The form may start without a series when more
   than one register is running. When the complete effective policy has no

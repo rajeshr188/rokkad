@@ -149,7 +149,12 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                             name="Manage pawn loans from application to repayment and release.",
                         )
                     ).to_be_visible()
-                    for app in ("PawnLoans", "Parties", "Rates", "Notify"):
+                    for app in (
+                        "Know your customers",
+                        "Make the terms clear",
+                        "Follow every pledge",
+                        "See the business clearly",
+                    ):
                         expect(
                             page.get_by_role("heading", name=app, exact=True)
                         ).to_be_visible()
