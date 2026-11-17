@@ -79,6 +79,14 @@ approvals are not authority to repeat an operation.
   readers, custody/reversal evidence, tests and recovery compatibility; do not run
   an MVP production inventory, expose/activate it, or retire it under the current
   consolidation plan. Later activation requires its own release acceptance.
+- The final MVP pass is limited to creation breadth for product versions, advanced
+  lending policy scopes/methods and configurable layout/print-profile authoring.
+  Product bindings, frozen policies, assignments, issued documents, artifacts,
+  reprints and recovery are retained evidence. Use
+  `check_mvp_configuration_inventory --all-workspaces` for the anonymous aggregate
+  evidence shape; it excludes identities, references, financial values, names,
+  definitions, payloads and paths. Production execution and every resulting
+  stop-create decision require explicit owner authority.
 - The source-only [MVP capability inventory](implementation/mvp-capability-inventory-20261117.md)
   is complete. Funding is retained disabled for a later release; Khata is retained
   as-is by explicit owner decision; auction/import/document compatibility

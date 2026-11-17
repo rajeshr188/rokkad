@@ -62,6 +62,13 @@ rejected experiments or expired release windows active.
    [plan](mvp-consolidation-20261117.md). No fresh rewrite, cache/queue, new
    framework or configuration layer without a concrete current need.
 
+   The final consolidated source audit now covers only product-version creation,
+   advanced policy scope/method breadth and configurable layout/print-profile
+   authoring. Existing bindings, frozen financial terms, assignments, issued
+   artifacts, readers and recovery remain. A tested aggregate-only command is
+   ready; production execution and any stop-create classification require owner
+   approval. See the [final creation-surface audit](../implementation/mvp-final-creation-surfaces-audit-20261117.md).
+
 ## Housekeeping finish line
 
 The first checkpoint is locally complete: concise current guidance with four
