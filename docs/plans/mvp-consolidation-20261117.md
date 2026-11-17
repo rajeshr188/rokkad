@@ -231,6 +231,15 @@ versions, notification channels and provider configuration.
 Gate: no accepted customer record, issued document, delivery evidence or recovery
 bundle depends on code proposed for physical removal.
 
+Status: Notify has entered this compatibility interval. Khata is retained as-is
+and Funding is retained disabled for a later release. The final consolidated audit
+limits remaining questions to product-version creation, advanced policy
+scope/method breadth and configurable document authoring. The tested
+`check_mvp_configuration_inventory --all-workspaces` command supplies an anonymous,
+repeatable-read/read-only aggregate; production execution and each stop-create
+decision await explicit owner authorization. No existing reader or writer is
+changed by the audit.
+
 ## Phase 8: release one bounded batch at a time
 
 Each batch names the responsibility removed, replacement owner, preserved behavior

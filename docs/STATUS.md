@@ -240,6 +240,22 @@ inventory, activation, navigation change, stop-create work or physical retiremen
 is selected here; later enablement requires a separate release decision and
 acceptance.
 
+The final consolidated MVP source pass now isolates three remaining creation
+questions: additional product versions, advanced lending-policy scope/method
+breadth, and configurable document layout/print-profile authoring. Historical
+product bindings, frozen financial policies, assignments, issued artifacts,
+reprints and recovery remain non-negotiable readers. The PostgreSQL-only
+`check_mvp_configuration_inventory --all-workspaces` command runs repeatable-read/
+read-only across explicit RLS scopes and emits one anonymous aggregate containing
+only enums/statuses, counts and maximum dates. It excludes identity, references,
+money, rates, limits, names, definitions, payloads and paths.
+
+Six inventory tests pass, including a real scoped ORM query; Ruff and Black pass.
+The fictional port-8004 rehearsal succeeds for one Workspace and validates query
+shape only. No production command has run, and no creation or navigation boundary
+has changed. Production access and all three product-scope decisions remain owner
+gates.
+
 The bounded Phase 2 policy-caller audit is complete. Compact setup requirements
 and the detailed checklist now share one private prospective series-policy/rate
 resolver and catch only the domain configuration exception. Appraisal,
