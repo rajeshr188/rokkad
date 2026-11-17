@@ -15,6 +15,14 @@ approvals are not authority to repeat an operation.
 
 ## Current product direction
 
+- The 17 November [MVP reassessment](implementation/mvp-consolidation-reassessment-20261117.md)
+  replaces the earlier pre-release sequence. Setup consolidation is deployed, not
+  future work. Next close the current working set, inventory production capability
+  use without customer details, consolidate prospective policy callers, then
+  simplify ordinary Pawn presentation/read ownership. Funding, Khata, auctions,
+  imports, document versions and Notify remain supported until source/data/recovery
+  evidence and an owner decision select stop-create/read-only/retirement. Never
+  use file counts, hidden navigation or a point-in-time zero as deletion proof.
 - Maintain existing Rokkad, with clear setup and fewer duplicated responsibilities.
   Party, Loans, Rates and Notify v2 are the supported business apps. General-ledger
   accounting, DEA, Girvi, Contact, Product and legacy Notify are retired.

@@ -14,16 +14,12 @@ rejected experiments or expired release windows active.
 
 ## Current sequence
 
-1. **Select exact cleanup candidates from the completed classification.** Release
+1. **Close the current working set without mixing responsibilities.** Release
    `f5e98bd9` is deployed and
    accepted on production. Exact source/image/static, HTTPS, restricted RLS,
    zero migrations, pre/post backups and restored timer states pass. Keep current
-   and compatible rollback anchors through the next observation checkpoint.
-   Metadata classification is complete. Preserve the two local environments,
-   compatible recovery checkout, source/customer output and current release
-   evidence. Reconcile new Rokkad image identities, then select only exact old
-   cache/release payloads with recoverable owners. The protected uncovered 09:01
-   UTC dump becomes a candidate only after its release-recovery purpose closes.
+   and compatible rollback anchors through the next observation checkpoint. Keep
+   the current uncommitted backup-health changes separate from application work.
 2. **Integrate the release record efficiently.** Keep the documentation-only
    outcome on the existing task branch until its next intentional integration;
    do not buy a hosted run solely for result prose. Update clean main normally and
@@ -35,9 +31,14 @@ rejected experiments or expired release windows active.
    boundary tests and local checks pass. Keep its scoped checkpoint in the next
    intentional application publication; do not create another resolver or restart
    the lifecycle redesign.
-4. **Architecture refinement from measured findings.** Simplify responsibility
-   boundaries using current domain contracts. No fresh rewrite, cache/queue,
-   new framework or new configuration layer without a concrete current need.
+4. **Execute the evidence-gated MVP consolidation plan.** Start with the read-only
+   capability inventory, then consolidate prospective policy callers and the
+   ordinary Pawn journey. Funding, Khata, auctions, imports, document versions and
+   Notify capabilities remain supported until source/data/recovery evidence and an
+   owner decision change their state. Follow the
+   [reassessment](../implementation/mvp-consolidation-reassessment-20261117.md)
+   and [plan](mvp-consolidation-20261117.md). No fresh rewrite, cache/queue, new
+   framework or configuration layer without a concrete current need.
 
 ## Housekeeping finish line
 
