@@ -6,6 +6,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS
 from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans.access import loans_action_required
 from apps.tenant_apps.loans.services.paper_backlog import record_backlog_checkpoint
@@ -44,7 +45,7 @@ def backlog(request):
     from apps.orgs.access import resolve_workspace_access
     access = resolve_workspace_access(actor=request.user, workspace=request.loans_workspace)
     return render(request, "loans/pawn/paper_backlog.html", dict(form=form, checkpoints=checkpoints,
-        can_export_recovery=access.can("data.export")))
+        can_export_recovery=access.can(WORKSPACE_FINANCIAL_TOTALS) and access.can("data.export")))
 
 
 class BatchReviewForm(TransactionReviewForm):
@@ -135,7 +136,7 @@ def batch_review(request):
         cohort_review=cohort_review,cohort_completed=cohort_completed))
 
 
-@loans_action_required("data.export")
+@loans_action_required(WORKSPACE_FINANCIAL_TOTALS, "data.export")
 @never_cache
 @require_http_methods(["GET", "POST"])
 def recovery_backup(request):

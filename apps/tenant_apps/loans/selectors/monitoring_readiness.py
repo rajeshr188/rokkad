@@ -29,12 +29,14 @@ def configured_worker_assignment(workspace_id, environ=None):
     return "CONFIGURED" if workspace_id in ids else "NOT_LISTED"
 
 
-def get_monitoring_readiness(*, workspace, environ=None):
+def get_monitoring_readiness(*, workspace, environ=None, include_amounts=True):
     if m.current_tenant_workspace_id() != workspace.pk:
         raise ValueError("Monitoring readiness requires the active Workspace.")
     now, today = timezone.now(), timezone.localdate()
     active = m.PawnLoan.objects.filter(workspace_id=workspace.pk, state="ACTIVE")
-    summary = get_risk_portfolio_summary(as_of_date=today)
+    summary = get_risk_portfolio_summary(
+        as_of_date=today, include_amounts=include_amounts
+    )
     scope_rows = []
     licenses = {
         row.pk: row

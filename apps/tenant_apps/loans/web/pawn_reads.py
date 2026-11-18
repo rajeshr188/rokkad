@@ -3,6 +3,7 @@
 from hashlib import sha256
 from urllib.parse import urlencode
 
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS
 from apps.subscriptions.access_policy import workspace_activity
 
 from django.core.exceptions import (
@@ -72,6 +73,7 @@ def pawn_loan_list(request):
         )
     export_format = request.GET.get("export")
     if export_format is not None:
+        request.loans_workspace_access.require(WORKSPACE_FINANCIAL_TOTALS)
         request.loans_workspace_access.require("report.export")
         if export_format != "xlsx":
             return HttpResponse(
@@ -190,7 +192,8 @@ def pawn_loan_list(request):
             loan_filter.form.cleaned_data.get("borrower") if valid else None
         ),
         "page_obj": page_obj,
-        "can_export": request.loans_workspace_access.can("report.export"),
+        "can_export": request.loans_workspace_access.can(WORKSPACE_FINANCIAL_TOTALS)
+        and request.loans_workspace_access.can("report.export"),
         "show_amounts": show_amounts,
         "amounts_date": timezone.localdate(),
         "can_collect": workspace_activity(request.loans_workspace).can_write

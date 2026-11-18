@@ -1,3 +1,4 @@
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS
 from apps.subscriptions.access_policy import workspace_activity
 from .services.contact_details import (
     save_identifier_form,
@@ -309,6 +310,7 @@ def _party_detail_context(
         "can_start_customer_loan": access.can("data.view")
         and access.can("data.create"),
         "can_export_customer_loans": access.can("data.view")
+        and access.can(WORKSPACE_FINANCIAL_TOTALS)
         and access.can("report.export"),
         "can_manage_customer_setup": workspace_activity(request.workspace).can_write
         and access.can("workspace.settings.manage"),

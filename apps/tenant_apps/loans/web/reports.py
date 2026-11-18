@@ -10,6 +10,7 @@ from django.utils.http import content_disposition_header, urlencode
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS
 from apps.tenant_apps.loans.selectors.reports import get_pawn_report_page
 from apps.tenant_apps.loans.selectors.portfolio_analysis import (
     ANALYSIS_SECTIONS,
@@ -70,6 +71,10 @@ REPORT_SECTIONS = (
     *ANALYSIS_SECTIONS,
     *OWNER_REPORT_SECTIONS,
 )
+OPERATIONAL_REPORTS = {
+    "portfolio", "daily", "issues", "license_expiry", "accruals", "repayments",
+    "releases", "renewals", "custody", "statements",
+}
 
 
 @loans_workspace_required
@@ -80,6 +85,10 @@ def pawn_loan_reports(request):
     section = request.GET.get("section", "portfolio")
     if section not in dict(REPORT_SECTIONS):
         raise Http404("Unknown report section.")
+    access = request.loans_workspace_access
+    if section not in OPERATIONAL_REPORTS:
+        access.require(WORKSPACE_FINANCIAL_TOTALS)
+    can_view_totals = access.can(WORKSPACE_FINANCIAL_TOTALS)
     query = (
         (request.GET.get("q") or "").strip()[:200] if section == "statements" else ""
     )
@@ -147,7 +156,10 @@ def pawn_loan_reports(request):
         {
             "section": section,
             "section_title": dict(REPORT_SECTIONS)[section],
-            "report_sections": REPORT_SECTIONS,
+            "report_sections": tuple(
+                (key, title) for key, title in REPORT_SECTIONS
+                if can_view_totals or key in OPERATIONAL_REPORTS
+            ),
             "query": query,
             "pagination_query": (
                 _owner_query(request, as_of_date)
@@ -156,7 +168,7 @@ def pawn_loan_reports(request):
                     {"section": section, "as_of": as_of_date.isoformat(), "q": query}
                 )
             ),
-            "can_export": request.loans_workspace_access.can("report.export"),
+            "can_export": can_view_totals and access.can("report.export"),
             "can_send_notice": request.loans_workspace_access.can("data.edit"),
             "report_is_current": as_of_date == timezone.localdate(),
             "report_export_sections": REPORT_EXPORT_SECTIONS,
@@ -191,7 +203,7 @@ def pawn_loan_reports(request):
     return render(request, "loans/pawn/reports.html", context, status=status)
 
 
-@loans_action_required("report.export")
+@loans_action_required(WORKSPACE_FINANCIAL_TOTALS, "report.export")
 @never_cache
 @require_GET
 def pawn_loan_report_export(request, section, export_format):

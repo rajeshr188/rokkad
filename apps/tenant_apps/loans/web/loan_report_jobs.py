@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.http import content_disposition_header, urlencode
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS
 
 from apps.tenant_apps.loans.access import (
     loans_workspace_required,
@@ -30,7 +31,7 @@ from .owner_report_forms import OwnerReportForm
 from .reports import _owner_dataset
 
 
-@loans_workspace_required
+@loans_action_required(WORKSPACE_FINANCIAL_TOTALS)
 @never_cache
 @require_POST
 def prepare(request):

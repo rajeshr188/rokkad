@@ -18,7 +18,7 @@
 </div>
 {% endwith %}
 </section>
-{% include 'company/_financial_health.html' %}
+{% if can_view_business %}{% include 'company/_financial_health.html' %}{% endif %}
 <section class="card mb-4" aria-labelledby="risk-work-title">
 <div class="card-body">
 <h2 class="h5" id="risk-work-title">{{ risk_work_title }}</h2>
@@ -49,6 +49,7 @@
 {% if risk_page.has_next %}<a href="?{{ dashboard_query }}&amp;work={{ risk_work }}&amp;page={{ risk_page.next_page_number }}">Next</a>{% endif %}
 </div>
 </section>
+{% if can_view_business %}
 <section class="card mb-4" aria-labelledby="risk-product-title"><div class="card-body">
 <h2 class="h5" id="risk-product-title">Assessed exposure by product</h2>
 <p class="small text-muted">Ordinary loans with usable current financial assessments only. Product totals describe the assessed subset, not full portfolio concentration when coverage is incomplete. Khata remains separate.</p>
@@ -56,3 +57,4 @@
 {% for product in risk_summary.by_product %}<tr><td>{{ product.product_version__product__name|default:'Unspecified' }}</td><td>{{ product.count|intcomma }}</td><td>{{ product.exposure|floatformat:2|intcomma }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No usable current product assessments.</td></tr>{% endfor %}
 </tbody></table></div>
 </div></section>
+{% endif %}

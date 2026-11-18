@@ -596,13 +596,13 @@ class OwnerReportTests(WorkspaceTestCase):
 
         self.admit()
         user = get_user_model().objects.create_user(username=uuid4().hex)
-        role, _ = Role.objects.get_or_create(name="Member")
+        role, _ = Role.objects.get_or_create(name="Admin")
         Membership.objects.create(user=user, company=self.tenant, role=role)
         ct = ContentType.objects.get_for_model(Company)
-        permission, _ = Permission.objects.get_or_create(
-            content_type=ct, codename="data_view", defaults={"name": "View data"}
+        permissions = Permission.objects.filter(
+            content_type=ct, codename__in=("data_view", "dashboard_view_business")
         )
-        workspace_role_permissions(role, self.tenant).set([permission])
+        workspace_role_permissions(role, self.tenant).set(permissions)
         client = self.make_workspace_client()
         client.force_login(user)
         screen = reverse("workspace_loans:pawn_loan_reports", args=[self.tenant.slug])

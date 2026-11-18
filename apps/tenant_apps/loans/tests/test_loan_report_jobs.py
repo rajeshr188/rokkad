@@ -303,15 +303,16 @@ class LoanReportJobTests(TransactionTestCase):
         self.client.force_login(user)
         self.assertEqual(self.client.get(self.url(job)).status_code, 404)
 
-    def test_view_only_actor_can_prepare_and_view_but_not_download(self):
+    def test_admin_without_export_loses_prepared_result_access_after_demotion(self):
         user = get_user_model().objects.create_user(username=uuid4().hex)
-        role, _ = Role.objects.get_or_create(name="Member")
-        Membership.objects.create(company=self.workspace, user=user, role=role)
         ct = ContentType.objects.get_for_model(Company)
-        permission, _ = Permission.objects.get_or_create(
-            content_type=ct, codename="data_view", defaults={"name": "View data"}
+        admin = Role.objects.get(name="Admin")
+        member = Role.objects.get(name="Member")
+        membership = Membership.objects.create(company=self.workspace, user=user, role=admin)
+        permissions = Permission.objects.filter(
+            content_type=ct, codename__in=("data_view", "dashboard_view_business")
         )
-        workspace_role_permissions(role, self.workspace).set([permission])
+        workspace_role_permissions(admin, self.workspace).set(permissions)
         job = self.request(actor=user)
         self.process()
         self.client.force_login(user)
@@ -319,10 +320,18 @@ class LoanReportJobTests(TransactionTestCase):
             self.client.get(self.url(job)), "Monthly business statement"
         )
         self.assertEqual(self.client.get(self.url(job, "csv")).status_code, 403)
-        Membership.objects.filter(company=self.workspace, user=user).delete()
-        response = self.client.get(self.url(job))
-        self.assertEqual(response.status_code, 302)
-        self.assertNotIn("prepared", response.url)
+        queued = self.request(actor=user)
+        membership.role = member
+        membership.save(update_fields=["role"])
+        self.assertEqual(self.client.get(self.url(job)).status_code, 403)
+        self.assertEqual(self.client.get(self.url(job, "csv")).status_code, 403)
+        prepare = reverse("workspace_loans:loan_report_prepare", args=[self.workspace.slug])
+        self.assertEqual(self.client.post(prepare, {"section": "monthly_business"}).status_code, 403)
+        with self.assertRaises(PermissionDenied):
+            self.request(actor=user)
+        self.process()
+        self.assertEqual(self.refresh(queued).status, "FAILED")
+        self.assertEqual(self.refresh(queued).result, "")
 
     def test_read_only_subscription_can_prepare_and_read_without_business_write_access(
         self,

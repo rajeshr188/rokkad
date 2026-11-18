@@ -13,6 +13,8 @@ from apps.tenancy.context import workspace_context
 
 
 DEFAULT_ROLE_NAMES = ("Owner", "Admin", "Member", "Viewer")
+FINANCIAL_TOTALS_CODE = "dashboard_view_business"
+FINANCIAL_TOTALS_ROLES = ("Owner", "Admin")
 
 
 def ensure_workspace_role(workspace_id, role_id):
@@ -23,6 +25,8 @@ def ensure_workspace_role(workspace_id, role_id):
             role = Role.objects.get(pk=role_id)
             codes = (set(get_permissions_for_role(role.name)) |
                      set(role.permissions.values_list("codename", flat=True))) & set(get_all_permission_codenames())
+            if role.name not in FINANCIAL_TOTALS_ROLES:
+                codes.discard(FINANCIAL_TOTALS_CODE)
             ct = ContentType.objects.get_for_model(Company)
             found = {p.codename: p for p in Permission.objects.filter(content_type=ct, codename__in=codes)}
             Permission.objects.bulk_create([Permission(content_type=ct, codename=c, name=c)
@@ -71,6 +75,8 @@ def update_workspace_role(*, workspace, role_id, permission_codes, revision, act
             workspace_id=workspace.pk, role_id=role_id)
         if profile.role.name.strip().casefold() == "owner":
             raise PermissionDenied("Owner permissions are protected. Use ownership transfer.")
+        if FINANCIAL_TOTALS_CODE in codes and profile.role.name not in FINANCIAL_TOTALS_ROLES:
+            raise ValidationError("Financial totals are restricted to Workspace Owners and Admins.")
         if profile.revision != revision:
             raise ValidationError("Permissions changed since this page was opened. Reload and review them.")
         before = sorted(stored_role_codes(workspace.pk, role_id))

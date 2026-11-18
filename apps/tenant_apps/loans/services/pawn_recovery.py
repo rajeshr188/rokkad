@@ -19,6 +19,7 @@ from django.core.files.base import ContentFile
 from django.db import connection
 from django.utils import timezone
 
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS
 from apps.orgs.models import Company
 from apps.tenancy.context import workspace_context
 from .action_access import require_workspace_action
@@ -332,7 +333,7 @@ def _lock(workspace):
 def export_archive(*, workspace, actor):
     """Capture canonical ordinary Loans rows/files, excluding temporary reports."""
     with workspace_context(workspace.pk):
-        require_workspace_action(workspace, actor, "data.export")
+        require_workspace_action(workspace, actor, WORKSPACE_FINANCIAL_TOTALS, "data.export")
         _lock(workspace)
         models = _models()
         tables, references, files = {}, {}, {}

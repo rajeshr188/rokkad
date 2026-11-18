@@ -5,6 +5,7 @@ from django.db.models import Case, When, Value, IntegerField
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS
 from apps.tenant_apps.loans.access import loans_setup_required
 from apps.tenant_apps.loans.filters import (
     PawnLoanNoticeFilter,
@@ -17,7 +18,6 @@ from apps.tenant_apps.loans.selectors import (
     build_pawn_loan_notice_rows,
     get_pawn_loan_operations_snapshot,
     get_risk_portfolio,
-    get_risk_portfolio_summary,
 )
 from apps.tenant_apps.loans.services.risk_communication_readiness import (
     assess_risk_alert_communication_readiness,
@@ -88,11 +88,15 @@ def pawn_risk_portfolio(request):
         email = next((row for row in readiness.channels if row.channel == "EMAIL"), None) if readiness else None
         whatsapp = next((row for row in readiness.channels if row.channel == "WHATSAPP"), None) if readiness else None
         alert_rows.append((alert, email, whatsapp))
-    readiness = get_monitoring_readiness(workspace=request.loans_workspace)
+    can_view_totals = request.loans_workspace_access.can(WORKSPACE_FINANCIAL_TOTALS)
+    readiness = get_monitoring_readiness(
+        workspace=request.loans_workspace, include_amounts=can_view_totals
+    )
     return render(request, "loans/setup/risk_portfolio.html", {
         "page_obj": page_obj,
         "risk_rows": page_obj.object_list,
         "summary": readiness['summary'],
+        "can_view_totals": can_view_totals,
         "selected_status": status or "",
         "selected_severity": severity,
         "open_alert_rows": alert_rows,

@@ -2,7 +2,7 @@
 
 from django.core.exceptions import PermissionDenied
 
-from apps.orgs.access import resolve_workspace_access
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS, resolve_workspace_access
 from apps.orgs.models import Company
 from apps.tenant_apps.loans.models import current_tenant_workspace_id
 
@@ -16,7 +16,8 @@ def require_workspace_action(workspace, actor, *actions):
     access.require("data.view")
     for action in actions:
         access.require(action)
-    if any(action not in {"data.view", "data.export"} for action in actions):
+    read_actions = {"data.view", "data.export", WORKSPACE_FINANCIAL_TOTALS}
+    if any(action not in read_actions for action in actions):
         from apps.subscriptions.access_policy import require_business_write
         require_business_write(workspace)
 

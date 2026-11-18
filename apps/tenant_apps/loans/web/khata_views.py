@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS
 from apps.tenant_apps.loans.access import loans_workspace_required
 from apps.tenant_apps.loans.models import KhataDocumentIssue, KhataSeries, KhataCollateralPhoto, KhataOperation, KhataAccount
 from apps.tenant_apps.loans.selectors.khata_history import history_operations
@@ -183,11 +184,13 @@ def _action_groups(actions):
 @require_GET
 def index(request):
     workspace = request.loans_workspace
+    access = request.loans_workspace_access
+    can_view_totals = access.can(WORKSPACE_FINANCIAL_TOTALS)
     form = RegisterForm(request.GET, workspace=workspace)
     rows = []
     if form.is_valid():
         data = form.cleaned_data
-        rows = portfolio_summary(workspace=workspace, filters=data)["rows"]
+        rows = portfolio_summary(workspace=workspace, filters=data, include_amounts=False)["rows"]
         attention = {"due": "due_interest", "overdue": "overdue_interest", "returns": "pending_returns"}.get(data["attention"])
         if attention:
             rows = [r for r in rows if r.get(attention, 0) > 0 or r.get("unavailable")]
@@ -195,14 +198,16 @@ def index(request):
     else:
         rows = []
     unavailable = any(r.get("unavailable") for r in rows)
-    totals = {key: None if unavailable else sum((r.get(key, Decimal(0)) for r in rows), Decimal(0))
-        for key in ("principal", "interest", "due_interest", "overdue_interest")}
+    totals = None
+    if can_view_totals:
+        totals = {key: None if unavailable else sum((r.get(key, Decimal(0)) for r in rows), Decimal(0))
+            for key in ("principal", "interest", "due_interest", "overdue_interest")}
     page = Paginator(rows, 25).get_page(request.GET.get("page"))
     params = request.GET.copy()
     params.pop("page", None)
     return _private(render(request, "loans/khata/list.html", dict(form=form, page=page,
         totals=totals, total_count=len(rows), query=params.urlencode(), unavailable=unavailable,
-        can_export=request.loans_workspace_access.can("data.export"),
+        can_export=can_view_totals and access.can("data.export"),
         can_create=request.loans_workspace_access.can("data.create"),
         can_setup=request.loans_workspace_access.can("workspace.settings.manage"))))
 
@@ -216,8 +221,10 @@ def collections(request):
     rows = collection_rows(workspace=workspace, filters=form.cleaned_data,
         status=form.cleaned_data["status"] or "attention", horizon=form.cleaned_data["horizon"]) if form.is_valid() else []
     unavailable = any(r.get("unavailable") for r in rows)
-    totals = {key: None if unavailable else sum((r[key] for r in rows), Decimal(0))
-        for key in ("due_interest", "overdue_interest")}
+    totals = None
+    if request.loans_workspace_access.can(WORKSPACE_FINANCIAL_TOTALS):
+        totals = {key: None if unavailable else sum((r[key] for r in rows), Decimal(0))
+            for key in ("due_interest", "overdue_interest")}
     page = Paginator(rows, 25).get_page(request.GET.get("page"))
     warnings = recorded_exchange_warnings(workspace=workspace, account_ids=[r["account"].pk for r in page])
     for row in page:

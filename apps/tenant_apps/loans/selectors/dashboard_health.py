@@ -14,13 +14,21 @@ from .assessment_evidence import (
 )
 
 
-def get_dashboard_health_summary(*, workspace):
+def get_dashboard_health_summary(*, workspace, include_amounts=True):
     if current_tenant_workspace_id() != workspace.pk:
         raise ValueError("Dashboard health requires the matching Workspace context.")
     today = timezone.localdate()
     rows = with_assessment_amounts(_active_portfolio(today))
     financial = usable_financial_assessment()
     coverage = usable_coverage_assessment()
+    financial_amounts = {
+        "projected_interest": Sum("projected"),
+        "economic_exposure": Sum("risk_snapshot__exposure"),
+    } if include_amounts else {}
+    coverage_amounts = {
+        "collateral_value": Sum("risk_snapshot__collateral_value"),
+        "full_shortfall": Sum("shortfall"),
+    } if include_amounts else {}
     flags = dict(
         transaction=Q(risk_snapshot__source_provenance__transactions__complete=True),
         book_reviewed=Q(
@@ -73,11 +81,9 @@ def get_dashboard_health_summary(*, workspace):
                 "pk", filter=Q(risk_snapshot__days_past_due__range=(60, 89))
             ),
             dpd_90_plus=Count("pk", filter=Q(risk_snapshot__days_past_due__gte=90)),
-            projected_interest=Sum("projected"),
-            economic_exposure=Sum("risk_snapshot__exposure"),
-            collateral_value=Sum("risk_snapshot__collateral_value"),
-            full_shortfall=Sum("shortfall"),
             oldest_assessed_at=Min("risk_snapshot__assessed_at"),
+            **financial_amounts,
+            **coverage_amounts,
         )
     )
     counts = (
@@ -98,12 +104,7 @@ def get_dashboard_health_summary(*, workspace):
     totals = {key + "_count": 0 for key in counts}
     dpd_fields = ("dpd_1_29", "dpd_30_59", "dpd_60_89", "dpd_90_plus")
     totals.update(dict.fromkeys(dpd_fields, 0))
-    amounts = (
-        "projected_interest",
-        "economic_exposure",
-        "collateral_value",
-        "full_shortfall",
-    )
+    amounts = (*financial_amounts, *coverage_amounts)
     totals.update(dict.fromkeys(amounts))
     totals["oldest_assessed_at"] = None
     # PostgreSQL sums are exact. Preserve that precision when combining the
@@ -132,8 +133,8 @@ def get_dashboard_health_summary(*, workspace):
                 ):
                     totals["oldest_assessed_at"] = assessed_at
             for eligible, fields in (
-                ("financial", amounts[:2]),
-                ("coverage", amounts[2:]),
+                ("financial", financial_amounts),
+                ("coverage", coverage_amounts),
             ):
                 if group[eligible]:
                     totals[eligible + "_count"] += count
@@ -166,11 +167,8 @@ def get_dashboard_health_summary(*, workspace):
     totals["coverage_complete"] = (
         totals["valuation_complete"] and totals["transactions_complete"]
     )
-    for field in ("projected_interest", "economic_exposure"):
-        if totals["loan_count"] == 0:
-            totals[field] = Decimal("0")
-    for field in ("collateral_value", "full_shortfall"):
-        if totals["loan_count"] == 0:
+    if totals["loan_count"] == 0:
+        for field in amounts:
             totals[field] = Decimal("0")
     return {"as_of_date": today, **totals}
 
@@ -193,7 +191,9 @@ RISK_WORK = {
 }
 
 
-def get_dashboard_risk_context(*, workspace, work="measured", page=1):
+def get_dashboard_risk_context(
+    *, workspace, work="measured", page=1, include_amounts=True
+):
     """Bounded read-only worklist and existing summaries, not a new risk engine."""
     from .risk_portfolio import get_risk_portfolio, get_risk_portfolio_summary
 
@@ -202,12 +202,14 @@ def get_dashboard_risk_context(*, workspace, work="measured", page=1):
     if work not in RISK_WORK:
         raise ValueError("Unknown Loan health worklist.")
     title, attention, min_dpd, max_dpd = RISK_WORK[work]
-    health = get_dashboard_health_summary(workspace=workspace)
+    health = get_dashboard_health_summary(
+        workspace=workspace, include_amounts=include_amounts
+    )
     return {
         "dashboard_health": health,
         # Preserve the existing financial-health partial's context contract.
         "business_overview": {"health": health},
-        "risk_summary": get_risk_portfolio_summary(),
+        "risk_summary": get_risk_portfolio_summary() if include_amounts else None,
         "risk_work": work,
         "risk_work_title": title,
         "risk_work_choices": tuple(

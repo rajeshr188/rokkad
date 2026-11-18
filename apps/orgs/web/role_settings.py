@@ -65,7 +65,6 @@ def workspace_role_permissions(request, workspace_id, role_id=None):
             "contact_delete",
             "contact_export",
             "report_export",
-            "dashboard_view_business",
             "loan_approve",
             "loan_disburse",
             "loan_repay",

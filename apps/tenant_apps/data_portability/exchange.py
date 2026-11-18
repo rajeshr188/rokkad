@@ -12,6 +12,7 @@ from django.core.exceptions import FieldDoesNotExist
 from django.db import OperationalError, connection, transaction
 from django.utils import timezone
 
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS, resolve_workspace_access
 from apps.orgs.audit import AuditLog
 from apps.orgs.models import Company
 from apps.tenant_apps.party import models as party
@@ -128,6 +129,9 @@ def write_exchange(*, workspace_id, actor, directory, include_loans=True, _consi
     """
     workspace = require_access(workspace_id, actor, "export")
     if include_loans:
+        resolve_workspace_access(actor=actor, workspace=workspace).require(
+            WORKSPACE_FINANCIAL_TOTALS
+        )
         servicing_bundle._access(workspace_id, actor, exporting=True)
     root = Path(directory).resolve()
     _require(root.is_dir() and not any(root.iterdir()), "Exchange output must be a new empty private directory.")

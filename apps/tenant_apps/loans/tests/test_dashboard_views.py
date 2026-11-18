@@ -357,25 +357,99 @@ class DashboardHttpTests(WorkspaceTestCase):
         self.assertNotContains(response, ">Business overview</a>")
         response = self.client.get(self.url, {"view": "risk", "section": "full"})
         self.assertContains(response, "Loan health")
+        self.assertNotContains(response, "Total economic exposure")
+        self.assertNotContains(response, "Assessed exposure by product")
+        self.assertNotIn("economic_exposure", response.context["dashboard_health"])
+        self.assertIsNone(response.context["risk_summary"])
         self.assertNotContains(response, "Loan monitoring guide")
         self.assertNotContains(response, "Monitoring administration")
+        self.assertNotContains(
+            self.client.get(self.url, {"section": "health"}), "Total economic exposure"
+        )
+        for params in ({"view": "today", "section": "full"}, {"section": "queues"}):
+            response = self.client.get(self.url, params)
+            self.assertContains(response, "Work queues")
+            self.assertNotContains(response, "Recorded payout proceeds")
+            self.assertIsNone(response.context.get("daily_activity"))
         for params in (
             {"view": "business"},
             {"view": "business", "section": "full"},
             {"section": "overview"},
         ):
             self.assertEqual(self.client.get(self.url, params).status_code, 403)
-        business_permission = Permission.objects.get(codename="dashboard_view_business")
-        workspace_role_permissions(role, self.tenant).set([permission, business_permission])
-        response = self.client.get(self.url, {"section": "overview"})
-        self.assertContains(response, "Principal outstanding by metal")
-        self.assertContains(response, "Overdue loans by age")
-        self.assertContains(response, "Weekly recorded activity")
         workspace_role_permissions(role, self.tenant).clear()
         for section in ("queues", "overview", "health"):
             self.assertEqual(
                 self.client.get(self.url, {"section": section}).status_code, 403
             )
+
+    def test_admin_can_use_today_reconciliation_and_view_financial_health(self):
+        admin = get_user_model().objects.create_user(username="dashboard-views-admin")
+        role = Role.objects.get_or_create(name="Admin")[0]
+        Membership.objects.create(user=admin, company=self.tenant, role=role)
+        self.client.force_login(admin)
+        for params in ({"view": "today", "section": "full"}, {"section": "queues"}):
+            response = self.client.get(self.url, params)
+            self.assertContains(response, "Recorded payout proceeds")
+            self.assertContains(response, "Payment / release receipts")
+            self.assertIn("proceeds", response.context["daily_activity"])
+            self.assertIn("total", response.context["daily_activity"])
+        self.assertContains(
+            self.client.get(self.url, {"section": "health"}), "Total economic exposure"
+        )
+        response = self.client.get(self.url, {"section": "overview"})
+        self.assertContains(response, "Principal outstanding by metal")
+        self.assertContains(response, "Overdue loans by age")
+        self.assertContains(response, "Weekly recorded activity")
+
+    def test_staff_with_export_and_setup_grants_cannot_access_aggregate_surfaces(self):
+        with workspace_context(self.tenant.pk):
+            loan = self.loan(self.tenant)
+        staff = get_user_model().objects.create_user(username="financial-totals-staff")
+        role = Role.objects.get_or_create(name="Member")[0]
+        Membership.objects.create(user=staff, company=self.tenant, role=role)
+        grants = Permission.objects.filter(codename__in=(
+            "data_view", "data_export", "report_export", "workspace_settings",
+        ))
+        workspace_role_permissions(role, self.tenant).set(grants)
+        self.client.force_login(staff)
+
+        def url(name, *args):
+            return reverse(f"workspace_loans:{name}", args=[self.tenant.slug, *args])
+
+        reports = url("pawn_loan_reports")
+        for section in ("summary", "rankings", "license_totals", "series_totals",
+                        "collateral_totals", "maturity", "year_totals", "monthly_business",
+                        "cash_daybook", "collateral_exposure", "borrower_concentration"):
+            with self.subTest(section=section):
+                self.assertEqual(self.client.get(reports, {"section": section}).status_code, 403)
+        self.assertContains(self.client.get(reports, {"section": "daily"}), "Daily activity")
+        self.assertEqual(self.client.get(url("pawn_party_statement", loan.borrower_id)).status_code, 200)
+        self.assertEqual(self.client.get(url("pawn_party_statement_export", loan.borrower_id, "csv")).status_code, 200)
+        response = self.client.get(reports)
+        self.assertNotContains(response, 'value="summary"')
+        self.assertNotContains(response, "Download full reports")
+        for path, query in (
+            (url("pawn_loan_report_export", "active", "csv"), {}),
+            (url("pawn_loan_report_export", "active", "xlsx"), {}),
+            (url("pawn_loan_report_export", "active", "pdf"), {}),
+            (url("pawn_loan_list"), {"export": "xlsx"}),
+            (url("khata_reports"), {"export": "csv"}),
+            (url("khata_reports"), {"section": "custody", "export": "csv"}),
+            (url("khata_export"), {}),
+            (url("khata_readiness"), {}),
+            (url("pawn_recovery_backup"), {}),
+        ):
+            with self.subTest(path=path, query=query):
+                self.assertEqual(self.client.get(path, query).status_code, 403)
+        for name, heading in (
+            ("khata_list", "Filtered account totals"),
+            ("khata_collections", "All matching accounts"),
+            ("khata_reports", "All matching cash sources"),
+            ("pawn_risk_portfolio", "Calculated exposure from current assessments"),
+        ):
+            with self.subTest(name=name):
+                self.assertNotContains(self.client.get(url(name)), heading)
 
     def test_invalid_view_and_cross_view_fragment_are_bad_requests(self):
         for params in (

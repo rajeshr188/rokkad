@@ -423,6 +423,9 @@ class FilteredDirectoryExportTests(WorkspaceTestCase):
         self.assertNotContains(self.client.get(self.url), "data-loan-export")
         self.assertEqual(self.client.get(self.url, {"export": "xlsx"}).status_code, 403)
         workspace_role_permissions(role, self.tenant).add(export)
+        self.assertNotContains(self.client.get(self.url), "data-loan-export")
+        self.assertEqual(self.client.get(self.url, {"export": "xlsx"}).status_code, 403)
+        self.client.force_login(self.owner)
         self.assertContains(self.client.get(self.url), "data-loan-export")
         self.export()
         self.assertEqual(

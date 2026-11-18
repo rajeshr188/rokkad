@@ -18,6 +18,7 @@ from django.core.files.base import ContentFile
 from django.db import connection
 from django.utils import timezone
 
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS
 from apps.orgs.models import Company
 from apps.tenancy.context import workspace_context
 from apps.tenant_apps.loans.models import KhataAccount
@@ -124,7 +125,7 @@ def _lock(workspace):
 def export_archive(*, workspace, actor):
     """Capture all khata rows and original file bytes under a stable write lock."""
     with workspace_context(workspace.pk):
-        require_workspace_action(workspace, actor, "data.export")
+        require_workspace_action(workspace, actor, WORKSPACE_FINANCIAL_TOTALS, "data.export")
         _lock(workspace)
         tables, references, files = {}, {}, {}
         count = 0

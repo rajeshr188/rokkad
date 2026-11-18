@@ -159,8 +159,8 @@ def collateral_cover(account, summary):
     return result
 
 
-def portfolio_summary(*, workspace, borrower=None, include_rows=True, filters=None):
-    totals = {key: ZERO for key in MONEY_FIELDS}
+def portfolio_summary(*, workspace, borrower=None, include_rows=True, filters=None, include_amounts=True):
+    totals = {key: ZERO for key in MONEY_FIELDS} if include_amounts else {}
     rows, unavailable, active_borrowers = [], 0, set()
     active_count = pending_returns = account_count = 0
     accounts = summary_accounts(workspace=workspace, borrower=borrower, balances_only=True, filters=filters)
@@ -181,7 +181,7 @@ def portfolio_summary(*, workspace, borrower=None, include_rows=True, filters=No
             pending_returns += row["pending_returns"]
             # Draft limits are proposals; closed accounts have no live entitlement.
             if account.state == "ACTIVE":
-                for key in MONEY_FIELDS:
+                for key in totals:
                     totals[key] += row[key]
         if include_rows:
             rows.append(row)
