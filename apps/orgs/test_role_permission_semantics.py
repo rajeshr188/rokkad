@@ -85,6 +85,38 @@ class RolePermissionSemanticsTests(TestCase):
         Membership.objects.filter(user=self.actor, company=second).delete()
         self.assertFalse(resolve_workspace_access(actor=self.actor, workspace=second).actions)
 
+    def test_workspace_owner_cannot_delegate_financial_totals_to_staff(self):
+        from django.core.exceptions import ValidationError
+
+        workspace = self.workspaces[0]
+        with self.assertRaisesMessage(ValidationError, "restricted to Workspace Owners and Admins"):
+            self.edit(workspace, self.role, ["data_view", "dashboard_view_business"])
+        self.assertFalse(
+            resolve_workspace_access(actor=self.actor, workspace=workspace).can("dashboard.business.view")
+        )
+
+    def test_financial_totals_migration_removes_old_staff_grants_in_each_workspace(self):
+        from importlib import import_module
+        from types import SimpleNamespace
+        from django.apps import apps
+        from django.db import connection
+        from apps.orgs.services.workspace_roles import stored_role_codes
+        from apps.tenancy.testing import workspace_role_permissions
+
+        permission = Permission.objects.get(
+            content_type=ContentType.objects.get_for_model(Company),
+            codename="dashboard_view_business",
+        )
+        admin = Role.objects.get(name="Admin")
+        for workspace in self.workspaces:
+            workspace_role_permissions(self.role, workspace).add(permission)
+            self.assertIn(permission.codename, stored_role_codes(workspace.pk, admin.pk))
+        migration = import_module("apps.orgs.migrations.0016_restrict_financial_totals_grants")
+        migration.restrict_grants(apps, SimpleNamespace(connection=connection))
+        for workspace in self.workspaces:
+            self.assertNotIn(permission.codename, stored_role_codes(workspace.pk, self.role.pk))
+            self.assertIn(permission.codename, stored_role_codes(workspace.pk, admin.pk))
+
     def test_capability_based_invitation_does_not_trust_custom_role_name(self):
         from apps.orgs.services.role_policy import actor_can_grant_role
         from apps.orgs.services.workspace_roles import ensure_workspace_role

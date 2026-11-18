@@ -209,13 +209,17 @@ def get_risk_portfolio(
     return result
 
 
-def get_risk_portfolio_summary(*, as_of_date=None):
+def get_risk_portfolio_summary(*, as_of_date=None, include_amounts=True):
     queryset = with_assessment_amounts(
         _active_portfolio(as_of_date or timezone.localdate())
     )
     current = Q(assessment_status="CURRENT")
     usable = usable_financial_assessment()
     coverage = usable_coverage_assessment()
+    amounts = {
+        "total_exposure": Sum("risk_snapshot__exposure", filter=usable),
+        "total_overdue": Sum("risk_snapshot__overdue", filter=usable),
+    } if include_amounts else {}
     totals = queryset.aggregate(
         loan_count=Count("pk"),
         current_count=Count("pk", filter=current),
@@ -260,8 +264,7 @@ def get_risk_portfolio_summary(*, as_of_date=None):
             | Q(risk_snapshot__exposure__isnull=True)
             | Q(risk_snapshot__overdue__isnull=True),
         ),
-        total_exposure=Sum("risk_snapshot__exposure", filter=usable),
-        total_overdue=Sum("risk_snapshot__overdue", filter=usable),
+        **amounts,
     )
     totals["transaction_unknown_count"] = (
         totals["current_count"]
@@ -274,7 +277,9 @@ def get_risk_portfolio_summary(*, as_of_date=None):
         and totals["inconsistent_calculation_count"] == 0
     )
     for field in ("total_exposure", "total_overdue"):
-        if totals["loan_count"] == 0:
+        if not include_amounts:
+            totals[field] = None
+        elif totals["loan_count"] == 0:
             totals[field] = Decimal("0")
     assessed = queryset.filter(usable)
     return RiskPortfolioSummary(
@@ -284,10 +289,10 @@ def get_risk_portfolio_summary(*, as_of_date=None):
             assessed.values(severity=F("risk_snapshot__severity"))
             .annotate(count=Count("pk"), exposure=Sum("risk_snapshot__exposure"))
             .order_by("severity")
-        ),
+        ) if include_amounts else (),
         by_product=tuple(
             assessed.values("product_version_id", "product_version__product__name")
             .annotate(count=Count("pk"), exposure=Sum("risk_snapshot__exposure"))
             .order_by("product_version_id")
-        ),
+        ) if include_amounts else (),
     )

@@ -15,6 +15,7 @@ from django.db import connection, transaction, IntegrityError
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS
 from apps.orgs.models import Company
 from apps.subscriptions.access_policy import workspace_activity
 from apps.tenancy.context import current_workspace_id, workspace_context
@@ -48,7 +49,7 @@ def require_report_access(workspace, actor):
     workspace = Company.objects.filter(pk=getattr(workspace, "pk", None)).first()
     if workspace is None or actor is None or current_workspace_id() != workspace.pk:
         raise PermissionDenied("Select an active actor and matching Workspace.")
-    require_workspace_action(workspace, actor, "data.view")
+    require_workspace_action(workspace, actor, WORKSPACE_FINANCIAL_TOTALS)
     if not workspace_activity(workspace).can_read:
         raise PermissionDenied(
             "Workspace reports are unavailable under the current access policy."

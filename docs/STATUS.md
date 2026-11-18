@@ -20,7 +20,7 @@ its old approvals and next-step headings are not active instructions.
 | Integration main, fetched 17 November | `5201b75756d6db62fd52f4ea931507801cebffdd` | PR 49 merged; tree exactly matches accepted source `f5e98bd9`. Automatic main checks `44028747657` pass. |
 | Current application source | `3676e837`, with monitoring test follow-up `f5e98bd9` | Deployed accepted application behavior. |
 | Accepted application artifact | `f5e98bd95c5ccaceec3b3ef538f66d37211b4f86`, [PR 49](https://github.com/rajeshr188/rokkad/pull/49) | Integrated, built once and deployed. Config `f035a70f4c78`; production engine `e52c137086c2`. |
-| Root task branch | `work/loan-lifecycle-followup-20261116` | Fast-forwarded to integrated main; release-record follow-up is documentation only and stays branch-scoped until its next integration. |
+| Root task branch | `work/loan-lifecycle-followup-20261116` | Local MVP workflow, usability and financial privacy changes await integration. The fictional port-8004 review has migration `orgs.0016`. |
 | Compatible recovery checkout | `.worktrees/release-recovery-20261113`, `7f0721aa` | Retain for schema-compatible recovery; not an ordinary feature branch. |
 | Held release | `d1349fc8` application artifact | Its earlier 16 November, 22:00 IST approval was superseded by the owner's explicit hold. It must not deploy from an old schedule/note. |
 
@@ -32,10 +32,13 @@ A local commit, merge or pull remains distinct from deployment. Follow the
 
 ## Current application behavior and acceptance
 
-Business overview uses a separate Workspace grant for full and partial views,
-defaulted to Owner and Admin. The dashboard leads with principal, recorded
-receipts and known overdue loans. Charts show principal by metal, overdue age
-linked to its worklist, and weekly recorded payouts and receipts.
+Workspace Owners and Admins can see Business overview, Today's combined payout
+and receipt figures, and Loan health's financial totals. The same grant protects
+aggregate reports, prepared reports, Khata money summaries, and bulk financial
+downloads. Migration `orgs.0016` removes any staff delegations. The dashboard
+charts show principal by metal, overdue age linked to its worklist, and weekly
+recorded payouts and receipts. Staff retain the daily transaction log, individual
+records and worklists. See the [access decision](adr/2026-11-18-business-dashboard-access-and-charts.md).
 
 The Customers & parties list supports sorting by name, date added or party
 code in either direction. Name A–Z is the default. Sorting works with search

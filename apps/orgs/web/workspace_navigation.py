@@ -14,6 +14,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.onboarding.services import build_workspace_setup_display_state
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS
 from apps.orgs.audit import AuditLog
 from apps.orgs.models import Company, CompanyInvitation
 from apps.orgs.services.dashboard_selectors import get_workspace_dashboard_context
@@ -173,7 +174,7 @@ def workspace_dashboard(request, workspace_id):
 
     access = access_context["access"]
     can_use_counter = access.can("data.view")
-    can_view_business = can_use_counter and access.can("dashboard.business.view")
+    can_view_business = can_use_counter and access.can(WORKSPACE_FINANCIAL_TOTALS)
     from apps.orgs.services.dashboard_views import dashboard_presentation
 
     try:
@@ -213,6 +214,7 @@ def workspace_dashboard(request, workspace_id):
         "role": role_name,
         "can_view": role_name in ("Owner", "Admin", "Superuser"),
         "can_use_counter": can_use_counter,
+        "can_view_business": can_view_business,
         "can_create_loan": access.can("data.view") and access.can("data.create"),
         "can_manage_health": access.can("workspace.settings.manage"),
         "user_permissions": access_context["effective_permissions"],
@@ -267,11 +269,12 @@ def workspace_dashboard(request, workspace_id):
             selected_queue=selected,
             work_page=Paginator(selected["rows"], 20).get_page(request.GET.get("page")),
         )
-        from apps.tenant_apps.loans.selectors.business_overview import (
-            get_daily_counter_activity,
-        )
+        if can_view_business:
+            from apps.tenant_apps.loans.selectors.business_overview import (
+                get_daily_counter_activity,
+            )
 
-        context["daily_activity"] = get_daily_counter_activity(workspace=workspace)
+            context["daily_activity"] = get_daily_counter_activity(workspace=workspace)
         context["overdue_preview"] = selected["key"] == "overdue"
         if context["overdue_preview"]:
             context["work_page"] = Paginator(selected["rows"][:5], 5).get_page(1)
@@ -286,6 +289,7 @@ def workspace_dashboard(request, workspace_id):
                     workspace=workspace,
                     work=request.GET.get("work", "measured"),
                     page=request.GET.get("page", 1),
+                    include_amounts=can_view_business,
                 )
             )
         except ValueError as exc:

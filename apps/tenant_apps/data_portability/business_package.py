@@ -10,6 +10,7 @@ from django.core import signing
 from django.core.files.base import ContentFile
 from django.db import connection, transaction
 
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS, resolve_workspace_access
 from apps.orgs.audit import AuditLog
 from apps.orgs.models import Company, Membership
 from apps.orgs.services.business_presentation import restore_business_presentation
@@ -71,7 +72,11 @@ GRAPH_EXCLUSIONS = [
 def _access(workspace_id, actor, exporting=False):
     workspace = require_access(workspace_id, actor, "export" if exporting else "import")
     require_history_setup_access(workspace_id, actor, read_only=exporting)
-    if not exporting:
+    if exporting:
+        resolve_workspace_access(actor=actor, workspace=workspace).require(
+            WORKSPACE_FINANCIAL_TOTALS
+        )
+    else:
         from apps.tenant_apps.loans.services.action_access import (
             require_setup_administration,
         )

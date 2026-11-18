@@ -9,6 +9,7 @@ from apps.orgs.permissions import (
     is_platform_admin,
 )
 
+WORKSPACE_FINANCIAL_TOTALS = "dashboard.business.view"
 
 ACTION_ALIASES = {
     "loan_repay": "loan.repay",
@@ -37,7 +38,7 @@ ACTION_ALIASES = {
     "data_delete": "data.delete",
     "data_import": "data.import",
     "data_export": "data.export",
-    "dashboard_view_business": "dashboard.business.view",
+    "dashboard_view_business": WORKSPACE_FINANCIAL_TOTALS,
 }
 
 

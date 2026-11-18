@@ -58,7 +58,8 @@ to reconstruct historical lifecycle membership. Collateral exposure is today-onl
 and withholds stale, failed or unsupported assessment amounts, preserving
 financial, valuation and represented-position evidence distinctions.
 
-Screens use existing data.view and downloads additionally require report.export.
+Screens require `data.view` and the [Workspace financial totals grant](2026-11-18-business-dashboard-access-and-charts.md).
+Downloads additionally require `report.export`.
 Workspace ownership/RLS and ordinary lifecycle/subscription guards remain.
 Private read-only downloads retain scope, missing-evidence warnings, numeric
 amounts and literal spreadsheet text. They share selector results across formats.

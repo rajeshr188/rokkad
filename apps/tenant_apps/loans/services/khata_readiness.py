@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db.migrations.recorder import MigrationRecorder
 from django.utils import timezone
 
-from apps.orgs.access import resolve_workspace_access
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS, resolve_workspace_access
 from apps.orgs.services.storage_references import validate_coverage
 from apps.tenancy.context import workspace_context
 from apps.tenant_apps.loans.models import KhataSeries
@@ -29,7 +29,7 @@ MANUAL_GATES = (
 
 def assess_readiness(*, workspace, actor):
     with workspace_context(workspace.pk):
-        require_workspace_action(workspace, actor, "data.export")
+        require_workspace_action(workspace, actor, WORKSPACE_FINANCIAL_TOTALS, "data.export")
         resolve_workspace_access(actor=actor, workspace=workspace).require("workspace.settings.manage")
         checks = []
 

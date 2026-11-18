@@ -9,19 +9,18 @@ tags: [dashboard, metrics, loans]
 
 ## Choose the task
 
-The dashboard has three views. **Today** and **Loan health** require loan-read
-permission. **Business overview** additionally requires the stored
-`dashboard.business.view` permission, granted to Owner and Admin by default.
-Authorized Owners, Admins and platform overrides start at Business overview.
-Other loan viewers start at Today, and the Workspace Owner can delegate Business
-overview through role settings. See the
+The dashboard has three views. **Today** and **Loan health** worklists require
+loan-read permission. Workspace Owners and Admins can see **Business overview**,
+Today's combined payout and receipt figures, and Loan health's financial totals.
+They start at Business overview, as do platform administrators with override
+access. Staff start at Today. See the
 [dashboard access decision](../adr/2026-11-18-business-dashboard-access-and-charts.md).
 
 | View | Contents |
 | --- | --- |
-| Today | Borrower/loan search, today's actual-date recorded activity and draft/payout/payment/schedule queues. |
+| Today | Borrower/loan search and draft/payout/payment/schedule queues. Owner/Admin see today's combined recorded payouts and receipts. |
 | Business overview | Current portfolio, period lending and repayment/release receipts, and major known exceptions. |
-| Loan health | Saved-assessment DPD bands, financial/valuation/position coverage, product exposure and paginated worklists. |
+| Loan health | Saved-assessment DPD bands and paginated worklists. Owner/Admin see financial totals and product exposure. |
 
 Business overview shows principal by metal, overdue cases by age, and recorded
 new-loan payouts alongside repayment and release receipts in seven-day periods.
@@ -45,7 +44,7 @@ targets and conversion need further reliable data. See the
 
 The released [counter improvements](../plans/everyday-counter-improvements-20261016.md)
 add today's ordinary-loan issuance/proceeds and repayment/release receipt amounts
-to the existing queue section. Figures follow actual transaction dates and current
+to the existing queue section for Owner/Admin. Figures follow actual transaction dates and current
 corrections, excluding reversed records. Receipt principal, interest and fees are
 separate; incomplete amount evidence yields Unavailable. Paper amounts do not
 certify physical cash. Renewal offsets, auctions and Khata are outside this daily

@@ -3,11 +3,11 @@
 {% block workspace_content %}
 <a href="{% url 'workspace_loans:khata_list' request.workspace.slug %}">&larr; Khata register</a>
 <div class="app-heading mt-3"><div><h1 class="h3">Khata collection worklist</h1><p class="text-muted">As of {{ as_of|date:"d/m/Y" }}. Interest becomes overdue the day after its anniversary due date. Oldest unpaid instalments come first.</p></div></div>
-<section class="mb-4" aria-labelledby="collection-totals" data-collection-metrics>
+{% if totals %}<section class="mb-4" aria-labelledby="collection-totals" data-collection-metrics>
   <h2 class="h6" id="collection-totals">All matching accounts, before pagination</h2>
   {% if unavailable %}<div class="alert alert-warning" role="status">Some source evidence needs review. Complete money totals are unavailable; those accounts remain in the worklist.</div>{% else %}
   <div class="row g-3"><div class="col-sm-6"><div class="card card-body"><span class="small text-muted">Interest due now (includes overdue)</span><strong class="fs-5">INR {{ totals.due_interest|indian_money }}</strong></div></div><div class="col-sm-6"><div class="card card-body"><span class="small text-muted">Of which, interest overdue</span><strong class="fs-5">INR {{ totals.overdue_interest|indian_money }}</strong></div></div></div>{% endif %}
-</section>
+</section>{% endif %}
 <form method="get" class="card card-body mb-3"><div class="row g-2 align-items-end">{{ form.non_field_errors }}{% for field in form %}{% if field.is_hidden %}{{ field }}{{ field.errors }}{% else %}<div class="col-sm-6 col-lg-3">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}<div class="col-sm-6 col-lg-3"><button class="btn btn-primary" type="submit">Filter worklist</button> <a href="{% url 'workspace_loans:khata_collections' request.workspace.slug %}" class="btn btn-outline-secondary">Reset</a></div></div></form>
 <p class="small text-muted">Only active agreements are included. Upcoming means the selected window with no unpaid dues. Future instalment estimates assume the current activated terms continue; they are not posted charges or receipts. Annual estimates include all months payable on that anniversary.</p>
 <section class="card mb-3" aria-labelledby="collection-results"><div class="card-header bg-transparent d-flex flex-wrap justify-content-between gap-2"><h2 class="h6 mb-0" id="collection-results">Collection accounts <span class="badge text-bg-light">{{ page.paginator.count }}</span></h2><span class="small text-muted">{% if page.paginator.count %}Showing {{ page.start_index }}&ndash;{{ page.end_index }}{% else %}No matching accounts{% endif %}</span></div>

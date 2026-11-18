@@ -9,10 +9,20 @@ related: [2026-10-21-task-focused-workspace-dashboards.md, ../flows/business-das
 # Business dashboard access and charts
 
 Business overview requires both `data.view` and `dashboard.business.view` for
-the full page and standalone fragment. The new stored role grant defaults to
-Owner and Admin. Owners may delegate it through role settings. Platform
-overrides use the existing Workspace access policy. Today, Loan health, and
-report/export endpoints retain their own permission checks.
+the full page and standalone fragment. The owner extended that stored grant
+to Workspace financial totals, including Today's recorded payout and receipt
+totals for counter reconciliation. Owner and Admin are the eligible Workspace
+roles. Role settings cannot delegate the grant to staff. Migration `orgs.0016`
+removes earlier delegations within each Workspace's RLS context. The platform
+administrator override follows the existing Workspace access policy.
+
+Apply the grant to aggregate Pawn reports, prepared report generation and
+retrieval, Loan health money figures, and Khata register, collections and cash
+totals. Workspace-wide financial exports, including filtered loan-directory
+workbooks and native backups, also require their existing export permissions.
+Keep per-record worklists, daily transactions and individual borrower statements
+under their existing permissions. Staff who can read the underlying records
+can still calculate totals independently.
 
 Business overview leads with outstanding principal, period receipts, and known
 overdue cases. The first charts reuse the active ordinary-loan principal groups

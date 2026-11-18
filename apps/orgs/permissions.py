@@ -102,7 +102,7 @@ BILLING_PERMISSIONS: List[PermissionDef] = [
 REPORT_PERMISSIONS: List[PermissionDef] = [
     # View Permissions
     ("report_view", "Can view reports", "View all reports"),
-    ("dashboard_view_business", "Can view business overview", "View Workspace portfolio and lending activity on the dashboard"),
+    ("dashboard_view_business", "Can view Workspace financial totals", "View portfolio totals and combined lending and collections activity"),
     ("report_view_basic", "Can view basic reports", "View basic reports only"),
     # Create Permissions
     ("report_create", "Can create reports", "Create custom reports"),

@@ -190,7 +190,9 @@ class KhataReportTests(CorrectionFixture, TestCase):
             with self.assertRaises(PermissionDenied):
                 khata_reports.reports(self.request(actor=viewer, export="csv"))
             exporter = self.staff("report_export")
-            self.assertEqual(khata_reports.reports(self.request(actor=exporter, export="csv")).status_code, 200)
+            with self.assertRaises(PermissionDenied):
+                khata_reports.reports(self.request(actor=exporter, export="csv"))
+            self.assertEqual(khata_reports.reports(self.request(export="csv")).status_code, 200)
             self.assertEqual(self.account.operations.count(), count)
             self.assertEqual(self.balance(), before)
             request = self.request(); request.method = "POST"

@@ -8,6 +8,7 @@ from django.utils.http import content_disposition_header
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
+from apps.orgs.access import WORKSPACE_FINANCIAL_TOTALS
 from apps.tenant_apps.loans.access import loans_workspace_required
 from apps.tenant_apps.loans.selectors.khata_reports import cash_operations, cash_totals, cash_row, custody_items, custody_totals
 from apps.tenant_apps.loans.services.khata_report_exports import export_csv
@@ -54,11 +55,14 @@ class ReportForm(RegisterForm):
 @require_GET
 def reports(request):
     workspace = request.loans_workspace
+    access = request.loans_workspace_access
+    can_view_totals = access.can(WORKSPACE_FINANCIAL_TOTALS)
     section = request.GET.get("section", "cash")
     if section not in ("cash", "custody"):
         raise Http404("Unknown Khata report.")
     if request.GET.get("export"):
-        request.loans_workspace_access.require("report.export")
+        access.require(WORKSPACE_FINANCIAL_TOTALS)
+        access.require("report.export")
         if request.GET["export"] != "csv":
             raise Http404("Khata reports currently support CSV downloads.")
     params = request.GET.copy()
@@ -75,7 +79,8 @@ def reports(request):
     qs, totals = None, None
     if form.is_valid():
         qs = (cash_operations if section == "cash" else custody_items)(workspace=workspace, data=form.cleaned_data)
-        totals = cash_totals(qs) if section == "cash" else custody_totals(qs)
+        if section == "custody" or can_view_totals:
+            totals = cash_totals(qs) if section == "cash" else custody_totals(qs)
     if request.GET.get("export"):
         if not form.is_valid():
             return _private(HttpResponse("Invalid report filters. Review the report form before exporting.", status=400, content_type="text/plain"))
@@ -90,4 +95,4 @@ def reports(request):
     rows = [cash_row(op) for op in page] if section == "cash" else page
     return _private(render(request, "loans/khata/reports.html", dict(form=form, section=section, page=page, rows=rows,
         totals=totals, query=params.urlencode(), as_of=timezone.localdate(), valid=form.is_valid(),
-        can_export=request.loans_workspace_access.can("report.export"))))
+        can_export=can_view_totals and access.can("report.export"))))
