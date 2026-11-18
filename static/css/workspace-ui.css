@@ -136,3 +136,6 @@
   [data-routine-loan-editor] .card-body{padding:16px}
   [data-routine-loan-editor] .loan-workflow-actions .btn{flex:1 1 auto;min-height:44px}
 }
+@media(max-width:575px){
+  [data-routine-loan-editor] .loan-workflow-actions button[value="complete"]{flex-basis:100%}
+}

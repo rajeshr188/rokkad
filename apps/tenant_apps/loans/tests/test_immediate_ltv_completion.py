@@ -164,6 +164,17 @@ class ImmediateLtvCompletionTests(WorkspaceTestCase):
                     self.assertEqual(self.client.post(self.path, data).status_code, 302)
                     self.assert_economics(loan, case)
 
+    def test_record_payout_requires_explicit_confirmation_with_valid_loan_details(self):
+        data = self.facts(self.cases[0])
+        data.pop("confirmed")
+
+        response = self.client.post(self.path, data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("confirmed", response.context["completion_form"].errors)
+        self.assertFalse(m.PawnLoan.objects.exists())
+        self.assertFalse(m.PawnLoanEvent.objects.exists())
+
     def test_save_draft_then_review_completes_with_same_economics(self):
         for case in self.cases:
             with self.subTest(principal=case[2]):

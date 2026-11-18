@@ -41,9 +41,10 @@ recorded payouts and receipts. Staff retain the daily transaction log, individua
 records and worklists. See the [access decision](adr/2026-11-18-business-dashboard-access-and-charts.md).
 
 The local Ordinary and Paper entry usability pass starts from
-`checkpoint/loan-entry-before-20261118` (`89e67453`). Ordinary entry leads with
-**Save draft and review** and puts the authorized immediate payout action in its
-own disclosure. Changing the loan date refreshes the applicable terms and keeps a
+`checkpoint/loan-entry-before-20261118` (`89e67453`). Ordinary entry shows
+**Record payout** as the primary action where immediate payout is authorized.
+The payment date and explicit confirmation stay visible beside the draft options.
+Changing the loan date refreshes the applicable terms and keeps a
 tenure entered by the operator. Live amounts name missing inputs for the specific
 collateral item. Paper entry labels the original date and number, shows one
 **Review paper loan** action, and links transaction errors to their fields. Both
