@@ -215,7 +215,9 @@ class RoutineEditorTests(fixtures.OriginationReviewTests):
         self.assertContains(page, "data-live-amounts")
         self.assertContains(page, "Recalculate")
         self.assertNotContains(page, "Check amounts")
-        self.assertContains(page, "Save, approve and record payout")
+        self.assertContains(page, "Payout confirmation")
+        self.assertContains(page, 'value="complete">Record payout</button>')
+        self.assertContains(page, 'value="review">Save draft and review</button>')
         self.assertContains(page, "Save draft")
 
     def test_live_amounts_reject_foreign_scope_and_require_csrf(self):

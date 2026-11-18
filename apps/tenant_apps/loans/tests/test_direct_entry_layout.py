@@ -232,6 +232,7 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "data-direct-item-fields")
         self.assertContains(page, 'value="review"')
+        self.assertNotContains(page, 'value="complete"')
         self.assertNotContains(page, "Use a different item interest rate")
         self.assertTrue(
             page.context["formset"][0].fields["interest_rate_override"].disabled

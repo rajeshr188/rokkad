@@ -5,8 +5,8 @@
 <div class="loan-entry" hx-history="false" data-new-loan-entry data-routine-loan-editor data-entry-purpose="{{ entry_purpose }}" {% if entry_purpose == 'paper' and reviewing_preparation %}data-paper-review{% endif %}>
   {% if entry_purpose == 'paper' %}<div data-paper-entry-heading {% if reviewing_preparation %}hidden{% endif %}>{% endif %}
   {% if loan %}<h1 class="h3">Edit {{ loan.display_reference }}</h1>{% else %}{% include "loans/pawn/_entry_purpose.html" %}{% endif %}
-  <p class="text-body-secondary mb-3">{% if entry_purpose == 'paper' %}Copy the original agreement for money already paid. Review the details before recording it.{% else %}Enter the customer's agreement and collateral, then save the draft for review.{% endif %}</p>
-  <nav class="small mb-4 d-flex flex-wrap gap-3" aria-label="Loan entry sections"><a href="#collateral-formset">Collateral</a><a href="#loan-amounts-heading">Loan amounts</a><a href="#loan-review-actions">Save and review options</a></nav>
+  <p class="text-body-secondary mb-3">{% if entry_purpose == 'paper' %}Copy the original agreement for money already paid. Review the details before recording it.{% elif can_complete_new_loan and not loan %}Enter the agreement and collateral, then check the amounts before recording the payout.{% else %}Enter the customer's agreement and collateral, then save the draft for review.{% endif %}</p>
+  <nav class="small mb-4 d-flex flex-wrap gap-3" aria-label="Loan entry sections"><a href="#collateral-formset">Collateral</a><a href="#loan-amounts-heading">Loan amounts</a><a href="#loan-review-actions">{% if can_complete_new_loan and not loan %}Payout and draft options{% else %}Save and review options{% endif %}</a></nav>
   {% if entry_purpose == 'paper' %}</div>{% endif %}
   {% if entry_purpose == 'paper' and reviewing_preparation %}<h1 class="h3" data-paper-review-heading>Review paper loan</h1>{% endif %}
   <form id="new-loan-form" {% if form.is_bound and request.method == 'POST' %}data-unsaved-entry{% endif %} method="post" action="{% if loan %}{% counter_url 'workspace_loans:pawn_loan_update' request.workspace.slug loan.pk %}{% else %}{% counter_url 'workspace_loans:pawn_loan_create' request.workspace.slug %}{% endif %}" enctype="multipart/form-data" novalidate {% if entry_purpose == 'paper' %}data-paper-entry{% else %}data-submit-guard="off" data-draft-save-form data-preparation-save="true" data-standing-tenure="{{ direct_standing_tenure|default_if_none:'' }}" data-valuation-method="{{ direct_valuation_method }}" data-live-amounts="{% url 'workspace_loans:pawn_draft_amounts' request.workspace.slug %}" data-draft-id="{{ loan.pk|default:'' }}" data-valuation-preflight="{% url 'workspace_loans:pawn_valuation_readiness' request.workspace.slug %}"{% endif %}>
@@ -56,21 +56,21 @@
     </div></section>
     {% if entry_purpose == 'paper' %}{% include "loans/pawn/_paper_entry_agreement.html" %}{% include "loans/pawn/_paper_entry_activity.html" %}
     {% else %}{% include "loans/pawn/_direct_agreed_terms.html" %}{% include "loans/pawn/_ltv_exception.html" %}{% include "loans/pawn/_direct_entry_preview.html" %}{% endif %}
-    <div class="loan-workflow-actions" id="loan-review-actions">
-      {% if entry_purpose == 'paper' and can_review_completed %}<button class="btn btn-primary" type="submit" name="action" value="review">Review paper loan</button>
-      {% elif entry_purpose == 'direct' and can_review_loan %}<button class="btn btn-primary" type="submit" name="action" value="review">{% if loan %}Save and review{% else %}Save draft and review{% endif %}</button>{% endif %}
-      <button class="btn {% if can_review_completed or can_review_loan %}btn-outline-secondary{% else %}btn-primary{% endif %}" type="submit" name="action" value="save">{% if loan %}Save changes{% else %}Save draft{% endif %}</button>
-      <a class="btn btn-link" href="{% counter_back %}">Cancel</a>
+    <div id="loan-review-actions" class="{% if can_complete_new_loan and not loan %}card card-body mb-3{% endif %}">
+      {% if can_complete_new_loan and not loan %}
+        <h2 class="h5">Payout confirmation</h2>
+        <p class="small text-body-secondary">After paying the customer, confirm below. Record payout saves and approves the loan and records its payout.</p>
+        <div class="row"><div class="col-sm-6 col-lg-4">{% include "components/forms/accessible.html#field" with field=completion_form.effective_date %}</div></div>
+        <div class="form-check mt-3">{{ completion_form.confirmed }}<label class="form-check-label" for="{{ completion_form.confirmed.id_for_label }}">{{ completion_form.confirmed.label }}</label>{{ completion_form.confirmed.errors }}</div>
+      {% endif %}
+      <div class="loan-workflow-actions{% if can_complete_new_loan and not loan %} pb-0{% endif %}">
+        {% if entry_purpose == 'paper' and can_review_completed %}<button class="btn btn-primary" type="submit" name="action" value="review">Review paper loan</button>
+        {% elif entry_purpose == 'direct' and can_review_loan %}<button class="btn {% if can_complete_new_loan and not loan %}btn-outline-secondary{% else %}btn-primary{% endif %}" type="submit" name="action" value="review">{% if loan %}Save and review{% else %}Save draft and review{% endif %}</button>{% endif %}
+        <button class="btn {% if can_review_completed or can_review_loan or can_complete_new_loan %}btn-outline-secondary{% else %}btn-primary{% endif %}" type="submit" name="action" value="save">{% if loan %}Save changes{% else %}Save draft{% endif %}</button>
+        <a class="btn btn-link" href="{% counter_back %}">Cancel</a>
+        {% if can_complete_new_loan and not loan %}<button class="btn btn-primary ms-sm-auto" type="submit" name="action" value="complete">Record payout</button>{% endif %}
+      </div>
     </div>
-    {% if entry_purpose == 'direct' and can_complete_new_loan and not loan %}
-      <details class="border rounded p-3 mb-3" {% if request.POST.action == 'complete' %}open{% endif %}>
-        <summary>Record payout now</summary>
-        <p class="small text-body-secondary mt-2">Use this after checking the agreement and paying the customer. It saves the agreement, approves it, and records the payout together.</p>
-        <div class="mb-2">{% include "components/forms/accessible.html#field" with field=completion_form.effective_date %}</div>
-        <div class="form-check mb-3">{{ completion_form.confirmed }}<label class="form-check-label" for="{{ completion_form.confirmed.id_for_label }}">{{ completion_form.confirmed.label }}</label>{{ completion_form.confirmed.errors }}</div>
-        <button class="btn btn-outline-primary" type="submit" name="action" value="complete">Save, approve and record payout</button>
-      </details>
-    {% endif %}
     {% if entry_purpose == 'paper' %}</div>{% include "loans/pawn/_paper_entry_review.html" %}{% endif %}
   </form>
   {% include "loans/pawn/_camera_capture.html" %}
