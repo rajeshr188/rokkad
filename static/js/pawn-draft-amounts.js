@@ -9,6 +9,10 @@ function initPawnDraftAmounts() {
   const fields = ['metal', 'gross_weight', 'net_weight', 'purity_percentage',
     'latest_appraised_value', 'allocated_principal', 'quantity',
     'interest_rate_override', 'interest_override_reason', 'collateral_item_id'];
+  const required = [
+    ['metal', 'metal'], ['gross_weight', 'gross weight'], ['net_weight', 'net weight'],
+    ['purity_percentage', 'purity'], ['allocated_principal', 'principal'],
+  ];
   let revision = 0, timer, controller, previous;
   const value = name => form.elements.namedItem(name)?.value || '';
 
@@ -19,7 +23,9 @@ function initPawnDraftAmounts() {
       'collateral-TOTAL_FORMS': value('collateral-TOTAL_FORMS'),
       'collateral-INITIAL_FORMS': value('collateral-INITIAL_FORMS') || '0',
     });
-    let complete = !!data.get('series') && !!data.get('loan_date'), active = 0;
+    let missing = !data.get('series') ? 'Choose a register to calculate loan amounts.'
+      : !data.get('loan_date') ? 'Enter the loan date to calculate loan amounts.' : '';
+    let active = 0;
     rows.querySelectorAll('[data-collateral-form]').forEach(row => {
       const field = key => row.querySelector(`[name$="-${key}"]`);
       const metal = field('metal');
@@ -32,12 +38,15 @@ function initPawnDraftAmounts() {
       // are irrelevant to economics and are never uploaded by this request.
       data.set(prefix + 'description', `Item ${active}`);
       fields.forEach(key => data.set(prefix + key, field(key)?.value || ''));
-      if (['metal', 'gross_weight', 'net_weight', 'purity_percentage', 'allocated_principal']
-        .some(key => !field(key)?.value.trim())) complete = false;
+      const missingFields = required.filter(([key]) => !field(key)?.value.trim())
+        .map(([, label]) => label);
       if (row.querySelector('[data-direct-appraisal]')?.dataset.policyRequired === 'true'
-        && !field('latest_appraised_value')?.value.trim()) complete = false;
+        && !field('latest_appraised_value')?.value.trim()) missingFields.push('appraisal');
+      if (!missing && missingFields.length) {
+        missing = `Enter ${missingFields.join(', ')} for collateral item ${active}.`;
+      }
     });
-    return {data, complete: complete && active > 0};
+    return {data, missing: missing || (active === 0 ? 'Add a collateral item to calculate loan amounts.' : '')};
   }
 
   function status(state, message) {
@@ -78,15 +87,15 @@ function initPawnDraftAmounts() {
   }
 
   function refresh(force = false) {
-    const {data, complete} = snapshot();
+    const {data, missing} = snapshot();
     const signature = data.toString();
     if (!force && signature === previous) return;
     previous = signature;
     const key = ++revision;
     clearTimeout(timer);
     controller?.abort();
-    if (!complete) {
-      status('incomplete', 'Incomplete · enter the series, loan date, weights, purity, principal and any required appraisal.');
+    if (missing) {
+      status('incomplete', missing);
       return;
     }
     status('calculating', 'Calculating…');

@@ -25,7 +25,6 @@
 .rokkad-workspace a:focus-visible,.rokkad-workspace button:focus-visible,.rokkad-workspace summary:focus-visible{outline:3px solid var(--rk-focus);outline-offset:3px}
 .loan-workflow-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
 .loan-workflow-main{min-width:0}
-[data-paper-review] .loan-workflow-grid{grid-template-columns:minmax(0,1fr)}
 .loan-summary{position:sticky;top:20px;min-width:0}
 .loan-summary h2{font-size:16px;margin:0 0 18px}
 .loan-summary-label{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--rk-muted)}
@@ -38,8 +37,6 @@
 .loan-summary-items strong{display:block;margin-bottom:5px}
 .loan-summary-items small{display:block;color:var(--rk-muted);line-height:1.7}
 .loan-summary-note{font-size:11px;color:var(--rk-muted);background:var(--rk-accent-bg);border-radius:6px;padding:12px;margin-top:15px}
-.loan-workflow-nav{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 24px;font-size:12px}
-.loan-workflow-nav a{color:var(--rk-link);text-decoration:none;border-bottom:2px solid var(--rk-border);padding:8px 12px}
 .loan-workflow-actions{display:flex;gap:10px;flex-wrap:wrap;padding:16px 0}
 .loan-workflow-grid .input-group{flex-wrap:wrap}
 .loan-workflow-grid input[type=file]{min-width:0}
@@ -130,22 +127,12 @@
 .loan-list-photo { width: 48px; height: 48px; flex: 0 0 48px; object-fit: cover; border-radius: .5rem; }
 .loan-list-photo-placeholder { display: inline-flex; align-items: center; justify-content: center; background: var(--bs-tertiary-bg, #f1f3f5); color: var(--bs-secondary-color, var(--rk-muted)); border: 1px solid var(--bs-border-color, var(--rk-border)); }
 
-/* Compact entry feedback stays above fields, clear of the phone keyboard. */
-.counter-entry-bar{position:sticky;top:0;z-index:20;box-shadow:0 2px 8px #0000000d}
-[data-paper-review] .counter-entry-bar{display:none!important}
 .loan-entry [id]{scroll-margin-top:76px}
 
-/* Routine origination keeps one principal summary per viewport. */
-[data-routine-loan-editor] .counter-entry-bar{display:none!important}
-[data-routine-loan-editor] .loan-workflow-nav{margin:12px 0 16px}
+[data-routine-loan-editor]{max-width:68rem}
 [data-routine-loan-editor] [data-collateral-form] fieldset{min-width:0}
-[data-routine-loan-editor] .loan-summary h2{margin-bottom:10px}
+[data-routine-loan-editor] input[type=file]{min-width:0}
 @media(max-width:1199px){
-  [data-routine-loan-editor] .loan-workflow-grid{grid-template-columns:minmax(0,1fr)}
-  [data-routine-loan-editor] .counter-entry-bar{display:flex!important}
-  [data-routine-loan-editor] .loan-summary{display:none}
   [data-routine-loan-editor] .card-body{padding:16px}
   [data-routine-loan-editor] .loan-workflow-actions .btn{flex:1 1 auto;min-height:44px}
-  [data-routine-loan-editor] .loan-workflow-nav a{padding:8px 4px}
-  [data-paper-review] .counter-entry-bar{display:none!important}
 }

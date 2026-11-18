@@ -7,8 +7,8 @@
   </div>
   <div class="col-md-6">{% include "components/forms/accessible.html#field" with field=entry_fields.loan_date %}</div>
   <div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.number %}
-    <div class="small text-body-secondary" id="paper-number-guidance" role="status" aria-live="polite">Use the original loan number. Check it against the paper record; no number is reserved until confirmation.
-      <details class="mt-2"><summary>Number format</summary>{% if paper_number_hint.width %}<p class="mb-1">{{ paper_number_hint.prefix }} followed by {{ paper_number_hint.width }} digits.</p>{% endif %}{% if paper_number_hint.value %}<p class="mb-0">Next available number: <span class="font-monospace" data-paper-next-number>{{ paper_number_hint.value }}</span>. Use the original number for an existing loan.</p>{% elif paper_number_hint.error %}<p class="mb-0">{{ paper_number_hint.error }}</p>{% endif %}</details>
+    <div class="small text-body-secondary" id="paper-number-guidance" role="status" aria-live="polite">Check the number against the original paper ticket, even if the field was prefilled.
+      <details class="mt-2"><summary>Register numbering</summary>{% if paper_number_hint.width %}<p class="mb-1">{{ paper_number_hint.prefix }} followed by {{ paper_number_hint.width }} digits.</p>{% endif %}{% if paper_number_hint.value %}<p class="mb-0">Register's next unreserved number: <span class="font-monospace" data-paper-next-number>{{ paper_number_hint.value }}</span>.</p>{% elif paper_number_hint.error %}<p class="mb-0">{{ paper_number_hint.error }}</p>{% endif %}</details>
     </div>
     <details class="small mt-2" {% if form.source_reference.errors %}open{% endif %}><summary>Book or page reference &middot; Change</summary><div class="mt-2">{% include "components/forms/accessible.html#field" with field=form.source_reference %}<p class="small mb-0">Uses the loan number unless you enter another source reference.</p></div></details>
     <input type="hidden" name="paper_number_suggestion" value="{{ paper_number_suggestion }}">

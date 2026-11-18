@@ -94,7 +94,7 @@ class RoutineEntryTests(WorkspaceTestCase):
         data.pop("events")
         return data
 
-    def test_both_purposes_share_editor_search_items_camera_and_summary(self):
+    def test_both_purposes_share_editor_search_items_camera_and_review_links(self):
         client, path = self._entry_client()
         expected_names = {
             "direct": {
@@ -128,7 +128,8 @@ class RoutineEntryTests(WorkspaceTestCase):
             self.assertContains(page, "data-routine-loan-editor")
             self.assertContains(page, 'id="loan-details"')
             self.assertContains(page, 'id="add-collateral"')
-            self.assertContains(page, 'id="draft-loan-summary"')
+            self.assertNotContains(page, 'id="draft-loan-summary"')
+            self.assertContains(page, 'href="#loan-amounts-heading"')
             self.assertContains(page, "collateral-0-photograph")
             from django.urls import reverse
 
@@ -139,10 +140,7 @@ class RoutineEntryTests(WorkspaceTestCase):
             self.assertContains(page, "+ Add customer")
             self.assertContains(page, "loans/collateral_camera.js", count=1)
             self.assertContains(page, 'name="action" value="save"')
-            if (purpose == "paper" and page.context["can_review_completed"]) or (
-                purpose == "direct" and not page.context["can_complete_new_loan"]
-            ):
-                self.assertContains(page, 'name="action" value="review"')
+            self.assertContains(page, 'name="action" value="review"')
         self.set_entry_path("PAPER")
         paper = client.get(path + "?entry=paper")
         self.assertEqual(paper.context["form"]["tenure"].value(), 12)
@@ -155,6 +153,9 @@ class RoutineEntryTests(WorkspaceTestCase):
             paper, "Supplied from the selected series and original loan date"
         )
         self.assertNotContains(paper, "data-rate-readiness-panel")
+        self.assertContains(paper, "Review paper loan")
+        self.assertContains(paper, "Original loan date")
+        self.assertNotContains(paper, 'id="draft-loan-summary"')
 
     def test_routine_entry_keeps_risk_and_book_assurance_out_of_preparation(self):
         self.set_entry_path("DIRECT")
@@ -196,7 +197,7 @@ class RoutineEntryTests(WorkspaceTestCase):
         self.set_entry_path("PAPER")
         paper_page = client.get(path)
         self.assertEqual(paper_page.context["entry_purpose"], "paper")
-        self.assertContains(paper_page, "Record completed payout")
+        self.assertContains(paper_page, "Record a paper loan")
         self.assertNotContains(paper_page, "Workspace payout:")
         self.assertNotContains(paper_page, 'name="entry_selection"')
 
@@ -216,6 +217,7 @@ class RoutineEntryTests(WorkspaceTestCase):
         self.assertTrue(result.context["paper_has_activity"])
         self.assertTrue(result.context["rows"].total_error_count())
         self.assertContains(result, 'id="paper-activity" open')
+        self.assertContains(result, 'href="#id_events-0-amount"')
         self.assertEqual(m.PawnLoan.objects.count(), before)
 
     def test_multiple_series_wait_for_selection_before_reporting_missing_setup(self):
@@ -263,7 +265,7 @@ class RoutineEntryTests(WorkspaceTestCase):
             self.assertFalse(page.context["form"].fields[name].disabled)
             self.assertNotIn("readonly", page.context["form"].fields[name].widget.attrs)
         self.assertEqual(page.context["paper_number_suggestion"], suggested)
-        self.assertContains(page, "Check it against the paper record")
+        self.assertContains(page, "Check the number against the original paper ticket")
         self.seq.refresh_from_db()
         self.assertEqual(self.seq.next_number, 1)
         self.assertEqual(m.PawnLoan.objects.count(), before)
@@ -696,13 +698,12 @@ class RoutineEntryTests(WorkspaceTestCase):
         self.assertIsNone(page.context["form"]["tenure"].value())
         self.assertTrue(page.context["paper_terms_open"])
         self.assertContains(page, "data-paper-tenure-missing")
-        self.assertContains(page, "Enter actual agreed terms")
         self.assertContains(page, 'id="id_tenure_helptext"')
-        self.assertContains(page, "If setup has no tenure for that date")
+        self.assertContains(page, "Use Change agreed terms if you need to enter the original tenure.")
         data = self.paper_facts(page)
         data.pop("tenure", None)
         refused = client.post(path, data)
-        self.assertContains(refused, "Tenure is missing. Update standing setup")
+        self.assertContains(refused, "Tenure is missing. Open Change agreed terms")
         self.assertIsNone(refused.context["review"])
         data.update(
             exceptions="on", exception_reason="Actual book agreement", tenure="3"
@@ -734,7 +735,7 @@ class RoutineEntryTests(WorkspaceTestCase):
         self.assertContains(reviewed, "data-paper-entry-details hidden")
         self.assertContains(reviewed, "data-paper-review>")
         self.assertContains(reviewed, "Edit details")
-        self.assertContains(reviewed, "Record completed payout")
+        self.assertContains(reviewed, "Review paper loan")
         edited = client.post(
             path,
             dict(
@@ -956,7 +957,7 @@ class RoutineEntryTests(WorkspaceTestCase):
         self.capture_step("photo-review", preview)
         self.assertIsNotNone(preview.context["review"], preview.context["form"].errors)
         self.assertContains(preview, "data-origination-agreement")
-        self.assertContains(preview, "Record completed payout")
+        self.assertContains(preview, "Review paper loan")
         self.assertEqual(
             preview.context["agreement"]["economics"]["monthly_interest"], 280
         )
