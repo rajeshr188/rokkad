@@ -149,6 +149,42 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         self.assertTrue(response.context["direct_tenure_open"])
         self.assertContains(response, "No standing tenure has been resolved")
 
+    def test_date_change_reloads_standing_tenure_and_preserves_entered_term(self):
+        from datetime import date
+        from decimal import Decimal
+
+        from apps.tenant_apps.loans.services.economic_policies import (
+            create_pawn_loan_economic_policy,
+        )
+
+        m.PawnLoanEconomicPolicy.objects.filter(workspace=self.tenant).update(
+            default_tenure_months=3
+        )
+        create_pawn_loan_economic_policy(
+            workspace=self.tenant,
+            actor=self.owner,
+            license=self.license,
+            series=self.series,
+            valuation_method="LATEST_APPRAISAL",
+            maximum_ltv_ratio=Decimal(".8"),
+            default_tenure_months=12,
+            effective_from=date(2026, 7, 18),
+        )
+        page = self.client.get(self.path)
+        self.assertContains(page, 'data-standing-tenure="12"')
+        data = self._payload(self.license, self.series)
+        data.update(action="entry_change", loan_date="2026-07-17", tenure_months="12")
+        refreshed = self.client.post(self.path, data)
+        self.assertContains(refreshed, 'data-standing-tenure="3"')
+        self.assertEqual(refreshed.context["form"]["tenure_months"].value(), "3")
+        retained = self.client.post(
+            self.path, dict(data, tenure_months="6", retain_entered_tenure="1")
+        )
+        self.assertContains(retained, 'data-standing-tenure="3"')
+        self.assertEqual(retained.context["form"]["tenure_months"].value(), "6")
+        self.assertTrue(retained.context["direct_tenure_open"])
+        self.assertFalse(m.PawnLoan.objects.exists())
+
     def test_hidden_exceptions_still_require_reason_and_ltv_still_blocks(self):
         data = self._payload(self.license, self.series)
         data.update(

@@ -40,6 +40,20 @@ charts show principal by metal, overdue age linked to its worklist, and weekly
 recorded payouts and receipts. Staff retain the daily transaction log, individual
 records and worklists. See the [access decision](adr/2026-11-18-business-dashboard-access-and-charts.md).
 
+The local Ordinary and Paper entry usability pass starts from
+`checkpoint/loan-entry-before-20261118` (`89e67453`). Ordinary entry leads with
+**Save draft and review** and puts the authorized immediate payout action in its
+own disclosure. Changing the loan date refreshes the applicable terms and keeps a
+tenure entered by the operator. Live amounts name missing inputs for the specific
+collateral item. Paper entry labels the original date and number, shows one
+**Review paper loan** action, and links transaction errors to their fields. Both
+screens use the main Loan amounts section as the financial summary. Workspace
+entry preference, review and posting commands continue to govern both forms.
+All 103 focused Django tests pass. Authenticated Chromium checks both forms at
+1440 and 390 pixels on the fictional port-8004 app, including live amounts, date
+refresh, manual appraisal retention, error-link focus and the recalculation
+fallback without JavaScript.
+
 The Customers & parties list supports sorting by name, date added or party
 code in either direction. Name A–Z is the default. Sorting works with search
 and filters, and the list preserves the chosen order in pagination and

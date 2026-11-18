@@ -4,11 +4,6 @@
 
 [data-guidance-disclosure] { margin-bottom: 1rem; }
 [data-guidance-disclosure] > summary { cursor: pointer; font-size: .875rem; font-weight: 600; margin-bottom: .5rem; }
-[data-routine-loan-editor][data-entry-purpose="direct"] .loan-workflow-grid { display: block; }
-[data-routine-loan-editor][data-entry-purpose="direct"] [data-guided-help],
-[data-routine-loan-editor][data-entry-purpose="direct"] .loan-summary,
-[data-routine-loan-editor][data-entry-purpose="direct"] .counter-entry-bar,
-[data-routine-loan-editor][data-entry-purpose="direct"] .loan-workflow-nav { display: none !important; }
 
 @media print {
     details[data-guidance-disclosure] > *:not(summary) { display: block !important; }

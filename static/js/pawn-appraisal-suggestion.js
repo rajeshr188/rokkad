@@ -39,6 +39,7 @@ function initPawnAppraisalSuggestion() {
   }
   function fill(state, value) {
     state.input.value = value;
+    state.input.dataset.suggestedAppraisal = value;
     state.input.dispatchEvent(new CustomEvent('input', {bubbles: true, detail: {appraisalSuggestion: true}}));
   }
   function request(row, preserveAppraisal = false) {
@@ -75,6 +76,7 @@ function initPawnAppraisalSuggestion() {
     const state = initialise(row);
     if (event.target === state.input) {
       if (!event.detail?.appraisalSuggestion) {
+        delete state.input.dataset.suggestedAppraisal;
         state.manual = state.input.value !== '';
         request(row, true);
       }

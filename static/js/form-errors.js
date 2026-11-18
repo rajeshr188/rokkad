@@ -1,10 +1,10 @@
 /* Keep server validation authoritative; make its recovery path keyboard usable. */
-document.addEventListener('DOMContentLoaded', () => {
-  const summary = document.querySelector('[data-form-errors]');
-  if (!summary) return;
-  summary.focus();
-  summary.addEventListener('click', event => {
-    const link = event.target.closest('a[href^="#"]');
+(() => {
+  if (window.rokkadFormErrorsReady) return;
+  window.rokkadFormErrorsReady = true;
+  document.addEventListener('DOMContentLoaded', () => document.querySelector('[data-form-errors]')?.focus());
+  document.addEventListener('click', event => {
+    const link = event.target.closest('[data-form-errors] a[href^="#"]');
     if (!link) return;
     const target = document.getElementById(link.hash.slice(1));
     if (!target) return;
@@ -17,4 +17,4 @@ document.addEventListener('DOMContentLoaded', () => {
     (enhanced || control)?.focus();
     target.scrollIntoView({ block: 'center' });
   });
-});
+})();

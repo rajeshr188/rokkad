@@ -38,6 +38,7 @@ EXCLUDED = {
     "direct_layout",
     "entry_mode",
     "entry_selection",
+    "retain_entered_tenure",
 }
 
 
@@ -47,9 +48,10 @@ def entry_presentation(request):
     # The selected route is a Workspace setting. Old query/form values are
     # ignored so a stale browser URL cannot override that setting.
     source = "direct"
-    changing = posted and request.POST.get("action") in (
-        "entry_change",
-        "layout_change",
+    action = request.POST.get("action") if posted else None
+    changing = action in ("entry_change", "layout_change")
+    retain_entered_tenure = (
+        action == "layout_change" or request.POST.get("retain_entered_tenure") == "1"
     )
     old_series = (
         request.POST.get("include_old_series")
@@ -165,6 +167,7 @@ def entry_presentation(request):
         "entry_values": json.dumps(state),
         "direct_new_entry": purpose == "direct",
         "entry_changing": changing,
+        "retain_entered_tenure": changing and retain_entered_tenure,
         "entry_change_error": error,
         "entry_file_warning": changing and bool(request.FILES),
     }

@@ -3,9 +3,10 @@
     <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
       <h2 class="h5 mb-0" id="loan-amounts-heading">Loan amounts</h2>
       <button class="btn btn-sm btn-link" type="button" data-recalculate hidden>Recalculate</button>
+      <noscript><button class="btn btn-sm btn-link" type="submit" name="action" value="preview" formnovalidate>Recalculate amounts</button></noscript>
     </div>
     <div data-amounts-content aria-live="polite" aria-atomic="true">{% include "loans/pawn/_draft_amounts.html" %}</div>
     <p class="small text-body-secondary mt-2 mb-0" data-guided-help>Calculated automatically from the selected series, date and collateral. Final review and approval recheck the agreement; nothing is saved by this calculation.</p>
-    <noscript><p class="small mt-2 mb-0">Use Recalculate amounts beside the save actions to check without JavaScript. After the page reloads, reselect any new photographs.</p></noscript>
+    <noscript><p class="small mt-2 mb-0">Recalculate amounts reloads this form. Reselect any new photographs after it reloads.</p></noscript>
   </div>
 </section>

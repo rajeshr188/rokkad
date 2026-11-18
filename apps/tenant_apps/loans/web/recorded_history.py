@@ -159,7 +159,7 @@ class PaperHistoryForm(forms.Form):
         queryset=m.LoanProductVersion.objects.none(), label="Loan product"
     )
     number = forms.CharField(max_length=64, label="Original loan number")
-    date = forms.DateField(widget=forms.DateInput(attrs=DAY), label="Loan date")
+    date = forms.DateField(widget=forms.DateInput(attrs=DAY), label="Original loan date")
     source_reference = forms.CharField(
         max_length=160, label="Paper book / page / loan reference"
     )
@@ -660,12 +660,12 @@ class PaperHistoryForm(forms.Form):
                 else (
                     "Supplied from the selected series and original loan date. Use Change agreed terms for a different agreement."
                     if tenure.value()
-                    else "Choose the series and original date. If setup has no tenure for that date, update standing setup or use Enter actual agreed terms."
+                    else "Choose a register and the original date. Use Change agreed terms if you need to enter the original tenure."
                 )
             )
             self.fields["tenure"].error_messages[
                 "required"
-            ] = "Tenure is missing. Update standing setup, or select Paper agreement differs from standard terms and enter the actual tenure."
+            ] = "Tenure is missing. Open Change agreed terms and enter the original tenure."
         _style(self)
 
     def clean(self):

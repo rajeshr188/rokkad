@@ -34,8 +34,12 @@ function initPaperEntry() {
   const load = async () => {
     // Reviewed facts must remain untouched until staff choose Edit details.
     if (form.querySelector('#history-review-title')) return;
-    if (!form.elements.namedItem('series_id')?.value || !form.elements.namedItem('date')?.value) {
-      amountStatus('Choose a register and loan date to calculate amounts.');
+    if (!form.elements.namedItem('series_id')?.value) {
+      amountStatus('Choose the original register to calculate the proceeds.');
+      return;
+    }
+    if (!form.elements.namedItem('date')?.value) {
+      amountStatus('Enter the original loan date to calculate the proceeds.');
       return;
     }
     const current = revision;
@@ -51,6 +55,7 @@ function initPaperEntry() {
       if (current !== revision) return;
       const terms = doc.querySelector('#standing-terms');
       if (!terms) throw new Error('unavailable');
+      const focused = document.activeElement;
       // Refresh calculations without closing the optional details being edited.
       for (const selector of ['[data-paper-payout-details]', '[data-paper-term-exceptions]', '[data-paper-license-details]']) {
         const before = form.querySelector(selector), after = terms.querySelector(selector);
@@ -82,7 +87,17 @@ function initPaperEntry() {
       previousNumber = form.elements.namedItem('number')?.value || '';
       const guidance = form.querySelector('#paper-number-guidance');
       const updatedGuidance = doc.querySelector('#paper-number-guidance');
-      if (guidance && updatedGuidance) guidance.replaceWith(updatedGuidance);
+      if (guidance && updatedGuidance) {
+        updatedGuidance.querySelector('details').open = guidance.querySelector('details').open;
+        guidance.replaceWith(updatedGuidance);
+      }
+      if (!focused?.isConnected && focused?.id) {
+        const control = document.getElementById(focused.id);
+        for (let parent = control?.parentElement; parent && parent !== form; parent = parent.parentElement) {
+          if (parent.tagName === 'DETAILS') parent.open = true;
+        }
+        control?.focus({preventScroll: true});
+      }
       form.dispatchEvent(new Event('loan-terms:loaded'));
     } catch (_) {
       if (current === revision) amountStatus('Amounts could not be calculated. Select Recalculate to retry; your entered details are retained.');
@@ -122,22 +137,13 @@ function initPaperEntry() {
       total();
       load();
     }
-    if (event.target.closest('[data-paper-edit-terms]')) {
-      event.preventDefault();
-      const details = form.querySelector('[data-paper-term-exceptions]');
-      if (details) details.open = true;
-      const choice = form.elements.namedItem('exceptions');
-      choice.checked = true;
-      choice.dispatchEvent(new Event('change', {bubbles: true}));
-      form.elements.namedItem('tenure').focus();
-    }
     if (event.target.closest('[data-paper-edit]')) {
       event.preventDefault();
       invalidate();
       const root = form.closest('[data-new-loan-entry]');
       root?.removeAttribute('data-paper-review');
       root?.querySelector('[data-paper-review-heading]')?.remove();
-      for (const node of root?.querySelectorAll('[data-paper-entry-heading], [data-paper-entry-details], #draft-loan-summary') || []) node.hidden = false;
+      for (const node of root?.querySelectorAll('[data-paper-entry-heading], [data-paper-entry-details]') || []) node.hidden = false;
       const details = form.querySelector('#loan-details');
       details?.setAttribute('tabindex', '-1');
       details?.focus();

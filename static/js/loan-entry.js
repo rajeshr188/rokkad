@@ -8,7 +8,7 @@
   function replaceEditor(replacement) {
     // DOMParser parses noscript markup as elements; those fallback controls must
     // not duplicate the live file inputs in this JavaScript-enhanced editor.
-    replacement.querySelectorAll('script, noscript').forEach(script => script.remove());
+    replacement.querySelectorAll('script:not([type="application/json"]), noscript').forEach(script => script.remove());
     root().replaceWith(replacement);
     replacement.querySelectorAll('input[type=file]').forEach(input => {
       const retained = photos.get(input.name);
@@ -20,12 +20,19 @@
     window.htmx?.process(replacement);
     document.dispatchEvent(new Event('loan-entry:ready'));
   }
-  async function change() {
+  async function change(loanDateChanged = false) {
     const current = form();
     if (!current) return;
     const ticket = ++requestId, version = revision;
     controller?.abort(); controller = new AbortController();
     const data = new FormData(current); data.set('action', 'entry_change');
+    const tenure = current.elements.namedItem('tenure_months')?.value;
+    if (loanDateChanged && tenure && tenure !== current.dataset.standingTenure) {
+      data.set('retain_entered_tenure', '1');
+    }
+    for (const input of current.querySelectorAll('[data-suggested-appraisal]')) {
+      if (input.value === input.dataset.suggestedAppraisal) data.set(input.name, '');
+    }
     current.querySelectorAll('input[type=file]').forEach(input => {
       photos.set(input.name, input);
       data.delete(input.name); // Keep the actual File input locally until an ordinary save.
@@ -36,15 +43,17 @@
       const response = await fetch(current.getAttribute('action'), {method: 'POST', body: data,
         credentials: 'same-origin', signal: controller.signal});
       if (ticket !== requestId || current !== form()) return;
-      if (version !== revision) { change(); return; }
+      if (version !== revision) { change(loanDateChanged); return; }
       if (!response.ok) throw new Error('unavailable');
       const html = await response.text();
       if (ticket !== requestId || current !== form()) return;
-      if (version !== revision) { change(); return; }
+      if (version !== revision) { change(loanDateChanged); return; }
       const doc = new DOMParser().parseFromString(html, 'text/html');
       const replacement = doc.querySelector('[data-new-loan-entry]');
       if (!replacement) throw new Error('unavailable');
+      const dateHadFocus = loanDateChanged && document.activeElement?.name === 'loan_date';
       replaceEditor(replacement);
+      if (dateHadFocus) replacement.querySelector('[name=loan_date]')?.focus({preventScroll: true});
       status(replacement.querySelector('[data-entry-status]')?.textContent || '');
     } catch (error) {
       if (ticket !== requestId || error.name === 'AbortError') return;
@@ -95,6 +104,8 @@
     if (!root()?.contains(event.target)) return;
     revision += 1;
     if (['entry_selection', 'series', 'series_id', 'include_old_series'].includes(event.target.name)) change();
+    if (event.target.name === 'loan_date' && event.target.value
+      && form()?.matches('[data-draft-save-form]') && !form().dataset.draftId) change(true);
   });
   document.addEventListener('submit', event => {
     if (event.target !== form()) return;
