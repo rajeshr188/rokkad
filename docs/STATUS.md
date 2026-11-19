@@ -7,6 +7,40 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1 web redesign audit (19 November 2026)
+
+The owner requested a Product Design and FigJam audit of the current web-app
+origination journey for an owner-pawnbroker and counter staff member. The local
+fictional port-8004 review confirmed the customer directory, its broad borrower
+search, first-time customer entry, and the returning-borrower result handoff. The
+owner then authorized a new credential for the fictional review owner. Live entry
+confirmed the active-debt warning, collateral measurements, staff appraisal,
+policy interest, tenure disclosure, calculated Loan amounts, payout date and
+explicit paid-and-reviewed confirmation. Record payout states that it saves and
+approves the loan and records payout; no payout was submitted during the audit.
+An existing active fictional loan confirmed that the official number is assigned
+at approval and that its print action opens a two-page Pawn Loan Ticket PDF. The
+Windows handoff reports that this app does not support print preview. Cancelling
+the dialog leaves the loan and PDF available; no physical print was sent.
+
+The resulting FigJam separates UI-observed behavior, current-branch behavior,
+friction and proposed UX. It maps the returning and first-time borrower branches,
+collateral and offer review, payout confirmation, ticket printing, and print-failure
+recovery. Proposed changes affecting loan state, number allocation, permissions or
+payout evidence are explicit owner-decision gates. On 19 November the owner
+resolved the payout-evidence gate for the current redesign scope: retain only the
+existing payment date and explicit paid-and-reviewed confirmation. Do not add a
+payment method, bank reference, witness or separate receipt requirement. This
+preserves current behavior and does not change the payout writer. The owner then
+accepted the remaining recommended Phase 1 boundaries: ticket printing stays after
+recorded payout, the official loan number remains allocated at approval, and current
+payout and identical-reprint permissions remain unchanged. Phase 2 prototypes may
+change presentation, navigation and guidance only; they have no authority to change
+loan state, numbering, permissions, payout evidence or their existing writers.
+The recommended first prototypes are the unified find-or-create borrower handoff,
+the collateral-to-offer review, and ticket-ready print recovery. No application,
+financial writer, permission or numbering behavior changed.
+
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
 execution is preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md);
