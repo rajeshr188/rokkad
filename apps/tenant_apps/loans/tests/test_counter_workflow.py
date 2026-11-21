@@ -25,6 +25,7 @@ class CounterAmountTests(native.MonitoringPresentationTests):
         self.assertEqual(result.context['balance'].total_due, 1000)
         self.assertEqual(result.context['current_position'].recorded_total_due, 1000)
         self.assertEqual(result.context['current_position'].total_economic_exposure, 1080)
+        self.assertEqual(result.context['current_position'].collection_total_due, 1080)
         self.assertEqual(summary.balance.total_due, 1080)
         self.assertContains(result, 'Total to collect')
         self.assertContains(result, '1,080')

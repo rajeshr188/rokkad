@@ -37,6 +37,13 @@ The 36 counter workflow/detail tests pass. Borrower and dashboard aggregates rem
 on their existing readers until their recorded-versus-collection semantics are
 explicitly mapped; no broad caller replacement is inferred.
 
+The [current read inventory](implementation/current-state-read-inventory-20261121.md)
+now classifies borrower, Party, dashboard, directory, reports and servicing callers.
+It keeps recorded debt, collectible debt and economic exposure explicit. The next
+read change requires a bounded multi-loan position reader; per-loan adoption must
+not introduce an N+1 regression or make missing schedules hide otherwise supported
+recorded dashboard totals.
+
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
 execution is preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md);
