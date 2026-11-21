@@ -79,6 +79,14 @@ the exact freshly calculated amount before materializing it. Authority change,
 revision increment and compact audit are atomic. The service has no route or bulk
 entry point; focused activation/payment tests pass.
 
+An internal current-state origination/payout command now commits a numbered ACTIVE
+loan, collateral and accepted balance atomically with one compact audit. It creates
+no approval/disbursal snapshot, financial event, repayment schedule or payout
+evidence. The canonical position reader consumes authoritative current balances
+directly and continues to feed monitoring. Focused origination/current-position
+tests pass 10 of 10. No route exposes the command. See the
+[implementation record](implementation/current-state-origination-20261121.md).
+
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
 execution is preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md);
