@@ -33,7 +33,7 @@ def get_pawn_loan_risk_assessment(
     )
     position.require(loan_id, as_of_date)
     inputs = position.financial_inputs
-    loan = inputs.loan
+    loan = position.loan
     for prepared in (_collateral,):
         if prepared is not None and (
             prepared.loan_id != loan.pk or prepared.as_of_date != as_of_date
@@ -63,7 +63,7 @@ def get_pawn_loan_risk_assessment(
             loan.pk, as_of_date=as_of_date, _exposure=exposure
         )
     )
-    schedule = inputs.schedule
+    schedule = inputs.schedule if inputs is not None else None
     maturity_date = (
         schedule.maturity_date if schedule is not None else position.maturity_date
     )
@@ -80,14 +80,16 @@ def get_pawn_loan_risk_assessment(
     import hashlib
     from .transaction_coverage import recorded_position_coverage
 
-    completeness = (
-        inputs.transaction_coverage
-        if inputs.transaction_coverage is not None
-        else recorded_position_coverage(
-            loan, as_of_date, financial_inputs=inputs, exposure=exposure
+    completeness = None
+    if inputs is not None:
+        completeness = (
+            inputs.transaction_coverage
+            if inputs.transaction_coverage is not None
+            else recorded_position_coverage(
+                loan, as_of_date, financial_inputs=inputs, exposure=exposure
+            )
         )
-    )
-    if not completeness.complete:
+    if completeness is not None and not completeness.complete:
         assessment = replace(
             assessment,
             flags=assessment.flags + ("TRANSACTIONS_UNCONFIRMED",),

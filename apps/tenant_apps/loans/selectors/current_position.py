@@ -8,8 +8,14 @@ It is request-local, read-only and never a posting or storage authority.
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+from dateutil.relativedelta import relativedelta
 
-from apps.tenant_apps.loans.models import current_tenant_workspace_id
+from apps.tenant_apps.loans.domain.delinquency import DelinquencyResult
+from apps.tenant_apps.loans.models import (
+    PawnLoan,
+    PawnLoanCurrentBalance,
+    current_tenant_workspace_id,
+)
 
 from .delinquency import PawnLoanDelinquency, get_pawn_loan_delinquency
 from .exposure import PawnLoanExposure, get_pawn_loan_exposure
@@ -48,7 +54,10 @@ class CurrentLoanPosition:
     financial_history_from: date | None
     complete: bool
     warnings: tuple[str, ...]
-    financial_inputs: PawnLoanFinancialInputs = field(repr=False, compare=False)
+    loan: PawnLoan = field(repr=False, compare=False)
+    financial_inputs: PawnLoanFinancialInputs | None = field(
+        repr=False, compare=False
+    )
     exposure: PawnLoanExposure = field(repr=False, compare=False)
     delinquency: PawnLoanDelinquency = field(repr=False, compare=False)
 
@@ -73,6 +82,24 @@ def get_current_loan_position(
     delinquency: PawnLoanDelinquency | None = None,
 ) -> CurrentLoanPosition:
     """Return the accepted current position without writing or caching it."""
+    workspace_id = current_tenant_workspace_id()
+    if workspace_id is None or type(as_of_date) is not date:
+        raise CurrentLoanPositionError(
+            "Current position requires an active Workspace and reporting date."
+        )
+    current = None
+    if all(value is None for value in (financial_inputs, exposure, delinquency)):
+        current = (
+            PawnLoanCurrentBalance.objects.select_related("loan")
+            .filter(
+                loan_id=loan_id,
+                workspace_id=workspace_id,
+                source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+            )
+            .first()
+        )
+    if current is not None:
+        return _current_state_position(current, as_of_date=as_of_date)
     try:
         inputs = financial_inputs or get_pawn_loan_financial_inputs(
             loan_id, as_of_date=as_of_date
@@ -145,7 +172,113 @@ def get_current_loan_position(
         financial_history_from=resolved_exposure.financial_history_from,
         complete=not warnings,
         warnings=tuple(warnings),
+        loan=inputs.loan,
         financial_inputs=inputs,
         exposure=resolved_exposure,
         delinquency=resolved_delinquency,
+    )
+
+
+def _current_state_position(balance, *, as_of_date):
+    loan = balance.loan
+    if as_of_date < balance.position_date:
+        raise CurrentLoanPositionError(
+            "Current rows cannot reconstruct a position before their position date."
+        )
+    zero = Decimal("0")
+    total = balance.total_due
+    maturity_date = loan.loan_date + relativedelta(months=loan.tenure_months)
+    due = total if as_of_date >= maturity_date else zero
+    overdue = total if as_of_date > maturity_date else zero
+    days_past_due = (as_of_date - maturity_date).days if overdue else 0
+    due_amount = ObligationAmount(
+        principal=balance.principal_outstanding if due else zero,
+        interest=balance.interest_outstanding if due else zero,
+        fees=balance.fees_outstanding if due else zero,
+    )
+    overdue_amount = ObligationAmount(
+        principal=balance.principal_outstanding if overdue else zero,
+        interest=balance.interest_outstanding if overdue else zero,
+        fees=balance.fees_outstanding if overdue else zero,
+    )
+    delinquency = PawnLoanDelinquency(
+        loan_id=loan.pk,
+        as_of_date=as_of_date,
+        assessment=DelinquencyResult(
+            due=due,
+            overdue=overdue,
+            oldest_unpaid_due_date=maturity_date if overdue else None,
+            days_past_due=days_past_due,
+            dpd_bucket=(
+                "CURRENT"
+                if days_past_due == 0
+                else "DPD_1_29"
+                if days_past_due < 30
+                else "DPD_30_59"
+                if days_past_due < 60
+                else "DPD_60_89"
+                if days_past_due < 90
+                else "DPD_90_PLUS"
+            ),
+            operational_grace_days=0,
+            escalation_eligible=bool(overdue),
+        ),
+        legacy_is_overdue=bool(overdue),
+        overdue_variance=False,
+    )
+    exposure = PawnLoanExposure(
+        loan_id=loan.pk,
+        as_of_date=as_of_date,
+        original_principal=loan.principal_amount,
+        principal_repaid=max(loan.principal_amount - balance.principal_outstanding, zero),
+        principal_outstanding=balance.principal_outstanding,
+        recorded_interest=balance.interest_outstanding,
+        projected_interest=zero,
+        fees_and_penalties=balance.fees_outstanding,
+        due_now=due_amount,
+        overdue=overdue_amount,
+        recorded_total_due=total,
+        total_economic_exposure=total,
+        cash_receivable_basis=(
+            balance.principal_outstanding + balance.fees_outstanding
+        ),
+        maturity_payoff=total,
+        ltv_exposure_basis=total,
+        projection_periods=(),
+        provenance=("current-state:accepted-row/1",),
+        integrity_findings=(),
+        ltv_basis_label="Current accepted balance",
+        principal_history_basis="CURRENT_ROW",
+        financial_history_from=balance.position_date,
+        servicing_profile="current-state/1",
+    )
+    custody = tuple(loan.collateral_items.values_list("custody_state", flat=True))
+    held = sum(state in {"IN_VAULT", "WITH_FUNDING_LENDER"} for state in custody)
+    collateral_state = "HELD" if held == len(custody) else "RELEASED" if held == 0 else "PARTIALLY_RELEASED"
+    return CurrentLoanPosition(
+        loan_id=loan.pk,
+        workspace_id=loan.workspace_id,
+        as_of_date=as_of_date,
+        state=loan.state,
+        maturity_date=maturity_date,
+        principal_outstanding=balance.principal_outstanding,
+        recorded_interest_outstanding=balance.interest_outstanding,
+        projected_interest=zero,
+        collection_interest_outstanding=balance.interest_outstanding,
+        fees_outstanding=balance.fees_outstanding,
+        recorded_total_due=total,
+        collection_total_due=total,
+        total_economic_exposure=total,
+        collection_basis="CURRENT_ACCEPTED_BALANCE",
+        due_now=due_amount,
+        overdue=overdue_amount,
+        days_past_due=days_past_due,
+        collateral_state=collateral_state,
+        financial_history_from=balance.position_date,
+        complete=True,
+        warnings=(),
+        loan=loan,
+        financial_inputs=None,
+        exposure=exposure,
+        delinquency=delinquency,
     )

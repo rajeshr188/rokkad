@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import patch
 from uuid import uuid4
 
 from django.db import DatabaseError, connection, transaction
@@ -303,6 +304,25 @@ class CurrentStateActivationTests(WorkspaceTestCase):
                 position.collection_interest_outstanding.quantize(Decimal("0.01")),
                 "f",
             ),
+        )
+        with patch(
+            "apps.tenant_apps.loans.selectors.current_position.get_pawn_loan_financial_inputs"
+        ) as legacy_read:
+            position = get_current_loan_position(
+                self.loan.pk, as_of_date=self.today
+            )
+        legacy_read.assert_not_called()
+        self.assertEqual(position.collection_basis, "CURRENT_ACCEPTED_BALANCE")
+        self.assertEqual(position.recorded_total_due, activated.total_due)
+        self.assertEqual(position.projected_interest, 0)
+        self.assertIsNone(position.financial_inputs)
+        self.assertEqual(
+            get_pawn_loan_risk_assessment(
+                self.loan.pk,
+                as_of_date=self.today,
+                current_position=position,
+            ).as_of_date,
+            self.today,
         )
         with self.assertRaisesMessage(CurrentStateActivationError, "already"):
             activate_current_state_balance(

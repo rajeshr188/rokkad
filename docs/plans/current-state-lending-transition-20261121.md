@@ -103,3 +103,10 @@ debt. Fresh collection interest must be explicitly accepted at the calculated
 amount and is materialized into the current row. Stale reviews and integrity
 warnings fail atomically. Origination/payout, closure/release, operator UI and
 production cutover remain incomplete.
+
+**Origination checkpoint:** migration `loans.0105`, an internal atomic command and
+the canonical reader now support newly paid-out current-state loans. The command
+retains existing Workspace/licence/numbering/product/collateral validation but
+does not create approval/disbursal snapshots, loan events, repayment schedules or
+payout evidence. It remains unreachable from routes. Closure/release, corrections,
+operator UI, import commit and production cutover remain incomplete.
