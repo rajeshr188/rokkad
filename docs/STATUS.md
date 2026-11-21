@@ -23,6 +23,14 @@ application, schema, production data, import or retained evidence. The first cod
 slice is a compatibility current-position read boundary, parity tests and Loan
 Health adoption; writers and retirement remain later gated phases.
 
+That first slice is now implemented locally on the isolated transition branch.
+`CurrentLoanPosition` adapts the existing supported financial inputs, exposure and
+delinquency readers; Loan Health risk calculation and snapshot refresh consume it.
+It is request-local and Workspace/date-bound, stores no balance and changes no
+writer, migration, import or production data. Ruff and Django checks pass; 11
+focused current-position/efficiency tests and 41 broader risk/monitoring tests pass.
+See the [implementation record](implementation/current-state-position-slice-20261121.md).
+
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
 execution is preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md);

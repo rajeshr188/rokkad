@@ -69,10 +69,8 @@ class RiskAssessmentTests(SimpleTestCase):
         self.assertIn("LTV_BREACH", self.assess(ltv_ratio=Decimal("0.750001")).flags)
 
     @patch("apps.tenant_apps.loans.selectors.risk.get_pawn_loan_collateral_valuation")
-    @patch("apps.tenant_apps.loans.selectors.risk.get_pawn_loan_exposure")
-    @patch("apps.tenant_apps.loans.selectors.risk.get_pawn_loan_delinquency")
     @patch("apps.tenant_apps.loans.selectors.risk.resolve_monitoring_policy")
-    @patch("apps.tenant_apps.loans.selectors.risk.get_pawn_loan_financial_inputs")
+    @patch("apps.tenant_apps.loans.selectors.risk.get_current_loan_position")
     @patch(
         "apps.tenant_apps.loans.selectors.risk.current_tenant_workspace_id",
         return_value=7,
@@ -80,10 +78,8 @@ class RiskAssessmentTests(SimpleTestCase):
     def test_selector_uses_schedule_maturity_not_nonexistent_loan_field(
         self,
         _workspace,
-        get_inputs,
+        get_position,
         resolve_policy,
-        delinquency,
-        exposure,
         collateral,
     ):
         loan = SimpleNamespace(
@@ -92,11 +88,20 @@ class RiskAssessmentTests(SimpleTestCase):
             policy_snapshot_id=None,
             _prefetched_objects_cache={"transaction_reviews": (), "loan_events": ()},
         )
-        get_inputs.return_value = SimpleNamespace(
+        inputs = SimpleNamespace(
             loan=loan,
-            require=lambda loan_id, as_of_date: None,
             schedule=SimpleNamespace(maturity_date=date(2026, 12, 31)),
             transaction_coverage=SimpleNamespace(complete=True),
+        )
+        get_position.return_value = SimpleNamespace(
+            require=lambda loan_id, as_of_date: None,
+            financial_inputs=inputs,
+            exposure=SimpleNamespace(integrity_findings=()),
+            delinquency=SimpleNamespace(
+                assessment=SimpleNamespace(days_past_due=0),
+                overdue_variance=False,
+            ),
+            maturity_date=date(2026, 12, 31),
         )
         resolve_policy.return_value = SimpleNamespace(
             pk=2,
@@ -109,13 +114,9 @@ class RiskAssessmentTests(SimpleTestCase):
             ltv_breach_ratio=Decimal("0.80"),
             ltv_critical_ratio=Decimal("0.90"),
         )
-        delinquency.return_value = SimpleNamespace(
-            assessment=SimpleNamespace(days_past_due=0), overdue_variance=False
-        )
         collateral.return_value = SimpleNamespace(
             ltv=SimpleNamespace(ltv_ratio=Decimal("0.60"), blockers=())
         )
-        exposure.return_value = SimpleNamespace(integrity_findings=())
 
         result = get_pawn_loan_risk_assessment(11, as_of_date=date(2026, 8, 12))
 

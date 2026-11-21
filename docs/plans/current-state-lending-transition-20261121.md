@@ -81,3 +81,7 @@ Retire code/storage only through exact reviewed scopes; never bulk-delete histor
 
 Implement only the current-position interface, parity tests and Loan Health
 adoption. Do not change writers, migrations, imports or retained evidence.
+
+**Local checkpoint:** implemented and verified on 21 November. The selector is a
+request-local adapter over existing supported readers; Loan Health consumes it.
+No schema or writer changed. Next inventory and move ordinary loan/customer reads.

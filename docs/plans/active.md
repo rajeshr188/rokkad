@@ -12,7 +12,9 @@ selected remaining work. The [17 November snapshot](../archive/context/2026-11-1
 preserves the old execution history and superseded directions without keeping
 rejected experiments or expired release windows active.
 
-## Current sequence: current-state lending transition
+## Current sequence
+
+### Current-state lending transition
 
 1. **Checkpoint the decision without runtime change.** Review the new
    [ADR](../adr/2026-11-21-current-state-lending-architecture.md), constitution,
