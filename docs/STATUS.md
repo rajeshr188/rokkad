@@ -44,6 +44,13 @@ read change requires a bounded multi-loan position reader; per-loan adoption mus
 not introduce an N+1 regression or make missing schedules hide otherwise supported
 recorded dashboard totals.
 
+An expand-only shadow balance is implemented locally as migration `loans.0102`.
+No production or test migration runs automatically outside the normal migration
+workflow, no rows are backfilled, and no caller reads the table. Forced RLS,
+composite Workspace/loan integrity, non-negative amounts, idempotent legacy shadow
+sync and the `CURRENT_STATE` overwrite guard are tested. This is a parity bridge,
+not cutover authority.
+
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
 execution is preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md);

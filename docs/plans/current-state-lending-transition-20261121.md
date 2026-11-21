@@ -85,3 +85,8 @@ adoption. Do not change writers, migrations, imports or retained evidence.
 **Local checkpoint:** implemented and verified on 21 November. The selector is a
 request-local adapter over existing supported readers; Loan Health consumes it.
 No schema or writer changed. Next inventory and move ordinary loan/customer reads.
+
+**Expand-only checkpoint:** migration `loans.0102` adds an empty, forced-RLS shadow
+recorded-balance table and explicit per-loan parity synchronizer. No caller or
+writer uses it and there is no automatic backfill. Cutover remains prohibited until
+fictional/production-safe reconciliation and direct-writer tests are complete.

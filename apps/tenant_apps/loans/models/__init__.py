@@ -213,5 +213,7 @@ __all__.append("PaperBacklogCheckpoint")
 __all__.append("PledgeBookReportJob")
 
 from .loan_report import LoanReportJob
+from .current_state import PawnLoanCurrentBalance
 
 __all__.append("LoanReportJob")
+__all__.append("PawnLoanCurrentBalance")

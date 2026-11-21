@@ -1,7 +1,9 @@
 """Current-position compatibility boundary and monitoring parity."""
 
 from datetime import timedelta
+from uuid import uuid4
 
+from django.db import DatabaseError, connection, transaction
 from django.test import override_settings
 
 from apps.orgs.models import Company
@@ -16,6 +18,11 @@ from apps.tenant_apps.loans.selectors.financial_inputs import (
     get_pawn_loan_financial_inputs,
 )
 from apps.tenant_apps.loans.selectors.risk import get_pawn_loan_risk_assessment
+from apps.tenant_apps.loans.services.current_balance_shadow import (
+    CurrentBalanceShadowError,
+    sync_current_balance_shadow,
+)
+from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
 
 from . import test_collateral_reappraisal as native
 
@@ -66,9 +73,7 @@ class CurrentPositionTests(WorkspaceTestCase):
             position.collection_total_due,
             exposure.recorded_total_due + exposure.projected_interest,
         )
-        self.assertEqual(
-            position.collection_basis, "COLLECTION_WITH_UNPOSTED_INTEREST"
-        )
+        self.assertEqual(position.collection_basis, "COLLECTION_WITH_UNPOSTED_INTEREST")
         self.assertEqual(
             position.total_economic_exposure, exposure.total_economic_exposure
         )
@@ -108,3 +113,94 @@ class CurrentPositionTests(WorkspaceTestCase):
                 self.assertRaisesMessage(ValueError, "Workspace"),
             ):
                 position.require(self.loan.pk, self.today)
+
+    def test_shadow_balance_matches_recorded_position_and_is_idempotent(self):
+        position = get_current_loan_position(self.loan.pk, as_of_date=self.today)
+        shadow = sync_current_balance_shadow(
+            self.loan.pk, as_of_date=self.today, actor=self.actor
+        )
+        self.assertEqual(shadow.source, "LEGACY_SHADOW")
+        self.assertEqual(shadow.principal_outstanding, position.principal_outstanding)
+        self.assertEqual(
+            shadow.interest_outstanding, position.recorded_interest_outstanding
+        )
+        self.assertEqual(shadow.fees_outstanding, position.fees_outstanding)
+        self.assertEqual(shadow.total_due, position.recorded_total_due)
+        self.assertEqual(shadow.revision, 1)
+        repeated = sync_current_balance_shadow(
+            self.loan.pk, as_of_date=self.today, actor=self.actor
+        )
+        self.assertEqual(repeated.pk, shadow.pk)
+        self.assertEqual(repeated.revision, 1)
+
+    def test_shadow_sync_never_overwrites_current_state_authority(self):
+        shadow = sync_current_balance_shadow(
+            self.loan.pk, as_of_date=self.today, actor=self.actor
+        )
+        PawnLoanCurrentBalance.objects.filter(pk=shadow.pk).update(
+            source="CURRENT_STATE"
+        )
+        with self.assertRaisesMessage(
+            CurrentBalanceShadowError, "cannot be overwritten"
+        ):
+            sync_current_balance_shadow(
+                self.loan.pk, as_of_date=self.today, actor=self.actor
+            )
+
+    def test_shadow_balance_is_forced_workspace_scoped_under_runtime_role(self):
+        shadow = sync_current_balance_shadow(
+            self.loan.pk, as_of_date=self.today, actor=self.actor
+        )
+        role = connection.ops.quote_name("current_balance_" + uuid4().hex)
+        table = connection.ops.quote_name(PawnLoanCurrentBalance._meta.db_table)
+        with connection.cursor() as cursor:
+            cursor.execute(f"CREATE ROLE {role} NOLOGIN NOSUPERUSER NOBYPASSRLS")
+            cursor.execute(f"GRANT USAGE ON SCHEMA public TO {role}")
+            cursor.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {table} TO {role}")
+        try:
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(f"SET LOCAL ROLE {role}")
+                self.assertEqual(
+                    list(PawnLoanCurrentBalance.objects.values_list("pk", flat=True)),
+                    [shadow.pk],
+                )
+                with connection.cursor() as cursor:
+                    cursor.execute("RESET ROLE")
+            with without_workspace_context():
+                other = Company.objects.create(
+                    name="Other shadow Workspace",
+                    schema_name="other-shadow-workspace",
+                    owner=self.actor,
+                    creator=self.actor,
+                )
+            with without_workspace_context(), workspace_context(
+                other.pk
+            ), transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(f"SET LOCAL ROLE {role}")
+                self.assertFalse(
+                    PawnLoanCurrentBalance.objects.filter(pk=shadow.pk).exists()
+                )
+                self.assertEqual(
+                    PawnLoanCurrentBalance.objects.filter(pk=shadow.pk).update(
+                        revision=2
+                    ),
+                    0,
+                )
+                with connection.cursor() as cursor:
+                    cursor.execute("RESET ROLE")
+            with workspace_context(self.tenant.pk):
+                with self.assertRaises(DatabaseError), transaction.atomic():
+                    with connection.cursor() as cursor:
+                        cursor.execute(f"SET LOCAL ROLE {role}")
+                    PawnLoanCurrentBalance.objects.filter(pk=shadow.pk).update(
+                        workspace_id=other.pk
+                    )
+                with connection.cursor() as cursor:
+                    cursor.execute("RESET ROLE")
+        finally:
+            with connection.cursor() as cursor:
+                cursor.execute("RESET ROLE")
+                cursor.execute(f"DROP OWNED BY {role}")
+                cursor.execute(f"DROP ROLE {role}")
