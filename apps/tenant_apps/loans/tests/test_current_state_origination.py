@@ -25,6 +25,17 @@ from apps.tenant_apps.loans.documents.payloads import (
 from apps.tenant_apps.loans.selectors.current_position import (
     get_current_loan_position,
 )
+from apps.tenant_apps.loans.selectors.borrower_position import borrower_position_summary
+from apps.tenant_apps.loans.selectors.business_overview import get_business_overview
+from apps.tenant_apps.loans.selectors.party_history import (
+    get_party_pawn_loan_history_summary,
+)
+from apps.tenant_apps.loans.selectors.portfolio_summary import (
+    get_pawn_portfolio_summary,
+)
+from apps.tenant_apps.loans.selectors.workspace_dashboard import (
+    get_workspace_pawn_loan_dashboard_summary,
+)
 from apps.tenant_apps.loans.services.current_state_origination import (
     CurrentStateOriginationError,
     originate_current_state_loan,
@@ -288,6 +299,30 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 loan=loan, event_kind="CURRENT_STATE_CORRECTED"
             ).exists()
         )
+
+    def test_ordinary_aggregates_prefer_accepted_current_rows(self):
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        PawnLoanCurrentBalance.objects.filter(loan=loan).update(
+            principal_outstanding="321.00",
+            interest_outstanding="12.00",
+            fees_outstanding="3.00",
+        )
+        borrower = borrower_position_summary(
+            workspace=self.tenant,
+            party=loan.borrower,
+            as_of_date=self.today,
+        )
+        self.assertEqual(borrower["totals"]["total"], Decimal("336.00"))
+        self.assertEqual(borrower["unavailable"], 0)
+        history = get_party_pawn_loan_history_summary(loan.borrower)
+        self.assertEqual(history["counts"]["active_outstanding"], Decimal("336.00"))
+        self.assertEqual(history["active_loans"][0].principal_due, Decimal("321.00"))
+        dashboard = get_workspace_pawn_loan_dashboard_summary(workspace=self.tenant)
+        self.assertTrue(dashboard["totals_complete"])
+        portfolio = get_pawn_portfolio_summary(as_of_date=self.today)
+        self.assertEqual(portfolio.balance_error_count, 0)
+        overview = get_business_overview(workspace=self.tenant)
+        self.assertEqual(overview["unavailable_balance_count"], 0)
 
     def test_current_state_routes_are_hidden_by_default(self):
         self.start_active_trial()

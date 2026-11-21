@@ -38,11 +38,13 @@ on their existing readers until their recorded-versus-collection semantics are
 explicitly mapped; no broad caller replacement is inferred.
 
 The [current read inventory](implementation/current-state-read-inventory-20261121.md)
-now classifies borrower, Party, dashboard, directory, reports and servicing callers.
-It keeps recorded debt, collectible debt and economic exposure explicit. The next
-read change requires a bounded multi-loan position reader; per-loan adoption must
-not introduce an N+1 regression or make missing schedules hide otherwise supported
-recorded dashboard totals.
+classifies borrower, Party, dashboard, directory, reports and servicing callers.
+A bounded current-state overlay now loads accepted balances and custody in at most
+two constant queries and returns per-loan errors. Borrower warning, Party history,
+Workspace dashboard, business overview and portfolio summary prefer those accepted
+rows while preserving existing legacy readers and unknown handling for other loans.
+Historical reports and operation-specific servicing remain intentionally separate.
+The combined 61-test selector, aggregate, query-bound and native-recovery suite passes.
 
 An expand-only shadow balance is implemented locally as migration `loans.0102`.
 No production or test migration runs automatically outside the normal migration

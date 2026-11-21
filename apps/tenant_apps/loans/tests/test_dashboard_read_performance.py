@@ -25,7 +25,7 @@ class OpeningDashboardReadTests(OpeningImportFixture):
                     loan_id=f"dashboard-import:{count}", number=f"H-{count:05}"
                 )
                 self.write()
-                with self.assertNumQueries(6):
+                with self.assertNumQueries(7):
                     result = self.overview()
                 self.assertEqual(result["active_loans"], count)
                 self.assertEqual(
@@ -37,7 +37,7 @@ class OpeningDashboardReadTests(OpeningImportFixture):
                     "apps.tenant_apps.loans.selectors.business_overview.BALANCE_BATCH_SIZE",
                     1,
                 ),
-                self.assertNumQueries(8),
+                self.assertNumQueries(9),
             ):
                 self.assertEqual(self.overview(), result)
 

@@ -13,6 +13,7 @@ from apps.tenancy.context import without_workspace_context, workspace_context
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans.selectors.current_position import (
     get_current_loan_position,
+    get_current_state_position_overrides,
 )
 from apps.tenant_apps.loans.selectors.delinquency import get_pawn_loan_delinquency
 from apps.tenant_apps.loans.selectors.exposure import get_pawn_loan_exposure
@@ -178,6 +179,26 @@ class CurrentPositionTests(WorkspaceTestCase):
             sync_current_balance_shadow(
                 self.loan.pk, as_of_date=self.today, actor=self.actor
             )
+
+    def test_current_state_batch_override_is_bounded_and_uses_accepted_rows(self):
+        shadow = sync_current_balance_shadow(
+            self.loan.pk, as_of_date=self.today, actor=self.actor
+        )
+        PawnLoanCurrentBalance.objects.filter(pk=shadow.pk).update(
+            source="CURRENT_STATE",
+            principal_outstanding="321.00",
+            interest_outstanding="12.00",
+            fees_outstanding="3.00",
+        )
+        with self.assertNumQueries(2):
+            batch = get_current_state_position_overrides(
+                [self.loan.pk, self.loan.pk], as_of_date=self.today
+            )
+        position = batch.positions[self.loan.pk]
+        self.assertEqual(position.recorded_total_due, Decimal("336.00"))
+        self.assertEqual(position.collection_total_due, Decimal("336.00"))
+        self.assertEqual(position.projected_interest, Decimal("0"))
+        self.assertEqual(batch.errors, {})
 
     def test_shadow_balance_is_forced_workspace_scoped_under_runtime_role(self):
         shadow = sync_current_balance_shadow(

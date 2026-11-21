@@ -12,6 +12,7 @@ from dateutil.relativedelta import relativedelta
 
 from apps.tenant_apps.loans.domain.delinquency import DelinquencyResult
 from apps.tenant_apps.loans.models import (
+    PawnCollateralItem,
     PawnLoan,
     PawnLoanCurrentBalance,
     current_tenant_workspace_id,
@@ -71,6 +72,55 @@ class CurrentLoanPosition:
             raise CurrentLoanPositionError(
                 "Prepared current position must match the loan, date and active Workspace."
             )
+
+
+@dataclass(frozen=True)
+class CurrentStatePositionOverrides:
+    positions: dict[int, CurrentLoanPosition]
+    errors: dict[int, str]
+
+
+def get_current_state_position_overrides(
+    loan_ids,
+    *,
+    as_of_date: date,
+) -> CurrentStatePositionOverrides:
+    """Read all accepted current rows in a bounded set without legacy N+1 work."""
+    workspace_id = current_tenant_workspace_id()
+    if workspace_id is None or type(as_of_date) is not date:
+        raise CurrentLoanPositionError(
+            "Current position overrides require an active Workspace and reporting date."
+        )
+    ids = tuple(dict.fromkeys(int(value) for value in loan_ids))
+    if not ids:
+        return CurrentStatePositionOverrides({}, {})
+    balances = list(
+        PawnLoanCurrentBalance.objects.select_related("loan")
+        .filter(
+            workspace_id=workspace_id,
+            loan_id__in=ids,
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+        )
+        .order_by("loan_id")
+    )
+    custody = {balance.loan_id: [] for balance in balances}
+    if balances:
+        for loan_id, state in PawnCollateralItem.objects.filter(
+            workspace_id=workspace_id,
+            loan_id__in=custody,
+        ).values_list("loan_id", "custody_state"):
+            custody[loan_id].append(state)
+    positions, errors = {}, {}
+    for balance in balances:
+        try:
+            positions[balance.loan_id] = _current_state_position(
+                balance,
+                as_of_date=as_of_date,
+                custody_states=tuple(custody[balance.loan_id]),
+            )
+        except CurrentLoanPositionError as exc:
+            errors[balance.loan_id] = str(exc)
+    return CurrentStatePositionOverrides(positions, errors)
 
 
 def get_current_loan_position(
@@ -179,7 +229,7 @@ def get_current_loan_position(
     )
 
 
-def _current_state_position(balance, *, as_of_date):
+def _current_state_position(balance, *, as_of_date, custody_states=None):
     loan = balance.loan
     if as_of_date < balance.position_date:
         raise CurrentLoanPositionError(
@@ -252,7 +302,11 @@ def _current_state_position(balance, *, as_of_date):
         financial_history_from=balance.position_date,
         servicing_profile="current-state/1",
     )
-    custody = tuple(loan.collateral_items.values_list("custody_state", flat=True))
+    custody = (
+        tuple(loan.collateral_items.values_list("custody_state", flat=True))
+        if custody_states is None
+        else custody_states
+    )
     held = sum(state in {"IN_VAULT", "WITH_FUNDING_LENDER"} for state in custody)
     collateral_state = "HELD" if held == len(custody) else "RELEASED" if held == 0 else "PARTIALLY_RELEASED"
     return CurrentLoanPosition(

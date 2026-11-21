@@ -12,6 +12,14 @@ from apps.tenant_apps.loans.selectors.loan_summary import LoanSummary
 
 
 class PartyPawnLoanHistorySelectorTests(SimpleTestCase):
+    def setUp(self):
+        self.override_patch = patch(
+            "apps.tenant_apps.loans.selectors.party_history.get_current_state_position_overrides",
+            return_value=SimpleNamespace(positions={}, errors={}),
+        )
+        self.override_patch.start()
+        self.addCleanup(self.override_patch.stop)
+
     @patch("apps.tenant_apps.loans.selectors.party_history.reverse", return_value="/loan/")
     @patch("apps.tenant_apps.loans.selectors.party_history.get_loan_summary", autospec=True)
     @patch("apps.tenant_apps.loans.selectors.party_history.PawnLoan.objects.filter")

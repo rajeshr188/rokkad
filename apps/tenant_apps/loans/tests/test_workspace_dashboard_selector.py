@@ -12,6 +12,14 @@ from apps.tenant_apps.loans.selectors.workspace_dashboard import (
 
 
 class WorkspacePawnLoanDashboardSelectorTests(SimpleTestCase):
+    def setUp(self):
+        self.override_patch = patch(
+            "apps.tenant_apps.loans.selectors.workspace_dashboard.get_current_state_position_overrides",
+            return_value=SimpleNamespace(positions={}, errors={}),
+        )
+        self.override_patch.start()
+        self.addCleanup(self.override_patch.stop)
+
     @patch("apps.tenant_apps.loans.selectors.workspace_dashboard.current_tenant_workspace_id", return_value=7)
     @patch("apps.tenant_apps.loans.selectors.workspace_dashboard.get_pawn_loan_balance", autospec=True)
     @patch("apps.tenant_apps.loans.selectors.workspace_dashboard.PawnLoan.objects.filter")

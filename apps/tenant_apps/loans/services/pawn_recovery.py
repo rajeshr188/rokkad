@@ -32,6 +32,8 @@ MODEL_NAMES = (
     "PawnLoanFeePolicy",
     "LoanNumberSequence",
     "PawnLoan",
+    "PawnLoanCurrentBalance",
+    "PawnLoanPayment",
     "PawnCollateralItem",
     "LoanPolicySnapshot",
     "LoanChangeLog",

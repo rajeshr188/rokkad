@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 from apps.tenant_apps.loans.models import PawnLoan
 from .khata_summary import portfolio_summary
 from .servicing_contract import get_servicing_position
+from .current_position import get_current_state_position_overrides
 
 
 def borrower_position_summary(*, workspace, party, as_of_date):
@@ -17,9 +18,27 @@ def borrower_position_summary(*, workspace, party, as_of_date):
         .select_related("policy_snapshot")
         .prefetch_related("loan_events", "collateral_items")
     )
+    loans = list(loans)
+    overrides = get_current_state_position_overrides(
+        (loan.pk for loan in loans), as_of_date=as_of_date
+    )
     for loan in loans:
         count += 1
         try:
+            if loan.pk in overrides.errors:
+                raise ValueError(overrides.errors[loan.pk])
+            current = overrides.positions.get(loan.pk)
+            if current is not None:
+                values = dict(
+                    principal=current.principal_outstanding,
+                    interest=current.recorded_interest_outstanding,
+                    fees=current.fees_outstanding,
+                    total=current.recorded_total_due,
+                )
+                for key, value in values.items():
+                    totals[key] += value
+                recorded_only += 1
+                continue
             position = get_servicing_position(loan, as_of_date=as_of_date)
             if position.contract.origin_event_id is None:
                 raise ValueError("The loan's financial origin is unavailable.")
