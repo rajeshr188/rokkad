@@ -1,0 +1,190 @@
+"""Plain five-sheet export of the Workspace's accepted current business rows."""
+
+from datetime import date, datetime
+from decimal import Decimal
+from io import BytesIO
+
+from django.utils import timezone
+from openpyxl import Workbook
+from openpyxl.cell import WriteOnlyCell
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
+
+from apps.tenant_apps.loans.models import (
+    PawnCollateralItem,
+    PawnLoan,
+    PawnLoanCurrentBalance,
+    PawnLoanPayment,
+)
+from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
+from apps.tenant_apps.party.models import Party, PartyAddress
+from apps.tenant_apps.rates.models import Rate
+
+
+SHEETS = {
+    "Customers": (
+        "customer_id", "customer_code", "customer_type", "display_name", "legal_name",
+        "relation_label", "relation_name", "primary_phone", "primary_email", "tax_pan",
+        "gstin", "risk_level", "credit_hold", "status", "address_line_1", "address_line_2",
+        "area", "city", "state", "postal_code", "country",
+    ),
+    "Loans": (
+        "loan_id", "loan_number", "customer_id", "status", "loan_date", "principal_amount",
+        "monthly_interest_rate", "tenure_months", "principal_outstanding",
+        "interest_outstanding", "fees_outstanding", "position_date",
+    ),
+    "Collateral": (
+        "collateral_id", "loan_id", "description", "quantity", "metal", "gross_weight_g",
+        "net_weight_g", "purity_percent", "appraised_value", "custody_state",
+    ),
+    "Payments": (
+        "payment_id", "loan_id", "payment_date", "principal_paid", "interest_paid",
+        "fees_paid", "status", "note", "void_reason",
+    ),
+    "Rates": (
+        "rate_id", "metal", "purity", "currency", "buying_rate_per_g",
+        "selling_rate_per_g", "effective_at", "source_name", "source_location",
+        "tax_included", "status", "reason",
+    ),
+}
+
+
+def _safe_text(value):
+    if not isinstance(value, str):
+        return value
+    # Treat owner-entered strings as data even when a spreadsheet would parse them.
+    return "'" + value if value.startswith(("=", "+", "-", "@")) else value
+
+
+def _append(sheet, values, *, header=False):
+    cells = []
+    for value in values:
+        if isinstance(value, datetime) and timezone.is_aware(value):
+            value = timezone.make_naive(value, timezone.get_current_timezone())
+        cell = WriteOnlyCell(sheet, value=_safe_text(value))
+        if isinstance(value, str):
+            cell.data_type = "s"
+            cell.alignment = Alignment(vertical="top")
+        elif isinstance(value, Decimal):
+            cell.number_format = "#,##0.00##"
+        elif isinstance(value, datetime):
+            cell.number_format = "yyyy-mm-dd hh:mm"
+        elif isinstance(value, date):
+            cell.number_format = "yyyy-mm-dd"
+        if header:
+            cell.font = Font(name="Arial", size=10, bold=True, color="FFFFFF")
+            cell.fill = PatternFill("solid", fgColor="1F4E78")
+            cell.alignment = Alignment(horizontal="center", vertical="center")
+        cells.append(cell)
+    sheet.append(cells)
+
+
+def _business_key(prefix, value):
+    return f"{prefix}:{value}"
+
+
+def _loan_key(loan):
+    return loan.loan_number or _business_key("draft", loan.pk)
+
+
+def _customer_rows(workspace_id):
+    addresses = {}
+    for row in PartyAddress.objects.filter(workspace_id=workspace_id).order_by(
+        "party_id", "-is_default", "id"
+    ):
+        addresses.setdefault(row.party_id, row)
+    for party in Party.objects.filter(workspace_id=workspace_id).order_by("party_code", "id"):
+        address = addresses.get(party.pk)
+        yield (
+            party.party_code, party.party_code, party.party_type, party.display_name,
+            party.legal_name, party.relation_label, party.relation_name, party.primary_phone,
+            party.primary_email, party.tax_pan, party.gstin, party.risk_level,
+            party.credit_hold, party.status,
+            *(getattr(address, name, "") if address else "" for name in (
+                "line1", "line2", "area", "city", "state", "postal_code", "country"
+            )),
+        )
+
+
+def _loan_rows(workspace_id, as_of_date):
+    balances = {
+        row.loan_id: row
+        for row in PawnLoanCurrentBalance.objects.filter(workspace_id=workspace_id)
+    }
+    loans = PawnLoan.objects.filter(workspace_id=workspace_id).select_related("borrower").order_by("id")
+    for loan in loans:
+        balance = balances.get(loan.pk)
+        if balance is None and loan.state in {"DRAFT", "APPROVED", "CANCELLED"}:
+            principal = interest = fees = Decimal("0")
+            position_date = loan.loan_date or as_of_date
+        elif balance is None:
+            position = get_current_loan_position(loan.pk, as_of_date=as_of_date)
+            principal = position.principal_outstanding
+            interest = position.recorded_interest_outstanding
+            fees = position.fees_outstanding
+            position_date = as_of_date
+        else:
+            principal = balance.principal_outstanding
+            interest = balance.interest_outstanding
+            fees = balance.fees_outstanding
+            position_date = balance.position_date
+        yield (
+            _loan_key(loan), loan.loan_number or "", loan.borrower.party_code, loan.state,
+            loan.loan_date, loan.principal_amount, loan.monthly_interest_rate,
+            loan.tenure_months, principal, interest, fees, position_date,
+        )
+
+
+def _collateral_rows(workspace_id):
+    rows = PawnCollateralItem.objects.filter(workspace_id=workspace_id).select_related("loan").order_by("id")
+    for item in rows:
+        yield (
+            str(item.public_id), _loan_key(item.loan), item.description, item.quantity,
+            item.metal, item.gross_weight, item.net_weight, item.purity_percentage,
+            item.latest_appraised_value, item.custody_state,
+        )
+
+
+def _payment_rows(workspace_id):
+    rows = PawnLoanPayment.objects.filter(workspace_id=workspace_id).select_related("loan").order_by("id")
+    for payment in rows:
+        yield (
+            str(payment.public_id), _loan_key(payment.loan), payment.payment_date,
+            payment.principal_paid, payment.interest_paid, payment.fees_paid,
+            payment.status, payment.note, payment.void_reason,
+        )
+
+
+def _rate_rows(workspace_id):
+    rows = Rate.objects.filter(workspace_id=workspace_id).select_related("rate_source").order_by("id")
+    for rate in rows:
+        yield (
+            _business_key("rate", rate.pk), rate.metal, rate.purity, rate.currency,
+            rate.buying_rate, rate.selling_rate, rate.effective_at,
+            rate.rate_source.name, rate.rate_source.location, rate.rate_source.tax_included,
+            rate.record_status.upper(), rate.reason,
+        )
+
+
+def export_simple_business_data(*, workspace_id, as_of_date=None):
+    """Return a values-only workbook. This function does not mutate business data."""
+    as_of_date = as_of_date or timezone.localdate()
+    workbook = Workbook(write_only=True)
+    sources = {
+        "Customers": _customer_rows(workspace_id),
+        "Loans": _loan_rows(workspace_id, as_of_date),
+        "Collateral": _collateral_rows(workspace_id),
+        "Payments": _payment_rows(workspace_id),
+        "Rates": _rate_rows(workspace_id),
+    }
+    for name, headers in SHEETS.items():
+        sheet = workbook.create_sheet(name)
+        sheet.freeze_panes = "A2"
+        for index, label in enumerate(headers, 1):
+            sheet.column_dimensions[get_column_letter(index)].width = min(28, max(14, len(label) + 2))
+        _append(sheet, headers, header=True)
+        for row in sources[name]:
+            _append(sheet, row)
+    output = BytesIO()
+    workbook.save(output)
+    return output.getvalue()

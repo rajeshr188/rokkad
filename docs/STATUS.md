@@ -59,6 +59,13 @@ Both new tables are forced-RLS and Workspace/loan constrained. No route, form,
 automatic activation or production writer uses them. See the
 [writer foundation](implementation/current-state-writer-foundation-20261121.md).
 
+An internal read-only five-sheet XLSX exporter now covers Customers, Loans,
+Collateral, Payments and Rates with plain typed values and stable relationship
+keys. It prefers an accepted current-state balance when present and otherwise uses
+the supported recorded-position reader; it never writes. Formula injection is
+neutralized and focused contract tests pass 3 of 3. There is no route or import
+commit path yet. See the [XLSX record](implementation/simple-business-xlsx-20261121.md).
+
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
 execution is preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md);
