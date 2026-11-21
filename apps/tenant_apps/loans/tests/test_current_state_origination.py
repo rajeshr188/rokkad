@@ -7,11 +7,18 @@ from django.test import override_settings
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
+    LoanNumberSequence,
+    PawnCollateralCustodyEvent,
     PawnLoanApprovalSnapshot,
     PawnLoanCurrentBalance,
     PawnLoanDisbursalSnapshot,
     PawnLoanEvent,
+    PawnLoanRelease,
+    PawnLoanReleaseItem,
     RepaymentScheduleVersion,
+)
+from apps.tenant_apps.loans.documents.payloads import (
+    PawnLoanDocumentProjectionBuilder,
 )
 from apps.tenant_apps.loans.selectors.current_position import (
     get_current_loan_position,
@@ -19,6 +26,10 @@ from apps.tenant_apps.loans.selectors.current_position import (
 from apps.tenant_apps.loans.services.current_state_origination import (
     CurrentStateOriginationError,
     originate_current_state_loan,
+)
+from apps.tenant_apps.loans.services.current_state_closure import (
+    CurrentStateClosureError,
+    close_current_state_loan,
 )
 from apps.tenant_apps.loans.services.current_state_payments import (
     record_current_state_payment,
@@ -47,6 +58,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
     def setUp(self):
         native.CollateralReappraisalTests.make_loan(
             self, method="LATEST_APPRAISAL", age_days=0
+        )
+        LoanNumberSequence.objects.create(
+            workspace=self.tenant,
+            series=self.loan.series,
+            document_kind="PAWN_LOAN_RELEASE",
+            prefix="REL-",
+            width=5,
+            maximum_number=10000,
         )
 
     def command(self):
@@ -113,3 +132,70 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 self.command(), actor=self.actor, initial_fees=-1
             )
         self.assertEqual(self.tenant.pawn_loans.count(), before)
+
+    def test_zero_balance_closure_releases_collateral_and_builds_document(self):
+        loan = originate_current_state_loan(
+            self.command(), actor=self.actor, initial_interest=20, initial_fees=5
+        )
+        balance = loan.current_balance
+        record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=500,
+            interest_paid=20,
+            fees_paid=5,
+            expected_revision=balance.revision,
+        )
+        balance.refresh_from_db()
+        result = close_current_state_loan(
+            loan.pk,
+            actor=self.actor,
+            effective_date=self.today,
+            request_key="close-1",
+            expected_revision=balance.revision,
+        )
+        result.loan.refresh_from_db()
+        balance.refresh_from_db()
+        self.assertEqual(result.loan.state, "CLOSED")
+        self.assertEqual(balance.total_due, 0)
+        self.assertIsNone(result.release.loan_event)
+        self.assertEqual(result.release.settlement_amount, 0)
+        self.assertEqual(PawnLoanRelease.objects.filter(loan=loan).count(), 1)
+        self.assertEqual(PawnLoanReleaseItem.objects.filter(release=result.release).count(), 1)
+        self.assertEqual(
+            PawnCollateralCustodyEvent.objects.get(release=result.release).to_state,
+            "WITH_CUSTOMER",
+        )
+        self.assertEqual(
+            loan.collateral_items.get().custody_state, "WITH_CUSTOMER"
+        )
+        payload = PawnLoanDocumentProjectionBuilder.release_memo(result.release)
+        self.assertEqual(payload.document_type, "release_memo")
+        self.assertIn(
+            ("Record basis", "Current accepted rows"), payload.details
+        )
+        repeated = close_current_state_loan(
+            loan.pk,
+            actor=self.actor,
+            effective_date=self.today,
+            request_key="close-1",
+            expected_revision=balance.revision,
+        )
+        self.assertTrue(repeated.already_closed)
+        self.assertEqual(repeated.release.pk, result.release.pk)
+
+    def test_closure_rejects_nonzero_balance_without_releasing_collateral(self):
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        with self.assertRaisesMessage(CurrentStateClosureError, "Pay"):
+            close_current_state_loan(
+                loan.pk,
+                actor=self.actor,
+                effective_date=self.today,
+                request_key="close-unpaid",
+                expected_revision=loan.current_balance.revision,
+            )
+        loan.refresh_from_db()
+        self.assertEqual(loan.state, "ACTIVE")
+        self.assertEqual(loan.collateral_items.get().custody_state, "IN_VAULT")
+        self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())

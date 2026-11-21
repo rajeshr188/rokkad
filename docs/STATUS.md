@@ -87,6 +87,13 @@ directly and continues to feed monitoring. Focused origination/current-position
 tests pass 10 of 10. No route exposes the command. See the
 [implementation record](implementation/current-state-origination-20261121.md).
 
+The internal writer can now close a zero-balance current-state loan and release all
+in-vault collateral atomically. It allocates the normal release number and preserves
+the required immutable release memo without creating a financial lifecycle event.
+Existing event-backed release documents remain compatible. Focused closure tests
+pass 4 of 4; no route exposes the service. See the
+[closure record](implementation/current-state-closure-20261121.md).
+
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
 execution is preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md);

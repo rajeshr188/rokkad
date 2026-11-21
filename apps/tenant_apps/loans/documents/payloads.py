@@ -119,6 +119,7 @@ class PawnLoanDocumentProjectionBuilder:
         "Collateral correction": "collateral.correction",
         "Repayment source ID": "repayment.source_id",
         "Event fingerprint": "event.fingerprint",
+        "Record basis": "record.basis",
         "Paper receipt reference": "repayment.paper_reference",
         "Receipt entered at": "repayment.recorded_at",
         "Effective date": "event.effective_date",
@@ -787,8 +788,6 @@ class PawnLoanDocumentProjectionBuilder:
                 ),
             ),
             ("Official loan number", loan.loan_number),
-            ("Loan event ID", f"PawnLoanEvent:{event.pk}"),
-            ("Event fingerprint", event.payload_fingerprint),
             ("Effective date", release.effective_date),
             ("Release type", "Full" if release.is_full_release else "Partial"),
             ("Borrower", f"{loan.borrower.display_name} ({loan.borrower.party_code})"),
@@ -797,6 +796,13 @@ class PawnLoanDocumentProjectionBuilder:
             ("Fees settled", cls._money(release.fee_amount)),
             ("Total settlement", cls._money(release.settlement_amount)),
         )
+        if event is not None:
+            details += (
+                ("Loan event ID", f"PawnLoanEvent:{event.pk}"),
+                ("Event fingerprint", event.payload_fingerprint),
+            )
+        else:
+            details += (("Record basis", "Current accepted rows"),)
         if mistaken_closure:
             details += (
                 (

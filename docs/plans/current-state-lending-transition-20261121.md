@@ -110,3 +110,10 @@ retains existing Workspace/licence/numbering/product/collateral validation but
 does not create approval/disbursal snapshots, loan events, repayment schedules or
 payout evidence. It remains unreachable from routes. Closure/release, corrections,
 operator UI, import commit and production cutover remain incomplete.
+
+**Closure checkpoint:** migration `loans.0106` allows the existing immutable
+numbered release document to represent a simple current-state closure without a
+financial lifecycle event. The internal writer requires zero accepted debt and
+in-vault collateral, then returns all items, closes the loan and advances the
+balance revision atomically. It remains unreachable from routes. Corrections,
+operator UI, import commit and production cutover remain incomplete.
