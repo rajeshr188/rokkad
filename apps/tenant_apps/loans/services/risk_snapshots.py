@@ -26,6 +26,9 @@ from apps.tenant_apps.loans.selectors.exposure import (
 from apps.tenant_apps.loans.selectors.financial_inputs import (
     get_pawn_loan_financial_inputs,
 )
+from apps.tenant_apps.loans.selectors.current_position import (
+    get_current_loan_position,
+)
 from apps.tenant_apps.loans.selectors.risk import get_pawn_loan_risk_assessment
 from apps.tenant_apps.loans.selectors.risk_portfolio import (
     SNAPSHOT_CONTRACT,
@@ -89,13 +92,18 @@ def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
                 inputs.loan, as_of_date, financial_inputs=inputs, exposure=exposure
             ),
         )
+        current_position = get_current_loan_position(
+            loan_id,
+            as_of_date=as_of_date,
+            financial_inputs=inputs,
+            exposure=exposure,
+            delinquency=delinquency,
+        )
         assessment = get_pawn_loan_risk_assessment(
             loan_id,
             as_of_date=as_of_date,
-            _delinquency=delinquency,
             _collateral=collateral,
-            _exposure=exposure,
-            financial_inputs=inputs,
+            current_position=current_position,
         )
     except Exception as exc:
         _record_error(loan_id, workspace_id, as_of_date, before, exc, exposure=exposure)
@@ -138,9 +146,9 @@ def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
             input_fingerprint=after,
             assessed_at=timezone.now(),
         )
-        values["source_provenance"][
-            "transactions"
-        ] = inputs.transaction_coverage.evidence()
+        values["source_provenance"]["transactions"] = (
+            inputs.transaction_coverage.evidence()
+        )
         if snapshot is None:
             snapshot = LoanRiskSnapshot.objects.create(loan=loan, **values)
         else:
