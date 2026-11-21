@@ -2,10 +2,15 @@
 
 from datetime import timedelta
 from decimal import Decimal
+from io import StringIO
+import json
 from unittest.mock import patch
 from uuid import uuid4
 
 from django.db import DatabaseError, connection, transaction
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import override_settings
 
 from apps.orgs.models import Company
@@ -165,6 +170,62 @@ class CurrentPositionTests(WorkspaceTestCase):
                 loan=self.loan, event_kind="CURRENT_STATE_ACTIVATED"
             ).exists()
         )
+
+    def test_transition_command_requires_exact_review_before_activation(self):
+        reviewed = StringIO()
+        call_command(
+            "transition_current_state_loan",
+            workspace_id=self.tenant.pk,
+            actor_id=self.actor.pk,
+            loan_id=self.loan.pk,
+            as_of_date=self.today,
+            stdout=reviewed,
+        )
+        result = json.loads(reviewed.getvalue())
+        self.assertEqual(result["action"], "reviewed")
+        self.assertEqual(result["loan_id"], self.loan.pk)
+        self.assertEqual(result["complete"], True)
+
+        with self.assertRaisesMessage(CommandError, "revision and fingerprint"):
+            call_command(
+                "transition_current_state_loan",
+                workspace_id=self.tenant.pk,
+                actor_id=self.actor.pk,
+                loan_id=self.loan.pk,
+                as_of_date=self.today,
+                apply=True,
+            )
+
+        activated = StringIO()
+        call_command(
+            "transition_current_state_loan",
+            workspace_id=self.tenant.pk,
+            actor_id=self.actor.pk,
+            loan_id=self.loan.pk,
+            as_of_date=self.today,
+            apply=True,
+            expected_revision=result["revision"],
+            expected_fingerprint=result["fingerprint"],
+            accepted_interest=result["collection_interest_outstanding"],
+            stdout=activated,
+        )
+        activation = json.loads(activated.getvalue())
+        self.assertEqual(activation["action"], "activated")
+        self.assertEqual(activation["revision"], result["revision"] + 1)
+
+    def test_transition_command_requires_workspace_administration(self):
+        outsider = get_user_model().objects.create_user(
+            username="current-state-transition-outsider"
+        )
+        with self.assertRaisesMessage(CommandError, "Workspace action denied"):
+            call_command(
+                "transition_current_state_loan",
+                workspace_id=self.tenant.pk,
+                actor_id=outsider.pk,
+                loan_id=self.loan.pk,
+                as_of_date=self.today,
+            )
+        self.assertFalse(PawnLoanCurrentBalance.objects.filter(loan=self.loan).exists())
 
     def test_shadow_sync_never_overwrites_current_state_authority(self):
         shadow = sync_current_balance_shadow(

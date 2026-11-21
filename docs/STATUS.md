@@ -46,6 +46,13 @@ rows while preserving existing legacy readers and unknown handling for other loa
 Historical reports and operation-specific servicing remain intentionally separate.
 The combined 61-test selector, aggregate, query-bound and native-recovery suite passes.
 
+A per-loan operator command now closes the safe cutover gap without adding a bulk
+conversion system. Its default review refreshes a non-authoritative shadow and
+prints plain totals; activation requires the exact reviewed revision/fingerprint,
+fresh legacy parity and explicit accepted interest when needed. Workspace
+administration and business-write checks apply. The production-safe release order
+is documented in the [cutover record](implementation/current-state-cutover-20261121.md).
+
 An expand-only shadow balance is implemented locally as migration `loans.0102`.
 No production or test migration runs automatically outside the normal migration
 workflow, no rows are backfilled, and no caller reads the table. Forced RLS,

@@ -149,3 +149,10 @@ rows to borrower warning, Party history, Workspace dashboard, business overview 
 portfolio summary in constant queries. Each consumer retains its recorded meaning,
 legacy fallback and explicit unavailable state. Historical/as-of reports and
 operation-specific servicing preparation are not reinterpreted.
+
+**Cutover-control checkpoint:** `transition_current_state_loan` reviews and activates
+exactly one legacy loan. Review creates only a non-authoritative shadow and prints
+plain totals; apply requires the exact revision/fingerprint, fresh debt recheck and
+explicit accepted interest when projected interest exists. There is no bulk accept.
+Production deployment, migration, pilot selection and flag activation remain
+separate owner-approved release actions.
