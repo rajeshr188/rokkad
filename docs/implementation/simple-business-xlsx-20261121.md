@@ -24,6 +24,11 @@ character. Dates and amounts remain typed values. Focused tests prove the exact
 five-sheet contract, the absence of formulas, current-balance precedence without
 mutation and formula-injection handling.
 
-This checkpoint exposes no route and performs no import. The next checkpoint is a
-strict read-only parser and preview that accepts this exact contract. Commit must
-remain a separate later gate; production behavior is unchanged.
+A strict read-only preview parser now accepts this exact contract. It rejects
+unexpected or hidden sheets, changed headers, formulas, duplicate identifiers,
+missing customer/loan references, oversize packages, macros, external links,
+connections and embedded files. Export-to-preview round-trip and adverse workbook
+tests pass. The preview returns plain rows and counts only.
+
+This checkpoint exposes no route and performs no database import. Commit remains a
+separate later gate; production behavior is unchanged.

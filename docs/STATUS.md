@@ -66,6 +66,12 @@ the supported recorded-position reader; it never writes. Formula injection is
 neutralized and focused contract tests pass 3 of 3. There is no route or import
 commit path yet. See the [XLSX record](implementation/simple-business-xlsx-20261121.md).
 
+The exact workbook now also has a strict read-only preview parser. It rejects
+formulas, structural drift, duplicate IDs, broken cross-sheet references and
+unsafe package features, then returns plain rows/counts without writes. The
+expanded exporter/parser selection passes 5 of 5. No URL or database commit path
+exists.
+
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
 execution is preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md);
