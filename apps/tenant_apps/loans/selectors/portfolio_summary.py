@@ -6,6 +6,7 @@ from decimal import Decimal, InvalidOperation
 
 from apps.tenant_apps.loans.models import PawnLoan, current_tenant_workspace_id
 from .balances import calculate_pawn_loan_balance, _optional_policy_snapshot
+from .current_position import get_current_state_position_overrides
 
 SUMMARY_BATCH_SIZE = 100
 
@@ -30,11 +31,24 @@ def get_pawn_portfolio_summary(*, as_of_date):
         .prefetch_related("loan_events")
         .order_by("pk")
     )
+    loans = list(loans.iterator(chunk_size=SUMMARY_BATCH_SIZE))
+    overrides = get_current_state_position_overrides(
+        (loan.pk for loan in loans), as_of_date=as_of_date
+    )
     active = overdue = unavailable = 0
     principal = Decimal("0")
-    for loan in loans.iterator(chunk_size=SUMMARY_BATCH_SIZE):
+    for loan in loans:
         active += loan.state == "ACTIVE"
         try:
+            if loan.pk in overrides.errors:
+                raise ValueError(overrides.errors[loan.pk])
+            current = overrides.positions.get(loan.pk)
+            if current is not None:
+                if not current.principal_outstanding.is_finite():
+                    raise ValueError("Non-finite principal balance.")
+                principal += current.principal_outstanding
+                overdue += current.days_past_due > 0
+                continue
             balance = calculate_pawn_loan_balance(
                 loan,
                 events=loan.loan_events.all(),

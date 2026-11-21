@@ -99,7 +99,7 @@ class PortfolioSummaryTests(WorkspaceTestCase):
             self.make_snapshot()
             if count == 3:
                 self.make_snapshot()
-            with self.subTest(count=count), self.assertNumQueries(2):
+            with self.subTest(count=count), self.assertNumQueries(3):
                 result = get_pawn_portfolio_summary(as_of_date=self.today)
             self.assertEqual(result.active_count, count)
 
@@ -141,7 +141,7 @@ class PortfolioSummaryTests(WorkspaceTestCase):
     def test_closed_sources_are_joined_without_skipping_their_validation(self):
         self.retain_source()
         self.admit_position()
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             result = get_pawn_portfolio_summary(as_of_date=self.today)
         self.assertEqual(result.balance_error_count, 0)
         with patch(

@@ -143,3 +143,9 @@ collateral correction and zero-balance closure/release. Existing create/detail
 routes delegate only when `CURRENT_STATE_LENDING_ENABLED=true`; legacy loans remain
 on their existing path. Fictional end-to-end verification passes. Production flag
 activation, reconciliation and retirement of superseded writers remain unapproved.
+
+**Aggregate-read checkpoint:** one bounded current-state overlay supplies accepted
+rows to borrower warning, Party history, Workspace dashboard, business overview and
+portfolio summary in constant queries. Each consumer retains its recorded meaning,
+legacy fallback and explicit unavailable state. Historical/as-of reports and
+operation-specific servicing preparation are not reinterpreted.

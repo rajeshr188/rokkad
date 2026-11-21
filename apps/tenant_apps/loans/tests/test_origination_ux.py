@@ -474,7 +474,7 @@ class BorrowerPositionTests(AdmissionFixture):
 class BorrowerPositionDisclosureTests(SimpleTestCase):
     def read(self, *, origin=1, total="125", khata_unavailable=0):
         source = "apps.tenant_apps.loans.selectors.borrower_position."
-        loan = SimpleNamespace()
+        loan = SimpleNamespace(pk=1)
         position = SimpleNamespace(
             contract=SimpleNamespace(origin_event_id=origin),
             balance_basis="RECORDED_DEBT",
@@ -488,6 +488,10 @@ class BorrowerPositionDisclosureTests(SimpleTestCase):
         with (
             patch(source + "PawnLoan.objects.filter") as loans,
             patch(source + "get_servicing_position", return_value=position),
+            patch(
+                source + "get_current_state_position_overrides",
+                return_value=SimpleNamespace(positions={}, errors={}),
+            ),
             patch(
                 source + "portfolio_summary",
                 return_value=dict(
