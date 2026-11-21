@@ -1844,6 +1844,8 @@ class PawnLoanRelease(models.Model):
     valuation_snapshot = models.JSONField(default=dict)
     loan_event = models.OneToOneField(
         PawnLoanEvent,
+        null=True,
+        blank=True,
         on_delete=models.PROTECT,
         related_name="release",
     )
@@ -1887,6 +1889,8 @@ class PawnLoanRelease(models.Model):
 
     @property
     def interest_concession_amount(self):
+        if self.loan_event_id is None:
+            return Decimal("0")
         return Decimal(
             str(
                 self.loan_event.payload.get("values", {}).get(
@@ -1897,6 +1901,8 @@ class PawnLoanRelease(models.Model):
 
     @property
     def interest_concession_reason(self):
+        if self.loan_event_id is None:
+            return ""
         return (self.loan_event.payload.get("release") or {}).get(
             "interest_concession_reason", ""
         )
