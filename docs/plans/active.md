@@ -32,7 +32,8 @@ rejected experiments or expired release windows active.
    reconciliation.
 6. **Deliver XLSX exchange.** Export, validated preview and empty-Workspace atomic
    import are implemented internally without historical replay. Next prove a
-   fictional Workspace rehearsal before exposing an owner route.
+   fictional Workspace rehearsal through the default-off owner route before any
+   deployment flag activation.
 7. **Freeze and retire through exact reviewed scopes.** Preserve legacy reads,
    documents, backups and rollback until reconciled. No blanket deletion.
 

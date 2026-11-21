@@ -431,6 +431,11 @@ BILLING_RECURRING_WORKSPACE_IDS = env.list(
     "BILLING_RECURRING_WORKSPACE_IDS", default=[]
 )
 
+# Keep the simple current-row exchange private until a fictional Workspace rehearsal.
+SIMPLE_BUSINESS_EXCHANGE_ENABLED = env.bool(
+    "SIMPLE_BUSINESS_EXCHANGE_ENABLED", default=False
+)
+
 THOUSAND_SEPARATOR = ","
 DECIMAL_SEPARATOR = "."
 

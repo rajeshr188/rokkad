@@ -1,9 +1,11 @@
 from django.urls import path
 from apps.orgs.route_adapters import workspace_view
-from . import views, loan_setup, loan_history_views, legacy_opening_views, loan_archive_views, guided_opening_views, loan_restore_views
+from . import views, loan_setup, loan_history_views, legacy_opening_views, loan_archive_views, guided_opening_views, loan_restore_views, simple_business_views
 
 app_name = "workspace_portability"
 urlpatterns = [
+    path("business-data/", workspace_view(simple_business_views.exchange), name="simple_business_exchange"),
+    path("business-data/export.xlsx", workspace_view(simple_business_views.export), name="simple_business_export"),
     path("existing-loans/", workspace_view(guided_opening_views.upload), name="guided_upload"),
     path("existing-loans/template.xlsx", workspace_view(guided_opening_views.template), name="guided_template"),
     path("existing-loans/guide/", workspace_view(guided_opening_views.guide), name="guided_guide"),
