@@ -51,6 +51,14 @@ composite Workspace/loan integrity, non-negative amounts, idempotent legacy shad
 sync and the `CURRENT_STATE` overwrite guard are tested. This is a parity bridge,
 not cutover authority.
 
+The next expand-only checkpoint adds an unreachable explicit current-state payment
+and void service in migration `loans.0103`. It operates only on a balance already
+marked `CURRENT_STATE`, uses revision locking, rejects overpayment, updates amounts
+atomically, invalidates monitoring and writes one compact before/after audit row.
+Both new tables are forced-RLS and Workspace/loan constrained. No route, form,
+automatic activation or production writer uses them. See the
+[writer foundation](implementation/current-state-writer-foundation-20261121.md).
+
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
 execution is preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md);

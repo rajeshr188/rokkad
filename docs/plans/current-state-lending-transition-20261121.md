@@ -90,3 +90,9 @@ No schema or writer changed. Next inventory and move ordinary loan/customer read
 recorded-balance table and explicit per-loan parity synchronizer. No caller or
 writer uses it and there is no automatic backfill. Cutover remains prohibited until
 fictional/production-safe reconciliation and direct-writer tests are complete.
+
+**Writer-foundation checkpoint:** migration `loans.0103` adds explicit payments
+and atomic voiding for balances already marked `CURRENT_STATE`. It is unreachable
+from product routes and refuses shadow rows. Activation, payout, closure, collateral
+release and XLSX exchange remain incomplete and must not be inferred from this
+foundation.
