@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-17
+updated: 2026-11-21
 tags: [plans, housekeeping, release, simplification]
 ---
 
@@ -12,7 +12,35 @@ selected remaining work. The [17 November snapshot](../archive/context/2026-11-1
 preserves the old execution history and superseded directions without keeping
 rejected experiments or expired release windows active.
 
-## Current sequence
+## Current sequence: current-state lending transition
+
+1. **Checkpoint the decision without runtime change.** Review the new
+   [ADR](../adr/2026-11-21-current-state-lending-architecture.md), constitution,
+   roadmap and [transition plan](current-state-lending-transition-20261121.md).
+2. **Inventory ordinary Pawn dependencies.** Map balance, payment, collateral,
+   monitoring, report, document, import and recovery readers/writers. Separate
+   Khata, Funding, auctions, Notify and statutory retention.
+3. **Introduce one current-position read boundary.** Adapt supported records and
+   prove native, paper/opening, corrected and closed parity. Do not store another
+   balance or change writers.
+4. **Move Loan Health and ordinary reads.** Monitoring consumes current position,
+   valuation/rates and maturity/default rules; assessments remain replaceable.
+5. **Replace writers one responsibility at a time.** Keep explicit payments and
+   custody plus lightweight before/after audit. Stop replaced paths only after
+   reconciliation.
+6. **Deliver XLSX exchange.** Export first, then validated preview and atomic import
+   using stable Rokkad IDs without historical replay.
+7. **Freeze and retire through exact reviewed scopes.** Preserve legacy reads,
+   documents, backups and rollback until reconciled. No blanket deletion.
+
+The first code slice is only the current-position interface, parity tests and Loan
+Health adoption. It changes no production writer, migration, import or evidence.
+
+## Superseded 17 November sequence retained for transition context
+
+The sequence below is no longer the selected direction. Its release identities,
+completed acceptance and retained-work warnings remain useful; evidence-heavy next
+steps are not authority for new work.
 
 1. **Bounded housekeeping now.** Reconcile one release ledger; preserve/archive
    context; classify all refs/stashes/checkouts and local environments. Retire only

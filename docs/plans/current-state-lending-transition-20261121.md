@@ -1,0 +1,83 @@
+---
+status: active
+owner: project
+updated: 2026-11-21
+tags: [plans, loans, simplification, monitoring, portability]
+related: [../adr/2026-11-21-current-state-lending-architecture.md, ../constitution.md, ../STATUS.md]
+---
+
+# Current-state lending transition
+
+## Outcome
+
+Deliver a simple owner-operated lending product whose current accepted records
+drive balances, servicing, monitoring, reports and portable XLSX exchange. Keep
+tenant safety, atomic business actions, payment records, backups, required issued
+documents and a lightweight change history. Stop expanding ordinary Pawn evidence
+and historical-reconstruction architecture.
+
+This is an incremental replacement, not a fresh lending engine or a destructive
+data conversion.
+
+## Phase 0: checkpoint and contract
+
+1. Keep this work isolated from production and unfinished branches.
+2. Review exact ordinary Pawn readers, writers, monitoring, reports, documents,
+   imports and recovery dependencies.
+3. Define current-position fields, payment/adjustment semantics, collateral states,
+   monitoring inputs and lightweight audit fields.
+4. Confirm retention obligations before selecting stored evidence for retirement.
+
+Exit: reviewed contract and dependency inventory with no production change.
+
+## Phase 1: canonical current loan position
+
+Introduce one Loans-owned read boundary for principal, interest, fees, status,
+maturity, collateral custody and position completeness. Initially adapt existing
+supported records; do not create another stored balance.
+
+Move loan/customer reads, dashboards/reports, Loan Health/monitoring, then closure
+and renewal preparation. Keep parity comparisons and preserve unknown values.
+
+Exit: ordinary reads and monitoring use one contract with parity tests over native,
+paper/opening, corrected and closed examples.
+
+## Phase 2: simple monitoring
+
+Retain replaceable assessments containing exposure, collateral value, LTV,
+maturity/DPD, severity, freshness and error. Relevant changes invalidate them.
+Monitoring never posts money or becomes a second balance system.
+
+## Phase 3: direct current-state writers
+
+Replace, one workflow at a time: new loan/payout, payment/owner adjustment,
+closure/release, supported correction/void/reopen, and renewal only after its simple
+contract is agreed. Actions remain authorized and atomic. Material corrections
+record target, before, after, reason, actor and time. Stop each replaced creation
+path after reconciliation; do not retain two permanent writer systems.
+
+## Phase 4: XLSX business exchange
+
+Publish one versioned workbook with `customers`, `loans`, `collateral`, `payments`
+and `rates`. Export first, then prove fictional Workspace round trips. Import uses
+validation, preview, atomic apply, stable `rokkad_id`, retained upload and concise
+result/error report. It does not replay lifecycle events or historical actors.
+
+## Phase 5: freeze and retire
+
+Stop superseded creation first. Preserve read compatibility until positions
+reconcile, exports/backups pass, documents remain available and rollback is proven.
+Retire code/storage only through exact reviewed scopes; never bulk-delete history.
+
+## Non-goals
+
+- General-ledger accounting, event sourcing or arbitrary historical reconstruction.
+- Financial-history replay through import.
+- Simplifying Khata, Funding, auctions, Notify or statutory documents without a
+  separate decision.
+- A new framework, service, queue or configurable workflow engine.
+
+## First implementation slice
+
+Implement only the current-position interface, parity tests and Loan Health
+adoption. Do not change writers, migrations, imports or retained evidence.

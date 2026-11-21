@@ -1,11 +1,27 @@
 ---
 status: active
 owner: project
-updated: 2026-11-17
+updated: 2026-11-21
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Current-state lending direction (21 November 2026)
+
+The owner selected a simpler ordinary Pawn boundary. Current accepted loan,
+payment, collateral, rate and valuation records will drive business behavior;
+authorized corrections may update operational truth atomically with lightweight
+before/after audit. Explicit payments/custody, Workspace isolation, authorization,
+backups and required issued documents remain. Monitoring consumes one canonical
+current loan position plus current valuation, rates and maturity/default rules.
+
+The accepted [decision](adr/2026-11-21-current-state-lending-architecture.md) and
+[transition plan](plans/current-state-lending-transition-20261121.md) supersede
+further evidence-heavy expansion for ordinary Pawn. This checkpoint changes no
+application, schema, production data, import or retained evidence. The first code
+slice is a compatibility current-position read boundary, parity tests and Loan
+Health adoption; writers and retirement remain later gated phases.
 
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
