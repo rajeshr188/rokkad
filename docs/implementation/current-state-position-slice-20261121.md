@@ -46,3 +46,17 @@ borrower/customer aggregates. Those reads currently include collection-interest
 and monthly-attribution semantics that must not be silently replaced by recorded
 debt. Direct writers, XLSX import and retirement remain out of scope until read
 parity is established.
+
+## Expand-only shadow balance
+
+Migration `loans.0102` now defines `PawnLoanCurrentBalance` for parity rehearsal.
+It stores only recorded principal, interest and fees plus position date, source,
+fingerprint and revision. It is not read by any screen, report, monitor or writer.
+An explicit synchronizer copies one legacy-derived recorded balance under a loan
+lock and is idempotent; it refuses to overwrite a row marked `CURRENT_STATE`.
+
+The table is directly Workspace-owned, forced-RLS protected and covered by a
+composite `(workspace_id, loan_id)` foreign key, non-negative checks and registry
+coverage. Adversarial restricted-role tests prove cross-Workspace reads/updates are
+hidden and Workspace reassignment is rejected. There is no data migration or
+automatic production population.
