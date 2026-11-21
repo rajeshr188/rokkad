@@ -72,6 +72,13 @@ unsafe package features, then returns plain rows/counts without writes. The
 expanded exporter/parser selection passes 5 of 5. No URL or database commit path
 exists.
 
+A guarded per-loan activation boundary is now implemented locally. It locks and
+revalidates the reviewed shadow against fresh legacy debt, rejects stale identity
+or integrity warnings, and requires unposted collection interest to be accepted at
+the exact freshly calculated amount before materializing it. Authority change,
+revision increment and compact audit are atomic. The service has no route or bulk
+entry point; focused activation/payment tests pass.
+
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
 execution is preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md);
