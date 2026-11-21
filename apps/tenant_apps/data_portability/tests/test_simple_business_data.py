@@ -1,4 +1,7 @@
 from io import BytesIO
+from datetime import timedelta
+from decimal import Decimal
+import uuid
 
 from openpyxl import load_workbook
 from openpyxl import Workbook
@@ -8,11 +11,23 @@ from apps.tenant_apps.data_portability.simple_business_data import (
     export_simple_business_data,
 )
 from apps.tenant_apps.data_portability.simple_business_import import (
+    SimpleBusinessImportConfig,
     SimpleBusinessImportError,
+    apply_simple_business_data,
     preview_simple_business_data,
 )
-from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
+from apps.tenant_apps.loans.models import (
+    LoanLicense,
+    LoanNumberSequence,
+    LoanSeries,
+    PawnLoan,
+    PawnLoanCurrentBalance,
+    PawnLoanPayment,
+)
+from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
 from apps.tenant_apps.loans.services.current_balance_shadow import sync_current_balance_shadow
+from apps.tenant_apps.party.models import Party
+from apps.tenant_apps.rates.models import Rate
 from apps.tenancy.testing import WorkspaceTestCase
 
 from apps.tenant_apps.loans.tests import test_collateral_reappraisal as native
@@ -64,7 +79,7 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
         self.loan.borrower.save(update_fields=("display_name", "updated_at"))
         workbook = self.workbook()
         cell = workbook["Customers"]["D2"]
-        self.assertEqual(cell.value, "'=2+2")
+        self.assertEqual(cell.value, "=2+2")
         self.assertEqual(cell.data_type, "s")
 
     def test_export_round_trips_through_read_only_preview(self):
@@ -97,3 +112,87 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
         workbook.save(output)
         with self.assertRaisesMessage(SimpleBusinessImportError, "contains a formula"):
             preview_simple_business_data(output.getvalue())
+
+
+class SimpleBusinessDataApplyTests(WorkspaceTestCase):
+    get_test_schema_name = classmethod(lambda cls: "simple-business-apply")
+    setup_tenant = classmethod(native.CollateralReappraisalTests.setup_tenant.__func__)
+
+    def setUp(self):
+        self.today = native.timezone.localdate()
+        self.license = LoanLicense.objects.create(
+            workspace=self.tenant, name="Main", license_number="IMPORT",
+            issued_on=self.today, expires_on=self.today + timedelta(days=365),
+        )
+        self.series = LoanSeries.objects.create(
+            workspace=self.tenant, license=self.license, name="Main", code="A"
+        )
+        LoanNumberSequence.objects.create(
+            workspace=self.tenant, series=self.series, document_kind="PAWN_LOAN",
+            prefix="PL-", width=5, maximum_number=10000,
+        )
+        self.product = _seed_default_loan_products()[0]
+        type(self.product).objects.filter(pk=self.product.pk).update(status="ACTIVE")
+        self.config = SimpleBusinessImportConfig(
+            workspace_id=self.tenant.pk, license_id=self.license.pk,
+            series_id=self.series.pk, product_version_id=self.product.pk,
+        )
+
+    def workbook(self, *, broken_payment=False):
+        workbook = Workbook()
+        workbook.remove(workbook.active)
+        for name, headers in SHEETS.items():
+            workbook.create_sheet(name).append(headers)
+        workbook["Customers"].append([
+            "C-1", "C-1", "INDIVIDUAL", "Customer", "", "", "", "9999999999",
+            "", "", "", "LOW", False, "ACTIVE", "1 Main Road", "", "", "Pune",
+            "MH", "411001", "IN",
+        ])
+        workbook["Loans"].append([
+            "L-1", "PL-00007", "C-1", "ACTIVE", self.today, 500, 2, 6,
+            450, 10, 5, self.today, "", "",
+        ])
+        collateral_id = str(uuid.uuid4())
+        workbook["Collateral"].append([
+            collateral_id, "L-1", "Gold chain", 1, "GOLD", 10, 9, 91.6, 1000,
+            "IN_VAULT",
+        ])
+        workbook["Payments"].append([
+            "not-a-uuid" if broken_payment else str(uuid.uuid4()), "L-1", self.today,
+            50, 0, 0, "RECORDED", "Cash", "",
+        ])
+        workbook["Rates"].append([
+            "rate:1", "Gold", "24k", "INR", 7000, 7100,
+            native.timezone.make_naive(native.timezone.now()),
+            "Market", "Pune", True, "AVAILABLE", "",
+        ])
+        output = BytesIO()
+        workbook.save(output)
+        return output.getvalue()
+
+    def test_apply_creates_current_rows_and_advances_number_sequence(self):
+        result = apply_simple_business_data(
+            self.workbook(), config=self.config, actor=self.actor
+        )
+        self.assertEqual(result.counts["Loans"], 1)
+        loan = PawnLoan.objects.get(loan_number="PL-00007")
+        self.assertEqual(loan.current_balance.source, "CURRENT_STATE")
+        self.assertEqual(loan.current_balance.total_due, Decimal("465"))
+        self.assertEqual(PawnLoanPayment.objects.get(loan=loan).total_paid, Decimal("50"))
+        self.assertEqual(Party.objects.get().display_name, "Customer")
+        self.assertEqual(Rate.objects.get().buying_rate, Decimal("7000"))
+        self.assertEqual(
+            LoanNumberSequence.objects.get(document_kind="PAWN_LOAN").next_number, 8
+        )
+
+    def test_apply_rolls_back_every_row_when_any_row_is_invalid(self):
+        with self.assertRaisesMessage(SimpleBusinessImportError, "must be a UUID"):
+            apply_simple_business_data(
+                self.workbook(broken_payment=True), config=self.config, actor=self.actor
+            )
+        self.assertFalse(Party.objects.exists())
+        self.assertFalse(PawnLoan.objects.exists())
+        self.assertFalse(Rate.objects.exists())
+        self.assertEqual(
+            LoanNumberSequence.objects.get(document_kind="PAWN_LOAN").next_number, 1
+        )

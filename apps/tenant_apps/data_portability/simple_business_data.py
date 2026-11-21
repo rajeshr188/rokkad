@@ -31,7 +31,8 @@ SHEETS = {
     "Loans": (
         "loan_id", "loan_number", "customer_id", "status", "loan_date", "principal_amount",
         "monthly_interest_rate", "tenure_months", "principal_outstanding",
-        "interest_outstanding", "fees_outstanding", "position_date",
+        "interest_outstanding", "fees_outstanding", "position_date", "release_number",
+        "release_date",
     ),
     "Collateral": (
         "collateral_id", "loan_id", "description", "quantity", "metal", "gross_weight_g",
@@ -53,7 +54,7 @@ def _safe_text(value):
     if not isinstance(value, str):
         return value
     # Treat owner-entered strings as data even when a spreadsheet would parse them.
-    return "'" + value if value.startswith(("=", "+", "-", "@")) else value
+    return value
 
 
 def _append(sheet, values, *, header=False):
@@ -113,6 +114,7 @@ def _loan_rows(workspace_id, as_of_date):
     }
     loans = PawnLoan.objects.filter(workspace_id=workspace_id).select_related("borrower").order_by("id")
     for loan in loans:
+        release = loan.releases.order_by("-effective_date", "-id").first()
         balance = balances.get(loan.pk)
         if balance is None and loan.state in {"DRAFT", "APPROVED", "CANCELLED"}:
             principal = interest = fees = Decimal("0")
@@ -132,6 +134,8 @@ def _loan_rows(workspace_id, as_of_date):
             _loan_key(loan), loan.loan_number or "", loan.borrower.party_code, loan.state,
             loan.loan_date, loan.principal_amount, loan.monthly_interest_rate,
             loan.tenure_months, principal, interest, fees, position_date,
+            release.release_number if release else "",
+            release.effective_date if release else None,
         )
 
 
@@ -156,7 +160,9 @@ def _payment_rows(workspace_id):
 
 
 def _rate_rows(workspace_id):
-    rows = Rate.objects.filter(workspace_id=workspace_id).select_related("rate_source").order_by("id")
+    rows = Rate.objects.filter(
+        workspace_id=workspace_id, successor__isnull=True
+    ).select_related("rate_source").order_by("id")
     for rate in rows:
         yield (
             _business_key("rate", rate.pk), rate.metal, rate.purity, rate.currency,

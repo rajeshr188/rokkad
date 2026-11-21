@@ -30,8 +30,9 @@ rejected experiments or expired release windows active.
 5. **Replace writers one responsibility at a time.** Keep explicit payments and
    custody plus lightweight before/after audit. Stop replaced paths only after
    reconciliation.
-6. **Deliver XLSX exchange.** Export first, then validated preview and atomic import
-   using stable Rokkad IDs without historical replay.
+6. **Deliver XLSX exchange.** Export, validated preview and empty-Workspace atomic
+   import are implemented internally without historical replay. Next prove a
+   fictional Workspace rehearsal before exposing an owner route.
 7. **Freeze and retire through exact reviewed scopes.** Preserve legacy reads,
    documents, backups and rollback until reconciled. No blanket deletion.
 

@@ -8,7 +8,7 @@ related: [../adr/2026-11-21-current-state-lending-architecture.md, ../plans/curr
 
 # Simple business XLSX contract
 
-The transition branch now has an internal read-only exporter for five ordinary
+The transition branch now has an internal exporter and atomic importer for five ordinary
 worksheets: `Customers`, `Loans`, `Collateral`, `Payments` and `Rates`. Each sheet
 has one stable header row and plain typed values. The workbook has no manifest,
 checksum, evidence category, admission profile, hidden review state or formula.
@@ -19,8 +19,8 @@ current-state balance wins when it exists. Otherwise existing supported readers
 supply the recorded loan position. Draft, approved and cancelled loans export
 zero debt because they are not disbursed obligations.
 
-Owner-entered text is forced to spreadsheet text when it begins with a formula
-character. Dates and amounts remain typed values. Focused tests prove the exact
+Owner-entered text is serialized as an explicit string cell, including when it
+begins with a formula character. Dates and amounts remain typed values. Focused tests prove the exact
 five-sheet contract, the absence of formulas, current-balance precedence without
 mutation and formula-injection handling.
 
@@ -30,5 +30,14 @@ missing customer/loan references, oversize packages, macros, external links,
 connections and embedded files. Export-to-preview round-trip and adverse workbook
 tests pass. The preview returns plain rows and counts only.
 
-This checkpoint exposes no route and performs no database import. Commit remains a
-separate later gate; production behavior is unchanged.
+The apply boundary is deliberately not a restore engine. It accepts only a
+prepared Workspace with no customers, loans or rates, requires an existing
+Workspace-owned licence, series and product, advances compatible loan/release
+number sequences, and creates current customer, loan, balance, collateral,
+payment, terminal rate and release rows in one transaction. It does not merge,
+stage, replay events, reconstruct actors or create source identities. Any invalid
+row rolls back all rows and sequence movement. Export includes only each rate's
+terminal current row and includes release number/date for closed-loan round trips.
+
+This checkpoint exposes no route. Production behavior and data remain unchanged;
+operator enablement, fictional-workspace rehearsal and deployment are later gates.
