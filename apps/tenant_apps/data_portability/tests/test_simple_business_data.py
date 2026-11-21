@@ -1,10 +1,15 @@
 from io import BytesIO
 
 from openpyxl import load_workbook
+from openpyxl import Workbook
 
 from apps.tenant_apps.data_portability.simple_business_data import (
     SHEETS,
     export_simple_business_data,
+)
+from apps.tenant_apps.data_portability.simple_business_import import (
+    SimpleBusinessImportError,
+    preview_simple_business_data,
 )
 from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
 from apps.tenant_apps.loans.services.current_balance_shadow import sync_current_balance_shadow
@@ -61,3 +66,34 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
         cell = workbook["Customers"]["D2"]
         self.assertEqual(cell.value, "'=2+2")
         self.assertEqual(cell.data_type, "s")
+
+    def test_export_round_trips_through_read_only_preview(self):
+        content = export_simple_business_data(
+            workspace_id=self.tenant.pk, as_of_date=self.today
+        )
+        preview = preview_simple_business_data(content)
+        self.assertEqual(preview.counts["Customers"], 1)
+        self.assertEqual(preview.counts["Loans"], 1)
+        self.assertEqual(preview.counts["Collateral"], 1)
+        self.assertEqual(preview.counts["Payments"], 0)
+        self.assertEqual(preview.counts["Rates"], 1)
+
+    def test_preview_rejects_formulas_and_missing_references(self):
+        workbook = Workbook()
+        workbook.remove(workbook.active)
+        for name, headers in SHEETS.items():
+            sheet = workbook.create_sheet(name)
+            sheet.append(headers)
+        workbook["Customers"].append(["C-1", "C-1", "INDIVIDUAL", "Customer"])
+        workbook["Loans"].append(["L-1", "L-1", "missing", "ACTIVE"])
+        output = BytesIO()
+        workbook.save(output)
+        with self.assertRaisesMessage(SimpleBusinessImportError, "missing customer"):
+            preview_simple_business_data(output.getvalue())
+
+        workbook["Loans"]["C2"] = "C-1"
+        workbook["Customers"]["D2"] = "=2+2"
+        output = BytesIO()
+        workbook.save(output)
+        with self.assertRaisesMessage(SimpleBusinessImportError, "contains a formula"):
+            preview_simple_business_data(output.getvalue())
