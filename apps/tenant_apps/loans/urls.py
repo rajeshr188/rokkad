@@ -9,6 +9,7 @@ from apps.tenant_apps.loans.web import (
     paper_closures,
     journey,
     closing,
+    current_state_actions,
 )
 from apps.tenant_apps.loans.web import paper_backlog
 from apps.tenant_apps.loans.web.directory_actions import selected_action
@@ -77,6 +78,13 @@ from apps.tenant_apps.loans.web import portable_documents
 app_name = "loans"
 
 urlpatterns = [
+    path("current/new/", current_state_actions.create, name="current_state_create"),
+    path("current/<int:pk>/", current_state_actions.detail, name="current_state_detail"),
+    path(
+        "current/<int:pk>/payments/<int:payment_pk>/void/",
+        current_state_actions.void_payment,
+        name="current_state_payment_void",
+    ),
     path(
         "internal/<int:pk>/correct-mistaken-closure/",
         mistaken_closure_correction,

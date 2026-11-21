@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 from django.test import override_settings
+from django.urls import reverse
 
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans.models import (
@@ -13,6 +14,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanCurrentBalance,
     PawnLoanDisbursalSnapshot,
     PawnLoanEvent,
+    PawnLoanPayment,
     PawnLoanRelease,
     PawnLoanReleaseItem,
     RepaymentScheduleVersion,
@@ -286,3 +288,137 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 loan=loan, event_kind="CURRENT_STATE_CORRECTED"
             ).exists()
         )
+
+    def test_current_state_routes_are_hidden_by_default(self):
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        response = client.get(reverse(
+            "workspace_loans:current_state_create",
+            kwargs={"workspace_slug": self.tenant.slug},
+        ))
+        self.assertEqual(response.status_code, 404)
+
+    @override_settings(CURRENT_STATE_LENDING_ENABLED=True)
+    def test_owner_ui_completes_current_state_loan_journey(self):
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        borrower = Party.objects.create(display_name="UI borrower")
+        create_url = reverse(
+            "workspace_slug_loan_create",
+            kwargs={"workspace_slug": self.tenant.slug},
+        )
+        self.assertEqual(client.get(create_url).status_code, 200)
+        response = client.post(create_url, {
+            "borrower": borrower.pk,
+            "license": self.loan.license_id,
+            "series": self.loan.series_id,
+            "product_version": self.loan.product_version_id,
+            "principal_amount": "500.00",
+            "monthly_interest_rate": "2",
+            "loan_date": self.today.isoformat(),
+            "tenure_months": "6",
+            "initial_interest": "0",
+            "initial_fees": "0",
+            "collateral-TOTAL_FORMS": "1",
+            "collateral-INITIAL_FORMS": "0",
+            "collateral-MIN_NUM_FORMS": "0",
+            "collateral-MAX_NUM_FORMS": "20",
+            "collateral-0-description": "Gold chain",
+            "collateral-0-quantity": "1",
+            "collateral-0-metal": "GOLD",
+            "collateral-0-gross_weight": "10",
+            "collateral-0-net_weight": "9",
+            "collateral-0-purity_percentage": "91.6",
+            "collateral-0-appraised_value": "1000",
+        })
+        created = PawnLoanCurrentBalance.objects.filter(
+            loan__borrower=borrower, source="CURRENT_STATE"
+        ).select_related("loan").get()
+        loan = created.loan
+        detail_url = reverse(
+            "workspace_loans:current_state_detail",
+            kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},
+        )
+        self.assertRedirects(response, detail_url)
+        self.assertEqual(client.get(detail_url).status_code, 200)
+        legacy_url = reverse(
+            "workspace_slug_loan_detail",
+            kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},
+        )
+        self.assertRedirects(client.get(legacy_url), detail_url)
+
+        response = client.post(detail_url, {
+            "action": "position-correction",
+            "position-loan_date": self.today.isoformat(),
+            "position-principal_amount": "500",
+            "position-monthly_interest_rate": "2",
+            "position-tenure_months": "6",
+            "position-principal_outstanding": "500",
+            "position-interest_outstanding": "0",
+            "position-fees_outstanding": "0",
+            "position-position_date": self.today.isoformat(),
+            "position-reason": "Checked current counter entry",
+            "position-expected_revision": "1",
+        })
+        self.assertRedirects(response, detail_url)
+        item = loan.collateral_items.get()
+        response = client.post(detail_url, {
+            "action": "collateral-correction",
+            "item_id": item.pk,
+            f"item-{item.pk}-description": "Gold chain corrected",
+            f"item-{item.pk}-quantity": "1",
+            f"item-{item.pk}-metal": "GOLD",
+            f"item-{item.pk}-gross_weight": "10",
+            f"item-{item.pk}-net_weight": "9.1",
+            f"item-{item.pk}-purity_percentage": "91.6",
+            f"item-{item.pk}-appraised_value": "1100",
+            f"item-{item.pk}-reason": "Corrected measured weight",
+            f"item-{item.pk}-expected_revision": "2",
+        })
+        self.assertRedirects(response, detail_url)
+        response = client.post(detail_url, {
+            "action": "payment",
+            "payment-payment_date": self.today.isoformat(),
+            "payment-principal_paid": "500",
+            "payment-interest_paid": "0",
+            "payment-fees_paid": "0",
+            "payment-note": "Paid in full",
+            "payment-expected_revision": "3",
+        })
+        self.assertRedirects(response, detail_url)
+        payment = PawnLoanPayment.objects.get(loan=loan)
+        void_url = reverse(
+            "workspace_loans:current_state_payment_void",
+            kwargs={
+                "workspace_slug": self.tenant.slug,
+                "pk": loan.pk,
+                "payment_pk": payment.pk,
+            },
+        )
+        self.assertRedirects(client.post(void_url, {
+            "reason": "Wrong receipt", "expected_revision": "4"
+        }), detail_url)
+        response = client.post(detail_url, {
+            "action": "payment",
+            "payment-payment_date": self.today.isoformat(),
+            "payment-principal_paid": "500",
+            "payment-interest_paid": "0",
+            "payment-fees_paid": "0",
+            "payment-note": "Correct receipt",
+            "payment-expected_revision": "5",
+        })
+        self.assertRedirects(response, detail_url)
+        response = client.post(detail_url, {
+            "action": "close",
+            "close-effective_date": self.today.isoformat(),
+            "close-expected_revision": "6",
+            "close-confirmed": "on",
+        })
+        self.assertRedirects(response, detail_url)
+        loan.refresh_from_db()
+        item.refresh_from_db()
+        self.assertEqual(loan.state, "CLOSED")
+        self.assertEqual(item.custody_state, "WITH_CUSTOMER")
+        self.assertEqual(PawnLoanRelease.objects.filter(loan=loan).count(), 1)

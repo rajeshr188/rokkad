@@ -136,3 +136,10 @@ default-off `SIMPLE_BUSINESS_EXCHANGE_ENABLED` deployment flag. Disabled routes
 return 404; enabled test traffic still requires ordinary Workspace permissions and
 business-write access. Production rehearsal, flag activation and cutover remain
 explicitly unapproved.
+
+**Gated owner-workflow checkpoint:** one default-off current-state UI now covers
+new loan/payout, split payment, payment void, current-position correction,
+collateral correction and zero-balance closure/release. Existing create/detail
+routes delegate only when `CURRENT_STATE_LENDING_ENABLED=true`; legacy loans remain
+on their existing path. Fictional end-to-end verification passes. Production flag
+activation, reconciliation and retirement of superseded writers remain unapproved.
