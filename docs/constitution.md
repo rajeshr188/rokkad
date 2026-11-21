@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-06-17
+updated: 2026-11-21
 tags: [constitution, architecture, loans]
 related: [AGENT_MEMORY.md, adr/2026-08-16-retire-accounting.md]
 ---
@@ -11,18 +11,20 @@ related: [AGENT_MEMORY.md, adr/2026-08-16-retire-accounting.md]
 These are the non-negotiable principles for Rokkad.
 
 1. Loans is an operational lending system, not a general-ledger accounting system.
-2. Completed loan lifecycle actions produce immutable Loans-owned evidence.
-3. Corrections happen through explicit compensating or reversal events; completed
-   disbursals, repayments, accruals, releases, renewals, and auctions are not
-   edited in place.
-4. Outstanding principal, interest, fees, settlements, and collateral state are
-   derived only from canonical Loans records and frozen event evidence.
-5. Every material balance change must remain traceable to its originating loan
-   action and actor.
+2. Current accepted Loans records drive ordinary balances, servicing and reports.
+3. Payments and collateral custody changes remain explicit business records.
+   Authorized corrections may update accepted operational truth atomically.
+4. Original principal, recorded payments and explicit owner adjustments explain
+   current principal; unexplained editable balance totals are not authoritative.
+5. Material corrections retain a lightweight before/after change record with
+   reason, actor and time. That audit is not a second financial ledger.
 6. Party is the canonical counterparty identity for Loans.
 7. Workspace/tenant isolation must be preserved.
 8. Notification delivery is downstream of Loans-owned notice intent and never
    determines loan state.
-9. Rates supply reference evidence; Loans freezes applicable values used by a
-   completed calculation where reproducibility requires it.
+9. Rates and current valuations feed documented loan calculations and monitoring.
+   Saved monitoring assessments are replaceable current results with explicit
+   freshness/error state, not financial posting evidence.
 10. Architecture decisions that change these principles require an ADR.
+11. Workspace isolation, authorization, atomic writes, backups, safe validated
+    exchange and required issued-document retention remain mandatory.
