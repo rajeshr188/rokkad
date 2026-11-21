@@ -94,6 +94,13 @@ Existing event-backed release documents remain compatible. Focused closure tests
 pass 4 of 4; no route exposes the service. See the
 [closure record](implementation/current-state-closure-20261121.md).
 
+Internal owner-correction services now update complete current loan/balance or
+collateral rows under revision locking, validation and one concise before/after
+audit. Stale submissions roll back, custody remains outside the detail-correction
+path, and monitoring is invalidated. Focused current-state workflow tests pass 6
+of 6. No route exposes corrections. See the
+[correction record](implementation/current-state-corrections-20261121.md).
+
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
 execution is preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md);

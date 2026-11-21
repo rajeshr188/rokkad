@@ -38,7 +38,7 @@ def _values(balance):
     }
 
 
-def _fingerprint(balance, loan):
+def current_balance_fingerprint(balance, loan):
     payload = {
         **_values(balance),
         "position_date": balance.position_date.isoformat(),
@@ -133,7 +133,7 @@ def record_current_state_payment(
     balance.position_date = max(balance.position_date, payment_date)
     balance.revision += 1
     balance.updated_by = actor
-    balance.source_fingerprint = _fingerprint(balance, loan)
+    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
     balance.save()
     LoanChangeLog.objects.create(
         workspace_id=loan.workspace_id,
@@ -187,7 +187,7 @@ def void_current_state_payment(
     balance.fees_outstanding += payment.fees_paid
     balance.revision += 1
     balance.updated_by = actor
-    balance.source_fingerprint = _fingerprint(balance, loan)
+    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
     balance.save()
     payment.status = PawnLoanPayment.Status.VOID
     payment.void_reason = reason
