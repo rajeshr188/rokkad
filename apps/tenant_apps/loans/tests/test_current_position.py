@@ -57,7 +57,18 @@ class CurrentPositionTests(WorkspaceTestCase):
             position.recorded_interest_outstanding, exposure.recorded_interest
         )
         self.assertEqual(position.projected_interest, exposure.projected_interest)
+        self.assertEqual(
+            position.collection_interest_outstanding,
+            exposure.recorded_interest + exposure.projected_interest,
+        )
         self.assertEqual(position.recorded_total_due, exposure.recorded_total_due)
+        self.assertEqual(
+            position.collection_total_due,
+            exposure.recorded_total_due + exposure.projected_interest,
+        )
+        self.assertEqual(
+            position.collection_basis, "COLLECTION_WITH_UNPOSTED_INTEREST"
+        )
         self.assertEqual(
             position.total_economic_exposure, exposure.total_economic_exposure
         )

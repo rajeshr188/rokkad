@@ -35,9 +35,12 @@ class CurrentLoanPosition:
     principal_outstanding: Decimal
     recorded_interest_outstanding: Decimal
     projected_interest: Decimal
+    collection_interest_outstanding: Decimal
     fees_outstanding: Decimal
     recorded_total_due: Decimal
+    collection_total_due: Decimal
     total_economic_exposure: Decimal
+    collection_basis: str
     due_now: ObligationAmount
     overdue: ObligationAmount
     days_past_due: int
@@ -108,6 +111,14 @@ def get_current_loan_position(
             "Contractual and recorded-balance overdue interpretations differ."
         )
 
+    collection_eligible = inputs.position.recognition.collection_eligible
+    collection_interest = resolved_exposure.recorded_interest + (
+        resolved_exposure.projected_interest if collection_eligible else Decimal("0")
+    )
+    collection_total = resolved_exposure.recorded_total_due + (
+        resolved_exposure.projected_interest if collection_eligible else Decimal("0")
+    )
+
     return CurrentLoanPosition(
         loan_id=loan_id,
         workspace_id=inputs.loan.workspace_id,
@@ -117,9 +128,16 @@ def get_current_loan_position(
         principal_outstanding=resolved_exposure.principal_outstanding,
         recorded_interest_outstanding=resolved_exposure.recorded_interest,
         projected_interest=resolved_exposure.projected_interest,
+        collection_interest_outstanding=collection_interest,
         fees_outstanding=resolved_exposure.fees_and_penalties,
         recorded_total_due=resolved_exposure.recorded_total_due,
+        collection_total_due=collection_total,
         total_economic_exposure=resolved_exposure.total_economic_exposure,
+        collection_basis=(
+            "COLLECTION_WITH_UNPOSTED_INTEREST"
+            if collection_eligible
+            else "RECORDED_DEBT"
+        ),
         due_now=resolved_exposure.due_now,
         overdue=resolved_exposure.overdue,
         days_past_due=resolved_delinquency.assessment.days_past_due,
