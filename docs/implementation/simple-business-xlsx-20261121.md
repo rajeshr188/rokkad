@@ -39,5 +39,10 @@ stage, replay events, reconstruct actors or create source identities. Any invali
 row rolls back all rows and sequence movement. Export includes only each rate's
 terminal current row and includes release number/date for closed-loan round trips.
 
-This checkpoint exposes no route. Production behavior and data remain unchanged;
-operator enablement, fictional-workspace rehearsal and deployment are later gates.
+A small owner page now exposes export and atomic import only when
+`SIMPLE_BUSINESS_EXCHANGE_ENABLED=true`. The deployment flag defaults off, so both
+URLs return 404 in every unchanged environment. The page reuses Workspace export/
+import authorization and business-write policy, accepts only active local setup,
+and repeats the empty-Workspace/no-merge warning. Route tests prove default-off
+invisibility plus an enabled fictional owner export/import. Production behavior
+and data remain unchanged; explicit rehearsal and deployment approval are later gates.

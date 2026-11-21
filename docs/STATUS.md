@@ -76,8 +76,15 @@ an empty prepared Workspace using existing licence, series and product setup. It
 creates no staging records, manifests, source identities or lifecycle history;
 any bad row rolls back all business rows and number-sequence movement. Terminal
 current rates and closed-loan release references now round-trip. The 2 focused
-database apply/rollback tests pass. No route exposes import, and no production
-data, deployment or existing Workspace is changed.
+database apply/rollback tests pass. No enabled route or production data,
+deployment or existing Workspace is changed.
+
+The business exchange now has a minimal owner page behind
+`SIMPLE_BUSINESS_EXCHANGE_ENABLED`, which defaults off. Both routes are invisible
+while disabled. Enabled route tests prove an authorized fictional owner can export
+and atomically import the exact workbook; the service still refuses nonempty
+targets. The flag has not been enabled, no navigation advertises it, and no
+production rehearsal or deployment has been authorized.
 
 A guarded per-loan activation boundary is now implemented locally. It locks and
 revalidates the reviewed shadow against fresh legacy debt, rejects stale identity

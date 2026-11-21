@@ -130,3 +130,9 @@ customers, loans, balances, collateral, payments, terminal rates and closed-loan
 release references into an empty configured Workspace in one transaction. Invalid
 rows and number-sequence changes roll back together. It has no merge mode or route;
 fictional-workspace rehearsal, operator UI and production cutover remain incomplete.
+
+**Gated exchange checkpoint:** an owner export/import page now exists behind the
+default-off `SIMPLE_BUSINESS_EXCHANGE_ENABLED` deployment flag. Disabled routes
+return 404; enabled test traffic still requires ordinary Workspace permissions and
+business-write access. Production rehearsal, flag activation and cutover remain
+explicitly unapproved.

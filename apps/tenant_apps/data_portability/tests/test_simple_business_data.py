@@ -5,6 +5,9 @@ import uuid
 
 from openpyxl import load_workbook
 from openpyxl import Workbook
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+from django.urls import reverse
 
 from apps.tenant_apps.data_portability.simple_business_data import (
     SHEETS,
@@ -120,6 +123,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
 
     def setUp(self):
         self.today = native.timezone.localdate()
+        self.start_active_trial()
         self.license = LoanLicense.objects.create(
             workspace=self.tenant, name="Main", license_number="IMPORT",
             issued_on=self.today, expires_on=self.today + timedelta(days=365),
@@ -196,3 +200,38 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(
             LoanNumberSequence.objects.get(document_kind="PAWN_LOAN").next_number, 1
         )
+
+    def test_exchange_route_is_hidden_by_default(self):
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        response = client.get(reverse(
+            "workspace_portability:simple_business_exchange",
+            kwargs={"workspace_slug": self.tenant.slug},
+        ))
+        self.assertEqual(response.status_code, 404)
+
+    @override_settings(SIMPLE_BUSINESS_EXCHANGE_ENABLED=True)
+    def test_enabled_owner_route_exports_and_applies_the_workbook(self):
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        export_url = reverse(
+            "workspace_portability:simple_business_export",
+            kwargs={"workspace_slug": self.tenant.slug},
+        )
+        self.assertEqual(client.get(export_url).status_code, 200)
+        exchange_url = reverse(
+            "workspace_portability:simple_business_exchange",
+            kwargs={"workspace_slug": self.tenant.slug},
+        )
+        response = client.post(exchange_url, {
+            "file": SimpleUploadedFile(
+                "business.xlsx", self.workbook(),
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ),
+            "license": self.license.pk,
+            "series": self.series.pk,
+            "product_version": self.product.pk,
+            "confirmed_empty": "on",
+        })
+        self.assertRedirects(response, exchange_url)
+        self.assertTrue(PawnLoan.objects.filter(loan_number="PL-00007").exists())
