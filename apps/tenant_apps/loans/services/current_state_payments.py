@@ -14,6 +14,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanCurrentBalance,
     PawnLoanPayment,
 )
+from apps.tenant_apps.loans.services.action_access import require_loan_action
 
 
 class CurrentStatePaymentError(ValueError):
@@ -91,6 +92,7 @@ def record_current_state_payment(
     if type(payment_date) is not date:
         raise CurrentStatePaymentError("A payment requires its business date.")
     loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
+    require_loan_action(loan, actor, "loan.repay")
     if loan.state != "ACTIVE":
         raise CurrentStatePaymentError("Only an active loan can receive a payment.")
     if payment_date < loan.loan_date or payment_date > timezone.localdate():
@@ -175,6 +177,7 @@ def void_current_state_payment(
     if payment.status != PawnLoanPayment.Status.RECORDED:
         raise CurrentStatePaymentError("This payment is already void.")
     loan = PawnLoan.objects.select_for_update().get(pk=payment.loan_id)
+    require_loan_action(loan, actor, "workspace.settings.manage")
     balance = _locked_current_balance(loan)
     if balance.revision != expected_revision:
         raise CurrentStatePaymentError(

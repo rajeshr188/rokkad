@@ -435,6 +435,10 @@ BILLING_RECURRING_WORKSPACE_IDS = env.list(
 SIMPLE_BUSINESS_EXCHANGE_ENABLED = env.bool(
     "SIMPLE_BUSINESS_EXCHANGE_ENABLED", default=False
 )
+# New current-row loan writers remain private until the transition rehearsal passes.
+CURRENT_STATE_LENDING_ENABLED = env.bool(
+    "CURRENT_STATE_LENDING_ENABLED", default=False
+)
 
 THOUSAND_SEPARATOR = ","
 DECIMAL_SEPARATOR = "."

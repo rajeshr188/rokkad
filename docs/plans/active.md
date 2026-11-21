@@ -28,8 +28,9 @@ rejected experiments or expired release windows active.
 4. **Move Loan Health and ordinary reads.** Monitoring consumes current position,
    valuation/rates and maturity/default rules; assessments remain replaceable.
 5. **Replace writers one responsibility at a time.** Keep explicit payments and
-   custody plus lightweight before/after audit. Stop replaced paths only after
-   reconciliation.
+   custody plus lightweight before/after audit. The complete simple owner journey
+   is implemented behind a default-off flag; reconcile it before stopping replaced
+   paths.
 6. **Deliver XLSX exchange.** Export, validated preview and empty-Workspace atomic
    import are implemented internally without historical replay. Next prove a
    fictional Workspace rehearsal through the default-off owner route before any

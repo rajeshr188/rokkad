@@ -115,6 +115,16 @@ path, and monitoring is invalidated. Focused current-state workflow tests pass 6
 of 6. No route exposes corrections. See the
 [correction record](implementation/current-state-corrections-20261121.md).
 
+A minimal current-state owner workflow now connects those internal writers behind
+`CURRENT_STATE_LENDING_ENABLED`, which defaults off. Enabled fictional traffic can
+originate/payout, correct loan or collateral rows, record and void split payments,
+and close a zero-balance loan with collateral return. Current-state detail routing
+changes only while enabled; legacy loans retain existing behavior. Payment services
+now enforce `loan.repay` and owner/setup authority for voiding independently of the
+page. The end-to-end journey and default-off route are tested. The flag has not
+been enabled and production remains unchanged. See the
+[owner UI record](implementation/current-state-owner-ui-20261121.md).
+
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
 execution is preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md);
