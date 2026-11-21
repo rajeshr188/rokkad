@@ -58,10 +58,11 @@ path after reconciliation; do not retain two permanent writer systems.
 
 ## Phase 4: XLSX business exchange
 
-Publish one versioned workbook with `customers`, `loans`, `collateral`, `payments`
+Publish one documented workbook with `customers`, `loans`, `collateral`, `payments`
 and `rates`. Export first, then prove fictional Workspace round trips. Import uses
-validation, preview, atomic apply, stable `rokkad_id`, retained upload and concise
-result/error report. It does not replay lifecycle events or historical actors.
+validation, preview and atomic apply into an empty prepared Workspace. It does not
+merge, stage, retain an evidence package, replay lifecycle events, assign immutable
+source identities or reconstruct historical actors.
 
 ## Phase 5: freeze and retire
 
@@ -123,3 +124,9 @@ replace the accepted current loan/balance or collateral details under revision
 locking, validation and a compact before/after audit. Monitoring is invalidated;
 stale submissions fail atomically. Custody remains a dedicated workflow. Operator
 UI, import commit and production cutover remain incomplete.
+
+**XLSX apply checkpoint:** the internal five-sheet contract now round-trips current
+customers, loans, balances, collateral, payments, terminal rates and closed-loan
+release references into an empty configured Workspace in one transaction. Invalid
+rows and number-sequence changes roll back together. It has no merge mode or route;
+fictional-workspace rehearsal, operator UI and production cutover remain incomplete.

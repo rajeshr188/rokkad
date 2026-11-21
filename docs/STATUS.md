@@ -66,11 +66,18 @@ the supported recorded-position reader; it never writes. Formula injection is
 neutralized and focused contract tests pass 3 of 3. There is no route or import
 commit path yet. See the [XLSX record](implementation/simple-business-xlsx-20261121.md).
 
-The exact workbook now also has a strict read-only preview parser. It rejects
+The exact workbook now also has a strict preview parser. It rejects
 formulas, structural drift, duplicate IDs, broken cross-sheet references and
 unsafe package features, then returns plain rows/counts without writes. The
-expanded exporter/parser selection passes 5 of 5. No URL or database commit path
-exists.
+expanded exporter/parser selection passes 5 of 5.
+
+An internal atomic apply boundary now imports the validated current rows only into
+an empty prepared Workspace using existing licence, series and product setup. It
+creates no staging records, manifests, source identities or lifecycle history;
+any bad row rolls back all business rows and number-sequence movement. Terminal
+current rates and closed-loan release references now round-trip. The 2 focused
+database apply/rollback tests pass. No route exposes import, and no production
+data, deployment or existing Workspace is changed.
 
 A guarded per-loan activation boundary is now implemented locally. It locks and
 revalidates the reviewed shadow against fresh legacy debt, rejects stale identity
