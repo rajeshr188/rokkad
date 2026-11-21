@@ -22,7 +22,7 @@ from apps.tenant_apps.loans.services.current_balance_shadow import (
     CurrentBalanceShadowError,
     sync_current_balance_shadow,
 )
-from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
+from apps.tenant_apps.loans.models import PawnLoanCurrentBalance, PawnLoanPayment
 
 from . import test_collateral_reappraisal as native
 
@@ -151,12 +151,24 @@ class CurrentPositionTests(WorkspaceTestCase):
         shadow = sync_current_balance_shadow(
             self.loan.pk, as_of_date=self.today, actor=self.actor
         )
+        payment = PawnLoanPayment.objects.create(
+            workspace=self.tenant,
+            loan=self.loan,
+            payment_date=self.today,
+            principal_paid=1,
+            recorded_by=self.actor,
+        )
         role = connection.ops.quote_name("current_balance_" + uuid4().hex)
-        table = connection.ops.quote_name(PawnLoanCurrentBalance._meta.db_table)
+        tables = ", ".join(
+            connection.ops.quote_name(model._meta.db_table)
+            for model in (PawnLoanCurrentBalance, PawnLoanPayment)
+        )
         with connection.cursor() as cursor:
             cursor.execute(f"CREATE ROLE {role} NOLOGIN NOSUPERUSER NOBYPASSRLS")
             cursor.execute(f"GRANT USAGE ON SCHEMA public TO {role}")
-            cursor.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {table} TO {role}")
+            cursor.execute(
+                f"GRANT SELECT, INSERT, UPDATE, DELETE ON {tables} TO {role}"
+            )
         try:
             with transaction.atomic():
                 with connection.cursor() as cursor:
@@ -164,6 +176,10 @@ class CurrentPositionTests(WorkspaceTestCase):
                 self.assertEqual(
                     list(PawnLoanCurrentBalance.objects.values_list("pk", flat=True)),
                     [shadow.pk],
+                )
+                self.assertEqual(
+                    list(PawnLoanPayment.objects.values_list("pk", flat=True)),
+                    [payment.pk],
                 )
                 with connection.cursor() as cursor:
                     cursor.execute("RESET ROLE")
@@ -174,18 +190,25 @@ class CurrentPositionTests(WorkspaceTestCase):
                     owner=self.actor,
                     creator=self.actor,
                 )
-            with without_workspace_context(), workspace_context(
-                other.pk
-            ), transaction.atomic():
+            with (
+                without_workspace_context(),
+                workspace_context(other.pk),
+                transaction.atomic(),
+            ):
                 with connection.cursor() as cursor:
                     cursor.execute(f"SET LOCAL ROLE {role}")
                 self.assertFalse(
                     PawnLoanCurrentBalance.objects.filter(pk=shadow.pk).exists()
                 )
+                self.assertFalse(PawnLoanPayment.objects.filter(pk=payment.pk).exists())
                 self.assertEqual(
                     PawnLoanCurrentBalance.objects.filter(pk=shadow.pk).update(
                         revision=2
                     ),
+                    0,
+                )
+                self.assertEqual(
+                    PawnLoanPayment.objects.filter(pk=payment.pk).update(note="hidden"),
                     0,
                 )
                 with connection.cursor() as cursor:
