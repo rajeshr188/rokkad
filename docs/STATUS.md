@@ -52,6 +52,10 @@ prints plain totals; activation requires the exact reviewed revision/fingerprint
 fresh legacy parity and explicit accepted interest when needed. Workspace
 administration and business-write checks apply. The production-safe release order
 is documented in the [cutover record](implementation/current-state-cutover-20261121.md).
+The broader local release selection now passes 148 tests across workbook exchange,
+current-state reads/writers/UI, monitoring risk, aggregate/query behavior and native
+recovery. Django checks and migration-drift checks also pass. Hosted exact-revision
+checks remain a post-push gate, not an inferred result.
 
 An expand-only shadow balance is implemented locally as migration `loans.0102`.
 No production or test migration runs automatically outside the normal migration

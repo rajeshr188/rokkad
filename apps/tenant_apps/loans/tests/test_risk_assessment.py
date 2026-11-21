@@ -95,6 +95,7 @@ class RiskAssessmentTests(SimpleTestCase):
         )
         get_position.return_value = SimpleNamespace(
             require=lambda loan_id, as_of_date: None,
+            loan=loan,
             financial_inputs=inputs,
             exposure=SimpleNamespace(integrity_findings=()),
             delinquency=SimpleNamespace(
