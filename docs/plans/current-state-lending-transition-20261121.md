@@ -115,5 +115,11 @@ operator UI, import commit and production cutover remain incomplete.
 numbered release document to represent a simple current-state closure without a
 financial lifecycle event. The internal writer requires zero accepted debt and
 in-vault collateral, then returns all items, closes the loan and advances the
-balance revision atomically. It remains unreachable from routes. Corrections,
-operator UI, import commit and production cutover remain incomplete.
+balance revision atomically. It remains unreachable from routes. Operator UI,
+import commit and production cutover remain incomplete.
+
+**Correction checkpoint:** migration `loans.0107` and internal services let owners
+replace the accepted current loan/balance or collateral details under revision
+locking, validation and a compact before/after audit. Monitoring is invalidated;
+stale submissions fail atomically. Custody remains a dedicated workflow. Operator
+UI, import commit and production cutover remain incomplete.

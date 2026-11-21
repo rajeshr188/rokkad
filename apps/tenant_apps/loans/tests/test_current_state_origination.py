@@ -31,6 +31,11 @@ from apps.tenant_apps.loans.services.current_state_closure import (
     CurrentStateClosureError,
     close_current_state_loan,
 )
+from apps.tenant_apps.loans.services.current_state_corrections import (
+    CurrentStateCorrectionError,
+    correct_current_state_collateral,
+    correct_current_state_position,
+)
 from apps.tenant_apps.loans.services.current_state_payments import (
     record_current_state_payment,
 )
@@ -199,3 +204,85 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(loan.state, "ACTIVE")
         self.assertEqual(loan.collateral_items.get().custody_state, "IN_VAULT")
         self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
+
+    def test_owner_can_correct_current_position_and_collateral_with_one_revision(self):
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        balance = loan.current_balance
+        corrected = correct_current_state_position(
+            loan.pk,
+            actor=self.actor,
+            reason="Corrected the counter entry",
+            expected_revision=balance.revision,
+            loan_date=self.today,
+            principal_amount=600,
+            monthly_interest_rate="1.5",
+            tenure_months=8,
+            principal_outstanding=450,
+            interest_outstanding=30,
+            fees_outstanding=10,
+            position_date=self.today,
+        )
+        self.assertEqual(corrected.revision, 2)
+        position = get_current_loan_position(loan.pk, as_of_date=self.today)
+        self.assertEqual(position.recorded_total_due, 490)
+        loan.refresh_from_db()
+        self.assertEqual(loan.principal_amount, 600)
+        self.assertEqual(loan.monthly_interest_rate, Decimal("1.500000"))
+        self.assertEqual(loan.tenure_months, 8)
+
+        item = loan.collateral_items.get()
+        corrected_item = correct_current_state_collateral(
+            item.pk,
+            actor=self.actor,
+            reason="Corrected measured weight",
+            expected_revision=corrected.revision,
+            description="Gold chain corrected",
+            quantity=2,
+            metal="GOLD",
+            gross_weight="2.0000",
+            net_weight="1.8000",
+            purity_percentage="91.6000",
+            appraised_value="1200.00",
+        )
+        self.assertEqual(corrected_item.description, "Gold chain corrected")
+        self.assertEqual(corrected_item.net_weight, Decimal("1.8000"))
+        corrected.refresh_from_db()
+        self.assertEqual(corrected.revision, 3)
+        audits = LoanChangeLog.objects.filter(
+            loan=loan, event_kind="CURRENT_STATE_CORRECTED"
+        ).order_by("pk")
+        self.assertEqual(audits.count(), 2)
+        self.assertEqual(
+            audits[0].metadata["profile"],
+            "current-state-position-correction/1",
+        )
+        self.assertEqual(
+            audits[1].metadata["profile"],
+            "current-state-collateral-correction/1",
+        )
+
+    def test_stale_correction_is_rejected_without_partial_change(self):
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        balance = loan.current_balance
+        with self.assertRaisesMessage(CurrentStateCorrectionError, "changed"):
+            correct_current_state_position(
+                loan.pk,
+                actor=self.actor,
+                reason="Stale correction",
+                expected_revision=balance.revision + 1,
+                loan_date=self.today,
+                principal_amount=500,
+                monthly_interest_rate=2,
+                tenure_months=6,
+                principal_outstanding=400,
+                interest_outstanding=0,
+                fees_outstanding=0,
+                position_date=self.today,
+            )
+        balance.refresh_from_db()
+        self.assertEqual(balance.principal_outstanding, 500)
+        self.assertFalse(
+            LoanChangeLog.objects.filter(
+                loan=loan, event_kind="CURRENT_STATE_CORRECTED"
+            ).exists()
+        )
