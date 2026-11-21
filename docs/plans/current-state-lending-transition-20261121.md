@@ -96,3 +96,10 @@ and atomic voiding for balances already marked `CURRENT_STATE`. It is unreachabl
 from product routes and refuses shadow rows. Activation, payout, closure, collateral
 release and XLSX exchange remain incomplete and must not be inferred from this
 foundation.
+
+**Activation checkpoint:** migration `loans.0104` and an unreachable guarded
+service activate one reviewed shadow only after locking and recomputing legacy
+debt. Fresh collection interest must be explicitly accepted at the calculated
+amount and is materialized into the current row. Stale reviews and integrity
+warnings fail atomically. Origination/payout, closure/release, operator UI and
+production cutover remain incomplete.

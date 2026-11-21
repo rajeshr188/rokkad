@@ -1,6 +1,7 @@
 """Current-position compatibility boundary and monitoring parity."""
 
 from datetime import timedelta
+from decimal import Decimal
 from uuid import uuid4
 
 from django.db import DatabaseError, connection, transaction
@@ -22,7 +23,15 @@ from apps.tenant_apps.loans.services.current_balance_shadow import (
     CurrentBalanceShadowError,
     sync_current_balance_shadow,
 )
-from apps.tenant_apps.loans.models import PawnLoanCurrentBalance, PawnLoanPayment
+from apps.tenant_apps.loans.services.current_state_activation import (
+    CurrentStateActivationError,
+    activate_current_state_balance,
+)
+from apps.tenant_apps.loans.models import (
+    LoanChangeLog,
+    PawnLoanCurrentBalance,
+    PawnLoanPayment,
+)
 
 from . import test_collateral_reappraisal as native
 
@@ -133,6 +142,28 @@ class CurrentPositionTests(WorkspaceTestCase):
         self.assertEqual(repeated.pk, shadow.pk)
         self.assertEqual(repeated.revision, 1)
 
+    def test_activation_rejects_unrecorded_projected_interest(self):
+        shadow = sync_current_balance_shadow(
+            self.loan.pk, as_of_date=self.today, actor=self.actor
+        )
+        with self.assertRaisesMessage(
+            CurrentStateActivationError, "collection interest"
+        ):
+            activate_current_state_balance(
+                self.loan.pk,
+                actor=self.actor,
+                as_of_date=self.today,
+                expected_revision=shadow.revision,
+                expected_fingerprint=shadow.source_fingerprint,
+            )
+        shadow.refresh_from_db()
+        self.assertEqual(shadow.source, "LEGACY_SHADOW")
+        self.assertFalse(
+            LoanChangeLog.objects.filter(
+                loan=self.loan, event_kind="CURRENT_STATE_ACTIVATED"
+            ).exists()
+        )
+
     def test_shadow_sync_never_overwrites_current_state_authority(self):
         shadow = sync_current_balance_shadow(
             self.loan.pk, as_of_date=self.today, actor=self.actor
@@ -227,3 +258,72 @@ class CurrentPositionTests(WorkspaceTestCase):
                 cursor.execute("RESET ROLE")
                 cursor.execute(f"DROP OWNED BY {role}")
                 cursor.execute(f"DROP ROLE {role}")
+
+
+@override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
+    }
+)
+class CurrentStateActivationTests(WorkspaceTestCase):
+    get_test_schema_name = classmethod(lambda cls: "current-state-activation")
+    setup_tenant = classmethod(native.CollateralReappraisalTests.setup_tenant.__func__)
+
+    def setUp(self):
+        native.CollateralReappraisalTests.make_loan(
+            self, method="LATEST_APPRAISAL", age_days=0
+        )
+
+    def test_fresh_complete_shadow_can_accept_collection_interest_and_activate_once(self):
+        shadow = sync_current_balance_shadow(
+            self.loan.pk, as_of_date=self.today, actor=self.actor
+        )
+        position = get_current_loan_position(self.loan.pk, as_of_date=self.today)
+        activated = activate_current_state_balance(
+            self.loan.pk,
+            actor=self.actor,
+            as_of_date=self.today,
+            expected_revision=shadow.revision,
+            expected_fingerprint=shadow.source_fingerprint,
+            accepted_interest_outstanding=position.collection_interest_outstanding,
+        )
+        self.assertEqual(activated.source, "CURRENT_STATE")
+        self.assertEqual(activated.revision, shadow.revision + 1)
+        audit = LoanChangeLog.objects.get(
+            loan=self.loan, event_kind="CURRENT_STATE_ACTIVATED"
+        )
+        self.assertEqual(audit.metadata["profile"], "current-state-activation/1")
+        self.assertEqual(audit.metadata["fingerprint"], shadow.source_fingerprint)
+        self.assertEqual(
+            audit.metadata["accepted_interest"],
+            format(
+                position.collection_interest_outstanding.quantize(Decimal("0.01")),
+                "f",
+            ),
+        )
+        with self.assertRaisesMessage(CurrentStateActivationError, "already"):
+            activate_current_state_balance(
+                self.loan.pk,
+                actor=self.actor,
+                as_of_date=self.today,
+                expected_revision=activated.revision,
+                expected_fingerprint=activated.source_fingerprint,
+            )
+
+    def test_activation_rejects_stale_review_identity(self):
+        shadow = sync_current_balance_shadow(
+            self.loan.pk, as_of_date=self.today, actor=self.actor
+        )
+        with self.assertRaisesMessage(CurrentStateActivationError, "changed"):
+            activate_current_state_balance(
+                self.loan.pk,
+                actor=self.actor,
+                as_of_date=self.today,
+                expected_revision=shadow.revision + 1,
+                expected_fingerprint=shadow.source_fingerprint,
+            )
+        shadow.refresh_from_db()
+        self.assertEqual(shadow.source, "LEGACY_SHADOW")

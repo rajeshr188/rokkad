@@ -30,7 +30,15 @@ cutover path. Tests manually mark a fictional shadow row current only to exercis
 the otherwise unreachable writer. Focused payment/current-position/registry tests
 pass 12 of 12; migration consistency and Django checks pass.
 
-Next add an explicit reviewed activation service that proves a fresh shadow equals
-the legacy recorded balance immediately before changing its source to
-`CURRENT_STATE`. It must remain operator-only until full fictional workflow parity
-and rollback tests pass.
+Migration `loans.0104` and the guarded activation service now add that boundary.
+Activation locks the active loan and shadow, requires the reviewed revision and
+fingerprint, recomputes legacy recorded debt, rejects integrity warnings, and
+requires any unposted collection interest to be explicitly accepted at the exact
+freshly calculated amount. It then materializes that interest, changes authority,
+increments the revision and records one compact activation audit atomically.
+
+The service remains unreachable from routes and is not a bulk-cutover mechanism.
+Focused activation/payment tests cover stale review rejection, unaccepted
+collection interest, single activation, payment compatibility and audit values.
+Next add current-state origination/payout and closure/release writers before any
+operator activation UI or production cutover is considered.

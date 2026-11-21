@@ -14,6 +14,22 @@ class CurrentBalanceShadowError(ValueError):
     pass
 
 
+def shadow_values(loan, balance, as_of_date):
+    return {
+        "principal": format(balance.principal_outstanding, "f"),
+        "interest": format(balance.interest_outstanding, "f"),
+        "fees": format(balance.fees_outstanding, "f"),
+        "position_date": as_of_date.isoformat(),
+        "state": loan.state,
+    }
+
+
+def shadow_fingerprint(values):
+    return hashlib.sha256(
+        json.dumps(values, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+
+
 @transaction.atomic
 def sync_current_balance_shadow(
     loan_id: int, *, as_of_date: date, actor=None
@@ -21,16 +37,8 @@ def sync_current_balance_shadow(
     """Copy one supported recorded balance without becoming read authority."""
     loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
     balance = get_pawn_loan_balance(loan, as_of_date=as_of_date)
-    values = {
-        "principal": format(balance.principal_outstanding, "f"),
-        "interest": format(balance.interest_outstanding, "f"),
-        "fees": format(balance.fees_outstanding, "f"),
-        "position_date": as_of_date.isoformat(),
-        "state": loan.state,
-    }
-    fingerprint = hashlib.sha256(
-        json.dumps(values, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
+    values = shadow_values(loan, balance, as_of_date)
+    fingerprint = shadow_fingerprint(values)
     existing = (
         PawnLoanCurrentBalance.objects.select_for_update().filter(loan=loan).first()
     )

@@ -1,0 +1,113 @@
+"""Guarded activation of a reconciled shadow balance as current-state authority."""
+
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
+from django.db import transaction
+
+from apps.tenant_apps.loans.models import (
+    LoanChangeLog,
+    PawnLoan,
+    PawnLoanCurrentBalance,
+)
+from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
+from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
+from apps.tenant_apps.loans.services.current_balance_shadow import (
+    shadow_fingerprint,
+    shadow_values,
+)
+
+
+class CurrentStateActivationError(ValueError):
+    pass
+
+
+@transaction.atomic
+def activate_current_state_balance(
+    loan_id: int,
+    *,
+    actor,
+    as_of_date: date,
+    expected_revision: int,
+    expected_fingerprint: str,
+    accepted_interest_outstanding=None,
+) -> PawnLoanCurrentBalance:
+    """Activate only an unchanged, complete shadow with no unrecorded interest."""
+    if actor is None:
+        raise CurrentStateActivationError("Activation requires an authorized actor.")
+    if type(as_of_date) is not date:
+        raise CurrentStateActivationError("Activation requires its business date.")
+
+    loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
+    if loan.state != "ACTIVE":
+        raise CurrentStateActivationError("Only an active loan can be activated.")
+    try:
+        shadow = PawnLoanCurrentBalance.objects.select_for_update().get(loan=loan)
+    except PawnLoanCurrentBalance.DoesNotExist as exc:
+        raise CurrentStateActivationError("Create and review a shadow balance first.") from exc
+    if shadow.source != PawnLoanCurrentBalance.Source.LEGACY_SHADOW:
+        raise CurrentStateActivationError("The loan is already current-state authoritative.")
+    if shadow.revision != expected_revision or shadow.source_fingerprint != expected_fingerprint:
+        raise CurrentStateActivationError("The reviewed shadow changed; reconcile it again.")
+    if shadow.position_date != as_of_date:
+        raise CurrentStateActivationError("Activation date must match the reviewed shadow date.")
+
+    recorded = get_pawn_loan_balance(loan, as_of_date=as_of_date)
+    fingerprint = shadow_fingerprint(shadow_values(loan, recorded, as_of_date))
+    if fingerprint != shadow.source_fingerprint:
+        raise CurrentStateActivationError("Legacy recorded debt changed; reconcile it again.")
+    position = get_current_loan_position(loan.pk, as_of_date=as_of_date)
+    if not position.complete:
+        raise CurrentStateActivationError(
+            "Current position has unresolved integrity warnings and cannot be activated."
+        )
+    accepted_interest = position.recorded_interest_outstanding
+    if position.projected_interest != 0:
+        try:
+            accepted_interest = Decimal(str(accepted_interest_outstanding)).quantize(
+                Decimal("0.01")
+            )
+        except (InvalidOperation, TypeError, ValueError) as exc:
+            raise CurrentStateActivationError(
+                "Accept the freshly calculated collection interest before activation."
+            ) from exc
+        if accepted_interest != position.collection_interest_outstanding:
+            raise CurrentStateActivationError(
+                "Accepted interest must match the freshly calculated collection interest."
+            )
+
+    before_interest = shadow.interest_outstanding
+    shadow.interest_outstanding = accepted_interest
+    shadow.source = PawnLoanCurrentBalance.Source.CURRENT_STATE
+    shadow.revision += 1
+    shadow.updated_by = actor
+    shadow.save(
+        update_fields=(
+            "interest_outstanding",
+            "source",
+            "revision",
+            "updated_by",
+            "updated_at",
+        )
+    )
+    LoanChangeLog.objects.create(
+        workspace_id=loan.workspace_id,
+        loan=loan,
+        event_kind="CURRENT_STATE_ACTIVATED",
+        from_state=loan.state,
+        to_state=loan.state,
+        reason="",
+        actor=actor,
+        metadata={
+            "profile": "current-state-activation/1",
+            "balance_id": shadow.pk,
+            "position_date": as_of_date.isoformat(),
+            "fingerprint": fingerprint,
+            "recorded_interest_before": format(before_interest, "f"),
+            "accepted_interest": format(accepted_interest, "f"),
+            "projected_interest_materialized": format(
+                position.projected_interest, "f"
+            ),
+        },
+    )
+    return shadow
