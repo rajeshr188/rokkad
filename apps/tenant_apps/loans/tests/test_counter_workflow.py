@@ -23,6 +23,8 @@ class CounterAmountTests(native.MonitoringPresentationTests):
         summary = get_loan_summary(self.loan, as_of_date=self.today)
         self.assertEqual(result.context['collection_position'].balance, summary.balance)
         self.assertEqual(result.context['balance'].total_due, 1000)
+        self.assertEqual(result.context['current_position'].recorded_total_due, 1000)
+        self.assertEqual(result.context['current_position'].total_economic_exposure, 1080)
         self.assertEqual(summary.balance.total_due, 1080)
         self.assertContains(result, 'Total to collect')
         self.assertContains(result, '1,080')

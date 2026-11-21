@@ -39,6 +39,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanRenewal,
 )
 from apps.tenant_apps.loans.selectors import (
+    get_current_loan_position,
     get_pawn_loan_balance,
     get_pawn_loan_collateral_valuation,
     get_pawn_loan_delinquency,
@@ -598,6 +599,21 @@ def pawn_loan_detail(request, pk):
             )
         except (ObjectDoesNotExist, ValidationError, ValueError) as exc:
             context["risk_error"] = str(exc)
+        if (
+            financial_inputs is not None
+            and context.get("exposure") is not None
+            and context.get("delinquency") is not None
+        ):
+            try:
+                context["current_position"] = get_current_loan_position(
+                    loan.pk,
+                    as_of_date=context["today"],
+                    financial_inputs=financial_inputs,
+                    exposure=context["exposure"],
+                    delinquency=context["delinquency"],
+                )
+            except (ObjectDoesNotExist, ValidationError, ValueError) as exc:
+                context["risk_error"] = str(exc)
         try:
             context["collateral_valuation"] = get_pawn_loan_collateral_valuation(
                 loan.pk, as_of_date=context["today"], _exposure=context.get("exposure")
@@ -624,6 +640,7 @@ def pawn_loan_detail(request, pk):
                 _delinquency=context.get("delinquency"),
                 _collateral=context.get("collateral_valuation"),
                 financial_inputs=financial_inputs,
+                current_position=context.get("current_position"),
             )
         except (ObjectDoesNotExist, ValidationError, ValueError) as exc:
             context["risk_error"] = str(exc)

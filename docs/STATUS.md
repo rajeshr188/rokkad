@@ -31,6 +31,12 @@ writer, migration, import or production data. Ruff and Django checks pass; 11
 focused current-position/efficiency tests and 41 broader risk/monitoring tests pass.
 See the [implementation record](implementation/current-state-position-slice-20261121.md).
 
+Ordinary active-loan detail now prepares that position from its existing shared
+inputs and exposes it alongside unchanged balance/collection/exposure context.
+The 36 counter workflow/detail tests pass. Borrower and dashboard aggregates remain
+on their existing readers until their recorded-versus-collection semantics are
+explicitly mapped; no broad caller replacement is inferred.
+
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
 execution is preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md);
