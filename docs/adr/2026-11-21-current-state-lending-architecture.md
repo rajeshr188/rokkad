@@ -20,23 +20,24 @@ atomic actions. A lightweight before/after change log records who changed materi
 facts and when; that log is for accountability and diagnosis, not a second ledger
 or the source of financial balances.
 
-Payments remain first-class business records. Current principal is derived from
-original principal, recorded principal payments and explicit owner adjustments;
-it is not an unexplained editable total. Interest and fees use one documented
-current calculation/adjustment contract. Collateral custody changes remain explicit
-user actions with actor and time.
+Payments remain first-class business records, while the accepted current balance
+row is operational truth. Normal payment actions atomically add a payment and
+reduce that row. An authorized owner may replace a mistaken accepted balance only
+through an explicit correction that records concise before/after values, reason,
+actor and time. Interest and fees follow the same current-row contract. Collateral
+custody changes remain explicit user actions with actor and time.
 
 Monitoring remains a first-class capability. It consumes current loan position,
 current collateral valuation, current rates and maturity/default rules. A saved
 assessment is a replaceable calculation result with freshness/error state, not
 immutable financial evidence. Relevant changes invalidate it and allow recalculation.
 
-The supported customer exchange is one documented XLSX workbook with stable
-Rokkad record identifiers and sheets for customers, loans, collateral, payments
-and rates. Import validates types, references, identifiers and totals, previews
-creates/updates/skips/errors, applies a confirmed batch atomically and retains the
-uploaded workbook plus a result log. Ordinary exchange does not reconstruct
-historical actors or replay a financial event graph.
+The supported customer exchange is one documented XLSX workbook with ordinary
+relationship keys and sheets for customers, loans, collateral, payments and rates.
+Import validates types, references, identifiers and totals, then applies the whole
+workbook atomically to an empty prepared Workspace. It does not merge, update
+existing business rows, retain the uploaded workbook as evidence, stage a review
+package, reconstruct historical actors or replay a financial event graph.
 
 Workspace isolation, authorization, database transactions, backups, issued
 documents required for business use and safe import validation remain mandatory.
