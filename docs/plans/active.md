@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-17
+updated: 2026-11-21
 tags: [plans, housekeeping, release, simplification]
 ---
 
@@ -12,7 +12,44 @@ selected remaining work. The [17 November snapshot](../archive/context/2026-11-1
 preserves the old execution history and superseded directions without keeping
 rejected experiments or expired release windows active.
 
-## Current sequence
+## Current sequence: current-state lending transition
+
+1. **Checkpoint the decision without changing runtime behavior.** Review the new
+   [ADR](../adr/2026-11-21-current-state-lending-architecture.md), constitution,
+   roadmap and [transition plan](current-state-lending-transition-20261121.md).
+   Preserve the unrelated shelved-prototype documentation edits as a distinct
+   concern. This checkpoint changes no schema, writer, import or production data.
+2. **Inventory the exact ordinary Pawn dependency graph.** Map current balance,
+   payment, collateral, monitoring, report, document, import and recovery readers/
+   writers. Separate ordinary Pawn from Khata, Funding, auctions, Notify and
+   statutory retention. Confirm applicable retention obligations before selecting
+   any stored evidence for retirement.
+3. **Introduce one canonical current-position read boundary.** Adapt existing
+   supported records first. Prove parity for native, paper/opening, corrected and
+   closed examples. Do not create another stored balance or change writers.
+4. **Move Loan Health and ordinary product reads.** Monitoring consumes current
+   position, current valuation/rates and maturity/default rules. Saved assessments
+   remain replaceable freshness/error results, never financial posting evidence.
+5. **Replace writers one responsibility at a time.** New loan/payout, payments,
+   adjustments, closure/release and supported correction become authorized atomic
+   current-state actions with explicit payment/custody records and lightweight
+   before/after audit. Stop each replaced creation path after reconciliation.
+6. **Deliver the XLSX business contract.** Export first, then validated preview and
+   atomic import for customers, loans, collateral, payments and rates using stable
+   Rokkad IDs. Do not reconstruct historical actors or replay lifecycle events.
+7. **Freeze and retire only through exact reviewed scopes.** Preserve legacy reads,
+   issued documents, backups and rollback until reconciled. No blanket data or code
+   deletion follows from the architecture decision.
+
+The first implementation slice is only the current-position interface, parity
+tests and Loan Health adoption. It does not change production writers, migrations,
+imports or retained evidence.
+
+## Superseded 17 November sequence retained for transition context
+
+The numbered sequence below is no longer the selected product direction. Its
+release identities, completed acceptance and retained-work warnings remain useful
+context; its evidence-heavy next steps are not authority for new work.
 
 1. **Close the current working set without mixing responsibilities.** Release
    `f5e98bd9` is deployed and

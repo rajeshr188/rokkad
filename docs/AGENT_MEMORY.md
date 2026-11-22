@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-18
+updated: 2026-11-21
 tags: [agents, context, architecture]
 ---
 
@@ -14,6 +14,22 @@ preserves all earlier wording, including superseded experiments. Its historical
 approvals are not authority to repeat an operation.
 
 ## Current product direction
+
+- The owner selected the [current-state lending architecture](adr/2026-11-21-current-state-lending-architecture.md)
+  on 21 November. Ordinary Pawn is an owner-operated register, calculator,
+  monitoring assistant, document system and portable store of accepted current
+  records. Keep explicit payments and custody actions, authorized atomic
+  corrections, a lightweight before/after audit, Workspace isolation, backups and
+  required issued documents. Do not expand immutable evidence, historical replay,
+  source-identity or version-matched recovery architecture for ordinary Pawn.
+  Transition reads first through one canonical current position, then monitoring,
+  writers and XLSX exchange. Existing records remain readable until separately
+  reconciled and retired. Khata, Funding, auctions, Notify and statutory retention
+  require separate decisions.
+
+  The older bullets below remain compatibility and release context during the
+  transition. Where they require expanding immutable evidence, replay or
+  provenance for ordinary Pawn, this 21 November decision takes precedence.
 
 - Ordinary loan detail has one enhanced Tabs layout; do not restore an owner-facing
   layout choice. Keep complete Classic rendering only as the no-JavaScript/error

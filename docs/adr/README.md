@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-16
+updated: 2026-11-21
 tags: [adr, decisions]
 related: [../README.md, decision-log.md]
 ---
@@ -15,6 +15,10 @@ Accepted and historical architecture decisions live here.
 - [Khata agreements](2026-10-01-khata-agreement-design.md): confirmed rules and accepted local backend slices; integration and pilot gates remain under review.
 
 ## Current ADRs
+
+- [Current-state lending architecture](2026-11-21-current-state-lending-architecture.md):
+  current accepted records drive ordinary Pawn; retain explicit payments/custody,
+  simple authorized corrections, lightweight audit, monitoring and XLSX exchange.
 
 - [Focused flexible-bullet setup and reviewed defaults](2026-11-16-focused-flexible-loan-setup.md): one initial DRAFT product, essential-first lending setup, clear scope/date guidance and separate monitoring; preserve the restored financial lifecycle.
 
