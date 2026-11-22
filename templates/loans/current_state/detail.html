@@ -4,6 +4,9 @@
 <div class="container py-3" style="max-width: 1050px">
   <div class="d-flex justify-content-between gap-3 flex-wrap mb-3"><div><h1 class="h3 mb-1">{{ loan.loan_number }}</h1><p class="text-muted mb-0">{{ loan.borrower.display_name }} · {{ loan.get_state_display }}</p></div><a class="btn btn-outline-secondary align-self-start" href="{% url 'workspace_slug_loan_list' request.workspace.slug %}">All loans</a></div>
   {% if action_error %}<div class="alert alert-danger">{{ action_error }}</div>{% endif %}
+  {% if can_view_loan_health %}
+    <p><a href="{% url 'workspace_loans:pawn_risk_portfolio' request.workspace.slug %}">Loan Health</a></p>
+  {% endif %}
   <section class="card mb-4" aria-labelledby="amount-due-heading">
     <div class="card-body">
       <h2 class="h5" id="amount-due-heading">Total recorded due</h2>

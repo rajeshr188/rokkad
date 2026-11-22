@@ -7,6 +7,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.tenant_apps.loans.access import (
+    LOANS_SETUP_ACTION,
     loans_action_required,
     loans_workspace_required,
 )
@@ -144,6 +145,9 @@ def detail(request, pk):
         {
             "loan": loan,
             "balance": balance,
+            "can_view_loan_health": request.loans_workspace_access.can(
+                LOANS_SETUP_ACTION
+            ),
             "releases": loan.releases.order_by("-pk"),
             **forms,
         },

@@ -16,6 +16,7 @@ from apps.tenant_apps.loans.services.current_state_payments import (
     record_current_state_payment,
     void_current_state_payment,
 )
+from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
 
 from . import test_collateral_reappraisal as native
 
@@ -123,3 +124,23 @@ class CurrentStatePaymentTests(WorkspaceTestCase):
                 expected_revision=balance.revision + 1,
             )
         self.assertFalse(PawnLoanPayment.objects.exists())
+
+    def test_payment_invalidates_and_refreshes_accepted_exposure(self):
+        balance = self.activate_balance()
+        snapshot = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
+        self.assertEqual(snapshot.status, "CURRENT")
+        self.assertEqual(snapshot.exposure, 1025)
+
+        record_current_state_payment(
+            self.loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=balance.revision,
+        )
+        snapshot.refresh_from_db()
+        self.assertEqual(snapshot.status, "STALE")
+
+        snapshot = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
+        self.assertEqual(snapshot.status, "CURRENT")
+        self.assertEqual(snapshot.exposure, 925)

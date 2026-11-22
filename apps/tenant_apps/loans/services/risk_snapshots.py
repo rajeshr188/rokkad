@@ -28,6 +28,7 @@ from apps.tenant_apps.loans.selectors.financial_inputs import (
 )
 from apps.tenant_apps.loans.selectors.current_position import (
     get_current_loan_position,
+    get_current_state_position_overrides,
 )
 from apps.tenant_apps.loans.selectors.risk import get_pawn_loan_risk_assessment
 from apps.tenant_apps.loans.selectors.risk_portfolio import (
@@ -71,33 +72,41 @@ def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
     before = _source_fingerprint(loan_id, workspace_id, as_of_date)
     exposure = None
     try:
-        inputs = get_pawn_loan_financial_inputs(loan_id, as_of_date=as_of_date)
-        exposure = get_pawn_loan_exposure(
-            loan_id, as_of_date=as_of_date, financial_inputs=inputs
+        overrides = get_current_state_position_overrides(
+            (loan_id,), as_of_date=as_of_date
         )
-        require_consistent_exposure(exposure)
-        delinquency = get_pawn_loan_delinquency(
-            loan_id, as_of_date=as_of_date, financial_inputs=inputs
-        )
+        if loan_id in overrides.errors:
+            raise RiskSnapshotRefreshError(overrides.errors[loan_id])
+        current_position = overrides.positions.get(loan_id)
+        if current_position is None:
+            inputs = get_pawn_loan_financial_inputs(loan_id, as_of_date=as_of_date)
+            exposure = get_pawn_loan_exposure(
+                loan_id, as_of_date=as_of_date, financial_inputs=inputs
+            )
+            delinquency = get_pawn_loan_delinquency(
+                loan_id, as_of_date=as_of_date, financial_inputs=inputs
+            )
+            from apps.tenant_apps.loans.selectors.transaction_coverage import (
+                recorded_position_coverage,
+            )
+
+            inputs = replace(
+                inputs,
+                transaction_coverage=recorded_position_coverage(
+                    inputs.loan, as_of_date, financial_inputs=inputs, exposure=exposure
+                ),
+            )
+            current_position = get_current_loan_position(
+                loan_id,
+                as_of_date=as_of_date,
+                financial_inputs=inputs,
+                exposure=exposure,
+                delinquency=delinquency,
+            )
+        exposure = current_position.exposure
+        delinquency = current_position.delinquency
         collateral = get_pawn_loan_collateral_valuation(
             loan_id, as_of_date=as_of_date, evidence_at=evidence_at, _exposure=exposure
-        )
-        from apps.tenant_apps.loans.selectors.transaction_coverage import (
-            recorded_position_coverage,
-        )
-
-        inputs = replace(
-            inputs,
-            transaction_coverage=recorded_position_coverage(
-                inputs.loan, as_of_date, financial_inputs=inputs, exposure=exposure
-            ),
-        )
-        current_position = get_current_loan_position(
-            loan_id,
-            as_of_date=as_of_date,
-            financial_inputs=inputs,
-            exposure=exposure,
-            delinquency=delinquency,
         )
         assessment = get_pawn_loan_risk_assessment(
             loan_id,
@@ -146,9 +155,10 @@ def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
             input_fingerprint=after,
             assessed_at=timezone.now(),
         )
-        values["source_provenance"][
-            "transactions"
-        ] = inputs.transaction_coverage.evidence()
+        if current_position.financial_inputs is not None:
+            values["source_provenance"][
+                "transactions"
+            ] = current_position.financial_inputs.transaction_coverage.evidence()
         if snapshot is None:
             snapshot = LoanRiskSnapshot.objects.create(loan=loan, **values)
         else:
@@ -558,6 +568,19 @@ def _source_fingerprint(loan_id, workspace_id, as_of_date):
         "as_of": as_of_date.isoformat(),
         "loan": {k: str(v) for k, v in loan.items()},
     }
+    from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
+
+    balance = (
+        PawnLoanCurrentBalance.objects.filter(
+            workspace_id=workspace_id,
+            loan_id=loan_id,
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+        )
+        .values_list("revision", "source_fingerprint")
+        .first()
+    )
+    if balance is not None:
+        payload["accepted_balance"] = balance
     corrections = PawnLoan.change_log.rel.related_model.objects.filter(
         workspace_id=workspace_id, loan_id=loan_id, event_kind="COLLATERAL_CORRECTED"
     ).aggregate(count=Count("pk"), max_pk=Max("pk"))
