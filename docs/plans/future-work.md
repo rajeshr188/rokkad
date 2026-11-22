@@ -19,6 +19,33 @@ designs and decisions stay in their linked plans and ADRs. The older
 Release requirements such as production media verification stay in their acceptance
 plans; shelving an idea must not hide a release blocker.
 
+## FW-035: Web origination experience prototype
+
+**Captured / shelved:** 2026-11-19. **Decision owner:** project owner.
+**State:** Future work; no visual direction selected. **Priority/date:** unscheduled.
+
+Phase 1 audited the current owner-pawnbroker and counter-staff journey from borrower
+lookup through collateral, offer review, payout confirmation, pawn-ticket printing
+and cancelled/failed-print recovery. The editable
+[FigJam journey map](https://www.figma.com/board/LZvDnMDDS4161YhETVDOky)
+separates observed behavior, friction and proposals. The owner accepted all four
+prototype boundaries: printing remains after recorded payout, the official number
+remains allocated at approval, existing payout and identical-reprint permissions
+remain unchanged, and payout evidence remains the payment date plus explicit
+paid-and-reviewed confirmation.
+
+Three image concepts were generated but deliberately not selected or implemented:
+a guided four-step counter flow, a split collateral/offer workbench, and a progressive
+ledger with completed sections collapsing above payout confirmation. Resume by
+reviewing or regenerating those three directions, selecting one visual target, and
+then building a frontend prototype before considering production code.
+
+This future work may change presentation, navigation, grouping, next-action guidance
+and print-failure explanation only. It has no authority to change loan lifecycle
+state, number allocation, authorization, payout evidence, financial calculations,
+document identity or existing writers. Reconfirm the current branch and live UI when
+resuming; the 19 November images are exploration, not an implementation specification.
+
 ## Current review: 15 November 2026
 
 The [operational efficiency work](../implementation/development-deployment-efficiency-20261115.md)

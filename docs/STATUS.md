@@ -1,11 +1,31 @@
 ---
 status: active
 owner: project
-updated: 2026-11-18
+updated: 2026-11-21
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Current-state lending direction (21 November 2026)
+
+The owner selected a simpler ordinary Pawn product boundary. Current accepted
+loan, payment, collateral, rate and valuation records will drive business behavior;
+authorized corrections may update operational truth atomically and retain a
+lightweight before/after audit rather than immutable compensation graphs. Explicit
+payments and custody actions, Workspace isolation, authorization, backups and
+required issued documents remain. Monitoring remains first-class and will consume
+one canonical current loan position plus current valuation, rates and maturity/
+default rules. Supported business exchange will become a validated, previewed,
+atomic XLSX workbook rather than historical financial replay.
+
+The accepted [architecture decision](adr/2026-11-21-current-state-lending-architecture.md)
+and [transition plan](plans/current-state-lending-transition-20261121.md) supersede
+further evidence-heavy expansion for ordinary Pawn. No application, schema,
+production data, import, monitoring or retained evidence changed in this
+documentation checkpoint. Existing records stay readable. The first application
+slice is a canonical current-position read boundary with parity tests and Loan
+Health adoption; writers and retirement remain later gated phases.
 
 ## Phase 1 web redesign audit (19 November 2026)
 
@@ -40,6 +60,11 @@ loan state, numbering, permissions, payout evidence or their existing writers.
 The recommended first prototypes are the unified find-or-create borrower handoff,
 the collateral-to-offer review, and ticket-ready print recovery. No application,
 financial writer, permission or numbering behavior changed.
+
+The owner subsequently shelved Phase 2 on 19 November. Three visual explorations
+exist, but no direction is selected and no prototype or application code is started.
+Resume only through [FW-035](plans/future-work.md#fw-035-web-origination-experience-prototype)
+with fresh branch/UI review and the accepted boundaries above.
 
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical
