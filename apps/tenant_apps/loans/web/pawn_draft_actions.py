@@ -212,9 +212,14 @@ def pawn_draft_amounts(request):
 @never_cache
 @preserve_counter_return
 def pawn_loan_create(request):
+    from apps.tenant_apps.loans.current_state_rollout import (
+        current_state_lending_enabled,
+    )
+
     from .entry_presentation import entry_presentation, presentation_errors
 
-    selected, presentation = entry_presentation(request)
+    current_state = current_state_lending_enabled(request.loans_workspace)
+    selected, presentation = entry_presentation(request, current_state=current_state)
     request.loan_entry_presentation = presentation
     if presentation["entry_path_blocked"]:
         return render(
@@ -227,14 +232,7 @@ def pawn_loan_create(request):
                 ),
             },
         )
-    from apps.tenant_apps.loans.current_state_rollout import (
-        current_state_lending_enabled,
-    )
-
-    current_state = current_state_lending_enabled(request.loans_workspace)
-    if selected == "paper" and (
-        not current_state or not presentation["entry_purpose_is_workspace_default"]
-    ):
+    if selected == "paper":
         from .recorded_history import paper_history_entry
 
         return paper_history_entry(request)
@@ -275,6 +273,23 @@ def pawn_loan_create(request):
         initial=initial,
         can_override_ltv=request.loans_workspace_access.can("loan.ltv.override"),
     )
+    number_context = None
+    earlier_initial = {}
+    if (
+        current_state
+        and request.method == "GET"
+        and request.GET.get("numbering_lane") == "earlier"
+    ):
+        number_context = _pawn_number_preview_context(form, current_state=True)
+        preview = number_context["selected_number_preview"] or {}
+        if preview.get("earlier_number"):
+            earlier_initial = {
+                "numbering_lane": "earlier",
+                "earlier_loan_number": preview["earlier_number"],
+            }
+            form.initial["loan_date"] = form.fields["loan_date"].clean(
+                preview["earlier_date"]
+            )
     if presentation["entry_changing"] and not form.data.get("tenure_months"):
         try:
             series = form.fields["series"].clean(form.data.get("series"))
@@ -335,7 +350,7 @@ def pawn_loan_create(request):
         else None
     )
     completion_form = (
-        PawnCurrentStateConfirmationForm(completion_data)
+        PawnCurrentStateConfirmationForm(completion_data, initial=earlier_initial)
         if current_state
         else PawnImmediateCompletionForm(
             completion_data, initial={"effective_date": timezone.localdate()}
@@ -429,6 +444,9 @@ def pawn_loan_create(request):
             if loan is not None:
                 if current_state:
                     request.session["current_state_loan_saved"] = loan.pk
+                    request.session["current_state_loan_saved_earlier"] = bool(
+                        completion_form.cleaned_data["earlier_loan_number"]
+                    )
                     return redirect(
                         "workspace_loans:current_state_detail",
                         pk=loan.pk,
@@ -463,7 +481,10 @@ def pawn_loan_create(request):
             "photos_required": collateral_photos_required(request.loans_workspace.pk),
             "can_review_loan": True,
             "submission_reference_error": token_error,
-            **_pawn_number_preview_context(form, current_state=current_state),
+            **(
+                number_context
+                or _pawn_number_preview_context(form, current_state=current_state)
+            ),
             **routine_entry_context(request, form, purpose="direct"),
             **layout_context,
             **presentation,

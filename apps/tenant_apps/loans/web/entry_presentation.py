@@ -41,7 +41,7 @@ EXCLUDED = {
 }
 
 
-def entry_presentation(request):
+def entry_presentation(request, *, current_state=False):
     """Return the Workspace-selected entry path and retain posted form values."""
     posted = request.method == "POST"
     # The selected route is a Workspace setting. Old query/form values are
@@ -74,7 +74,10 @@ def entry_presentation(request):
             running_series(request.loans_workspace).values_list("pk", flat=True)[:2]
         )
         series = choices[0] if len(choices) == 1 else None
-    if archive or old_series:
+    if current_state:
+        workspace_default = True
+        entry_path_blocked = False
+    elif archive or old_series:
         purpose = "paper"
         changing = False
         workspace_default = False
