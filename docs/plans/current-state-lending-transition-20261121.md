@@ -171,10 +171,14 @@ explicitly unapproved.
 
 **Gated owner-workflow checkpoint:** one default-off current-state UI now covers
 new loan/payout, split payment, payment void, current-position correction,
-collateral correction and zero-balance closure/release. Existing create/detail
-routes delegate only when `CURRENT_STATE_LENDING_ENABLED=true`; legacy loans remain
-on their existing path. Fictional end-to-end verification passes. Production flag
-activation, reconciliation and retirement of superseded writers remain unapproved.
+collateral correction and zero-balance closure/release. New Loan uses the shared
+form only when the rollout flag and Workspace allowlist both permit it. Detail
+selects the servicing page from the loan's accepted balance source, including
+after pilot origination is switched off. Legacy loans retain their existing
+servicing path. Fictional request tests cover origination through release and
+printing. A local rollback rehearsal also verified that a recorded pilot loan
+can accept a payment with pilot origination off. Production flag activation,
+reconciliation and retirement of superseded writers remain unapproved.
 
 **Aggregate-read checkpoint:** one bounded current-state overlay supplies accepted
 rows to borrower warning, Party history, Workspace dashboard, business overview and
