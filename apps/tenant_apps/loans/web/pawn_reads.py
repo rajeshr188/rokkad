@@ -11,7 +11,7 @@ from django.core.exceptions import (
     ValidationError,
 )
 from django.db.models import Q
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.http import HttpResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -26,6 +26,7 @@ from apps.tenant_apps.loans.services.pawn_disbursal import preview_approved_disb
 from apps.tenant_apps.party.selectors import party_identification
 
 from apps.tenant_apps.loans.access import loans_workspace_required
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.domain import (
     PawnLoanState,
     TransactionKind,
@@ -35,6 +36,7 @@ from apps.tenant_apps.loans.selectors.directory import loan_directory_page
 from apps.tenant_apps.loans.models import (
     CollateralAppraisal,
     PawnLoan,
+    PawnLoanCurrentBalance,
     PawnLoanEvent,
     PawnLoanRenewal,
 )
@@ -308,6 +310,17 @@ def pawn_loan_list(request):
 @never_cache
 def pawn_loan_detail(request, pk):
     loan = _pawn_loan_for_workspace(request, pk)
+    if (
+        current_state_lending_enabled(request.loans_workspace)
+        and PawnLoanCurrentBalance.objects.filter(
+            loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
+        ).exists()
+    ):
+        return redirect(
+            "workspace_loans:current_state_detail",
+            workspace_slug=request.loans_workspace.slug,
+            pk=loan.pk,
+        )
     if loan.is_imported_closed_position:
         from datetime import date
         from apps.tenant_apps.loans.services.closed_position import read_position
