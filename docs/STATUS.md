@@ -7,6 +7,10 @@ tags: [status, release, housekeeping]
 
 # Status
 
+The pilot setup checklist links to Business Data for earlier loans and
+continues directly to licence and numbering. The legacy paper-loan setup
+choices remain available outside the pilot.
+
 The loan journey guide has been removed. Current-state detail now foregrounds
 borrower and agreement details, accepted balances, payment and release actions,
 and ticket printing. The collateral tab exposes individual and combined labels,
