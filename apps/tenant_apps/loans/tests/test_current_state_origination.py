@@ -505,3 +505,23 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(loan.state, "CLOSED")
         self.assertEqual(item.custody_state, "WITH_CUSTOMER")
         self.assertEqual(PawnLoanRelease.objects.filter(loan=loan).count(), 1)
+        detail = client.get(detail_url)
+        self.assertContains(detail, "Total recorded due")
+        ticket_url = reverse(
+            "workspace_loans:pawn_loan_ticket_pdf",
+            kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},
+        )
+        self.assertContains(detail, ticket_url)
+        ticket = client.get(ticket_url)
+        self.assertEqual(ticket.status_code, 200)
+        self.assertEqual(ticket["Content-Type"], "application/pdf")
+        release = PawnLoanRelease.objects.get(loan=loan)
+        self.assertContains(detail, f"Release memo {release.release_number}")
+        release_url = reverse(
+            "workspace_loans:pawn_release_memo_pdf",
+            kwargs={"workspace_slug": self.tenant.slug, "release_pk": release.pk},
+        )
+        self.assertContains(detail, release_url)
+        memo = client.get(release_url)
+        self.assertEqual(memo.status_code, 200)
+        self.assertEqual(memo["Content-Type"], "application/pdf")

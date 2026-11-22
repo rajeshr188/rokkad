@@ -7,6 +7,14 @@ tags: [status, release, housekeeping]
 
 # Status
 
+Current-state servicing now surfaces the total recorded due and links to
+retained approval-backed tickets and available release memos. The ticket endpoint
+also renders a printable current record for current-state loans without an approval
+snapshot. An automatically calculated payoff remains open before final review.
+The balance date also advances on payment and cannot establish the date through
+which interest was last accounted for.
+PR #51 stays unmerged during this work.
+
 ## Current-state preview (22 November 2026)
 
 [Draft PR #51](https://github.com/rajeshr188/rokkad/pull/51) is open against `main`.
