@@ -48,11 +48,19 @@ the accepted current row then becomes operational truth.
 4. Rehearse export/import only in an empty fictional Workspace.
 5. Review and activate a small owner-selected loan cohort individually.
 6. Compare dashboard, Party, borrower and monitoring totals; hold discrepancies.
-7. Enable the current-state workflow for the pilot Workspace/deployment only after
-   the activated cohort is clean. Keep the workbook exchange off until separately
-   accepted.
+7. Enable the current-state workflow only after the activated cohort is clean.
+   The current flag is deployment-wide and changes new-loan creation across the
+   deployment. For a single-Workspace pilot on shared infrastructure, use an
+   isolated deployment or implement and verify Workspace-scoped gating before
+   enabling the flag. Keep the workbook exchange off until separately accepted.
 8. Observe errors, monitoring freshness, payment/closure behavior and backups
    through an agreed pilot window before expanding the cohort.
 
 Do not remove old tables or historical reads during this release. Superseded
 writers are retired only after the pilot reconciles and rollback has been proven.
+
+Disabling the flag hides the new workflow but leaves accepted balances and
+payments in place. Before production activation, rehearse recovery after a
+committed activation and payment in a disposable environment. Verify that the
+recovered loan still shows the payment and the same outstanding balance under
+the restricted runtime role.
