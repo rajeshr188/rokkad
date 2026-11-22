@@ -473,7 +473,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "workspace_loans:current_state_create",
             kwargs={"workspace_slug": self.tenant.slug},
         )
-        self.assertContains(client.get(url), "Skip this number")
+        LoanEntryPreference.objects.update_or_create(
+            workspace=self.tenant,
+            license=None,
+            series=None,
+            defaults={"purpose": "PAPER"},
+        )
+        entry = client.get(url, {"include_old_series": "on"})
+        self.assertContains(entry, "Skip this number")
+        self.assertContains(entry, "Save active loan")
+        self.assertNotContains(entry, 'name="intent_token"')
         loan_count = self.tenant.pawn_loans.count()
         response = client.post(
             url,
@@ -856,3 +865,43 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         memo = client.get(release_url)
         self.assertEqual(memo.status_code, 200)
         self.assertEqual(memo["Content-Type"], "application/pdf")
+
+        sequence.refresh_from_db()
+        sequence.starting_number = sequence.next_number = 10
+        sequence.live_start_date = self.today
+        sequence.save()
+        earlier = client.get(create_url, {"series": loan.series_id})
+        reference = earlier.context["selected_number_preview"]["earlier_number"]
+        earlier_borrower = Party.objects.create(display_name="Earlier borrower")
+        response = client.post(
+            create_url,
+            {
+                **payload,
+                "borrower": earlier_borrower.pk,
+                "submission_token": earlier.context["submission_token"],
+                "numbering_lane": "earlier",
+                "earlier_loan_number": reference,
+            },
+        )
+        recorded = PawnLoanCurrentBalance.objects.get(loan__borrower=earlier_borrower)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(recorded.loan.loan_number, reference)
+        self.assertEqual(recorded.loan.loan_date, self.today)
+        self.assertFalse(PawnLoanEvent.objects.filter(loan=recorded.loan).exists())
+        self.assertContains(client.get(response.url), "numbering_lane=earlier")
+        another = client.get(
+            create_url, {"series": loan.series_id, "numbering_lane": "earlier"}
+        )
+        self.assertEqual(
+            another.context["completion_form"]["numbering_lane"].value(), "earlier"
+        )
+        self.assertNotEqual(
+            another.context["completion_form"]["earlier_loan_number"].value(), reference
+        )
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, 10)
+        live = client.get(create_url, {"series": loan.series_id})
+        self.assertEqual(
+            live.context["selected_number_preview"]["value"],
+            f"{sequence.prefix}{10:0{sequence.width}d}",
+        )

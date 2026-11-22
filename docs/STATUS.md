@@ -66,6 +66,10 @@ requires a verified boundary and checks the number and date under the series
 lock without advancing live issuance.
 The earlier lane suggests the lowest available number and the latest earlier
 loan date for the selected series. Switching to live suggests today's date.
+After an earlier save, Record another loan keeps the series and earlier lane
+when an earlier number remains available.
+Pilot New Loan uses the shared form even when a Workspace previously selected
+paper entry. The legacy setting still applies outside the pilot.
 The series can retain skipped earlier numbers independently of the live counter.
 Both manual entry and historical import reject those numbers. Staff with
 loan setup permission can mark a number skipped from New Loan.
