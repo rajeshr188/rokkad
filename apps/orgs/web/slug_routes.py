@@ -193,12 +193,6 @@ def workspace_slug_loan_list(request, workspace_slug):
 @login_required
 def workspace_slug_loan_create(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    from django.conf import settings
-
-    if settings.CURRENT_STATE_LENDING_ENABLED:
-        from apps.tenant_apps.loans.web.current_state_actions import create
-
-        return create(request)
     from apps.tenant_apps.loans.views import pawn_loan_create
 
     return pawn_loan_create(request)

@@ -19,6 +19,11 @@ that transaction rolled back. A separate local copy committed activation and a
 The restricted runtime role verified the payment and 920 outstanding in the
 correct Workspace context. Production rollout awaits verification and owner review.
 
+Preview feedback identified a regression in New Loan. The branch now uses the
+existing counter entry form for borrower search, collateral editing, estimates,
+date and number preview. The final payout action uses the current-state writer.
+The updated UI and payout path are pending verification.
+
 ## Current-state lending direction (21 November 2026)
 
 The owner selected a simpler ordinary Pawn boundary. Current accepted loan,

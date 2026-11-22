@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django import forms
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -230,6 +231,7 @@ def pawn_loan_create(request):
         from .recorded_history import paper_history_entry
 
         return paper_history_entry(request)
+    current_state = settings.CURRENT_STATE_LENDING_ENABLED
     token = (
         request.POST.get("submission_token", "") if request.method == "POST" else None
     )
@@ -316,7 +318,11 @@ def pawn_loan_create(request):
             "can_override_interest": request.loans_workspace_access.can("loan.approve")
         },
     )
-    can_complete_new_loan = _can_review_payout(request)
+    can_complete_new_loan = (
+        request.loans_workspace_access.can("loan.disburse")
+        if current_state
+        else _can_review_payout(request)
+    )
     completion_form = PawnImmediateCompletionForm(
         (
             request.POST
@@ -362,7 +368,10 @@ def pawn_loan_create(request):
                         actor=request.user,
                         token=token,
                         effective_date=completion_form.cleaned_data["effective_date"],
+                        current_state=current_state,
                     )
+            elif current_state:
+                raise ValueError("Confirm the payout to record this loan.")
             else:
                 loan, created = submit_new_draft(
                     command,
@@ -374,6 +383,15 @@ def pawn_loan_create(request):
             _add_pawn_draft_error(form, formset, exc)
         else:
             if loan is not None:
+                if current_state:
+                    messages.success(
+                        request, f"{loan.display_reference} recorded and paid out."
+                    )
+                    return redirect(
+                        "workspace_loans:current_state_detail",
+                        pk=loan.pk,
+                        workspace_slug=request.workspace.slug,
+                    )
                 if request.POST.get("action") == "complete":
                     messages.success(
                         request,
@@ -394,6 +412,7 @@ def pawn_loan_create(request):
             "formset": formset,
             "completion_form": completion_form,
             "can_complete_new_loan": can_complete_new_loan,
+            "current_state_entry": current_state,
             "can_manage_loan_setup": request.loans_workspace_access.can(
                 "workspace.settings.manage"
             ),

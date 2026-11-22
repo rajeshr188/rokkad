@@ -3,6 +3,7 @@
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
+from django.utils import timezone
 
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
@@ -16,6 +17,9 @@ from apps.tenant_apps.loans.services.current_balance_shadow import (
 )
 from apps.tenant_apps.loans.services.number_allocation import (
     allocate_pawn_loan_number,
+)
+from apps.tenant_apps.loans.services.origination_settings import (
+    collateral_photos_required,
 )
 from apps.tenant_apps.loans.services.pawn_drafts import (
     CreatePawnDraftCommand,
@@ -51,7 +55,21 @@ def originate_current_state_loan(
     interest = _money(initial_interest, "Initial interest")
     fees = _money(initial_fees, "Initial fees")
     loan = create_pawn_draft(command, actor=actor)
+    return _activate_new_current_state_loan(
+        loan, actor=actor, interest=interest, fees=fees
+    )
+
+
+def _activate_new_current_state_loan(loan, *, actor, interest=0, fees=0):
     require_loan_action(loan, actor, "loan.disburse")
+    if loan.loan_date > timezone.localdate():
+        raise CurrentStateOriginationError("Loan date cannot be in the future.")
+    if collateral_photos_required(loan.workspace_id):
+        for item in loan.collateral_items.prefetch_related("photos"):
+            if not any(not photo.is_blank_legacy_image for photo in item.photos.all()):
+                raise CurrentStateOriginationError(
+                    f"Collateral {item.description} requires at least one photograph."
+                )
     allocation = allocate_pawn_loan_number(series=loan.series, actor=actor)
 
     loan.loan_number = allocation.value
