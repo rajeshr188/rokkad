@@ -36,23 +36,27 @@ def get_workspace_pawn_loan_dashboard_summary(*, workspace):
             continue
         try:
             balances.append(get_pawn_loan_balance(loan.pk, as_of_date=as_of_date))
-        except (PawnLoanBalanceSelectorError, ValueError):
+        except PawnLoanBalanceSelectorError, ValueError:
             unavailable_count += 1
 
     total_due = sum(
         (
-            balance.recorded_total_due
-            if hasattr(balance, "recorded_total_due")
-            else balance.total_due
+            (
+                balance.recorded_total_due
+                if hasattr(balance, "recorded_total_due")
+                else balance.total_due
+            )
             for balance in balances
         ),
         Decimal("0"),
     )
     total_interest = sum(
         (
-            getattr(balance, "recorded_interest_outstanding", None)
-            if hasattr(balance, "recorded_interest_outstanding")
-            else balance.interest_outstanding
+            (
+                getattr(balance, "recorded_interest_outstanding", None)
+                if hasattr(balance, "recorded_interest_outstanding")
+                else balance.interest_outstanding
+            )
             for balance in balances
         ),
         Decimal("0"),
@@ -71,7 +75,9 @@ def get_workspace_pawn_loan_dashboard_summary(*, workspace):
         "loan_progress": loan_progress,
         "pawn_loan_counts": {
             "draft": sum(loan.state == PawnLoanState.DRAFT.value for loan in loans),
-            "approved": sum(loan.state == PawnLoanState.APPROVED.value for loan in loans),
+            "approved": sum(
+                loan.state == PawnLoanState.APPROVED.value for loan in loans
+            ),
             "active": len(active),
             "closed": closed_count,
             "cancelled": cancelled_count,

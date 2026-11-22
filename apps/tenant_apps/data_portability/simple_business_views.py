@@ -80,7 +80,5 @@ def export(request):
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         ),
     )
-    response["Content-Disposition"] = (
-        'attachment; filename="rokkad-business-data.xlsx"'
-    )
+    response["Content-Disposition"] = 'attachment; filename="rokkad-business-data.xlsx"'
     return response

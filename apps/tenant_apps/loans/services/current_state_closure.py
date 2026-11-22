@@ -69,7 +69,9 @@ def close_current_state_loan(
         raise CurrentStateClosureError("Closure requires its business date.")
     request_key = str(request_key).strip()
     if not request_key or len(request_key) > 120:
-        raise CurrentStateClosureError("Closure requires a request key up to 120 characters.")
+        raise CurrentStateClosureError(
+            "Closure requires a request key up to 120 characters."
+        )
 
     loan = PawnLoan.objects.select_for_update().select_related("series").get(pk=loan_id)
     require_loan_action(loan, actor, "loan.release")
@@ -77,7 +79,9 @@ def close_current_state_loan(
         loan=loan, request_key=request_key, loan_event__isnull=True
     ).first()
     if existing is not None:
-        return CurrentStateClosureResult(loan=loan, release=existing, already_closed=True)
+        return CurrentStateClosureResult(
+            loan=loan, release=existing, already_closed=True
+        )
     if loan.state != "ACTIVE":
         raise CurrentStateClosureError("Only an active loan can be closed.")
     if effective_date < loan.loan_date or effective_date > timezone.localdate():
@@ -93,14 +97,16 @@ def close_current_state_loan(
     if balance.source != PawnLoanCurrentBalance.Source.CURRENT_STATE:
         raise CurrentStateClosureError("A legacy shadow balance cannot be closed here.")
     if balance.revision != expected_revision:
-        raise CurrentStateClosureError("The loan balance changed; review closure again.")
+        raise CurrentStateClosureError(
+            "The loan balance changed; review closure again."
+        )
     if balance.total_due != 0:
-        raise CurrentStateClosureError("Pay the accepted balance in full before closure.")
+        raise CurrentStateClosureError(
+            "Pay the accepted balance in full before closure."
+        )
 
     items = tuple(
-        PawnCollateralItem.objects.select_for_update()
-        .filter(loan=loan)
-        .order_by("pk")
+        PawnCollateralItem.objects.select_for_update().filter(loan=loan).order_by("pk")
     )
     if not items:
         raise CurrentStateClosureError("Closure requires recorded collateral.")

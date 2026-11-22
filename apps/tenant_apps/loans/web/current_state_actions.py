@@ -6,9 +6,18 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from apps.tenant_apps.loans.access import loans_action_required, loans_workspace_required
-from apps.tenant_apps.loans.models import PawnLoan, PawnLoanCurrentBalance, PawnLoanPayment
-from apps.tenant_apps.loans.services.current_state_closure import close_current_state_loan
+from apps.tenant_apps.loans.access import (
+    loans_action_required,
+    loans_workspace_required,
+)
+from apps.tenant_apps.loans.models import (
+    PawnLoan,
+    PawnLoanCurrentBalance,
+    PawnLoanPayment,
+)
+from apps.tenant_apps.loans.services.current_state_closure import (
+    close_current_state_loan,
+)
 from apps.tenant_apps.loans.services.current_state_corrections import (
     correct_current_state_collateral,
     correct_current_state_position,
@@ -80,8 +89,10 @@ def create(request):
     if request.method == "POST" and form.is_valid() and collateral.is_valid():
         rows = tuple(
             CollateralDraftInput(
-                description=row["description"], quantity=row["quantity"],
-                metal=row["metal"], gross_weight=row["gross_weight"],
+                description=row["description"],
+                quantity=row["quantity"],
+                metal=row["metal"],
+                gross_weight=row["gross_weight"],
                 net_weight=row["net_weight"],
                 purity_percentage=row["purity_percentage"],
                 latest_appraised_value=row["appraised_value"],
@@ -151,7 +162,9 @@ def detail(request, pk):
                     messages.success(request, "Current loan position corrected.")
                     return _detail_url(request, loan)
             elif action == "collateral-correction":
-                item = get_object_or_404(loan.collateral_items, pk=request.POST.get("item_id"))
+                item = get_object_or_404(
+                    loan.collateral_items, pk=request.POST.get("item_id")
+                )
                 form = CurrentStateCollateralCorrectionForm(
                     request.POST, prefix=f"item-{item.pk}"
                 )
@@ -225,8 +238,10 @@ def _forms(loan, balance):
         item.pk: CurrentStateCollateralCorrectionForm(
             prefix=f"item-{item.pk}",
             initial={
-                "description": item.description, "quantity": item.quantity,
-                "metal": item.metal, "gross_weight": item.gross_weight,
+                "description": item.description,
+                "quantity": item.quantity,
+                "metal": item.metal,
+                "gross_weight": item.gross_weight,
                 "net_weight": item.net_weight,
                 "purity_percentage": item.purity_percentage,
                 "appraised_value": item.latest_appraised_value,

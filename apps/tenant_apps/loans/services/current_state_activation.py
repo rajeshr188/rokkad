@@ -44,18 +44,31 @@ def activate_current_state_balance(
     try:
         shadow = PawnLoanCurrentBalance.objects.select_for_update().get(loan=loan)
     except PawnLoanCurrentBalance.DoesNotExist as exc:
-        raise CurrentStateActivationError("Create and review a shadow balance first.") from exc
+        raise CurrentStateActivationError(
+            "Create and review a shadow balance first."
+        ) from exc
     if shadow.source != PawnLoanCurrentBalance.Source.LEGACY_SHADOW:
-        raise CurrentStateActivationError("The loan is already current-state authoritative.")
-    if shadow.revision != expected_revision or shadow.source_fingerprint != expected_fingerprint:
-        raise CurrentStateActivationError("The reviewed shadow changed; reconcile it again.")
+        raise CurrentStateActivationError(
+            "The loan is already current-state authoritative."
+        )
+    if (
+        shadow.revision != expected_revision
+        or shadow.source_fingerprint != expected_fingerprint
+    ):
+        raise CurrentStateActivationError(
+            "The reviewed shadow changed; reconcile it again."
+        )
     if shadow.position_date != as_of_date:
-        raise CurrentStateActivationError("Activation date must match the reviewed shadow date.")
+        raise CurrentStateActivationError(
+            "Activation date must match the reviewed shadow date."
+        )
 
     recorded = get_pawn_loan_balance(loan, as_of_date=as_of_date)
     fingerprint = shadow_fingerprint(shadow_values(loan, recorded, as_of_date))
     if fingerprint != shadow.source_fingerprint:
-        raise CurrentStateActivationError("Legacy recorded debt changed; reconcile it again.")
+        raise CurrentStateActivationError(
+            "Legacy recorded debt changed; reconcile it again."
+        )
     position = get_current_loan_position(loan.pk, as_of_date=as_of_date)
     if not position.complete:
         raise CurrentStateActivationError(
@@ -105,9 +118,7 @@ def activate_current_state_balance(
             "fingerprint": fingerprint,
             "recorded_interest_before": format(before_interest, "f"),
             "accepted_interest": format(accepted_interest, "f"),
-            "projected_interest_materialized": format(
-                position.projected_interest, "f"
-            ),
+            "projected_interest_materialized": format(position.projected_interest, "f"),
         },
     )
     return shadow

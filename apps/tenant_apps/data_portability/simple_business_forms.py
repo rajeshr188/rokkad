@@ -25,19 +25,27 @@ class SimpleBusinessImportForm(forms.Form):
         self.fields["license"].queryset = LoanLicense.objects.filter(
             workspace=workspace, is_active=True
         ).order_by("license_number")
-        self.fields["series"].queryset = LoanSeries.objects.filter(
-            workspace=workspace, is_active=True
-        ).select_related("license").order_by("license_id", "code")
-        self.fields["product_version"].queryset = LoanProductVersion.objects.filter(
-            product__workspace=workspace, product__is_active=True, status="ACTIVE"
-        ).select_related("product").order_by("product__code", "version")
+        self.fields["series"].queryset = (
+            LoanSeries.objects.filter(workspace=workspace, is_active=True)
+            .select_related("license")
+            .order_by("license_id", "code")
+        )
+        self.fields["product_version"].queryset = (
+            LoanProductVersion.objects.filter(
+                product__workspace=workspace, product__is_active=True, status="ACTIVE"
+            )
+            .select_related("product")
+            .order_by("product__code", "version")
+        )
         for field in self.fields.values():
             field.widget.attrs["class"] = (
                 "form-check-input"
                 if isinstance(field.widget, forms.CheckboxInput)
-                else "form-select"
-                if isinstance(field.widget, forms.Select)
-                else "form-control"
+                else (
+                    "form-select"
+                    if isinstance(field.widget, forms.Select)
+                    else "form-control"
+                )
             )
 
     def clean(self):
@@ -45,5 +53,7 @@ class SimpleBusinessImportForm(forms.Form):
         license_ = data.get("license")
         series = data.get("series")
         if license_ and series and series.license_id != license_.pk:
-            self.add_error("series", "Choose a series belonging to the selected licence.")
+            self.add_error(
+                "series", "Choose a series belonging to the selected licence."
+            )
         return data

@@ -109,7 +109,9 @@ def correct_current_state_position(
     loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
     require_loan_action(loan, actor, "data.edit")
     if loan.state != "ACTIVE":
-        raise CurrentStateCorrectionError("Only an active current-state loan can be corrected.")
+        raise CurrentStateCorrectionError(
+            "Only an active current-state loan can be corrected."
+        )
     balance = _locked_balance(loan, expected_revision)
     latest_payment = (
         PawnLoanPayment.objects.filter(loan=loan).order_by("-payment_date").first()
@@ -121,17 +123,17 @@ def correct_current_state_position(
 
     original = _values(loan, balance)
     principal = _decimal(principal_amount, "Principal amount", Decimal("0.01"))
-    rate = _decimal(
-        monthly_interest_rate, "Monthly interest rate", Decimal("0.000001")
-    )
+    rate = _decimal(monthly_interest_rate, "Monthly interest rate", Decimal("0.000001"))
     outstanding = _decimal(
         principal_outstanding, "Principal outstanding", Decimal("0.01")
     )
-    interest = _decimal(
-        interest_outstanding, "Interest outstanding", Decimal("0.01")
-    )
+    interest = _decimal(interest_outstanding, "Interest outstanding", Decimal("0.01"))
     fees = _decimal(fees_outstanding, "Fees outstanding", Decimal("0.01"))
-    if principal <= 0 or rate < 0 or any(value < 0 for value in (outstanding, interest, fees)):
+    if (
+        principal <= 0
+        or rate < 0
+        or any(value < 0 for value in (outstanding, interest, fees))
+    ):
         raise CurrentStateCorrectionError(
             "Principal must be positive and rate and balances must be nonnegative."
         )
@@ -226,13 +228,19 @@ def correct_current_state_collateral(
     loan = PawnLoan.objects.select_for_update().get(pk=item.loan_id)
     require_loan_action(loan, actor, "data.edit")
     if loan.state != "ACTIVE":
-        raise CurrentStateCorrectionError("Only active-loan collateral can be corrected.")
+        raise CurrentStateCorrectionError(
+            "Only active-loan collateral can be corrected."
+        )
     balance = _locked_balance(loan, expected_revision)
     if type(quantity) is not int or not 1 <= quantity <= 10000:
-        raise CurrentStateCorrectionError("Collateral quantity must be between 1 and 10,000.")
+        raise CurrentStateCorrectionError(
+            "Collateral quantity must be between 1 and 10,000."
+        )
     description = str(description).strip()
     if not description or len(description) > 255:
-        raise CurrentStateCorrectionError("Collateral description is required up to 255 characters.")
+        raise CurrentStateCorrectionError(
+            "Collateral description is required up to 255 characters."
+        )
 
     before = _item_values(item)
     item.description = description
