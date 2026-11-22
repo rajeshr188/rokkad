@@ -6,6 +6,7 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 
+from apps.tenant_apps.loans.domain import LoanDocumentKind
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     PawnLoanCurrentBalance,
@@ -17,7 +18,7 @@ from apps.tenant_apps.loans.services.current_balance_shadow import (
     shadow_values,
 )
 from apps.tenant_apps.loans.services.number_allocation import (
-    allocate_pawn_loan_number,
+    allocate_number,
     preserve_paper_loan_number,
 )
 from apps.tenant_apps.loans.services.origination_settings import (
@@ -84,9 +85,9 @@ def _activate_new_current_state_loan(
     require_loan_action(loan, actor, "loan.disburse")
     if loan.loan_date > timezone.localdate():
         raise CurrentStateOriginationError("Loan date cannot be in the future.")
-    paid_earlier = accepted_principal is not None or accepted_balance_date is not None
+    custom_balance = accepted_principal is not None or accepted_balance_date is not None
     principal, balance_date = loan.principal_amount, loan.loan_date
-    if paid_earlier:
+    if custom_balance:
         principal = _money(accepted_principal, "Accepted principal")
         if principal > loan.principal_amount:
             raise CurrentStateOriginationError(
@@ -105,16 +106,15 @@ def _activate_new_current_state_loan(
                 raise CurrentStateOriginationError(
                     f"Collateral {item.description} requires at least one photograph."
                 )
-    if paper_loan_number and not paid_earlier:
-        raise CurrentStateOriginationError(
-            "A paper loan number is only for Paid earlier."
-        )
     loan.loan_number = (
-        preserve_paper_loan_number(
-            series=loan.series, reference=paper_loan_number, actor=actor
-        )
+        preserve_paper_loan_number(series=loan.series, reference=paper_loan_number)
         if paper_loan_number
-        else allocate_pawn_loan_number(series=loan.series, actor=actor).value
+        else allocate_number(
+            series=loan.series,
+            document_kind=LoanDocumentKind.PAWN_LOAN,
+            actor=actor,
+            skip_occupied_pawn_numbers=True,
+        ).value
     )
     loan.state = "ACTIVE"
     loan.updated_by = actor
@@ -151,7 +151,6 @@ def _activate_new_current_state_loan(
             "profile": "current-state-origination/1",
             "balance_id": balance.pk,
             "position_date": balance_date.isoformat(),
-            "payout_timing": "paid_earlier" if paid_earlier else "paid_now",
             "principal": format(balance.principal_outstanding, "f"),
             "interest": format(balance.interest_outstanding, "f"),
             "fees": format(balance.fees_outstanding, "f"),

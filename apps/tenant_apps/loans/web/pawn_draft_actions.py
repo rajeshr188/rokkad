@@ -335,10 +335,7 @@ def pawn_loan_create(request):
         else None
     )
     completion_form = (
-        PawnCurrentStateConfirmationForm(
-            completion_data,
-            initial={"payout_timing": "earlier" if selected == "paper" else "now"},
-        )
+        PawnCurrentStateConfirmationForm(completion_data)
         if current_state
         else PawnImmediateCompletionForm(
             completion_data, initial={"effective_date": timezone.localdate()}
@@ -376,10 +373,7 @@ def pawn_loan_create(request):
             elif request.POST.get("action") == "complete":
                 if completion_form.is_valid():
                     opening = {}
-                    if (
-                        current_state
-                        and completion_form.cleaned_data["payout_timing"] == "earlier"
-                    ):
+                    if current_state:
                         opening = {
                             name: completion_form.cleaned_data[name]
                             for name in (
@@ -452,7 +446,7 @@ def pawn_loan_create(request):
             "photos_required": collateral_photos_required(request.loans_workspace.pk),
             "can_review_loan": True,
             "submission_reference_error": token_error,
-            **_pawn_number_preview_context(form),
+            **_pawn_number_preview_context(form, current_state=current_state),
             **routine_entry_context(request, form, purpose="direct"),
             **layout_context,
             **presentation,
@@ -821,9 +815,15 @@ def pawn_loan_cancel(request, pk):
     return _reason_transition(request, pk, "cancel")
 
 
-def _safe_preview(series, kind):
+def _safe_preview(series, kind, *, current_state=False):
     try:
-        return {"value": preview_number(series=series, document_kind=kind).value}
+        return {
+            "value": preview_number(
+                series=series,
+                document_kind=kind,
+                skip_occupied_pawn_numbers=current_state,
+            ).value
+        }
     except NumberAllocationError as exc:
         return {"error": str(exc)}
     except ValueError as exc:
@@ -875,10 +875,12 @@ def _add_pawn_draft_error(form, formset, exc):
     form.add_error(None, str(exc))
 
 
-def _pawn_number_preview_context(form):
+def _pawn_number_preview_context(form, *, current_state=False):
     """Preview selectable series without reserving or consuming a number."""
     previews = {
-        str(series.pk): _safe_preview(series, LoanDocumentKind.PAWN_LOAN)
+        str(series.pk): _safe_preview(
+            series, LoanDocumentKind.PAWN_LOAN, current_state=current_state
+        )
         for series in form.fields["series"].queryset
     }
     selected = str(form["series"].value() or "")

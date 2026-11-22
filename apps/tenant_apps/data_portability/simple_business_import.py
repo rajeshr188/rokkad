@@ -311,7 +311,7 @@ def _advance_sequence(config, series, document_kind, references):
         raise SimpleBusinessImportError(
             f"{document_kind} reference exceeds the configured sequence."
         )
-    if sequence.next_number <= largest:
+    if document_kind != "PAWN_LOAN" and sequence.next_number <= largest:
         sequence.next_number = largest + 1
         sequence.save(update_fields=("next_number", "updated_at"))
 

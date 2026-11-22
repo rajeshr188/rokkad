@@ -681,13 +681,12 @@ class PawnCurrentStateConfirmationForm(forms.Form):
     paper_loan_number = forms.CharField(
         required=False,
         max_length=64,
-        label="Existing paper loan number",
-        help_text="For Paid earlier only. Leave blank only if no number was issued.",
-    )
-    payout_timing = forms.ChoiceField(
-        choices=[("now", "Paid now"), ("earlier", "Paid earlier")],
-        required=False,
-        initial="now",
+        label="Keep an existing loan number",
+        help_text=(
+            "Enter the issued number and verify the actual loan date above. "
+            "Leave blank to use the next number. An existing number at or ahead "
+            "of the next number will be skipped when automatic numbering reaches it."
+        ),
     )
     accepted_balance_date = forms.DateField(
         required=False,
@@ -695,7 +694,11 @@ class PawnCurrentStateConfirmationForm(forms.Form):
         widget=forms.DateInput(attrs={"type": "date"}),
     )
     accepted_principal = forms.DecimalField(
-        required=False, min_value=0, max_digits=18, decimal_places=2
+        required=False,
+        min_value=0,
+        max_digits=18,
+        decimal_places=2,
+        label="Principal still due",
     )
     initial_interest = forms.DecimalField(
         required=False,
@@ -712,25 +715,25 @@ class PawnCurrentStateConfirmationForm(forms.Form):
         label="Fees still due",
     )
     confirmed = forms.BooleanField(
-        label=_("I paid the borrower the amount shown on the loan date."),
+        label=_("I confirm the loan was paid out and the entered facts are correct."),
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
     )
 
     def clean(self):
         data = super().clean()
-        if data.get("payout_timing") == "earlier":
-            for field in (
-                "accepted_balance_date",
-                "accepted_principal",
-                "initial_interest",
-                "initial_fees",
-            ):
+        balance_fields = (
+            "accepted_balance_date",
+            "accepted_principal",
+            "initial_interest",
+            "initial_fees",
+        )
+        if any(
+            data.get(field) is not None or field in self.errors
+            for field in balance_fields
+        ):
+            for field in balance_fields:
                 if data.get(field) is None and field not in self.errors:
                     self.add_error(field, "Enter the accepted amount or date.")
-        elif data.get("paper_loan_number"):
-            self.add_error(
-                "paper_loan_number", "Select Paid earlier to keep a paper number."
-            )
         return data
 
 

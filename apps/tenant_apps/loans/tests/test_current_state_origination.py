@@ -152,7 +152,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         sequence = LoanNumberSequence.objects.get(
             series=self.loan.series, document_kind="PAWN_LOAN"
         )
-        counter = sequence.next_number + 5
+        next_number = sequence.next_number
+        counter = next_number + 1
         reference = f"{sequence.prefix}{counter:0{sequence.width}d}"
         loan = originate_current_state_loan(
             self.command(),
@@ -165,7 +166,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertEqual(loan.loan_number, reference)
         sequence.refresh_from_db()
-        self.assertEqual(sequence.next_number, counter + 1)
+        self.assertEqual(sequence.next_number, next_number)
+        automatic = originate_current_state_loan(self.command(), actor=self.actor)
+        self.assertEqual(
+            automatic.loan_number, f"{sequence.prefix}{next_number:0{sequence.width}d}"
+        )
+        automatic = originate_current_state_loan(self.command(), actor=self.actor)
+        self.assertEqual(
+            automatic.loan_number, f"{sequence.prefix}{counter + 1:0{sequence.width}d}"
+        )
         with self.assertRaisesMessage(ValueError, "already in use"):
             originate_current_state_loan(
                 self.command(),
@@ -498,14 +507,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         sequence = LoanNumberSequence.objects.get(
             series=loan.series, document_kind="PAWN_LOAN"
         )
-        reference = f"{sequence.prefix}{sequence.next_number + 1:0{sequence.width}d}"
+        next_number = sequence.next_number
+        reference = f"{sequence.prefix}{next_number:0{sequence.width}d}"
         paper_response = client.post(
             create_url,
             {
                 **payload,
                 "borrower": paper_borrower.pk,
                 "submission_token": client.get(create_url).context["submission_token"],
-                "payout_timing": "earlier",
                 "accepted_balance_date": self.today.isoformat(),
                 "accepted_principal": "400",
                 "initial_interest": "12",
@@ -523,6 +532,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(paper.loan.loan_number, reference)
         self.assertEqual(paper.total_due, 415)
         self.assertFalse(PawnLoanEvent.objects.filter(loan=paper.loan).exists())
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, next_number)
+        preview = client.get(create_url, {"series": loan.series_id})
+        self.assertEqual(
+            preview.context["selected_number_preview"]["value"],
+            f"{sequence.prefix}{next_number + 1:0{sequence.width}d}",
+        )
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, next_number)
 
         response = client.post(
             detail_url,
