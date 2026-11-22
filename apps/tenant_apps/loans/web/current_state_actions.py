@@ -19,6 +19,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanPayment,
 )
 from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
+from apps.tenant_apps.loans.selectors.navigation import get_pawn_loan_series_navigation
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.services.current_state_closure import (
     close_current_state_loan,
@@ -55,7 +56,7 @@ def _require_enabled(request):
 
 def _loan(request, pk):
     loan = get_object_or_404(
-        PawnLoan.objects.select_related("borrower", "series", "license"),
+        PawnLoan.objects.select_related("borrower", "series", "license", "created_by"),
         pk=pk,
         workspace=request.loans_workspace,
     )
@@ -85,7 +86,11 @@ def _recent_changes(loan):
         "REVERSAL_RECORDED": "Reversal recorded",
         "RELEASE_COMPLETED": "Collateral returned",
     }
-    changes = loan.change_log.filter(event_kind__in=labels).order_by("-pk")[:10]
+    changes = (
+        loan.change_log.filter(event_kind__in=labels)
+        .select_related("actor")
+        .order_by("-pk")[:10]
+    )
     return [(labels[change.event_kind], change) for change in changes]
 
 
@@ -223,11 +228,34 @@ def detail(request, pk):
     )
     if show_saved_confirmation:
         request.session.pop("current_state_loan_saved")
+    tabs = (
+        ("overview", "Overview"),
+        ("payments", "Payments"),
+        ("collateral", "Collateral"),
+        ("documents", "Documents & history"),
+    )
+    active_tab = request.GET.get("tab", "overview")
+    if active_tab not in dict(tabs):
+        active_tab = "overview"
+    if request.POST.get("action") == "collateral-correction":
+        active_tab = "collateral"
+    elif payoff_form.is_bound or request.POST.get("action") in {
+        "payment",
+        "close",
+        "confirm-interest",
+    }:
+        active_tab = "payments"
+    elif request.POST.get("action") == "position-correction":
+        active_tab = "overview"
     return render(
         request,
         "loans/current_state/detail.html",
         {
             "loan": loan,
+            "series_navigation": get_pawn_loan_series_navigation(loan),
+            "tabs": tabs,
+            "active_tab": active_tab,
+            "can_edit_borrower": access.can("contact.edit") or access.can("data.edit"),
             "balance": balance,
             "risk": risk,
             "risk_is_current": bool(
