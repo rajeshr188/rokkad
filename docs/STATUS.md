@@ -28,6 +28,8 @@ production activation. A flag-off release may review shadows, but it must
 not activate real loans or treat disabling the flag as a servicing rollback.
 The per-loan activation command now also rejects apply while servicing is off;
 review remains available.
+The rollout now also requires an explicit Workspace slug for loan entry,
+servicing, activation and workbook import. An empty list enables no Workspaces.
 
 ## Current-state preview (22 November 2026)
 

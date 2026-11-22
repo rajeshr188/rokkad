@@ -6,6 +6,8 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+
 from .access import require_access
 from .simple_business_data import export_simple_business_data
 from .simple_business_forms import SimpleBusinessImportForm
@@ -27,6 +29,8 @@ def _require_enabled():
 @require_http_methods(["GET", "POST"])
 def exchange(request):
     _require_enabled()
+    if not current_state_lending_enabled(request.workspace):
+        raise Http404('Current-state servicing is not enabled for this Workspace.')
     require_access(request.workspace.pk, request.user, "commit")
     form = SimpleBusinessImportForm(
         request.POST if request.method == "POST" else None,

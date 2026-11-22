@@ -206,10 +206,10 @@ def workspace_slug_loan_table(request, workspace_slug):
 
 @login_required
 def workspace_slug_loan_detail(request, workspace_slug, pk):
-    _get_workspace_from_slug(workspace_slug)
-    from django.conf import settings
+    workspace = _get_workspace_from_slug(workspace_slug)
+    from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 
-    if settings.CURRENT_STATE_LENDING_ENABLED:
+    if current_state_lending_enabled(workspace):
         from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
 
         if PawnLoanCurrentBalance.objects.filter(

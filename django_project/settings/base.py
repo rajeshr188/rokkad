@@ -437,6 +437,9 @@ SIMPLE_BUSINESS_EXCHANGE_ENABLED = env.bool(
 )
 # New current-row loan writers remain private until the transition rehearsal passes.
 CURRENT_STATE_LENDING_ENABLED = env.bool("CURRENT_STATE_LENDING_ENABLED", default=False)
+CURRENT_STATE_LENDING_WORKSPACE_SLUGS = env.list(
+    "CURRENT_STATE_LENDING_WORKSPACE_SLUGS", default=[]
+)
 
 THOUSAND_SEPARATOR = ","
 DECIMAL_SEPARATOR = "."

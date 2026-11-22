@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import Http404
@@ -16,6 +15,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanCurrentBalance,
     PawnLoanPayment,
 )
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.services.current_state_closure import (
     close_current_state_loan,
 )
@@ -43,8 +43,8 @@ from .current_state_forms import (
 )
 
 
-def _require_enabled():
-    if not settings.CURRENT_STATE_LENDING_ENABLED:
+def _require_enabled(request):
+    if not current_state_lending_enabled(request.loans_workspace):
         raise Http404("Current-state lending is not enabled.")
 
 
@@ -75,7 +75,7 @@ def _detail_url(request, loan):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def create(request):
-    _require_enabled()
+    _require_enabled(request)
     from .pawn_draft_actions import pawn_loan_create
 
     return pawn_loan_create(request)
@@ -85,7 +85,7 @@ def create(request):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def detail(request, pk):
-    _require_enabled()
+    _require_enabled(request)
     loan, balance = _loan(request, pk)
     forms = _forms(loan, balance)
     can_confirm_interest = request.loans_workspace_access.can("data.edit")
@@ -201,7 +201,7 @@ def detail(request, pk):
 @loans_action_required("workspace.settings.manage")
 @require_POST
 def void_payment(request, pk, payment_pk):
-    _require_enabled()
+    _require_enabled(request)
     loan, balance = _loan(request, pk)
     payment = get_object_or_404(PawnLoanPayment, pk=payment_pk, loan=loan)
     form = CurrentStateVoidPaymentForm(request.POST)

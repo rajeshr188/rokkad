@@ -291,7 +291,11 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         )
         self.assertEqual(response.status_code, 404)
 
-    @override_settings(SIMPLE_BUSINESS_EXCHANGE_ENABLED=True)
+    @override_settings(
+        SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=['simple-business-apply'],
+    )
     def test_enabled_owner_route_exports_and_applies_the_workbook(self):
         client = self.make_workspace_client()
         client.force_login(self.actor)

@@ -327,8 +327,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         overview = get_business_overview(workspace=self.tenant)
         self.assertEqual(overview["unavailable_balance_count"], 0)
 
-    def test_current_state_routes_are_hidden_by_default(self):
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=['different-workspace'],
+    )
+    def test_current_state_routes_are_hidden_outside_the_pilot(self):
         self.start_active_trial()
+        LoanEntryPreference.objects.update_or_create(
+            workspace=self.tenant,
+            license=None,
+            series=None,
+            defaults={'purpose': 'DIRECT'},
+        )
         client = self.make_workspace_client()
         client.force_login(self.actor)
         response = client.get(
@@ -338,8 +348,17 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
         )
         self.assertEqual(response.status_code, 404)
+        entry = client.get(
+            reverse('workspace_slug_loan_create', kwargs={'workspace_slug': self.tenant.slug})
+        )
+        self.assertTemplateUsed(entry, 'loans/pawn/routine_entry.html')
+        self.assertContains(entry, 'name="effective_date"')
+        self.assertNotContains(entry, 'Save active loan')
 
-    @override_settings(CURRENT_STATE_LENDING_ENABLED=True)
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=['current-state-origination'],
+    )
     def test_owner_ui_completes_current_state_loan_journey(self):
         self.start_active_trial()
         LoanEntryPreference.objects.update_or_create(

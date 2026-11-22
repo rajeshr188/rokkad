@@ -50,10 +50,11 @@ the accepted current row then becomes operational truth.
    Stop at non-authoritative shadows in production. Rehearse activation and
    compare dashboard, Party, borrower and monitoring totals on an isolated copy.
 6. Before activating any production loan, verify that the intended pilot Workspace
-   has access to current-state servicing. The deployment-wide flag also changes
-   new-loan creation; do not enable it on shared production for a single-Workspace
-   pilot. Use an isolated deployment or implement and verify Workspace-scoped
-   gating first. Keep workbook exchange off until separately accepted.
+   has access to current-state servicing. Both the deployment flag and an exact
+   Workspace slug in the comma-separated CURRENT_STATE_LENDING_WORKSPACE_SLUGS
+   setting are required. An empty list enables no Workspaces. Keep workbook
+   exchange off until separately accepted. Import requires pilot servicing;
+   read-only export does not.
 7. Once pilot access is verified and explicitly approved, activate the approved
    cohort one loan at a time and compare the same totals. Hold discrepancies.
 8. Observe errors, monitoring freshness, payment/closure behavior and backups

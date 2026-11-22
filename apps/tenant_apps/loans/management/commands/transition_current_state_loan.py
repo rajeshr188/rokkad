@@ -3,12 +3,12 @@
 import json
 from datetime import date
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.orgs.access import resolve_workspace_access
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.management.workspace import command_workspace
 from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
 from apps.tenant_apps.loans.services.current_balance_shadow import (
@@ -50,7 +50,7 @@ class Command(BaseCommand):
                         raise ValueError(
                             "Activation requires the reviewed revision and fingerprint."
                         )
-                    if not settings.CURRENT_STATE_LENDING_ENABLED:
+                    if not current_state_lending_enabled(workspace):
                         raise CommandError(
                             "Enable current-state servicing before activation."
                         )

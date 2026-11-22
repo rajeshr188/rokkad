@@ -196,7 +196,10 @@ class CurrentPositionTests(WorkspaceTestCase):
                 apply=True,
             )
 
-        with override_settings(CURRENT_STATE_LENDING_ENABLED=False):
+        with override_settings(
+            CURRENT_STATE_LENDING_ENABLED=True,
+            CURRENT_STATE_LENDING_WORKSPACE_SLUGS=['different-workspace'],
+        ):
             with self.assertRaisesMessage(CommandError, "before activation"):
                 call_command(
                     "transition_current_state_loan",
@@ -215,7 +218,10 @@ class CurrentPositionTests(WorkspaceTestCase):
         )
         self._activate_reviewed_transition(result)
 
-    @override_settings(CURRENT_STATE_LENDING_ENABLED=True)
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=['current-position'],
+    )
     def _activate_reviewed_transition(self, result):
         activated = StringIO()
         call_command(
