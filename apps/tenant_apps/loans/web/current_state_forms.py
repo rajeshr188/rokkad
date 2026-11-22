@@ -1,76 +1,7 @@
 from django import forms
-from django.forms import BaseFormSet, formset_factory
 from django.utils import timezone
 
-from apps.tenant_apps.loans.models import (
-    LoanLicense,
-    LoanProductVersion,
-    LoanSeries,
-    PawnCollateralItem,
-)
-from apps.tenant_apps.party.models import Party
-
-
-class CurrentStateOriginationForm(forms.Form):
-    borrower = forms.ModelChoiceField(queryset=Party.objects.none())
-    license = forms.ModelChoiceField(queryset=LoanLicense.objects.none())
-    series = forms.ModelChoiceField(queryset=LoanSeries.objects.none())
-    product_version = forms.ModelChoiceField(
-        queryset=LoanProductVersion.objects.none(), label="Loan product"
-    )
-    principal_amount = forms.DecimalField(
-        min_value=0.01, max_digits=18, decimal_places=2
-    )
-    monthly_interest_rate = forms.DecimalField(
-        min_value=0,
-        max_digits=9,
-        decimal_places=6,
-        help_text="Monthly percentage rate, for example 2 for 2%.",
-    )
-    loan_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
-    tenure_months = forms.IntegerField(min_value=1, max_value=600, initial=3)
-    initial_interest = forms.DecimalField(
-        min_value=0, max_digits=18, decimal_places=2, initial=0
-    )
-    initial_fees = forms.DecimalField(
-        min_value=0, max_digits=18, decimal_places=2, initial=0
-    )
-
-    def __init__(self, *args, workspace, **kwargs):
-        kwargs.setdefault("initial", {})
-        kwargs["initial"].setdefault("loan_date", timezone.localdate())
-        super().__init__(*args, **kwargs)
-        self.fields["borrower"].queryset = Party.objects.filter(
-            workspace=workspace, status="ACTIVE"
-        ).order_by("display_name", "party_code")
-        self.fields["license"].queryset = LoanLicense.objects.filter(
-            workspace=workspace, is_active=True
-        ).order_by("license_number")
-        self.fields["series"].queryset = (
-            LoanSeries.objects.filter(workspace=workspace, is_active=True)
-            .select_related("license")
-            .order_by("license_id", "code")
-        )
-        self.fields["product_version"].queryset = (
-            LoanProductVersion.objects.filter(
-                product__workspace=workspace, product__is_active=True, status="ACTIVE"
-            )
-            .select_related("product")
-            .order_by("product__code", "version")
-        )
-        _style(self)
-
-    def clean(self):
-        data = super().clean()
-        license_ = data.get("license")
-        series = data.get("series")
-        if license_ and series and series.license_id != license_.pk:
-            self.add_error(
-                "series", "Choose a series belonging to the selected licence."
-            )
-        if data.get("loan_date") and data["loan_date"] > timezone.localdate():
-            self.add_error("loan_date", "Loan date cannot be in the future.")
-        return data
+from apps.tenant_apps.loans.models import PawnCollateralItem
 
 
 class CurrentStateCollateralForm(forms.Form):
@@ -98,22 +29,6 @@ class CurrentStateCollateralForm(forms.Form):
         if gross is not None and net is not None and net > gross:
             self.add_error("net_weight", "Net weight cannot exceed gross weight.")
         return data
-
-
-class RequiredCollateralFormSet(BaseFormSet):
-    def clean(self):
-        super().clean()
-        if not any(form.cleaned_data for form in self.forms if not form.errors):
-            raise forms.ValidationError("Enter at least one collateral item.")
-
-
-CurrentStateCollateralFormSet = formset_factory(
-    CurrentStateCollateralForm,
-    formset=RequiredCollateralFormSet,
-    extra=3,
-    max_num=20,
-    validate_max=True,
-)
 
 
 class CurrentStatePaymentForm(forms.Form):

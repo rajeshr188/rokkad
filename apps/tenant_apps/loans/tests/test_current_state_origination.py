@@ -344,7 +344,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "workspace_slug_loan_create",
             kwargs={"workspace_slug": self.tenant.slug},
         )
-        self.assertEqual(client.get(create_url).status_code, 200)
+        entry = client.get(create_url)
+        self.assertTemplateUsed(entry, "loans/pawn/routine_entry.html")
+        self.assertContains(entry, "Record loan and payout")
         response = client.post(
             create_url,
             {
@@ -356,8 +358,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "monthly_interest_rate": "2",
                 "loan_date": self.today.isoformat(),
                 "tenure_months": "6",
-                "initial_interest": "0",
-                "initial_fees": "0",
+                "action": "complete",
+                "confirmed": "on",
+                "effective_date": self.today.isoformat(),
+                "submission_token": entry.context["submission_token"],
                 "collateral-TOTAL_FORMS": "1",
                 "collateral-INITIAL_FORMS": "0",
                 "collateral-MIN_NUM_FORMS": "0",
@@ -368,9 +372,17 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "collateral-0-gross_weight": "10",
                 "collateral-0-net_weight": "9",
                 "collateral-0-purity_percentage": "91.6",
-                "collateral-0-appraised_value": "1000",
+                "collateral-0-latest_appraised_value": "1000",
+                "collateral-0-allocated_principal": "500",
             },
         )
+        if response.status_code == 200:
+            self.fail(
+                f"Payout rejected: {response.context['form'].errors}; "
+                f"{response.context['formset'].errors}; "
+                f"{response.context['completion_form'].errors}"
+            )
+        self.assertEqual(response.status_code, 302)
         created = (
             PawnLoanCurrentBalance.objects.filter(
                 loan__borrower=borrower, source="CURRENT_STATE"

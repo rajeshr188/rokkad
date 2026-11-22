@@ -1,6 +1,7 @@
 """One browser form intent creates one loan, including its uploaded photographs."""
 
 from uuid import UUID, uuid4
+from dataclasses import replace
 
 from django.core import signing
 from django.core.exceptions import PermissionDenied
@@ -78,13 +79,17 @@ def submit_new_draft(command, *, actor, token, photos=()):
     return loan, True
 
 
-def submit_and_complete_new_loan(command, *, actor, token, effective_date, photos=()):
-    """Create, approve and record a current payout as one atomic user action."""
+def submit_and_complete_new_loan(
+    command, *, actor, token, effective_date, photos=(), current_state=False
+):
+    """Create a loan and record its payout as one atomic user action."""
     from .loan_workflow import make_review, review_and_disburse
 
     stored_files = []
     try:
         with transaction.atomic():
+            if current_state:
+                command = replace(command, defer_approval_checks=False)
             loan, created = submit_new_draft(
                 command, actor=actor, token=token, photos=photos
             )
@@ -103,6 +108,12 @@ def submit_and_complete_new_loan(command, *, actor, token, effective_date, photo
             # Match the persisted decimals used by the separate draft/review flow;
             # an LTV input of .90 is stored as .900000 in PostgreSQL.
             loan.refresh_from_db()
+            if current_state:
+                from .current_state_origination import _activate_new_current_state_loan
+
+                if effective_date != loan.loan_date:
+                    raise ValueError("Payout date must match the loan date.")
+                return _activate_new_current_state_loan(loan, actor=actor), True
             _, review_token = make_review(
                 loan, actor=actor, effective_date=effective_date
             )

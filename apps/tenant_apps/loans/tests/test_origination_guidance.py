@@ -124,15 +124,19 @@ class OriginationGuidanceTests(SimpleTestCase):
     @patch("apps.tenant_apps.loans.web.origination.get_object_or_404")
     @patch("apps.tenant_apps.loans.selectors.borrower_position.PawnLoan.objects.filter")
     @patch("apps.tenant_apps.loans.selectors.borrower_position.get_servicing_position")
+    @patch(
+        "apps.tenant_apps.loans.selectors.borrower_position.get_current_state_position_overrides",
+        return_value={},
+    )
     def test_borrower_card_covers_all_loans_and_never_treats_missing_as_zero(
-        self, balance, loans, party, access
+        self, overrides, balance, loans, party, access
     ):
         access.return_value = self.workspace, self.access
         party.return_value = SimpleNamespace(pk=33, workspace_id=7)
         relation = SimpleNamespace(all=lambda: ())
         loans.return_value.select_related.return_value.prefetch_related.return_value = [
-            SimpleNamespace(loan_events=relation, collateral_items=relation)
-            for _ in range(25)
+            SimpleNamespace(pk=pk, loan_events=relation, collateral_items=relation)
+            for pk in range(1, 26)
         ]
         balance.return_value = SimpleNamespace(
             contract=SimpleNamespace(origin_event_id=1),

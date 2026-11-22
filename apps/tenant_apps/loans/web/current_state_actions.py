@@ -22,23 +22,14 @@ from apps.tenant_apps.loans.services.current_state_corrections import (
     correct_current_state_collateral,
     correct_current_state_position,
 )
-from apps.tenant_apps.loans.services.current_state_origination import (
-    originate_current_state_loan,
-)
 from apps.tenant_apps.loans.services.current_state_payments import (
     record_current_state_payment,
     void_current_state_payment,
-)
-from apps.tenant_apps.loans.services.pawn_drafts import (
-    CollateralDraftInput,
-    CreatePawnDraftCommand,
 )
 
 from .current_state_forms import (
     CurrentStateClosureForm,
     CurrentStateCollateralCorrectionForm,
-    CurrentStateCollateralFormSet,
-    CurrentStateOriginationForm,
     CurrentStatePaymentForm,
     CurrentStatePositionCorrectionForm,
     CurrentStateVoidPaymentForm,
@@ -78,57 +69,9 @@ def _detail_url(request, loan):
 @require_http_methods(["GET", "POST"])
 def create(request):
     _require_enabled()
-    form = CurrentStateOriginationForm(
-        request.POST if request.method == "POST" else None,
-        workspace=request.loans_workspace,
-    )
-    collateral = CurrentStateCollateralFormSet(
-        request.POST if request.method == "POST" else None,
-        prefix="collateral",
-    )
-    if request.method == "POST" and form.is_valid() and collateral.is_valid():
-        rows = tuple(
-            CollateralDraftInput(
-                description=row["description"],
-                quantity=row["quantity"],
-                metal=row["metal"],
-                gross_weight=row["gross_weight"],
-                net_weight=row["net_weight"],
-                purity_percentage=row["purity_percentage"],
-                latest_appraised_value=row["appraised_value"],
-            )
-            for row in (item.cleaned_data for item in collateral.forms)
-            if row
-        )
-        command = CreatePawnDraftCommand(
-            workspace_id=request.loans_workspace.pk,
-            borrower_id=form.cleaned_data["borrower"].pk,
-            license_id=form.cleaned_data["license"].pk,
-            series_id=form.cleaned_data["series"].pk,
-            product_version_id=form.cleaned_data["product_version"].pk,
-            principal_amount=form.cleaned_data["principal_amount"],
-            monthly_interest_rate=form.cleaned_data["monthly_interest_rate"],
-            loan_date=form.cleaned_data["loan_date"],
-            tenure_months=form.cleaned_data["tenure_months"],
-            collateral=rows,
-        )
-        try:
-            loan = originate_current_state_loan(
-                command,
-                actor=request.user,
-                initial_interest=form.cleaned_data["initial_interest"],
-                initial_fees=form.cleaned_data["initial_fees"],
-            )
-        except (ValueError, ValidationError) as exc:
-            form.add_error(None, str(exc))
-        else:
-            messages.success(request, f"Loan {loan.loan_number} recorded and paid out.")
-            return _detail_url(request, loan)
-    return render(
-        request,
-        "loans/current_state/create.html",
-        {"form": form, "collateral": collateral},
-    )
+    from .pawn_draft_actions import pawn_loan_create
+
+    return pawn_loan_create(request)
 
 
 @loans_workspace_required

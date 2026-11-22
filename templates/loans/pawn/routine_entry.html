@@ -35,8 +35,23 @@
     </div></section>
     {% if entry_purpose == 'paper' %}{% include "loans/pawn/_paper_entry_agreement.html" %}{% include "loans/pawn/_paper_entry_activity.html" %}
     {% else %}{% include "loans/pawn/_direct_agreed_terms.html" %}{% include "loans/pawn/_ltv_exception.html" %}{% include "loans/pawn/_direct_entry_preview.html" %}{% endif %}
+    {% if current_state_entry %}
+      <section class="border rounded p-3 mb-3" id="loan-review-actions">
+        {% if can_complete_new_loan %}
+          <h2 class="h6">Record loan and payout</h2>
+          <p class="small text-body-secondary">Check the estimated amounts and record the loan after paying the borrower. Use the same date for the loan and payout.</p>
+          <div class="mb-2">{{ completion_form.effective_date.label_tag }} {{ completion_form.effective_date }} {{ completion_form.effective_date.errors }}</div>
+          <div class="form-check mb-3">{{ completion_form.confirmed }} {{ completion_form.confirmed.label_tag }} {{ completion_form.confirmed.errors }}</div>
+          <button class="btn btn-primary" type="submit" name="action" value="complete">Record loan and payout</button>
+        {% else %}
+          <p class="small">Recording a payout requires payout permission.</p>
+        {% endif %}
+        <a class="btn btn-outline-secondary" href="{% counter_back %}">Cancel</a>
+      </section>
+    {% else %}
     {% if entry_purpose == 'direct' and can_complete_new_loan and not loan %}<section class="border rounded p-3 mb-3" id="loan-review-actions" aria-labelledby="complete-loan-heading"><h2 class="h6" id="complete-loan-heading">Complete this loan now</h2><p class="small text-body-secondary">Save the agreement, approve it and record the payout together. Use this only after checking the amounts and actually paying the borrower.</p><div class="mb-2"><label class="form-label" for="{{ completion_form.effective_date.id_for_label }}">{{ completion_form.effective_date.label }}</label>{{ completion_form.effective_date }}<div class="form-text">{{ completion_form.effective_date.help_text }}</div></div><div class="form-check mb-3">{{ completion_form.confirmed }}<label class="form-check-label" for="{{ completion_form.confirmed.id_for_label }}">{{ completion_form.confirmed.label }}</label></div><button class="btn btn-primary" type="submit" name="action" value="complete">Save, approve and record payout</button></section>{% endif %}
     <div class="loan-workflow-actions" {% if not can_complete_new_loan %}id="loan-review-actions"{% endif %}>{% if entry_purpose == 'paper' %}{% if can_review_completed %}<button class="btn btn-primary" name="action" value="review">Review loan</button>{% endif %}<button class="btn {% if can_review_completed %}btn-outline-secondary{% else %}btn-primary{% endif %}" name="action" value="save">{% if loan %}Save changes{% else %}Save draft{% endif %}</button>{% else %}{% if can_review_loan and not can_complete_new_loan %}<button class="btn btn-primary" type="submit" name="action" value="review">{% if loan %}Save and review{% else %}Save draft and review{% endif %}</button>{% endif %}<button class="btn {% if can_review_loan or can_complete_new_loan %}btn-outline-secondary{% else %}btn-primary{% endif %}" type="submit" name="action" value="save">{% if loan %}Save changes{% else %}Save draft{% endif %}</button>{% endif %}<a class="btn btn-outline-secondary" href="{% counter_back %}">Cancel</a></div>
+    {% endif %}
     {% if entry_purpose != 'paper' %}<noscript><button class="btn btn-sm btn-link" type="submit" name="action" value="preview" formnovalidate>Recalculate amounts</button></noscript>{% endif %}
     {% if entry_purpose == 'paper' %}</div>{% include "loans/pawn/_paper_entry_review.html" %}{% endif %}
   </form></div>{% include "loans/pawn/_draft_summary.html" %}</div>
