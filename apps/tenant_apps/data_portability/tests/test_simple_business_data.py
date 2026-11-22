@@ -251,7 +251,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         workbook.save(output)
         return output.getvalue()
 
-    def test_apply_creates_current_rows_and_advances_number_sequence(self):
+    def test_apply_creates_current_rows_without_advancing_loan_sequence(self):
         result = apply_simple_business_data(
             self.workbook(), config=self.config, actor=self.actor
         )
@@ -265,7 +265,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(Party.objects.get().display_name, "Customer")
         self.assertEqual(Rate.objects.get().buying_rate, Decimal("7000"))
         self.assertEqual(
-            LoanNumberSequence.objects.get(document_kind="PAWN_LOAN").next_number, 8
+            LoanNumberSequence.objects.get(document_kind="PAWN_LOAN").next_number, 1
         )
 
     def test_apply_rolls_back_every_row_when_any_row_is_invalid(self):

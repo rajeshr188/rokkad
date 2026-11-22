@@ -27,11 +27,16 @@ class NumberAllocation:
 
 
 def preview_number(
-    *, series: LoanSeries, document_kind: LoanDocumentKind | str
+    *,
+    series: LoanSeries,
+    document_kind: LoanDocumentKind | str,
+    skip_occupied_pawn_numbers=False,
 ) -> NumberAllocation:
     assert_series_can_issue(series, document_kind=LoanDocumentKind(document_kind))
     sequence = _get_ready_sequence(series=series, document_kind=document_kind)
-    return _build_allocation(sequence)
+    return _build_allocation(
+        sequence, skip_occupied_pawn_numbers=skip_occupied_pawn_numbers
+    )
 
 
 def allocate_number(
@@ -39,6 +44,7 @@ def allocate_number(
     series: LoanSeries,
     document_kind: LoanDocumentKind | str,
     actor=None,
+    skip_occupied_pawn_numbers=False,
 ) -> NumberAllocation:
     """Allocate once under a row lock; committed numbers are never reclaimed."""
     kind = LoanDocumentKind(document_kind).value
@@ -56,9 +62,11 @@ def allocate_number(
             raise NumberAllocationError(
                 "No number sequence is configured for this document kind."
             ) from exc
-        allocation = _build_allocation(sequence)
+        allocation = _build_allocation(
+            sequence, skip_occupied_pawn_numbers=skip_occupied_pawn_numbers
+        )
         LoanNumberSequence.objects.filter(pk=sequence.pk).update(
-            next_number=sequence.next_number + 1,
+            next_number=allocation.counter + 1,
             updated_by=actor,
         )
     return allocation
@@ -74,7 +82,7 @@ def allocate_pawn_loan_number(*, series: LoanSeries, actor=None) -> NumberAlloca
 
 
 @transaction.atomic
-def preserve_paper_loan_number(*, series, reference, actor):
+def preserve_paper_loan_number(*, series, reference):
     kind = LoanDocumentKind.PAWN_LOAN
     assert_series_can_issue(series, document_kind=kind, for_update=True)
     sequence = (
@@ -99,11 +107,6 @@ def preserve_paper_loan_number(*, series, reference, actor):
         workspace_id=series.workspace_id, loan_number=reference
     ).exists():
         raise NumberAllocationError("This loan number is already in use.")
-    if sequence.next_number <= int(suffix):
-        LoanNumberSequence.objects.filter(pk=sequence.pk).update(
-            next_number=int(suffix) + 1,
-            updated_by=actor,
-        )
     return reference
 
 
@@ -127,15 +130,24 @@ def _get_ready_sequence(
         ) from exc
 
 
-def _build_allocation(sequence: LoanNumberSequence) -> NumberAllocation:
+def _build_allocation(
+    sequence: LoanNumberSequence, *, skip_occupied_pawn_numbers=False
+) -> NumberAllocation:
     if not sequence.is_active:
         raise NumberAllocationError("The number sequence is inactive.")
-    if sequence.next_number > sequence.maximum_number:
-        raise SequenceExhaustedError(
-            "The number sequence is exhausted; select or create a new series."
-        )
-    return NumberAllocation(
-        value=f"{sequence.prefix}{sequence.next_number:0{sequence.width}d}",
-        counter=sequence.next_number,
-        sequence_id=sequence.pk,
+    counter = sequence.next_number
+    while counter <= sequence.maximum_number:
+        value = f"{sequence.prefix}{counter:0{sequence.width}d}"
+        if (
+            not skip_occupied_pawn_numbers
+            or not PawnLoan.objects.filter(
+                workspace_id=sequence.workspace_id, loan_number=value
+            ).exists()
+        ):
+            return NumberAllocation(
+                value=value, counter=counter, sequence_id=sequence.pk
+            )
+        counter += 1
+    raise SequenceExhaustedError(
+        "The number sequence is exhausted; select or create a new series."
     )

@@ -15,7 +15,7 @@ class SelectedNumberPreviewTests(SimpleTestCase):
         form.fields["series"] = field
         return form
 
-    def preview(self, series, kind):
+    def preview(self, series, kind, *, current_state=False):
         return {"value": "A-00001"} if series.pk == 1 else {"error": "Series exhausted"}
 
     @patch("apps.tenant_apps.loans.web.pawn_draft_actions._safe_preview")
@@ -23,7 +23,10 @@ class SelectedNumberPreviewTests(SimpleTestCase):
         preview.side_effect = self.preview
         cases = [
             (self.form(initial={"series": "1"}), {"value": "A-00001"}),
-            (self.form(data={"series": "2"}, initial={"series": "1"}), {"error": "Series exhausted"}),
+            (
+                self.form(data={"series": "2"}, initial={"series": "1"}),
+                {"error": "Series exhausted"},
+            ),
             (self.form(data={"series": ""}), None),
             (self.form(data={"series": "999"}), None),
         ]
