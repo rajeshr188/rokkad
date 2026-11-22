@@ -1,12 +1,12 @@
-{% load onboarding_tags %}
+{% load onboarding_tags loans_display %}{% uses_single_loan_entry request.workspace as single_loan_entry %}
 {% setup_navigation_context as setup_journey %}{% if not setup_journey %}
 <nav class="app-section-nav" aria-label="PawnLoan setup">
   {% load orgs_tags %}{% navigation_actions as workflow_actions %}
   <a {% url 'workspace_slug_settings_setup' workspace_slug=request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">Business setup</a>
-  {% if 'workspace.transfer' in workflow_actions %}<a {% url 'workspace_loans:loan_workflow_settings' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">Workflow</a>{% endif %}
+  {% if not single_loan_entry and 'workspace.transfer' in workflow_actions %}<a {% url 'workspace_loans:loan_workflow_settings' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">Workflow</a>{% endif %}
   <a  {% url 'workspace_loans:license_list' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}#license-register">Licenses &amp; numbering</a>
   <a  {% url 'workspace_loans:pawn_economics_setup' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">Lending rules</a>
-  <a {% url 'workspace_loans:pawn_economics_setup' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}#workspace-entry-path">New loan path</a>
+  {% if not single_loan_entry %}<a {% url 'workspace_loans:pawn_economics_setup' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}#workspace-entry-path">New loan path</a>{% endif %}
   <a {% url 'workspace_loans:origination_settings' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">Loan entry</a>
   <a  {% url 'workspace_loans:loan_product_list' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">Loan products</a>
   {% if request.workspace.owner_id == request.user.pk %}<a {% url 'workspace_portability:loan_upload' workspace_slug=request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">Import Loans</a>{% endif %}

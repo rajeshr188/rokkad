@@ -481,6 +481,19 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertContains(setup, "Import earlier loans through Business Data.")
         self.assertNotContains(setup, "Use an existing register and reserve")
+        workflow_url = reverse("workspace_loans:loan_workflow_settings", args=[self.tenant.slug])
+        economics = client.get(
+            reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug])
+        )
+        self.assertContains(economics, "Applicable lending rules")
+        self.assertNotContains(economics, workflow_url)
+        self.assertNotContains(economics, "#workspace-entry-path")
+        checklist = client.get(
+            reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
+            {"step": "lending"},
+        )
+        self.assertContains(checklist, "Flexible bullet lending")
+        self.assertNotContains(checklist, workflow_url)
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
