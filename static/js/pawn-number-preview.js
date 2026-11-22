@@ -9,13 +9,17 @@ function initPawnNumberPreview() {
   const lane = document.getElementById('id_numbering_lane');
   const earlier = document.getElementById('id_earlier_loan_number');
   const date = document.getElementById('id_loan_date');
+  const toggle = lanes?.querySelector('[data-switch-numbering]');
+  const label = lanes?.querySelector('[data-live-number-label]');
   function updateLane(suggest) {
-    if (!lanes || !lane || !earlier || !date) return;
+    if (!toggle || !label || !lane || !earlier || !date) return;
     const preview = previews[series.value];
     const available = Boolean(preview?.earlier_number);
-    lane.querySelector('[value="earlier"]').disabled = !available;
     if (!available) lane.value = 'live';
     const active = lane.value === 'earlier';
+    toggle.hidden = !available;
+    toggle.textContent = active ? 'Use live numbering' : 'Record an earlier loan';
+    label.textContent = active ? 'Earlier entry · Live next' : 'Live next number';
     earlier.closest('[data-earlier-number]').hidden = !active;
     earlier.disabled = !active;
     if (!suggest) {
@@ -40,7 +44,10 @@ function initPawnNumberPreview() {
     updateLane(lane?.value === 'earlier');
   }
   series.addEventListener('change', onSeriesChange);
-  lane?.addEventListener('change', () => updateLane(true));
+  toggle?.addEventListener('click', () => {
+    lane.value = lane.value === 'earlier' ? 'live' : 'earlier';
+    updateLane(true);
+  });
   // Select2 emits its selection changes through jQuery on enhanced selects.
   if (window.jQuery) window.jQuery(series).on('change', (event) => {
     if (!event.originalEvent) onSeriesChange();

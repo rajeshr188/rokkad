@@ -66,6 +66,9 @@ requires a verified boundary and checks the number and date under the series
 lock without advancing live issuance.
 The earlier lane suggests the lowest available number and the latest earlier
 loan date for the selected series. Switching to live suggests today's date.
+New Loan shows one editable earlier suggestion only when earlier entry is
+selected. A single switch replaces the numbering dropdown, with the live
+number retained as a reference in earlier entry.
 After an earlier save, Record another loan keeps the series and earlier lane
 when an earlier number remains available.
 Pilot New Loan uses the shared form even when a Workspace previously selected
