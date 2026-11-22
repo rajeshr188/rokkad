@@ -207,7 +207,9 @@ def workspace_slug_loan_table(request, workspace_slug):
 @login_required
 def workspace_slug_loan_detail(request, workspace_slug, pk):
     workspace = _get_workspace_from_slug(workspace_slug)
-    from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+    from apps.tenant_apps.loans.current_state_rollout import (
+        current_state_lending_enabled,
+    )
 
     if current_state_lending_enabled(workspace):
         from apps.tenant_apps.loans.models import PawnLoanCurrentBalance

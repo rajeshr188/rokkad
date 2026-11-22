@@ -329,7 +329,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
-        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=['different-workspace'],
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["different-workspace"],
     )
     def test_current_state_routes_are_hidden_outside_the_pilot(self):
         self.start_active_trial()
@@ -337,7 +337,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             workspace=self.tenant,
             license=None,
             series=None,
-            defaults={'purpose': 'DIRECT'},
+            defaults={"purpose": "DIRECT"},
         )
         client = self.make_workspace_client()
         client.force_login(self.actor)
@@ -349,15 +349,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertEqual(response.status_code, 404)
         entry = client.get(
-            reverse('workspace_slug_loan_create', kwargs={'workspace_slug': self.tenant.slug})
+            reverse(
+                "workspace_slug_loan_create",
+                kwargs={"workspace_slug": self.tenant.slug},
+            )
         )
-        self.assertTemplateUsed(entry, 'loans/pawn/routine_entry.html')
+        self.assertTemplateUsed(entry, "loans/pawn/routine_entry.html")
         self.assertContains(entry, 'name="effective_date"')
-        self.assertNotContains(entry, 'Save active loan')
+        self.assertNotContains(entry, "Save active loan")
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
-        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=['current-state-origination'],
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
     def test_owner_ui_completes_current_state_loan_journey(self):
         self.start_active_trial()
@@ -431,11 +434,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertRedirects(response, detail_url, fetch_redirect_response=False)
         confirmation = client.get(detail_url)
-        self.assertContains(confirmation, 'Loan recorded')
+        self.assertContains(confirmation, "Loan recorded")
         self.assertContains(confirmation, loan.loan_number)
-        self.assertContains(confirmation, 'Print loan ticket')
-        self.assertContains(confirmation, 'Record another loan')
-        self.assertNotContains(client.get(detail_url), 'Loan recorded')
+        self.assertContains(confirmation, "Print loan ticket")
+        self.assertContains(confirmation, "Record another loan")
+        self.assertNotContains(client.get(detail_url), "Loan recorded")
         legacy_url = reverse(
             "workspace_slug_loan_detail",
             kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},

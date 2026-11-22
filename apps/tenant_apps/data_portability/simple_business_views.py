@@ -30,7 +30,7 @@ def _require_enabled():
 def exchange(request):
     _require_enabled()
     if not current_state_lending_enabled(request.workspace):
-        raise Http404('Current-state servicing is not enabled for this Workspace.')
+        raise Http404("Current-state servicing is not enabled for this Workspace.")
     require_access(request.workspace.pk, request.user, "commit")
     form = SimpleBusinessImportForm(
         request.POST if request.method == "POST" else None,
