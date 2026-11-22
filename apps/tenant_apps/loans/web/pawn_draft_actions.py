@@ -394,9 +394,7 @@ def pawn_loan_create(request):
         else:
             if loan is not None:
                 if current_state:
-                    messages.success(
-                        request, f"{loan.display_reference} recorded and paid out."
-                    )
+                    request.session['current_state_loan_saved'] = loan.pk
                     return redirect(
                         "workspace_loans:current_state_detail",
                         pk=loan.pk,

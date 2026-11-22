@@ -4,6 +4,16 @@
 <div class="container py-3" style="max-width: 1050px">
   <div class="d-flex justify-content-between gap-3 flex-wrap mb-3"><div><h1 class="h3 mb-1">{{ loan.loan_number }}</h1><p class="text-muted mb-0">{{ loan.borrower.display_name }} · {{ loan.get_state_display }}</p></div><a class="btn btn-outline-secondary align-self-start" href="{% url 'workspace_slug_loan_list' request.workspace.slug %}">All loans</a></div>
   {% if action_error %}<div class="alert alert-danger">{{ action_error }}</div>{% endif %}
+  {% if show_saved_confirmation %}
+  <section class="alert alert-success mb-4" aria-labelledby="loan-saved-heading">
+    <h2 class="h5" id="loan-saved-heading">Loan recorded</h2>
+    <p class="mb-2">Loan {{ loan.loan_number }} is active. No further approval or payout is needed.</p>
+    <a class="btn btn-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">Print loan ticket</a>
+    {% if can_record_another %}
+    <a class="btn btn-outline-secondary" href="{% url 'workspace_slug_loan_create' request.workspace.slug %}">Record another loan</a>
+    {% endif %}
+  </section>
+  {% endif %}
   {% if can_view_loan_health %}
     <p><a href="{% url 'workspace_loans:pawn_risk_portfolio' request.workspace.slug %}">Loan Health</a></p>
   {% endif %}

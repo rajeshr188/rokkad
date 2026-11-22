@@ -429,8 +429,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "workspace_loans:current_state_detail",
             kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},
         )
-        self.assertRedirects(response, detail_url)
-        self.assertEqual(client.get(detail_url).status_code, 200)
+        self.assertRedirects(response, detail_url, fetch_redirect_response=False)
+        confirmation = client.get(detail_url)
+        self.assertContains(confirmation, 'Loan recorded')
+        self.assertContains(confirmation, loan.loan_number)
+        self.assertContains(confirmation, 'Print loan ticket')
+        self.assertContains(confirmation, 'Record another loan')
+        self.assertNotContains(client.get(detail_url), 'Loan recorded')
         legacy_url = reverse(
             "workspace_slug_loan_detail",
             kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},

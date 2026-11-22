@@ -181,12 +181,20 @@ def detail(request, pk):
     forms["collateral_rows"] = [
         (item, forms["collateral_forms"][item.pk]) for item in forms["items"]
     ]
+    show_saved_confirmation = (
+        request.method == 'GET'
+        and request.session.get('current_state_loan_saved') == loan.pk
+    )
+    if show_saved_confirmation:
+        request.session.pop('current_state_loan_saved')
     return render(
         request,
         "loans/current_state/detail.html",
         {
             "loan": loan,
             "balance": balance,
+            'show_saved_confirmation': show_saved_confirmation,
+            'can_record_another': request.loans_workspace_access.can('loan.disburse'),
             "payoff_form": payoff_form,
             "can_confirm_interest": can_confirm_interest,
             "can_view_loan_health": request.loans_workspace_access.can(
