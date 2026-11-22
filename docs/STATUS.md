@@ -7,6 +7,16 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Current-state preview (22 November 2026)
+
+[Draft PR #51](https://github.com/rajeshr188/rokkad/pull/51) is open against `main`.
+An isolated localhost preview migrated a fresh PostgreSQL database through
+`loans.0107`. Authenticated legacy and current-state detail pages loaded for
+fictional loans. The legacy loan activated at 1,020 in a rehearsal transaction,
+redirected to its current-state detail, and returned to its legacy detail when
+that transaction rolled back. Recovery after a committed activation and payment
+remains to be rehearsed. Production rollout awaits verification and owner review.
+
 ## Current-state lending direction (21 November 2026)
 
 The owner selected a simpler ordinary Pawn boundary. Current accepted loan,
