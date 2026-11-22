@@ -6,7 +6,6 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django import forms
-from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -232,7 +231,9 @@ def pawn_loan_create(request):
         from .recorded_history import paper_history_entry
 
         return paper_history_entry(request)
-    current_state = settings.CURRENT_STATE_LENDING_ENABLED
+    from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+
+    current_state = current_state_lending_enabled(request.loans_workspace)
     token = (
         request.POST.get("submission_token", "") if request.method == "POST" else None
     )
