@@ -10,6 +10,7 @@ from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanEntryPreference,
     LoanNumberSequence,
+    LoanRiskSnapshot,
     PawnCollateralCustodyEvent,
     PawnLoanApprovalSnapshot,
     PawnLoanCurrentBalance,
@@ -496,7 +497,32 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(confirmation, loan.loan_number)
         self.assertContains(confirmation, "Print loan ticket")
         self.assertContains(confirmation, "Record another loan")
-        self.assertNotContains(client.get(detail_url), "Loan recorded")
+        self.assertContains(confirmation, "Loan monitoring")
+        self.assertContains(confirmation, "Not yet assessed.")
+        self.assertContains(confirmation, "Check payoff")
+        self.assertContains(confirmation, "Record payment")
+        self.assertNotContains(confirmation, "Close and return collateral")
+        self.assertNotContains(client.get(detail_url), 'id="loan-saved-heading"')
+        from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
+
+        snapshot = LoanRiskSnapshot.objects.create(
+            workspace=self.tenant,
+            loan=loan,
+            status="CURRENT",
+            as_of_date=self.today,
+            days_past_due=3,
+            collateral_value=1000,
+            ltv_ratio=Decimal("0.5"),
+            assessment_fingerprint="preview-fixture",
+            source_provenance={"calculation_contract": SNAPSHOT_CONTRACT},
+        )
+        monitored = client.get(detail_url)
+        self.assertContains(monitored, "Days overdue")
+        self.assertContains(monitored, "50")
+        LoanRiskSnapshot.objects.filter(pk=snapshot.pk).update(status="STALE")
+        stale = client.get(detail_url)
+        self.assertContains(stale, "No current assessment")
+        self.assertNotContains(stale, "Days overdue")
         legacy_url = reverse(
             "workspace_slug_loan_detail",
             kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},
@@ -655,6 +681,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             },
         )
         self.assertRedirects(response, detail_url)
+        ready_to_close = client.get(detail_url)
+        self.assertContains(ready_to_close, "Close and return collateral")
+        self.assertNotContains(ready_to_close, "Record payment")
         response = client.post(
             detail_url,
             {

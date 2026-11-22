@@ -1,4 +1,5 @@
 {% extends 'base_tenant.html' %}
+{% load loans_display %}
 {% block title %}{{ loan.loan_number }}{% endblock %}
 {% block workspace_content %}
 <div class="container py-3" style="max-width: 1050px">
@@ -14,28 +15,56 @@
     {% endif %}
   </section>
   {% endif %}
-  {% if can_view_loan_health %}
-    <p><a href="{% url 'workspace_loans:pawn_risk_portfolio' request.workspace.slug %}">Loan Health</a></p>
-  {% endif %}
-  <section class="card mb-4" aria-labelledby="amount-due-heading">
+  <nav class="nav nav-pills gap-2 mb-3" aria-label="Loan detail sections">
+    <a class="nav-link" href="#overview">Overview</a><a class="nav-link" href="#payments">Payments</a><a class="nav-link" href="#collateral">Collateral</a><a class="nav-link" href="#documents">Documents &amp; history</a>
+  </nav>
+  <section id="overview" class="card mb-4" aria-labelledby="amount-due-heading">
     <div class="card-body">
       <h2 class="h5" id="amount-due-heading">Total recorded due</h2>
       <p class="fs-4 fw-semibold mb-1">{{ balance.total_due }}</p>
       <p class="text-body-secondary mb-0">Includes recorded principal, interest and fees. Check any unrecorded interest before quoting a payoff.</p>
     </div>
   </section>
+  {% if loan.state == 'ACTIVE' %}
+  <section class="card mb-4" aria-labelledby="monitoring-heading"><div class="card-body">
+    <h2 class="h5" id="monitoring-heading">Loan monitoring</h2>
+    {% if risk_is_current %}
+    <dl class="row mb-2">
+      <dt class="col-7">Days overdue</dt><dd class="col-5">{{ risk.days_past_due|default_if_none:"Unavailable" }}</dd>
+      <dt class="col-7">Days to maturity</dt><dd class="col-5">{{ risk.days_to_maturity|default_if_none:"Unavailable" }}</dd>
+      <dt class="col-7">Collateral value</dt><dd class="col-5">{{ risk.collateral_value|default_if_none:"Unavailable" }}</dd>
+      <dt class="col-7">Loan-to-value</dt><dd class="col-5">{% if risk.ltv_ratio != None %}{{ risk.ltv_ratio|ratio_percent:2 }}%{% else %}Unavailable{% endif %}</dd>
+    </dl>
+    {% elif risk %}
+    <p class="text-body-secondary">No current assessment. The last result is stale or could not be refreshed.</p>
+    {% else %}
+    <p class="text-body-secondary">Not yet assessed.</p>
+    {% endif %}
+    {% if risk.assessed_at %}<p class="small text-body-secondary">Last assessed {{ risk.assessed_at|date:'d/m/Y H:i' }}</p>{% endif %}
+    {% if can_view_loan_health %}<a href="{% url 'workspace_loans:pawn_risk_portfolio' request.workspace.slug %}">Loan Health</a>{% endif %}
+  </div></section>
+  {% elif can_view_loan_health %}
+    <p><a href="{% url 'workspace_loans:pawn_risk_portfolio' request.workspace.slug %}">Loan Health</a></p>
+  {% endif %}
 
-  {% if loan.loan_number or releases %}
-    <section class="mb-4" aria-labelledby="loan-documents-heading">
-      <h2 class="h5" id="loan-documents-heading">Loan documents</h2>
+    <section id="documents" class="mb-4" aria-labelledby="loan-documents-heading">
+      <h2 class="h5" id="loan-documents-heading">Documents &amp; history</h2>
       {% if loan.loan_number %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">Loan ticket</a>{% endif %}
       {% for release in releases %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_release_memo_pdf' request.workspace.slug release.pk %}">Release memo {{ release.release_number }}</a>{% endfor %}
+      <details class="mt-3">
+        <summary>Recent changes</summary>
+        <ul class="list-group list-group-flush mt-2">
+          {% for label,change in recent_changes %}
+          <li class="list-group-item"><strong>{{ label }}</strong> <span class="text-body-secondary">{{ change.created_at|date:'d/m/Y H:i' }}</span>{% if change.reason %}<div>{{ change.reason }}</div>{% endif %}</li>
+          {% empty %}<li class="list-group-item text-body-secondary">No recent changes recorded.</li>{% endfor %}
+        </ul>
+      </details>
     </section>
-  {% endif %}
   <section class="card mb-4"><div class="card-body"><h2 class="h5">Accepted balance</h2><div class="row g-3"><div class="col"><div class="text-muted small">Principal</div>{{ balance.principal_outstanding }}</div><div class="col"><div class="text-muted small">Interest</div>{{ balance.interest_outstanding }}</div><div class="col"><div class="text-muted small">Fees</div>{{ balance.fees_outstanding }}</div><div class="col"><div class="text-muted small">As at</div>{{ balance.position_date|date:'d/m/Y' }}</div></div></div></section>
 
   {% if loan.state == 'ACTIVE' %}
-  <section class="card mb-4">
+  <details class="card mb-4" {% if payoff_form.is_bound or posted_action == 'confirm-interest' %}open{% endif %}>
+    <summary class="card-header fw-semibold">Check payoff</summary>
     <div class="card-body">
       <h2 class="h5">Estimate payoff</h2>
       <p class="text-body-secondary">Preview the amount for a date before recording interest or a payment.</p>
@@ -59,15 +88,18 @@
       </form>
       {% endif %}
     </div>
-  </section>
-  <div class="row g-4 mb-4"><div class="col-lg-6"><section class="card h-100"><div class="card-body"><h2 class="h5">Record payment</h2><form method="post">{% csrf_token %}<input type="hidden" name="action" value="payment">{{ payment_form.as_p }}<button class="btn btn-primary" type="submit">Record payment</button></form></div></section></div>
-  <div class="col-lg-6"><section class="card h-100"><div class="card-body"><h2 class="h5">Close and return collateral</h2><p class="small text-muted">Available only after the accepted balance reaches zero and every item is in the vault.</p><form method="post">{% csrf_token %}<input type="hidden" name="action" value="close">{{ closure_form.as_p }}<button class="btn btn-danger" type="submit">Close loan</button></form></div></section></div></div>
+  </details>
+  {% if can_record_payment %}
+  <details class="card mb-4" {% if posted_action == 'payment' %}open{% endif %}><summary class="card-header fw-semibold">Record payment</summary><div class="card-body"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="payment">{{ payment_form.as_p }}<button class="btn btn-primary" type="submit">Record payment</button></form></div></details>
+  {% elif can_close %}
+  <details class="card mb-4" {% if posted_action == 'close' %}open{% endif %}><summary class="card-header fw-semibold">Close and return collateral</summary><div class="card-body"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="close">{{ closure_form.as_p }}<button class="btn btn-danger" type="submit">Close loan</button></form></div></details>
+  {% endif %}
   {% endif %}
 
-  <section class="card mb-4"><div class="card-body"><h2 class="h5">Payments</h2><div class="table-responsive"><table class="table"><thead><tr><th>Date</th><th>Principal</th><th>Interest</th><th>Fees</th><th>Status</th><th></th></tr></thead><tbody>{% for payment in payments %}<tr><td>{{ payment.payment_date|date:'d/m/Y' }}</td><td>{{ payment.principal_paid }}</td><td>{{ payment.interest_paid }}</td><td>{{ payment.fees_paid }}</td><td>{{ payment.get_status_display }}</td><td>{% if payment.status == 'RECORDED' and loan.state == 'ACTIVE' %}<form method="post" action="{% url 'workspace_loans:current_state_payment_void' request.workspace.slug loan.pk payment.pk %}">{% csrf_token %}<input type="hidden" name="expected_revision" value="{{ balance.revision }}"><input class="form-control form-control-sm mb-1" name="reason" required maxlength="500" aria-label="Void reason"><button class="btn btn-sm btn-outline-danger" type="submit">Void</button></form>{% endif %}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">No payments recorded.</td></tr>{% endfor %}</tbody></table></div></div></section>
+  <section id="payments" class="card mb-4"><div class="card-body"><h2 class="h5">Payments</h2><div class="table-responsive"><table class="table"><thead><tr><th>Date</th><th>Principal</th><th>Interest</th><th>Fees</th><th>Status</th><th></th></tr></thead><tbody>{% for payment in payments %}<tr><td>{{ payment.payment_date|date:'d/m/Y' }}</td><td>{{ payment.principal_paid }}</td><td>{{ payment.interest_paid }}</td><td>{{ payment.fees_paid }}</td><td>{{ payment.get_status_display }}</td><td>{% if can_void_payment and payment.status == 'RECORDED' and loan.state == 'ACTIVE' %}<details><summary>Void payment</summary><form method="post" action="{% url 'workspace_loans:current_state_payment_void' request.workspace.slug loan.pk payment.pk %}">{% csrf_token %}<input type="hidden" name="expected_revision" value="{{ balance.revision }}"><input class="form-control form-control-sm mb-1" name="reason" required maxlength="500" aria-label="Void reason"><button class="btn btn-sm btn-outline-danger" type="submit">Void</button></form></details>{% endif %}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">No payments recorded.</td></tr>{% endfor %}</tbody></table></div></div></section>
 
-  {% if loan.state == 'ACTIVE' %}<details class="card mb-4"><summary class="card-header fw-semibold">Correct accepted loan position</summary><div class="card-body"><p class="small text-muted">Corrections replace current truth and record before, after, reason, actor and time.</p><form method="post">{% csrf_token %}<input type="hidden" name="action" value="position-correction">{{ position_form.as_p }}<button class="btn btn-outline-primary" type="submit">Save correction</button></form></div></details>{% endif %}
+  {% if loan.state == 'ACTIVE' and can_confirm_interest %}<details class="card mb-4" {% if posted_action == 'position-correction' %}open{% endif %}><summary class="card-header fw-semibold">Correct accepted loan position</summary><div class="card-body"><p class="small text-muted">Corrections replace current truth and record before, after, reason, actor and time.</p><form method="post">{% csrf_token %}<input type="hidden" name="action" value="position-correction">{{ position_form.as_p }}<button class="btn btn-outline-primary" type="submit">Save correction</button></form></div></details>{% endif %}
 
-  <h2 class="h5">Collateral</h2>{% for item,item_form in collateral_rows %}<details class="card mb-3"><summary class="card-header fw-semibold">{{ item.description }} · {{ item.get_custody_state_display }}</summary><div class="card-body"><dl class="row"><dt class="col-sm-4">Weight</dt><dd class="col-sm-8">{{ item.net_weight }} g net / {{ item.gross_weight }} g gross</dd><dt class="col-sm-4">Purity</dt><dd class="col-sm-8">{{ item.purity_percentage }}%</dd></dl>{% if loan.state == 'ACTIVE' %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="collateral-correction"><input type="hidden" name="item_id" value="{{ item.pk }}">{{ item_form.as_p }}<button class="btn btn-outline-primary" type="submit">Save collateral correction</button></form>{% endif %}</div></details>{% endfor %}
+  <h2 id="collateral" class="h5">Collateral</h2>{% for item,item_form in collateral_rows %}<details class="card mb-3" {% if corrected_item_id == item.pk %}open{% endif %}><summary class="card-header fw-semibold">{{ item.description }} · {{ item.get_custody_state_display }}</summary><div class="card-body"><dl class="row"><dt class="col-sm-4">Weight</dt><dd class="col-sm-8">{{ item.net_weight }} g net / {{ item.gross_weight }} g gross</dd><dt class="col-sm-4">Purity</dt><dd class="col-sm-8">{{ item.purity_percentage }}%</dd><dt class="col-sm-4">Recorded appraisal</dt><dd class="col-sm-8">{{ item.latest_appraised_value|default_if_none:"Unavailable" }}</dd></dl>{% if loan.state == 'ACTIVE' and can_confirm_interest %}<details {% if corrected_item_id == item.pk %}open{% endif %}><summary>Correct collateral details</summary><form method="post">{% csrf_token %}<input type="hidden" name="action" value="collateral-correction"><input type="hidden" name="item_id" value="{{ item.pk }}">{{ item_form.as_p }}<button class="btn btn-outline-primary" type="submit">Save collateral correction</button></form></details>{% endif %}</div></details>{% endfor %}
 </div>
 {% endblock %}

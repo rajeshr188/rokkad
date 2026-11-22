@@ -27,6 +27,9 @@ After saving an active loan, its detail page shows a one-time confirmation with
 the official number, ticket and next-entry shortcuts.
 In pilot Workspaces, legacy detail URLs for current-state loans redirect to
 their servicing page. Legacy loans and document endpoints keep their routes.
+Pilot loan detail now shows the accepted balance and saved monitoring up front.
+Servicing and correction forms open on demand; unavailable monitoring is explicit.
+Documents & history lists retained documents and the latest recorded changes.
 The pilot uses one entry form. Keeping an existing number and entering a
 separately dated outstanding balance are independent options. Matching, unused
 numbers are preserved under the series lock without moving the live counter.
