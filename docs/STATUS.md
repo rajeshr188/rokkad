@@ -38,6 +38,8 @@ Loan Health administrators can refresh the saved assessment from active detail
 without leaving the loan or changing its recorded balance.
 The overview shows actual loan date, agreement terms, borrower context, and
 the next servicing action allowed by the recorded balance and custody.
+The pilot detail uses Bootstrap-styled tabs with same-series Previous and Next
+navigation, borrower photo and actions, and recorded-by information.
 The pilot uses one entry form. Keeping an existing number and entering a
 separately dated outstanding balance are independent options. Matching, unused
 numbers are preserved under the series lock without moving the live counter.
