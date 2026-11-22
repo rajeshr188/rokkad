@@ -677,6 +677,13 @@ class PawnImmediateCompletionForm(PawnDisbursalForm):
     )
 
 
+class PawnCurrentStateConfirmationForm(forms.Form):
+    confirmed = forms.BooleanField(
+        label=_("I paid the borrower the amount shown on the loan date."),
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
+
+
 class PawnRepaymentForm(forms.Form):
     recording_purpose = forms.ChoiceField(
         label=_("Payment entry"),

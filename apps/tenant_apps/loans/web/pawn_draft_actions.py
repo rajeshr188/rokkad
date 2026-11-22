@@ -31,6 +31,7 @@ from apps.tenant_apps.loans.forms import (
     PawnDraftSplitForm,
     PawnTransitionReasonForm,
     PawnImmediateCompletionForm,
+    PawnCurrentStateConfirmationForm,
 )
 from apps.tenant_apps.loans.models import PawnCollateralItem, PawnLoan
 from apps.tenant_apps.loans.services.origination_settings import (
@@ -323,13 +324,17 @@ def pawn_loan_create(request):
         if current_state
         else _can_review_payout(request)
     )
-    completion_form = PawnImmediateCompletionForm(
-        (
-            request.POST
-            if request.method == "POST" and request.POST.get("action") == "complete"
-            else None
-        ),
-        initial={"effective_date": timezone.localdate()},
+    completion_data = (
+        request.POST
+        if request.method == "POST" and request.POST.get("action") == "complete"
+        else None
+    )
+    completion_form = (
+        PawnCurrentStateConfirmationForm(completion_data)
+        if current_state
+        else PawnImmediateCompletionForm(
+            completion_data, initial={"effective_date": timezone.localdate()}
+        )
     )
     economics_preview = None
     if request.method == "GET" or (presentation["entry_changing"] and not token):
@@ -367,7 +372,11 @@ def pawn_loan_create(request):
                         photos=_draft_photo_inputs(formset),
                         actor=request.user,
                         token=token,
-                        effective_date=completion_form.cleaned_data["effective_date"],
+                        effective_date=(
+                            command.loan_date
+                            if current_state
+                            else completion_form.cleaned_data["effective_date"]
+                        ),
                         current_state=current_state,
                     )
             elif current_state:
