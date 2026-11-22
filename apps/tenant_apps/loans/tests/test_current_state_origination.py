@@ -8,6 +8,7 @@ from django.urls import reverse
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
+    LoanEntryPreference,
     LoanNumberSequence,
     PawnCollateralCustodyEvent,
     PawnLoanApprovalSnapshot,
@@ -337,6 +338,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
     @override_settings(CURRENT_STATE_LENDING_ENABLED=True)
     def test_owner_ui_completes_current_state_loan_journey(self):
         self.start_active_trial()
+        LoanEntryPreference.objects.update_or_create(
+            workspace=self.tenant,
+            license=None,
+            series=None,
+            defaults={"purpose": "DIRECT"},
+        )
         client = self.make_workspace_client()
         client.force_login(self.actor)
         borrower = Party.objects.create(display_name="UI borrower")
@@ -347,6 +354,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         entry = client.get(create_url)
         self.assertTemplateUsed(entry, "loans/pawn/routine_entry.html")
         self.assertContains(entry, "Save active loan")
+        self.assertContains(entry, "The official loan number is assigned when you save.")
+        self.assertNotContains(entry, "Official number assigned at approval.")
         self.assertNotContains(entry, 'name="effective_date"')
         response = client.post(
             create_url,
