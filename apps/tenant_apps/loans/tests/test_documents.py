@@ -41,7 +41,13 @@ class _Manager:
         return self.values[-1] if self.values else None
 
     def filter(self, **filters):
-        return _Manager(*(row for row in self.values if all(getattr(row, key) == value for key, value in filters.items())))
+        return _Manager(
+            *(
+                row
+                for row in self.values
+                if all(getattr(row, key) == value for key, value in filters.items())
+            )
+        )
 
 
 class PawnLoanDocumentServiceTests(SimpleTestCase):
@@ -55,7 +61,9 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
             issued_on=date(2026, 1, 1),
             expires_on=date(2027, 1, 1),
         )
-        borrower = SimpleNamespace(pk=13, display_name="Asha Devi", party_code="P-000013")
+        borrower = SimpleNamespace(
+            pk=13, display_name="Asha Devi", party_code="P-000013"
+        )
         collateral = SimpleNamespace(
             pk=17,
             description="Gold chain",
@@ -139,7 +147,9 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
         self.assertEqual(payload.fields[0].key, "workspace.name")
         self.assertEqual(payload.sections[0].key, "collateral.items")
         self.assertEqual(payload.sections[0].heading, "Collateral")
-        self.assertIn(("Approval fingerprint", "approval-fingerprint-1"), payload.details)
+        self.assertIn(
+            ("Approval fingerprint", "approval-fingerprint-1"), payload.details
+        )
 
         with self.assertRaises(AttributeError):
             payload.title = "Changed"
@@ -223,12 +233,13 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
 
         self.assertTrue(result.pdf.startswith(b"%PDF"))
         self.assertEqual(result.file_name, "pawn_release_RL-A-00001.pdf")
-        self.assertIn("release:27:RL-A-00001:release-fingerprint-29", result.verification_id)
+        self.assertIn(
+            "release:27:RL-A-00001:release-fingerprint-29", result.verification_id
+        )
         self.assertIn(b"Item principal settled", result.pdf)
         self.assertIn(b"Gold chain", result.pdf)
         text = "".join(
-            page.get_text()
-            for page in fitz.open(stream=result.pdf, filetype="pdf")
+            page.get_text() for page in fitz.open(stream=result.pdf, filetype="pdf")
         )
         self.assertIn("Borrower / customer signature", text)
         self.assertIn("Authorized pawnbroker signature", text)
@@ -332,8 +343,7 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
             "pawn_renewal_agreement_REN-PL-A-00019.pdf",
         )
         text = "".join(
-            page.get_text()
-            for page in fitz.open(stream=result.pdf, filetype="pdf")
+            page.get_text() for page in fitz.open(stream=result.pdf, filetype="pdf")
         )
         self.assertIn("Pawn Loan Renewal Agreement", text)
         self.assertIn("Successor advance interest", text)
@@ -432,6 +442,7 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
             PawnLoanDocumentService.render_repayment_receipt(event)
 
     def test_loan_ticket_rejects_mutable_unapproved_draft(self):
+        self.loan.state = "DRAFT"
         self.loan.approval_snapshots = _Manager()
 
         with self.assertRaises(PawnLoanDocumentError):

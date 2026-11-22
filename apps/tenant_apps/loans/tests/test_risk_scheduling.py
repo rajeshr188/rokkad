@@ -322,14 +322,16 @@ class RiskSchedulingTests(TransactionTestCase):
         before = model_to_dict(self.snapshot())
         for name in ("refresh_due_at", "failure_count"):
             before.pop(name)
+        latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
         try:
             executor = MigrationExecutor(connection)
             executor.migrate([("loans", "0098_recording_preparation")])
-        finally:
             executor = MigrationExecutor(connection)
             executor.migrate([("loans", "0099_risk_refresh_schedule")])
-        after = model_to_dict(self.snapshot())
-        self.assertIsNone(after.pop("refresh_due_at"))
-        self.assertEqual(after.pop("failure_count"), 0)
-        self.assertEqual(after, before)
+            after = model_to_dict(self.snapshot())
+            self.assertIsNone(after.pop("refresh_due_at"))
+            self.assertEqual(after.pop("failure_count"), 0)
+            self.assertEqual(after, before)
+        finally:
+            MigrationExecutor(connection).migrate(latest)
         self.assertEqual(self.run_pass()["selected"], 0)
