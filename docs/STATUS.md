@@ -14,8 +14,10 @@ An isolated localhost preview migrated a fresh PostgreSQL database through
 `loans.0107`. Authenticated legacy and current-state detail pages loaded for
 fictional loans. The legacy loan activated at 1,020 in a rehearsal transaction,
 redirected to its current-state detail, and returned to its legacy detail when
-that transaction rolled back. Recovery after a committed activation and payment
-remains to be rehearsed. Production rollout awaits verification and owner review.
+that transaction rolled back. A separate local copy committed activation and a
+100 principal payment, then was backed up and restored to a fresh database.
+The restricted runtime role verified the payment and 920 outstanding in the
+correct Workspace context. Production rollout awaits verification and owner review.
 
 ## Current-state lending direction (21 November 2026)
 
