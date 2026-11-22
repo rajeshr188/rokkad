@@ -53,6 +53,7 @@ from apps.tenant_apps.loans.services.current_state_corrections import (
 from apps.tenant_apps.loans.services.current_state_payments import (
     record_current_state_payment,
 )
+from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.loans.services.pawn_drafts import (
     CollateralDraftInput,
     CreatePawnDraftCommand,
@@ -133,6 +134,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
 
         position = get_current_loan_position(loan.pk, as_of_date=self.today)
         self.assertEqual(position.recorded_total_due, 525)
+        snapshot = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+        self.assertEqual(snapshot.status, "CURRENT")
+        self.assertEqual(snapshot.exposure, 525)
         payment = record_current_state_payment(
             loan.pk,
             actor=self.actor,
