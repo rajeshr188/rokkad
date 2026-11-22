@@ -268,13 +268,19 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
         sequence.starting_number = sequence.next_number = 8
         sequence.live_start_date = self.today
+        sequence.skipped_earlier_numbers = [5]
         sequence.save()
         invalid = self.workbook(loan_number="PL-00008", historical=True)
+        skipped = self.workbook(loan_number="PL-00005", historical=True)
         for action in (preview_historical_business_data, apply_simple_business_data):
             with self.assertRaisesMessage(
                 SimpleBusinessImportError, "not below the live starting number 8"
             ):
                 action(invalid, config=config, actor=self.actor)
+            with self.assertRaisesMessage(
+                SimpleBusinessImportError, "marked as skipped"
+            ):
+                action(skipped, config=config, actor=self.actor)
         self.assertFalse(PawnLoan.objects.exists())
         with self.assertRaisesMessage(SimpleBusinessImportError, "must be a UUID"):
             preview_historical_business_data(
