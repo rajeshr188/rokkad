@@ -53,7 +53,9 @@ class LicenseSeriesServiceTests(WorkspaceTestCase):
             email=f"license-user-{uuid.uuid4().hex[:8]}@example.com",
         )
         role, _ = Role.objects.get_or_create(name="Admin")
-        Membership.objects.get_or_create(user=self.user, company=self.tenant, defaults={"role": role})
+        Membership.objects.get_or_create(
+            user=self.user, company=self.tenant, defaults={"role": role}
+        )
 
     def _create_license(self, *, number="PBL-1", expires_on=date(2027, 1, 1)):
         return create_license(
@@ -68,8 +70,12 @@ class LicenseSeriesServiceTests(WorkspaceTestCase):
     def test_workspace_can_have_multiple_active_licenses_and_series(self):
         first = self._create_license(number="PBL-1")
         second = self._create_license(number="PBL-2")
-        first_series = create_series(license=first, name="Main", code="A", actor=self.user)
-        second_series = create_series(license=second, name="Main", code="A", actor=self.user)
+        first_series = create_series(
+            license=first, name="Main", code="A", actor=self.user
+        )
+        second_series = create_series(
+            license=second, name="Main", code="A", actor=self.user
+        )
 
         self.assertTrue(first.is_active)
         self.assertTrue(second.is_active)
@@ -89,17 +95,30 @@ class LicenseSeriesServiceTests(WorkspaceTestCase):
             release_prefix="RL-A-",
             number_width=6,
             maximum_number=5000,
+            starting_number=500,
+            live_start_date=date(2026, 11, 22),
             actor=self.user,
         )
 
         sequences = {row.document_kind: row for row in series.number_sequences.all()}
         self.assertEqual(
             set(sequences),
-            {LoanDocumentKind.PAWN_LOAN.value, LoanDocumentKind.PAWN_LOAN_RELEASE.value},
+            {
+                LoanDocumentKind.PAWN_LOAN.value,
+                LoanDocumentKind.PAWN_LOAN_RELEASE.value,
+            },
         )
         self.assertEqual(sequences[LoanDocumentKind.PAWN_LOAN.value].prefix, "PL-A-")
-        self.assertEqual(sequences[LoanDocumentKind.PAWN_LOAN_RELEASE.value].prefix, "RL-A-")
+        self.assertEqual(
+            sequences[LoanDocumentKind.PAWN_LOAN_RELEASE.value].prefix, "RL-A-"
+        )
         self.assertTrue(all(row.width == 6 for row in sequences.values()))
+        pawn = sequences[LoanDocumentKind.PAWN_LOAN.value]
+        self.assertEqual((pawn.starting_number, pawn.next_number), (500, 500))
+        self.assertEqual(pawn.live_start_date, date(2026, 11, 22))
+        release = sequences[LoanDocumentKind.PAWN_LOAN_RELEASE.value]
+        self.assertIsNone(release.starting_number)
+        self.assertEqual(release.next_number, 1)
 
     @patch("apps.tenant_apps.loans.services.license_series.AuditLog.log")
     def test_configured_series_update_preserves_consumed_numbers(self, _audit_log):
@@ -130,7 +149,9 @@ class LicenseSeriesServiceTests(WorkspaceTestCase):
         )
 
         series.refresh_from_db()
-        self.assertEqual((series.name, series.code, series.is_active), ("Main Counter", "M", False))
+        self.assertEqual(
+            (series.name, series.code, series.is_active), ("Main Counter", "M", False)
+        )
         self.assertEqual(
             set(series.number_sequences.values_list("next_number", flat=True)), {8}
         )
@@ -174,8 +195,12 @@ class LicenseSeriesServiceTests(WorkspaceTestCase):
         loan_sequence = series.number_sequences.get(
             document_kind=LoanDocumentKind.PAWN_LOAN.value
         )
-        self.assertEqual((series.name, series.code, series.is_active), ("Counter A", "A", True))
-        self.assertEqual((loan_sequence.prefix, loan_sequence.maximum_number), ("PL-A-", 100))
+        self.assertEqual(
+            (series.name, series.code, series.is_active), ("Counter A", "A", True)
+        )
+        self.assertEqual(
+            (loan_sequence.prefix, loan_sequence.maximum_number), ("PL-A-", 100)
+        )
 
     def test_license_updates_are_guarded_and_track_actor(self):
         license = self._create_license()
@@ -270,15 +295,30 @@ class LicenseSeriesServiceTests(WorkspaceTestCase):
         from django.db import connection
         from django.test.utils import CaptureQueriesContext
         from apps.tenant_apps.loans.services.license_series import (
-            renew_license, update_series, set_series_active,
+            renew_license,
+            update_series,
+            set_series_active,
         )
+
         license = self._create_license()
         series = create_series(license=license, name="Main", code="A", actor=self.user)
-        configured = dict(name="Changed", code="B", is_active=True,
-                          pawn_loan_prefix="P", release_prefix="R", number_width=5, maximum_number=10000)
+        configured = dict(
+            name="Changed",
+            code="B",
+            is_active=True,
+            pawn_loan_prefix="P",
+            release_prefix="R",
+            number_width=5,
+            maximum_number=10000,
+        )
         commands = (
             partial(update_license, license, name="Changed"),
-            partial(renew_license, license, issued_on=date(2027, 1, 1), expires_on=date(2028, 1, 1)),
+            partial(
+                renew_license,
+                license,
+                issued_on=date(2027, 1, 1),
+                expires_on=date(2028, 1, 1),
+            ),
             partial(activate_license, license),
             partial(expire_license, license),
             partial(create_series, license=license, name="New", code="B"),
@@ -286,7 +326,12 @@ class LicenseSeriesServiceTests(WorkspaceTestCase):
             partial(set_series_active, series, is_active=False),
             partial(create_configured_series, license=license, **configured),
             partial(update_configured_series, series, **configured),
-            partial(configure_sequence, series=series, document_kind=LoanDocumentKind.PAWN_LOAN, prefix="P"),
+            partial(
+                configure_sequence,
+                series=series,
+                document_kind=LoanDocumentKind.PAWN_LOAN,
+                prefix="P",
+            ),
         )
         role, _ = Role.objects.get_or_create(name="Member")
         Membership.objects.filter(user=self.user, company=self.tenant).update(role=role)
@@ -296,8 +341,15 @@ class LicenseSeriesServiceTests(WorkspaceTestCase):
                     with CaptureQueriesContext(connection) as queries:
                         with self.assertRaises(PermissionDenied):
                             command(actor=actor)
-                    self.assertFalse(any(q["sql"].lstrip().upper().startswith(
-                        ("INSERT ", "UPDATE ", "DELETE ")) for q in queries))
+                    self.assertFalse(
+                        any(
+                            q["sql"]
+                            .lstrip()
+                            .upper()
+                            .startswith(("INSERT ", "UPDATE ", "DELETE "))
+                            for q in queries
+                        )
+                    )
         license.refresh_from_db()
         series.refresh_from_db()
         self.assertEqual(series.name, "Main")

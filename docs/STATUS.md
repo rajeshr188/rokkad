@@ -23,6 +23,13 @@ Loan Health snapshot refresh now uses accepted balances for activated loans.
 A regression test verifies that a principal payment invalidates the snapshot
 and that refreshing uses the reduced recorded exposure.
 PR #51 stays unmerged during this work.
+The pilot Business Data page now offers historical preview and apply alongside
+empty-Workspace restore. Preview checks workbook structure, loan numbers, dates
+and balance rules without writing rows. Preview also validates collateral and
+payments using the same row builders as Apply. It also checks existing customer
+code conflicts, customer fields, new addresses, loan terms, accepted balances
+and release references. Apply repeats boundary checks under lock and validates
+model fields before committing the workbook.
 After saving an active loan, its detail page shows a one-time confirmation with
 the official number, ticket and next-entry shortcuts.
 In pilot Workspaces, legacy detail URLs for current-state loans redirect to
@@ -40,6 +47,17 @@ The overview shows actual loan date, agreement terms, borrower context, and
 the next servicing action allowed by the recorded balance and custody.
 The pilot detail uses Bootstrap-styled tabs with same-series Previous and Next
 navigation, borrower photo and actions, and recorded-by information.
+Ordinary pilot entry now issues only the next automatic number and starts from
+the original principal. The fixed series boundary and incremental historical
+XLSX admission are pending. Nullable boundary fields are additive; existing
+series are not assigned inferred boundaries or renumbered.
+New pilot series set the live starting number and date at creation; the
+starting number initializes only loan issuance, not release numbering.
+The historical workbook service checks the verified boundary in preview and
+again under the sequence lock at apply. Historical batches can add unused
+loans to a populated Workspace, reusing matching customer codes without
+overwriting them. Rates are excluded. The owner-facing preview/apply UI remains
+pending; the empty-workspace exchange path is unchanged.
 The pilot uses one entry form. Keeping an existing number and entering a
 separately dated outstanding balance are independent options. Matching, unused
 numbers are preserved under the series lock without moving the live counter.

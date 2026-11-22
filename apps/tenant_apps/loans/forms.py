@@ -678,42 +678,6 @@ class PawnImmediateCompletionForm(PawnDisbursalForm):
 
 
 class PawnCurrentStateConfirmationForm(forms.Form):
-    paper_loan_number = forms.CharField(
-        required=False,
-        max_length=64,
-        label="Keep an existing loan number",
-        help_text=(
-            "Enter the issued number and verify the actual loan date above. "
-            "Leave blank to use the next number. An existing number at or ahead "
-            "of the next number will be skipped when automatic numbering reaches it."
-        ),
-    )
-    accepted_balance_date = forms.DateField(
-        required=False,
-        label="Balance as of",
-        widget=forms.DateInput(attrs={"type": "date"}),
-    )
-    accepted_principal = forms.DecimalField(
-        required=False,
-        min_value=0,
-        max_digits=18,
-        decimal_places=2,
-        label="Principal still due",
-    )
-    initial_interest = forms.DecimalField(
-        required=False,
-        min_value=0,
-        max_digits=18,
-        decimal_places=2,
-        label="Interest still due",
-    )
-    initial_fees = forms.DecimalField(
-        required=False,
-        min_value=0,
-        max_digits=18,
-        decimal_places=2,
-        label="Fees still due",
-    )
     confirmed = forms.BooleanField(
         label=_("I confirm the loan was paid out and the entered facts are correct."),
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
@@ -721,19 +685,17 @@ class PawnCurrentStateConfirmationForm(forms.Form):
 
     def clean(self):
         data = super().clean()
-        balance_fields = (
+        historical_fields = (
+            "paper_loan_number",
             "accepted_balance_date",
             "accepted_principal",
             "initial_interest",
             "initial_fees",
         )
-        if any(
-            data.get(field) is not None or field in self.errors
-            for field in balance_fields
-        ):
-            for field in balance_fields:
-                if data.get(field) is None and field not in self.errors:
-                    self.add_error(field, "Enter the accepted amount or date.")
+        if any(self.data.get(field) for field in historical_fields):
+            raise forms.ValidationError(
+                "Use historical import for existing numbers or opening balances."
+            )
         return data
 
 

@@ -576,15 +576,26 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "paper_loan_number": reference,
             },
         )
-        if paper_response.status_code == 200:
-            self.fail(
-                f"Paper entry rejected: {paper_response.context['form'].errors}; "
-                f"{paper_response.context['completion_form'].errors}"
-            )
+        self.assertContains(paper_response, "Use historical import")
+        self.assertFalse(
+            PawnLoanCurrentBalance.objects.filter(
+                loan__borrower=paper_borrower
+            ).exists()
+        )
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, next_number)
+        paper_response = client.post(
+            create_url,
+            {
+                **payload,
+                "borrower": paper_borrower.pk,
+                "submission_token": client.get(create_url).context["submission_token"],
+            },
+        )
         self.assertEqual(paper_response.status_code, 302)
         paper = PawnLoanCurrentBalance.objects.get(loan__borrower=paper_borrower)
         self.assertEqual(paper.loan.loan_number, reference)
-        self.assertEqual(paper.total_due, 415)
+        self.assertEqual(paper.total_due, 500)
         from_paper = client.get(paper_response.url + "?tab=collateral")
         self.assertEqual(from_paper.context["active_tab"], "collateral")
         self.assertEqual(from_paper.context["series_navigation"].previous, loan)
@@ -594,14 +605,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(from_first, 'rel="next"')
         self.assertFalse(PawnLoanEvent.objects.filter(loan=paper.loan).exists())
         sequence.refresh_from_db()
-        self.assertEqual(sequence.next_number, next_number)
+        self.assertEqual(sequence.next_number, next_number + 1)
         preview = client.get(create_url, {"series": loan.series_id})
         self.assertEqual(
             preview.context["selected_number_preview"]["value"],
             f"{sequence.prefix}{next_number + 1:0{sequence.width}d}",
         )
         sequence.refresh_from_db()
-        self.assertEqual(sequence.next_number, next_number)
+        self.assertEqual(sequence.next_number, next_number + 1)
 
         response = client.post(
             detail_url,
