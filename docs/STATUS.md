@@ -61,6 +61,9 @@ overwriting them. Rates are excluded. Owners can preview and apply from Business
 Data. An empty-Workspace restore continues a bounded series above its highest
 restored number. The legacy range reservation cannot advance a live series
 with a starting boundary.
+Legacy business packages keep their published setup schema for existing
+series. A series with a live boundary requires Business Data and explicit
+destination setup because the legacy package cannot carry that boundary.
 The pilot uses one entry form. Keeping an existing number and entering a
 separately dated outstanding balance are independent options. Matching, unused
 numbers are preserved under the series lock without moving the live counter.
