@@ -551,6 +551,19 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},
         )
         self.assertRedirects(client.get(internal_url), detail_url)
+        with override_settings(CURRENT_STATE_LENDING_ENABLED=False):
+            self.assertNotContains(client.get(create_url), "Save active loan")
+            self.assertEqual(
+                client.get(
+                    reverse(
+                        "workspace_loans:current_state_create",
+                        kwargs={"workspace_slug": self.tenant.slug},
+                    )
+                ).status_code,
+                404,
+            )
+            self.assertRedirects(client.get(internal_url), detail_url)
+            self.assertContains(client.get(detail_url), "Record payment")
         legacy_internal_url = reverse(
             "workspace_loans:pawn_loan_detail",
             kwargs={"workspace_slug": self.tenant.slug, "pk": self.loan.pk},

@@ -32,8 +32,9 @@ and release references. Apply repeats boundary checks under lock and validates
 model fields before committing the workbook.
 After saving an active loan, its detail page shows a one-time confirmation with
 the official number, ticket and next-entry shortcuts.
-In pilot Workspaces, legacy detail URLs for current-state loans redirect to
-their servicing page. Legacy loans and document endpoints keep their routes.
+Legacy detail URLs for current-state loans redirect to their servicing page
+even after pilot origination is switched off. Existing current-state loans
+remain serviceable. Legacy loans and document endpoints keep their routes.
 Pilot loan detail now shows the accepted balance and saved monitoring up front.
 Servicing and correction forms open on demand; unavailable monitoring is explicit.
 Documents & history lists retained documents and the latest recorded changes.

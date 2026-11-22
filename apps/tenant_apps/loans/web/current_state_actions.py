@@ -108,7 +108,6 @@ def create(request):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def detail(request, pk):
-    _require_enabled(request)
     loan, balance = _loan(request, pk)
     forms = _forms(loan, balance)
     can_confirm_interest = request.loans_workspace_access.can("data.edit")
@@ -282,7 +281,6 @@ def detail(request, pk):
 @loans_action_required("workspace.settings.manage")
 @require_POST
 def void_payment(request, pk, payment_pk):
-    _require_enabled(request)
     loan, balance = _loan(request, pk)
     payment = get_object_or_404(PawnLoanPayment, pk=payment_pk, loan=loan)
     form = CurrentStateVoidPaymentForm(request.POST)
