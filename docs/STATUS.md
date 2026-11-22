@@ -73,6 +73,7 @@ paper entry. The legacy setting still applies outside the pilot.
 The series can retain skipped earlier numbers independently of the live counter.
 Both manual entry and historical import reject those numbers. Staff with
 loan setup permission can mark a number skipped from New Loan.
+The browser submission guard preserves the skip action when locking the form.
 Legacy business packages keep their published setup schema for existing
 series. A series with a live boundary requires Business Data and explicit
 destination setup because the legacy package cannot carry that boundary.

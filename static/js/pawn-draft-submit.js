@@ -26,7 +26,7 @@ function initPawnDraftSubmit() {
     if (form.dataset.draftSubmitting === 'true') { event.preventDefault(); return; }
     if (event.defaultPrevented) return;
     const submitter = event.submitter || buttons[0];
-    const action = ['preview', 'review', 'complete'].includes(submitter?.value) ? submitter.value : 'save';
+    const action = ['preview', 'review', 'complete', 'skip-earlier'].includes(submitter?.value) ? submitter.value : 'save';
     actionInput = document.createElement('input');
     actionInput.type = 'hidden'; actionInput.name = 'action'; actionInput.value = action;
     form.append(actionInput);
@@ -34,7 +34,9 @@ function initPawnDraftSubmit() {
     form.setAttribute('aria-busy', 'true');
     buttons.forEach(button => { button.disabled = true; });
     if (submitter) submitter.textContent = action === 'preview' ? 'Preparing preview…' : action === 'review' ? 'Preparing review…' : action === 'complete' ? 'Completing loan…' : 'Saving…';
-    status.textContent = action === 'complete'
+    status.textContent = action === 'skip-earlier'
+      ? 'Marking the earlier number as skipped. Please wait.'
+      : action === 'complete'
       ? 'Saving the agreement, approval and confirmed payout together. Please wait.'
       : action === 'preview'
       ? 'Please wait while the amounts are checked. Checking does not save changes.'
