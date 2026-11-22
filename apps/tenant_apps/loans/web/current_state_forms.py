@@ -31,6 +31,28 @@ class CurrentStateCollateralForm(forms.Form):
         return data
 
 
+class CurrentStatePayoffForm(forms.Form):
+    payoff_date = forms.DateField(
+        label="Payoff date", widget=forms.DateInput(attrs={"type": "date"})
+    )
+
+
+class CurrentStateInterestConfirmationForm(forms.Form):
+    position_date = forms.DateField(
+        label="Interest calculated through",
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+    interest_outstanding = forms.DecimalField(
+        label="Total outstanding interest", min_value=0, max_digits=18, decimal_places=2
+    )
+    reason = forms.CharField(max_length=500)
+    expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style(self)
+
+
 class CurrentStatePaymentForm(forms.Form):
     payment_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     principal_paid = forms.DecimalField(

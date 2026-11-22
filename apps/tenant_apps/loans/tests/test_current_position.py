@@ -352,6 +352,42 @@ class CurrentPositionTests(WorkspaceTestCase):
     }
 )
 class CurrentStateActivationTests(WorkspaceTestCase):
+    def test_interest_confirmation_preserves_principal_and_rejects_stale_revision(self):
+        from apps.tenant_apps.loans.services.current_state_corrections import (
+            CurrentStateCorrectionError,
+            confirm_current_state_interest,
+        )
+
+        shadow = sync_current_balance_shadow(
+            self.loan.pk, as_of_date=self.today, actor=self.actor
+        )
+        position = get_current_loan_position(self.loan.pk, as_of_date=self.today)
+        balance = activate_current_state_balance(
+            self.loan.pk,
+            actor=self.actor,
+            as_of_date=self.today,
+            expected_revision=shadow.revision,
+            expected_fingerprint=shadow.source_fingerprint,
+            accepted_interest_outstanding=position.collection_interest_outstanding,
+        )
+        args = dict(
+            actor=self.actor,
+            reason="Reviewed payoff",
+            expected_revision=balance.revision,
+            interest_outstanding=Decimal("12.34"),
+            position_date=self.today,
+        )
+        updated = confirm_current_state_interest(self.loan.pk, **args)
+        self.assertEqual(updated.interest_outstanding, Decimal("12.34"))
+        self.assertEqual(updated.principal_outstanding, balance.principal_outstanding)
+        self.assertEqual(updated.fees_outstanding, balance.fees_outstanding)
+        self.assertFalse(self.loan.current_state_payments.exists())
+        audit = self.loan.change_log.get(event_kind="CURRENT_STATE_CORRECTED")
+        self.assertEqual(audit.reason, "Reviewed payoff")
+        self.assertEqual(audit.actor, self.actor)
+        with self.assertRaisesMessage(CurrentStateCorrectionError, "row changed"):
+            confirm_current_state_interest(self.loan.pk, **args)
+
     get_test_schema_name = classmethod(lambda cls: "current-state-activation")
     setup_tenant = classmethod(native.CollateralReappraisalTests.setup_tenant.__func__)
 
@@ -376,6 +412,16 @@ class CurrentStateActivationTests(WorkspaceTestCase):
             accepted_interest_outstanding=position.collection_interest_outstanding,
         )
         self.assertEqual(activated.source, "CURRENT_STATE")
+        from apps.tenant_apps.loans.services.current_state_payoff import (
+            suggest_current_state_interest,
+        )
+
+        self.assertEqual(
+            suggest_current_state_interest(
+                self.loan, activated, payoff_date=activated.position_date
+            ),
+            0,
+        )
         self.assertEqual(activated.revision, shadow.revision + 1)
         audit = LoanChangeLog.objects.get(
             loan=self.loan, event_kind="CURRENT_STATE_ACTIVATED"

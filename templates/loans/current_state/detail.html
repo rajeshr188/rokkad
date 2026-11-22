@@ -25,6 +25,31 @@
   <section class="card mb-4"><div class="card-body"><h2 class="h5">Accepted balance</h2><div class="row g-3"><div class="col"><div class="text-muted small">Principal</div>{{ balance.principal_outstanding }}</div><div class="col"><div class="text-muted small">Interest</div>{{ balance.interest_outstanding }}</div><div class="col"><div class="text-muted small">Fees</div>{{ balance.fees_outstanding }}</div><div class="col"><div class="text-muted small">As at</div>{{ balance.position_date|date:'d/m/Y' }}</div></div></div></section>
 
   {% if loan.state == 'ACTIVE' %}
+  <section class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5">Estimate payoff</h2>
+      <p class="text-body-secondary">Preview the amount for a date before recording interest or a payment.</p>
+      <form method="get">
+        {{ payoff_form.as_p }}
+        <button class="btn btn-outline-primary" type="submit">Estimate payoff</button>
+      </form>
+      {% if estimated_payoff != None %}
+      <dl class="mt-3 mb-0">
+        <dt>Suggested additional interest</dt><dd>{{ suggested_interest }}</dd>
+        <dt>Estimated total payoff</dt><dd>{{ estimated_payoff }}</dd>
+      </dl>
+      {% endif %}
+      {% if can_confirm_interest %}
+      <form class="mt-3 border-top pt-3" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="confirm-interest">
+        <p class="text-body-secondary">Confirm the full outstanding interest through the chosen date, including interest already recorded. This updates the balance without recording a payment.</p>
+        {{ interest_form.as_p }}
+        <button class="btn btn-outline-primary" type="submit">Confirm interest</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
   <div class="row g-4 mb-4"><div class="col-lg-6"><section class="card h-100"><div class="card-body"><h2 class="h5">Record payment</h2><form method="post">{% csrf_token %}<input type="hidden" name="action" value="payment">{{ payment_form.as_p }}<button class="btn btn-primary" type="submit">Record payment</button></form></div></section></div>
   <div class="col-lg-6"><section class="card h-100"><div class="card-body"><h2 class="h5">Close and return collateral</h2><p class="small text-muted">Available only after the accepted balance reaches zero and every item is in the vault.</p><form method="post">{% csrf_token %}<input type="hidden" name="action" value="close">{{ closure_form.as_p }}<button class="btn btn-danger" type="submit">Close loan</button></form></div></section></div></div>
   {% endif %}
