@@ -61,6 +61,14 @@ overwriting them. Rates are excluded. Owners can preview and apply from Business
 Data. An empty-Workspace restore continues a bounded series above its highest
 restored number. The legacy range reservation cannot advance a live series
 with a starting boundary.
+The shared entry form's earlier-number lane is in development. Its writer
+requires a verified boundary and checks the number and date under the series
+lock without advancing live issuance.
+The earlier lane suggests the lowest available number and the latest earlier
+loan date for the selected series. Switching to live suggests today's date.
+The series can retain skipped earlier numbers independently of the live counter.
+Both manual entry and historical import reject those numbers. Staff with
+loan setup permission can mark a number skipped from New Loan.
 Legacy business packages keep their published setup schema for existing
 series. A series with a live boundary requires Business Data and explicit
 destination setup because the legacy package cannot carry that boundary.

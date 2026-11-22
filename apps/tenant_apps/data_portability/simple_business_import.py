@@ -369,6 +369,8 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
             errors.append(
                 f"Loan {number} is not below the live starting number {sequence.starting_number}."
             )
+        elif int(match.group(1)) in sequence.skipped_earlier_numbers:
+            errors.append(f"Loan {number} was marked as skipped.")
         if number in occupied:
             errors.append(f"Loan {number} is already recorded.")
         for field in (

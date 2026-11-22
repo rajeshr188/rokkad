@@ -27,6 +27,17 @@
     <section class="card mb-4" id="loan-details"><div class="card-body"><h2 class="h5 mb-3">Customer and loan</h2>
       {% include "loans/pawn/_entry_override.html" %}
       {% if entry_purpose == "direct" %}{% include "loans/pawn/_direct_loan_details.html" %}{% else %}{% include "loans/pawn/_completed_loan_details.html" %}{% endif %}
+      {% if current_state_entry and can_complete_new_loan %}
+        <div class="row g-3 mt-1" data-numbering-lanes data-live-date="{{ live_entry_date|date:'Y-m-d' }}">
+          <div class="col-md-6">{{ completion_form.numbering_lane.label_tag }}{{ completion_form.numbering_lane }}</div>
+          <div class="col-md-6" data-earlier-number>{{ completion_form.earlier_loan_number.label_tag }}{{ completion_form.earlier_loan_number }}
+            <div class="form-text">For earlier entry, use an unused full number below the selected series’ live starting number.</div>
+            {% if can_manage_loan_setup %}
+              <button class="btn btn-sm btn-outline-secondary mt-2" name="action" value="skip-earlier" type="submit">Skip this number</button>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
       <div id="borrower-outstanding" class="mt-3" data-url="{% url 'workspace_loans:borrower_outstanding' request.workspace.slug %}" role="status" aria-live="polite"></div>
     </div></section>
     <section class="card mb-4"><div class="card-body"><h2 class="h5">Collateral and principal</h2><p class="small text-body-secondary" data-guided-help>Add each item and the principal lent against it. Weights and amounts are totals for the row, including all pieces.</p>

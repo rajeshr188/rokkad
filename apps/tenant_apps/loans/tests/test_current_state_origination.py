@@ -154,8 +154,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         sequence = LoanNumberSequence.objects.get(
             series=self.loan.series, document_kind="PAWN_LOAN"
         )
+        sequence.starting_number = sequence.next_number = 10
+        sequence.live_start_date = self.today
+        sequence.save()
         next_number = sequence.next_number
-        counter = next_number + 1
+        counter = next_number - 1
         reference = f"{sequence.prefix}{counter:0{sequence.width}d}"
         loan = originate_current_state_loan(
             self.command(),
@@ -167,6 +170,31 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             paper_loan_number=reference,
         )
         self.assertEqual(loan.loan_number, reference)
+        from apps.tenant_apps.loans.services.number_allocation import (
+            preview_earlier_number,
+        )
+
+        self.assertEqual(
+            preview_earlier_number(loan.series),
+            {
+                "earlier_number": f"{sequence.prefix}{2:0{sequence.width}d}",
+                "earlier_date": self.today.isoformat(),
+            },
+        )
+        from apps.tenant_apps.loans.services.number_allocation import (
+            skip_earlier_number,
+        )
+
+        skipped = f"{sequence.prefix}{2:0{sequence.width}d}"
+        skip_earlier_number(series=loan.series, reference=skipped, actor=self.actor)
+        self.assertEqual(
+            preview_earlier_number(loan.series)["earlier_number"],
+            f"{sequence.prefix}{3:0{sequence.width}d}",
+        )
+        with self.assertRaisesMessage(ValueError, "marked as skipped"):
+            originate_current_state_loan(
+                self.command(), actor=self.actor, paper_loan_number=skipped
+            )
         sequence.refresh_from_db()
         self.assertEqual(sequence.next_number, next_number)
         automatic = originate_current_state_loan(self.command(), actor=self.actor)
@@ -175,8 +203,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         automatic = originate_current_state_loan(self.command(), actor=self.actor)
         self.assertEqual(
-            automatic.loan_number, f"{sequence.prefix}{counter + 1:0{sequence.width}d}"
+            automatic.loan_number,
+            f"{sequence.prefix}{next_number + 1:0{sequence.width}d}",
         )
+        with self.assertRaisesMessage(ValueError, "below its live starting number"):
+            originate_current_state_loan(
+                self.command(),
+                actor=self.actor,
+                paper_loan_number=automatic.loan_number,
+            )
         with self.assertRaisesMessage(ValueError, "already in use"):
             originate_current_state_loan(
                 self.command(),
@@ -419,6 +454,46 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertContains(paper_entry, 'name="intent_token"')
         self.assertNotContains(paper_entry, "Save active loan")
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
+    def test_owner_can_skip_earlier_number_through_new_loan(self):
+        self.start_active_trial()
+        sequence = LoanNumberSequence.objects.get(
+            series=self.loan.series, document_kind="PAWN_LOAN"
+        )
+        sequence.starting_number = sequence.next_number = 5
+        sequence.live_start_date = self.today
+        sequence.save()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse(
+            "workspace_loans:current_state_create",
+            kwargs={"workspace_slug": self.tenant.slug},
+        )
+        self.assertContains(client.get(url), "Skip this number")
+        loan_count = self.tenant.pawn_loans.count()
+        response = client.post(
+            url,
+            {
+                "entry_mode": "direct",
+                "series": self.loan.series_id,
+                "action": "skip-earlier",
+                "numbering_lane": "earlier",
+                "earlier_loan_number": f"{sequence.prefix}{2:0{sequence.width}d}",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.skipped_earlier_numbers, [2])
+        self.assertEqual(sequence.next_number, 5)
+        self.assertEqual(self.tenant.pawn_loans.count(), loan_count)
+        self.assertEqual(
+            response.context["selected_number_preview"]["earlier_number"],
+            f"{sequence.prefix}{3:0{sequence.width}d}",
+        )
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,

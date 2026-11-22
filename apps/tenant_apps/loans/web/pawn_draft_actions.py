@@ -341,6 +341,30 @@ def pawn_loan_create(request):
             completion_data, initial={"effective_date": timezone.localdate()}
         )
     )
+    skipping_earlier = (
+        current_state
+        and request.method == "POST"
+        and request.POST.get("action") == "skip-earlier"
+    )
+    if skipping_earlier:
+        from apps.tenant_apps.loans.services.number_allocation import (
+            skip_earlier_number,
+        )
+
+        completion_form.initial["numbering_lane"] = "earlier"
+        try:
+            series = form.fields["series"].clean(request.POST.get("series"))
+            if series is None or request.POST.get("numbering_lane") != "earlier":
+                raise ValueError("Select a series and the earlier entry lane.")
+            skip_earlier_number(
+                series=series,
+                reference=request.POST.get("earlier_loan_number", "").strip(),
+                actor=request.user,
+            )
+        except (ValidationError, ValueError) as exc:
+            form.add_error(None, str(exc))
+        else:
+            messages.success(request, "Earlier loan number marked as skipped.")
     economics_preview = None
     if request.method == "GET" or (presentation["entry_changing"] and not token):
         token = new_draft_submission(
@@ -352,6 +376,7 @@ def pawn_loan_create(request):
         presentation_errors(form, formset)
     if (
         request.method == "POST"
+        and not skipping_earlier
         and not adding
         and not presentation["entry_changing"]
         and form.is_valid()
@@ -383,6 +408,11 @@ def pawn_loan_create(request):
                             else completion_form.cleaned_data["effective_date"]
                         ),
                         current_state=current_state,
+                        paper_loan_number=(
+                            completion_form.cleaned_data["earlier_loan_number"]
+                            if current_state
+                            else ""
+                        ),
                     )
             elif current_state:
                 raise ValueError("Confirm the payout to record this loan.")
@@ -803,14 +833,19 @@ def pawn_loan_cancel(request, pk):
 
 
 def _safe_preview(series, kind, *, current_state=False):
+    from apps.tenant_apps.loans.services.number_allocation import preview_earlier_number
+
     try:
-        return {
+        preview = {
             "value": preview_number(
                 series=series,
                 document_kind=kind,
                 skip_occupied_pawn_numbers=current_state,
             ).value
         }
+        if current_state:
+            preview.update(preview_earlier_number(series))
+        return preview
     except NumberAllocationError as exc:
         return {"error": str(exc)}
     except ValueError as exc:
@@ -873,6 +908,7 @@ def _pawn_number_preview_context(form, *, current_state=False):
     selected = str(form["series"].value() or "")
     return {
         "number_previews": previews,
+        "live_entry_date": timezone.localdate(),
         "selected_number_preview": previews.get(selected),
     }
 
