@@ -126,7 +126,7 @@ class OriginationGuidanceTests(SimpleTestCase):
     @patch("apps.tenant_apps.loans.selectors.borrower_position.get_servicing_position")
     @patch(
         "apps.tenant_apps.loans.selectors.borrower_position.get_current_state_position_overrides",
-        return_value={},
+        return_value=SimpleNamespace(positions={}, errors={}),
     )
     def test_borrower_card_covers_all_loans_and_never_treats_missing_as_zero(
         self, overrides, balance, loans, party, access
