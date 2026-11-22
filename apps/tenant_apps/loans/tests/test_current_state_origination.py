@@ -507,6 +507,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(PawnLoanRelease.objects.filter(loan=loan).count(), 1)
         detail = client.get(detail_url)
         self.assertContains(detail, "Total recorded due")
+        self.assertContains(detail, "Loan Health")
         ticket_url = reverse(
             "workspace_loans:pawn_loan_ticket_pdf",
             kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},

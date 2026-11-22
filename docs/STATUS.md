@@ -13,6 +13,10 @@ also renders a printable current record for current-state loans without an appro
 snapshot. An automatically calculated payoff remains open before final review.
 The balance date also advances on payment and cannot establish the date through
 which interest was last accounted for.
+The servicing detail now links to Loan Health for users with loan setup access.
+Loan Health snapshot refresh now uses accepted balances for activated loans.
+A regression test verifies that a principal payment invalidates the snapshot
+and that refreshing uses the reduced recorded exposure.
 PR #51 stays unmerged during this work.
 
 ## Current-state preview (22 November 2026)
