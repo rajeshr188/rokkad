@@ -31,7 +31,6 @@ from apps.tenant_apps.rates.models import Rate, RateSource
 
 from .simple_business_data import SHEETS
 
-
 MAX_FILE_BYTES = 16 * 1024 * 1024
 MAX_EXPANDED_BYTES = 64 * 1024 * 1024
 MAX_ROWS_PER_SHEET = 100_000
@@ -141,7 +140,9 @@ def preview_simple_business_data(content):
     _preflight(content)
     workbook = None
     try:
-        workbook = load_workbook(BytesIO(content), read_only=True, data_only=False, keep_links=False)
+        workbook = load_workbook(
+            BytesIO(content), read_only=True, data_only=False, keep_links=False
+        )
         if workbook.sheetnames != list(SHEETS):
             raise SimpleBusinessImportError(
                 "Workbook must contain only Customers, Loans, Collateral, Payments and Rates in that order."
@@ -157,7 +158,9 @@ def preview_simple_business_data(content):
     except SimpleBusinessImportError:
         raise
     except Exception as exc:
-        raise SimpleBusinessImportError("Malformed or unsupported XLSX workbook.") from exc
+        raise SimpleBusinessImportError(
+            "Malformed or unsupported XLSX workbook."
+        ) from exc
     finally:
         if workbook is not None:
             workbook.close()
@@ -190,7 +193,9 @@ def _integer(value, label, *, minimum=1):
     except (TypeError, ValueError) as exc:
         raise SimpleBusinessImportError(f"{label} must be a whole number.") from exc
     if result < minimum or str(result) != str(value).split(".")[0]:
-        raise SimpleBusinessImportError(f"{label} must be a whole number of at least {minimum}.")
+        raise SimpleBusinessImportError(
+            f"{label} must be a whole number of at least {minimum}."
+        )
     return result
 
 
@@ -212,7 +217,9 @@ def _datetime(value, label):
         try:
             result = datetime.fromisoformat(str(value))
         except (TypeError, ValueError) as exc:
-            raise SimpleBusinessImportError(f"{label} must be an ISO date and time.") from exc
+            raise SimpleBusinessImportError(
+                f"{label} must be an ISO date and time."
+            ) from exc
     return timezone.make_aware(result) if timezone.is_naive(result) else result
 
 
@@ -257,14 +264,20 @@ def _require_empty_workspace(workspace_id):
 
 def _configured_objects(config):
     try:
-        license_ = LoanLicense.objects.get(pk=config.license_id, workspace_id=config.workspace_id)
+        license_ = LoanLicense.objects.get(
+            pk=config.license_id, workspace_id=config.workspace_id
+        )
         series = LoanSeries.objects.get(
             pk=config.series_id, workspace_id=config.workspace_id, license=license_
         )
         product = LoanProductVersion.objects.select_related("product").get(
             pk=config.product_version_id, product__workspace_id=config.workspace_id
         )
-    except (LoanLicense.DoesNotExist, LoanSeries.DoesNotExist, LoanProductVersion.DoesNotExist) as exc:
+    except (
+        LoanLicense.DoesNotExist,
+        LoanSeries.DoesNotExist,
+        LoanProductVersion.DoesNotExist,
+    ) as exc:
         raise SimpleBusinessImportError(
             "Import license, series and product version must belong to the target workspace."
         ) from exc
@@ -282,7 +295,9 @@ def _advance_sequence(config, series, document_kind, references):
             is_active=True,
         )
     except LoanNumberSequence.DoesNotExist as exc:
-        raise SimpleBusinessImportError(f"An active {document_kind} number sequence is required.") from exc
+        raise SimpleBusinessImportError(
+            f"An active {document_kind} number sequence is required."
+        ) from exc
     largest = 0
     pattern = re.compile(rf"^{re.escape(sequence.prefix)}(\d{{{sequence.width}}})$")
     for reference in references:
@@ -293,7 +308,9 @@ def _advance_sequence(config, series, document_kind, references):
             )
         largest = max(largest, int(match.group(1)))
     if largest > sequence.maximum_number:
-        raise SimpleBusinessImportError(f"{document_kind} reference exceeds the configured sequence.")
+        raise SimpleBusinessImportError(
+            f"{document_kind} reference exceeds the configured sequence."
+        )
     if sequence.next_number <= largest:
         sequence.next_number = largest + 1
         sequence.save(update_fields=("next_number", "updated_at"))
@@ -324,23 +341,41 @@ def apply_simple_business_data(content, *, config, actor):
     customers = {}
     for row in preview.rows["Customers"]:
         customer_id = row["customer_id"]
-        party = _save(Party(
-            workspace_id=config.workspace_id,
-            party_code=_text(row["customer_code"], f"Customer {customer_id} code", required=True, maximum=32),
-            party_type=_text(row["customer_type"], f"Customer {customer_id} type", required=True),
-            display_name=_text(row["display_name"], f"Customer {customer_id} name", required=True, maximum=255),
-            legal_name=_text(row["legal_name"], "legal name", maximum=255),
-            relation_label=_text(row["relation_label"], "relation label"),
-            relation_name=_text(row["relation_name"], "relation name", maximum=255),
-            primary_phone=_text(row["primary_phone"], "phone", maximum=32),
-            primary_email=_text(row["primary_email"], "email"),
-            tax_pan=_text(row["tax_pan"], "PAN", maximum=16),
-            gstin=_text(row["gstin"], "GSTIN", maximum=24),
-            risk_level=_text(row["risk_level"], "risk level", maximum=32),
-            credit_hold=_boolean(row["credit_hold"], "credit hold"),
-            status=_text(row["status"], f"Customer {customer_id} status", required=True),
-            created_by=actor, updated_by=actor,
-        ), f"Customer {customer_id}")
+        party = _save(
+            Party(
+                workspace_id=config.workspace_id,
+                party_code=_text(
+                    row["customer_code"],
+                    f"Customer {customer_id} code",
+                    required=True,
+                    maximum=32,
+                ),
+                party_type=_text(
+                    row["customer_type"], f"Customer {customer_id} type", required=True
+                ),
+                display_name=_text(
+                    row["display_name"],
+                    f"Customer {customer_id} name",
+                    required=True,
+                    maximum=255,
+                ),
+                legal_name=_text(row["legal_name"], "legal name", maximum=255),
+                relation_label=_text(row["relation_label"], "relation label"),
+                relation_name=_text(row["relation_name"], "relation name", maximum=255),
+                primary_phone=_text(row["primary_phone"], "phone", maximum=32),
+                primary_email=_text(row["primary_email"], "email"),
+                tax_pan=_text(row["tax_pan"], "PAN", maximum=16),
+                gstin=_text(row["gstin"], "GSTIN", maximum=24),
+                risk_level=_text(row["risk_level"], "risk level", maximum=32),
+                credit_hold=_boolean(row["credit_hold"], "credit hold"),
+                status=_text(
+                    row["status"], f"Customer {customer_id} status", required=True
+                ),
+                created_by=actor,
+                updated_by=actor,
+            ),
+            f"Customer {customer_id}",
+        )
         customers[customer_id] = party
         line1 = _text(row["address_line_1"], "address line 1")
         city = _text(row["city"], "city")
@@ -349,94 +384,217 @@ def apply_simple_business_data(content, *, config, actor):
                 raise SimpleBusinessImportError(
                     f"Customer {customer_id} address requires both address line 1 and city."
                 )
-            _save(PartyAddress(
-                workspace_id=config.workspace_id, party=party, address_type="HOME",
-                line1=line1, line2=_text(row["address_line_2"], "address line 2"),
-                area=_text(row["area"], "area"), city=city,
-                state=_text(row["state"], "state"),
-                postal_code=_text(row["postal_code"], "postal code"),
-                country=_text(row["country"], "country") or "IN", is_default=True,
-            ), f"Customer {customer_id} address")
+            _save(
+                PartyAddress(
+                    workspace_id=config.workspace_id,
+                    party=party,
+                    address_type="HOME",
+                    line1=line1,
+                    line2=_text(row["address_line_2"], "address line 2"),
+                    area=_text(row["area"], "area"),
+                    city=city,
+                    state=_text(row["state"], "state"),
+                    postal_code=_text(row["postal_code"], "postal code"),
+                    country=_text(row["country"], "country") or "IN",
+                    is_default=True,
+                ),
+                f"Customer {customer_id} address",
+            )
 
     loans = {}
     for row in preview.rows["Loans"]:
         loan_id = row["loan_id"]
         state = _text(row["status"], f"Loan {loan_id} status", required=True)
-        loan = _save(PawnLoan(
-            workspace_id=config.workspace_id, license=license_, series=series,
-            borrower=customers[row["customer_id"]], product_version=product,
-            loan_number=_text(row["loan_number"], f"Loan {loan_id} number", required=True, maximum=64),
-            state=state, loan_date=_date(row["loan_date"], f"Loan {loan_id} date"),
-            principal_amount=_decimal(row["principal_amount"], f"Loan {loan_id} principal", minimum=Decimal("0.01")),
-            monthly_interest_rate=_decimal(row["monthly_interest_rate"], f"Loan {loan_id} rate", minimum=Decimal("0")),
-            tenure_months=_integer(row["tenure_months"], f"Loan {loan_id} tenure"),
-            created_by=actor, updated_by=actor,
-        ), f"Loan {loan_id}")
+        loan = _save(
+            PawnLoan(
+                workspace_id=config.workspace_id,
+                license=license_,
+                series=series,
+                borrower=customers[row["customer_id"]],
+                product_version=product,
+                loan_number=_text(
+                    row["loan_number"],
+                    f"Loan {loan_id} number",
+                    required=True,
+                    maximum=64,
+                ),
+                state=state,
+                loan_date=_date(row["loan_date"], f"Loan {loan_id} date"),
+                principal_amount=_decimal(
+                    row["principal_amount"],
+                    f"Loan {loan_id} principal",
+                    minimum=Decimal("0.01"),
+                ),
+                monthly_interest_rate=_decimal(
+                    row["monthly_interest_rate"],
+                    f"Loan {loan_id} rate",
+                    minimum=Decimal("0"),
+                ),
+                tenure_months=_integer(row["tenure_months"], f"Loan {loan_id} tenure"),
+                created_by=actor,
+                updated_by=actor,
+            ),
+            f"Loan {loan_id}",
+        )
         loans[loan_id] = loan
-        _save(PawnLoanCurrentBalance(
-            workspace_id=config.workspace_id, loan=loan,
-            principal_outstanding=_decimal(row["principal_outstanding"], f"Loan {loan_id} principal outstanding", minimum=Decimal("0")),
-            interest_outstanding=_decimal(row["interest_outstanding"], f"Loan {loan_id} interest outstanding", minimum=Decimal("0")),
-            fees_outstanding=_decimal(row["fees_outstanding"], f"Loan {loan_id} fees outstanding", minimum=Decimal("0")),
-            position_date=_date(row["position_date"], f"Loan {loan_id} position date"),
-            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
-            source_fingerprint="simple-business-import", revision=1, updated_by=actor,
-        ), f"Loan {loan_id} balance")
+        _save(
+            PawnLoanCurrentBalance(
+                workspace_id=config.workspace_id,
+                loan=loan,
+                principal_outstanding=_decimal(
+                    row["principal_outstanding"],
+                    f"Loan {loan_id} principal outstanding",
+                    minimum=Decimal("0"),
+                ),
+                interest_outstanding=_decimal(
+                    row["interest_outstanding"],
+                    f"Loan {loan_id} interest outstanding",
+                    minimum=Decimal("0"),
+                ),
+                fees_outstanding=_decimal(
+                    row["fees_outstanding"],
+                    f"Loan {loan_id} fees outstanding",
+                    minimum=Decimal("0"),
+                ),
+                position_date=_date(
+                    row["position_date"], f"Loan {loan_id} position date"
+                ),
+                source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+                source_fingerprint="simple-business-import",
+                revision=1,
+                updated_by=actor,
+            ),
+            f"Loan {loan_id} balance",
+        )
 
     collateral = {}
     for row in preview.rows["Collateral"]:
         collateral_id = row["collateral_id"]
         loan = loans[row["loan_id"]]
-        item = _save(PawnCollateralItem(
-            workspace_id=config.workspace_id, public_id=_uuid(collateral_id, f"Collateral {collateral_id}"),
-            loan=loan, description=_text(row["description"], f"Collateral {collateral_id} description", required=True, maximum=255),
-            quantity=_integer(row["quantity"], f"Collateral {collateral_id} quantity"),
-            metal=_text(row["metal"], f"Collateral {collateral_id} metal", required=True),
-            gross_weight=_decimal(row["gross_weight_g"], f"Collateral {collateral_id} gross weight", minimum=Decimal("0.0001")),
-            net_weight=_decimal(row["net_weight_g"], f"Collateral {collateral_id} net weight", minimum=Decimal("0.0001")),
-            purity_percentage=_decimal(row["purity_percent"], f"Collateral {collateral_id} purity", minimum=Decimal("0.0001")),
-            latest_appraised_value=_decimal(row["appraised_value"], f"Collateral {collateral_id} appraisal", minimum=Decimal("0.01"), required=False),
-            monthly_interest_rate=loan.monthly_interest_rate,
-            custody_state=_text(row["custody_state"], f"Collateral {collateral_id} custody", required=True),
-        ), f"Collateral {collateral_id}")
+        item = _save(
+            PawnCollateralItem(
+                workspace_id=config.workspace_id,
+                public_id=_uuid(collateral_id, f"Collateral {collateral_id}"),
+                loan=loan,
+                description=_text(
+                    row["description"],
+                    f"Collateral {collateral_id} description",
+                    required=True,
+                    maximum=255,
+                ),
+                quantity=_integer(
+                    row["quantity"], f"Collateral {collateral_id} quantity"
+                ),
+                metal=_text(
+                    row["metal"], f"Collateral {collateral_id} metal", required=True
+                ),
+                gross_weight=_decimal(
+                    row["gross_weight_g"],
+                    f"Collateral {collateral_id} gross weight",
+                    minimum=Decimal("0.0001"),
+                ),
+                net_weight=_decimal(
+                    row["net_weight_g"],
+                    f"Collateral {collateral_id} net weight",
+                    minimum=Decimal("0.0001"),
+                ),
+                purity_percentage=_decimal(
+                    row["purity_percent"],
+                    f"Collateral {collateral_id} purity",
+                    minimum=Decimal("0.0001"),
+                ),
+                latest_appraised_value=_decimal(
+                    row["appraised_value"],
+                    f"Collateral {collateral_id} appraisal",
+                    minimum=Decimal("0.01"),
+                    required=False,
+                ),
+                monthly_interest_rate=loan.monthly_interest_rate,
+                custody_state=_text(
+                    row["custody_state"],
+                    f"Collateral {collateral_id} custody",
+                    required=True,
+                ),
+            ),
+            f"Collateral {collateral_id}",
+        )
         collateral[collateral_id] = item
 
     for row in preview.rows["Payments"]:
         payment_id = row["payment_id"]
         status = _text(row["status"], f"Payment {payment_id} status", required=True)
-        void_reason = _text(row["void_reason"], f"Payment {payment_id} void reason", maximum=500)
-        _save(PawnLoanPayment(
-            workspace_id=config.workspace_id, public_id=_uuid(payment_id, f"Payment {payment_id}"),
-            loan=loans[row["loan_id"]], payment_date=_date(row["payment_date"], f"Payment {payment_id} date"),
-            principal_paid=_decimal(row["principal_paid"], f"Payment {payment_id} principal", minimum=Decimal("0")),
-            interest_paid=_decimal(row["interest_paid"], f"Payment {payment_id} interest", minimum=Decimal("0")),
-            fees_paid=_decimal(row["fees_paid"], f"Payment {payment_id} fees", minimum=Decimal("0")),
-            status=status, note=_text(row["note"], f"Payment {payment_id} note", maximum=500),
-            recorded_by=actor, void_reason=void_reason,
-            voided_by=actor if status == "VOID" else None,
-            voided_at=timezone.now() if status == "VOID" else None,
-        ), f"Payment {payment_id}")
+        void_reason = _text(
+            row["void_reason"], f"Payment {payment_id} void reason", maximum=500
+        )
+        _save(
+            PawnLoanPayment(
+                workspace_id=config.workspace_id,
+                public_id=_uuid(payment_id, f"Payment {payment_id}"),
+                loan=loans[row["loan_id"]],
+                payment_date=_date(row["payment_date"], f"Payment {payment_id} date"),
+                principal_paid=_decimal(
+                    row["principal_paid"],
+                    f"Payment {payment_id} principal",
+                    minimum=Decimal("0"),
+                ),
+                interest_paid=_decimal(
+                    row["interest_paid"],
+                    f"Payment {payment_id} interest",
+                    minimum=Decimal("0"),
+                ),
+                fees_paid=_decimal(
+                    row["fees_paid"], f"Payment {payment_id} fees", minimum=Decimal("0")
+                ),
+                status=status,
+                note=_text(row["note"], f"Payment {payment_id} note", maximum=500),
+                recorded_by=actor,
+                void_reason=void_reason,
+                voided_by=actor if status == "VOID" else None,
+                voided_at=timezone.now() if status == "VOID" else None,
+            ),
+            f"Payment {payment_id}",
+        )
 
     for row in preview.rows["Loans"]:
         release_number = _text(row["release_number"], "release number")
         if not release_number:
             if row["status"] == "CLOSED":
-                raise SimpleBusinessImportError(f"Closed loan {row['loan_id']} requires a release number.")
+                raise SimpleBusinessImportError(
+                    f"Closed loan {row['loan_id']} requires a release number."
+                )
             continue
         loan = loans[row["loan_id"]]
-        release = _save(PawnLoanRelease(
-            workspace_id=config.workspace_id, loan=loan, release_number=release_number,
-            request_key=f"simple-import:{loan.pk}",
-            effective_date=_date(row["release_date"], f"Loan {row['loan_id']} release date"),
-            is_full_release=True, settlement_amount=Decimal("0"), principal_amount=Decimal("0"),
-            interest_amount=Decimal("0"), fee_amount=Decimal("0"), valuation_snapshot={}, created_by=actor,
-        ), f"Loan {row['loan_id']} release")
+        release = _save(
+            PawnLoanRelease(
+                workspace_id=config.workspace_id,
+                loan=loan,
+                release_number=release_number,
+                request_key=f"simple-import:{loan.pk}",
+                effective_date=_date(
+                    row["release_date"], f"Loan {row['loan_id']} release date"
+                ),
+                is_full_release=True,
+                settlement_amount=Decimal("0"),
+                principal_amount=Decimal("0"),
+                interest_amount=Decimal("0"),
+                fee_amount=Decimal("0"),
+                valuation_snapshot={},
+                created_by=actor,
+            ),
+            f"Loan {row['loan_id']} release",
+        )
         for item in collateral.values():
             if item.loan_id == loan.pk:
-                _save(PawnLoanReleaseItem(
-                    workspace_id=config.workspace_id, release=release, collateral_item=item,
-                    valuation_snapshot={}, returned_at=timezone.now(),
-                ), f"Loan {row['loan_id']} release item")
+                _save(
+                    PawnLoanReleaseItem(
+                        workspace_id=config.workspace_id,
+                        release=release,
+                        collateral_item=item,
+                        valuation_snapshot={},
+                        returned_at=timezone.now(),
+                    ),
+                    f"Loan {row['loan_id']} release item",
+                )
 
     sources = {}
     for row in preview.rows["Rates"]:
@@ -448,21 +606,46 @@ def apply_simple_business_data(content, *, config, actor):
         )
         source = sources.get(source_key)
         if source is None:
-            source = _save(RateSource(
-                workspace_id=config.workspace_id, name=source_key[0], location=source_key[1],
-                tax_included=source_key[2],
-            ), f"Rate {rate_id} source")
+            source = _save(
+                RateSource(
+                    workspace_id=config.workspace_id,
+                    name=source_key[0],
+                    location=source_key[1],
+                    tax_included=source_key[2],
+                ),
+                f"Rate {rate_id} source",
+            )
             sources[source_key] = source
         status = _text(row["status"], f"Rate {rate_id} status", required=True)
         if status not in {"AVAILABLE", "WITHDRAWAL"}:
-            raise SimpleBusinessImportError(f"Rate {rate_id} status must be AVAILABLE or WITHDRAWAL.")
-        _save(Rate(
-            workspace_id=config.workspace_id, metal=row["metal"], purity=row["purity"],
-            currency=row["currency"], buying_rate=_decimal(row["buying_rate_per_g"], f"Rate {rate_id} buying rate", minimum=Decimal("0.01")),
-            selling_rate=_decimal(row["selling_rate_per_g"], f"Rate {rate_id} selling rate", minimum=Decimal("0.01")),
-            effective_at=_datetime(row["effective_at"], f"Rate {rate_id} effective time"),
-            rate_source=source, recorded_by=actor, is_withdrawal=status == "WITHDRAWAL",
-            reason=_text(row["reason"], f"Rate {rate_id} reason", maximum=500),
-        ), f"Rate {rate_id}")
+            raise SimpleBusinessImportError(
+                f"Rate {rate_id} status must be AVAILABLE or WITHDRAWAL."
+            )
+        _save(
+            Rate(
+                workspace_id=config.workspace_id,
+                metal=row["metal"],
+                purity=row["purity"],
+                currency=row["currency"],
+                buying_rate=_decimal(
+                    row["buying_rate_per_g"],
+                    f"Rate {rate_id} buying rate",
+                    minimum=Decimal("0.01"),
+                ),
+                selling_rate=_decimal(
+                    row["selling_rate_per_g"],
+                    f"Rate {rate_id} selling rate",
+                    minimum=Decimal("0.01"),
+                ),
+                effective_at=_datetime(
+                    row["effective_at"], f"Rate {rate_id} effective time"
+                ),
+                rate_source=source,
+                recorded_by=actor,
+                is_withdrawal=status == "WITHDRAWAL",
+                reason=_text(row["reason"], f"Rate {rate_id} reason", maximum=500),
+            ),
+            f"Rate {rate_id}",
+        )
 
     return SimpleBusinessImportResult(counts=preview.counts)

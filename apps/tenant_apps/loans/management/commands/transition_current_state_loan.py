@@ -10,7 +10,9 @@ from django.core.management.base import BaseCommand, CommandError
 from apps.orgs.access import resolve_workspace_access
 from apps.tenant_apps.loans.management.workspace import command_workspace
 from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
-from apps.tenant_apps.loans.services.current_balance_shadow import sync_current_balance_shadow
+from apps.tenant_apps.loans.services.current_balance_shadow import (
+    sync_current_balance_shadow,
+)
 from apps.tenant_apps.loans.services.current_state_activation import (
     activate_current_state_balance,
 )
@@ -40,7 +42,10 @@ class Command(BaseCommand):
                     "workspace.settings.manage"
                 )
                 if options["apply"]:
-                    if not options["expected_revision"] or not options["expected_fingerprint"]:
+                    if (
+                        not options["expected_revision"]
+                        or not options["expected_fingerprint"]
+                    ):
                         raise ValueError(
                             "Activation requires the reviewed revision and fingerprint."
                         )

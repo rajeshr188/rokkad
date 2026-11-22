@@ -18,9 +18,13 @@ class CurrentStateOriginationForm(forms.Form):
     product_version = forms.ModelChoiceField(
         queryset=LoanProductVersion.objects.none(), label="Loan product"
     )
-    principal_amount = forms.DecimalField(min_value=0.01, max_digits=18, decimal_places=2)
+    principal_amount = forms.DecimalField(
+        min_value=0.01, max_digits=18, decimal_places=2
+    )
     monthly_interest_rate = forms.DecimalField(
-        min_value=0, max_digits=9, decimal_places=6,
+        min_value=0,
+        max_digits=9,
+        decimal_places=6,
         help_text="Monthly percentage rate, for example 2 for 2%.",
     )
     loan_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
@@ -42,12 +46,18 @@ class CurrentStateOriginationForm(forms.Form):
         self.fields["license"].queryset = LoanLicense.objects.filter(
             workspace=workspace, is_active=True
         ).order_by("license_number")
-        self.fields["series"].queryset = LoanSeries.objects.filter(
-            workspace=workspace, is_active=True
-        ).select_related("license").order_by("license_id", "code")
-        self.fields["product_version"].queryset = LoanProductVersion.objects.filter(
-            product__workspace=workspace, product__is_active=True, status="ACTIVE"
-        ).select_related("product").order_by("product__code", "version")
+        self.fields["series"].queryset = (
+            LoanSeries.objects.filter(workspace=workspace, is_active=True)
+            .select_related("license")
+            .order_by("license_id", "code")
+        )
+        self.fields["product_version"].queryset = (
+            LoanProductVersion.objects.filter(
+                product__workspace=workspace, product__is_active=True, status="ACTIVE"
+            )
+            .select_related("product")
+            .order_by("product__code", "version")
+        )
         _style(self)
 
     def clean(self):
@@ -55,7 +65,9 @@ class CurrentStateOriginationForm(forms.Form):
         license_ = data.get("license")
         series = data.get("series")
         if license_ and series and series.license_id != license_.pk:
-            self.add_error("series", "Choose a series belonging to the selected licence.")
+            self.add_error(
+                "series", "Choose a series belonging to the selected licence."
+            )
         if data.get("loan_date") and data["loan_date"] > timezone.localdate():
             self.add_error("loan_date", "Loan date cannot be in the future.")
         return data
@@ -64,7 +76,9 @@ class CurrentStateOriginationForm(forms.Form):
 class CurrentStateCollateralForm(forms.Form):
     description = forms.CharField(max_length=255)
     quantity = forms.IntegerField(min_value=1, max_value=10000, initial=1)
-    metal = forms.ChoiceField(choices=PawnCollateralItem._meta.get_field("metal").choices)
+    metal = forms.ChoiceField(
+        choices=PawnCollateralItem._meta.get_field("metal").choices
+    )
     gross_weight = forms.DecimalField(min_value=0.0001, max_digits=14, decimal_places=4)
     net_weight = forms.DecimalField(min_value=0.0001, max_digits=14, decimal_places=4)
     purity_percentage = forms.DecimalField(
@@ -104,9 +118,15 @@ CurrentStateCollateralFormSet = formset_factory(
 
 class CurrentStatePaymentForm(forms.Form):
     payment_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
-    principal_paid = forms.DecimalField(min_value=0, max_digits=18, decimal_places=2, initial=0)
-    interest_paid = forms.DecimalField(min_value=0, max_digits=18, decimal_places=2, initial=0)
-    fees_paid = forms.DecimalField(min_value=0, max_digits=18, decimal_places=2, initial=0)
+    principal_paid = forms.DecimalField(
+        min_value=0, max_digits=18, decimal_places=2, initial=0
+    )
+    interest_paid = forms.DecimalField(
+        min_value=0, max_digits=18, decimal_places=2, initial=0
+    )
+    fees_paid = forms.DecimalField(
+        min_value=0, max_digits=18, decimal_places=2, initial=0
+    )
     note = forms.CharField(max_length=500, required=False)
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 
@@ -119,11 +139,19 @@ class CurrentStatePaymentForm(forms.Form):
 
 class CurrentStatePositionCorrectionForm(forms.Form):
     loan_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
-    principal_amount = forms.DecimalField(min_value=0.01, max_digits=18, decimal_places=2)
-    monthly_interest_rate = forms.DecimalField(min_value=0, max_digits=9, decimal_places=6)
+    principal_amount = forms.DecimalField(
+        min_value=0.01, max_digits=18, decimal_places=2
+    )
+    monthly_interest_rate = forms.DecimalField(
+        min_value=0, max_digits=9, decimal_places=6
+    )
     tenure_months = forms.IntegerField(min_value=1, max_value=600)
-    principal_outstanding = forms.DecimalField(min_value=0, max_digits=18, decimal_places=2)
-    interest_outstanding = forms.DecimalField(min_value=0, max_digits=18, decimal_places=2)
+    principal_outstanding = forms.DecimalField(
+        min_value=0, max_digits=18, decimal_places=2
+    )
+    interest_outstanding = forms.DecimalField(
+        min_value=0, max_digits=18, decimal_places=2
+    )
     fees_outstanding = forms.DecimalField(min_value=0, max_digits=18, decimal_places=2)
     position_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     reason = forms.CharField(max_length=500, widget=forms.Textarea(attrs={"rows": 2}))
@@ -163,7 +191,9 @@ def _style(form):
         field.widget.attrs["class"] = (
             "form-check-input"
             if isinstance(field.widget, forms.CheckboxInput)
-            else "form-select"
-            if isinstance(field.widget, forms.Select)
-            else "form-control"
+            else (
+                "form-select"
+                if isinstance(field.widget, forms.Select)
+                else "form-control"
+            )
         )

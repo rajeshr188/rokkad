@@ -28,7 +28,9 @@ from apps.tenant_apps.loans.models import (
     PawnLoanPayment,
 )
 from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
-from apps.tenant_apps.loans.services.current_balance_shadow import sync_current_balance_shadow
+from apps.tenant_apps.loans.services.current_balance_shadow import (
+    sync_current_balance_shadow,
+)
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.rates.models import Rate
 from apps.tenancy.testing import WorkspaceTestCase
@@ -56,7 +58,9 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
         for name, headers in SHEETS.items():
             sheet = workbook[name]
             self.assertEqual(tuple(cell.value for cell in sheet[1]), headers)
-            self.assertFalse(any(cell.data_type == "f" for row in sheet for cell in row))
+            self.assertFalse(
+                any(cell.data_type == "f" for row in sheet for cell in row)
+            )
 
     def test_current_state_balance_overrides_legacy_read_without_mutation(self):
         balance = sync_current_balance_shadow(
@@ -125,21 +129,30 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.today = native.timezone.localdate()
         self.start_active_trial()
         self.license = LoanLicense.objects.create(
-            workspace=self.tenant, name="Main", license_number="IMPORT",
-            issued_on=self.today, expires_on=self.today + timedelta(days=365),
+            workspace=self.tenant,
+            name="Main",
+            license_number="IMPORT",
+            issued_on=self.today,
+            expires_on=self.today + timedelta(days=365),
         )
         self.series = LoanSeries.objects.create(
             workspace=self.tenant, license=self.license, name="Main", code="A"
         )
         LoanNumberSequence.objects.create(
-            workspace=self.tenant, series=self.series, document_kind="PAWN_LOAN",
-            prefix="PL-", width=5, maximum_number=10000,
+            workspace=self.tenant,
+            series=self.series,
+            document_kind="PAWN_LOAN",
+            prefix="PL-",
+            width=5,
+            maximum_number=10000,
         )
         self.product = _seed_default_loan_products()[0]
         type(self.product).objects.filter(pk=self.product.pk).update(status="ACTIVE")
         self.config = SimpleBusinessImportConfig(
-            workspace_id=self.tenant.pk, license_id=self.license.pk,
-            series_id=self.series.pk, product_version_id=self.product.pk,
+            workspace_id=self.tenant.pk,
+            license_id=self.license.pk,
+            series_id=self.series.pk,
+            product_version_id=self.product.pk,
         )
 
     def workbook(self, *, broken_payment=False):
@@ -147,29 +160,93 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         workbook.remove(workbook.active)
         for name, headers in SHEETS.items():
             workbook.create_sheet(name).append(headers)
-        workbook["Customers"].append([
-            "C-1", "C-1", "INDIVIDUAL", "Customer", "", "", "", "9999999999",
-            "", "", "", "LOW", False, "ACTIVE", "1 Main Road", "", "", "Pune",
-            "MH", "411001", "IN",
-        ])
-        workbook["Loans"].append([
-            "L-1", "PL-00007", "C-1", "ACTIVE", self.today, 500, 2, 6,
-            450, 10, 5, self.today, "", "",
-        ])
+        workbook["Customers"].append(
+            [
+                "C-1",
+                "C-1",
+                "INDIVIDUAL",
+                "Customer",
+                "",
+                "",
+                "",
+                "9999999999",
+                "",
+                "",
+                "",
+                "LOW",
+                False,
+                "ACTIVE",
+                "1 Main Road",
+                "",
+                "",
+                "Pune",
+                "MH",
+                "411001",
+                "IN",
+            ]
+        )
+        workbook["Loans"].append(
+            [
+                "L-1",
+                "PL-00007",
+                "C-1",
+                "ACTIVE",
+                self.today,
+                500,
+                2,
+                6,
+                450,
+                10,
+                5,
+                self.today,
+                "",
+                "",
+            ]
+        )
         collateral_id = str(uuid.uuid4())
-        workbook["Collateral"].append([
-            collateral_id, "L-1", "Gold chain", 1, "GOLD", 10, 9, 91.6, 1000,
-            "IN_VAULT",
-        ])
-        workbook["Payments"].append([
-            "not-a-uuid" if broken_payment else str(uuid.uuid4()), "L-1", self.today,
-            50, 0, 0, "RECORDED", "Cash", "",
-        ])
-        workbook["Rates"].append([
-            "rate:1", "Gold", "24k", "INR", 7000, 7100,
-            native.timezone.make_naive(native.timezone.now()),
-            "Market", "Pune", True, "AVAILABLE", "",
-        ])
+        workbook["Collateral"].append(
+            [
+                collateral_id,
+                "L-1",
+                "Gold chain",
+                1,
+                "GOLD",
+                10,
+                9,
+                91.6,
+                1000,
+                "IN_VAULT",
+            ]
+        )
+        workbook["Payments"].append(
+            [
+                "not-a-uuid" if broken_payment else str(uuid.uuid4()),
+                "L-1",
+                self.today,
+                50,
+                0,
+                0,
+                "RECORDED",
+                "Cash",
+                "",
+            ]
+        )
+        workbook["Rates"].append(
+            [
+                "rate:1",
+                "Gold",
+                "24k",
+                "INR",
+                7000,
+                7100,
+                native.timezone.make_naive(native.timezone.now()),
+                "Market",
+                "Pune",
+                True,
+                "AVAILABLE",
+                "",
+            ]
+        )
         output = BytesIO()
         workbook.save(output)
         return output.getvalue()
@@ -182,7 +259,9 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         loan = PawnLoan.objects.get(loan_number="PL-00007")
         self.assertEqual(loan.current_balance.source, "CURRENT_STATE")
         self.assertEqual(loan.current_balance.total_due, Decimal("465"))
-        self.assertEqual(PawnLoanPayment.objects.get(loan=loan).total_paid, Decimal("50"))
+        self.assertEqual(
+            PawnLoanPayment.objects.get(loan=loan).total_paid, Decimal("50")
+        )
         self.assertEqual(Party.objects.get().display_name, "Customer")
         self.assertEqual(Rate.objects.get().buying_rate, Decimal("7000"))
         self.assertEqual(
@@ -204,10 +283,12 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
     def test_exchange_route_is_hidden_by_default(self):
         client = self.make_workspace_client()
         client.force_login(self.actor)
-        response = client.get(reverse(
-            "workspace_portability:simple_business_exchange",
-            kwargs={"workspace_slug": self.tenant.slug},
-        ))
+        response = client.get(
+            reverse(
+                "workspace_portability:simple_business_exchange",
+                kwargs={"workspace_slug": self.tenant.slug},
+            )
+        )
         self.assertEqual(response.status_code, 404)
 
     @override_settings(SIMPLE_BUSINESS_EXCHANGE_ENABLED=True)
@@ -223,15 +304,19 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             "workspace_portability:simple_business_exchange",
             kwargs={"workspace_slug": self.tenant.slug},
         )
-        response = client.post(exchange_url, {
-            "file": SimpleUploadedFile(
-                "business.xlsx", self.workbook(),
-                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            ),
-            "license": self.license.pk,
-            "series": self.series.pk,
-            "product_version": self.product.pk,
-            "confirmed_empty": "on",
-        })
+        response = client.post(
+            exchange_url,
+            {
+                "file": SimpleUploadedFile(
+                    "business.xlsx",
+                    self.workbook(),
+                    content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ),
+                "license": self.license.pk,
+                "series": self.series.pk,
+                "product_version": self.product.pk,
+                "confirmed_empty": "on",
+            },
+        )
         self.assertRedirects(response, exchange_url)
         self.assertTrue(PawnLoan.objects.filter(loan_number="PL-00007").exists())

@@ -360,7 +360,9 @@ class CurrentStateActivationTests(WorkspaceTestCase):
             self, method="LATEST_APPRAISAL", age_days=0
         )
 
-    def test_fresh_complete_shadow_can_accept_collection_interest_and_activate_once(self):
+    def test_fresh_complete_shadow_can_accept_collection_interest_and_activate_once(
+        self,
+    ):
         shadow = sync_current_balance_shadow(
             self.loan.pk, as_of_date=self.today, actor=self.actor
         )
@@ -390,9 +392,7 @@ class CurrentStateActivationTests(WorkspaceTestCase):
         with patch(
             "apps.tenant_apps.loans.selectors.current_position.get_pawn_loan_financial_inputs"
         ) as legacy_read:
-            position = get_current_loan_position(
-                self.loan.pk, as_of_date=self.today
-            )
+            position = get_current_loan_position(self.loan.pk, as_of_date=self.today)
         legacy_read.assert_not_called()
         self.assertEqual(position.collection_basis, "CURRENT_ACCEPTED_BALANCE")
         self.assertEqual(position.recorded_total_due, activated.total_due)

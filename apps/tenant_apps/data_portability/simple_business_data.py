@@ -20,32 +20,82 @@ from apps.tenant_apps.loans.selectors.current_position import get_current_loan_p
 from apps.tenant_apps.party.models import Party, PartyAddress
 from apps.tenant_apps.rates.models import Rate
 
-
 SHEETS = {
     "Customers": (
-        "customer_id", "customer_code", "customer_type", "display_name", "legal_name",
-        "relation_label", "relation_name", "primary_phone", "primary_email", "tax_pan",
-        "gstin", "risk_level", "credit_hold", "status", "address_line_1", "address_line_2",
-        "area", "city", "state", "postal_code", "country",
+        "customer_id",
+        "customer_code",
+        "customer_type",
+        "display_name",
+        "legal_name",
+        "relation_label",
+        "relation_name",
+        "primary_phone",
+        "primary_email",
+        "tax_pan",
+        "gstin",
+        "risk_level",
+        "credit_hold",
+        "status",
+        "address_line_1",
+        "address_line_2",
+        "area",
+        "city",
+        "state",
+        "postal_code",
+        "country",
     ),
     "Loans": (
-        "loan_id", "loan_number", "customer_id", "status", "loan_date", "principal_amount",
-        "monthly_interest_rate", "tenure_months", "principal_outstanding",
-        "interest_outstanding", "fees_outstanding", "position_date", "release_number",
+        "loan_id",
+        "loan_number",
+        "customer_id",
+        "status",
+        "loan_date",
+        "principal_amount",
+        "monthly_interest_rate",
+        "tenure_months",
+        "principal_outstanding",
+        "interest_outstanding",
+        "fees_outstanding",
+        "position_date",
+        "release_number",
         "release_date",
     ),
     "Collateral": (
-        "collateral_id", "loan_id", "description", "quantity", "metal", "gross_weight_g",
-        "net_weight_g", "purity_percent", "appraised_value", "custody_state",
+        "collateral_id",
+        "loan_id",
+        "description",
+        "quantity",
+        "metal",
+        "gross_weight_g",
+        "net_weight_g",
+        "purity_percent",
+        "appraised_value",
+        "custody_state",
     ),
     "Payments": (
-        "payment_id", "loan_id", "payment_date", "principal_paid", "interest_paid",
-        "fees_paid", "status", "note", "void_reason",
+        "payment_id",
+        "loan_id",
+        "payment_date",
+        "principal_paid",
+        "interest_paid",
+        "fees_paid",
+        "status",
+        "note",
+        "void_reason",
     ),
     "Rates": (
-        "rate_id", "metal", "purity", "currency", "buying_rate_per_g",
-        "selling_rate_per_g", "effective_at", "source_name", "source_location",
-        "tax_included", "status", "reason",
+        "rate_id",
+        "metal",
+        "purity",
+        "currency",
+        "buying_rate_per_g",
+        "selling_rate_per_g",
+        "effective_at",
+        "source_name",
+        "source_location",
+        "tax_included",
+        "status",
+        "reason",
     ),
 }
 
@@ -94,16 +144,37 @@ def _customer_rows(workspace_id):
         "party_id", "-is_default", "id"
     ):
         addresses.setdefault(row.party_id, row)
-    for party in Party.objects.filter(workspace_id=workspace_id).order_by("party_code", "id"):
+    for party in Party.objects.filter(workspace_id=workspace_id).order_by(
+        "party_code", "id"
+    ):
         address = addresses.get(party.pk)
         yield (
-            party.party_code, party.party_code, party.party_type, party.display_name,
-            party.legal_name, party.relation_label, party.relation_name, party.primary_phone,
-            party.primary_email, party.tax_pan, party.gstin, party.risk_level,
-            party.credit_hold, party.status,
-            *(getattr(address, name, "") if address else "" for name in (
-                "line1", "line2", "area", "city", "state", "postal_code", "country"
-            )),
+            party.party_code,
+            party.party_code,
+            party.party_type,
+            party.display_name,
+            party.legal_name,
+            party.relation_label,
+            party.relation_name,
+            party.primary_phone,
+            party.primary_email,
+            party.tax_pan,
+            party.gstin,
+            party.risk_level,
+            party.credit_hold,
+            party.status,
+            *(
+                getattr(address, name, "") if address else ""
+                for name in (
+                    "line1",
+                    "line2",
+                    "area",
+                    "city",
+                    "state",
+                    "postal_code",
+                    "country",
+                )
+            ),
         )
 
 
@@ -112,7 +183,11 @@ def _loan_rows(workspace_id, as_of_date):
         row.loan_id: row
         for row in PawnLoanCurrentBalance.objects.filter(workspace_id=workspace_id)
     }
-    loans = PawnLoan.objects.filter(workspace_id=workspace_id).select_related("borrower").order_by("id")
+    loans = (
+        PawnLoan.objects.filter(workspace_id=workspace_id)
+        .select_related("borrower")
+        .order_by("id")
+    )
     for loan in loans:
         release = loan.releases.order_by("-effective_date", "-id").first()
         balance = balances.get(loan.pk)
@@ -131,44 +206,84 @@ def _loan_rows(workspace_id, as_of_date):
             fees = balance.fees_outstanding
             position_date = balance.position_date
         yield (
-            _loan_key(loan), loan.loan_number or "", loan.borrower.party_code, loan.state,
-            loan.loan_date, loan.principal_amount, loan.monthly_interest_rate,
-            loan.tenure_months, principal, interest, fees, position_date,
+            _loan_key(loan),
+            loan.loan_number or "",
+            loan.borrower.party_code,
+            loan.state,
+            loan.loan_date,
+            loan.principal_amount,
+            loan.monthly_interest_rate,
+            loan.tenure_months,
+            principal,
+            interest,
+            fees,
+            position_date,
             release.release_number if release else "",
             release.effective_date if release else None,
         )
 
 
 def _collateral_rows(workspace_id):
-    rows = PawnCollateralItem.objects.filter(workspace_id=workspace_id).select_related("loan").order_by("id")
+    rows = (
+        PawnCollateralItem.objects.filter(workspace_id=workspace_id)
+        .select_related("loan")
+        .order_by("id")
+    )
     for item in rows:
         yield (
-            str(item.public_id), _loan_key(item.loan), item.description, item.quantity,
-            item.metal, item.gross_weight, item.net_weight, item.purity_percentage,
-            item.latest_appraised_value, item.custody_state,
+            str(item.public_id),
+            _loan_key(item.loan),
+            item.description,
+            item.quantity,
+            item.metal,
+            item.gross_weight,
+            item.net_weight,
+            item.purity_percentage,
+            item.latest_appraised_value,
+            item.custody_state,
         )
 
 
 def _payment_rows(workspace_id):
-    rows = PawnLoanPayment.objects.filter(workspace_id=workspace_id).select_related("loan").order_by("id")
+    rows = (
+        PawnLoanPayment.objects.filter(workspace_id=workspace_id)
+        .select_related("loan")
+        .order_by("id")
+    )
     for payment in rows:
         yield (
-            str(payment.public_id), _loan_key(payment.loan), payment.payment_date,
-            payment.principal_paid, payment.interest_paid, payment.fees_paid,
-            payment.status, payment.note, payment.void_reason,
+            str(payment.public_id),
+            _loan_key(payment.loan),
+            payment.payment_date,
+            payment.principal_paid,
+            payment.interest_paid,
+            payment.fees_paid,
+            payment.status,
+            payment.note,
+            payment.void_reason,
         )
 
 
 def _rate_rows(workspace_id):
-    rows = Rate.objects.filter(
-        workspace_id=workspace_id, successor__isnull=True
-    ).select_related("rate_source").order_by("id")
+    rows = (
+        Rate.objects.filter(workspace_id=workspace_id, successor__isnull=True)
+        .select_related("rate_source")
+        .order_by("id")
+    )
     for rate in rows:
         yield (
-            _business_key("rate", rate.pk), rate.metal, rate.purity, rate.currency,
-            rate.buying_rate, rate.selling_rate, rate.effective_at,
-            rate.rate_source.name, rate.rate_source.location, rate.rate_source.tax_included,
-            rate.record_status.upper(), rate.reason,
+            _business_key("rate", rate.pk),
+            rate.metal,
+            rate.purity,
+            rate.currency,
+            rate.buying_rate,
+            rate.selling_rate,
+            rate.effective_at,
+            rate.rate_source.name,
+            rate.rate_source.location,
+            rate.rate_source.tax_included,
+            rate.record_status.upper(),
+            rate.reason,
         )
 
 
@@ -187,7 +302,9 @@ def export_simple_business_data(*, workspace_id, as_of_date=None):
         sheet = workbook.create_sheet(name)
         sheet.freeze_panes = "A2"
         for index, label in enumerate(headers, 1):
-            sheet.column_dimensions[get_column_letter(index)].width = min(28, max(14, len(label) + 2))
+            sheet.column_dimensions[get_column_letter(index)].width = min(
+                28, max(14, len(label) + 2)
+            )
         _append(sheet, headers, header=True)
         for row in sources[name]:
             _append(sheet, row)

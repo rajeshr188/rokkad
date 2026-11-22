@@ -56,9 +56,7 @@ class CurrentLoanPosition:
     complete: bool
     warnings: tuple[str, ...]
     loan: PawnLoan = field(repr=False, compare=False)
-    financial_inputs: PawnLoanFinancialInputs | None = field(
-        repr=False, compare=False
-    )
+    financial_inputs: PawnLoanFinancialInputs | None = field(repr=False, compare=False)
     exposure: PawnLoanExposure = field(repr=False, compare=False)
     delinquency: PawnLoanDelinquency = field(repr=False, compare=False)
 
@@ -262,13 +260,15 @@ def _current_state_position(balance, *, as_of_date, custody_states=None):
             dpd_bucket=(
                 "CURRENT"
                 if days_past_due == 0
-                else "DPD_1_29"
-                if days_past_due < 30
-                else "DPD_30_59"
-                if days_past_due < 60
-                else "DPD_60_89"
-                if days_past_due < 90
-                else "DPD_90_PLUS"
+                else (
+                    "DPD_1_29"
+                    if days_past_due < 30
+                    else (
+                        "DPD_30_59"
+                        if days_past_due < 60
+                        else "DPD_60_89" if days_past_due < 90 else "DPD_90_PLUS"
+                    )
+                )
             ),
             operational_grace_days=0,
             escalation_eligible=bool(overdue),
@@ -280,7 +280,9 @@ def _current_state_position(balance, *, as_of_date, custody_states=None):
         loan_id=loan.pk,
         as_of_date=as_of_date,
         original_principal=loan.principal_amount,
-        principal_repaid=max(loan.principal_amount - balance.principal_outstanding, zero),
+        principal_repaid=max(
+            loan.principal_amount - balance.principal_outstanding, zero
+        ),
         principal_outstanding=balance.principal_outstanding,
         recorded_interest=balance.interest_outstanding,
         projected_interest=zero,
@@ -308,7 +310,11 @@ def _current_state_position(balance, *, as_of_date, custody_states=None):
         else custody_states
     )
     held = sum(state in {"IN_VAULT", "WITH_FUNDING_LENDER"} for state in custody)
-    collateral_state = "HELD" if held == len(custody) else "RELEASED" if held == 0 else "PARTIALLY_RELEASED"
+    collateral_state = (
+        "HELD"
+        if held == len(custody)
+        else "RELEASED" if held == 0 else "PARTIALLY_RELEASED"
+    )
     return CurrentLoanPosition(
         loan_id=loan.pk,
         workspace_id=loan.workspace_id,

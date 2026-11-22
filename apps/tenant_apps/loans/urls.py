@@ -79,7 +79,9 @@ app_name = "loans"
 
 urlpatterns = [
     path("current/new/", current_state_actions.create, name="current_state_create"),
-    path("current/<int:pk>/", current_state_actions.detail, name="current_state_detail"),
+    path(
+        "current/<int:pk>/", current_state_actions.detail, name="current_state_detail"
+    ),
     path(
         "current/<int:pk>/payments/<int:payment_pk>/void/",
         current_state_actions.void_payment,

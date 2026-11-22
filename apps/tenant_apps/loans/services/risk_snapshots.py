@@ -146,9 +146,9 @@ def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
             input_fingerprint=after,
             assessed_at=timezone.now(),
         )
-        values["source_provenance"]["transactions"] = (
-            inputs.transaction_coverage.evidence()
-        )
+        values["source_provenance"][
+            "transactions"
+        ] = inputs.transaction_coverage.evidence()
         if snapshot is None:
             snapshot = LoanRiskSnapshot.objects.create(loan=loan, **values)
         else:

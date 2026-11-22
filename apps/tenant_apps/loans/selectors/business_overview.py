@@ -106,9 +106,7 @@ def get_business_overview(*, workspace, activity_start=None, activity_end=None):
                     not current.principal_outstanding.is_finite()
                     or not current.recorded_interest_outstanding.is_finite()
                 ):
-                    raise PawnLoanBalanceSelectorError(
-                        "Non-finite recorded balance."
-                    )
+                    raise PawnLoanBalanceSelectorError("Non-finite recorded balance.")
                 principal += current.principal_outstanding
                 interest += current.recorded_interest_outstanding
                 continue

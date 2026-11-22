@@ -194,8 +194,10 @@ def workspace_slug_loan_list(request, workspace_slug):
 def workspace_slug_loan_create(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
     from django.conf import settings
+
     if settings.CURRENT_STATE_LENDING_ENABLED:
         from apps.tenant_apps.loans.web.current_state_actions import create
+
         return create(request)
     from apps.tenant_apps.loans.views import pawn_loan_create
 
@@ -212,8 +214,10 @@ def workspace_slug_loan_table(request, workspace_slug):
 def workspace_slug_loan_detail(request, workspace_slug, pk):
     _get_workspace_from_slug(workspace_slug)
     from django.conf import settings
+
     if settings.CURRENT_STATE_LENDING_ENABLED:
         from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
+
         if PawnLoanCurrentBalance.objects.filter(
             loan_id=pk, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
         ).exists():

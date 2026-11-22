@@ -122,14 +122,16 @@ def get_party_pawn_loan_history_summary(
     )
     if overrides.errors:
         active_rows = tuple(
-            row
-            if row.pk not in overrides.errors
-            else replace(
-                row,
-                total_outstanding=None,
-                principal_due=None,
-                interest_due=None,
-                fees_due=None,
+            (
+                row
+                if row.pk not in overrides.errors
+                else replace(
+                    row,
+                    total_outstanding=None,
+                    principal_due=None,
+                    interest_due=None,
+                    fees_due=None,
+                )
             )
             for row in active_rows
         )
