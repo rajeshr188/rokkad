@@ -7,6 +7,12 @@ tags: [status, release, housekeeping]
 
 # Status
 
+The loan journey guide has been removed. Current-state detail now foregrounds
+borrower and agreement details, accepted balances, payment and release actions,
+and ticket printing. The collateral tab exposes individual and combined labels,
+photos, appraisal history and storage actions. The current-state renewal writer
+is still pending the renewal contract identified in the transition plan.
+
 Pilot settings now omit the legacy New Loan path and approval/payout choices
 from navigation and business setup. Use New Loan for live entry and Business
 Data for earlier loans. Legacy settings remain available outside the pilot.

@@ -8,6 +8,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.tenant_apps.loans.access import (
     LOANS_SETUP_ACTION,
+    LOANS_OWNER_ACTION,
     assert_loans_setup_access,
     loans_action_required,
     loans_workspace_required,
@@ -37,6 +38,7 @@ from apps.tenant_apps.loans.services.current_state_payoff import (
     suggest_current_state_interest,
 )
 from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
+from apps.tenant_apps.party.selectors import party_identification
 
 from .current_state_forms import (
     CurrentStateClosureForm,
@@ -251,10 +253,12 @@ def detail(request, pk):
         "loans/current_state/detail.html",
         {
             "loan": loan,
+            "borrower_identity": party_identification(loan.borrower),
             "series_navigation": get_pawn_loan_series_navigation(loan),
             "tabs": tabs,
             "active_tab": active_tab,
             "can_edit_borrower": access.can("contact.edit") or access.can("data.edit"),
+            "can_manage_storage": access.can(LOANS_OWNER_ACTION),
             "balance": balance,
             "risk": risk,
             "risk_is_current": bool(
@@ -264,6 +268,7 @@ def detail(request, pk):
             "can_close": can_close,
             "can_void_payment": access.can("workspace.settings.manage"),
             "posted_action": request.POST.get("action"),
+            "selected_action": request.GET.get("action"),
             "show_saved_confirmation": show_saved_confirmation,
             "can_record_another": request.loans_workspace_access.can("loan.disburse"),
             "payoff_form": payoff_form,
@@ -308,7 +313,11 @@ def _forms(loan, balance):
         "position_date": balance.position_date,
         "expected_revision": balance.revision,
     }
-    items = list(loan.collateral_items.order_by("pk").prefetch_related("photos"))
+    items = list(
+        loan.collateral_items.select_related(
+            "current_storage_location__parent__parent__parent__parent"
+        ).order_by("pk").prefetch_related("photos")
+    )
     collateral_forms = {
         item.pk: CurrentStateCollateralCorrectionForm(
             prefix=f"item-{item.pk}",
