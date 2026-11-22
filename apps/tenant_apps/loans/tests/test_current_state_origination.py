@@ -1,6 +1,7 @@
 """Simple origination creates current rows without lifecycle evidence."""
 
 from decimal import Decimal
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 from django.test import override_settings
 from django.urls import reverse
@@ -471,7 +472,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "collateral-0-latest_appraised_value": "1000",
             "collateral-0-allocated_principal": "500",
         }
-        response = client.post(create_url, payload)
+        photo_bytes = bytes([255, 216, 255, 224]) + b"fixture"
+        response = client.post(
+            create_url,
+            {
+                **payload,
+                "collateral-0-photograph": SimpleUploadedFile(
+                    "chain.jpg", photo_bytes, content_type="image/jpeg"
+                ),
+            },
+        )
         if response.status_code == 200:
             self.fail(
                 f"Payout rejected: {response.context['form'].errors}; "
@@ -523,6 +533,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         stale = client.get(detail_url)
         self.assertContains(stale, "No current assessment")
         self.assertNotContains(stale, "Days overdue")
+        response = client.post(detail_url, {"action": "refresh-monitoring"})
+        self.assertRedirects(response, detail_url)
+        snapshot.refresh_from_db()
+        self.assertEqual(snapshot.status, "CURRENT")
+        self.assertEqual(snapshot.exposure, created.total_due)
+        self.assertContains(client.get(detail_url), "Last assessed")
         legacy_url = reverse(
             "workspace_slug_loan_detail",
             kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},
@@ -596,6 +612,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertRedirects(response, detail_url)
         item = loan.collateral_items.get()
+        photo = item.photos.get()
+        photo_url = reverse(
+            "workspace_loans:pawn_collateral_photo_document",
+            kwargs={
+                "workspace_slug": self.tenant.slug,
+                "pk": loan.pk,
+                "item_pk": item.pk,
+                "photo_pk": photo.pk,
+            },
+        )
+        self.assertContains(confirmation, photo_url + "?inline=1")
+        self.assertEqual(client.get(photo_url + "?inline=1").content, photo_bytes)
         response = client.post(
             detail_url,
             {

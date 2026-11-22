@@ -135,7 +135,10 @@ def collateral_appraisal_suggestion(request):
                 if method == ValuationMethod.LATEST_APPRAISAL:
                     # Staff appraisal is the input, not an automatically applied
                     # market-price suggestion for this lending method.
-                    context.pop("value", None)
+                    estimate = context.pop("value", None)
+                    if request.GET.get("show_metal_estimate") == "1":
+                        context["metal_estimate"] = estimate
+                        context["metal_estimate_message"] = context["message"]
                     context.update(
                         message="Loan limit is based on the staff appraisal.",
                         appraisal_only=True,

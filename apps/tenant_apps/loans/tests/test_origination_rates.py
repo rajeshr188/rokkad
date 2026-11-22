@@ -47,7 +47,11 @@ class OriginationRateTests(WorkspaceTestCase):
     def setUp(self):
         method = (
             "LATEST_APPRAISAL"
-            if self._testMethodName == "test_appraisal_only_needs_no_market_quote"
+            if self._testMethodName
+            in {
+                "test_appraisal_only_needs_no_market_quote",
+                "test_manual_appraisal_shows_live_metal_reference_only",
+            }
             else "LOWER_OF_CALCULATED_AND_APPRAISAL"
         )
         self.make_loan(method=method, age_days=0, activate=False)
@@ -210,6 +214,31 @@ class OriginationRateTests(WorkspaceTestCase):
             self.quote.pk,
         )
         self.assertNotEqual(future.pk, self.quote.pk)
+
+    def test_manual_appraisal_shows_live_metal_reference_only(self):
+        from apps.tenant_apps.loans.web.appraisal import collateral_appraisal_suggestion
+
+        for weight, expected in [("1", "3,000"), ("2", "6,000")]:
+            request = RequestFactory().get(
+                "/",
+                {
+                    "metal": "GOLD",
+                    "gross_weight": weight,
+                    "net_weight": weight,
+                    "purity": "100",
+                    "as_of": self.today.isoformat(),
+                    "series": self.loan.series_id,
+                    "appraisal": "2500",
+                    "show_metal_estimate": "1",
+                    "request_key": weight,
+                },
+            )
+            request.user, request.workspace = self.actor, self.tenant
+            response = collateral_appraisal_suggestion(request)
+            self.assertContains(response, "Metal value estimate")
+            self.assertContains(response, expected)
+            self.assertNotContains(response, "data-value=")
+            self.assertNotContains(response, "data-apply-appraisal")
 
     def test_future_loan_date_and_noncurrent_disbursal_dates_are_rejected(self):
         self.loan.loan_date = self.today + timedelta(days=1)

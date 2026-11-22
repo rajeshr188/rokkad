@@ -30,6 +30,14 @@ their servicing page. Legacy loans and document endpoints keep their routes.
 Pilot loan detail now shows the accepted balance and saved monitoring up front.
 Servicing and correction forms open on demand; unavailable monitoring is explicit.
 Documents & history lists retained documents and the latest recorded changes.
+Collateral detail shows item facts and photographs through the existing
+Workspace-authorized document route.
+Pilot entry shows a rate-based metal estimate even when lending uses a
+staff-entered appraisal; the estimate does not overwrite that appraisal.
+Loan Health administrators can refresh the saved assessment from active detail
+without leaving the loan or changing its recorded balance.
+The overview shows actual loan date, agreement terms, borrower context, and
+the next servicing action allowed by the recorded balance and custody.
 The pilot uses one entry form. Keeping an existing number and entering a
 separately dated outstanding balance are independent options. Matching, unused
 numbers are preserved under the series lock without moving the live counter.
