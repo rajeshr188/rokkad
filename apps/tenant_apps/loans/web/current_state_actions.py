@@ -225,10 +225,8 @@ def detail(request, pk):
         request.method == "GET"
         and request.session.get("current_state_loan_saved") == loan.pk
     )
-    saved_earlier = False
     if show_saved_confirmation:
         request.session.pop("current_state_loan_saved")
-        saved_earlier = request.session.pop("current_state_loan_saved_earlier", False)
     tabs = (
         ("overview", "Overview"),
         ("payments", "Payments"),
@@ -253,7 +251,6 @@ def detail(request, pk):
         "loans/current_state/detail.html",
         {
             "loan": loan,
-            "saved_earlier": saved_earlier,
             "series_navigation": get_pawn_loan_series_navigation(loan),
             "tabs": tabs,
             "active_tab": active_tab,

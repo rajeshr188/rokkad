@@ -678,30 +678,6 @@ class PawnImmediateCompletionForm(PawnDisbursalForm):
 
 
 class PawnCurrentStateConfirmationForm(forms.Form):
-    numbering_lane = forms.ChoiceField(
-        label=_("Numbering"),
-        choices=(
-            ("live", _("Continue live register")),
-            ("earlier", _("Record an earlier loan")),
-        ),
-        required=False,
-        initial="live",
-        widget=forms.HiddenInput,
-    )
-    earlier_loan_number = forms.CharField(
-        label=_("Earlier loan number"),
-        required=False,
-        max_length=64,
-        widget=forms.TextInput(attrs={"class": "form-control"}),
-    )
-    monthly_interest_rate = forms.DecimalField(
-        label=_("Agreed monthly interest rate (%)"),
-        required=False,
-        min_value=Decimal("0"),
-        max_digits=12,
-        decimal_places=6,
-        widget=forms.NumberInput(attrs={"class": "form-control"}),
-    )
     confirmed = forms.BooleanField(
         label=_("I confirm the loan was paid out and the entered facts are correct."),
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
@@ -710,29 +686,18 @@ class PawnCurrentStateConfirmationForm(forms.Form):
     def clean(self):
         data = super().clean()
         historical_fields = (
+            "earlier_loan_number",
             "paper_loan_number",
             "accepted_balance_date",
             "accepted_principal",
             "initial_interest",
             "initial_fees",
         )
-        if any(self.data.get(field) for field in historical_fields):
+        if self.data.get("numbering_lane") == "earlier" or any(
+            self.data.get(field) for field in historical_fields
+        ):
             raise forms.ValidationError(
                 "Use historical import for existing numbers or opening balances."
-            )
-        if data.get("numbering_lane") == "earlier":
-            if data.get("monthly_interest_rate") is None:
-                self.add_error(
-                    "monthly_interest_rate", _("Enter the agreed monthly rate.")
-                )
-            if not data.get("earlier_loan_number"):
-                self.add_error(
-                    "earlier_loan_number", _("Enter the earlier loan number.")
-                )
-        elif data.get("earlier_loan_number"):
-            self.add_error(
-                "earlier_loan_number",
-                _("Choose Record an earlier loan to use this number."),
             )
         return data
 

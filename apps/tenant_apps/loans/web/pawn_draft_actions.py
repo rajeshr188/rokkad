@@ -273,23 +273,6 @@ def pawn_loan_create(request):
         initial=initial,
         can_override_ltv=request.loans_workspace_access.can("loan.ltv.override"),
     )
-    number_context = None
-    earlier_initial = {}
-    if (
-        current_state
-        and request.method == "GET"
-        and request.GET.get("numbering_lane") == "earlier"
-    ):
-        number_context = _pawn_number_preview_context(form, current_state=True)
-        preview = number_context["selected_number_preview"] or {}
-        if preview.get("earlier_number"):
-            earlier_initial = {
-                "numbering_lane": "earlier",
-                "earlier_loan_number": preview["earlier_number"],
-            }
-            form.initial["loan_date"] = form.fields["loan_date"].clean(
-                preview["earlier_date"]
-            )
     if presentation["entry_changing"] and not form.data.get("tenure_months"):
         try:
             series = form.fields["series"].clean(form.data.get("series"))
@@ -350,36 +333,12 @@ def pawn_loan_create(request):
         else None
     )
     completion_form = (
-        PawnCurrentStateConfirmationForm(completion_data, initial=earlier_initial)
+        PawnCurrentStateConfirmationForm(completion_data)
         if current_state
         else PawnImmediateCompletionForm(
             completion_data, initial={"effective_date": timezone.localdate()}
         )
     )
-    skipping_earlier = (
-        current_state
-        and request.method == "POST"
-        and request.POST.get("action") == "skip-earlier"
-    )
-    if skipping_earlier:
-        from apps.tenant_apps.loans.services.number_allocation import (
-            skip_earlier_number,
-        )
-
-        completion_form.initial["numbering_lane"] = "earlier"
-        try:
-            series = form.fields["series"].clean(request.POST.get("series"))
-            if series is None or request.POST.get("numbering_lane") != "earlier":
-                raise ValueError("Select a series and the earlier entry lane.")
-            skip_earlier_number(
-                series=series,
-                reference=request.POST.get("earlier_loan_number", "").strip(),
-                actor=request.user,
-            )
-        except (ValidationError, ValueError) as exc:
-            form.add_error(None, str(exc))
-        else:
-            messages.success(request, "Earlier loan number marked as skipped.")
     economics_preview = None
     if request.method == "GET" or (presentation["entry_changing"] and not token):
         token = new_draft_submission(
@@ -391,7 +350,6 @@ def pawn_loan_create(request):
         presentation_errors(form, formset)
     if (
         request.method == "POST"
-        and not skipping_earlier
         and not adding
         and not presentation["entry_changing"]
         and form.is_valid()
@@ -412,20 +370,6 @@ def pawn_loan_create(request):
                 )
             elif request.POST.get("action") == "complete":
                 if completion_form.is_valid():
-                    earlier_number = (
-                        completion_form.cleaned_data["earlier_loan_number"]
-                        if current_state
-                        else ""
-                    )
-                    if earlier_number:
-                        from dataclasses import replace
-
-                        command = replace(
-                            command,
-                            monthly_interest_rate=completion_form.cleaned_data[
-                                "monthly_interest_rate"
-                            ],
-                        )
                     loan, created = submit_and_complete_new_loan(
                         command,
                         photos=_draft_photo_inputs(formset),
@@ -437,7 +381,6 @@ def pawn_loan_create(request):
                             else completion_form.cleaned_data["effective_date"]
                         ),
                         current_state=current_state,
-                        paper_loan_number=earlier_number,
                     )
             elif current_state:
                 raise ValueError("Confirm the payout to record this loan.")
@@ -454,9 +397,6 @@ def pawn_loan_create(request):
             if loan is not None:
                 if current_state:
                     request.session["current_state_loan_saved"] = loan.pk
-                    request.session["current_state_loan_saved_earlier"] = bool(
-                        completion_form.cleaned_data["earlier_loan_number"]
-                    )
                     return redirect(
                         "workspace_loans:current_state_detail",
                         pk=loan.pk,
@@ -491,10 +431,7 @@ def pawn_loan_create(request):
             "photos_required": collateral_photos_required(request.loans_workspace.pk),
             "can_review_loan": True,
             "submission_reference_error": token_error,
-            **(
-                number_context
-                or _pawn_number_preview_context(form, current_state=current_state)
-            ),
+            **_pawn_number_preview_context(form, current_state=current_state),
             **routine_entry_context(request, form, purpose="direct"),
             **layout_context,
             **presentation,
@@ -864,8 +801,6 @@ def pawn_loan_cancel(request, pk):
 
 
 def _safe_preview(series, kind, *, current_state=False):
-    from apps.tenant_apps.loans.services.number_allocation import preview_earlier_number
-
     try:
         preview = {
             "value": preview_number(
@@ -874,8 +809,6 @@ def _safe_preview(series, kind, *, current_state=False):
                 skip_occupied_pawn_numbers=current_state,
             ).value
         }
-        if current_state:
-            preview.update(preview_earlier_number(series))
         return preview
     except NumberAllocationError as exc:
         return {"error": str(exc)}
@@ -939,7 +872,6 @@ def _pawn_number_preview_context(form, *, current_state=False):
     selected = str(form["series"].value() or "")
     return {
         "number_previews": previews,
-        "live_entry_date": timezone.localdate(),
         "selected_number_preview": previews.get(selected),
     }
 

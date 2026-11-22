@@ -452,7 +452,8 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["simple-business-apply"],
     )
-    def test_owner_can_preview_and_apply_historical_import(self):
+    def test_owner_can_preview_and_apply_historical_import_into_stopped_series(self):
+        LoanSeries.objects.filter(pk=self.series.pk).update(is_active=False)
         sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
         sequence.starting_number = sequence.next_number = 8
         sequence.live_start_date = self.today

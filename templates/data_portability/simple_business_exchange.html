@@ -15,6 +15,7 @@
     <h2 class="h5">Import into this Workspace</h2>
     <p>Use restore for a prepared Workspace with no customers, loans or rates. Historical import adds loans below the selected series’ live starting number and dated on or before its live start date. Leave the Rates sheet empty for historical import.</p>
     <p>Each import applies the whole workbook together.</p>
+    <p>To continue the same series, set its live starting number to the first number after the last issued loan, then import the earlier rows. For a separate live register, import into the historical series and select your new live series in New Loan.</p>
     {% if preview %}
       <div class="alert alert-info" role="status">
         <strong>Historical workbook and series boundary checked.</strong>

@@ -4,6 +4,15 @@ from django import template
 register = template.Library()
 
 
+@register.simple_tag
+def uses_single_loan_entry(workspace):
+    from apps.tenant_apps.loans.current_state_rollout import (
+        current_state_lending_enabled,
+    )
+
+    return current_state_lending_enabled(workspace)
+
+
 @register.filter
 def report_value(value):
     """Format numeric report cells without interpreting textual loan numbers."""

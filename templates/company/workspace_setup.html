@@ -1,5 +1,5 @@
 {% extends 'base_workspace_settings.html' %}
-{% load i18n static %}
+{% load i18n static loans_display %}
 {% block title %}{{ company.name }} · {% translate "Business setup" %}{% endblock %}
 {% block mgmt_extra_css %}<link rel="stylesheet" href="{% static 'css/business-setup.css' %}">{% endblock %}
 {% block page_header %}
@@ -26,6 +26,11 @@
 <dl class="row"><dt class="col-sm-4">{% translate "Business name" %}</dt><dd class="col-sm-8">{{ company.name }}</dd><dt class="col-sm-4">{% translate "Language" %}</dt><dd class="col-sm-8">{% translate "English and Hindi are available from the language menu." %}</dd></dl>
 {% for task in journey.tasks %}{% if task.group == 'business' and can_choose_workflow %}<a class="btn btn-outline-primary align-self-start" href="{{ task.action_url }}">{% translate "Edit business details" %}</a>{% endif %}{% endfor %}
 {% elif journey.step == 'starting' %}
+{% uses_single_loan_entry company as single_loan_entry %}
+{% if single_loan_entry %}
+<p>Import earlier loans through Business Data. Use New Loan when you start live lending. Rokkad assigns the next number from the selected series.</p>
+<div class="d-grid gap-3">{% for choice in journey.choices %}<a class="card card-body text-decoration-none setup-path-choice" href="{{ choice.url }}"><strong>{{ choice.title }}</strong><span class="text-body-secondary">{{ choice.description }}</span></a>{% endfor %}</div>
+{% else %}
 <p>{% translate "Choose how you want to begin. You can keep using paper books and bring older records in gradually." %}</p>
 <div class="d-grid gap-3">{% for choice in journey.choices %}<a class="card card-body text-decoration-none setup-path-choice" href="{{ choice.url }}"><strong class="mb-1">{{ choice.title }}</strong><span class="text-body-secondary">{{ choice.description }}</span></a>{% endfor %}</div>
 <p class="small text-muted mt-3 mb-0">{% translate "These links choose the setup pages to visit; they do not change saved loan settings. Review your saved entry and payout choices below." %}</p>
@@ -35,6 +40,7 @@
 <p>{% translate "Approval and payout" %}: {% if company.loan_workflow == 'SIMPLE' %}{% translate "Save, approve and record payout together" %}{% else %}{% translate "Approve first, record payment separately" %}{% endif %}</p>
 <a href="{% url 'workspace_loans:pawn_economics_setup' company.slug %}?edit_entry=1&amp;setup_step=terms&amp;setup_path={{ journey.path }}#change-entry">{% translate "Change the saved New loan default" %}</a> &middot; <a href="{% url 'workspace_slug_settings_setup' company.slug %}?step=lending&amp;path={{ journey.path }}">{% translate "Review approval and payout" %}</a>
 </div>
+{% endif %}
 {% elif journey.step == 'license' %}
 <p>{% translate "Use the details on your licence document, then choose how your loan and release numbers should look." %}</p>
 {% for task in journey.tasks %}{% if task.group == 'license' %}<div class="border rounded p-3 mb-3"><div class="d-flex flex-wrap justify-content-between gap-2"><h3 class="h6 mb-1">{{ task.title }}</h3><span class="badge {% if task.complete %}text-bg-success{% else %}text-bg-warning{% endif %}">{% if task.complete %}{% translate "Available" %}{% else %}{% translate "Needs setup" %}{% endif %}</span></div><p class="small text-muted">{{ task.description }}</p><a href="{{ task.action_url }}">{{ task.action_label }}</a></div>{% endif %}{% endfor %}
@@ -60,7 +66,7 @@
 {% if journey.path == 'paper' or journey.path == 'import' %}<p class="small text-muted">{% translate "For earlier loans, configure the dates when these terms actually applied. A policy starting today does not supply an earlier loan's agreement. This setup choice does not change a series's standing entry purpose." %}</p>{% endif %}
 {% for task in journey.tasks %}{% if task.group == 'terms' %}<div class="border rounded p-3 mb-3"><div class="d-flex flex-wrap justify-content-between gap-2"><h3 class="h6 mb-1">{{ task.title }}</h3><span class="badge {% if task.complete %}text-bg-success{% else %}text-bg-warning{% endif %}">{% if task.complete %}{% translate "Available" %}{% else %}{% translate "Needs setup" %}{% endif %}</span></div><p class="small text-muted">{{ task.description }}</p><a href="{{ task.action_url }}">{{ task.action_label }}</a></div>{% endif %}{% endfor %}
 {% include 'components/setup/monitoring_readiness.html' %}
-<details><summary>{% translate "Optional fees and entry preferences" %}</summary><p class="small mt-2">{% translate "Add fees only if your business charges them. Entry preferences suggest a purpose without changing the actual facts of a loan." %}</p><div class="d-flex flex-wrap gap-3"><a href="{% url 'workspace_loans:pawn_economics_setup' company.slug %}?setup_step=terms&amp;setup_path={{ journey.path }}#fee-policy">{% translate "Review fees" %}</a><a href="{% url 'workspace_loans:origination_settings' company.slug %}?setup_step=terms&amp;setup_path={{ journey.path }}">{% translate "Loan entry preferences" %}</a></div></details>
+<details><summary>Optional fees and collateral settings</summary><div class="d-flex flex-wrap gap-3 mt-2"><a href="{% url 'workspace_loans:pawn_economics_setup' company.slug %}?setup_step=terms&amp;setup_path={{ journey.path }}#fee-policy">{% translate "Review fees" %}</a><a href="{% url 'workspace_loans:origination_settings' company.slug %}?setup_step=terms&amp;setup_path={{ journey.path }}">Photos and price freshness</a></div></details>
 {% elif journey.step == 'review' %}
 <p>{% translate "Review what is saved for today. A loan checks its own series, product, date, collateral and agreement before approval." %}</p>
 {% include 'components/setup/begin_actions.html' %}

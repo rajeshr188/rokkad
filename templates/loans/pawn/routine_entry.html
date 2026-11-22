@@ -6,7 +6,7 @@
   {% if current_state_entry %}<span hidden data-current-state-entry></span>{% endif %}
   {% if entry_purpose == 'paper' %}<div data-paper-entry-heading {% if reviewing_preparation %}hidden{% endif %}>{% endif %}
   {% if loan %}<h1 class="h3">Edit {{ loan.display_reference }}</h1>{% else %}{% include "loans/pawn/_entry_purpose.html" %}{% endif %}
-  <p class="text-body-secondary" data-guided-help>Enter the agreed loan details. Review or save a draft.</p>
+  <p class="text-body-secondary" data-guided-help>{% if current_state_entry %}Enter the agreed terms and collateral, then confirm the payout to save the loan.{% else %}Enter the agreed loan details. Review or save a draft.{% endif %}</p>
   <nav class="loan-workflow-nav" aria-label="Loan entry sections"><a href="#loan-details">1 &middot; Customer &amp; loan</a><a href="#collateral-formset">2 &middot; Collateral</a><a href="#agreed-terms-title">3 &middot; Terms &amp; amounts</a></nav>
   {% if entry_purpose == 'paper' %}</div>{% endif %}
   {% if entry_purpose == 'paper' and reviewing_preparation %}<h1 class="h3" data-paper-review-heading>Review completed payout</h1>{% endif %}
