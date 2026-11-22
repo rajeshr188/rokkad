@@ -131,6 +131,8 @@ def models(version=1):
             actual.discard("valuation_basis")
         if version < 4 and label == "loans.LoanMonitoringPolicy":
             actual -= {"scope_action", "replaces_scheduled"}
+        if label == "loans.LoanNumberSequence":
+            actual -= {"starting_number", "live_start_date"}
         require(
             actual == set(ROWS[label]),
             "Business setup schema changed; review the published profile before export/restore.",
@@ -139,6 +141,11 @@ def models(version=1):
 
 
 def encode_row(label, obj, version=1):
+    if label == "loans.LoanNumberSequence":
+        require(
+            obj.starting_number is None,
+            "This package cannot preserve a live starting boundary. Use Business Data and configure the destination series.",
+        )
     ROWS = schema(version)
     result = {}
     for key in ROWS[label]:
