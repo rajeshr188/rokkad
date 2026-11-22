@@ -22,6 +22,8 @@ function initPawnNumberPreview() {
     label.textContent = active ? 'Earlier entry · Live next' : 'Live next number';
     earlier.closest('[data-earlier-number]').hidden = !active;
     earlier.disabled = !active;
+    const rate = lanes.querySelector('[name="monthly_interest_rate"]');
+    if (rate) rate.disabled = !active;
     if (!suggest) {
       if (active && !earlier.value) earlier.value = preview.earlier_number;
       return;

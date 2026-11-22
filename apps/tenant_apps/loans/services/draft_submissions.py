@@ -100,7 +100,11 @@ def submit_and_complete_new_loan(
     try:
         with transaction.atomic():
             if current_state:
-                command = replace(command, defer_approval_checks=False)
+                command = replace(
+                    command,
+                    defer_approval_checks=False,
+                    use_recorded_terms=bool(paper_loan_number),
+                )
             loan, created = submit_new_draft(
                 command, actor=actor, token=token, photos=photos
             )

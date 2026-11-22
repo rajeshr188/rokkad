@@ -1,6 +1,7 @@
 """Atomic origination and payout for the simple current-state loan path."""
 
 from datetime import date
+from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
@@ -60,7 +61,9 @@ def originate_current_state_loan(
         raise CurrentStateOriginationError("Origination requires an authorized actor.")
     interest = _money(initial_interest, "Initial interest")
     fees = _money(initial_fees, "Initial fees")
-    loan = create_pawn_draft(command, actor=actor)
+    loan = create_pawn_draft(
+        replace(command, use_recorded_terms=bool(paper_loan_number)), actor=actor
+    )
     return _activate_new_current_state_loan(
         loan,
         actor=actor,

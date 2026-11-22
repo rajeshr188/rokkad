@@ -1,6 +1,7 @@
 """Simple origination creates current rows without lifecycle evidence."""
 
 from decimal import Decimal
+from unittest.mock import patch
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from django.test import override_settings
@@ -873,19 +874,26 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         earlier = client.get(create_url, {"series": loan.series_id})
         reference = earlier.context["selected_number_preview"]["earlier_number"]
         earlier_borrower = Party.objects.create(display_name="Earlier borrower")
-        response = client.post(
-            create_url,
-            {
-                **payload,
-                "borrower": earlier_borrower.pk,
-                "submission_token": earlier.context["submission_token"],
-                "numbering_lane": "earlier",
-                "earlier_loan_number": reference,
-            },
-        )
+        with patch(
+            "apps.tenant_apps.loans.services.pawn_drafts._resolve_new_economics",
+            side_effect=AssertionError("Earlier loans use recorded terms"),
+        ):
+            response = client.post(
+                create_url,
+                {
+                    **payload,
+                    "borrower": earlier_borrower.pk,
+                    "submission_token": earlier.context["submission_token"],
+                    "numbering_lane": "earlier",
+                    "earlier_loan_number": reference,
+                    "monthly_interest_rate": "3.25",
+                },
+            )
         recorded = PawnLoanCurrentBalance.objects.get(loan__borrower=earlier_borrower)
         self.assertEqual(response.status_code, 302)
         self.assertEqual(recorded.loan.loan_number, reference)
+        self.assertEqual(recorded.loan.monthly_interest_rate, Decimal("3.25"))
+        self.assertEqual(recorded.loan.collateral_items.get().allocated_principal, 500)
         self.assertEqual(recorded.loan.loan_date, self.today)
         self.assertFalse(PawnLoanEvent.objects.filter(loan=recorded.loan).exists())
         self.assertContains(client.get(response.url), "numbering_lane=earlier")

@@ -412,6 +412,20 @@ def pawn_loan_create(request):
                 )
             elif request.POST.get("action") == "complete":
                 if completion_form.is_valid():
+                    earlier_number = (
+                        completion_form.cleaned_data["earlier_loan_number"]
+                        if current_state
+                        else ""
+                    )
+                    if earlier_number:
+                        from dataclasses import replace
+
+                        command = replace(
+                            command,
+                            monthly_interest_rate=completion_form.cleaned_data[
+                                "monthly_interest_rate"
+                            ],
+                        )
                     loan, created = submit_and_complete_new_loan(
                         command,
                         photos=_draft_photo_inputs(formset),
@@ -423,11 +437,7 @@ def pawn_loan_create(request):
                             else completion_form.cleaned_data["effective_date"]
                         ),
                         current_state=current_state,
-                        paper_loan_number=(
-                            completion_form.cleaned_data["earlier_loan_number"]
-                            if current_state
-                            else ""
-                        ),
+                        paper_loan_number=earlier_number,
                     )
             elif current_state:
                 raise ValueError("Confirm the payout to record this loan.")

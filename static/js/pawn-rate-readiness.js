@@ -47,6 +47,12 @@ function initPawnRateReadiness() {
   });
 
   async function check() {
+    if (form.elements.numbering_lane?.value === 'earlier') {
+      key++;
+      htmx.trigger(content, 'htmx:abort');
+      panel.hidden = true;
+      return true;
+    }
     const data = values();
     const requestKey = ++key;
     htmx.trigger(content, 'htmx:abort');
@@ -134,6 +140,8 @@ function initPawnRateReadiness() {
   new MutationObserver(() => check()).observe(rows, {childList: true});
   form.addEventListener('submit', async event => {
     if (form.dataset.draftSubmitting === 'true') { event.preventDefault(); return; }
+    if (event.submitter?.value === 'skip-earlier' ||
+        (event.submitter?.value === 'complete' && form.elements.numbering_lane?.value === 'earlier')) return;
     // Preparation may be saved before approval evidence is ready. Recalculate
     // remains a strict check; server approval still enforces prices and LTV.
     if (form.dataset.preparationSave === 'true' &&
