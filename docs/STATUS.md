@@ -7,6 +7,10 @@ tags: [status, release, housekeeping]
 
 # Status
 
+Pilot settings now omit the legacy New Loan path and approval/payout choices
+from navigation and business setup. Use New Loan for live entry and Business
+Data for earlier loans. Legacy settings remain available outside the pilot.
+
 Current-state servicing now surfaces the total recorded due and links to
 retained approval-backed tickets and available release memos. The ticket endpoint
 also renders a printable current record for current-state loans without an approval
