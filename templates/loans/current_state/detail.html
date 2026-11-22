@@ -15,7 +15,7 @@
     <p class="mb-2">Loan {{ loan.loan_number }} is active. No further approval or payout is needed.</p>
     <a class="btn btn-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">Print loan ticket</a>
     {% if can_record_another %}
-    <a class="btn btn-outline-secondary" href="{% url 'workspace_slug_loan_create' request.workspace.slug %}{% if saved_earlier %}?series={{ loan.series_id }}&amp;numbering_lane=earlier{% endif %}">Record another loan</a>
+    <a class="btn btn-outline-secondary" href="{% url 'workspace_slug_loan_create' request.workspace.slug %}">Record another loan</a>
     {% endif %}
   </section>
   {% endif %}

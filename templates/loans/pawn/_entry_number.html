@@ -2,26 +2,9 @@
   <div class="small mt-2">
   {% if loan %}<div>{% if loan.loan_number %}Official loan number: <strong class="font-monospace">{{ loan.loan_number }}</strong></div><div class="small text-muted">Previously assigned; retained on reopening and cancellation.{% else %}Draft reference: <strong>{{ loan.display_reference }}</strong></div><div class="small text-muted">No official number assigned. It will be assigned at agreement approval.{% endif %}</div>
   {% elif current_state_entry %}
-    <div data-numbering-lanes data-live-date="{{ live_entry_date|date:'Y-m-d' }}">
-      {% if can_complete_new_loan %}
-        {{ completion_form.numbering_lane }}
-        <div data-earlier-number {% if completion_form.numbering_lane.value != 'earlier' %}hidden{% endif %}>
-          {{ completion_form.earlier_loan_number.label_tag }}
-          {{ completion_form.earlier_loan_number }}
-          <div class="mt-2">{% include "components/forms/accessible.html#field" with field=completion_form.monthly_interest_rate %}</div>
-          <p class="form-text mb-0">Use the rate and principal from the original agreement.</p>
-          {% if can_manage_loan_setup %}
-            <button class="btn btn-sm btn-outline-secondary mt-2" name="action" value="skip-earlier" type="submit">Skip this number</button>
-          {% endif %}
-        </div>
-      {% endif %}
-      <div class="mt-2" role="status" aria-live="polite">
-        <span data-live-number-label>{% if completion_form.numbering_lane.value == 'earlier' %}Earlier entry · Live next{% else %}Live next number{% endif %}</span>
+    <div class="mt-2" role="status" aria-live="polite">
+      <span>Live next number</span>
         <strong id="expected-loan-number" data-select-message="Select a series" data-unavailable-message="Number unavailable">{% if selected_number_preview.value %}{{ selected_number_preview.value }}{% elif selected_number_preview.error %}{{ selected_number_preview.error }}{% else %}Select a series{% endif %}</strong>
-      </div>
-      {% if can_complete_new_loan %}
-        <button type="button" class="btn btn-link btn-sm p-0 mt-1" data-switch-numbering hidden>Record an earlier loan</button>
-      {% endif %}
     </div>
     <p class="text-body-secondary mb-0">The official loan number is assigned when you save.</p>
     {{ number_previews|json_script:"loan-number-previews" }}

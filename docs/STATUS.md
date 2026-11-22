@@ -61,24 +61,12 @@ overwriting them. Rates are excluded. Owners can preview and apply from Business
 Data. An empty-Workspace restore continues a bounded series above its highest
 restored number. The legacy range reservation cannot advance a live series
 with a starting boundary.
-The shared entry form's earlier-number lane is in development. Its writer
-requires a verified boundary and checks the number and date under the series
-lock without advancing live issuance.
-The earlier lane suggests the lowest available number and the latest earlier
-loan date for the selected series. Switching to live suggests today's date.
-New Loan shows one editable earlier suggestion only when earlier entry is
-selected. A single switch replaces the numbering dropdown, with the live
-number retained as a reference in earlier entry.
-Earlier entry saves the agreed monthly rate and item principal supplied by
-staff. Dated economic policy and price preflight are required for live issuance.
-After an earlier save, Record another loan keeps the series and earlier lane
-when an earlier number remains available.
-Pilot New Loan uses the shared form even when a Workspace previously selected
-paper entry. The legacy setting still applies outside the pilot.
-The series can retain skipped earlier numbers independently of the live counter.
-Both manual entry and historical import reject those numbers. Staff with
-loan setup permission can mark a number skipped from New Loan.
-The browser submission guard preserves the skip action when locking the form.
+Pilot New Loan uses one live-entry form and assigns the next number.
+Earlier loans use Business Data historical import. Owners can import into
+a stopped historical series or continue a register by setting its live
+starting number after the last issued paper number. The legacy entry
+preference and register-reservation links are hidden in pilot setup.
+Previously skipped numbers remain reserved.
 Legacy business packages keep their published setup schema for existing
 series. A series with a live boundary requires Business Data and explicit
 destination setup because the legacy package cannot carry that boundary.

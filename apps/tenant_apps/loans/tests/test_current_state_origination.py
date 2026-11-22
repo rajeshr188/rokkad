@@ -1,7 +1,6 @@
 """Simple origination creates current rows without lifecycle evidence."""
 
 from decimal import Decimal
-from unittest.mock import patch
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from django.test import override_settings
@@ -460,50 +459,28 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
-    def test_owner_can_skip_earlier_number_through_new_loan(self):
+    def test_pilot_new_loan_has_only_live_numbering(self):
         self.start_active_trial()
-        sequence = LoanNumberSequence.objects.get(
-            series=self.loan.series, document_kind="PAWN_LOAN"
-        )
-        sequence.starting_number = sequence.next_number = 5
-        sequence.live_start_date = self.today
-        sequence.save()
         client = self.make_workspace_client()
         client.force_login(self.actor)
         url = reverse(
             "workspace_loans:current_state_create",
             kwargs={"workspace_slug": self.tenant.slug},
         )
-        LoanEntryPreference.objects.update_or_create(
-            workspace=self.tenant,
-            license=None,
-            series=None,
-            defaults={"purpose": "PAPER"},
+        entry = client.get(
+            url, {"series": self.loan.series_id, "numbering_lane": "earlier"}
         )
-        entry = client.get(url, {"include_old_series": "on"})
-        self.assertContains(entry, "Skip this number")
-        self.assertContains(entry, "Save active loan")
-        self.assertNotContains(entry, 'name="intent_token"')
-        loan_count = self.tenant.pawn_loans.count()
-        response = client.post(
-            url,
-            {
-                "entry_mode": "direct",
-                "series": self.loan.series_id,
-                "action": "skip-earlier",
-                "numbering_lane": "earlier",
-                "earlier_loan_number": f"{sequence.prefix}{2:0{sequence.width}d}",
-            },
+        self.assertContains(entry, "Live next number")
+        self.assertNotContains(entry, "Record an earlier loan")
+        self.assertNotContains(entry, "Skip this number")
+        setup = client.get(
+            reverse(
+                "workspace_loans:series_update",
+                kwargs={"workspace_slug": self.tenant.slug, "pk": self.loan.series_id},
+            )
         )
-        self.assertEqual(response.status_code, 200)
-        sequence.refresh_from_db()
-        self.assertEqual(sequence.skipped_earlier_numbers, [2])
-        self.assertEqual(sequence.next_number, 5)
-        self.assertEqual(self.tenant.pawn_loans.count(), loan_count)
-        self.assertEqual(
-            response.context["selected_number_preview"]["earlier_number"],
-            f"{sequence.prefix}{3:0{sequence.width}d}",
-        )
+        self.assertContains(setup, "Import earlier loans through Business Data.")
+        self.assertNotContains(setup, "Use an existing register and reserve")
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
@@ -671,7 +648,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "accepted_principal": "400",
                 "initial_interest": "12",
                 "initial_fees": "3",
-                "paper_loan_number": reference,
+                "earlier_loan_number": reference,
+                "numbering_lane": "earlier",
             },
         )
         self.assertContains(paper_response, "Use historical import")
@@ -866,50 +844,3 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         memo = client.get(release_url)
         self.assertEqual(memo.status_code, 200)
         self.assertEqual(memo["Content-Type"], "application/pdf")
-
-        sequence.refresh_from_db()
-        sequence.starting_number = sequence.next_number = 10
-        sequence.live_start_date = self.today
-        sequence.save()
-        earlier = client.get(create_url, {"series": loan.series_id})
-        reference = earlier.context["selected_number_preview"]["earlier_number"]
-        earlier_borrower = Party.objects.create(display_name="Earlier borrower")
-        with patch(
-            "apps.tenant_apps.loans.services.pawn_drafts._resolve_new_economics",
-            side_effect=AssertionError("Earlier loans use recorded terms"),
-        ):
-            response = client.post(
-                create_url,
-                {
-                    **payload,
-                    "borrower": earlier_borrower.pk,
-                    "submission_token": earlier.context["submission_token"],
-                    "numbering_lane": "earlier",
-                    "earlier_loan_number": reference,
-                    "monthly_interest_rate": "3.25",
-                },
-            )
-        recorded = PawnLoanCurrentBalance.objects.get(loan__borrower=earlier_borrower)
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(recorded.loan.loan_number, reference)
-        self.assertEqual(recorded.loan.monthly_interest_rate, Decimal("3.25"))
-        self.assertEqual(recorded.loan.collateral_items.get().allocated_principal, 500)
-        self.assertEqual(recorded.loan.loan_date, self.today)
-        self.assertFalse(PawnLoanEvent.objects.filter(loan=recorded.loan).exists())
-        self.assertContains(client.get(response.url), "numbering_lane=earlier")
-        another = client.get(
-            create_url, {"series": loan.series_id, "numbering_lane": "earlier"}
-        )
-        self.assertEqual(
-            another.context["completion_form"]["numbering_lane"].value(), "earlier"
-        )
-        self.assertNotEqual(
-            another.context["completion_form"]["earlier_loan_number"].value(), reference
-        )
-        sequence.refresh_from_db()
-        self.assertEqual(sequence.next_number, 10)
-        live = client.get(create_url, {"series": loan.series_id})
-        self.assertEqual(
-            live.context["selected_number_preview"]["value"],
-            f"{sequence.prefix}{10:0{sequence.width}d}",
-        )

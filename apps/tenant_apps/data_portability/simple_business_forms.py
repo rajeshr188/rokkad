@@ -33,7 +33,7 @@ class SimpleBusinessImportForm(forms.Form):
             workspace=workspace, is_active=True
         ).order_by("license_number")
         self.fields["series"].queryset = (
-            LoanSeries.objects.filter(workspace=workspace, is_active=True)
+            LoanSeries.objects.filter(workspace=workspace)
             .select_related("license")
             .order_by("license_id", "code")
         )
@@ -63,6 +63,8 @@ class SimpleBusinessImportForm(forms.Form):
             )
         license_ = data.get("license")
         series = data.get("series")
+        if series and not series.is_active and data.get("import_mode") != "historical":
+            self.add_error("series", "Choose an open series for a restore.")
         if license_ and series and series.license_id != license_.pk:
             self.add_error(
                 "series", "Choose a series belonging to the selected licence."

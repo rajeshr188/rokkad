@@ -71,14 +71,12 @@ leaves the live loan counter alone. Existing series receive no inferred boundary
 Empty-Workspace restore may include live loans and resumes a bounded series above
 the highest restored loan number.
 
-The shared New Loan form also supports recording a single earlier loan.
-Live entry defaults to today's business date and allocates its number under
-the existing sequence lock. Earlier entry suggests the first unused number below
-the verified starting number and the last earlier-entry date for that series.
-Staff may edit the earlier number and date within the series and licence limits.
-The form shows the live next number throughout and offers an explicit switch
-back to live entry. Earlier saves use the same current-state writer and leave
-the live counter alone. Workbook import remains available for bulk entry.
+New Loan records live lending. It defaults to today's business date and
+allocates the next live number under the existing sequence lock. To continue
+a paper register, configure its starting number immediately after the last
+issued number and import the earlier rows. To use a separate live series,
+import earlier rows into their historical series and select the new series
+in New Loan. A historical series may be closed to new lending.
 
 ## Phase 5: freeze and retire
 
