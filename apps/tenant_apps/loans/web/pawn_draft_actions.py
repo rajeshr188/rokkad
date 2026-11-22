@@ -372,18 +372,6 @@ def pawn_loan_create(request):
                 )
             elif request.POST.get("action") == "complete":
                 if completion_form.is_valid():
-                    opening = {}
-                    if current_state:
-                        opening = {
-                            name: completion_form.cleaned_data[name]
-                            for name in (
-                                "accepted_balance_date",
-                                "accepted_principal",
-                                "initial_interest",
-                                "initial_fees",
-                                "paper_loan_number",
-                            )
-                        }
                     loan, created = submit_and_complete_new_loan(
                         command,
                         photos=_draft_photo_inputs(formset),
@@ -395,7 +383,6 @@ def pawn_loan_create(request):
                             else completion_form.cleaned_data["effective_date"]
                         ),
                         current_state=current_state,
-                        **opening,
                     )
             elif current_state:
                 raise ValueError("Confirm the payout to record this loan.")

@@ -16,6 +16,7 @@ from .simple_business_import import (
     SimpleBusinessImportConfig,
     SimpleBusinessImportError,
     apply_simple_business_data,
+    preview_historical_business_data,
 )
 
 
@@ -45,7 +46,30 @@ def exchange(request):
             license_id=form.cleaned_data["license"].pk,
             series_id=form.cleaned_data["series"].pk,
             product_version_id=form.cleaned_data["product_version"].pk,
+            historical=form.cleaned_data["import_mode"] == "historical",
         )
+        if request.POST.get("action") == "preview":
+            try:
+                if not config.historical:
+                    raise SimpleBusinessImportError(
+                        "Choose the historical import purpose to preview a workbook."
+                    )
+                preview = preview_historical_business_data(
+                    content, config=config, actor=request.user
+                )
+            except SimpleBusinessImportError as exc:
+                form.add_error(None, str(exc))
+            else:
+                return render(
+                    request,
+                    "data_portability/simple_business_exchange.html",
+                    {"form": form, "preview": preview},
+                )
+            return render(
+                request,
+                "data_portability/simple_business_exchange.html",
+                {"form": form},
+            )
         try:
             result = apply_simple_business_data(
                 content, config=config, actor=request.user

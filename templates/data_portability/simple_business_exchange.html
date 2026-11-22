@@ -13,7 +13,17 @@
 
   <section class="card"><div class="card-body">
     <h2 class="h5">Import into this Workspace</h2>
-    <div class="alert alert-warning">Import is accepted only when this Workspace has no customers, loans or rates. It never merges or replaces existing rows. The whole workbook succeeds or nothing changes.</div>
+    <p>Use restore for a prepared Workspace with no customers, loans or rates. Historical import adds loans below the selected series’ live starting number and dated on or before its live start date. Leave the Rates sheet empty for historical import.</p>
+    <p>Each import applies the whole workbook together.</p>
+    {% if preview %}
+      <div class="alert alert-info" role="status">
+        <strong>Historical workbook and series boundary checked.</strong>
+        <ul class="mb-2">
+          {% for name, count in preview.counts.items %}<li>{{ name }} {{ count }}</li>{% endfor %}
+        </ul>
+        Select the workbook again to apply it. Rokkad checks the rows again before saving.
+      </div>
+    {% endif %}
     <form method="post" enctype="multipart/form-data" data-submit-guard="off">
       {% csrf_token %}
       {{ form.non_field_errors }}
@@ -25,7 +35,8 @@
           {{ field.errors }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
         </div>
       {% endfor %}
-      <button class="btn btn-primary" type="submit">Validate and import all rows</button>
+      <button class="btn btn-outline-primary" type="submit" name="action" value="preview">Preview historical workbook</button>
+      <button class="btn btn-primary" type="submit" name="action" value="apply">Validate and import all rows</button>
     </form>
   </div></section>
 </div>

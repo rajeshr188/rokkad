@@ -577,6 +577,8 @@ class LoanNumberSequence(WorkspaceOwnedModel):
     prefix = models.CharField(max_length=24, blank=True)
     width = models.PositiveSmallIntegerField(default=5)
     next_number = models.PositiveBigIntegerField(default=1)
+    starting_number = models.PositiveBigIntegerField(null=True, blank=True)
+    live_start_date = models.DateField(null=True, blank=True)
     maximum_number = models.PositiveBigIntegerField(default=10000)
     is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -603,6 +605,20 @@ class LoanNumberSequence(WorkspaceOwnedModel):
             models.CheckConstraint(
                 condition=Q(next_number__gt=0),
                 name="loans_sequence_next_positive",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(starting_number__isnull=True, live_start_date__isnull=True)
+                    | Q(
+                        document_kind="PAWN_LOAN",
+                        starting_number__isnull=False,
+                        live_start_date__isnull=False,
+                        starting_number__gt=0,
+                        starting_number__lte=models.F("next_number"),
+                        maximum_number__gte=models.F("starting_number"),
+                    )
+                ),
+                name="loans_sequence_live_boundary_valid",
             ),
             models.CheckConstraint(
                 condition=Q(maximum_number__gt=0),

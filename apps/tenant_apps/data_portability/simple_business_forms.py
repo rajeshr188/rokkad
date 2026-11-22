@@ -4,6 +4,15 @@ from apps.tenant_apps.loans.models import LoanLicense, LoanProductVersion, LoanS
 
 
 class SimpleBusinessImportForm(forms.Form):
+    import_mode = forms.ChoiceField(
+        label="Import purpose",
+        choices=[
+            ("restore", "Restore into an empty Workspace"),
+            ("historical", "Add historical loans to a series"),
+        ],
+        required=False,
+        initial="restore",
+    )
     file = forms.FileField(
         label="Rokkad business workbook",
         help_text="Use the exact five-sheet .xlsx export. Maximum 16 MB.",
@@ -14,10 +23,8 @@ class SimpleBusinessImportForm(forms.Form):
         queryset=LoanProductVersion.objects.none(), label="Loan product"
     )
     confirmed_empty = forms.BooleanField(
-        label=(
-            "I understand this works only in an empty prepared Workspace and that "
-            "any invalid row cancels the whole import."
-        )
+        required=False,
+        label=("For a restore, I confirm this is an empty prepared Workspace."),
     )
 
     def __init__(self, *args, workspace, **kwargs):
@@ -50,6 +57,10 @@ class SimpleBusinessImportForm(forms.Form):
 
     def clean(self):
         data = super().clean()
+        if data.get("import_mode") != "historical" and not data.get("confirmed_empty"):
+            self.add_error(
+                "confirmed_empty", "Confirm the Workspace is empty to restore."
+            )
         license_ = data.get("license")
         series = data.get("series")
         if license_ and series and series.license_id != license_.pk:
