@@ -8,6 +8,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.tenant_apps.loans.access import (
     LOANS_SETUP_ACTION,
+    assert_loans_setup_access,
     loans_action_required,
     loans_workspace_required,
 )
@@ -34,6 +35,7 @@ from apps.tenant_apps.loans.services.current_state_payments import (
 from apps.tenant_apps.loans.services.current_state_payoff import (
     suggest_current_state_interest,
 )
+from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
 
 from .current_state_forms import (
     CurrentStateClosureForm,
@@ -129,7 +131,12 @@ def detail(request, pk):
     if request.method == "POST":
         action = request.POST.get("action")
         try:
-            if action == "confirm-interest":
+            if action == "refresh-monitoring":
+                assert_loans_setup_access(request)
+                refresh_loan_risk_snapshot(loan.pk, as_of_date=timezone.localdate())
+                messages.success(request, "Loan monitoring refreshed.")
+                return _detail_url(request, loan)
+            elif action == "confirm-interest":
                 form = CurrentStateInterestConfirmationForm(
                     request.POST, prefix="interest"
                 )
@@ -275,7 +282,7 @@ def _forms(loan, balance):
         "position_date": balance.position_date,
         "expected_revision": balance.revision,
     }
-    items = list(loan.collateral_items.order_by("pk"))
+    items = list(loan.collateral_items.order_by("pk").prefetch_related("photos"))
     collateral_forms = {
         item.pk: CurrentStateCollateralCorrectionForm(
             prefix=f"item-{item.pk}",

@@ -3,6 +3,7 @@
 {% block title %}{% if loan %}Edit {{ loan.display_reference }}{% elif entry_purpose == 'paper' %}Record completed payout{% else %}New loan{% endif %}{% endblock %}
 {% block workspace_content %}
 <div class="loan-entry" hx-history="false" data-new-loan-entry data-routine-loan-editor data-entry-purpose="{{ entry_purpose }}" {% if entry_purpose == 'paper' and reviewing_preparation %}data-paper-review{% endif %}>
+  {% if current_state_entry %}<span hidden data-current-state-entry></span>{% endif %}
   {% if entry_purpose == 'paper' %}<div data-paper-entry-heading {% if reviewing_preparation %}hidden{% endif %}>{% endif %}
   {% if loan %}<h1 class="h3">Edit {{ loan.display_reference }}</h1>{% else %}{% include "loans/pawn/_entry_purpose.html" %}{% endif %}
   <p class="text-body-secondary" data-guided-help>Enter the agreed loan details. Review or save a draft.</p>
