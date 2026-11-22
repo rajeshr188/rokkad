@@ -346,6 +346,18 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertIn("tenure must be a whole number", str(caught.exception))
         self.assertEqual(PawnLoan.objects.count(), 1)
 
+    def test_restore_continues_after_the_highest_issued_live_number(self):
+        sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
+        sequence.starting_number = sequence.next_number = 5
+        sequence.live_start_date = self.today
+        sequence.save()
+        apply_simple_business_data(
+            self.workbook(), config=self.config, actor=self.actor
+        )
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, 8)
+        self.assertEqual(sequence.starting_number, 5)
+
     def test_apply_rolls_back_every_row_when_any_row_is_invalid(self):
         with self.assertRaisesMessage(SimpleBusinessImportError, "must be a UUID"):
             apply_simple_business_data(

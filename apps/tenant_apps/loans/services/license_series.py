@@ -510,6 +510,10 @@ def reserve_sequence_through(
     before = sequence.next_number
     if before > last_used_number:
         return sequence
+    if sequence.starting_number is not None:
+        raise LicenseSeriesError(
+            "A series with a live starting number cannot skip loan numbers."
+        )
     sequence.next_number = last_used_number + 1
     sequence.updated_by = actor
     sequence.full_clean()

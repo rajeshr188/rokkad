@@ -49,15 +49,17 @@ The pilot detail uses Bootstrap-styled tabs with same-series Previous and Next
 navigation, borrower photo and actions, and recorded-by information.
 Ordinary pilot entry now issues only the next automatic number and starts from
 the original principal. The fixed series boundary and incremental historical
-XLSX admission are pending. Nullable boundary fields are additive; existing
+XLSX admission are available in the pilot. Nullable boundary fields are additive; existing
 series are not assigned inferred boundaries or renumbered.
 New pilot series set the live starting number and date at creation; the
 starting number initializes only loan issuance, not release numbering.
 The historical workbook service checks the verified boundary in preview and
 again under the sequence lock at apply. Historical batches can add unused
 loans to a populated Workspace, reusing matching customer codes without
-overwriting them. Rates are excluded. The owner-facing preview/apply UI remains
-pending; the empty-workspace exchange path is unchanged.
+overwriting them. Rates are excluded. Owners can preview and apply from Business
+Data. An empty-Workspace restore continues a bounded series above its highest
+restored number. The legacy range reservation cannot advance a live series
+with a starting boundary.
 The pilot uses one entry form. Keeping an existing number and entering a
 separately dated outstanding balance are independent options. Matching, unused
 numbers are preserved under the series lock without moving the live counter.
