@@ -4,6 +4,21 @@
 <div class="container py-3" style="max-width: 1050px">
   <div class="d-flex justify-content-between gap-3 flex-wrap mb-3"><div><h1 class="h3 mb-1">{{ loan.loan_number }}</h1><p class="text-muted mb-0">{{ loan.borrower.display_name }} · {{ loan.get_state_display }}</p></div><a class="btn btn-outline-secondary align-self-start" href="{% url 'workspace_slug_loan_list' request.workspace.slug %}">All loans</a></div>
   {% if action_error %}<div class="alert alert-danger">{{ action_error }}</div>{% endif %}
+  <section class="card mb-4" aria-labelledby="amount-due-heading">
+    <div class="card-body">
+      <h2 class="h5" id="amount-due-heading">Total recorded due</h2>
+      <p class="fs-4 fw-semibold mb-1">{{ balance.total_due }}</p>
+      <p class="text-body-secondary mb-0">Includes recorded principal, interest and fees. Check any unrecorded interest before quoting a payoff.</p>
+    </div>
+  </section>
+
+  {% if loan.loan_number or releases %}
+    <section class="mb-4" aria-labelledby="loan-documents-heading">
+      <h2 class="h5" id="loan-documents-heading">Loan documents</h2>
+      {% if loan.loan_number %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">Loan ticket</a>{% endif %}
+      {% for release in releases %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_release_memo_pdf' request.workspace.slug release.pk %}">Release memo {{ release.release_number }}</a>{% endfor %}
+    </section>
+  {% endif %}
   <section class="card mb-4"><div class="card-body"><h2 class="h5">Accepted balance</h2><div class="row g-3"><div class="col"><div class="text-muted small">Principal</div>{{ balance.principal_outstanding }}</div><div class="col"><div class="text-muted small">Interest</div>{{ balance.interest_outstanding }}</div><div class="col"><div class="text-muted small">Fees</div>{{ balance.fees_outstanding }}</div><div class="col"><div class="text-muted small">As at</div>{{ balance.position_date|date:'d/m/Y' }}</div></div></div></section>
 
   {% if loan.state == 'ACTIVE' %}

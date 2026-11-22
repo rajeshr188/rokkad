@@ -141,7 +141,12 @@ def detail(request, pk):
     return render(
         request,
         "loans/current_state/detail.html",
-        {"loan": loan, "balance": balance, **forms},
+        {
+            "loan": loan,
+            "balance": balance,
+            "releases": loan.releases.order_by("-pk"),
+            **forms,
+        },
     )
 
 

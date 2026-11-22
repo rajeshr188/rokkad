@@ -221,6 +221,13 @@ class PawnLoanDocumentProjectionBuilder:
             )
         approval = loan.approval_snapshots.order_by("-version").first()
         if approval is None:
+            from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
+
+            balance = PawnLoanCurrentBalance.objects.filter(
+                loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
+            ).first()
+            if balance and loan.loan_number:
+                return cls._current_state_ticket(loan, balance)
             raise DocumentProjectionError(
                 "Loan ticket is available only after the loan has an approval snapshot."
             )
@@ -362,6 +369,39 @@ class PawnLoanDocumentProjectionBuilder:
             "Pawn Loan Ticket",
             f"pawn_loan_ticket_{source['loan_number']}.pdf",
             verification,
+            details,
+            (("Collateral", rows),),
+        )
+
+    @classmethod
+    def _current_state_ticket(cls, loan, balance):
+        details = cls._identity_rows(loan) + (
+            ("Document", "Current loan record"),
+            ("Official loan number", loan.loan_number),
+            ("Loan date", loan.loan_date),
+            ("Borrower", f"{loan.borrower.display_name} ({loan.borrower.party_code})"),
+            ("Principal", cls._money(loan.principal_amount)),
+            ("Monthly interest rate", f"{loan.monthly_interest_rate}%"),
+            ("Tenure", f"{loan.tenure_months} months"),
+        )
+        rows = [("Description", "Metal", "Net weight", "Purity", "Custody")]
+        rows.extend(
+            (
+                collateral_description(
+                    {"description": item.description, "quantity": item.quantity}
+                ),
+                item.get_metal_display(),
+                item.net_weight,
+                f"{item.purity_percentage}%",
+                item.get_custody_state_display(),
+            )
+            for item in loan.collateral_items.order_by("pk")
+        )
+        return cls._payload(
+            "loan_ticket",
+            "Pawn Loan Ticket · Current Record",
+            f"pawn_loan_ticket_{loan.loan_number}.pdf",
+            cls._verification(loan, f"current-state:{balance.revision}"),
             details,
             (("Collateral", rows),),
         )
