@@ -231,7 +231,9 @@ def pawn_loan_create(request):
         from .recorded_history import paper_history_entry
 
         return paper_history_entry(request)
-    from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+    from apps.tenant_apps.loans.current_state_rollout import (
+        current_state_lending_enabled,
+    )
 
     current_state = current_state_lending_enabled(request.loans_workspace)
     token = (
@@ -394,7 +396,7 @@ def pawn_loan_create(request):
         else:
             if loan is not None:
                 if current_state:
-                    request.session['current_state_loan_saved'] = loan.pk
+                    request.session["current_state_loan_saved"] = loan.pk
                     return redirect(
                         "workspace_loans:current_state_detail",
                         pk=loan.pk,

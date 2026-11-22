@@ -294,7 +294,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
     @override_settings(
         SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
         CURRENT_STATE_LENDING_ENABLED=True,
-        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=['simple-business-apply'],
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["simple-business-apply"],
     )
     def test_enabled_owner_route_exports_and_applies_the_workbook(self):
         client = self.make_workspace_client()
