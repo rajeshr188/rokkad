@@ -7,6 +7,11 @@ tags: [status, release, housekeeping]
 
 # Status
 
+Current-state loans without a saved agreement valuation method use calculated
+metal value when the applicable monitoring policy asks for the original method.
+Loan detail shows the effective policy scope and date and suppresses older
+assessments calculated with a different policy or method.
+
 The pilot setup checklist links to Business Data for earlier loans and
 continues directly to licence and numbering. The legacy paper-loan setup
 choices remain available outside the pilot.

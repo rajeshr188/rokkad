@@ -95,6 +95,9 @@
   {% if loan.state == 'ACTIVE' %}
   <section class="card mb-4" aria-labelledby="monitoring-heading"><div class="card-body">
     <h2 class="h5" id="monitoring-heading">Loan monitoring</h2>
+    {% if monitoring_inputs.policy %}
+    <p class="small text-body-secondary mb-2">Valuation: {{ monitoring_inputs.method_label|default:"Unavailable" }} &middot; {% if monitoring_inputs.policy.license_id %}Licence policy{% else %}Workspace policy{% endif %} v{{ monitoring_inputs.policy.version }}, effective {{ monitoring_inputs.policy.effective_from|date:'d/m/Y' }}</p>
+    {% endif %}
     <dl class="row mb-2">
     {% if risk_is_current %}
       <dt class="col-7">Current risk</dt><dd class="col-5">{{ risk.severity|default:"Unavailable" }}</dd>
@@ -110,7 +113,7 @@
     {% endif %}
     </dl>
     {% if not risk_is_current and risk %}
-    <p class="text-body-secondary">No current assessment. The last result is stale or could not be refreshed.</p>
+    <p class="text-body-secondary">No current assessment. Refresh monitoring to apply the effective policy and latest inputs.</p>
     {% elif not risk_is_current %}
     <p class="text-body-secondary">Not yet assessed.</p>
     {% endif %}
