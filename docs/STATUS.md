@@ -22,7 +22,9 @@ correct Workspace context. Production rollout awaits verification and owner revi
 Preview feedback identified a regression in New Loan. The branch now uses the
 existing counter entry form for borrower search, collateral editing, estimates,
 date and number preview. The final payout action uses the current-state writer.
-The updated UI and payout path are pending verification.
+The refreshed preview verified that **Save active loan** uses one confirmation
+and the existing loan date. A fictional save created a 500 current-state
+balance dated to the entered loan date. Broader regression verification remains open.
 
 ## Current-state lending direction (21 November 2026)
 

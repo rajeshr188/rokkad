@@ -38,11 +38,8 @@
     {% if current_state_entry %}
       <section class="border rounded p-3 mb-3" id="loan-review-actions">
         {% if can_complete_new_loan %}
-          <h2 class="h6">Record loan and payout</h2>
-          <p class="small text-body-secondary">Check the estimated amounts and record the loan after paying the borrower. Use the same date for the loan and payout.</p>
-          <div class="mb-2">{{ completion_form.effective_date.label_tag }} {{ completion_form.effective_date }} {{ completion_form.effective_date.errors }}</div>
           <div class="form-check mb-3">{{ completion_form.confirmed }} {{ completion_form.confirmed.label_tag }} {{ completion_form.confirmed.errors }}</div>
-          <button class="btn btn-primary" type="submit" name="action" value="complete">Record loan and payout</button>
+          <button class="btn btn-primary" type="submit" name="action" value="complete">Save active loan</button>
         {% else %}
           <p class="small">Recording a payout requires payout permission.</p>
         {% endif %}

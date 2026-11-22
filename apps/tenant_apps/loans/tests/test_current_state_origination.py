@@ -346,7 +346,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         entry = client.get(create_url)
         self.assertTemplateUsed(entry, "loans/pawn/routine_entry.html")
-        self.assertContains(entry, "Record loan and payout")
+        self.assertContains(entry, "Save active loan")
+        self.assertNotContains(entry, 'name="effective_date"')
         response = client.post(
             create_url,
             {
@@ -360,7 +361,6 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "tenure_months": "6",
                 "action": "complete",
                 "confirmed": "on",
-                "effective_date": self.today.isoformat(),
                 "submission_token": entry.context["submission_token"],
                 "collateral-TOTAL_FORMS": "1",
                 "collateral-INITIAL_FORMS": "0",
