@@ -686,7 +686,7 @@ class PawnCurrentStateConfirmationForm(forms.Form):
         ),
         required=False,
         initial="live",
-        widget=forms.Select(attrs={"class": "form-select"}),
+        widget=forms.HiddenInput,
     )
     earlier_loan_number = forms.CharField(
         label=_("Earlier loan number"),
