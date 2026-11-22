@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
@@ -11,10 +12,12 @@ from apps.tenant_apps.loans.access import (
     loans_workspace_required,
 )
 from apps.tenant_apps.loans.models import (
+    LoanRiskSnapshot,
     PawnLoan,
     PawnLoanCurrentBalance,
     PawnLoanPayment,
 )
+from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.services.current_state_closure import (
     close_current_state_loan,
@@ -69,6 +72,19 @@ def _detail_url(request, loan):
         workspace_slug=request.loans_workspace.slug,
         pk=loan.pk,
     )
+
+
+def _recent_changes(loan):
+    labels = {
+        "CURRENT_STATE_ORIGINATED": "Loan recorded",
+        "CURRENT_STATE_ACTIVATED": "Current balance accepted",
+        "CURRENT_STATE_CORRECTED": "Loan or collateral details corrected",
+        "REPAYMENT_RECORDED": "Payment recorded",
+        "REVERSAL_RECORDED": "Reversal recorded",
+        "RELEASE_COMPLETED": "Collateral returned",
+    }
+    changes = loan.change_log.filter(event_kind__in=labels).order_by("-pk")[:10]
+    return [(labels[change.event_kind], change) for change in changes]
 
 
 @loans_action_required("loan.disburse")
@@ -155,6 +171,7 @@ def detail(request, pk):
                     request.POST, prefix=f"item-{item.pk}"
                 )
                 forms["collateral_forms"][item.pk] = form
+                forms["corrected_item_id"] = item.pk
                 if form.is_valid():
                     correct_current_state_collateral(
                         item.pk, actor=request.user, **form.cleaned_data
@@ -181,6 +198,18 @@ def detail(request, pk):
     forms["collateral_rows"] = [
         (item, forms["collateral_forms"][item.pk]) for item in forms["items"]
     ]
+    access = request.loans_workspace_access
+    risk = (
+        LoanRiskSnapshot.objects.filter(loan=loan).first()
+        if loan.state == "ACTIVE"
+        else None
+    )
+    can_close = (
+        access.can("loan.release")
+        and balance.total_due == 0
+        and bool(forms["items"])
+        and all(item.custody_state == "IN_VAULT" for item in forms["items"])
+    )
     show_saved_confirmation = (
         request.method == "GET"
         and request.session.get("current_state_loan_saved") == loan.pk
@@ -193,6 +222,14 @@ def detail(request, pk):
         {
             "loan": loan,
             "balance": balance,
+            "risk": risk,
+            "risk_is_current": bool(
+                risk and snapshot_is_current(risk, timezone.localdate())
+            ),
+            "can_record_payment": access.can("loan.repay") and balance.total_due > 0,
+            "can_close": can_close,
+            "can_void_payment": access.can("workspace.settings.manage"),
+            "posted_action": request.POST.get("action"),
             "show_saved_confirmation": show_saved_confirmation,
             "can_record_another": request.loans_workspace_access.can("loan.disburse"),
             "payoff_form": payoff_form,
@@ -201,6 +238,7 @@ def detail(request, pk):
                 LOANS_SETUP_ACTION
             ),
             "releases": loan.releases.order_by("-pk"),
+            "recent_changes": _recent_changes(loan),
             **forms,
         },
     )
