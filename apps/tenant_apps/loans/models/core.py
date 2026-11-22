@@ -579,6 +579,7 @@ class LoanNumberSequence(WorkspaceOwnedModel):
     next_number = models.PositiveBigIntegerField(default=1)
     starting_number = models.PositiveBigIntegerField(null=True, blank=True)
     live_start_date = models.DateField(null=True, blank=True)
+    skipped_earlier_numbers = models.JSONField(default=list, blank=True)
     maximum_number = models.PositiveBigIntegerField(default=10000)
     is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)

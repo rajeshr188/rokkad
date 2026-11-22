@@ -107,7 +107,9 @@ def _activate_new_current_state_loan(
                     f"Collateral {item.description} requires at least one photograph."
                 )
     loan.loan_number = (
-        preserve_paper_loan_number(series=loan.series, reference=paper_loan_number)
+        preserve_paper_loan_number(
+            series=loan.series, reference=paper_loan_number, loan_date=loan.loan_date
+        )
         if paper_loan_number
         else allocate_number(
             series=loan.series,

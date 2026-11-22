@@ -132,7 +132,7 @@ def models(version=1):
         if version < 4 and label == "loans.LoanMonitoringPolicy":
             actual -= {"scope_action", "replaces_scheduled"}
         if label == "loans.LoanNumberSequence":
-            actual -= {"starting_number", "live_start_date"}
+            actual -= {"starting_number", "live_start_date", "skipped_earlier_numbers"}
         require(
             actual == set(ROWS[label]),
             "Business setup schema changed; review the published profile before export/restore.",

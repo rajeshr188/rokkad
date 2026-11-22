@@ -81,10 +81,59 @@ def allocate_pawn_loan_number(*, series: LoanSeries, actor=None) -> NumberAlloca
     )
 
 
+def preview_earlier_number(series):
+    sequence = _get_ready_sequence(
+        series=series, document_kind=LoanDocumentKind.PAWN_LOAN
+    )
+    if not sequence.starting_number or sequence.starting_number == 1:
+        return {}
+    first = f"{sequence.prefix}{1:0{sequence.width}d}"
+    boundary = f"{sequence.prefix}{sequence.starting_number:0{sequence.width}d}"
+    occupied = PawnLoan.objects.filter(
+        workspace_id=series.workspace_id,
+        loan_number__gte=first,
+        loan_number__lt=boundary,
+        loan_number__startswith=sequence.prefix,
+    )
+    skipped = set(sequence.skipped_earlier_numbers)
+    expected = 1
+    for value in occupied.order_by("loan_number").values_list("loan_number", flat=True):
+        while expected in skipped:
+            expected += 1
+        suffix = value.removeprefix(sequence.prefix)
+        if (
+            len(suffix) != sequence.width
+            or not suffix.isascii()
+            or not suffix.isdecimal()
+        ):
+            continue
+        number = int(suffix)
+        if number > expected:
+            break
+        if number == expected:
+            expected += 1
+    while expected in skipped:
+        expected += 1
+    if expected >= sequence.starting_number:
+        return {}
+    last_date = (
+        occupied.filter(series=series, loan_date__lte=sequence.live_start_date)
+        .order_by("-pk")
+        .values_list("loan_date", flat=True)
+        .first()
+    )
+    return {
+        "earlier_number": f"{sequence.prefix}{expected:0{sequence.width}d}",
+        "earlier_date": (last_date or sequence.live_start_date).isoformat(),
+    }
+
+
 @transaction.atomic
-def preserve_paper_loan_number(*, series, reference):
+def preserve_paper_loan_number(*, series, reference, loan_date):
     kind = LoanDocumentKind.PAWN_LOAN
-    assert_series_can_issue(series, document_kind=kind, for_update=True)
+    assert_series_can_issue(
+        series, as_of_date=loan_date, document_kind=kind, for_update=True
+    )
     sequence = (
         LoanNumberSequence.objects.select_for_update()
         .filter(series=series, document_kind=kind.value, is_active=True)
@@ -92,22 +141,58 @@ def preserve_paper_loan_number(*, series, reference):
     )
     if sequence is None:
         raise NumberAllocationError("An active loan number sequence is required.")
+    if sequence.starting_number is None or sequence.live_start_date is None:
+        raise NumberAllocationError(
+            "Earlier entry requires a verified live starting boundary."
+        )
+    if loan_date > sequence.live_start_date:
+        raise NumberAllocationError(
+            "An earlier loan must be dated on or before the live start date."
+        )
     suffix = reference.removeprefix(sequence.prefix)
     if (
         not reference.startswith(sequence.prefix)
         or len(suffix) != sequence.width
         or not suffix.isascii()
         or not suffix.isdecimal()
-        or not 1 <= int(suffix) <= sequence.maximum_number
+        or not 1 <= int(suffix) < sequence.starting_number
     ):
         raise NumberAllocationError(
-            "The paper loan number must match the selected series."
+            "The earlier loan number must match the series and be below its live starting number."
         )
     if PawnLoan.objects.filter(
         workspace_id=series.workspace_id, loan_number=reference
     ).exists():
         raise NumberAllocationError("This loan number is already in use.")
+    if int(suffix) in sequence.skipped_earlier_numbers:
+        raise NumberAllocationError("This earlier loan number was marked as skipped.")
     return reference
+
+
+@transaction.atomic
+def skip_earlier_number(*, series, reference, actor):
+    from apps.tenant_apps.loans.services.action_access import (
+        require_setup_administration,
+    )
+
+    require_setup_administration(series.workspace_id, actor)
+    sequence = _get_ready_sequence(
+        series=series, document_kind=LoanDocumentKind.PAWN_LOAN
+    )
+    if sequence.live_start_date is None:
+        raise NumberAllocationError(
+            "Earlier entry requires a verified live starting boundary."
+        )
+    preserve_paper_loan_number(
+        series=series, reference=reference, loan_date=sequence.live_start_date
+    )
+    sequence.refresh_from_db()
+    number = int(reference.removeprefix(sequence.prefix))
+    sequence.skipped_earlier_numbers = sorted(
+        [*sequence.skipped_earlier_numbers, number]
+    )
+    sequence.updated_by = actor
+    sequence.save(update_fields=("skipped_earlier_numbers", "updated_by", "updated_at"))
 
 
 def allocate_release_number(*, series: LoanSeries, actor=None) -> NumberAllocation:

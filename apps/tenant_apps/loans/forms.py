@@ -678,6 +678,22 @@ class PawnImmediateCompletionForm(PawnDisbursalForm):
 
 
 class PawnCurrentStateConfirmationForm(forms.Form):
+    numbering_lane = forms.ChoiceField(
+        label=_("Numbering"),
+        choices=(
+            ("live", _("Continue live register")),
+            ("earlier", _("Record an earlier loan")),
+        ),
+        required=False,
+        initial="live",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    earlier_loan_number = forms.CharField(
+        label=_("Earlier loan number"),
+        required=False,
+        max_length=64,
+        widget=forms.TextInput(attrs={"class": "form-control"}),
+    )
     confirmed = forms.BooleanField(
         label=_("I confirm the loan was paid out and the entered facts are correct."),
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
@@ -695,6 +711,16 @@ class PawnCurrentStateConfirmationForm(forms.Form):
         if any(self.data.get(field) for field in historical_fields):
             raise forms.ValidationError(
                 "Use historical import for existing numbers or opening balances."
+            )
+        if data.get("numbering_lane") == "earlier":
+            if not data.get("earlier_loan_number"):
+                self.add_error(
+                    "earlier_loan_number", _("Enter the earlier loan number.")
+                )
+        elif data.get("earlier_loan_number"):
+            self.add_error(
+                "earlier_loan_number",
+                _("Choose Record an earlier loan to use this number."),
             )
         return data
 
