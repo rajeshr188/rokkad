@@ -20,6 +20,9 @@ from apps.tenant_apps.loans.models import (
     PawnLoanPayment,
 )
 from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
+from apps.tenant_apps.loans.selectors.monitoring_inputs import (
+    resolve_monitoring_valuation_inputs,
+)
 from apps.tenant_apps.loans.selectors.navigation import get_pawn_loan_series_navigation
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.services.current_state_closure import (
@@ -217,6 +220,20 @@ def detail(request, pk):
         if loan.state == "ACTIVE"
         else None
     )
+    today = timezone.localdate()
+    risk_is_current = bool(risk and snapshot_is_current(risk, today))
+    monitoring_inputs = (
+        resolve_monitoring_valuation_inputs(loan, as_of_date=today)
+        if loan.state == "ACTIVE"
+        else None
+    )
+    if risk_is_current:
+        valuation = risk.source_provenance.get("valuation", {})
+        policy_id = monitoring_inputs.policy.pk if monitoring_inputs.policy else None
+        risk_is_current = (
+            valuation.get("monitoring_policy_id") == policy_id
+            and valuation.get("method", "") == (monitoring_inputs.method or "")
+        )
     can_close = (
         access.can("loan.release")
         and balance.total_due == 0
@@ -261,9 +278,8 @@ def detail(request, pk):
             "can_manage_storage": access.can(LOANS_OWNER_ACTION),
             "balance": balance,
             "risk": risk,
-            "risk_is_current": bool(
-                risk and snapshot_is_current(risk, timezone.localdate())
-            ),
+            "risk_is_current": risk_is_current,
+            "monitoring_inputs": monitoring_inputs,
             "can_record_payment": access.can("loan.repay") and balance.total_due > 0,
             "can_close": can_close,
             "can_void_payment": access.can("workspace.settings.manage"),

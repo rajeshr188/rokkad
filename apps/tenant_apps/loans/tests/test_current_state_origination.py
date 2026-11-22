@@ -139,6 +139,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         snapshot = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
         self.assertEqual(snapshot.status, "CURRENT")
         self.assertEqual(snapshot.exposure, 525)
+        self.assertGreater(snapshot.collateral_value, 0)
+        self.assertEqual(
+            snapshot.source_provenance["valuation"]["method"], "CALCULATED_METAL_VALUE"
+        )
         payment = record_current_state_payment(
             loan.pk,
             actor=self.actor,
@@ -621,6 +625,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             assessment_fingerprint="preview-fixture",
             source_provenance={"calculation_contract": SNAPSHOT_CONTRACT},
         )
+        outdated = client.get(detail_url)
+        self.assertFalse(outdated.context["risk_is_current"])
+        inputs = outdated.context["monitoring_inputs"]
+        snapshot.source_provenance["valuation"] = {
+            "monitoring_policy_id": inputs.policy.pk,
+            "method": inputs.method.value,
+        }
+        snapshot.save(update_fields=["source_provenance"])
         monitored = client.get(detail_url)
         self.assertContains(monitored, "Days overdue")
         self.assertContains(monitored, "50")
