@@ -494,6 +494,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertContains(checklist, "Flexible bullet lending")
         self.assertNotContains(checklist, workflow_url)
+        self.assertNotContains(checklist, "Existing paper loans")
+        with override_settings(SIMPLE_BUSINESS_EXCHANGE_ENABLED=True):
+            starting = client.get(
+                reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
+                {"step": "starting"},
+            )
+        self.assertContains(starting, "Continue to licence and numbering")
+        self.assertContains(starting, "Import earlier loans in Business Data")
+        self.assertNotContains(starting, "Work alongside paper books")
+        self.assertNotContains(starting, "?entry=paper")
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,

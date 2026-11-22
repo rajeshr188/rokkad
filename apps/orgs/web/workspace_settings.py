@@ -1,5 +1,6 @@
 """Workspace settings; existing control-plane policy remains authoritative."""
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -227,6 +228,7 @@ def workspace_setup(request, workspace_id=None, company_id=None):
             "can_choose_workflow": access_context["access"].can("workspace.transfer"),
             "can_import_loans": activity.can_write
             and access_context["access"].can("data.import"),
+            "simple_business_exchange_enabled": settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED,
             "activation_required": activity.mode == "recovery",
             "can_create_loan": activity.can_write
             and access_context["access"].can("data.create")
