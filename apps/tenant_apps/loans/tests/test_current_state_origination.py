@@ -148,6 +148,46 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         balance.refresh_from_db()
         self.assertEqual(balance.principal_outstanding, 400)
 
+    def test_accepted_balance_does_not_replay_earlier_payments(self):
+        sequence = LoanNumberSequence.objects.get(
+            series=self.loan.series, document_kind="PAWN_LOAN"
+        )
+        counter = sequence.next_number + 5
+        reference = f"{sequence.prefix}{counter:0{sequence.width}d}"
+        loan = originate_current_state_loan(
+            self.command(),
+            actor=self.actor,
+            accepted_principal=400,
+            accepted_balance_date=self.today,
+            initial_interest=12,
+            initial_fees=3,
+            paper_loan_number=reference,
+        )
+        self.assertEqual(loan.loan_number, reference)
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, counter + 1)
+        with self.assertRaisesMessage(ValueError, "already in use"):
+            originate_current_state_loan(
+                self.command(),
+                actor=self.actor,
+                accepted_principal=400,
+                accepted_balance_date=self.today,
+                paper_loan_number=reference,
+            )
+        self.assertEqual(loan.principal_amount, 500)
+        self.assertEqual(loan.current_balance.total_due, 415)
+        self.assertFalse(PawnLoanPayment.objects.filter(loan=loan).exists())
+        self.assertFalse(PawnLoanEvent.objects.filter(loan=loan).exists())
+        record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=1,
+        )
+        loan.current_balance.refresh_from_db()
+        self.assertEqual(loan.current_balance.total_due, 315)
+
     def test_invalid_opening_amount_fails_before_creating_a_loan(self):
         before = self.tenant.pawn_loans.count()
         with self.assertRaisesMessage(CurrentStateOriginationError, "nonnegative"):
@@ -357,6 +397,17 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertTemplateUsed(entry, "loans/pawn/routine_entry.html")
         self.assertContains(entry, 'name="effective_date"')
         self.assertNotContains(entry, "Save active loan")
+        LoanEntryPreference.objects.filter(workspace=self.tenant).update(
+            purpose="PAPER"
+        )
+        paper_entry = client.get(
+            reverse(
+                "workspace_slug_loan_create",
+                kwargs={"workspace_slug": self.tenant.slug},
+            )
+        )
+        self.assertContains(paper_entry, 'name="intent_token"')
+        self.assertNotContains(paper_entry, "Save active loan")
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
@@ -385,34 +436,32 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertNotContains(entry, "Official number assigned at approval.")
         self.assertNotContains(entry, 'name="effective_date"')
-        response = client.post(
-            create_url,
-            {
-                "borrower": borrower.pk,
-                "license": self.loan.license_id,
-                "series": self.loan.series_id,
-                "product_version": self.loan.product_version_id,
-                "principal_amount": "500.00",
-                "monthly_interest_rate": "2",
-                "loan_date": self.today.isoformat(),
-                "tenure_months": "6",
-                "action": "complete",
-                "confirmed": "on",
-                "submission_token": entry.context["submission_token"],
-                "collateral-TOTAL_FORMS": "1",
-                "collateral-INITIAL_FORMS": "0",
-                "collateral-MIN_NUM_FORMS": "0",
-                "collateral-MAX_NUM_FORMS": "20",
-                "collateral-0-description": "Gold chain",
-                "collateral-0-quantity": "1",
-                "collateral-0-metal": "GOLD",
-                "collateral-0-gross_weight": "10",
-                "collateral-0-net_weight": "9",
-                "collateral-0-purity_percentage": "91.6",
-                "collateral-0-latest_appraised_value": "1000",
-                "collateral-0-allocated_principal": "500",
-            },
-        )
+        payload = {
+            "borrower": borrower.pk,
+            "license": self.loan.license_id,
+            "series": self.loan.series_id,
+            "product_version": self.loan.product_version_id,
+            "principal_amount": "500.00",
+            "monthly_interest_rate": "2",
+            "loan_date": self.today.isoformat(),
+            "tenure_months": "6",
+            "action": "complete",
+            "confirmed": "on",
+            "submission_token": entry.context["submission_token"],
+            "collateral-TOTAL_FORMS": "1",
+            "collateral-INITIAL_FORMS": "0",
+            "collateral-MIN_NUM_FORMS": "0",
+            "collateral-MAX_NUM_FORMS": "20",
+            "collateral-0-description": "Gold chain",
+            "collateral-0-quantity": "1",
+            "collateral-0-metal": "GOLD",
+            "collateral-0-gross_weight": "10",
+            "collateral-0-net_weight": "9",
+            "collateral-0-purity_percentage": "91.6",
+            "collateral-0-latest_appraised_value": "1000",
+            "collateral-0-allocated_principal": "500",
+        }
+        response = client.post(create_url, payload)
         if response.status_code == 200:
             self.fail(
                 f"Payout rejected: {response.context['form'].errors}; "
@@ -444,6 +493,36 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},
         )
         self.assertRedirects(client.get(legacy_url), detail_url)
+
+        paper_borrower = Party.objects.create(display_name="Paper borrower")
+        sequence = LoanNumberSequence.objects.get(
+            series=loan.series, document_kind="PAWN_LOAN"
+        )
+        reference = f"{sequence.prefix}{sequence.next_number + 1:0{sequence.width}d}"
+        paper_response = client.post(
+            create_url,
+            {
+                **payload,
+                "borrower": paper_borrower.pk,
+                "submission_token": client.get(create_url).context["submission_token"],
+                "payout_timing": "earlier",
+                "accepted_balance_date": self.today.isoformat(),
+                "accepted_principal": "400",
+                "initial_interest": "12",
+                "initial_fees": "3",
+                "paper_loan_number": reference,
+            },
+        )
+        if paper_response.status_code == 200:
+            self.fail(
+                f"Paper entry rejected: {paper_response.context['form'].errors}; "
+                f"{paper_response.context['completion_form'].errors}"
+            )
+        self.assertEqual(paper_response.status_code, 302)
+        paper = PawnLoanCurrentBalance.objects.get(loan__borrower=paper_borrower)
+        self.assertEqual(paper.loan.loan_number, reference)
+        self.assertEqual(paper.total_due, 415)
+        self.assertFalse(PawnLoanEvent.objects.filter(loan=paper.loan).exists())
 
         response = client.post(
             detail_url,

@@ -1,5 +1,6 @@
 """Atomic origination and payout for the simple current-state loan path."""
 
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
@@ -17,6 +18,7 @@ from apps.tenant_apps.loans.services.current_balance_shadow import (
 )
 from apps.tenant_apps.loans.services.number_allocation import (
     allocate_pawn_loan_number,
+    preserve_paper_loan_number,
 )
 from apps.tenant_apps.loans.services.origination_settings import (
     collateral_photos_required,
@@ -48,6 +50,9 @@ def originate_current_state_loan(
     actor,
     initial_interest=0,
     initial_fees=0,
+    accepted_principal=None,
+    accepted_balance_date=None,
+    paper_loan_number="",
 ):
     """Create one paid-out loan without lifecycle evidence or event replay."""
     if actor is None:
@@ -56,23 +61,61 @@ def originate_current_state_loan(
     fees = _money(initial_fees, "Initial fees")
     loan = create_pawn_draft(command, actor=actor)
     return _activate_new_current_state_loan(
-        loan, actor=actor, interest=interest, fees=fees
+        loan,
+        actor=actor,
+        interest=interest,
+        fees=fees,
+        accepted_principal=accepted_principal,
+        accepted_balance_date=accepted_balance_date,
+        paper_loan_number=paper_loan_number,
     )
 
 
-def _activate_new_current_state_loan(loan, *, actor, interest=0, fees=0):
+def _activate_new_current_state_loan(
+    loan,
+    *,
+    actor,
+    interest=0,
+    fees=0,
+    accepted_principal=None,
+    accepted_balance_date=None,
+    paper_loan_number="",
+):
     require_loan_action(loan, actor, "loan.disburse")
     if loan.loan_date > timezone.localdate():
         raise CurrentStateOriginationError("Loan date cannot be in the future.")
+    paid_earlier = accepted_principal is not None or accepted_balance_date is not None
+    principal, balance_date = loan.principal_amount, loan.loan_date
+    if paid_earlier:
+        principal = _money(accepted_principal, "Accepted principal")
+        if principal > loan.principal_amount:
+            raise CurrentStateOriginationError(
+                "Accepted principal cannot exceed original principal."
+            )
+        if type(accepted_balance_date) is not date or not (
+            loan.loan_date <= accepted_balance_date <= timezone.localdate()
+        ):
+            raise CurrentStateOriginationError(
+                "Balance date must be between the loan date and today."
+            )
+        balance_date = accepted_balance_date
     if collateral_photos_required(loan.workspace_id):
         for item in loan.collateral_items.prefetch_related("photos"):
             if not any(not photo.is_blank_legacy_image for photo in item.photos.all()):
                 raise CurrentStateOriginationError(
                     f"Collateral {item.description} requires at least one photograph."
                 )
-    allocation = allocate_pawn_loan_number(series=loan.series, actor=actor)
-
-    loan.loan_number = allocation.value
+    if paper_loan_number and not paid_earlier:
+        raise CurrentStateOriginationError(
+            "A paper loan number is only for Paid earlier."
+        )
+    loan.loan_number = (
+        preserve_paper_loan_number(
+            series=loan.series, reference=paper_loan_number, actor=actor
+        )
+        if paper_loan_number
+        else allocate_pawn_loan_number(series=loan.series, actor=actor).value
+    )
     loan.state = "ACTIVE"
     loan.updated_by = actor
     loan.full_clean()
@@ -81,17 +124,17 @@ def _activate_new_current_state_loan(loan, *, actor, interest=0, fees=0):
     balance = PawnLoanCurrentBalance(
         workspace_id=loan.workspace_id,
         loan=loan,
-        principal_outstanding=loan.principal_amount,
+        principal_outstanding=principal,
         interest_outstanding=interest,
         fees_outstanding=fees,
-        position_date=loan.loan_date,
+        position_date=balance_date,
         source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
         source_fingerprint="",
         revision=1,
         updated_by=actor,
     )
     balance.source_fingerprint = shadow_fingerprint(
-        shadow_values(loan, balance, loan.loan_date)
+        shadow_values(loan, balance, balance_date)
     )
     balance.save()
 
@@ -107,7 +150,8 @@ def _activate_new_current_state_loan(loan, *, actor, interest=0, fees=0):
         metadata={
             "profile": "current-state-origination/1",
             "balance_id": balance.pk,
-            "position_date": loan.loan_date.isoformat(),
+            "position_date": balance_date.isoformat(),
+            "payout_timing": "paid_earlier" if paid_earlier else "paid_now",
             "principal": format(balance.principal_outstanding, "f"),
             "interest": format(balance.interest_outstanding, "f"),
             "fees": format(balance.fees_outstanding, "f"),

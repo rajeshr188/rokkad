@@ -38,6 +38,11 @@
     {% if current_state_entry %}
       <section class="border rounded p-3 mb-3" id="loan-review-actions">
         {% if can_complete_new_loan %}
+          <fieldset class="mb-3">
+            <legend class="h6">Payout timing and accepted balance</legend>
+            <p class="small">For Paid earlier, use the actual loan date above and enter the amounts still due. Do not enter payments already reflected in those amounts.</p>
+            {% for field in completion_form %}{% if field.name != 'confirmed' %}<div class="mb-2">{{ field.label_tag }} {{ field }} {{ field.errors }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}</div>{% endif %}{% endfor %}
+          </fieldset>
           <div class="form-check mb-3">{{ completion_form.confirmed }} {{ completion_form.confirmed.label_tag }} {{ completion_form.confirmed.errors }}</div>
           <button class="btn btn-primary" type="submit" name="action" value="complete">Save active loan</button>
         {% else %}
