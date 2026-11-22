@@ -80,7 +80,18 @@ def submit_new_draft(command, *, actor, token, photos=()):
 
 
 def submit_and_complete_new_loan(
-    command, *, actor, token, effective_date, photos=(), current_state=False
+    command,
+    *,
+    actor,
+    token,
+    effective_date,
+    photos=(),
+    current_state=False,
+    accepted_balance_date=None,
+    accepted_principal=None,
+    initial_interest=0,
+    initial_fees=0,
+    paper_loan_number="",
 ):
     """Create a loan and record its payout as one atomic user action."""
     from .loan_workflow import make_review, review_and_disburse
@@ -113,7 +124,18 @@ def submit_and_complete_new_loan(
 
                 if effective_date != loan.loan_date:
                     raise ValueError("Payout date must match the loan date.")
-                return _activate_new_current_state_loan(loan, actor=actor), True
+                return (
+                    _activate_new_current_state_loan(
+                        loan,
+                        actor=actor,
+                        accepted_balance_date=accepted_balance_date,
+                        accepted_principal=accepted_principal,
+                        interest=initial_interest,
+                        fees=initial_fees,
+                        paper_loan_number=paper_loan_number,
+                    ),
+                    True,
+                )
             _, review_token = make_review(
                 loan, actor=actor, effective_date=effective_date
             )

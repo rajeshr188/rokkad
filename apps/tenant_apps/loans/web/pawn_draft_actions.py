@@ -227,15 +227,17 @@ def pawn_loan_create(request):
                 ),
             },
         )
-    if selected == "paper":
-        from .recorded_history import paper_history_entry
-
-        return paper_history_entry(request)
     from apps.tenant_apps.loans.current_state_rollout import (
         current_state_lending_enabled,
     )
 
     current_state = current_state_lending_enabled(request.loans_workspace)
+    if selected == "paper" and (
+        not current_state or not presentation["entry_purpose_is_workspace_default"]
+    ):
+        from .recorded_history import paper_history_entry
+
+        return paper_history_entry(request)
     token = (
         request.POST.get("submission_token", "") if request.method == "POST" else None
     )
@@ -333,7 +335,10 @@ def pawn_loan_create(request):
         else None
     )
     completion_form = (
-        PawnCurrentStateConfirmationForm(completion_data)
+        PawnCurrentStateConfirmationForm(
+            completion_data,
+            initial={"payout_timing": "earlier" if selected == "paper" else "now"},
+        )
         if current_state
         else PawnImmediateCompletionForm(
             completion_data, initial={"effective_date": timezone.localdate()}
@@ -370,6 +375,21 @@ def pawn_loan_create(request):
                 )
             elif request.POST.get("action") == "complete":
                 if completion_form.is_valid():
+                    opening = {}
+                    if (
+                        current_state
+                        and completion_form.cleaned_data["payout_timing"] == "earlier"
+                    ):
+                        opening = {
+                            name: completion_form.cleaned_data[name]
+                            for name in (
+                                "accepted_balance_date",
+                                "accepted_principal",
+                                "initial_interest",
+                                "initial_fees",
+                                "paper_loan_number",
+                            )
+                        }
                     loan, created = submit_and_complete_new_loan(
                         command,
                         photos=_draft_photo_inputs(formset),
@@ -381,6 +401,7 @@ def pawn_loan_create(request):
                             else completion_form.cleaned_data["effective_date"]
                         ),
                         current_state=current_state,
+                        **opening,
                     )
             elif current_state:
                 raise ValueError("Confirm the payout to record this loan.")

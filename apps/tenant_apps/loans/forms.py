@@ -678,10 +678,60 @@ class PawnImmediateCompletionForm(PawnDisbursalForm):
 
 
 class PawnCurrentStateConfirmationForm(forms.Form):
+    paper_loan_number = forms.CharField(
+        required=False,
+        max_length=64,
+        label="Existing paper loan number",
+        help_text="For Paid earlier only. Leave blank only if no number was issued.",
+    )
+    payout_timing = forms.ChoiceField(
+        choices=[("now", "Paid now"), ("earlier", "Paid earlier")],
+        required=False,
+        initial="now",
+    )
+    accepted_balance_date = forms.DateField(
+        required=False,
+        label="Balance as of",
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    accepted_principal = forms.DecimalField(
+        required=False, min_value=0, max_digits=18, decimal_places=2
+    )
+    initial_interest = forms.DecimalField(
+        required=False,
+        min_value=0,
+        max_digits=18,
+        decimal_places=2,
+        label="Interest still due",
+    )
+    initial_fees = forms.DecimalField(
+        required=False,
+        min_value=0,
+        max_digits=18,
+        decimal_places=2,
+        label="Fees still due",
+    )
     confirmed = forms.BooleanField(
         label=_("I paid the borrower the amount shown on the loan date."),
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
     )
+
+    def clean(self):
+        data = super().clean()
+        if data.get("payout_timing") == "earlier":
+            for field in (
+                "accepted_balance_date",
+                "accepted_principal",
+                "initial_interest",
+                "initial_fees",
+            ):
+                if data.get(field) is None and field not in self.errors:
+                    self.add_error(field, "Enter the accepted amount or date.")
+        elif data.get("paper_loan_number"):
+            self.add_error(
+                "paper_loan_number", "Select Paid earlier to keep a paper number."
+            )
+        return data
 
 
 class PawnRepaymentForm(forms.Form):

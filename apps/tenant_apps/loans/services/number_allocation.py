@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from apps.tenant_apps.loans.domain import LoanDocumentKind
-from apps.tenant_apps.loans.models import LoanNumberSequence, LoanSeries
+from apps.tenant_apps.loans.models import LoanNumberSequence, LoanSeries, PawnLoan
 from apps.tenant_apps.loans.services.license_series import (
     assert_series_can_issue,
 )
@@ -71,6 +71,40 @@ def allocate_pawn_loan_number(*, series: LoanSeries, actor=None) -> NumberAlloca
         document_kind=LoanDocumentKind.PAWN_LOAN,
         actor=actor,
     )
+
+
+@transaction.atomic
+def preserve_paper_loan_number(*, series, reference, actor):
+    kind = LoanDocumentKind.PAWN_LOAN
+    assert_series_can_issue(series, document_kind=kind, for_update=True)
+    sequence = (
+        LoanNumberSequence.objects.select_for_update()
+        .filter(series=series, document_kind=kind.value, is_active=True)
+        .first()
+    )
+    if sequence is None:
+        raise NumberAllocationError("An active loan number sequence is required.")
+    suffix = reference.removeprefix(sequence.prefix)
+    if (
+        not reference.startswith(sequence.prefix)
+        or len(suffix) != sequence.width
+        or not suffix.isascii()
+        or not suffix.isdecimal()
+        or not 1 <= int(suffix) <= sequence.maximum_number
+    ):
+        raise NumberAllocationError(
+            "The paper loan number must match the selected series."
+        )
+    if PawnLoan.objects.filter(
+        workspace_id=series.workspace_id, loan_number=reference
+    ).exists():
+        raise NumberAllocationError("This loan number is already in use.")
+    if sequence.next_number <= int(suffix):
+        LoanNumberSequence.objects.filter(pk=sequence.pk).update(
+            next_number=int(suffix) + 1,
+            updated_by=actor,
+        )
+    return reference
 
 
 def allocate_release_number(*, series: LoanSeries, actor=None) -> NumberAllocation:
