@@ -8,6 +8,8 @@
         <div data-earlier-number {% if completion_form.numbering_lane.value != 'earlier' %}hidden{% endif %}>
           {{ completion_form.earlier_loan_number.label_tag }}
           {{ completion_form.earlier_loan_number }}
+          <div class="mt-2">{% include "components/forms/accessible.html#field" with field=completion_form.monthly_interest_rate %}</div>
+          <p class="form-text mb-0">Use the rate and principal from the original agreement.</p>
           {% if can_manage_loan_setup %}
             <button class="btn btn-sm btn-outline-secondary mt-2" name="action" value="skip-earlier" type="submit">Skip this number</button>
           {% endif %}

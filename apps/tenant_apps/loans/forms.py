@@ -694,6 +694,14 @@ class PawnCurrentStateConfirmationForm(forms.Form):
         max_length=64,
         widget=forms.TextInput(attrs={"class": "form-control"}),
     )
+    monthly_interest_rate = forms.DecimalField(
+        label=_("Agreed monthly interest rate (%)"),
+        required=False,
+        min_value=Decimal("0"),
+        max_digits=12,
+        decimal_places=6,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
     confirmed = forms.BooleanField(
         label=_("I confirm the loan was paid out and the entered facts are correct."),
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
@@ -713,6 +721,10 @@ class PawnCurrentStateConfirmationForm(forms.Form):
                 "Use historical import for existing numbers or opening balances."
             )
         if data.get("numbering_lane") == "earlier":
+            if data.get("monthly_interest_rate") is None:
+                self.add_error(
+                    "monthly_interest_rate", _("Enter the agreed monthly rate.")
+                )
             if not data.get("earlier_loan_number"):
                 self.add_error(
                     "earlier_loan_number", _("Enter the earlier loan number.")

@@ -69,6 +69,8 @@ loan date for the selected series. Switching to live suggests today's date.
 New Loan shows one editable earlier suggestion only when earlier entry is
 selected. A single switch replaces the numbering dropdown, with the live
 number retained as a reference in earlier entry.
+Earlier entry saves the agreed monthly rate and item principal supplied by
+staff. Dated economic policy and price preflight are required for live issuance.
 After an earlier save, Record another loan keeps the series and earlier lane
 when an earlier number remains available.
 Pilot New Loan uses the shared form even when a Workspace previously selected
