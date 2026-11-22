@@ -502,6 +502,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},
         )
         self.assertRedirects(client.get(legacy_url), detail_url)
+        internal_url = reverse(
+            "workspace_loans:pawn_loan_detail",
+            kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},
+        )
+        self.assertRedirects(client.get(internal_url), detail_url)
+        legacy_internal_url = reverse(
+            "workspace_loans:pawn_loan_detail",
+            kwargs={"workspace_slug": self.tenant.slug, "pk": self.loan.pk},
+        )
+        self.assertEqual(client.get(legacy_internal_url).status_code, 200)
 
         paper_borrower = Party.objects.create(display_name="Paper borrower")
         sequence = LoanNumberSequence.objects.get(
