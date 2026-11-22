@@ -484,13 +484,40 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         response = client.post(
             detail_url,
             {
+                "action": "confirm-interest",
+                "interest-position_date": self.today.isoformat(),
+                "interest-interest_outstanding": "20.00",
+                "interest-reason": "Reviewed the agreed interest",
+                "interest-expected_revision": "5",
+            },
+        )
+        self.assertRedirects(response, detail_url)
+        response = client.post(
+            detail_url,
+            {
                 "action": "payment",
                 "payment-payment_date": self.today.isoformat(),
-                "payment-principal_paid": "500",
-                "payment-interest_paid": "0",
+                "payment-principal_paid": "100",
+                "payment-interest_paid": "5",
+                "payment-fees_paid": "0",
+                "payment-expected_revision": "6",
+            },
+        )
+        self.assertRedirects(response, detail_url)
+        created.refresh_from_db()
+        self.assertEqual(created.total_due, 415)
+        item.refresh_from_db()
+        self.assertEqual(item.custody_state, "IN_VAULT")
+        response = client.post(
+            detail_url,
+            {
+                "action": "payment",
+                "payment-payment_date": self.today.isoformat(),
+                "payment-principal_paid": "400",
+                "payment-interest_paid": "15",
                 "payment-fees_paid": "0",
                 "payment-note": "Correct receipt",
-                "payment-expected_revision": "5",
+                "payment-expected_revision": "7",
             },
         )
         self.assertRedirects(response, detail_url)
@@ -499,7 +526,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             {
                 "action": "close",
                 "close-effective_date": self.today.isoformat(),
-                "close-expected_revision": "6",
+                "close-expected_revision": "8",
                 "close-confirmed": "on",
             },
         )

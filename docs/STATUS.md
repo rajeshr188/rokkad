@@ -13,6 +13,11 @@ also renders a printable current record for current-state loans without an appro
 snapshot. An automatically calculated payoff remains open before final review.
 The balance date also advances on payment and cannot establish the date through
 which interest was last accounted for.
+The first read-only payoff estimate reuses the legacy servicing calculator for
+a supported, unchanged activation. Other positions show that a suggestion is
+unavailable. Authorized staff can confirm or adjust total outstanding interest
+through a chosen date, with a reason and stale-balance protection. Confirmation
+updates the accepted balance separately from payment and release.
 The servicing detail now links to Loan Health for users with loan setup access.
 Loan Health snapshot refresh now uses accepted balances for activated loans.
 A regression test verifies that a principal payment invalidates the snapshot

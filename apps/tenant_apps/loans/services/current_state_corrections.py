@@ -186,6 +186,33 @@ def correct_current_state_position(
     return balance
 
 
+@transaction.atomic
+def confirm_current_state_interest(
+    loan_id, *, actor, reason, expected_revision, interest_outstanding, position_date
+):
+    loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
+    require_loan_action(loan, actor, "data.edit")
+    balance = _locked_balance(loan, expected_revision)
+    if type(position_date) is not date or position_date < balance.position_date:
+        raise CurrentStateCorrectionError(
+            "Interest confirmation cannot precede the recorded balance date."
+        )
+    return correct_current_state_position(
+        loan_id,
+        actor=actor,
+        reason=reason,
+        expected_revision=expected_revision,
+        loan_date=loan.loan_date,
+        principal_amount=loan.principal_amount,
+        monthly_interest_rate=loan.monthly_interest_rate,
+        tenure_months=loan.tenure_months,
+        principal_outstanding=balance.principal_outstanding,
+        interest_outstanding=interest_outstanding,
+        fees_outstanding=balance.fees_outstanding,
+        position_date=position_date,
+    )
+
+
 def _item_values(item):
     return {
         "description": item.description,

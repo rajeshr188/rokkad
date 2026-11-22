@@ -20,6 +20,7 @@ from apps.tenant_apps.loans.services.current_state_closure import (
     close_current_state_loan,
 )
 from apps.tenant_apps.loans.services.current_state_corrections import (
+    confirm_current_state_interest,
     correct_current_state_collateral,
     correct_current_state_position,
 )
@@ -27,11 +28,16 @@ from apps.tenant_apps.loans.services.current_state_payments import (
     record_current_state_payment,
     void_current_state_payment,
 )
+from apps.tenant_apps.loans.services.current_state_payoff import (
+    suggest_current_state_interest,
+)
 
 from .current_state_forms import (
     CurrentStateClosureForm,
     CurrentStateCollateralCorrectionForm,
+    CurrentStateInterestConfirmationForm,
     CurrentStatePaymentForm,
+    CurrentStatePayoffForm,
     CurrentStatePositionCorrectionForm,
     CurrentStateVoidPaymentForm,
 )
@@ -82,10 +88,46 @@ def detail(request, pk):
     _require_enabled()
     loan, balance = _loan(request, pk)
     forms = _forms(loan, balance)
+    can_confirm_interest = request.loans_workspace_access.can("data.edit")
+    interest_initial = {"expected_revision": balance.revision}
+    payoff_form = CurrentStatePayoffForm(
+        request.GET if "payoff_date" in request.GET else None
+    )
+    if payoff_form.is_bound and payoff_form.is_valid():
+        interest_initial["position_date"] = payoff_form.cleaned_data["payoff_date"]
+        try:
+            interest = suggest_current_state_interest(
+                loan, balance, payoff_date=payoff_form.cleaned_data["payoff_date"]
+            )
+        except ValueError as exc:
+            payoff_form.add_error("payoff_date", str(exc))
+        else:
+            interest_initial["interest_outstanding"] = (
+                balance.interest_outstanding + interest
+            )
+            forms["suggested_interest"] = interest
+            forms["estimated_payoff"] = balance.total_due + interest
+    forms["interest_form"] = CurrentStateInterestConfirmationForm(
+        prefix="interest", initial=interest_initial
+    )
     if request.method == "POST":
         action = request.POST.get("action")
         try:
-            if action == "payment":
+            if action == "confirm-interest":
+                form = CurrentStateInterestConfirmationForm(
+                    request.POST, prefix="interest"
+                )
+                forms["interest_form"] = form
+                if form.is_valid():
+                    confirm_current_state_interest(
+                        loan.pk, actor=request.user, **form.cleaned_data
+                    )
+                    messages.success(
+                        request,
+                        "Outstanding interest confirmed. No payment was recorded.",
+                    )
+                    return _detail_url(request, loan)
+            elif action == "payment":
                 form = CurrentStatePaymentForm(request.POST, prefix="payment")
                 forms["payment_form"] = form
                 if form.is_valid():
@@ -145,6 +187,8 @@ def detail(request, pk):
         {
             "loan": loan,
             "balance": balance,
+            "payoff_form": payoff_form,
+            "can_confirm_interest": can_confirm_interest,
             "can_view_loan_health": request.loans_workspace_access.can(
                 LOANS_SETUP_ACTION
             ),
