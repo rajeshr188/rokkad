@@ -64,11 +64,34 @@ validation, preview and atomic apply into an empty prepared Workspace. It does n
 merge, stage, retain an evidence package, replay lifecycle events, assign immutable
 source identities or reconstruct historical actors.
 
+Incremental historical import uses the same workbook. For a series with a verified
+live starting number and date, it admits unused loan numbers below that boundary
+and loan dates on or before the live start date. It reuses matching customers and
+leaves the live loan counter alone. Existing series receive no inferred boundary.
+Empty-Workspace restore may include live loans and resumes a bounded series above
+the highest restored loan number.
+
 ## Phase 5: freeze and retire
 
 Stop superseded creation first. Preserve read compatibility until positions
 reconcile, exports/backups pass, documents remain available and rollback is proven.
 Retire code/storage only through exact reviewed scopes; never bulk-delete history.
+
+1. Rehearse on fictional data with flags disabled and then enabled for one
+   Workspace. Check existing loan detail and documents, new origination, payment,
+   interest confirmation, release, Loan Health and workbook exchange.
+2. Verify CI on the exact PR head. Keep the PR unmerged until the owner accepts
+   the preview and separately approves integration.
+3. At an approved release, verify a recoverable database backup and deploy with
+   current-state writers disabled. Check compatibility reads under the restricted
+   runtime role before enabling one pilot Workspace.
+4. Keep existing loans on their supported reads and writers until reconciled.
+   Compare each candidate loan's accepted balances, status and custody before
+   and after activation. Leave discrepant loans on the legacy path for review.
+5. Rehearse rollback with loans written by the pilot. Preserve their balances
+   and serviceability. If the prior build cannot service those rows, stop new
+   writes and recover using a compatible build rather than reversing schema or
+   deleting pilot records.
 
 ## Non-goals
 

@@ -9,6 +9,7 @@ from apps.tenancy.testing import WorkspaceTestCase
 
 from apps.tenant_apps.loans.domain import LoanDocumentKind
 from apps.tenant_apps.loans.models import LoanLicense, LoanNumberSequence
+from apps.tenant_apps.loans.services.license_series import reserve_sequence_through
 from apps.tenant_apps.loans.services import (
     LicenseSeriesError,
     activate_license,
@@ -116,6 +117,16 @@ class LicenseSeriesServiceTests(WorkspaceTestCase):
         pawn = sequences[LoanDocumentKind.PAWN_LOAN.value]
         self.assertEqual((pawn.starting_number, pawn.next_number), (500, 500))
         self.assertEqual(pawn.live_start_date, date(2026, 11, 22))
+        with self.assertRaisesMessage(LicenseSeriesError, "cannot skip loan numbers"):
+            reserve_sequence_through(
+                series=series,
+                document_kind=LoanDocumentKind.PAWN_LOAN,
+                last_used_number=500,
+                evidence_reference="prior register",
+                actor=self.user,
+            )
+        pawn.refresh_from_db()
+        self.assertEqual(pawn.next_number, 500)
         release = sequences[LoanDocumentKind.PAWN_LOAN_RELEASE.value]
         self.assertIsNone(release.starting_number)
         self.assertEqual(release.next_number, 1)
