@@ -26,7 +26,6 @@ from apps.tenant_apps.loans.services.pawn_disbursal import preview_approved_disb
 from apps.tenant_apps.party.selectors import party_identification
 
 from apps.tenant_apps.loans.access import loans_workspace_required
-from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.domain import (
     PawnLoanState,
     TransactionKind,
@@ -310,12 +309,9 @@ def pawn_loan_list(request):
 @never_cache
 def pawn_loan_detail(request, pk):
     loan = _pawn_loan_for_workspace(request, pk)
-    if (
-        current_state_lending_enabled(request.loans_workspace)
-        and PawnLoanCurrentBalance.objects.filter(
-            loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
-        ).exists()
-    ):
+    if PawnLoanCurrentBalance.objects.filter(
+        loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
+    ).exists():
         return redirect(
             "workspace_loans:current_state_detail",
             workspace_slug=request.loans_workspace.slug,
