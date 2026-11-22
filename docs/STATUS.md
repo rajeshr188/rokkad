@@ -23,6 +23,11 @@ Loan Health snapshot refresh now uses accepted balances for activated loans.
 A regression test verifies that a principal payment invalidates the snapshot
 and that refreshing uses the reduced recorded exposure.
 PR #51 stays unmerged during this work.
+The cutover order now explicitly requires pilot servicing access before
+production activation. A flag-off release may review shadows, but it must
+not activate real loans or treat disabling the flag as a servicing rollback.
+The per-loan activation command now also rejects apply while servicing is off;
+review remains available.
 
 ## Current-state preview (22 November 2026)
 

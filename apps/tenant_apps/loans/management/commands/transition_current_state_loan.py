@@ -3,6 +3,7 @@
 import json
 from datetime import date
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.core.management.base import BaseCommand, CommandError
@@ -48,6 +49,10 @@ class Command(BaseCommand):
                     ):
                         raise ValueError(
                             "Activation requires the reviewed revision and fingerprint."
+                        )
+                    if not settings.CURRENT_STATE_LENDING_ENABLED:
+                        raise CommandError(
+                            "Enable current-state servicing before activation."
                         )
                     balance = activate_current_state_balance(
                         options["loan_id"],

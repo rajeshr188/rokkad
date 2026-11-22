@@ -46,13 +46,16 @@ the accepted current row then becomes operational truth.
    `SIMPLE_BUSINESS_EXCHANGE_ENABLED=false`.
 3. Run ordinary owner-only migrations and production health checks.
 4. Rehearse export/import only in an empty fictional Workspace.
-5. Review and activate a small owner-selected loan cohort individually.
-6. Compare dashboard, Party, borrower and monitoring totals; hold discrepancies.
-7. Enable the current-state workflow only after the activated cohort is clean.
-   The current flag is deployment-wide and changes new-loan creation across the
-   deployment. For a single-Workspace pilot on shared infrastructure, use an
-   isolated deployment or implement and verify Workspace-scoped gating before
-   enabling the flag. Keep the workbook exchange off until separately accepted.
+5. Review a small owner-selected loan cohort individually with the workflow off.
+   Stop at non-authoritative shadows in production. Rehearse activation and
+   compare dashboard, Party, borrower and monitoring totals on an isolated copy.
+6. Before activating any production loan, verify that the intended pilot Workspace
+   has access to current-state servicing. The deployment-wide flag also changes
+   new-loan creation; do not enable it on shared production for a single-Workspace
+   pilot. Use an isolated deployment or implement and verify Workspace-scoped
+   gating first. Keep workbook exchange off until separately accepted.
+7. Once pilot access is verified and explicitly approved, activate the approved
+   cohort one loan at a time and compare the same totals. Hold discrepancies.
 8. Observe errors, monitoring freshness, payment/closure behavior and backups
    through an agreed pilot window before expanding the cohort.
 
@@ -60,7 +63,8 @@ Do not remove old tables or historical reads during this release. Superseded
 writers are retired only after the pilot reconciles and rollback has been proven.
 
 Disabling the flag hides the new workflow but leaves accepted balances and
-payments in place. Before production activation, rehearse recovery after a
+payments in place. It is not a rollback to legacy servicing. Before production
+activation, rehearse recovery after a
 committed activation and payment in a disposable environment. Verify that the
 recovered loan still shows the payment and the same outstanding balance under
 the restricted runtime role.
