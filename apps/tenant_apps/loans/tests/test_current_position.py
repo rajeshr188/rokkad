@@ -196,6 +196,27 @@ class CurrentPositionTests(WorkspaceTestCase):
                 apply=True,
             )
 
+        with override_settings(CURRENT_STATE_LENDING_ENABLED=False):
+            with self.assertRaisesMessage(CommandError, "before activation"):
+                call_command(
+                    "transition_current_state_loan",
+                    workspace_id=self.tenant.pk,
+                    actor_id=self.actor.pk,
+                    loan_id=self.loan.pk,
+                    as_of_date=self.today,
+                    apply=True,
+                    expected_revision=result["revision"],
+                    expected_fingerprint=result["fingerprint"],
+                )
+        self.assertTrue(
+            PawnLoanCurrentBalance.objects.filter(
+                loan=self.loan, source="LEGACY_SHADOW", revision=result["revision"]
+            ).exists()
+        )
+        self._activate_reviewed_transition(result)
+
+    @override_settings(CURRENT_STATE_LENDING_ENABLED=True)
+    def _activate_reviewed_transition(self, result):
         activated = StringIO()
         call_command(
             "transition_current_state_loan",
