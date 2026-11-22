@@ -7,7 +7,6 @@ from apps.tenant_apps.loans.web import (
     workflow,
     release_batches,
     paper_closures,
-    journey,
     closing,
     current_state_actions,
 )
@@ -260,7 +259,6 @@ urlpatterns = [
         transaction_reviews.review_transactions,
         name="pawn_loan_review_transactions",
     ),
-    path("guide/", journey.guide, name="loan_journey_guide"),
     path("releases/close/", closing.create, name="loan_closing_create"),
     path("releases/paper/new/", paper_closures.create, name="paper_closure_create"),
     path("paper-backlog/", paper_backlog.backlog, name="paper_backlog"),

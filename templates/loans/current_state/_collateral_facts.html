@@ -1,11 +1,12 @@
+{% load loans_display %}
 <dl class="row">
-  <dt class="col-sm-4">Description</dt><dd class="col-sm-8">{{ item.description }}</dd>
+  <dt class="col-sm-4">Item reference</dt><dd class="col-sm-8">CI-{{ item.public_id|cut:"-"|slice:":12"|upper }}</dd>
   <dt class="col-sm-4">Metal and quantity</dt><dd class="col-sm-8">{{ item.get_metal_display }} &middot; {{ item.quantity }}</dd>
-  <dt class="col-sm-4">Custody</dt><dd class="col-sm-8">{{ item.get_custody_state_display }}</dd>
+  <dt class="col-sm-4">Storage</dt><dd class="col-sm-8">{% if item.current_storage_location %}{{ item.current_storage_location.path_label }}{% elif item.custody_state == "IN_VAULT" %}Awaiting placement{% else %}Not in storage{% endif %}</dd>
   <dt class="col-sm-4">Weight</dt><dd class="col-sm-8">{{ item.net_weight|default_if_none:"Unavailable" }} g net / {{ item.gross_weight|default_if_none:"Unavailable" }} g gross</dd>
   <dt class="col-sm-4">Purity</dt><dd class="col-sm-8">{% if item.purity_percentage != None %}{{ item.purity_percentage }}%{% else %}Unavailable{% endif %}</dd>
-  <dt class="col-sm-4">Principal originally lent against item</dt><dd class="col-sm-8">{{ item.allocated_principal }}</dd>
-  <dt class="col-sm-4">Recorded appraisal</dt><dd class="col-sm-8">{{ item.latest_appraised_value|default_if_none:"Unavailable" }}</dd>
+  <dt class="col-sm-4">Principal originally lent against item</dt><dd class="col-sm-8">{{ item.allocated_principal|indian_money }}</dd>
+  <dt class="col-sm-4">Recorded appraisal</dt><dd class="col-sm-8">{{ item.latest_appraised_value|indian_money|default:"Unavailable" }}</dd>
 </dl>
 <h3 class="h6">Photographs</h3>
 <div class="d-flex flex-wrap gap-3 mb-3">
