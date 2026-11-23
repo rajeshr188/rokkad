@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
@@ -12,6 +13,7 @@ from apps.tenant_apps.loans.documents import (
     PawnLoanDocumentProjectionBuilder,
     starter_layout,
 )
+from apps.tenant_apps.loans.documents.payloads import DocumentField, TICKET_FIELD_KEYS
 from apps.tenant_apps.loans.services import (
     PawnLoanDocumentError,
     PawnLoanDocumentService,
@@ -116,6 +118,29 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
             approval_snapshots=_Manager(approval),
             get_state_display=lambda: "Active",
         )
+
+    def test_current_state_ticket_uses_actual_source_fields_in_precision_rendering(
+        self,
+    ):
+        self.loan.collateral_items.first().quantity = 1
+        payload = PawnLoanDocumentProjectionBuilder._current_state_ticket(self.loan)
+        layout = starter_layout(
+            "loan_ticket", schema_version=4, layout_mode="ABSOLUTE_OVERLAY"
+        )
+        payload = replace(
+            payload,
+            fields=payload.fields
+            + tuple(
+                DocumentField(key, label, "Example")
+                for label, key in TICKET_FIELD_KEYS.items()
+            ),
+        )
+        fields, *_ = ConfigurableDocumentRenderer._validated_context(
+            payload, layout, ()
+        )
+        self.assertEqual(fields["loan.source_id"].value, "PawnLoan:19")
+        self.assertEqual(fields["borrower.source_id"].value, "Party:13")
+        self.assertNotIn("approval.fingerprint", fields)
 
     def test_loan_ticket_contains_stable_source_verification_fixture(self):
         result = PawnLoanDocumentService.render_loan_ticket(self.loan)
