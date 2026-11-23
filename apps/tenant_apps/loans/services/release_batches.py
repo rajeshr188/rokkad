@@ -11,9 +11,12 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.tenancy.context import current_workspace_id
-from apps.tenant_apps.loans.models import PawnLoan, PawnReleaseBatch, PawnReleaseBatchLine
+from apps.tenant_apps.loans.models import (
+    PawnLoan, PawnLoanCurrentBalance, PawnReleaseBatch, PawnReleaseBatchLine,
+)
 from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from .action_access import require_workspace_action
+from .current_state_closure import close_current_state_loan, release_custody_revision
 from .pawn_release import preview_pawn_loan_full_release, release_pawn_loan_in_full
 
 
@@ -52,7 +55,30 @@ def _loans(workspace, ids, *, lock=False):
     return loans
 
 
-def _quote_row(loan):
+def _quote_row(loan, actor):
+    balance = getattr(loan, "current_balance", None)
+    if balance and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE:
+        if loan.state != "ACTIVE" or balance.position_date > timezone.localdate():
+            raise ValueError("An active loan with a current balance is required.")
+        items = list(loan.collateral_items.all())
+        if not items or any(item.custody_state != "IN_VAULT" for item in items):
+            raise ValueError("All collateral must be in the vault before release.")
+        if balance.total_due:
+            require_workspace_action(loan.workspace, actor, "loan.repay")
+        evidence = {
+            "loan_id": loan.pk,
+            "amount": str(balance.total_due),
+            "revision": balance.revision,
+            "custody_revision": release_custody_revision(items),
+            "borrower": [loan.borrower_id, loan.borrower.display_name],
+        }
+        return evidence, {
+            "amount": balance.total_due,
+            "principal": balance.principal_outstanding,
+            "interest": balance.interest_outstanding,
+            "fees": balance.fees_outstanding,
+            "current_state": True,
+        }
     quote = preview_pawn_loan_full_release(loan.pk)
     if quote.blockers or quote.minimum_settlement is None:
         raise ValueError("; ".join(blocker.message for blocker in quote.blockers) or "Settlement is unavailable.")
@@ -65,7 +91,13 @@ def _quote_row(loan):
         "items": list(loan.collateral_items.order_by("pk").values_list("pk", "updated_at", "custody_state")),
         "amount": quote.minimum_settlement,
     })
-    return {"loan_id": loan.pk, "amount": str(quote.minimum_settlement), "revision": revision}, quote
+    balance = get_pawn_loan_balance(loan.pk, as_of_date=timezone.localdate())
+    return {"loan_id": loan.pk, "amount": str(quote.minimum_settlement), "revision": revision}, {
+        "amount": quote.minimum_settlement,
+        "principal": quote.principal_reduction_required,
+        "interest": quote.fees_and_interest_settlement - balance.fees_outstanding,
+        "fees": balance.fees_outstanding,
+    }
 
 
 def preview_release_batch(*, workspace, actor, loan_ids):
@@ -75,13 +107,12 @@ def preview_release_batch(*, workspace, actor, loan_ids):
     for loan in _loans(workspace, _ids(loan_ids)):
         row = {"loan": loan}
         try:
-            evidence, quote = _quote_row(loan)
-            balance = get_pawn_loan_balance(loan.pk, as_of_date=timezone.localdate())
-            row.update(quote=quote, amount=quote.minimum_settlement,
-                       fees=balance.fees_outstanding,
-                       interest=quote.fees_and_interest_settlement - balance.fees_outstanding)
+            evidence, amounts = _quote_row(loan, actor)
+            row.update(amounts)
             signed_rows.append(evidence)
-            total += quote.minimum_settlement
+            total += amounts["amount"]
+        except PermissionDenied:
+            row["error"] = "Payment permission is required to collect this balance."
         except (ValueError, ObjectDoesNotExist, ValidationError) as exc:
             row["error"] = str(exc)
         rows.append(row)
@@ -160,14 +191,24 @@ def complete_release_batch(*, workspace, actor, request_key, quote_token, paid_b
     loans = _loans(workspace, ids, lock=True)
     quoted = {row["loan_id"]: row for row in data["rows"]}
     for loan in loans:
-        current, _ = _quote_row(loan)
+        current, _ = _quote_row(loan, actor)
         if current != quoted[loan.pk]:
             raise ValueError(f"Loan {loan.loan_number} changed. Review the refreshed settlement and confirm again.")
     for loan, collector in zip(loans, normalized):
-        result = release_pawn_loan_in_full(
-            loan.pk, settlement_amount=quoted[loan.pk]["amount"],
-            request_key=f"batch:{request_key}:{loan.pk}", actor=actor,
-        )
+        row = quoted[loan.pk]
+        release_key = f"batch:{request_key}:{loan.pk}"
+        if "custody_revision" in row:
+            result = close_current_state_loan(
+                loan.pk, actor=actor, effective_date=timezone.localdate(),
+                settlement_amount=Decimal(row["amount"]), request_key=release_key,
+                expected_revision=row["revision"],
+                expected_custody_revision=row["custody_revision"],
+            )
+        else:
+            result = release_pawn_loan_in_full(
+                loan.pk, settlement_amount=row["amount"],
+                request_key=release_key, actor=actor,
+            )
         if str(result.release.effective_date) != data["date"]:
             raise ValueError("The date changed during release. Review the batch again.")
         PawnReleaseBatchLine.objects.create(

@@ -837,31 +837,30 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(created.total_due, 415)
         item.refresh_from_db()
         self.assertEqual(item.custody_state, "IN_VAULT")
-        response = client.post(
-            detail_url,
-            {
-                "action": "payment",
-                "payment-payment_date": self.today.isoformat(),
-                "payment-principal_paid": "400",
-                "payment-interest_paid": "15",
-                "payment-fees_paid": "0",
-                "payment-note": "Correct receipt",
-                "payment-expected_revision": "7",
-            },
+        ready_to_close = client.get(detail_url, {"tab": "payments", "action": "close"})
+        self.assertRedirects(
+            client.get(reverse("workspace_loans:pawn_loan_close", args=[self.tenant.slug, loan.pk])),
+            detail_url + "?tab=payments&action=close#close-action",
         )
-        self.assertRedirects(response, detail_url)
-        ready_to_close = client.get(detail_url)
-        self.assertContains(ready_to_close, "Close and return collateral")
-        self.assertNotContains(ready_to_close, "Record payment")
-        response = client.post(
-            detail_url,
-            {
-                "action": "close",
-                "close-effective_date": self.today.isoformat(),
-                "close-expected_revision": "8",
-                "close-confirmed": "on",
-            },
+        self.assertContains(ready_to_close, "Collect and release")
+        release_form = ready_to_close.context["closure_form"]
+        release_data = {
+            "action": "close",
+            "close-effective_date": self.today.isoformat(),
+            "close-expected_revision": release_form.initial["expected_revision"],
+            "close-settlement_amount": release_form.initial["settlement_amount"],
+            "close-expected_custody_revision": release_form.initial["expected_custody_revision"],
+            "close-confirmed": "on",
+        }
+        stale = client.post(detail_url, {**release_data, "close-settlement_amount": "414.99"})
+        self.assertContains(stale, "The settlement amount changed.")
+        self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
+        stale_custody = client.post(
+            detail_url, {**release_data, "close-expected_custody_revision": "outdated"}
         )
+        self.assertContains(stale_custody, "Collateral changed.")
+        self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
+        response = client.post(detail_url, release_data)
         self.assertRedirects(response, detail_url)
         loan.refresh_from_db()
         item.refresh_from_db()
@@ -880,6 +879,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(ticket.status_code, 200)
         self.assertEqual(ticket["Content-Type"], "application/pdf")
         release = PawnLoanRelease.objects.get(loan=loan)
+        self.assertEqual(release.settlement_amount, 415)
+        final_payment = PawnLoanPayment.objects.get(pk=release.valuation_snapshot["payment_id"])
+        self.assertEqual(final_payment.principal_paid, 400)
+        self.assertEqual(final_payment.interest_paid, 15)
+        created.refresh_from_db()
+        self.assertEqual(created.total_due, 0)
         self.assertContains(detail, f"Release memo {release.release_number}")
         release_url = reverse(
             "workspace_loans:pawn_release_memo_pdf",

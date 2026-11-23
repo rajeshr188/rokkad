@@ -7,6 +7,11 @@ tags: [status, release, housekeeping]
 
 # Status
 
+Individual and bulk release can collect a current-state loan's recorded
+remaining balance and return collateral together. The release rechecks the
+reviewed balance and collateral before writing, and bulk release retains its
+all-or-nothing transaction across both balance sources.
+
 Current-state loans without a saved agreement valuation method use calculated
 metal value when the applicable monitoring policy asks for the original method.
 Loan detail shows the effective policy scope and date and suppresses older

@@ -27,6 +27,7 @@ from apps.tenant_apps.loans.selectors.navigation import get_pawn_loan_series_nav
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.services.current_state_closure import (
     close_current_state_loan,
+    release_custody_revision,
 )
 from apps.tenant_apps.loans.services.current_state_corrections import (
     confirm_current_state_interest,
@@ -203,6 +204,8 @@ def detail(request, pk):
                         actor=request.user,
                         effective_date=form.cleaned_data["effective_date"],
                         expected_revision=form.cleaned_data["expected_revision"],
+                        settlement_amount=form.cleaned_data["settlement_amount"],
+                        expected_custody_revision=form.cleaned_data["expected_custody_revision"],
                         request_key=f"current-state-close:{loan.pk}",
                     )
                     messages.success(request, "Loan closed and collateral returned.")
@@ -236,7 +239,7 @@ def detail(request, pk):
         )
     can_close = (
         access.can("loan.release")
-        and balance.total_due == 0
+        and (balance.total_due == 0 or access.can("loan.repay"))
         and bool(forms["items"])
         and all(item.custody_state == "IN_VAULT" for item in forms["items"])
     )
@@ -361,7 +364,12 @@ def _forms(loan, balance):
         ),
         "collateral_forms": collateral_forms,
         "closure_form": CurrentStateClosureForm(
-            prefix="close", initial={"expected_revision": balance.revision}
+            prefix="close",
+            initial={
+                "expected_revision": balance.revision,
+                "settlement_amount": balance.total_due,
+                "expected_custody_revision": release_custody_revision(items),
+            },
         ),
         "action_error": "",
     }

@@ -12,7 +12,7 @@
     <div class="d-flex flex-wrap gap-2">
       {% if loan.loan_number %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}"><i class="bi bi-printer" aria-hidden="true"></i> Print loan ticket</a>{% endif %}
       {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="btn btn-primary" href="?tab=payments&amp;action=payment#payment-action">Record payment</a>{% endif %}
-      {% if loan.state == 'ACTIVE' and can_close %}<a class="btn btn-primary" href="?tab=payments&amp;action=close#close-action">Close and release collateral</a>{% endif %}
+      {% if loan.state == 'ACTIVE' and can_close %}<a class="btn btn-primary" href="?tab=payments&amp;action=close#close-action">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
     </div>
   </header>
   {% if action_error %}<div class="alert alert-danger">{{ action_error }}</div>{% endif %}
@@ -79,7 +79,7 @@
   {% if loan.state == 'ACTIVE' %}
   <section class="card mb-4" aria-labelledby="next-action-heading"><div class="card-body">
     <h2 class="h5" id="next-action-heading">Recommended next action</h2>
-    {% if can_close %}
+    {% if can_close and not balance.total_due %}
       <p class="mb-2">The recorded balance is clear and the collateral is in the vault.</p>
       <a class="btn btn-primary" href="?tab=payments&amp;action=close#close-action">Close and return collateral</a>
     {% elif can_record_payment %}
@@ -176,8 +176,17 @@
   </details>
   {% if can_record_payment %}
   <details class="card mb-4" {% if selected_action == 'payment' or posted_action == 'payment' %}open{% endif %}><summary id="payment-action" class="card-header fw-semibold">Record payment</summary><div class="card-body"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="payment">{{ payment_form.as_p }}<button class="btn btn-primary" type="submit">Record payment</button></form></div></details>
-  {% elif can_close %}
-  <details class="card mb-4" {% if selected_action == 'close' or posted_action == 'close' %}open{% endif %}><summary id="close-action" class="card-header fw-semibold">Close and return collateral</summary><div class="card-body"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="close">{{ closure_form.as_p }}<button class="btn btn-danger" type="submit">Close loan</button></form></div></details>
+  {% endif %}
+  {% if can_close %}
+  <details class="card mb-4" {% if selected_action == 'close' or posted_action == 'close' %}open{% endif %}>
+    <summary id="close-action" class="card-header fw-semibold">{% if balance.total_due %}Collect and release{% else %}Close and return collateral{% endif %}</summary>
+    <div class="card-body">
+      <p class="fw-semibold mb-1">Amount to collect {{ balance.total_due|indian_money }}</p>
+      <p class="mb-2">Principal {{ balance.principal_outstanding|indian_money }} &middot; Interest {{ balance.interest_outstanding|indian_money }} &middot; Fees {{ balance.fees_outstanding|indian_money }}</p>
+      <p class="small text-muted">Review any interest due through the release date. <a href="?tab=payments&amp;action=payoff#payoff-action">Check payoff or confirm interest</a> before collecting.</p>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="close">{{ closure_form.as_p }}<button class="btn btn-primary" type="submit">{% if balance.total_due %}Confirm payment and release{% else %}Confirm release{% endif %}</button></form>
+    </div>
+  </details>
   {% endif %}
   {% endif %}
 
