@@ -24,7 +24,9 @@ from apps.tenant_apps.loans.models import (
 )
 from apps.tenant_apps.loans.services import approve_pawn_loan, disburse_pawn_loan
 from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
-from apps.tenant_apps.loans.services.current_state_payments import record_current_state_payment
+from apps.tenant_apps.loans.services.current_state_payments import (
+    record_current_state_payment,
+)
 from apps.tenant_apps.loans.services.release_batches import (
     preview_release_batch,
     complete_release_batch,
@@ -188,13 +190,20 @@ class ReleaseBatchTests(WorkspaceTestCase):
     def test_mixed_batch_collects_remaining_current_balance_atomically(self):
         loan = self.loans[0]
         balance = PawnLoanCurrentBalance.objects.create(
-            workspace=self.tenant, loan=loan, principal_outstanding=loan.principal_amount,
-            interest_outstanding=20, fees_outstanding=0, position_date=date(2026, 7, 18),
+            workspace=self.tenant,
+            loan=loan,
+            principal_outstanding=loan.principal_amount,
+            interest_outstanding=20,
+            fees_outstanding=0,
+            position_date=date(2026, 7, 18),
             source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
         )
         record_current_state_payment(
-            loan.pk, actor=self.owner, payment_date=balance.position_date,
-            principal_paid=100, expected_revision=balance.revision,
+            loan.pk,
+            actor=self.owner,
+            payment_date=balance.position_date,
+            principal_paid=100,
+            expected_revision=balance.revision,
         )
         balance.refresh_from_db()
         current_row = self.preview()["rows"][0]

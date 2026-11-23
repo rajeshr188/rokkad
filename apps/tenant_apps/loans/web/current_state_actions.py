@@ -205,7 +205,9 @@ def detail(request, pk):
                         effective_date=form.cleaned_data["effective_date"],
                         expected_revision=form.cleaned_data["expected_revision"],
                         settlement_amount=form.cleaned_data["settlement_amount"],
-                        expected_custody_revision=form.cleaned_data["expected_custody_revision"],
+                        expected_custody_revision=form.cleaned_data[
+                            "expected_custody_revision"
+                        ],
                         request_key=f"current-state-close:{loan.pk}",
                     )
                     messages.success(request, "Loan closed and collateral returned.")
@@ -233,9 +235,10 @@ def detail(request, pk):
     if risk_is_current:
         valuation = risk.source_provenance.get("valuation", {})
         policy_id = monitoring_inputs.policy.pk if monitoring_inputs.policy else None
-        risk_is_current = (
-            valuation.get("monitoring_policy_id") == policy_id
-            and valuation.get("method", "") == (monitoring_inputs.method or "")
+        risk_is_current = valuation.get(
+            "monitoring_policy_id"
+        ) == policy_id and valuation.get("method", "") == (
+            monitoring_inputs.method or ""
         )
     can_close = (
         access.can("loan.release")
@@ -335,7 +338,9 @@ def _forms(loan, balance):
     items = list(
         loan.collateral_items.select_related(
             "current_storage_location__parent__parent__parent__parent"
-        ).order_by("pk").prefetch_related("photos")
+        )
+        .order_by("pk")
+        .prefetch_related("photos")
     )
     collateral_forms = {
         item.pk: CurrentStateCollateralCorrectionForm(

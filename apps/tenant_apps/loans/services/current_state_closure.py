@@ -119,9 +119,13 @@ def close_current_state_loan(
             "Pay the accepted balance in full before closure."
         )
     if settlement_amount is not None and settlement_amount != balance.total_due:
-        raise CurrentStateClosureError("The settlement amount changed. Review it again.")
+        raise CurrentStateClosureError(
+            "The settlement amount changed. Review it again."
+        )
     if effective_date < balance.position_date:
-        raise CurrentStateClosureError("Release cannot precede the recorded balance date.")
+        raise CurrentStateClosureError(
+            "Release cannot precede the recorded balance date."
+        )
 
     items = tuple(
         PawnCollateralItem.objects.select_for_update().filter(loan=loan).order_by("pk")

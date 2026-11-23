@@ -13,13 +13,12 @@ The pending application release is held; this is not a production deployment.
 
 Rokkad connects borrower debt, physical collateral and staff action history.
 This reference describes the implemented system, not a proposed feature list.
-The workspace handbook is available at `/w/<workspace-slug>/loans/guide/`, linked
-from Loans and loan details. Its source is
-[the staff guide template](../../templates/loans/journey.html).
+This repository reference remains available for the legacy workflow. The
+transition branch removes the in-app handbook.
 
 ![Overall loan journey: preparation, draft, approval, disbursal, servicing and closure, with split, renewal, reviewed imports and corrections](../../static/images/loan-journey.png)
 
-The full-resolution PNG is shared by the repository and workspace guide.
+The full-resolution PNG illustrates the legacy workflow.
 Regenerate it with `python scripts/render_loan_journey.py` (Pillow and Arial or
 DejaVu Sans). The [renderer](../../scripts/render_loan_journey.py) is its editable
 source. The prose below is the accessible, detailed equivalent of the map.
@@ -343,7 +342,7 @@ for exact Workspace recovery. See [LD-07](../implementation/portable-servicing-l
 | Endings and corrections | `services/pawn_release.py`, `pawn_renewals.py`, `pawn_auctions.py`, `pawn_reversal.py`, `paper_closures.py` |
 | Physical custody and funding | `services/storage_operations.py`, `physical_verification.py`, `funding_loans.py` |
 | Financial/coverage read models | `selectors/exposure.py`, `collateral_valuation.py`, `dashboard_health.py` |
-| Guide / draft discoverability | `web/journey.py`, `web/pawn_reads.py`, `templates/loans/journey.html`, `templates/loans/pawn/detail.html` |
+| Draft discoverability | `web/pawn_reads.py`, `templates/loans/pawn/detail.html` |
 
 Python paths above are relative to `apps/tenant_apps/loans/` unless prefixed with
 `templates/`. Services own transitions, views orchestrate, selectors read, and

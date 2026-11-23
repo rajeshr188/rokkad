@@ -270,8 +270,7 @@ the linked journey image/renderer in that review instead of fixing prose alone.
 Evidence: [journey](../flows/loan-journey.md),
 [older lifecycle map](../flows/loans-lifecycle-and-portability.md),
 [correction guide](../flows/correct-a-disbursed-loan.md),
-[numbering decision](../adr/2026-10-17-loan-number-at-approval.md),
-[current in-app guide](../../templates/loans/journey.html).
+[numbering decision](../adr/2026-10-17-loan-number-at-approval.md).
 
 ## Restrictions to retain
 
