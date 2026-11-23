@@ -119,6 +119,7 @@ class PawnLoanDocumentProjectionBuilder:
         "Collateral correction": "collateral.correction",
         "Repayment source ID": "repayment.source_id",
         "Event fingerprint": "event.fingerprint",
+        "Record basis": "record.basis",
         "Paper receipt reference": "repayment.paper_reference",
         "Receipt entered at": "repayment.recorded_at",
         "Effective date": "event.effective_date",
@@ -220,6 +221,13 @@ class PawnLoanDocumentProjectionBuilder:
             )
         approval = loan.approval_snapshots.order_by("-version").first()
         if approval is None:
+            from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
+
+            balance = PawnLoanCurrentBalance.objects.filter(
+                loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
+            ).first()
+            if balance and loan.loan_number:
+                return cls._current_state_ticket(loan)
             raise DocumentProjectionError(
                 "Loan ticket is available only after the loan has an approval snapshot."
             )
@@ -361,6 +369,46 @@ class PawnLoanDocumentProjectionBuilder:
             "Pawn Loan Ticket",
             f"pawn_loan_ticket_{source['loan_number']}.pdf",
             verification,
+            details,
+            (("Collateral", rows),),
+        )
+
+    @staticmethod
+    def current_state_ticket_source(loan):
+        return f"current-state-ticket:{loan.pk}"
+
+    @classmethod
+    def _current_state_ticket(cls, loan):
+        details = cls._identity_rows(loan) + (
+            ("Document", "Current loan record"),
+            ("Record basis", "Current-state loan"),
+            ("Loan source ID", f"PawnLoan:{loan.pk}"),
+            ("Borrower source ID", f"Party:{loan.borrower_id}"),
+            ("Official loan number", loan.loan_number),
+            ("Loan date", loan.loan_date),
+            ("Borrower", f"{loan.borrower.display_name} ({loan.borrower.party_code})"),
+            ("Principal", cls._money(loan.principal_amount)),
+            ("Monthly interest rate", f"{loan.monthly_interest_rate}%"),
+            ("Tenure", f"{loan.tenure_months} months"),
+        )
+        rows = [("Description", "Metal", "Net weight", "Purity", "Custody")]
+        rows.extend(
+            (
+                collateral_description(
+                    {"description": item.description, "quantity": item.quantity}
+                ),
+                item.get_metal_display(),
+                item.net_weight,
+                f"{item.purity_percentage}%",
+                item.get_custody_state_display(),
+            )
+            for item in loan.collateral_items.order_by("pk")
+        )
+        return cls._payload(
+            "loan_ticket",
+            "Pawn Loan Ticket · Current Record",
+            f"pawn_loan_ticket_{loan.loan_number}.pdf",
+            cls._verification(loan, cls.current_state_ticket_source(loan)),
             details,
             (("Collateral", rows),),
         )
@@ -787,8 +835,6 @@ class PawnLoanDocumentProjectionBuilder:
                 ),
             ),
             ("Official loan number", loan.loan_number),
-            ("Loan event ID", f"PawnLoanEvent:{event.pk}"),
-            ("Event fingerprint", event.payload_fingerprint),
             ("Effective date", release.effective_date),
             ("Release type", "Full" if release.is_full_release else "Partial"),
             ("Borrower", f"{loan.borrower.display_name} ({loan.borrower.party_code})"),
@@ -797,6 +843,13 @@ class PawnLoanDocumentProjectionBuilder:
             ("Fees settled", cls._money(release.fee_amount)),
             ("Total settlement", cls._money(release.settlement_amount)),
         )
+        if event is not None:
+            details += (
+                ("Loan event ID", f"PawnLoanEvent:{event.pk}"),
+                ("Event fingerprint", event.payload_fingerprint),
+            )
+        else:
+            details += (("Record basis", "Current accepted rows"),)
         if mistaken_closure:
             details += (
                 (
@@ -1129,6 +1182,12 @@ class PawnLoanDocumentProjectionBuilder:
             (("Collateral disposed", rows),),
         )
 
+    @staticmethod
+    def renewal_source_fingerprint(renewal):
+        if renewal.settlement_event is None:
+            return f"current-state-renewal:{renewal.pk}"
+        return renewal.settlement_event.payload_fingerprint
+
     @classmethod
     def renewal_memo(cls, renewal):
         from apps.tenant_apps.loans.selectors.recorded_settlements import (
@@ -1143,7 +1202,7 @@ class PawnLoanDocumentProjectionBuilder:
         reversal = cls._related_or_none(renewal, "reversal")
         verification = cls._verification(
             source,
-            f"renewal:{renewal.pk}:{renewal.settlement_event.payload_fingerprint}",
+            f"renewal:{renewal.pk}:{cls.renewal_source_fingerprint(renewal)}",
         )
         cash_received = (
             renewal.interest_settled

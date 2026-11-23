@@ -85,7 +85,7 @@
 <p>Excel includes every matching page, separate loan-age and unpaid-interest months, principal, interest, fees, collateral and totals.</p></details>
   </section>
   {% endpartialdef results %}
-  <p class="small"><a href="{% url 'workspace_loans:khata_list' request.workspace.slug %}">Khata register, balances &amp; documents</a> &middot; <a href="{% url 'workspace_loans:loan_journey_guide' request.workspace.slug %}"><i class="bi bi-book me-1" aria-hidden="true"></i>Loan journey &amp; staff guide</a> &middot; Understand lending, collections, collateral and corrections.</p>
+  <p class="small"><a href="{% url 'workspace_loans:khata_list' request.workspace.slug %}">Khata register, balances &amp; documents</a></p>
   <details class="directory-tools mt-4"><summary>{% translate "Reports, releases and setup" %}</summary><div class="d-flex flex-wrap gap-2 mt-2">
     {% if can_review_paper_backlog %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:paper_backlog' request.workspace.slug %}">Paper-book progress</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}">{% translate "Reports & reconciliation" %}</a>

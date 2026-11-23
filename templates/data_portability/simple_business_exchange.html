@@ -1,0 +1,44 @@
+{% extends 'base_tenant.html' %}
+{% block title %}Business data exchange{% endblock %}
+{% block workspace_content %}
+<div class="container py-3" style="max-width: 900px">
+  <h1 class="h3 mb-1">Business data exchange</h1>
+  <p class="text-muted">One workbook containing current customers, loans, collateral, payments and rates.</p>
+
+  <section class="card mb-4"><div class="card-body">
+    <h2 class="h5">Export current data</h2>
+    <p>Download plain current rows. This is a business-data copy, not historical proof or a database backup.</p>
+    <a class="btn btn-outline-primary" href="{% url 'workspace_portability:simple_business_export' workspace_slug=request.workspace.slug %}">Download Excel workbook</a>
+  </div></section>
+
+  <section class="card"><div class="card-body">
+    <h2 class="h5">Import into this Workspace</h2>
+    <p>Use restore for a prepared Workspace with no customers, loans or rates. Historical import adds loans below the selected series’ live starting number and dated on or before its live start date. Leave the Rates sheet empty for historical import.</p>
+    <p>Each import applies the whole workbook together.</p>
+    <p>To continue the same series, set its live starting number to the first number after the last issued loan, then import the earlier rows. For a separate live register, import into the historical series and select your new live series in New Loan.</p>
+    {% if preview %}
+      <div class="alert alert-info" role="status">
+        <strong>Historical workbook and series boundary checked.</strong>
+        <ul class="mb-2">
+          {% for name, count in preview.counts.items %}<li>{{ name }} {{ count }}</li>{% endfor %}
+        </ul>
+        Select the workbook again to apply it. Rokkad checks the rows again before saving.
+      </div>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data" data-submit-guard="off">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="mb-3{% if field.field.widget.input_type == 'checkbox' %} form-check{% endif %}">
+          {% if field.field.widget.input_type == 'checkbox' %}{{ field }}{% endif %}
+          <label class="{% if field.field.widget.input_type == 'checkbox' %}form-check-label{% else %}form-label{% endif %}" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {% if field.field.widget.input_type != 'checkbox' %}{{ field }}{% endif %}
+          {{ field.errors }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+        </div>
+      {% endfor %}
+      <button class="btn btn-outline-primary" type="submit" name="action" value="preview">Preview historical workbook</button>
+      <button class="btn btn-primary" type="submit" name="action" value="apply">Validate and import all rows</button>
+    </form>
+  </div></section>
+</div>
+{% endblock %}

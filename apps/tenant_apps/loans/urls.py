@@ -7,8 +7,8 @@ from apps.tenant_apps.loans.web import (
     workflow,
     release_batches,
     paper_closures,
-    journey,
     closing,
+    current_state_actions,
 )
 from apps.tenant_apps.loans.web import paper_backlog
 from apps.tenant_apps.loans.web.directory_actions import selected_action
@@ -77,6 +77,15 @@ from apps.tenant_apps.loans.web import portable_documents
 app_name = "loans"
 
 urlpatterns = [
+    path("current/new/", current_state_actions.create, name="current_state_create"),
+    path(
+        "current/<int:pk>/", current_state_actions.detail, name="current_state_detail"
+    ),
+    path(
+        "current/<int:pk>/payments/<int:payment_pk>/void/",
+        current_state_actions.void_payment,
+        name="current_state_payment_void",
+    ),
     path(
         "internal/<int:pk>/correct-mistaken-closure/",
         mistaken_closure_correction,
@@ -250,7 +259,6 @@ urlpatterns = [
         transaction_reviews.review_transactions,
         name="pawn_loan_review_transactions",
     ),
-    path("guide/", journey.guide, name="loan_journey_guide"),
     path("releases/close/", closing.create, name="loan_closing_create"),
     path("releases/paper/new/", paper_closures.create, name="paper_closure_create"),
     path("paper-backlog/", paper_backlog.backlog, name="paper_backlog"),

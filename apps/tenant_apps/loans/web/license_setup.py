@@ -19,6 +19,7 @@ from apps.tenant_apps.loans.web.license_forms import (
     LoanLicenseForm,
     LoanLicenseRenewalForm,
     LoanSeriesSetupForm,
+    PilotLoanSeriesSetupForm,
 )
 from apps.tenant_apps.loans.models import (
     LoanLicense,
@@ -290,7 +291,16 @@ def license_activate(request, pk):
 @never_cache
 def series_create(request, license_pk):
     license = _license_for_workspace(request, license_pk)
-    form = LoanSeriesSetupForm(request.POST if request.method == "POST" else None)
+    from apps.tenant_apps.loans.current_state_rollout import (
+        current_state_lending_enabled,
+    )
+
+    form_class = (
+        PilotLoanSeriesSetupForm
+        if current_state_lending_enabled(request.loans_workspace)
+        else LoanSeriesSetupForm
+    )
+    form = form_class(request.POST if request.method == "POST" else None)
     form.instance.license = license
     if request.method == "POST" and form.is_valid():
         try:

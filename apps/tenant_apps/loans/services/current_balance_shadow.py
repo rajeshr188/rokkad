@@ -1,0 +1,67 @@
+"""Expand-only shadow balance used to prove current-state parity before cutover."""
+
+import hashlib
+import json
+from datetime import date
+
+from django.db import transaction
+
+from apps.tenant_apps.loans.models import PawnLoan, PawnLoanCurrentBalance
+from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
+
+
+class CurrentBalanceShadowError(ValueError):
+    pass
+
+
+def shadow_values(loan, balance, as_of_date):
+    return {
+        "principal": format(balance.principal_outstanding, "f"),
+        "interest": format(balance.interest_outstanding, "f"),
+        "fees": format(balance.fees_outstanding, "f"),
+        "position_date": as_of_date.isoformat(),
+        "state": loan.state,
+    }
+
+
+def shadow_fingerprint(values):
+    return hashlib.sha256(
+        json.dumps(values, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+
+
+@transaction.atomic
+def sync_current_balance_shadow(
+    loan_id: int, *, as_of_date: date, actor=None
+) -> PawnLoanCurrentBalance:
+    """Copy one supported recorded balance without becoming read authority."""
+    loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
+    balance = get_pawn_loan_balance(loan, as_of_date=as_of_date)
+    values = shadow_values(loan, balance, as_of_date)
+    fingerprint = shadow_fingerprint(values)
+    existing = (
+        PawnLoanCurrentBalance.objects.select_for_update().filter(loan=loan).first()
+    )
+    if existing and existing.source == PawnLoanCurrentBalance.Source.CURRENT_STATE:
+        raise CurrentBalanceShadowError(
+            "A current-state balance cannot be overwritten from legacy history."
+        )
+    if existing and existing.source_fingerprint == fingerprint:
+        return existing
+
+    defaults = {
+        "workspace_id": loan.workspace_id,
+        "principal_outstanding": balance.principal_outstanding,
+        "interest_outstanding": balance.interest_outstanding,
+        "fees_outstanding": balance.fees_outstanding,
+        "position_date": as_of_date,
+        "source": PawnLoanCurrentBalance.Source.LEGACY_SHADOW,
+        "source_fingerprint": fingerprint,
+        "revision": (existing.revision + 1) if existing else 1,
+        "updated_by": actor,
+    }
+    shadow, _ = PawnLoanCurrentBalance.objects.update_or_create(
+        loan=loan,
+        defaults=defaults,
+    )
+    return shadow

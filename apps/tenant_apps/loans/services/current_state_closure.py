@@ -1,0 +1,244 @@
+"""Collect the accepted balance and return collateral in one transaction."""
+
+import hashlib
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+
+from django.db import transaction
+from django.utils import timezone
+
+from apps.tenant_apps.loans.models import (
+    LoanChangeLog,
+    PawnCollateralCustodyEvent,
+    PawnCollateralItem,
+    PawnLoan,
+    PawnLoanCurrentBalance,
+    PawnLoanRelease,
+    PawnLoanReleaseItem,
+)
+from apps.tenant_apps.loans.services.action_access import require_loan_action
+from apps.tenant_apps.loans.services.current_balance_shadow import (
+    shadow_fingerprint,
+    shadow_values,
+)
+from apps.tenant_apps.loans.services.number_allocation import allocate_release_number
+from apps.tenant_apps.loans.services.current_state_payments import (
+    record_current_state_payment,
+)
+from apps.tenant_apps.loans.services.storage_operations import (
+    remove_collateral_from_storage,
+)
+
+
+class CurrentStateClosureError(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class CurrentStateClosureResult:
+    loan: PawnLoan
+    release: PawnLoanRelease
+    already_closed: bool = False
+
+
+def release_custody_revision(items):
+    facts = tuple(
+        (item.pk, item.custody_state, item.current_storage_location_id, item.updated_at)
+        for item in sorted(items, key=lambda item: item.pk)
+    )
+    return hashlib.sha256(repr(facts).encode()).hexdigest()
+
+
+def _item_snapshot(item):
+    return {
+        "description": item.description,
+        "quantity": item.quantity,
+        "metal": item.metal,
+        "gross_weight": str(item.gross_weight),
+        "net_weight": str(item.net_weight),
+        "purity_percentage": str(item.purity_percentage),
+        "appraised_value": (
+            str(item.latest_appraised_value)
+            if item.latest_appraised_value is not None
+            else None
+        ),
+    }
+
+
+@transaction.atomic
+def close_current_state_loan(
+    loan_id: int,
+    *,
+    actor,
+    effective_date: date,
+    request_key: str,
+    expected_revision: int,
+    settlement_amount: Decimal | None = None,
+    expected_custody_revision: str | None = None,
+) -> CurrentStateClosureResult:
+    if actor is None:
+        raise CurrentStateClosureError("Closure requires an authorized actor.")
+    if type(effective_date) is not date:
+        raise CurrentStateClosureError("Closure requires its business date.")
+    request_key = str(request_key).strip()
+    if not request_key or len(request_key) > 120:
+        raise CurrentStateClosureError(
+            "Closure requires a request key up to 120 characters."
+        )
+
+    loan = PawnLoan.objects.select_for_update().select_related("series").get(pk=loan_id)
+    require_loan_action(loan, actor, "loan.release")
+    existing = PawnLoanRelease.objects.filter(
+        loan=loan, request_key=request_key, loan_event__isnull=True
+    ).first()
+    if existing is not None:
+        return CurrentStateClosureResult(
+            loan=loan, release=existing, already_closed=True
+        )
+    if loan.state != "ACTIVE":
+        raise CurrentStateClosureError("Only an active loan can be closed.")
+    if effective_date < loan.loan_date or effective_date > timezone.localdate():
+        raise CurrentStateClosureError(
+            "Closure date must be between the loan date and today."
+        )
+    try:
+        balance = PawnLoanCurrentBalance.objects.select_for_update().get(loan=loan)
+    except PawnLoanCurrentBalance.DoesNotExist as exc:
+        raise CurrentStateClosureError(
+            "The loan has no current-state balance."
+        ) from exc
+    if balance.source != PawnLoanCurrentBalance.Source.CURRENT_STATE:
+        raise CurrentStateClosureError("A legacy shadow balance cannot be closed here.")
+    if balance.revision != expected_revision:
+        raise CurrentStateClosureError(
+            "The loan balance changed; review closure again."
+        )
+    if settlement_amount is None and balance.total_due != 0:
+        raise CurrentStateClosureError(
+            "Pay the accepted balance in full before closure."
+        )
+    if settlement_amount is not None and settlement_amount != balance.total_due:
+        raise CurrentStateClosureError(
+            "The settlement amount changed. Review it again."
+        )
+    if effective_date < balance.position_date:
+        raise CurrentStateClosureError(
+            "Release cannot precede the recorded balance date."
+        )
+
+    items = tuple(
+        PawnCollateralItem.objects.select_for_update().filter(loan=loan).order_by("pk")
+    )
+    if not items:
+        raise CurrentStateClosureError("Closure requires recorded collateral.")
+    if any(item.custody_state != "IN_VAULT" for item in items):
+        raise CurrentStateClosureError(
+            "All collateral must be in the vault before customer release."
+        )
+    if (
+        settlement_amount is not None
+        and expected_custody_revision != release_custody_revision(items)
+    ):
+        raise CurrentStateClosureError("Collateral changed. Review the handover again.")
+
+    principal = balance.principal_outstanding
+    interest = balance.interest_outstanding
+    fees = balance.fees_outstanding
+    payment = None
+    if balance.total_due:
+        payment = record_current_state_payment(
+            loan.pk,
+            actor=actor,
+            payment_date=effective_date,
+            principal_paid=principal,
+            interest_paid=interest,
+            fees_paid=fees,
+            note="Final payment at collateral release",
+            expected_revision=expected_revision,
+        )
+        balance.refresh_from_db()
+    release_number = allocate_release_number(series=loan.series, actor=actor).value
+    release = PawnLoanRelease.objects.create(
+        workspace_id=loan.workspace_id,
+        loan=loan,
+        release_number=release_number,
+        request_key=request_key,
+        effective_date=effective_date,
+        is_full_release=True,
+        settlement_amount=principal + interest + fees,
+        principal_amount=principal,
+        interest_amount=interest,
+        fee_amount=fees,
+        valuation_snapshot={
+            "profile": "current-state-release/1",
+            "balance_revision": balance.revision,
+            "payment_id": payment.pk if payment else None,
+        },
+        loan_event=None,
+        created_by=actor,
+    )
+    now = timezone.now()
+    for item in items:
+        PawnLoanReleaseItem.objects.create(
+            workspace_id=loan.workspace_id,
+            release=release,
+            collateral_item=item,
+            valuation_snapshot=_item_snapshot(item),
+            returned_at=now,
+        )
+        remove_collateral_from_storage(
+            item,
+            workflow_source="CURRENT_STATE_RELEASE",
+            source_reference=str(release.pk),
+            actor=actor,
+        )
+        PawnCollateralCustodyEvent.objects.create(
+            workspace_id=loan.workspace_id,
+            collateral_item=item,
+            release=release,
+            from_state=item.custody_state,
+            to_state="WITH_CUSTOMER",
+            effective_date=effective_date,
+            actor=actor,
+        )
+        item.custody_state = "WITH_CUSTOMER"
+        item.current_storage_location = None
+        item.save(
+            update_fields=("custody_state", "current_storage_location", "updated_at")
+        )
+
+    loan.state = "CLOSED"
+    loan.updated_by = actor
+    loan.save(update_fields=("state", "updated_by", "updated_at"))
+    balance.position_date = max(balance.position_date, effective_date)
+    balance.revision += 1
+    balance.updated_by = actor
+    balance.source_fingerprint = shadow_fingerprint(
+        shadow_values(loan, balance, balance.position_date)
+    )
+    balance.save(
+        update_fields=(
+            "position_date",
+            "revision",
+            "updated_by",
+            "source_fingerprint",
+            "updated_at",
+        )
+    )
+    LoanChangeLog.objects.create(
+        workspace_id=loan.workspace_id,
+        loan=loan,
+        event_kind="RELEASE_COMPLETED",
+        from_state="ACTIVE",
+        to_state="CLOSED",
+        actor=actor,
+        metadata={
+            "profile": "current-state-closure/1",
+            "release_id": release.pk,
+            "release_number": release.release_number,
+            "balance_revision": balance.revision,
+            "collateral_count": len(items),
+        },
+    )
+    return CurrentStateClosureResult(loan=loan, release=release)

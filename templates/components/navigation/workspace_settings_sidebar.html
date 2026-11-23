@@ -1,5 +1,5 @@
 {% load i18n %}
-{% load orgs_tags %}
+{% load orgs_tags loans_display %}{% uses_single_loan_entry ew as single_loan_entry %}
 {% navigation_actions as nav_actions %}
 {% if 'workspace.view' in nav_actions %}
 {% url 'workspace_slug_settings' workspace_slug=ew.slug as settings_href %}
@@ -16,7 +16,7 @@
 <a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Storage usage" %}</a>
 {% url 'workspace_slug_settings_numbering' workspace_slug=ew.slug as settings_href %}
 <a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Loan setup" %}</a>
-{% if 'workspace.transfer' in nav_actions %}
+{% if not single_loan_entry and 'workspace.transfer' in nav_actions %}
 {% url 'workspace_loans:loan_workflow_settings' workspace_slug=ew.slug as workflow_href %}
 <a class="nav-link mgmt-nav-link {% if request.path == workflow_href %}active{% endif %}" href="{{ workflow_href }}">{% translate "Loan workflow" %}</a>
 {% endif %}

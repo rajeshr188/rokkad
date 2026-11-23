@@ -95,6 +95,14 @@ test('keyboard submission defaults to save without needing a clicked button', ()
   assert.equal(h.save.textContent, 'Saving…');
 });
 
+test('skipping an earlier number retains its own submit action', () => {
+  const h = harness();
+  h.submit({value: 'skip-earlier', textContent: 'Skip this number'});
+  assert.equal(h.form.fields.find(row => row.name === 'action').value, 'skip-earlier');
+  assert.match(h.status.textContent, /Marking the earlier number as skipped/);
+  assert.equal(h.save.disabled, true);
+});
+
 test('SIMPLE review survives preflight and keyboard submit; Save draft stays distinct', () => {
   const h = harness(true);
   h.submit(h.review, true);

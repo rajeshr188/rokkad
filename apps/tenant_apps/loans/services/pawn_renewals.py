@@ -1044,6 +1044,8 @@ def reverse_pawn_loan_renewal(
     actor,
 ) -> PawnRenewalReversalResult:
     renewal = _locked_renewal(renewal_id)
+    if renewal.is_current_state:
+        raise PawnRenewalError("This renewal uses current-state servicing.")
     if renewal.valuation_snapshot.get("recorded_admission"):
         raise PawnRenewalError(
             "Admitted paper renewal requires a complete history correction review."

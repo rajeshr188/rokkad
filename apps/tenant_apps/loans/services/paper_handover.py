@@ -90,7 +90,24 @@ def confirmation_record_for(release):
 def release_document_fingerprint(release):
     from apps.tenant_apps.loans.selectors.recorded_settlements import current_settlement
 
-    fingerprint = current_settlement(release.loan_event).payload_fingerprint
+    event = getattr(release, "loan_event", None)
+    if event is None:
+        fingerprint = _digest(
+            {
+                "profile": "current-state-release/1",
+                "release_id": release.pk,
+                "number": release.release_number,
+                "date": release.effective_date.isoformat(),
+                "loan": release.loan_id,
+                "items": list(
+                    release.items.order_by("pk").values_list(
+                        "collateral_item_id", flat=True
+                    )
+                ),
+            }
+        )
+    else:
+        fingerprint = current_settlement(event).payload_fingerprint
     handover = confirmation_for(release)
     from .mistaken_closures import correction_for
 

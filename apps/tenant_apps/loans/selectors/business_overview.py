@@ -17,6 +17,7 @@ from .balances import (
     _optional_policy_snapshot,
 )
 from .dashboard_health import get_dashboard_health_summary
+from .current_position import get_current_state_position_overrides
 from .khata_summary import portfolio_summary
 from apps.tenant_apps.loans.models import KhataAccount
 
@@ -91,8 +92,24 @@ def get_business_overview(*, workspace, activity_start=None, activity_end=None):
         )
         .order_by("pk")
     )
-    for loan in rows.iterator(chunk_size=BALANCE_BATCH_SIZE):
+    rows = list(rows.iterator(chunk_size=BALANCE_BATCH_SIZE))
+    overrides = get_current_state_position_overrides(
+        (loan.pk for loan in rows), as_of_date=today
+    )
+    for loan in rows:
         try:
+            if loan.pk in overrides.errors:
+                raise PawnLoanBalanceSelectorError(overrides.errors[loan.pk])
+            current = overrides.positions.get(loan.pk)
+            if current is not None:
+                if (
+                    not current.principal_outstanding.is_finite()
+                    or not current.recorded_interest_outstanding.is_finite()
+                ):
+                    raise PawnLoanBalanceSelectorError("Non-finite recorded balance.")
+                principal += current.principal_outstanding
+                interest += current.recorded_interest_outstanding
+                continue
             # Opening corrections consult this same relation cache. Retain all
             # source events there, but fold/check only today's financial rows.
             # A separate to_attr caused one correction query per imported loan.

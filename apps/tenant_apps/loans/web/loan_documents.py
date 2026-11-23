@@ -186,15 +186,18 @@ def pawn_loan_ticket_pdf(request, pk):
                     ),
                 )
         payload = PawnLoanDocumentProjectionBuilder.loan_ticket(loan)
+        source_fingerprint = (
+            borrower_document_fingerprint(loan, approval.fingerprint)
+            if approval
+            else PawnLoanDocumentProjectionBuilder.current_state_ticket_source(loan)
+        )
         response = _configurable_document_response(
             request,
             payload=payload,
             loan=loan,
             source_type="PawnLoan",
             source_id=loan.pk,
-            source_fingerprint=borrower_document_fingerprint(
-                loan, approval.fingerprint
-            ),
+            source_fingerprint=source_fingerprint,
         )
         if response is not None:
             return response
@@ -408,7 +411,9 @@ def pawn_loan_renewal_pdf(request, renewal_pk):
         loan=renewal.source_loan,
         source_type="PawnLoanRenewal",
         source_id=renewal.pk,
-        source_fingerprint=renewal.settlement_event.payload_fingerprint,
+        source_fingerprint=PawnLoanDocumentProjectionBuilder.renewal_source_fingerprint(
+            renewal
+        ),
     )
     if response is not None:
         return response

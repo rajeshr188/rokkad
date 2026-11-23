@@ -577,6 +577,9 @@ class LoanNumberSequence(WorkspaceOwnedModel):
     prefix = models.CharField(max_length=24, blank=True)
     width = models.PositiveSmallIntegerField(default=5)
     next_number = models.PositiveBigIntegerField(default=1)
+    starting_number = models.PositiveBigIntegerField(null=True, blank=True)
+    live_start_date = models.DateField(null=True, blank=True)
+    skipped_earlier_numbers = models.JSONField(default=list, blank=True)
     maximum_number = models.PositiveBigIntegerField(default=10000)
     is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -603,6 +606,20 @@ class LoanNumberSequence(WorkspaceOwnedModel):
             models.CheckConstraint(
                 condition=Q(next_number__gt=0),
                 name="loans_sequence_next_positive",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(starting_number__isnull=True, live_start_date__isnull=True)
+                    | Q(
+                        document_kind="PAWN_LOAN",
+                        starting_number__isnull=False,
+                        live_start_date__isnull=False,
+                        starting_number__gt=0,
+                        starting_number__lte=models.F("next_number"),
+                        maximum_number__gte=models.F("starting_number"),
+                    )
+                ),
+                name="loans_sequence_live_boundary_valid",
             ),
             models.CheckConstraint(
                 condition=Q(maximum_number__gt=0),
@@ -1844,6 +1861,8 @@ class PawnLoanRelease(models.Model):
     valuation_snapshot = models.JSONField(default=dict)
     loan_event = models.OneToOneField(
         PawnLoanEvent,
+        null=True,
+        blank=True,
         on_delete=models.PROTECT,
         related_name="release",
     )
@@ -1887,6 +1906,8 @@ class PawnLoanRelease(models.Model):
 
     @property
     def interest_concession_amount(self):
+        if self.loan_event_id is None:
+            return Decimal("0")
         return Decimal(
             str(
                 self.loan_event.payload.get("values", {}).get(
@@ -1897,6 +1918,8 @@ class PawnLoanRelease(models.Model):
 
     @property
     def interest_concession_reason(self):
+        if self.loan_event_id is None:
+            return ""
         return (self.loan_event.payload.get("release") or {}).get(
             "interest_concession_reason", ""
         )
@@ -2783,13 +2806,18 @@ class PawnLoanRenewal(models.Model):
         default=Decimal("0"),
     )
     valuation_snapshot = models.JSONField(default=dict)
+    is_current_state = models.BooleanField(default=False, db_default=False)
     settlement_event = models.OneToOneField(
         PawnLoanEvent,
+        null=True,
+        blank=True,
         on_delete=models.PROTECT,
         related_name="renewal_settlement",
     )
     opening_event = models.OneToOneField(
         PawnLoanEvent,
+        null=True,
+        blank=True,
         on_delete=models.PROTECT,
         related_name="renewal_opening",
     )
@@ -2812,6 +2840,22 @@ class PawnLoanRenewal(models.Model):
     class Meta:
         ordering = ("-renewal_date", "-id")
         constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        is_current_state=True,
+                        settlement_event__isnull=True,
+                        opening_event__isnull=True,
+                        catch_up_accrual__isnull=True,
+                    )
+                    | models.Q(
+                        is_current_state=False,
+                        settlement_event__isnull=False,
+                        opening_event__isnull=False,
+                    )
+                ),
+                name="loans_renewal_event_source_valid",
+            ),
             models.UniqueConstraint(
                 fields=("workspace", "renewal_number"),
                 name="loans_renewal_workspace_number_uniq",

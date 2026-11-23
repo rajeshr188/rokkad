@@ -1,11 +1,302 @@
 ---
 status: active
 owner: project
-updated: 2026-11-17
+updated: 2026-11-21
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## JCL pawn ticket parity
+
+New current-state loans use the loan's configured ticket layout and print
+profile. Precision tickets project the recorded loan and collateral directly,
+and a repeat print returns the first issued PDF. The isolated JCL preview
+rendered the saved JCL A4 Side By Side profile with the four exact production
+background files. The landscape A4 original and duplicate were visible in
+VS Code's PDF viewer. The production configuration was read for the rehearsal
+and no production data or code was changed.
+
+## JCL browser rehearsal · 23 November 2026
+
+On the isolated production restore, VS Code browser rehearsal passed a prior-day
+partial payment followed by next-day collection and collateral return. A two-loan
+current-state batch committed ₹875, but its receipt initially returned HTTP 500
+because the legacy batch selector expected a financial event on every release.
+The receipt now opens with the selector patch and shows the original batch
+without resubmission. Deployment and JCL activation remain on hold pending
+verification of the release candidate.
+
+JCL requires current-state renewal before pilot activation. The restored
+production copy showed seven recent renewals, all top-ups retaining all
+pledged items and deducting successor advance interest and fees. Two issued
+the successor in another series. The
+[accepted renewal contract](adr/2026-11-23-current-state-renewal.md) records
+the pilot workflow and acceptance checks. Production remains at the
+verified baseline while the renewal is verified.
+
+Legacy servicing eligibility now rejects loans with an accepted current-state
+balance, including converted loans that retain the old agreement history.
+Current-state balance servicing and compatible payoff suggestions remain
+available through loan detail.
+
+Pilot rehearsal started on 23 November. The focused lending and workbook run
+passed 46 tests at `57d2eb3d`. The PR check exposed stale tests and documentation
+links from the retired guide and branch formatting issues. Those are addressed
+in the rehearsal follow-up. Production-shaped staging and owner acceptance
+are still pending.
+
+Individual and bulk release can collect a current-state loan's recorded
+remaining balance and return collateral together. The release rechecks the
+reviewed balance and collateral before writing, and bulk release retains its
+all-or-nothing transaction across both balance sources.
+
+Current-state loans without a saved agreement valuation method use calculated
+metal value when the applicable monitoring policy asks for the original method.
+Loan detail shows the effective policy scope and date and suppresses older
+assessments calculated with a different policy or method.
+
+The pilot setup checklist links to Business Data for earlier loans and
+continues directly to licence and numbering. The legacy paper-loan setup
+choices remain available outside the pilot.
+
+The loan journey guide has been removed. Current-state detail now foregrounds
+borrower and agreement details, accepted balances, payment and release actions,
+and ticket printing. The collateral tab exposes individual and combined labels,
+photos, appraisal history and storage actions. The current-state renewal writer
+is still pending the renewal contract identified in the transition plan.
+
+Pilot settings now omit the legacy New Loan path and approval/payout choices
+from navigation and business setup. Use New Loan for live entry and Business
+Data for earlier loans. Legacy settings remain available outside the pilot.
+
+Current-state servicing now surfaces the total recorded due and links to
+retained approval-backed tickets and available release memos. The ticket endpoint
+also renders a printable current record for current-state loans without an approval
+snapshot. An automatically calculated payoff remains open before final review.
+The balance date also advances on payment and cannot establish the date through
+which interest was last accounted for.
+The first read-only payoff estimate reuses the legacy servicing calculator for
+a supported, unchanged activation. Other positions show that a suggestion is
+unavailable. Authorized staff can confirm or adjust total outstanding interest
+through a chosen date, with a reason and stale-balance protection. Confirmation
+updates the accepted balance separately from payment and release.
+The servicing detail now links to Loan Health for users with loan setup access.
+Loan Health snapshot refresh now uses accepted balances for activated loans.
+A regression test verifies that a principal payment invalidates the snapshot
+and that refreshing uses the reduced recorded exposure.
+PR #51 stays unmerged during this work.
+The pilot Business Data page now offers historical preview and apply alongside
+empty-Workspace restore. Preview checks workbook structure, loan numbers, dates
+and balance rules without writing rows. Preview also validates collateral and
+payments using the same row builders as Apply. It also checks existing customer
+code conflicts, customer fields, new addresses, loan terms, accepted balances
+and release references. Apply repeats boundary checks under lock and validates
+model fields before committing the workbook.
+After saving an active loan, its detail page shows a one-time confirmation with
+the official number, ticket and next-entry shortcuts.
+Legacy detail URLs for current-state loans redirect to their servicing page
+even after pilot origination is switched off. Existing current-state loans
+remain serviceable. Legacy loans and document endpoints keep their routes.
+Pilot loan detail now shows the accepted balance and saved monitoring up front.
+Servicing and correction forms open on demand; unavailable monitoring is explicit.
+Documents & history lists retained documents and the latest recorded changes.
+Collateral detail shows item facts and photographs through the existing
+Workspace-authorized document route.
+Pilot entry shows a rate-based metal estimate even when lending uses a
+staff-entered appraisal; the estimate does not overwrite that appraisal.
+Loan Health administrators can refresh the saved assessment from active detail
+without leaving the loan or changing its recorded balance.
+The overview shows actual loan date, agreement terms, borrower context, and
+the next servicing action allowed by the recorded balance and custody.
+The pilot detail uses Bootstrap-styled tabs with same-series Previous and Next
+navigation, borrower photo and actions, and recorded-by information.
+Ordinary pilot entry now issues only the next automatic number and starts from
+the original principal. The fixed series boundary and incremental historical
+XLSX admission are available in the pilot. Nullable boundary fields are additive; existing
+series are not assigned inferred boundaries or renumbered.
+New pilot series set the live starting number and date at creation; the
+starting number initializes only loan issuance, not release numbering.
+The historical workbook service checks the verified boundary in preview and
+again under the sequence lock at apply. Historical batches can add unused
+loans to a populated Workspace, reusing matching customer codes without
+overwriting them. Rates are excluded. Owners can preview and apply from Business
+Data. An empty-Workspace restore continues a bounded series above its highest
+restored number. The legacy range reservation cannot advance a live series
+with a starting boundary.
+Pilot New Loan uses one live-entry form and assigns the next number.
+Earlier loans use Business Data historical import. Owners can import into
+a stopped historical series or continue a register by setting its live
+starting number after the last issued paper number. The legacy entry
+preference and register-reservation links are hidden in pilot setup.
+Previously skipped numbers remain reserved.
+Legacy business packages keep their published setup schema for existing
+series. A series with a live boundary requires Business Data and explicit
+destination setup because the legacy package cannot carry that boundary.
+The pilot uses one entry form. Keeping an existing number and entering a
+separately dated outstanding balance are independent options. Matching, unused
+numbers are preserved under the series lock without moving the live counter.
+Automatic pilot issuance skips occupied numbers; workbook loan imports also
+leave the counter alone. HTTP regression tests
+exercise the pilot save and preserve legacy paper entry outside the pilot.
+Explicit archive and old-series entry remain on their compatibility routes.
+The cutover order now explicitly requires pilot servicing access before
+production activation. A flag-off release may review shadows, but it must
+not activate real loans or treat disabling the flag as a servicing rollback.
+The per-loan activation command now also rejects apply while servicing is off;
+review remains available.
+The rollout now also requires an explicit Workspace slug for loan entry,
+servicing, activation and workbook import. An empty list enables no Workspaces.
+
+## Current-state preview (22 November 2026)
+
+[Draft PR #51](https://github.com/rajeshr188/rokkad/pull/51) is open against `main`.
+An isolated localhost preview migrated a fresh PostgreSQL database through
+`loans.0107`. Authenticated legacy and current-state detail pages loaded for
+fictional loans. The legacy loan activated at 1,020 in a rehearsal transaction,
+redirected to its current-state detail, and returned to its legacy detail when
+that transaction rolled back. A separate local copy committed activation and a
+100 principal payment, then was backed up and restored to a fresh database.
+The restricted runtime role verified the payment and 920 outstanding in the
+correct Workspace context. Production rollout awaits verification and owner review.
+
+Preview feedback identified a regression in New Loan. The branch now uses the
+existing counter entry form for borrower search, collateral editing, estimates,
+date and number preview. The final payout action uses the current-state writer.
+The refreshed preview verified that **Save active loan** uses one confirmation
+and the existing loan date. A fictional save created a 500 current-state
+balance dated to the entered loan date. Broader regression verification remains open.
+
+## Current-state lending direction (21 November 2026)
+
+The owner selected a simpler ordinary Pawn boundary. Current accepted loan,
+payment, collateral, rate and valuation records will drive business behavior;
+authorized corrections may update operational truth atomically with lightweight
+before/after audit. Explicit payments/custody, Workspace isolation, authorization,
+backups and required issued documents remain. Monitoring consumes one canonical
+current loan position plus current valuation, rates and maturity/default rules.
+
+The accepted [decision](adr/2026-11-21-current-state-lending-architecture.md) and
+[transition plan](plans/current-state-lending-transition-20261121.md) supersede
+further evidence-heavy expansion for ordinary Pawn. This checkpoint changes no
+application, schema, production data, import or retained evidence. The first code
+slice is a compatibility current-position read boundary, parity tests and Loan
+Health adoption; writers and retirement remain later gated phases.
+
+That first slice is now implemented locally on the isolated transition branch.
+`CurrentLoanPosition` adapts the existing supported financial inputs, exposure and
+delinquency readers; Loan Health risk calculation and snapshot refresh consume it.
+It is request-local and Workspace/date-bound, stores no balance and changes no
+writer, migration, import or production data. Ruff and Django checks pass; 11
+focused current-position/efficiency tests and 41 broader risk/monitoring tests pass.
+See the [implementation record](implementation/current-state-position-slice-20261121.md).
+
+Ordinary active-loan detail now prepares that position from its existing shared
+inputs and exposes it alongside unchanged balance/collection/exposure context.
+The 36 counter workflow/detail tests pass. Borrower and dashboard aggregates remain
+on their existing readers until their recorded-versus-collection semantics are
+explicitly mapped; no broad caller replacement is inferred.
+
+The [current read inventory](implementation/current-state-read-inventory-20261121.md)
+classifies borrower, Party, dashboard, directory, reports and servicing callers.
+A bounded current-state overlay now loads accepted balances and custody in at most
+two constant queries and returns per-loan errors. Borrower warning, Party history,
+Workspace dashboard, business overview and portfolio summary prefer those accepted
+rows while preserving existing legacy readers and unknown handling for other loans.
+Historical reports and operation-specific servicing remain intentionally separate.
+The combined 61-test selector, aggregate, query-bound and native-recovery suite passes.
+
+A per-loan operator command now closes the safe cutover gap without adding a bulk
+conversion system. Its default review refreshes a non-authoritative shadow and
+prints plain totals; activation requires the exact reviewed revision/fingerprint,
+fresh legacy parity and explicit accepted interest when needed. Workspace
+administration and business-write checks apply. The production-safe release order
+is documented in the [cutover record](implementation/current-state-cutover-20261121.md).
+The broader local release selection now passes 148 tests across workbook exchange,
+current-state reads/writers/UI, monitoring risk, aggregate/query behavior and native
+recovery. Django checks and migration-drift checks also pass. Hosted exact-revision
+checks remain a post-push gate, not an inferred result.
+
+An expand-only shadow balance is implemented locally as migration `loans.0102`.
+No production or test migration runs automatically outside the normal migration
+workflow, no rows are backfilled, and no caller reads the table. Forced RLS,
+composite Workspace/loan integrity, non-negative amounts, idempotent legacy shadow
+sync and the `CURRENT_STATE` overwrite guard are tested. This is a parity bridge,
+not cutover authority.
+
+The next expand-only checkpoint adds an unreachable explicit current-state payment
+and void service in migration `loans.0103`. It operates only on a balance already
+marked `CURRENT_STATE`, uses revision locking, rejects overpayment, updates amounts
+atomically, invalidates monitoring and writes one compact before/after audit row.
+Both new tables are forced-RLS and Workspace/loan constrained. No route, form,
+automatic activation or production writer uses them. See the
+[writer foundation](implementation/current-state-writer-foundation-20261121.md).
+
+An internal read-only five-sheet XLSX exporter now covers Customers, Loans,
+Collateral, Payments and Rates with plain typed values and stable relationship
+keys. It prefers an accepted current-state balance when present and otherwise uses
+the supported recorded-position reader; it never writes. Formula injection is
+neutralized and focused contract tests pass 3 of 3. There is no route or import
+commit path yet. See the [XLSX record](implementation/simple-business-xlsx-20261121.md).
+
+The exact workbook now also has a strict preview parser. It rejects
+formulas, structural drift, duplicate IDs, broken cross-sheet references and
+unsafe package features, then returns plain rows/counts without writes. The
+expanded exporter/parser selection passes 5 of 5.
+
+An internal atomic apply boundary now imports the validated current rows only into
+an empty prepared Workspace using existing licence, series and product setup. It
+creates no staging records, manifests, source identities or lifecycle history;
+any bad row rolls back all business rows and number-sequence movement. Terminal
+current rates and closed-loan release references now round-trip. The 2 focused
+database apply/rollback tests pass. No enabled route or production data,
+deployment or existing Workspace is changed.
+
+The business exchange now has a minimal owner page behind
+`SIMPLE_BUSINESS_EXCHANGE_ENABLED`, which defaults off. Both routes are invisible
+while disabled. Enabled route tests prove an authorized fictional owner can export
+and atomically import the exact workbook; the service still refuses nonempty
+targets. The flag has not been enabled, no navigation advertises it, and no
+production rehearsal or deployment has been authorized.
+
+A guarded per-loan activation boundary is now implemented locally. It locks and
+revalidates the reviewed shadow against fresh legacy debt, rejects stale identity
+or integrity warnings, and requires unposted collection interest to be accepted at
+the exact freshly calculated amount before materializing it. Authority change,
+revision increment and compact audit are atomic. The service has no route or bulk
+entry point; focused activation/payment tests pass.
+
+An internal current-state origination/payout command now commits a numbered ACTIVE
+loan, collateral and accepted balance atomically with one compact audit. It creates
+no approval/disbursal snapshot, financial event, repayment schedule or payout
+evidence. The canonical position reader consumes authoritative current balances
+directly and continues to feed monitoring. Focused origination/current-position
+tests pass 10 of 10. No route exposes the command. See the
+[implementation record](implementation/current-state-origination-20261121.md).
+
+The internal writer can now close a zero-balance current-state loan and release all
+in-vault collateral atomically. It allocates the normal release number and preserves
+the required immutable release memo without creating a financial lifecycle event.
+Existing event-backed release documents remain compatible. Focused closure tests
+pass 4 of 4; no route exposes the service. See the
+[closure record](implementation/current-state-closure-20261121.md).
+
+Internal owner-correction services now update complete current loan/balance or
+collateral rows under revision locking, validation and one concise before/after
+audit. Stale submissions roll back, custody remains outside the detail-correction
+path, and monitoring is invalidated. Focused current-state workflow tests pass 6
+of 6. No route exposes corrections. See the
+[correction record](implementation/current-state-corrections-20261121.md).
+
+A minimal current-state owner workflow now connects those internal writers behind
+`CURRENT_STATE_LENDING_ENABLED`, which defaults off. Enabled fictional traffic can
+originate/payout, correct loan or collateral rows, record and void split payments,
+and close a zero-balance loan with collateral return. Current-state detail routing
+changes only while enabled; legacy loans retain existing behavior. Payment services
+now enforce `loan.repay` and owner/setup authority for voiding independently of the
+page. The end-to-end journey and default-off route are tested. The flag has not
+been enabled and production remains unchanged. See the
+[owner UI record](implementation/current-state-owner-ui-20261121.md).
 
 This file owns the current source/release ledger. Use the [active plan](plans/active.md)
 for selected next work and [Memory](AGENT_MEMORY.md) for durable rules. Historical

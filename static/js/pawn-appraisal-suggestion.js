@@ -5,6 +5,7 @@ function initPawnAppraisalSuggestion() {
   const series = document.getElementById('id_series');
   if (!container || !date || !window.htmx) return;
   const form = container.closest('form');
+  const currentState = !!container.closest('[data-new-loan-entry]')?.querySelector('[data-current-state-entry]');
   const states = new WeakMap();
   const field = (row, name) => row.querySelector(`[name$="-${name}"]`);
   function initialise(row) {
@@ -14,7 +15,7 @@ function initPawnAppraisalSuggestion() {
     panel.className = 'form-text';
     panel.setAttribute('role', 'status');
     panel.setAttribute('aria-live', 'polite');
-    panel.setAttribute('hx-params', 'metal,gross_weight,net_weight,purity,as_of,request_key,series,appraisal,principal');
+    panel.setAttribute('hx-params', 'metal,gross_weight,net_weight,purity,as_of,request_key,series,appraisal,principal,show_metal_estimate');
     const guidance = row.querySelector('[data-direct-valuation-guidance]');
     if (guidance) guidance.append(panel);
     else input.insertAdjacentElement('afterend', panel);
@@ -28,7 +29,7 @@ function initPawnAppraisalSuggestion() {
     panel.addEventListener('htmx:afterSwap', () => {
       const result = panel.querySelector('[data-appraisal-result]');
       if (result?.dataset.requestKey !== String(state.key) || row.hidden) return;
-      if (!state.manual && result.dataset.value) fill(state, result.dataset.value);
+      if (!state.manual && result.dataset.value && form?.dataset.valuationMethod !== 'LATEST_APPRAISAL') fill(state, result.dataset.value);
     });
     panel.addEventListener('click', event => {
       if (!event.target.closest('[data-apply-appraisal]')) return;
@@ -46,16 +47,18 @@ function initPawnAppraisalSuggestion() {
     clearTimeout(state.timer);
     state.key += 1;
     htmx.trigger(state.panel, 'htmx:abort');
-    state.panel.hidden = form?.dataset.valuationMethod === 'LATEST_APPRAISAL'
+    const manualAppraisal = form?.dataset.valuationMethod === 'LATEST_APPRAISAL';
+    state.panel.hidden = (!currentState && manualAppraisal)
       || !!form?.elements.namedItem('ltv_override_ratio')?.value;
     if (state.panel.hidden) { state.panel.replaceChildren(); return; }
-    if (!state.manual && !preserveAppraisal) fill(state, '');
+    if (!manualAppraisal && !state.manual && !preserveAppraisal) fill(state, '');
     const values = {
       metal: field(row, 'metal').value, gross_weight: field(row, 'gross_weight').value,
       net_weight: field(row, 'net_weight').value, purity: field(row, 'purity_percentage').value,
       as_of: date.value, request_key: state.key,
       series: series?.value || '', appraisal: state.input.value,
       principal: field(row, 'allocated_principal').value,
+      show_metal_estimate: currentState ? '1' : '',
     };
     if (row.hidden || field(row, 'DELETE')?.checked) { state.panel.replaceChildren(); return; }
     if (!values.as_of || !values.gross_weight || !values.net_weight || !values.purity) {

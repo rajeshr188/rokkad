@@ -30,6 +30,7 @@ from apps.tenant_apps.loans.forms import (
     PawnDraftSplitForm,
     PawnTransitionReasonForm,
     PawnImmediateCompletionForm,
+    PawnCurrentStateConfirmationForm,
 )
 from apps.tenant_apps.loans.models import PawnCollateralItem, PawnLoan
 from apps.tenant_apps.loans.services.origination_settings import (
@@ -211,9 +212,14 @@ def pawn_draft_amounts(request):
 @never_cache
 @preserve_counter_return
 def pawn_loan_create(request):
+    from apps.tenant_apps.loans.current_state_rollout import (
+        current_state_lending_enabled,
+    )
+
     from .entry_presentation import entry_presentation, presentation_errors
 
-    selected, presentation = entry_presentation(request)
+    current_state = current_state_lending_enabled(request.loans_workspace)
+    selected, presentation = entry_presentation(request, current_state=current_state)
     request.loan_entry_presentation = presentation
     if presentation["entry_path_blocked"]:
         return render(
@@ -316,14 +322,22 @@ def pawn_loan_create(request):
             "can_override_interest": request.loans_workspace_access.can("loan.approve")
         },
     )
-    can_complete_new_loan = _can_review_payout(request)
-    completion_form = PawnImmediateCompletionForm(
-        (
-            request.POST
-            if request.method == "POST" and request.POST.get("action") == "complete"
-            else None
-        ),
-        initial={"effective_date": timezone.localdate()},
+    can_complete_new_loan = (
+        request.loans_workspace_access.can("loan.disburse")
+        if current_state
+        else _can_review_payout(request)
+    )
+    completion_data = (
+        request.POST
+        if request.method == "POST" and request.POST.get("action") == "complete"
+        else None
+    )
+    completion_form = (
+        PawnCurrentStateConfirmationForm(completion_data)
+        if current_state
+        else PawnImmediateCompletionForm(
+            completion_data, initial={"effective_date": timezone.localdate()}
+        )
     )
     economics_preview = None
     if request.method == "GET" or (presentation["entry_changing"] and not token):
@@ -361,8 +375,15 @@ def pawn_loan_create(request):
                         photos=_draft_photo_inputs(formset),
                         actor=request.user,
                         token=token,
-                        effective_date=completion_form.cleaned_data["effective_date"],
+                        effective_date=(
+                            command.loan_date
+                            if current_state
+                            else completion_form.cleaned_data["effective_date"]
+                        ),
+                        current_state=current_state,
                     )
+            elif current_state:
+                raise ValueError("Confirm the payout to record this loan.")
             else:
                 loan, created = submit_new_draft(
                     command,
@@ -374,6 +395,13 @@ def pawn_loan_create(request):
             _add_pawn_draft_error(form, formset, exc)
         else:
             if loan is not None:
+                if current_state:
+                    request.session["current_state_loan_saved"] = loan.pk
+                    return redirect(
+                        "workspace_loans:current_state_detail",
+                        pk=loan.pk,
+                        workspace_slug=request.workspace.slug,
+                    )
                 if request.POST.get("action") == "complete":
                     messages.success(
                         request,
@@ -394,6 +422,7 @@ def pawn_loan_create(request):
             "formset": formset,
             "completion_form": completion_form,
             "can_complete_new_loan": can_complete_new_loan,
+            "current_state_entry": current_state,
             "can_manage_loan_setup": request.loans_workspace_access.can(
                 "workspace.settings.manage"
             ),
@@ -402,7 +431,7 @@ def pawn_loan_create(request):
             "photos_required": collateral_photos_required(request.loans_workspace.pk),
             "can_review_loan": True,
             "submission_reference_error": token_error,
-            **_pawn_number_preview_context(form),
+            **_pawn_number_preview_context(form, current_state=current_state),
             **routine_entry_context(request, form, purpose="direct"),
             **layout_context,
             **presentation,
@@ -771,9 +800,16 @@ def pawn_loan_cancel(request, pk):
     return _reason_transition(request, pk, "cancel")
 
 
-def _safe_preview(series, kind):
+def _safe_preview(series, kind, *, current_state=False):
     try:
-        return {"value": preview_number(series=series, document_kind=kind).value}
+        preview = {
+            "value": preview_number(
+                series=series,
+                document_kind=kind,
+                skip_occupied_pawn_numbers=current_state,
+            ).value
+        }
+        return preview
     except NumberAllocationError as exc:
         return {"error": str(exc)}
     except ValueError as exc:
@@ -825,10 +861,12 @@ def _add_pawn_draft_error(form, formset, exc):
     form.add_error(None, str(exc))
 
 
-def _pawn_number_preview_context(form):
+def _pawn_number_preview_context(form, *, current_state=False):
     """Preview selectable series without reserving or consuming a number."""
     previews = {
-        str(series.pk): _safe_preview(series, LoanDocumentKind.PAWN_LOAN)
+        str(series.pk): _safe_preview(
+            series, LoanDocumentKind.PAWN_LOAN, current_state=current_state
+        )
         for series in form.fields["series"].queryset
     }
     selected = str(form["series"].value() or "")

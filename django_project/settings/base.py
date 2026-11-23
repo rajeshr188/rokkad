@@ -431,6 +431,16 @@ BILLING_RECURRING_WORKSPACE_IDS = env.list(
     "BILLING_RECURRING_WORKSPACE_IDS", default=[]
 )
 
+# Keep the simple current-row exchange private until a fictional Workspace rehearsal.
+SIMPLE_BUSINESS_EXCHANGE_ENABLED = env.bool(
+    "SIMPLE_BUSINESS_EXCHANGE_ENABLED", default=False
+)
+# New current-row loan writers remain private until the transition rehearsal passes.
+CURRENT_STATE_LENDING_ENABLED = env.bool("CURRENT_STATE_LENDING_ENABLED", default=False)
+CURRENT_STATE_LENDING_WORKSPACE_SLUGS = env.list(
+    "CURRENT_STATE_LENDING_WORKSPACE_SLUGS", default=[]
+)
+
 THOUSAND_SEPARATOR = ","
 DECIMAL_SEPARATOR = "."
 

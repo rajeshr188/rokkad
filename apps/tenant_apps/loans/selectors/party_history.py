@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from django.core.paginator import Paginator
@@ -10,6 +10,7 @@ from apps.tenant_apps.loans.domain import PawnLoanState
 from apps.tenant_apps.loans.models import PawnLoan
 
 from .loan_summary import get_loan_summary
+from .current_position import get_current_state_position_overrides
 
 
 @dataclass(frozen=True)
@@ -36,13 +37,13 @@ class PartyPawnLoanRow:
     collateral_preview: dict | None = None
 
 
-def _loan_row(loan: PawnLoan, *, as_of_date) -> PartyPawnLoanRow:
+def _loan_row(loan: PawnLoan, *, as_of_date, current=None) -> PartyPawnLoanRow:
     summary = (
         get_loan_summary(loan, as_of_date=as_of_date)
-        if loan.state == PawnLoanState.ACTIVE.value
+        if current is None and loan.state == PawnLoanState.ACTIVE.value
         else None
     )
-    balance = summary.balance if summary else None
+    balance = current or (summary.balance if summary else None)
 
     return PartyPawnLoanRow(
         pk=loan.pk,
@@ -50,9 +51,17 @@ def _loan_row(loan: PawnLoan, *, as_of_date) -> PartyPawnLoanRow:
         loan_type="PawnLoan",
         loan_date=loan.loan_date,
         status=loan.get_state_display(),
-        total_outstanding=getattr(balance, "total_due", None),
+        total_outstanding=(
+            getattr(balance, "recorded_total_due", None)
+            if current is not None
+            else getattr(balance, "total_due", None)
+        ),
         principal_due=getattr(balance, "principal_outstanding", None),
-        interest_due=getattr(balance, "interest_outstanding", None),
+        interest_due=(
+            getattr(balance, "recorded_interest_outstanding", None)
+            if current is not None
+            else getattr(balance, "interest_outstanding", None)
+        ),
         payment_count=0,
         total_payment_amount=Decimal("0"),
         unposted_payment_count=0,
@@ -100,7 +109,32 @@ def get_party_pawn_loan_history_summary(
     active = [loan for loan in loans if loan.state in active_states]
     closed = [loan for loan in loans if loan.state not in active_states]
     # The display limit must never truncate the borrower's outstanding balance.
-    active_rows = tuple(_loan_row(loan, as_of_date=as_of_date) for loan in active)
+    overrides = get_current_state_position_overrides(
+        (loan.pk for loan in active), as_of_date=as_of_date
+    )
+    active_rows = tuple(
+        _loan_row(
+            loan,
+            as_of_date=as_of_date,
+            current=overrides.positions.get(loan.pk),
+        )
+        for loan in active
+    )
+    if overrides.errors:
+        active_rows = tuple(
+            (
+                row
+                if row.pk not in overrides.errors
+                else replace(
+                    row,
+                    total_outstanding=None,
+                    principal_due=None,
+                    interest_due=None,
+                    fees_due=None,
+                )
+            )
+            for row in active_rows
+        )
     outstanding = sum(
         (
             row.total_outstanding
