@@ -7,6 +7,14 @@ tags: [status, release, housekeeping]
 
 # Status
 
+JCL requires current-state renewal before pilot activation. The restored
+production copy showed seven recent renewals, all top-ups retaining all
+pledged items and deducting successor advance interest and fees. Two issued
+the successor in another series. The
+[accepted renewal contract](adr/2026-11-23-current-state-renewal.md) records
+the pilot workflow and acceptance checks. Production remains at the
+verified baseline while the renewal is verified.
+
 Legacy servicing eligibility now rejects loans with an accepted current-state
 balance, including converted loans that retain the old agreement history.
 Current-state balance servicing and compatible payoff suggestions remain

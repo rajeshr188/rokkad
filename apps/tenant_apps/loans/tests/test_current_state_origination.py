@@ -1,6 +1,7 @@
 """Simple origination creates current rows without lifecycle evidence."""
 
 from decimal import Decimal
+from unittest.mock import patch
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from django.test import override_settings
@@ -11,6 +12,7 @@ from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanEntryPreference,
     LoanNumberSequence,
+    LoanSeries,
     LoanRiskSnapshot,
     PawnCollateralCustodyEvent,
     PawnLoanApprovalSnapshot,
@@ -20,6 +22,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanPayment,
     PawnLoanRelease,
     PawnLoanReleaseItem,
+    PawnLoanRenewal,
     RepaymentScheduleVersion,
 )
 from apps.tenant_apps.loans.documents.payloads import (
@@ -89,6 +92,114 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             width=5,
             maximum_number=10000,
         )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
+    def test_top_up_renewal_reviews_cash_retains_pledge_and_retries_once(self):
+        self.start_active_trial()
+        source = originate_current_state_loan(
+            self.command(), actor=self.actor, initial_interest=20, initial_fees=5
+        )
+        series = LoanSeries.objects.create(
+            workspace=self.tenant, license=source.license, code="R", name="Renewals"
+        )
+        LoanNumberSequence.objects.create(
+            workspace=self.tenant,
+            series=series,
+            document_kind="PAWN_LOAN",
+            prefix="RN-",
+            width=5,
+            maximum_number=10000,
+        )
+        item = source.collateral_items.get()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse(
+            "workspace_loans:pawn_loan_renew", args=[self.tenant.slug, source.pk]
+        )
+        self.assertContains(client.get(url), "Renew with a top-up")
+        data = {
+            "top_up": "100.00",
+            "series": series.pk,
+            "product": source.product_version_id,
+            "tenure_months": 6,
+        }
+        reviewed = client.post(url, data | {"action": "preview"})
+        self.assertContains(reviewed, "Settlement review")
+        self.assertEqual(reviewed.context["review"].net_payout, Decimal("75.00"))
+        token = reviewed.context["review_token"]
+        confirmation = {"action": "renew", "confirmed": "on", "review_token": token}
+
+        balance = source.current_balance
+        record_current_state_payment(
+            source.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=10,
+            expected_revision=balance.revision,
+        )
+        self.assertContains(
+            client.post(url, data | confirmation), "The renewal changed."
+        )
+        self.assertFalse(PawnLoanRenewal.objects.exists())
+
+        reviewed = client.post(url, data | {"action": "preview"})
+        confirmation["review_token"] = reviewed.context["review_token"]
+        with patch(
+            "apps.tenant_apps.loans.services.current_state_renewal.carry_storage_to_renewal_successor",
+            side_effect=ValueError("Storage transfer failed."),
+        ):
+            self.assertContains(
+                client.post(url, data | confirmation), "Storage transfer failed."
+            )
+        self.assertFalse(PawnLoanRenewal.objects.exists())
+        self.assertFalse(series.pawn_loans.exists())
+        self.assertEqual(LoanNumberSequence.objects.get(series=series).next_number, 1)
+        source.refresh_from_db()
+        self.assertEqual(source.state, "ACTIVE")
+        self.assertEqual(source.current_balance.total_due, 515)
+        response = client.post(url, data | confirmation)
+        self.assertEqual(response.status_code, 302)
+        renewal = PawnLoanRenewal.objects.get(source_loan=source)
+        successor = renewal.successor_loan
+        self.assertRedirects(
+            response,
+            reverse(
+                "workspace_loans:current_state_detail",
+                args=[self.tenant.slug, successor.pk],
+            ),
+        )
+        source.refresh_from_db()
+        self.assertEqual(source.state, "CLOSED")
+        self.assertEqual(source.current_balance.total_due, 0)
+        self.assertEqual(successor.current_balance.total_due, 590)
+        self.assertEqual(successor.series_id, series.pk)
+        self.assertNotEqual(source.loan_number, successor.loan_number)
+        self.assertEqual(
+            renewal.valuation_snapshot["net_cash_paid_to_customer"], "75.00"
+        )
+        self.assertIsNone(renewal.settlement_event_id)
+        self.assertFalse(
+            PawnLoanEvent.objects.filter(loan__in=[source, successor]).exists()
+        )
+        self.assertEqual(PawnLoanPayment.objects.filter(loan=source).count(), 1)
+        item.refresh_from_db()
+        self.assertEqual(item.custody_state, "RENEWAL_TRANSFERRED")
+        self.assertEqual(
+            successor.collateral_items.get(renewed_from=item).custody_state, "IN_VAULT"
+        )
+        self.assertRedirects(client.post(url, data | confirmation), response.url)
+        self.assertEqual(PawnLoanRenewal.objects.filter(source_loan=source).count(), 1)
+        memo = client.get(
+            reverse(
+                "workspace_loans:pawn_loan_renewal_pdf",
+                args=[self.tenant.slug, renewal.pk],
+            )
+        )
+        self.assertEqual(memo.status_code, 200)
+        self.assertEqual(memo["Content-Type"], "application/pdf")
 
     def command(self):
         borrower = Party.objects.create(display_name="Simple borrower")

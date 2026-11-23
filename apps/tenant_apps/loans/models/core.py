@@ -2806,13 +2806,18 @@ class PawnLoanRenewal(models.Model):
         default=Decimal("0"),
     )
     valuation_snapshot = models.JSONField(default=dict)
+    is_current_state = models.BooleanField(default=False, db_default=False)
     settlement_event = models.OneToOneField(
         PawnLoanEvent,
+        null=True,
+        blank=True,
         on_delete=models.PROTECT,
         related_name="renewal_settlement",
     )
     opening_event = models.OneToOneField(
         PawnLoanEvent,
+        null=True,
+        blank=True,
         on_delete=models.PROTECT,
         related_name="renewal_opening",
     )
@@ -2835,6 +2840,22 @@ class PawnLoanRenewal(models.Model):
     class Meta:
         ordering = ("-renewal_date", "-id")
         constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        is_current_state=True,
+                        settlement_event__isnull=True,
+                        opening_event__isnull=True,
+                        catch_up_accrual__isnull=True,
+                    )
+                    | models.Q(
+                        is_current_state=False,
+                        settlement_event__isnull=False,
+                        opening_event__isnull=False,
+                    )
+                ),
+                name="loans_renewal_event_source_valid",
+            ),
             models.UniqueConstraint(
                 fields=("workspace", "renewal_number"),
                 name="loans_renewal_workspace_number_uniq",

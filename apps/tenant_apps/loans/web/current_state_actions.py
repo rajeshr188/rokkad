@@ -288,6 +288,19 @@ def detail(request, pk):
             "monitoring_inputs": monitoring_inputs,
             "can_record_payment": access.can("loan.repay") and balance.total_due > 0,
             "can_close": can_close,
+            "can_renew": (
+                loan.state == "ACTIVE"
+                and balance.principal_outstanding > 0
+                and current_state_lending_enabled(request.loans_workspace)
+                and all(
+                    access.can(action)
+                    for action in ("data.create", "loan.disburse", "loan.release")
+                )
+                and bool(forms["items"])
+                and all(item.custody_state == "IN_VAULT" for item in forms["items"])
+            ),
+            "renewed_to": getattr(loan, "renewal_as_source", None),
+            "renewed_from": getattr(loan, "origin_renewal", None),
             "can_void_payment": access.can("workspace.settings.manage"),
             "posted_action": request.POST.get("action"),
             "selected_action": request.GET.get("action"),

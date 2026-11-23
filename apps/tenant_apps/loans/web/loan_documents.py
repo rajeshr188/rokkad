@@ -412,7 +412,9 @@ def pawn_loan_renewal_pdf(request, renewal_pk):
         loan=renewal.source_loan,
         source_type="PawnLoanRenewal",
         source_id=renewal.pk,
-        source_fingerprint=renewal.settlement_event.payload_fingerprint,
+        source_fingerprint=PawnLoanDocumentProjectionBuilder.renewal_source_fingerprint(
+            renewal
+        ),
     )
     if response is not None:
         return response
