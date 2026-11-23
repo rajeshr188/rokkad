@@ -226,7 +226,9 @@ class ReleaseBatchTests(WorkspaceTestCase):
         self.assertEqual(balance.total_due, 0)
         self.assertEqual(complete_release_batch(**command).pk, batch.pk)
 
-        from apps.tenant_apps.loans.selectors.recorded_batches import batch_financial_review
+        from apps.tenant_apps.loans.selectors.recorded_batches import (
+            batch_financial_review,
+        )
 
         review = batch_financial_review(batch)
         self.assertEqual(review["total"], batch.total_amount)
