@@ -226,6 +226,12 @@ class ReleaseBatchTests(WorkspaceTestCase):
         self.assertEqual(balance.total_due, 0)
         self.assertEqual(complete_release_batch(**command).pk, batch.pk)
 
+        from apps.tenant_apps.loans.selectors.recorded_batches import batch_financial_review
+
+        review = batch_financial_review(batch)
+        self.assertEqual(review["total"], batch.total_amount)
+        self.assertEqual(review["lines"][0].closure_basis, "RETURNED")
+
     def test_expired_and_tampered_quotes_fail_but_completed_retry_survives_expiry(self):
         command = self.command()
         with patch("django.core.signing.time.time", return_value=time.time() + 601):

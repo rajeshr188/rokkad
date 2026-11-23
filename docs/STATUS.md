@@ -7,6 +7,16 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## JCL browser rehearsal · 23 November 2026
+
+On the isolated production restore, VS Code browser rehearsal passed a prior-day
+partial payment followed by next-day collection and collateral return. A two-loan
+current-state batch committed ₹875, but its receipt initially returned HTTP 500
+because the legacy batch selector expected a financial event on every release.
+The receipt now opens with the selector patch and shows the original batch
+without resubmission. Deployment and JCL activation remain on hold pending
+verification of the release candidate.
+
 JCL requires current-state renewal before pilot activation. The restored
 production copy showed seven recent renewals, all top-ups retaining all
 pledged items and deducting successor advance interest and fees. Two issued
