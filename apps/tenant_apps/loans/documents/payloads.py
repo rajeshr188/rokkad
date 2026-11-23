@@ -1175,6 +1175,12 @@ class PawnLoanDocumentProjectionBuilder:
             (("Collateral disposed", rows),),
         )
 
+    @staticmethod
+    def renewal_source_fingerprint(renewal):
+        if renewal.settlement_event is None:
+            return f"current-state-renewal:{renewal.pk}"
+        return renewal.settlement_event.payload_fingerprint
+
     @classmethod
     def renewal_memo(cls, renewal):
         from apps.tenant_apps.loans.selectors.recorded_settlements import (
@@ -1189,7 +1195,7 @@ class PawnLoanDocumentProjectionBuilder:
         reversal = cls._related_or_none(renewal, "reversal")
         verification = cls._verification(
             source,
-            f"renewal:{renewal.pk}:{renewal.settlement_event.payload_fingerprint}",
+            f"renewal:{renewal.pk}:{cls.renewal_source_fingerprint(renewal)}",
         )
         cash_received = (
             renewal.interest_settled

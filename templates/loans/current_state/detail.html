@@ -10,11 +10,18 @@
       <p class="text-body-secondary mb-0">{{ loan.borrower.display_name }} &middot; {{ loan.loan_date|date:"d/m/Y" }} &middot; {{ loan.series.pawn_display_name }}</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
+      {% if can_renew %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_renew' request.workspace.slug loan.pk %}">Renew with a top-up</a>{% endif %}
       {% if loan.loan_number %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}"><i class="bi bi-printer" aria-hidden="true"></i> Print loan ticket</a>{% endif %}
       {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="btn btn-primary" href="?tab=payments&amp;action=payment#payment-action">Record payment</a>{% endif %}
       {% if loan.state == 'ACTIVE' and can_close %}<a class="btn btn-primary" href="?tab=payments&amp;action=close#close-action">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
     </div>
   </header>
+  {% if renewed_to or renewed_from %}
+  <div class="alert alert-info">
+    {% if renewed_to %}<p class="mb-1">Renewed into <a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug renewed_to.successor_loan_id %}">{{ renewed_to.successor_loan.loan_number }}</a>. <a href="{% url 'workspace_loans:pawn_loan_renewal_pdf' request.workspace.slug renewed_to.pk %}">Print renewal agreement</a></p>{% endif %}
+    {% if renewed_from %}<p class="mb-0">Renewed from <a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug renewed_from.source_loan_id %}">{{ renewed_from.source_loan.loan_number }}</a>. <a href="{% url 'workspace_loans:pawn_loan_renewal_pdf' request.workspace.slug renewed_from.pk %}">Print renewal agreement</a></p>{% endif %}
+  </div>
+  {% endif %}
   {% if action_error %}<div class="alert alert-danger">{{ action_error }}</div>{% endif %}
   <nav class="btn-group btn-group-sm mb-3" aria-label="Loans in this series">
     {% if series_navigation.previous %}<a class="btn btn-outline-secondary" rel="prev" href="{% url 'workspace_slug_loan_detail' request.workspace.slug series_navigation.previous.pk %}">&larr; Previous: {{ series_navigation.previous.loan_number }}</a>{% else %}<span class="btn btn-outline-secondary disabled">No previous loan</span>{% endif %}
