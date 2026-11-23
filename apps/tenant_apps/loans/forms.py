@@ -677,6 +677,31 @@ class PawnImmediateCompletionForm(PawnDisbursalForm):
     )
 
 
+class PawnCurrentStateConfirmationForm(forms.Form):
+    confirmed = forms.BooleanField(
+        label=_("I confirm the loan was paid out and the entered facts are correct."),
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
+
+    def clean(self):
+        data = super().clean()
+        historical_fields = (
+            "earlier_loan_number",
+            "paper_loan_number",
+            "accepted_balance_date",
+            "accepted_principal",
+            "initial_interest",
+            "initial_fees",
+        )
+        if self.data.get("numbering_lane") == "earlier" or any(
+            self.data.get(field) for field in historical_fields
+        ):
+            raise forms.ValidationError(
+                "Use historical import for existing numbers or opening balances."
+            )
+        return data
+
+
 class PawnRepaymentForm(forms.Form):
     recording_purpose = forms.ChoiceField(
         label=_("Payment entry"),

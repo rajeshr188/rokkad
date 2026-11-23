@@ -282,7 +282,14 @@ class ConfigurableDocumentRenderer:
         fields = {field.key: field for field in payload.fields}
         sections = {section.key: section for section in payload.sections}
         if layout.schema_version >= 4:
-            missing = (REQUIRED_BINDINGS["loan_ticket"] - fields.keys()) | (
+            required_fields = REQUIRED_BINDINGS["loan_ticket"]
+            record_basis = fields.get("record.basis")
+            if record_basis and record_basis.value == "Current-state loan":
+                required_fields = required_fields - {
+                    "approval.source_id",
+                    "approval.fingerprint",
+                } | {"record.basis"}
+            missing = (required_fields - fields.keys()) | (
                 REQUIRED_SECTIONS["loan_ticket"] - sections.keys()
             )
             if missing or not payload.verification_id:

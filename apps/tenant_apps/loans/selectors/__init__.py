@@ -146,6 +146,14 @@ __all__ = [
     "get_pawn_loan_series_navigation",
 ]
 from .delinquency import PawnLoanDelinquency, get_pawn_loan_delinquency
-from .collateral_valuation import PawnLoanCollateralValuation, get_pawn_loan_collateral_valuation
+from .current_position import (
+    CurrentLoanPosition,
+    CurrentLoanPositionError,
+    get_current_loan_position,
+)
+from .collateral_valuation import (
+    PawnLoanCollateralValuation,
+    get_pawn_loan_collateral_valuation,
+)
 from .risk import get_pawn_loan_risk_assessment, resolve_monitoring_policy
 from .risk_portfolio import get_risk_portfolio, get_risk_portfolio_summary

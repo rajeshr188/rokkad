@@ -18,7 +18,6 @@
 {% if draft_replacement %}<p data-loan-block="overview">{% if draft_replacement.outgoing %}This preparation draft was replaced by{% else %}This preparation draft replaces{% endif %} <a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug draft_replacement.other.pk %}">{{ draft_replacement.other.display_reference }}</a>. The original number/history and existing collateral/photo identities are retained.</p>{% endif %}
 {% if loan.state == 'DRAFT' and loan.loan_number and can_split_draft %}<p data-loan-block="overview"><a href="{% url 'workspace_loans:pawn_loan_replace_draft' request.workspace.slug loan.pk %}">Wrong register or product? Review a replacement draft</a></p>{% endif %}
 {% if loan.state == "ACTIVE" and can_release %}<p data-loan-block="action" data-close-release-action><a class="btn btn-primary" href="{% counter_url 'workspace_loans:pawn_loan_close' request.workspace.slug loan.pk %}"><i class="bi bi-unlock me-2" aria-hidden="true"></i>{% translate "Close / release loan" %}</a></p>{% endif %}
-<p class="small" data-loan-block="overview"><a href="{% url 'workspace_loans:loan_journey_guide' request.workspace.slug %}">Loan journey &amp; staff guide</a></p>
 {% include "loans/pawn/_draft_split_discovery.html" %}
 {% include "loans/pawn/_recorded_by.html" %}
 {% if completed_payout_blockers %}<div class="alert alert-info"><strong>Completed payout recording needs review.</strong><ul class="mb-0">{% for blocker in completed_payout_blockers %}<li>{{ blocker }}</li>{% endfor %}</ul></div>{% endif %}

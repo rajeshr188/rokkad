@@ -3,7 +3,9 @@
 {% if value %}
   <span>Suggested appraisal: ₹{{ value|indian_money }}. Net weight × purity percentage × buying rate (₹{{ rate.buying_rate|indian_money }}/g; rate dated {{ rate.effective_at|date:"d/m/Y" }}).</span>
   <button type="button" class="btn btn-sm btn-link" data-apply-appraisal>Use suggestion</button>
-{% else %}{{ message }}{% endif %}
+{% elif metal_estimate %}
+  <span>Metal value estimate: &#8377;{{ metal_estimate|indian_money }} (buying rate dated {{ rate.effective_at|date:"d/m/Y" }}). This does not change the accepted appraisal.</span>
+{% else %}{{ message }}{% if metal_estimate_message %} {{ metal_estimate_message }}{% endif %}{% endif %}
 {% if ltv_percent %}<div class="mt-2 border-start border-3 ps-2">
   <strong>LTV limit: {{ ltv_percent|floatformat:"-2" }}%</strong>
   {% if maximum_principal != None %}<div>Eligible value: ₹{{ selected_value|indian_money }} · Maximum loan for this item: <strong>₹{{ maximum_principal|indian_money }}</strong></div>

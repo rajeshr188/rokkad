@@ -1,17 +1,21 @@
 """License creation, renewal evidence and loan-series setup forms."""
 
 from django import forms
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.tenant_apps.loans.models import LoanLicense, LoanSeries
 
-
 LICENSE_LABELS = {
-    "name": _("License name"), "license_number": _("License number"),
+    "name": _("License name"),
+    "license_number": _("License number"),
     "proprietor_name": _("Proprietor name"),
-    "business_name": _("Printed business name"), "business_address": _("Printed business address"),
-    "issuing_authority": _("Issuing authority"), "issued_on": _("Valid from"),
-    "expires_on": _("Valid until"), "notes": _("Notes"),
+    "business_name": _("Printed business name"),
+    "business_address": _("Printed business address"),
+    "issuing_authority": _("Issuing authority"),
+    "issued_on": _("Valid from"),
+    "expires_on": _("Valid until"),
+    "notes": _("Notes"),
     "supporting_document": _("Supporting document"),
 }
 
@@ -19,7 +23,9 @@ LICENSE_LABELS = {
 class LoanLicenseForm(forms.ModelForm):
     supporting_document = forms.FileField(
         required=False,
-        help_text=_("PDF, PNG, or JPEG up to 10 MB. Required for a new license; optional when amending one."),
+        help_text=_(
+            "PDF, PNG, or JPEG up to 10 MB. Required for a new license; optional when amending one."
+        ),
         widget=forms.ClearableFileInput(attrs={"accept": ".pdf,.png,.jpg,.jpeg"}),
     )
 
@@ -49,10 +55,18 @@ class LoanLicenseForm(forms.ModelForm):
         self.fields["expires_on"].required = True
         if not self.instance.pk:
             self.fields["supporting_document"].required = True
-        self.fields["name"].help_text = _("A short name staff can recognize, such as Main branch license.")
-        self.fields["business_name"].help_text = _("Business name for this license's loan tickets. Keep the internal license name separate.")
-        self.fields["proprietor_name"].help_text = _("Proprietor for this licence, printed when the ticket template includes it.")
-        self.fields["business_address"].help_text = _("Business address for this license's loan tickets. Use line breaks as you want them printed.")
+        self.fields["name"].help_text = _(
+            "A short name staff can recognize, such as Main branch license."
+        )
+        self.fields["business_name"].help_text = _(
+            "Business name for this license's loan tickets. Keep the internal license name separate."
+        )
+        self.fields["proprietor_name"].help_text = _(
+            "Proprietor for this licence, printed when the ticket template includes it."
+        )
+        self.fields["business_address"].help_text = _(
+            "Business address for this license's loan tickets. Use line breaks as you want them printed."
+        )
         for name, field in self.fields.items():
             field.label = LICENSE_LABELS[name]
             field.widget.attrs.setdefault("class", "form-control")
@@ -93,19 +107,81 @@ class LoanLicenseRenewalForm(forms.Form):
 
 
 class LoanSeriesSetupForm(forms.ModelForm):
-    pawn_loan_prefix = forms.CharField(max_length=24, required=False, initial="PL-", label=_("Loan number prefix"), help_text=_("Text before the loan counter, for example PL-A-. Leave blank for numbers only."))
-    release_prefix = forms.CharField(max_length=24, required=False, initial="RL-", label=_("Release number prefix"), help_text=_("Text before the separate release counter, for example RL-A-. Leave blank for numbers only."))
-    number_width = forms.IntegerField(min_value=1, max_value=12, initial=5, label=_("Counter digits"), help_text=_("Leading zeros fill this width: 5 displays counter 1 as 00001."))
-    maximum_number = forms.IntegerField(min_value=1, initial=10000, label=_("Last counter number"), help_text=_("When the counter reaches this limit, open another series. Numbers are never reused."))
+    pawn_loan_prefix = forms.CharField(
+        max_length=24,
+        required=False,
+        initial="PL-",
+        label=_("Loan number prefix"),
+        help_text=_(
+            "Text before the loan counter, for example PL-A-. Leave blank for numbers only."
+        ),
+    )
+    release_prefix = forms.CharField(
+        max_length=24,
+        required=False,
+        initial="RL-",
+        label=_("Release number prefix"),
+        help_text=_(
+            "Text before the separate release counter, for example RL-A-. Leave blank for numbers only."
+        ),
+    )
+    number_width = forms.IntegerField(
+        min_value=1,
+        max_value=12,
+        initial=5,
+        label=_("Counter digits"),
+        help_text=_("Leading zeros fill this width: 5 displays counter 1 as 00001."),
+    )
+    maximum_number = forms.IntegerField(
+        min_value=1,
+        initial=10000,
+        label=_("Last counter number"),
+        help_text=_(
+            "When the counter reaches this limit, open another series. Numbers are never reused."
+        ),
+    )
 
     class Meta:
         model = LoanSeries
         fields = ("name", "code", "is_active")
-        labels = {"name": _("Series name"), "code": _("Series code"), "is_active": _("Open for new loans")}
-        help_texts = {"code": _("A short code unique within this license, such as A."), "is_active": _("Stop new lending by clearing this option. Existing loans remain serviceable. A running series also needs a current licence and available loan numbers.")}
+        labels = {
+            "name": _("Series name"),
+            "code": _("Series code"),
+            "is_active": _("Open for new loans"),
+        }
+        help_texts = {
+            "code": _("A short code unique within this license, such as A."),
+            "is_active": _(
+                "Stop new lending by clearing this option. Existing loans remain serviceable. A running series also needs a current licence and available loan numbers."
+            ),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for name, field in self.fields.items():
             css_class = "form-check-input" if name == "is_active" else "form-control"
             field.widget.attrs.setdefault("class", css_class)
+
+
+class PilotLoanSeriesSetupForm(LoanSeriesSetupForm):
+    starting_number = forms.IntegerField(
+        min_value=1, initial=1, label="Starting number"
+    )
+    live_start_date = forms.DateField(
+        initial=timezone.localdate,
+        label="Live start date",
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+
+    def clean(self):
+        data = super().clean()
+        if (
+            data.get("starting_number")
+            and data.get("maximum_number")
+            and data["starting_number"] > data["maximum_number"]
+        ):
+            self.add_error(
+                "starting_number",
+                "Starting number cannot exceed the last counter number.",
+            )
+        return data

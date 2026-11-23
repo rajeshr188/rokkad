@@ -11,7 +11,7 @@ from django.core.exceptions import (
     ValidationError,
 )
 from django.db.models import Q
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.http import HttpResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -35,10 +35,12 @@ from apps.tenant_apps.loans.selectors.directory import loan_directory_page
 from apps.tenant_apps.loans.models import (
     CollateralAppraisal,
     PawnLoan,
+    PawnLoanCurrentBalance,
     PawnLoanEvent,
     PawnLoanRenewal,
 )
 from apps.tenant_apps.loans.selectors import (
+    get_current_loan_position,
     get_pawn_loan_balance,
     get_pawn_loan_collateral_valuation,
     get_pawn_loan_delinquency,
@@ -307,6 +309,14 @@ def pawn_loan_list(request):
 @never_cache
 def pawn_loan_detail(request, pk):
     loan = _pawn_loan_for_workspace(request, pk)
+    if PawnLoanCurrentBalance.objects.filter(
+        loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
+    ).exists():
+        return redirect(
+            "workspace_loans:current_state_detail",
+            workspace_slug=request.loans_workspace.slug,
+            pk=loan.pk,
+        )
     if loan.is_imported_closed_position:
         from datetime import date
         from apps.tenant_apps.loans.services.closed_position import read_position
@@ -598,6 +608,21 @@ def pawn_loan_detail(request, pk):
             )
         except (ObjectDoesNotExist, ValidationError, ValueError) as exc:
             context["risk_error"] = str(exc)
+        if (
+            financial_inputs is not None
+            and context.get("exposure") is not None
+            and context.get("delinquency") is not None
+        ):
+            try:
+                context["current_position"] = get_current_loan_position(
+                    loan.pk,
+                    as_of_date=context["today"],
+                    financial_inputs=financial_inputs,
+                    exposure=context["exposure"],
+                    delinquency=context["delinquency"],
+                )
+            except (ObjectDoesNotExist, ValidationError, ValueError) as exc:
+                context["risk_error"] = str(exc)
         try:
             context["collateral_valuation"] = get_pawn_loan_collateral_valuation(
                 loan.pk, as_of_date=context["today"], _exposure=context.get("exposure")
@@ -624,6 +649,7 @@ def pawn_loan_detail(request, pk):
                 _delinquency=context.get("delinquency"),
                 _collateral=context.get("collateral_valuation"),
                 financial_inputs=financial_inputs,
+                current_position=context.get("current_position"),
             )
         except (ObjectDoesNotExist, ValidationError, ValueError) as exc:
             context["risk_error"] = str(exc)

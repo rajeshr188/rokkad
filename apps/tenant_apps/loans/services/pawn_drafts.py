@@ -72,6 +72,7 @@ class CreatePawnDraftCommand:
     ltv_override_ratio: Decimal | None = None
     ltv_override_reason: str = ""
     defer_approval_checks: bool = False
+    use_recorded_terms: bool = False
 
 
 @dataclass(frozen=True)
@@ -209,7 +210,9 @@ def _create_pawn_draft(
         command.loan_date,
         command.tenure_months,
     )
-    assert_series_can_issue(series)
+    assert_series_can_issue(
+        series, as_of_date=command.loan_date if command.use_recorded_terms else None
+    )
     _require_interest_override_access(license.workspace, actor, command.collateral)
     from .ltv_exceptions import require_change
 
@@ -221,17 +224,36 @@ def _create_pawn_draft(
     )
     license_revision = license.revisions.order_by("-revision_number").first()
 
-    resolved = _resolve_new_economics(
-        workspace_id=workspace_id,
-        license_id=license.pk,
-        series_id=series.pk,
-        as_of_date=command.loan_date,
-        collateral=command.collateral,
-        ltv_override_ratio=command.ltv_override_ratio,
-        ltv_override_reason=command.ltv_override_reason,
-        for_preparation=command.defer_approval_checks,
+    resolved = (
+        None
+        if command.use_recorded_terms
+        else _resolve_new_economics(
+            workspace_id=workspace_id,
+            license_id=license.pk,
+            series_id=series.pk,
+            as_of_date=command.loan_date,
+            collateral=command.collateral,
+            ltv_override_ratio=command.ltv_override_ratio,
+            ltv_override_reason=command.ltv_override_reason,
+            for_preparation=command.defer_approval_checks,
+        )
     )
     principal_amount, monthly_interest_rate = _aggregate_terms(command, resolved)
+    if command.use_recorded_terms:
+        allocations = [item.allocated_principal for item in command.collateral]
+        if not allocations or any(
+            amount is None or amount <= 0 for amount in allocations
+        ):
+            raise PawnDraftError(
+                "Enter the agreed principal for every collateral item."
+            )
+        if command.ltv_override_ratio is not None or any(
+            item.interest_rate_override is not None for item in command.collateral
+        ):
+            raise PawnDraftError(
+                "Use the agreed monthly rate and principal for earlier entry."
+            )
+        principal_amount = sum(allocations, Decimal("0"))
     loan = PawnLoan(
         creation_submission_id=submission_id,
         workspace_id=workspace_id,
@@ -252,7 +274,12 @@ def _create_pawn_draft(
         ltv_override_reason=command.ltv_override_reason.strip(),
     )
     loan.full_clean(exclude={"loan_number"})
-    collateral = _validated_collateral(loan, command.collateral, resolved=resolved)
+    collateral = _validated_collateral(
+        loan,
+        command.collateral,
+        resolved=resolved,
+        use_recorded_terms=command.use_recorded_terms,
+    )
 
     loan.full_clean()
     loan.save()
@@ -562,7 +589,7 @@ def _active_product_version(workspace_id, product_version_id, loan_date, tenure_
     return version
 
 
-def _validated_collateral(loan, inputs, *, resolved=None):
+def _validated_collateral(loan, inputs, *, resolved=None, use_recorded_terms=False):
     if not inputs:
         raise PawnDraftError("At least one collateral item is required.")
     items = []
@@ -589,10 +616,16 @@ def _validated_collateral(loan, inputs, *, resolved=None):
                 purity_percentage=item.purity_percentage,
                 latest_appraised_value=item.latest_appraised_value,
                 allocated_principal=(
-                    tranche.allocated_principal if tranche is not None else None
+                    item.allocated_principal
+                    if use_recorded_terms
+                    else (tranche.allocated_principal if tranche is not None else None)
                 ),
                 monthly_interest_rate=(
-                    tranche.monthly_interest_rate if tranche is not None else None
+                    loan.monthly_interest_rate
+                    if use_recorded_terms
+                    else (
+                        tranche.monthly_interest_rate if tranche is not None else None
+                    )
                 ),
                 interest_rate_policy=rate_policy,
             )

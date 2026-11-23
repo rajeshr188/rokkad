@@ -4,26 +4,48 @@ from decimal import Decimal
 from apps.tenant_apps.loans.domain import RiskPolicy, assess_pawn_loan_risk
 from apps.tenant_apps.loans.models import current_tenant_workspace_id
 from .collateral_valuation import get_pawn_loan_collateral_valuation
-from .delinquency import get_pawn_loan_delinquency
-from .exposure import get_pawn_loan_exposure, require_consistent_exposure
-from .financial_inputs import PawnLoanFinancialInputs, get_pawn_loan_financial_inputs
+from .exposure import require_consistent_exposure
+from .financial_inputs import PawnLoanFinancialInputs
+from .current_position import CurrentLoanPosition, get_current_loan_position
 
 
 from .monitoring_policy import LoanRiskAssessmentError, resolve_monitoring_policy
 
 
-def get_pawn_loan_risk_assessment(loan_id: int, *, as_of_date: date, _delinquency=None, _collateral=None, _exposure=None, financial_inputs: PawnLoanFinancialInputs | None = None):
-    """Reuse supported financial inputs within this source-checked calculation."""
+def get_pawn_loan_risk_assessment(
+    loan_id: int,
+    *,
+    as_of_date: date,
+    _delinquency=None,
+    _collateral=None,
+    _exposure=None,
+    financial_inputs: PawnLoanFinancialInputs | None = None,
+    current_position: CurrentLoanPosition | None = None,
+):
+    """Assess Loan Health from the canonical current operational position."""
     workspace_id = current_tenant_workspace_id()
-    inputs = financial_inputs if financial_inputs is not None else get_pawn_loan_financial_inputs(loan_id, as_of_date=as_of_date)
-    inputs.require(loan_id, as_of_date)
-    loan = inputs.loan
-    for prepared in (_delinquency, _collateral, _exposure):
-        if prepared is not None and (prepared.loan_id != loan.pk or prepared.as_of_date != as_of_date):
-            raise LoanRiskAssessmentError("Prepared assessment must match the scoped loan and date.")
-    exposure = _exposure if _exposure is not None else get_pawn_loan_exposure(loan.pk, as_of_date=as_of_date, financial_inputs=inputs)
+    position = current_position or get_current_loan_position(
+        loan_id,
+        as_of_date=as_of_date,
+        financial_inputs=financial_inputs,
+        exposure=_exposure,
+        delinquency=_delinquency,
+    )
+    position.require(loan_id, as_of_date)
+    inputs = position.financial_inputs
+    loan = position.loan
+    for prepared in (_collateral,):
+        if prepared is not None and (
+            prepared.loan_id != loan.pk or prepared.as_of_date != as_of_date
+        ):
+            raise LoanRiskAssessmentError(
+                "Prepared assessment must match the scoped loan and date."
+            )
+    exposure = position.exposure
     require_consistent_exposure(exposure)
-    model = resolve_monitoring_policy(workspace_id=workspace_id, license_id=loan.license_id, as_of_date=as_of_date)
+    model = resolve_monitoring_policy(
+        workspace_id=workspace_id, license_id=loan.license_id, as_of_date=as_of_date
+    )
     policy = RiskPolicy(
         identity=f"monitoring-policy:{model.pk}:v{model.version}:{model.compliance_profile}",
         maturity_warning_days=model.maturity_warning_days,
@@ -33,13 +55,17 @@ def get_pawn_loan_risk_assessment(loan_id: int, *, as_of_date: date, _delinquenc
         ltv_breach_ratio=Decimal(model.ltv_breach_ratio),
         ltv_critical_ratio=Decimal(model.ltv_critical_ratio),
     )
-    delinquency = _delinquency if _delinquency is not None else get_pawn_loan_delinquency(loan.pk, as_of_date=as_of_date, financial_inputs=inputs)
-    collateral = _collateral if _collateral is not None else get_pawn_loan_collateral_valuation(loan.pk, as_of_date=as_of_date, _exposure=exposure)
-    schedule = inputs.schedule
+    delinquency = position.delinquency
+    collateral = (
+        _collateral
+        if _collateral is not None
+        else get_pawn_loan_collateral_valuation(
+            loan.pk, as_of_date=as_of_date, _exposure=exposure
+        )
+    )
+    schedule = inputs.schedule if inputs is not None else None
     maturity_date = (
-        schedule.maturity_date
-        if schedule is not None
-        else inputs.position.recorded_balance.due_date
+        schedule.maturity_date if schedule is not None else position.maturity_date
     )
     assessment = assess_pawn_loan_risk(
         as_of_date=as_of_date,
@@ -53,11 +79,28 @@ def get_pawn_loan_risk_assessment(loan_id: int, *, as_of_date: date, _delinquenc
     from dataclasses import replace
     import hashlib
     from .transaction_coverage import recorded_position_coverage
-    completeness = (inputs.transaction_coverage if inputs.transaction_coverage is not None
-                    else recorded_position_coverage(loan, as_of_date, financial_inputs=inputs, exposure=exposure))
-    if not completeness.complete:
-        assessment = replace(assessment, flags=assessment.flags + ("TRANSACTIONS_UNCONFIRMED",),
+
+    completeness = None
+    if inputs is not None:
+        completeness = (
+            inputs.transaction_coverage
+            if inputs.transaction_coverage is not None
+            else recorded_position_coverage(
+                loan, as_of_date, financial_inputs=inputs, exposure=exposure
+            )
+        )
+    if completeness is not None and not completeness.complete:
+        assessment = replace(
+            assessment,
+            flags=assessment.flags + ("TRANSACTIONS_UNCONFIRMED",),
             explanations=assessment.explanations + (completeness.message,),
-            action_hint="RECONCILE_PAPER_RECORDS" if completeness.status == "INCOMPLETE" else assessment.action_hint,
-            fingerprint=hashlib.sha256((assessment.fingerprint + str(completeness.evidence())).encode()).hexdigest())
+            action_hint=(
+                "RECONCILE_PAPER_RECORDS"
+                if completeness.status == "INCOMPLETE"
+                else assessment.action_hint
+            ),
+            fingerprint=hashlib.sha256(
+                (assessment.fingerprint + str(completeness.evidence())).encode()
+            ).hexdigest(),
+        )
     return assessment

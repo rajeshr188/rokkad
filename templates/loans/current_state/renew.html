@@ -1,0 +1,43 @@
+{% extends "base_tenant.html" %}
+{% load loans_display %}
+{% block title %}Renew {{ loan.loan_number }}{% endblock %}
+{% block workspace_content %}
+<main class="container py-4" style="max-width: 760px">
+  <a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk %}">Back to loan {{ loan.loan_number }}</a>
+  <h1 class="h3 mt-2">Renew with a top-up</h1>
+  <p>{{ loan.borrower.display_name }} &middot; All pledged items stay in the vault and move to a new loan number.</p>
+  <p>Recorded principal {{ balance.principal_outstanding|indian_money }} &middot; Interest {{ balance.interest_outstanding|indian_money }} &middot; Fees {{ balance.fees_outstanding|indian_money }}</p>
+  <p><a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk %}?tab=payments&amp;action=payoff#payoff-action">Review and confirm any additional interest</a> before renewing.</p>
+  <form method="post" class="card card-body">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% if review %}
+    <section class="border-top pt-3 mb-3" aria-labelledby="renewal-settlement">
+      <h2 class="h5" id="renewal-settlement">Settlement review</h2>
+      <dl class="row">
+        <dt class="col-8">Principal carried forward</dt><dd class="col-4">{{ review.carried_principal|indian_money }}</dd>
+        <dt class="col-8">Gross top-up</dt><dd class="col-4">{{ review.top_up|indian_money }}</dd>
+        <dt class="col-8">Old interest and fees</dt><dd class="col-4">{{ review.old_interest|indian_money }} + {{ review.old_fees|indian_money }}</dd>
+        <dt class="col-8">Successor advance interest</dt><dd class="col-4">{{ review.advance_interest|indian_money }}</dd>
+        <dt class="col-8">Successor fees deducted</dt><dd class="col-4">{{ review.deducted_fees|indian_money }}</dd>
+        <dt class="col-8">New principal</dt><dd class="col-4">{{ review.command.principal_amount|indian_money }}</dd>
+        {% if review.opening_fees %}<dt class="col-8">Fees owed on the new loan</dt><dd class="col-4">{{ review.opening_fees|indian_money }}</dd>{% endif %}
+        {% if review.cash_to_collect %}
+        <dt class="col-8">Collect from customer</dt><dd class="col-4">{{ review.cash_to_collect|indian_money }}</dd>
+        {% elif review.net_payout %}
+        <dt class="col-8">Pay to customer</dt><dd class="col-4">{{ review.net_payout|indian_money }}</dd>
+        {% else %}
+        <dt class="col-8">Cash exchanged</dt><dd class="col-4">None</dd>
+        {% endif %}
+      </dl>
+      <input type="hidden" name="review_token" value="{{ review_token }}">
+      <h3 class="h6">Items retained</h3>
+      <ul>{% for item in review.items %}<li>{{ item.description }}</li>{% endfor %}</ul>
+      <label class="form-check"><input class="form-check-input" type="checkbox" name="confirmed"> I confirm this settlement and that all items remain in the vault.</label>
+    </section>
+    <button class="btn btn-primary align-self-start" type="submit" name="action" value="renew">Confirm renewal</button>
+    {% endif %}
+    <button class="btn btn-outline-primary align-self-start mt-2" type="submit" name="action" value="preview">Review settlement</button>
+  </form>
+</main>
+{% endblock %}

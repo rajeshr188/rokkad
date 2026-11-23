@@ -30,7 +30,6 @@
   <div class="workspace-nav-group-label">{% translate "Records & reports" %}</div>
   <a class="workspace-nav-link {% if '/reports/' in request.path %}active{% endif %}" href="{% url 'workspace_loans:pawn_loan_reports' effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-bar-chart"></i> {% translate "Reports" %}</a>
   <div class="workspace-nav-group-label">{% translate "Reference & communication" %}</div>
-  <a class="workspace-nav-link {% if request.resolver_match.url_name == 'loan_journey_guide' %}active{% endif %}" href="{% url 'workspace_loans:loan_journey_guide' effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-book"></i> {% translate "Loan journey guide" %}</a>
   <a class="workspace-nav-link {% if '/rates/' in request.path %}active{% endif %}" href="{% url 'workspace_slug_rates' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-coin"></i> {% translate "Rates" %}</a>
   <a class="workspace-nav-link {% if '/notify/' in request.path or '/notifications/' in request.path %}active{% endif %}" href="{% url 'workspace_slug_notifications' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-envelope-paper"></i> {% translate "Notifications" %}</a>
   {% endif %}

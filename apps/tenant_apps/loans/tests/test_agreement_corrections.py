@@ -529,7 +529,8 @@ class AgreementCorrectionTests(AdmissionFixture):
                 get_pawn_loan_balance(loan.pk, as_of_date=self.day)
                 for loan in self.loans
             ]
-            with self.assertNumQueries(6):
+            # One bounded lookup loads accepted current balances for the cohort.
+            with self.assertNumQueries(7):
                 overview = get_business_overview(workspace=self.a)
             self.assertEqual(overview["unavailable_balance_count"], 0)
             self.assertEqual(

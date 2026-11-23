@@ -15,6 +15,8 @@ from apps.tenancy.testing import WorkspaceTestCase, workspace_role_permissions
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.loans.models import (
     PawnLoan,
+    PawnLoanCurrentBalance,
+    PawnLoanPayment,
     PawnLoanRelease,
     PawnReleaseBatch,
     PawnReleaseBatchLine,
@@ -22,6 +24,9 @@ from apps.tenant_apps.loans.models import (
 )
 from apps.tenant_apps.loans.services import approve_pawn_loan, disburse_pawn_loan
 from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
+from apps.tenant_apps.loans.services.current_state_payments import (
+    record_current_state_payment,
+)
 from apps.tenant_apps.loans.services.release_batches import (
     preview_release_batch,
     complete_release_batch,
@@ -181,6 +186,53 @@ class ReleaseBatchTests(WorkspaceTestCase):
             .collateral_items.filter(custody_state="WITH_CUSTOMER")
             .exists()
         )
+
+    def test_mixed_batch_collects_remaining_current_balance_atomically(self):
+        loan = self.loans[0]
+        balance = PawnLoanCurrentBalance.objects.create(
+            workspace=self.tenant,
+            loan=loan,
+            principal_outstanding=loan.principal_amount,
+            interest_outstanding=20,
+            fees_outstanding=0,
+            position_date=date(2026, 7, 18),
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+        )
+        record_current_state_payment(
+            loan.pk,
+            actor=self.owner,
+            payment_date=balance.position_date,
+            principal_paid=100,
+            expected_revision=balance.revision,
+        )
+        balance.refresh_from_db()
+        current_row = self.preview()["rows"][0]
+        self.assertTrue(current_row["current_state"])
+        self.assertEqual(current_row["amount"], loan.principal_amount - 100 + 20)
+        command = self.command()
+        with patch(
+            "apps.tenant_apps.loans.services.release_batches.release_pawn_loan_in_full",
+            side_effect=ValueError("Second loan blocked"),
+        ):
+            with self.assertRaisesMessage(ValueError, "Second loan blocked"):
+                complete_release_batch(**command)
+        self.assertEqual(PawnLoanPayment.objects.filter(loan=loan).count(), 1)
+        self.assertFalse(PawnLoanRelease.objects.exists())
+        batch = complete_release_batch(**command)
+        release = batch.lines.get(release__loan=loan).release
+        self.assertEqual(release.settlement_amount, current_row["amount"])
+        self.assertEqual(PawnLoanPayment.objects.filter(loan=loan).count(), 2)
+        balance.refresh_from_db()
+        self.assertEqual(balance.total_due, 0)
+        self.assertEqual(complete_release_batch(**command).pk, batch.pk)
+
+        from apps.tenant_apps.loans.selectors.recorded_batches import (
+            batch_financial_review,
+        )
+
+        review = batch_financial_review(batch)
+        self.assertEqual(review["total"], batch.total_amount)
+        self.assertEqual(review["lines"][0].closure_basis, "RETURNED")
 
     def test_expired_and_tampered_quotes_fail_but_completed_retry_survives_expiry(self):
         command = self.command()

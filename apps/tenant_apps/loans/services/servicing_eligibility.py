@@ -5,6 +5,7 @@ from datetime import date
 
 from django.utils import timezone
 
+from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
 from apps.tenant_apps.loans.selectors.servicing_contract import (
     resolve_servicing_contract,
 )
@@ -66,6 +67,24 @@ def servicing_eligibility(
         "AUCTION",
     } or purpose not in {"CURRENT", "PAPER"}:
         raise ValueError("Unsupported servicing operation or purpose.")
+    balance = getattr(loan, "current_balance", None)
+    if (
+        balance is not None
+        and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE
+    ):
+        return ServicingEligibility(
+            operation,
+            purpose,
+            effective_date,
+            None,
+            None,
+            (
+                ServicingBlocker(
+                    "CURRENT_STATE_BALANCE",
+                    "This loan uses an accepted current-state balance. Use its loan detail page for servicing.",
+                ),
+            ),
+        )
     blockers = []
 
     def block(code, message):

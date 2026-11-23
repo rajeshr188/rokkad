@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-17
+updated: 2026-11-21
 tags: [agents, context, architecture]
 ---
 
@@ -14,6 +14,19 @@ preserves all earlier wording, including superseded experiments. Its historical
 approvals are not authority to repeat an operation.
 
 ## Current product direction
+
+- The owner selected the [current-state lending architecture](adr/2026-11-21-current-state-lending-architecture.md)
+  on 21 November. Ordinary Pawn is an owner-operated register, calculator,
+  monitoring assistant, document system and portable store of accepted current
+  records. Keep explicit payments/custody, atomic corrections, lightweight audit,
+  Workspace isolation, backups and required documents. Transition reads first via
+  one canonical current position, then monitoring, writers and XLSX exchange.
+  Existing records remain readable until reconciled and separately retired. Khata,
+  Funding, auctions, Notify and statutory retention require separate decisions.
+
+  Older bullets below remain compatibility/release context. Where they require
+  expanding immutable evidence, replay or provenance for ordinary Pawn, this
+  21 November decision takes precedence.
 
 - Maintain existing Rokkad, with clear setup and fewer duplicated responsibilities.
   Party, Loans, Rates and Notify v2 are the supported business apps. General-ledger

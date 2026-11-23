@@ -71,6 +71,12 @@ def _render_action(request, loan, form, title, description, extra_context=None):
 @loans_workspace_required
 @preserve_counter_return
 def pawn_loan_renew(request, pk):
+    loan = _pawn_loan_for_workspace(request, pk)
+    balance = getattr(loan, "current_balance", None)
+    if balance and balance.source == "CURRENT_STATE":
+        from .current_state_renewal import current_state_renewal
+
+        return current_state_renewal(request, loan)
     if (
         request.POST.get("entry_mode") == "paper"
         or request.GET.get("entry_mode") == "paper"
@@ -82,7 +88,6 @@ def pawn_loan_renew(request, pk):
     request.loans_workspace_access.require("loan.release")
     request.loans_workspace_access.require("loan.approve")
     request.loans_workspace_access.require("loan.disburse")
-    loan = _pawn_loan_for_workspace(request, pk)
     is_exact_preview = (
         request.method == "POST" and request.POST.get("action") == "preview"
     )
