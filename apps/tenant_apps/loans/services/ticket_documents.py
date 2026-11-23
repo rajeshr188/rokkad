@@ -238,9 +238,11 @@ def _prepare_ticket_display(
         ),
     }
     fields = tuple(
-        replace(field, value=f"{identity.name} ({identity.code})")
-        if field.key == "borrower.display"
-        else field
+        (
+            replace(field, value=f"{identity.name} ({identity.code})")
+            if field.key == "borrower.display"
+            else field
+        )
         for field in payload.fields
     )
     fields += tuple(
