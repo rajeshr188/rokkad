@@ -7,6 +7,11 @@ tags: [status, release, housekeeping]
 
 # Status
 
+Legacy servicing eligibility now rejects loans with an accepted current-state
+balance, including converted loans that retain the old agreement history.
+Current-state balance servicing and compatible payoff suggestions remain
+available through loan detail.
+
 Pilot rehearsal started on 23 November. The focused lending and workbook run
 passed 46 tests at `57d2eb3d`. The PR check exposed stale tests and documentation
 links from the retired guide and branch formatting issues. Those are addressed

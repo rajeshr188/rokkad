@@ -439,6 +439,31 @@ class CurrentStateActivationTests(WorkspaceTestCase):
             accepted_interest_outstanding=position.collection_interest_outstanding,
         )
         self.assertEqual(activated.source, "CURRENT_STATE")
+        from apps.tenant_apps.loans.services.pawn_release import (
+            release_pawn_loan_in_full,
+        )
+        from apps.tenant_apps.loans.services.servicing_eligibility import (
+            servicing_eligibility,
+        )
+
+        for operation in ("REPAYMENT", "FULL_RELEASE", "RENEWAL", "AUCTION"):
+            with self.subTest(operation=operation):
+                readiness = servicing_eligibility(
+                    self.loan,
+                    operation=operation,
+                    purpose="CURRENT",
+                    effective_date=self.today,
+                )
+                self.assertEqual(readiness.blockers[0].code, "CURRENT_STATE_BALANCE")
+        with self.assertRaisesMessage(ValueError, "accepted current-state balance"):
+            release_pawn_loan_in_full(
+                self.loan.pk,
+                settlement_amount=activated.total_due,
+                request_key="legacy-release-after-activation",
+                actor=self.actor,
+            )
+        self.loan.refresh_from_db()
+        self.assertEqual(self.loan.state, "ACTIVE")
         from apps.tenant_apps.loans.services.current_state_payoff import (
             suggest_current_state_interest,
         )
