@@ -1,5 +1,6 @@
-"""Zero-balance closure and collateral release for current-state loans."""
+"""Collect the accepted balance and return collateral in one transaction."""
 
+import hashlib
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -22,6 +23,9 @@ from apps.tenant_apps.loans.services.current_balance_shadow import (
     shadow_values,
 )
 from apps.tenant_apps.loans.services.number_allocation import allocate_release_number
+from apps.tenant_apps.loans.services.current_state_payments import (
+    record_current_state_payment,
+)
 from apps.tenant_apps.loans.services.storage_operations import (
     remove_collateral_from_storage,
 )
@@ -36,6 +40,14 @@ class CurrentStateClosureResult:
     loan: PawnLoan
     release: PawnLoanRelease
     already_closed: bool = False
+
+
+def release_custody_revision(items):
+    facts = tuple(
+        (item.pk, item.custody_state, item.current_storage_location_id, item.updated_at)
+        for item in sorted(items, key=lambda item: item.pk)
+    )
+    return hashlib.sha256(repr(facts).encode()).hexdigest()
 
 
 def _item_snapshot(item):
@@ -62,6 +74,8 @@ def close_current_state_loan(
     effective_date: date,
     request_key: str,
     expected_revision: int,
+    settlement_amount: Decimal | None = None,
+    expected_custody_revision: str | None = None,
 ) -> CurrentStateClosureResult:
     if actor is None:
         raise CurrentStateClosureError("Closure requires an authorized actor.")
@@ -100,10 +114,14 @@ def close_current_state_loan(
         raise CurrentStateClosureError(
             "The loan balance changed; review closure again."
         )
-    if balance.total_due != 0:
+    if settlement_amount is None and balance.total_due != 0:
         raise CurrentStateClosureError(
             "Pay the accepted balance in full before closure."
         )
+    if settlement_amount is not None and settlement_amount != balance.total_due:
+        raise CurrentStateClosureError("The settlement amount changed. Review it again.")
+    if effective_date < balance.position_date:
+        raise CurrentStateClosureError("Release cannot precede the recorded balance date.")
 
     items = tuple(
         PawnCollateralItem.objects.select_for_update().filter(loan=loan).order_by("pk")
@@ -114,7 +132,28 @@ def close_current_state_loan(
         raise CurrentStateClosureError(
             "All collateral must be in the vault before customer release."
         )
+    if (
+        settlement_amount is not None
+        and expected_custody_revision != release_custody_revision(items)
+    ):
+        raise CurrentStateClosureError("Collateral changed. Review the handover again.")
 
+    principal = balance.principal_outstanding
+    interest = balance.interest_outstanding
+    fees = balance.fees_outstanding
+    payment = None
+    if balance.total_due:
+        payment = record_current_state_payment(
+            loan.pk,
+            actor=actor,
+            payment_date=effective_date,
+            principal_paid=principal,
+            interest_paid=interest,
+            fees_paid=fees,
+            note="Final payment at collateral release",
+            expected_revision=expected_revision,
+        )
+        balance.refresh_from_db()
     release_number = allocate_release_number(series=loan.series, actor=actor).value
     release = PawnLoanRelease.objects.create(
         workspace_id=loan.workspace_id,
@@ -123,13 +162,14 @@ def close_current_state_loan(
         request_key=request_key,
         effective_date=effective_date,
         is_full_release=True,
-        settlement_amount=Decimal("0"),
-        principal_amount=Decimal("0"),
-        interest_amount=Decimal("0"),
-        fee_amount=Decimal("0"),
+        settlement_amount=principal + interest + fees,
+        principal_amount=principal,
+        interest_amount=interest,
+        fee_amount=fees,
         valuation_snapshot={
             "profile": "current-state-release/1",
             "balance_revision": balance.revision,
+            "payment_id": payment.pk if payment else None,
         },
         loan_event=None,
         created_by=actor,

@@ -7,7 +7,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from apps.tenant_apps.loans.access import loans_action_required
-from apps.tenant_apps.loans.models import PawnLoan
+from apps.tenant_apps.loans.models import PawnLoan, PawnLoanCurrentBalance
 from apps.tenant_apps.loans.services.paper_closures import MAX_PAPER_LOANS
 from apps.tenant_apps.loans.services.release_batches import MAX_BATCH_LOANS
 from .counter_navigation import counter_return
@@ -22,6 +22,21 @@ def legacy_entry(request, *, purpose):
         kwargs={"workspace_slug": request.loans_workspace.slug},
     )
     return redirect(f"{url}?{query.urlencode()}")
+
+
+def _current_state_release_url(request, loan):
+    url = reverse(
+        "workspace_loans:current_state_detail",
+        args=[request.loans_workspace.slug, loan.pk],
+    )
+    return f"{url}?tab=payments&action=close#close-action"
+
+
+def _is_current_state(loan):
+    return (
+        getattr(getattr(loan, "current_balance", None), "source", None)
+        == PawnLoanCurrentBalance.Source.CURRENT_STATE
+    )
 
 
 @loans_action_required("loan.release")
@@ -44,11 +59,15 @@ def create(request, *, loan_ids=None):
         return HttpResponseBadRequest(f"Choose up to {limit} different loans.")
     loans = list(
         PawnLoan.objects.filter(workspace=request.loans_workspace, pk__in=ids)
-        .select_related("borrower")
+        .select_related("borrower", "current_balance")
         .order_by("loan_number", "pk")
     )
     if len(loans) != len(ids):
         raise Http404("Selected loans were not found in this workspace.")
+    if purpose == "PAPER" and any(_is_current_state(loan) for loan in loans):
+        return HttpResponseBadRequest("Use collect and release for current-state loans.")
+    if len(loans) == 1 and _is_current_state(loans[0]):
+        return redirect(_current_state_release_url(request, loans[0]))
     if (
         request.method == "POST"
         and purpose == "CURRENT"
@@ -100,7 +119,12 @@ def create(request, *, loan_ids=None):
 @require_http_methods(["GET", "POST"])
 @never_cache
 def close(request, pk):
-    get_object_or_404(PawnLoan, pk=pk, workspace=request.loans_workspace)
+    loan = get_object_or_404(
+        PawnLoan.objects.select_related("current_balance"),
+        pk=pk, workspace=request.loans_workspace,
+    )
+    if _is_current_state(loan):
+        return redirect(_current_state_release_url(request, loan))
     if request.method == "GET":
         return create(request, loan_ids=[pk])
     # Already-issued single-loan forms keep their original review tokens/retries.

@@ -12,7 +12,8 @@
 <h2 class="h5"><a href="{% url 'workspace_slug_loan_detail' request.workspace.slug row.loan.pk %}" target="_blank" rel="noopener">{{ row.loan.loan_number }}</a> &middot; {{ row.loan.borrower.display_name }}</h2>
 <p class="small text-muted">License {{ row.loan.license.license_number }} / {{ row.loan.series.code }}</p>
 {% if row.error %}<div class="alert alert-warning">Cannot release: {{ row.error }}</div>{% else %}
-<p><strong>Settlement: INR {{ row.amount|indian_money }}</strong> &middot; Principal: {{ row.quote.principal_reduction_required|indian_money }} &middot; Interest: {{ row.interest|indian_money }} &middot; Fees: {{ row.fees|indian_money }}</p>
+<p><strong>Settlement: INR {{ row.amount|indian_money }}</strong> &middot; Principal: {{ row.principal|indian_money }} &middot; Interest: {{ row.interest|indian_money }} &middot; Fees: {{ row.fees|indian_money }}</p>
+{% if row.current_state %}<p class="small text-muted">Uses recorded interest. If more interest is due, confirm it on the loan and refresh this review before collecting.</p>{% endif %}
 {% endif %}
 <div class="d-flex flex-wrap gap-3 mb-3">{% for item in row.loan.collateral_items.all %}<div class="border rounded p-2">{% with photo=item.photos.last %}{% if photo %}<img width="64" height="64" style="object-fit:cover" alt="{{ item.description }}" src="{% url 'workspace_loans:pawn_collateral_photo_document' request.workspace.slug row.loan.pk item.pk photo.pk %}?inline=1">{% endif %}{% endwith %}<span>{{ item.description }} &middot; {{ item.net_weight|compact_decimal }} g</span><div class="small text-muted">CI-{{ item.public_id }} &middot; {{ item.get_custody_state_display }}</div></div>{% endfor %}</div>
 <div class="collector-fields" data-borrower="{{ row.loan.borrower.display_name }}">
