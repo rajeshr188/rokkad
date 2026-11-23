@@ -7,6 +7,16 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## JCL pawn ticket parity
+
+New current-state loans use the loan's configured ticket layout and print
+profile. Precision tickets project the recorded loan and collateral directly,
+and a repeat print returns the first issued PDF. The isolated JCL preview
+rendered the saved JCL A4 Side By Side profile with the four exact production
+background files. The landscape A4 original and duplicate were visible in
+VS Code's PDF viewer. The production configuration was read for the rehearsal
+and no production data or code was changed.
+
 ## JCL browser rehearsal · 23 November 2026
 
 On the isolated production restore, VS Code browser rehearsal passed a prior-day

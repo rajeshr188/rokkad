@@ -186,19 +186,18 @@ def pawn_loan_ticket_pdf(request, pk):
                     ),
                 )
         payload = PawnLoanDocumentProjectionBuilder.loan_ticket(loan)
-        if approval is None:
-            return PawnLoanDocumentService.build_pdf_response(
-                PawnLoanDocumentService.render_payload(payload, copy_labels=())
-            )
+        source_fingerprint = (
+            borrower_document_fingerprint(loan, approval.fingerprint)
+            if approval
+            else PawnLoanDocumentProjectionBuilder.current_state_ticket_source(loan)
+        )
         response = _configurable_document_response(
             request,
             payload=payload,
             loan=loan,
             source_type="PawnLoan",
             source_id=loan.pk,
-            source_fingerprint=borrower_document_fingerprint(
-                loan, approval.fingerprint
-            ),
+            source_fingerprint=source_fingerprint,
         )
         if response is not None:
             return response

@@ -227,7 +227,7 @@ class PawnLoanDocumentProjectionBuilder:
                 loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
             ).first()
             if balance and loan.loan_number:
-                return cls._current_state_ticket(loan, balance)
+                return cls._current_state_ticket(loan)
             raise DocumentProjectionError(
                 "Loan ticket is available only after the loan has an approval snapshot."
             )
@@ -373,10 +373,17 @@ class PawnLoanDocumentProjectionBuilder:
             (("Collateral", rows),),
         )
 
+    @staticmethod
+    def current_state_ticket_source(loan):
+        return f"current-state-ticket:{loan.pk}"
+
     @classmethod
-    def _current_state_ticket(cls, loan, balance):
+    def _current_state_ticket(cls, loan):
         details = cls._identity_rows(loan) + (
             ("Document", "Current loan record"),
+            ("Record basis", "Current-state loan"),
+            ("Loan source ID", f"PawnLoan:{loan.pk}"),
+            ("Borrower source ID", f"Party:{loan.borrower_id}"),
             ("Official loan number", loan.loan_number),
             ("Loan date", loan.loan_date),
             ("Borrower", f"{loan.borrower.display_name} ({loan.borrower.party_code})"),
@@ -401,7 +408,7 @@ class PawnLoanDocumentProjectionBuilder:
             "loan_ticket",
             "Pawn Loan Ticket · Current Record",
             f"pawn_loan_ticket_{loan.loan_number}.pdf",
-            cls._verification(loan, f"current-state:{balance.revision}"),
+            cls._verification(loan, cls.current_state_ticket_source(loan)),
             details,
             (("Collateral", rows),),
         )
