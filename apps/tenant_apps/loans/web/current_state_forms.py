@@ -108,11 +108,14 @@ class CurrentStateClosureForm(forms.Form):
     effective_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     settlement_amount = forms.DecimalField(
-        min_value=0, max_digits=20, decimal_places=2,
+        min_value=0,
+        max_digits=20,
+        decimal_places=2,
         widget=forms.HiddenInput,
     )
     expected_custody_revision = forms.CharField(
-        max_length=64, widget=forms.HiddenInput,
+        max_length=64,
+        widget=forms.HiddenInput,
     )
     confirmed = forms.BooleanField(
         label="I confirm the displayed amount has been collected and all collateral is being returned."

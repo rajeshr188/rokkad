@@ -65,7 +65,9 @@ def create(request, *, loan_ids=None):
     if len(loans) != len(ids):
         raise Http404("Selected loans were not found in this workspace.")
     if purpose == "PAPER" and any(_is_current_state(loan) for loan in loans):
-        return HttpResponseBadRequest("Use collect and release for current-state loans.")
+        return HttpResponseBadRequest(
+            "Use collect and release for current-state loans."
+        )
     if len(loans) == 1 and _is_current_state(loans[0]):
         return redirect(_current_state_release_url(request, loans[0]))
     if (
@@ -121,7 +123,8 @@ def create(request, *, loan_ids=None):
 def close(request, pk):
     loan = get_object_or_404(
         PawnLoan.objects.select_related("current_balance"),
-        pk=pk, workspace=request.loans_workspace,
+        pk=pk,
+        workspace=request.loans_workspace,
     )
     if _is_current_state(loan):
         return redirect(_current_state_release_url(request, loan))

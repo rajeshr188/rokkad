@@ -7,6 +7,12 @@ tags: [status, release, housekeeping]
 
 # Status
 
+Pilot rehearsal started on 23 November. The focused lending and workbook run
+passed 46 tests at `57d2eb3d`. The PR check exposed stale tests and documentation
+links from the retired guide and branch formatting issues. Those are addressed
+in the rehearsal follow-up. Production-shaped staging and owner acceptance
+are still pending.
+
 Individual and bulk release can collect a current-state loan's recorded
 remaining balance and return collateral together. The release rechecks the
 reviewed balance and collateral before writing, and bulk release retains its
