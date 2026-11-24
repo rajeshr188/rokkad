@@ -41,7 +41,15 @@ balance and retains the historical closed-position classification. Migration
 0112 permits that combination at commit while preserving the existing
 archival admission checks. The regression verified re-export, detail reads
 and rejection of an unsupported closed row without a zero accepted balance.
-Multi-series restore remains open. The workbook remains disabled in production.
+The same workbook now carries licence, series and product keys on each
+loan row. Restore resolves those keys against existing destination setup
+and advances each affected number sequence independently. Older workbooks
+and historical imports keep their selected-destination behavior.
+An isolated two-licence test used the same series code under both licences
+and verified separate counters. An owner HTTP export and restore also
+passed without selecting a destination. A production-size rehearsal
+against matching setup is still pending. The workbook remains disabled
+in production.
 
 ## JCL pilot acceptance · 24 November 2026
 

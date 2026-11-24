@@ -1,5 +1,6 @@
 """Strict, read-only preview parser for the simple business XLSX contract."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
@@ -30,7 +31,7 @@ from apps.tenant_apps.loans.services.action_access import require_workspace_acti
 from apps.tenant_apps.party.models import Party, PartyAddress
 from apps.tenant_apps.rates.models import Rate, RateSource
 
-from .simple_business_data import SHEETS
+from .simple_business_data import LOAN_DESTINATION_COLUMNS, SHEETS
 
 MAX_FILE_BYTES = 16 * 1024 * 1024
 MAX_EXPANDED_BYTES = 64 * 1024 * 1024
@@ -54,9 +55,9 @@ class SimpleBusinessPreview:
 @dataclass(frozen=True)
 class SimpleBusinessImportConfig:
     workspace_id: int
-    license_id: int
-    series_id: int
-    product_version_id: int
+    license_id: int | None = None
+    series_id: int | None = None
+    product_version_id: int | None = None
     historical: bool = False
 
 
@@ -86,8 +87,10 @@ def _preflight(content):
 
 def _sheet_rows(sheet, headers):
     actual = tuple(cell.value for cell in sheet[1])
-    if sheet.title == "Loans" and actual == headers[:-1]:
-        headers = actual
+    if sheet.title == "Loans":
+        previous = headers[: -len(LOAN_DESTINATION_COLUMNS)]
+        if actual in (previous, previous[:-1]):
+            headers = actual
     if actual != headers:
         raise SimpleBusinessImportError(
             f"{sheet.title} headers must exactly match the Rokkad template."
@@ -294,7 +297,49 @@ def _configured_objects(config):
     return license_, series, product
 
 
-def _advance_sequence(config, series, document_kind, references, *, preview=False):
+def _restore_destinations(rows, config):
+    destinations = {}
+    cache = {}
+    fallback = None
+    for row in rows:
+        key = tuple(row.get(name) for name in LOAN_DESTINATION_COLUMNS)
+        if not any(value not in (None, "") for value in key):
+            if fallback is None:
+                fallback = _configured_objects(config)
+            destinations[row["loan_id"]] = fallback
+            continue
+        if key not in cache:
+            license_number, series_code, product_code, version = key
+            try:
+                series = LoanSeries.objects.select_related("license").get(
+                    workspace_id=config.workspace_id,
+                    license__workspace_id=config.workspace_id,
+                    license__license_number=license_number,
+                    code=series_code,
+                )
+                product = None
+                if not _boolean(
+                    row.get("imported_closed_position") or "",
+                    "Imported closed position",
+                ):
+                    product = LoanProductVersion.objects.get(
+                        workspace_id=config.workspace_id,
+                        product__workspace_id=config.workspace_id,
+                        product__code=product_code,
+                        version=_integer(version, "Product version"),
+                    )
+            except (LoanSeries.DoesNotExist, LoanProductVersion.DoesNotExist) as exc:
+                raise SimpleBusinessImportError(
+                    f"Loan {row['loan_id']}: configure the matching licence, series and product in the destination Workspace."
+                ) from exc
+            cache[key] = series.license, series, product
+        destinations[row["loan_id"]] = cache[key]
+    return destinations
+
+
+def _advance_sequence(
+    config, series, document_kind, references, *, preview=False, mapped=False
+):
     if not references:
         return
     try:
@@ -326,7 +371,7 @@ def _advance_sequence(config, series, document_kind, references, *, preview=Fals
         )
     restore_live_sequence = (
         document_kind == "PAWN_LOAN"
-        and sequence.starting_number is not None
+        and (sequence.starting_number is not None or mapped)
         and not config.historical
     )
     if (
@@ -753,28 +798,50 @@ def apply_simple_business_data(content, *, config, actor):
     if actor is None or not getattr(actor, "pk", None):
         raise SimpleBusinessImportError("Import requires an authenticated actor.")
     preview = preview_simple_business_data(content)
-    license_, series, product = _configured_objects(config)
-    require_workspace_action(license_.workspace, actor, "data.import")
+    workspace = Company.objects.get(pk=config.workspace_id)
+    require_workspace_action(workspace, actor, "data.import")
     Company.objects.select_for_update().get(pk=config.workspace_id)
+    loan_rows = preview.rows["Loans"]
     if config.historical:
+        license_, series, product = _configured_objects(config)
         errors = _historical_boundary_errors(preview, config, series, lock=True)
         if errors:
             raise SimpleBusinessImportError(" ".join(errors[:20]))
+        destinations = {
+            row["loan_id"]: (license_, series, product) for row in loan_rows
+        }
     else:
         _require_empty_workspace(config.workspace_id)
+        destinations = _restore_destinations(loan_rows, config)
 
-    loan_references = [
-        number
-        for row in preview.rows["Loans"]
-        if (number := _loan_number(row, historical=config.historical)) is not None
-    ]
-    release_references = [
-        _text(row["release_number"], f"Loan {row['loan_id']} release number")
-        for row in preview.rows["Loans"]
-        if _text(row["release_number"], "release number")
-    ]
-    _advance_sequence(config, series, "PAWN_LOAN", loan_references)
-    _advance_sequence(config, series, "PAWN_LOAN_RELEASE", release_references)
+    loan_references = defaultdict(list)
+    release_references = defaultdict(list)
+    mapped_series = set()
+    for row in loan_rows:
+        series = destinations[row["loan_id"]][1]
+        if row.get("series_code") and not config.historical:
+            mapped_series.add(series)
+        number = _loan_number(row, historical=config.historical)
+        if number is not None:
+            loan_references[series].append(number)
+        release_number = _text(
+            row["release_number"], f"Loan {row['loan_id']} release number"
+        )
+        if release_number:
+            release_references[series].append(release_number)
+    for series in sorted(
+        loan_references.keys() | release_references.keys(), key=lambda item: item.pk
+    ):
+        _advance_sequence(
+            config,
+            series,
+            "PAWN_LOAN",
+            loan_references[series],
+            mapped=series in mapped_series,
+        )
+        _advance_sequence(
+            config, series, "PAWN_LOAN_RELEASE", release_references[series]
+        )
 
     customers = {}
     for row in preview.rows["Customers"]:
@@ -793,8 +860,9 @@ def apply_simple_business_data(content, *, config, actor):
             _save(address, f"Customer {customer_id} address")
 
     loans = {}
-    for row in preview.rows["Loans"]:
+    for row in loan_rows:
         loan_id = row["loan_id"]
+        license_, series, product = destinations[loan_id]
         loan = _loan_from_row(
             row,
             config,

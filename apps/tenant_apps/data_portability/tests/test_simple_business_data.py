@@ -467,6 +467,69 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertIn("tenure must be a whole number", str(caught.exception))
         self.assertEqual(PawnLoan.objects.count(), 1)
 
+    def test_restore_maps_each_loan_to_its_own_licence_and_series(self):
+        second_licence = LoanLicense.objects.create(
+            workspace=self.tenant,
+            name="Second",
+            license_number="SECOND",
+            issued_on=self.today,
+            expires_on=self.today + timedelta(days=365),
+        )
+        second_series = LoanSeries.objects.create(
+            workspace=self.tenant, license=second_licence, name="Second", code="A"
+        )
+        second_sequence = LoanNumberSequence.objects.create(
+            workspace=self.tenant,
+            series=second_series,
+            document_kind="PAWN_LOAN",
+            prefix="ALT-",
+            width=5,
+            maximum_number=10000,
+        )
+        workbook = load_workbook(BytesIO(self.workbook()))
+        sheet = workbook["Loans"]
+        columns = SHEETS["Loans"]
+        first = dict(zip(columns, (cell.value for cell in sheet[2])))
+        first.update(
+            license_number=self.license.license_number,
+            series_code=self.series.code,
+            product_code=self.product.product.code,
+            product_version=self.product.version,
+        )
+        for column, name in enumerate(columns, 1):
+            sheet.cell(row=2, column=column, value=first[name])
+        second = {
+            **first,
+            "loan_id": "L-2",
+            "loan_number": "ALT-00012",
+            "license_number": second_licence.license_number,
+        }
+        sheet.append([second[name] for name in columns])
+        content = BytesIO()
+        workbook.save(content)
+
+        apply_simple_business_data(
+            content.getvalue(),
+            config=SimpleBusinessImportConfig(workspace_id=self.tenant.pk),
+            actor=self.actor,
+        )
+
+        first_loan = PawnLoan.objects.get(loan_number="PL-00007")
+        second_loan = PawnLoan.objects.get(loan_number="ALT-00012")
+        self.assertEqual(first_loan.series, self.series)
+        self.assertEqual(second_loan.series, second_series)
+        self.assertEqual(first_loan.borrower_id, second_loan.borrower_id)
+        self.assertEqual(second_loan.product_version, self.product)
+        self.assertEqual(second_loan.current_balance.total_due, Decimal("465"))
+        self.assertEqual(
+            LoanNumberSequence.objects.get(
+                series=self.series, document_kind="PAWN_LOAN"
+            ).next_number,
+            8,
+        )
+        second_sequence.refresh_from_db()
+        self.assertEqual(second_sequence.next_number, 13)
+
     def test_restore_continues_after_the_highest_issued_live_number(self):
         sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
         sequence.starting_number = sequence.next_number = 5
