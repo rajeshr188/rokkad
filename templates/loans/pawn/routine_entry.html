@@ -1,7 +1,10 @@
 {% extends "base_tenant.html" %}
 {% load loans_display static i18n counter_navigation %}
-{% block title %}{% if loan %}Edit {{ loan.display_reference }}{% elif entry_purpose == 'paper' %}Record completed payout{% else %}New loan{% endif %}{% endblock %}
+{% block title %}{% if editing_current_loan %}Edit Loan{% elif loan %}Edit {{ loan.display_reference }}{% elif entry_purpose == 'paper' %}Record completed payout{% else %}New loan{% endif %}{% endblock %}
 {% block workspace_content %}
+{% if editing_current_loan %}
+  {% include "loans/pawn/_current_loan_edit.html" %}
+{% else %}
 <div class="loan-entry" hx-history="false" data-new-loan-entry data-routine-loan-editor data-entry-purpose="{{ entry_purpose }}" {% if entry_purpose == 'paper' and reviewing_preparation %}data-paper-review{% endif %}>
   {% if current_state_entry %}<span hidden data-current-state-entry></span>{% endif %}
   {% if entry_purpose == 'paper' %}<div data-paper-entry-heading {% if reviewing_preparation %}hidden{% endif %}>{% endif %}
@@ -41,7 +44,7 @@
         {% if can_complete_new_loan %}
           {{ completion_form.non_field_errors }}
           <div class="form-check mb-3">{{ completion_form.confirmed }} {{ completion_form.confirmed.label_tag }} {{ completion_form.confirmed.errors }}</div>
-          <button class="btn btn-primary" type="submit" name="action" value="complete">Save active loan</button>
+          <button class="btn btn-primary" type="submit" name="action" value="complete">Save Loan</button>
         {% else %}
           <p class="small">Recording a payout requires payout permission.</p>
         {% endif %}
@@ -57,5 +60,6 @@
   {% include "loans/pawn/_camera_capture.html" %}
 </div>
 <script src="{% static 'js/form-errors.js' %}"></script>
+{% endif %}
 {% endblock %}
-{% block extra_js %}{{ block.super }}{% include "loans/pawn/_entry_scripts.html" %}<script src="{% static 'js/counter-entry.js' %}" defer></script>{% endblock %}
+{% block extra_js %}{{ block.super }}{% if editing_current_loan %}<script src="{% static 'js/current-loan-edit.js' %}" defer></script>{% else %}{% include "loans/pawn/_entry_scripts.html" %}<script src="{% static 'js/counter-entry.js' %}" defer></script>{% endif %}{% endblock %}
