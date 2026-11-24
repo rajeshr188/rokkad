@@ -89,6 +89,16 @@ HTTP request, status and download flow. Django found no model drift.
 PRs #54, #56 and #57 passed exact-head CI. The workbook remains disabled
 in production.
 
+### Loan setup consolidation candidate
+
+Current-state workspaces reject direct requests to the old approval
+and payout preference. The shared loan-entry settings still let owners
+manage currently enforced collateral photo requirements and quote-age
+limits. The labels and guidance now describe new loan recording.
+The isolated probe checked both rollout states and historical detail
+and statements in the three lending Workspaces. This change is held
+locally on the cleanup branch pending the rollout release.
+
 ## JCL pilot acceptance · 24 November 2026
 
 The owner verified legacy loan release and new loan entry in production JCL.
