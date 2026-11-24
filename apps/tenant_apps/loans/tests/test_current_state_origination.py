@@ -497,7 +497,17 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
 
     def test_edit_loan_saves_original_row_and_rejects_duplicate_number(self):
         self.start_active_trial()
-        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        loan = originate_current_state_loan(
+            self.command(), actor=self.actor, initial_interest=12
+        )
+        record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=loan.current_balance.revision,
+        )
+        loan.refresh_from_db()
         item = loan.collateral_items.get()
         item.allocated_principal = Decimal("300")
         item.save(update_fields=("allocated_principal",))
@@ -522,15 +532,26 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         entry = client.get(url)
         self.assertContains(entry, "Edit Loan")
         self.assertContains(entry, "Save Changes")
+        self.assertContains(entry, "Suggested principal outstanding")
+        suggested = client.get(
+            url, {"rate_for": "GOLD", "loan_date": self.today.isoformat()}
+        )
+        self.assertEqual(suggested.status_code, 200)
+        self.assertIsNotNone(suggested.json()["rate"])
+        missing = client.get(
+            url, {"rate_for": "invalid", "loan_date": self.today.isoformat()}
+        )
+        self.assertIsNone(missing.json()["rate"])
         original_number = loan.loan_number
         data = {
             "borrower": borrower.pk,
             "loan_number": self.loan.loan_number,
             "loan_date": self.today.isoformat(),
-            "principal_amount": "500",
+            "principal_amount": "999",
             "tenure_months": "6",
-            "principal_outstanding": "500",
-            "interest_outstanding": "0",
+            "principal_outstanding": "400",
+            "interest_outstanding": "12",
+            "use_suggested_principal": "on",
             "fees_outstanding": "0",
             "position_date": self.today.isoformat(),
             "expected_revision": loan.current_balance.revision,
@@ -567,27 +588,41 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertNotEqual(item.description, "Corrected chain")
 
         data["loan_number"] = "CORRECTED-REGISTER-1"
-        data["collateral-0-allocated_principal"] = "299"
+        data["collateral-0-allocated_principal"] = ""
         invalid = client.post(url, data)
         self.assertContains(
-            invalid, "Collateral amounts must add up to the loan principal."
+            invalid, "Enter the principal and rate for every collateral item."
         )
         item.refresh_from_db()
         self.assertNotEqual(item.description, "Corrected chain")
 
-        data["collateral-0-allocated_principal"] = "300"
+        data["collateral-0-allocated_principal"] = "280"
         response = client.post(url, data)
         self.assertEqual(response.status_code, 302)
         loan.refresh_from_db()
         item.refresh_from_db()
         self.assertEqual(loan.borrower, borrower)
         self.assertEqual(loan.loan_number, data["loan_number"])
-        self.assertEqual(loan.monthly_interest_rate, Decimal("2.6"))
+        self.assertEqual(loan.principal_amount, Decimal("480"))
+        self.assertEqual(loan.monthly_interest_rate, Decimal("2.583333"))
         self.assertEqual(item.description, "Corrected chain")
         self.assertEqual(item.monthly_interest_rate, Decimal("3"))
         silver.refresh_from_db()
         self.assertEqual(silver.monthly_interest_rate, Decimal("2"))
-        self.assertEqual(loan.current_balance.revision, 2)
+        self.assertEqual(loan.current_balance.revision, 3)
+        self.assertEqual(loan.current_balance.principal_outstanding, Decimal("380"))
+        self.assertEqual(loan.current_balance.interest_outstanding, Decimal("12"))
+        self.assertEqual(PawnLoanPayment.objects.filter(loan=loan).count(), 1)
+
+        data.pop("use_suggested_principal")
+        data.update(
+            expected_revision=3, principal_outstanding="370", interest_outstanding="14"
+        )
+        self.assertEqual(client.post(url, data).status_code, 302)
+        loan.current_balance.refresh_from_db()
+        self.assertEqual(loan.current_balance.principal_outstanding, Decimal("370"))
+        self.assertEqual(loan.current_balance.interest_outstanding, Decimal("14"))
+        self.assertEqual(PawnLoanPayment.objects.filter(loan=loan).count(), 1)
 
     def test_stale_correction_is_rejected_without_partial_change(self):
         loan = originate_current_state_loan(self.command(), actor=self.actor)

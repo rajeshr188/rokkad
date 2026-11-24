@@ -62,4 +62,4 @@
 <script src="{% static 'js/form-errors.js' %}"></script>
 {% endif %}
 {% endblock %}
-{% block extra_js %}{{ block.super }}{% if not editing_current_loan %}{% include "loans/pawn/_entry_scripts.html" %}<script src="{% static 'js/counter-entry.js' %}" defer></script>{% endif %}{% endblock %}
+{% block extra_js %}{{ block.super }}{% if editing_current_loan %}<script src="{% static 'js/current-loan-edit.js' %}" defer></script>{% else %}{% include "loans/pawn/_entry_scripts.html" %}<script src="{% static 'js/counter-entry.js' %}" defer></script>{% endif %}{% endblock %}
