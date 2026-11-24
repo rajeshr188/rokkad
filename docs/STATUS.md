@@ -98,6 +98,51 @@ the freshly calculated legacy payoff interest rule for JCL and confirmed
 24 November 2026, 22:00–22:30 IST for the servicing pause. JSK and Lakshmi have
 separate production cutovers pending.
 
+Lakshmi's delayed entry passed on the isolated production restore. It saved
+a fictional loan dated today, then a fictional paper loan dated yesterday in
+the same series. The second save used the next register number and kept the
+earlier loan and opening-balance dates. The exact cutover image also generated
+the delayed loan's pawn ticket PDF. Both saves and the test issue rolled back. A read-only
+production check found the valuation quotes marked stale by the setup
+checklist, with the calculation policy and gold interest rate available for
+the previous date.
+
+### JCL production cutover
+
+On 24 November 2026, the owner brought forward JCL only and confirmed staff
+had paused lending writes. Exact-revision CI for PR #52 passed. The merged
+cutover command from `1db10d9d` ran in the compatible deployed `c031e501`
+runtime without a service restart. The cutover used the fresh verified
+operational and off-server backup at 11:47 IST.
+
+The single transaction converted 2,346 active legacy JCL loans. A separate
+read-only session verified 2,349 active JCL loans on current-state servicing,
+zero active legacy loans, 2,346 unique activation entries and 873 issued
+document records. Production HTTPS returned 200, and JCL was cleared to resume servicing.
+JSK and Lakshmi retained legacy servicing pending their separate windows.
+
+JSK's planned servicing pause is 22:30–23:00 IST and Lakshmi Pawn Broker's
+is 23:00–23:30 IST on 24 November. The owner approved the same interest
+carry-forward rule. The next allowlist change was validated read-only
+against live Compose. Apply one Workspace at a time after staff confirm
+their pause, using a fresh backup and a live position review. Verify the
+committed balances and the production allowlist before reopening servicing.
+
+The retirement audit found no intermediate legacy loan states across the
+seven active production Workspaces at the time of the check. The deployment
+still uses an explicit origination allowlist, and an unlisted Workspace can
+still take the legacy entry path. Before retiring legacy writers, verify the
+default entry path for new Workspaces and preserve access to historical loans
+and issued documents.
+
+A local regression fix preserves collateral principal allocations, agreed
+rates, and overrides during item-detail corrections. An actual change of
+metal detaches an incompatible rate-policy link while retaining the agreed
+rate. The correction regression passed on the isolated restore. This is
+separate from the already verified Workspace cutover revision and has not
+been deployed. Editing all allocations and rates in one terms correction
+remains a separate change.
+
 ## JCL pawn ticket parity
 
 New current-state loans use the loan's configured ticket layout and print
