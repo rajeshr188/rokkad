@@ -532,6 +532,18 @@ def _customer_from_row(row, config, actor, customer_code):
     )
 
 
+def _loan_number(row, *, historical):
+    return (
+        _text(
+            row["loan_number"],
+            f"Loan {row['loan_id']} number",
+            required=historical or row["status"] != "CANCELLED",
+            maximum=64,
+        )
+        or None
+    )
+
+
 def _loan_from_row(row, config, actor, license_, series, product, borrower):
     loan_id = row["loan_id"]
     state = _text(row["status"], f"Loan {loan_id} status", required=True)
@@ -541,12 +553,7 @@ def _loan_from_row(row, config, actor, license_, series, product, borrower):
         series=series,
         borrower=borrower,
         product_version=product,
-        loan_number=_text(
-            row["loan_number"],
-            f"Loan {loan_id} number",
-            required=True,
-            maximum=64,
-        ),
+        loan_number=_loan_number(row, historical=config.historical),
         state=state,
         loan_date=_date(row["loan_date"], f"Loan {loan_id} date"),
         principal_amount=_decimal(
@@ -723,8 +730,9 @@ def apply_simple_business_data(content, *, config, actor):
         _require_empty_workspace(config.workspace_id)
 
     loan_references = [
-        _text(row["loan_number"], f"Loan {row['loan_id']} number", required=True)
+        number
         for row in preview.rows["Loans"]
+        if (number := _loan_number(row, historical=config.historical)) is not None
     ]
     release_references = [
         _text(row["release_number"], f"Loan {row['loan_id']} release number")

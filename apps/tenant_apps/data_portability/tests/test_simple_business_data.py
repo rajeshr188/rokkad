@@ -339,6 +339,61 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             preview.rows["Payments"][0]["payment_id"],
         )
 
+    def test_restore_preserves_blank_numbers_on_cancelled_loans(self):
+        workbook = load_workbook(BytesIO(self.workbook()))
+        loans = workbook["Loans"]
+        loans.append(
+            [
+                "L-2",
+                "",
+                "C-1",
+                "CANCELLED",
+                self.today,
+                500,
+                2,
+                6,
+                0,
+                0,
+                0,
+                self.today,
+                "",
+                "",
+            ]
+        )
+        loans.append(
+            [
+                "L-3",
+                "",
+                "C-1",
+                "CANCELLED",
+                self.today,
+                600,
+                2,
+                6,
+                0,
+                0,
+                0,
+                self.today,
+                "",
+                "",
+            ]
+        )
+        output = BytesIO()
+        workbook.save(output)
+        sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
+        sequence.starting_number = sequence.next_number = 5
+        sequence.live_start_date = self.today
+        sequence.save()
+
+        apply_simple_business_data(
+            output.getvalue(), config=self.config, actor=self.actor
+        )
+
+        self.assertEqual(PawnLoan.objects.filter(state="CANCELLED").count(), 2)
+        self.assertEqual(PawnLoan.objects.filter(loan_number__isnull=True).count(), 2)
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, 8)
+
     def test_historical_preview_reports_customer_conflict_and_invalid_loan_terms(self):
         sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
         sequence.starting_number = sequence.next_number = 8

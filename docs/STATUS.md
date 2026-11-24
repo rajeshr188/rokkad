@@ -23,6 +23,20 @@ balance, payment and next live number, and rolled back both test Workspaces.
 Workbook exchange remains disabled in production.
 
 
+### Full-Workspace workbook restore
+
+The follow-up branch restores unnumbered cancelled loans as unnumbered.
+The isolated runtime-role regression restored two such rows alongside an
+issued loan and advanced the sequence only for the issued number.
+Historical additions and active loans still require loan numbers.
+
+A restricted production inventory found 26,649 imported closed positions
+in JCL, 3,836 in JSK and 8,711 in Lakshmi. Each has incomplete original
+agreement terms. The respective counts of closed loans without a recorded
+release are 26,656, 3,836 and 8,711. Full restore must preserve null
+agreement facts and the absence of release rows alongside series identity.
+The workbook remains disabled in production.
+
 ## JCL pilot acceptance · 24 November 2026
 
 The owner verified legacy loan release and new loan entry in production JCL.
