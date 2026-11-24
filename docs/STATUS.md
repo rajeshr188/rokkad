@@ -17,8 +17,13 @@ entry, editing, settings and closed-loan and party statement access. Historical
 rows and the legacy fallback for non-current-state workspaces are retained.
 When the simple workbook is enabled, the workspace settings and lending setup
 menus now lead to Business Data. The isolated owner journey verified the link.
-Legacy review routes remain available during the usage audit. The historical
-opening export still reads LoanHistoryBatch for source evidence.
+With the workbook enabled, six legacy intake URLs now redirect to Business
+Data, and fourteen legacy intake and review routes reject writes. Existing
+review, archive detail, attachment and export reads remain available. The
+historical opening export still reads LoanHistoryBatch for source evidence.
+The isolated owner journey exercised the redirects and rejected POSTs.
+Before deployment, check for unfinished legacy batches that staff still
+need to complete.
 
 A read-only production inventory across seven workspaces found no loans in
 draft or approval states. In the 90-day lookback, the three lending workspaces
