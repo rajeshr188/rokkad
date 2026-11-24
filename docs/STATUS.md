@@ -21,6 +21,9 @@ The preview tells staff to post the printed notices separately.
 The current-state Loans directory offers a Redeemed quick filter for closed
 loans with an unreversed full release. Imported closures without a recorded
 release remain accessible under Closed.
+The Overdue quick filter uses accepted balances and calendar-month maturity
+in the Loans query. A loan due today enters the filter the following day if
+it still has a positive balance. The filter does not use assessment snapshots.
 
 The production monitoring worker was running with no restarts, scoped to
 workspaces 1–3, with batches of 10, a 5-second busy pause and a 300-second idle
