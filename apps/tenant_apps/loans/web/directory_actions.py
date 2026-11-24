@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import content_disposition_header
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -13,6 +14,7 @@ from apps.tenant_apps.loans.access import loans_workspace_required
 from apps.tenant_apps.loans.services.collateral_media import PawnCollateralMediaError
 from apps.tenant_apps.loans.services.directory_actions import (
     MAX_SELECTED_LOANS,
+    reminder_pages,
     render_selected_labels,
     selected_loans,
 )
@@ -65,6 +67,17 @@ def selected_action(request):
                 "max_selected_loans": MAX_SELECTED_LOANS,
             },
             status=400,
+        )
+    if action == "reminders":
+        return render(
+            request,
+            "loans/pawn/reminders_print.html",
+            {
+                "pages": reminder_pages(loans),
+                "notice_date": timezone.localdate(),
+                "allow_preprinted": workspace.slug == "jcl",
+                "workspace_name": workspace.name,
+            },
         )
     query = urlencode(
         [*(("loans", loan.pk) for loan in loans), ("return_to", return_to)]

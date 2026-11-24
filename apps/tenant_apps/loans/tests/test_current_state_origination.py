@@ -983,6 +983,27 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(confirmation, "Loan recorded")
         self.assertContains(confirmation, loan.loan_number)
         self.assertContains(confirmation, "Print loan ticket")
+        self.assertContains(confirmation, "Print reminder")
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        selected_url = reverse(
+            "workspace_loans:pawn_loan_selected_action", args=[self.tenant.slug]
+        )
+        with CaptureQueriesContext(connection) as single_queries:
+            single = client.post(
+                selected_url, {"action": "reminders", "loans": [loan.pk]}
+            )
+            self.assertContains(single, loan.loan_number)
+            self.assertContains(single, "Gold chain")
+        with CaptureQueriesContext(connection) as batch_queries:
+            batch = client.post(
+                selected_url, {"action": "reminders", "loans": [loan.pk, self.loan.pk]}
+            )
+            self.assertContains(batch, self.loan.loan_number)
+            self.assertContains(batch, loan.loan_number)
+        self.assertEqual(len(single_queries), len(batch_queries))
+        self.assertNotContains(batch, "JCL preprinted overlay")
         self.assertContains(confirmation, "Loan agreement")
         self.assertContains(confirmation, "Recorded in Rokkad")
         self.assertNotContains(confirmation, "Loan journey guide")

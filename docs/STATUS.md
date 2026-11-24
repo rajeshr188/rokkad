@@ -7,6 +7,17 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Printable pawn loan reminders (24 November 2026)
+
+Staff can print a reminder from an active loan or print selected active loans
+from the directory. Pages group the selected loans by borrower and licence.
+The report fetches loans, borrowers and licences together and prefetches
+collateral in one additional query. It uses original principal for the receipt
+column and has no notification, auction or loan mutation side effects.
+JCL can choose an A4 overlay for its preprinted stock or the generic letter.
+The overlay coordinates are estimated from the supplied scan and require a
+physical alignment test on JCL's stock before operational use.
+
 ## MVP cleanup (24 November 2026)
 
 The local cleanup branch starts at deployed revision `e054244b`. Current-state
