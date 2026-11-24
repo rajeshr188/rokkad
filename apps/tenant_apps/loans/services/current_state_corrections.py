@@ -281,10 +281,12 @@ def correct_current_state_collateral(
     item.latest_appraised_value = _decimal(
         appraised_value, "Appraised value", Decimal("0.01")
     )
-    item.interest_rate_policy = None
-    item.interest_rate_override = None
-    item.interest_override_reason = ""
-    item.monthly_interest_rate = loan.monthly_interest_rate
+    if (
+        item.metal != before["metal"]
+        and item.interest_rate_policy_id
+        and item.interest_rate_policy.metal != item.metal
+    ):
+        item.interest_rate_policy = None
     item.full_clean()
     item.save()
 

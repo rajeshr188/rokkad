@@ -448,6 +448,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(loan.tenure_months, 8)
 
         item = loan.collateral_items.get()
+        original_terms = (
+            item.allocated_principal,
+            item.monthly_interest_rate,
+            item.interest_rate_policy_id,
+            item.interest_rate_override,
+        )
+        self.assertNotEqual(item.monthly_interest_rate, loan.monthly_interest_rate)
         corrected_item = correct_current_state_collateral(
             item.pk,
             actor=self.actor,
@@ -463,6 +470,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertEqual(corrected_item.description, "Gold chain corrected")
         self.assertEqual(corrected_item.net_weight, Decimal("1.8000"))
+        self.assertEqual(
+            (
+                corrected_item.allocated_principal,
+                corrected_item.monthly_interest_rate,
+                corrected_item.interest_rate_policy_id,
+                corrected_item.interest_rate_override,
+            ),
+            original_terms,
+        )
         corrected.refresh_from_db()
         self.assertEqual(corrected.revision, 3)
         audits = LoanChangeLog.objects.filter(
