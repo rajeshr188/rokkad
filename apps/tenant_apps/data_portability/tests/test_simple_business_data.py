@@ -2,6 +2,7 @@ from io import BytesIO
 from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import patch
 import uuid
 
 from openpyxl import load_workbook
@@ -14,6 +15,8 @@ from apps.tenant_apps.data_portability.simple_business_data import (
     SHEETS,
     export_simple_business_data,
 )
+from apps.tenant_apps.data_portability.models import SimpleBusinessWorkbookJob
+from apps.tenant_apps.data_portability.simple_business_jobs import process_workbook_pass
 from apps.tenant_apps.data_portability.simple_business_import import (
     SimpleBusinessImportConfig,
     SimpleBusinessImportError,
@@ -733,7 +736,18 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             "workspace_portability:simple_business_export",
             kwargs={"workspace_slug": self.tenant.slug},
         )
-        self.assertEqual(client.get(export_url).status_code, 200)
+        self.assertEqual(client.get(export_url).status_code, 405)
+        response = client.post(export_url)
+        self.assertEqual(response.status_code, 302)
+        export_job = SimpleBusinessWorkbookJob.objects.get(operation="EXPORT")
+        self.assertContains(client.get(response.url), "queued or processing")
+        download_url = reverse(
+            "workspace_portability:simple_business_download",
+            args=[self.tenant.slug, export_job.public_id],
+        )
+        self.assertEqual(client.get(download_url).status_code, 404)
+        self._process_workbook()
+        self.assertEqual(client.get(download_url).status_code, 200)
         exchange_url = reverse(
             "workspace_portability:simple_business_exchange",
             kwargs={"workspace_slug": self.tenant.slug},
@@ -752,8 +766,22 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 "confirmed_empty": "on",
             },
         )
-        self.assertRedirects(response, exchange_url)
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(PawnLoan.objects.exists())
+        self._process_workbook()
+        self.assertContains(client.get(response.url), "Business data imported")
+        self.assertEqual(
+            bytes(SimpleBusinessWorkbookJob.objects.get(operation="IMPORT").workbook),
+            b"",
+        )
         self.assertTrue(PawnLoan.objects.filter(loan_number="PL-00007").exists())
+
+    def _process_workbook(self):
+        # View tests use the default test connection; exercise the role guard separately.
+        with patch(
+            "apps.tenant_apps.data_portability.simple_business_jobs._require_runtime_role"
+        ):
+            self.assertTrue(process_workbook_pass(workspace_id=self.tenant.pk))
 
     @override_settings(
         SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
@@ -785,14 +813,17 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                     "action": action,
                 },
             )
+            self.assertEqual(response.status_code, 302)
+            self._process_workbook()
+            status = client.get(response.url)
             if action == "preview":
                 self.assertContains(
-                    response, "Historical workbook and series boundary checked"
+                    status, "Historical workbook and series boundary checked"
                 )
                 self.assertFalse(PawnLoan.objects.exists())
                 self.assertFalse(Party.objects.exists())
             else:
-                self.assertRedirects(response, exchange_url)
+                self.assertContains(status, "Business data imported")
         self.assertTrue(PawnLoan.objects.filter(loan_number="PL-00007").exists())
         sequence.refresh_from_db()
         self.assertEqual(sequence.next_number, 8)

@@ -75,9 +75,19 @@ empty snapshots. The new workbook also preserves the latest recorded
 release's settlement, principal, interest and fees, and only restores
 handover links with recorded timestamps. It keeps collateral custody when
 an earlier workbook or a date-only release has no exact handover time.
-The release round trip passed. The full JSK import has restarted on the
-isolated copy. PRs #54, #56 and #57 have passed exact-head CI. The workbook
-remains disabled in production.
+The release round trip passed. The full isolated JSK import reconciled
+664 customers, 5,890 loans, 2,054 collateral items and 44 rates in about
+381 seconds including export and preparation. Both series and the loan
+state counts matched, the number counters held, and all writes rolled back.
+
+The owner workbook page now queues export, preview and import through the
+existing restricted report worker. Migration 0035 creates the temporary
+queue under forced RLS. Apply the normal runtime table and sequence grants
+after the owner migration. Isolated tests verified role-restricted import
+and export, upload cleanup, foreign Workspace invisibility, and the owner
+HTTP request, status and download flow. Django found no model drift.
+PRs #54, #56 and #57 passed exact-head CI. The workbook remains disabled
+in production.
 
 ## JCL pilot acceptance · 24 November 2026
 
