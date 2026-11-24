@@ -175,6 +175,8 @@ Existing permissions still run before the route guard.
 A restricted-role isolated restore verified POST rejection for all ten
 routes, successful current-state entry and unified loan edits, and
 closed-loan detail and party statement reads in JCL, JSK and Lakshmi.
+Each Workspace also served fictional issued ticket and release memo
+PDFs byte-for-byte to its owner and rejected foreign Workspace requests.
 The production release has not changed.
 
 ## JCL pawn ticket parity
