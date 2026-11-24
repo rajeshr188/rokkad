@@ -59,6 +59,7 @@ SHEETS = {
         "position_date",
         "release_number",
         "release_date",
+        "imported_closed_position",
     ),
     "Collateral": (
         "collateral_id",
@@ -220,6 +221,7 @@ def _loan_rows(workspace_id, as_of_date):
             position_date,
             release.release_number if release else "",
             release.effective_date if release else None,
+            loan.is_imported_closed_position,
         )
 
 
