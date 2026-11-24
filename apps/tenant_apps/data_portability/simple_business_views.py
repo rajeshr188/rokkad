@@ -1,28 +1,39 @@
 from django.conf import settings
-from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 
 from .access import require_access
-from .simple_business_data import export_simple_business_data
+from .models import SimpleBusinessWorkbookJob
 from .simple_business_forms import SimpleBusinessImportForm
-from .simple_business_import import (
-    MAX_FILE_BYTES,
-    SimpleBusinessImportConfig,
-    SimpleBusinessImportError,
-    apply_simple_business_data,
-    preview_historical_business_data,
-)
+from .simple_business_import import MAX_FILE_BYTES, SimpleBusinessImportConfig
+from .simple_business_jobs import queue_workbook, require_workbook_access
 
 
 def _require_enabled():
     if not settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED:
         raise Http404("Simple business exchange is not enabled.")
+
+
+def _owned_jobs(request):
+    return SimpleBusinessWorkbookJob.objects.filter(
+        workspace=request.workspace,
+        requested_by=request.user,
+        expires_at__gt=timezone.now(),
+    )
+
+
+def _status_redirect(request, job):
+    return redirect(
+        "workspace_portability:simple_business_status",
+        workspace_slug=request.workspace.slug,
+        job_id=job.public_id,
+    )
 
 
 @login_required
@@ -39,8 +50,6 @@ def exchange(request):
         workspace=request.workspace,
     )
     if request.method == "POST" and form.is_valid():
-        upload = form.cleaned_data["file"]
-        content = upload.read(MAX_FILE_BYTES + 1)
         config = SimpleBusinessImportConfig(
             workspace_id=request.workspace.pk,
             license_id=getattr(form.cleaned_data["license"], "pk", None),
@@ -50,65 +59,80 @@ def exchange(request):
             ),
             historical=form.cleaned_data["import_mode"] == "historical",
         )
-        if request.POST.get("action") == "preview":
+        preview = request.POST.get("action") == "preview"
+        if preview and not config.historical:
+            form.add_error(None, "Choose historical import to preview a workbook.")
+        else:
             try:
-                if not config.historical:
-                    raise SimpleBusinessImportError(
-                        "Choose the historical import purpose to preview a workbook."
-                    )
-                preview = preview_historical_business_data(
-                    content, config=config, actor=request.user
+                job = queue_workbook(
+                    workspace_id=request.workspace.pk,
+                    actor=request.user,
+                    operation=(
+                        SimpleBusinessWorkbookJob.Operation.PREVIEW
+                        if preview
+                        else SimpleBusinessWorkbookJob.Operation.IMPORT
+                    ),
+                    config=config,
+                    content=form.cleaned_data["file"].read(MAX_FILE_BYTES + 1),
                 )
-            except SimpleBusinessImportError as exc:
+            except ValueError as exc:
                 form.add_error(None, str(exc))
             else:
-                return render(
-                    request,
-                    "data_portability/simple_business_exchange.html",
-                    {"form": form, "preview": preview},
-                )
-            return render(
-                request,
-                "data_portability/simple_business_exchange.html",
-                {"form": form},
-            )
-        try:
-            result = apply_simple_business_data(
-                content, config=config, actor=request.user
-            )
-        except SimpleBusinessImportError as exc:
-            form.add_error(None, str(exc))
-        else:
-            messages.success(
-                request,
-                "Business data imported: "
-                + ", ".join(
-                    f"{count} {name.lower()}" for name, count in result.counts.items()
-                ),
-            )
-            return redirect(
-                "workspace_portability:simple_business_exchange",
-                workspace_slug=request.workspace.slug,
-            )
+                return _status_redirect(request, job)
     return render(
         request,
         "data_portability/simple_business_exchange.html",
-        {"form": form},
+        {
+            "form": form,
+            "latest_job": _owned_jobs(request)
+            .defer("workbook")
+            .order_by("-pk")
+            .first(),
+        },
     )
 
 
 @login_required
 @never_cache
-@require_GET
+@require_POST
 def export(request):
     _require_enabled()
-    require_access(request.workspace.pk, request.user, "export")
-    content = export_simple_business_data(workspace_id=request.workspace.pk)
+    try:
+        job = queue_workbook(
+            workspace_id=request.workspace.pk,
+            actor=request.user,
+            operation=SimpleBusinessWorkbookJob.Operation.EXPORT,
+        )
+    except ValueError as exc:
+        return HttpResponse(str(exc), status=409, content_type="text/plain")
+    return _status_redirect(request, job)
+
+
+@login_required
+@never_cache
+@require_GET
+def status(request, job_id):
+    _require_enabled()
+    job = get_object_or_404(_owned_jobs(request).defer("workbook"), public_id=job_id)
+    require_workbook_access(request.workspace.pk, request.user, job.operation)
+    return render(request, "data_portability/simple_business_status.html", {"job": job})
+
+
+@login_required
+@never_cache
+@require_GET
+def download(request, job_id):
+    _require_enabled()
+    job = get_object_or_404(
+        _owned_jobs(request),
+        public_id=job_id,
+        operation=SimpleBusinessWorkbookJob.Operation.EXPORT,
+        status=SimpleBusinessWorkbookJob.Status.READY,
+    )
+    require_workbook_access(request.workspace.pk, request.user, job.operation)
     response = HttpResponse(
-        content,
-        content_type=(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        ),
+        bytes(job.workbook),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
     response["Content-Disposition"] = 'attachment; filename="rokkad-business-data.xlsx"'
     return response

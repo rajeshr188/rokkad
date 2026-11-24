@@ -4,6 +4,7 @@ import threading
 from django.core.management.base import BaseCommand, CommandError
 from django.db import close_old_connections
 from apps.orgs.models import Company
+from apps.tenant_apps.data_portability.simple_business_jobs import process_workbook_pass
 from apps.tenant_apps.loans.services.pledge_book_reports import process_report_pass
 from apps.tenant_apps.loans.services.loan_report_jobs import (
     process_report_pass as process_summary_pass,
@@ -55,6 +56,10 @@ class Command(BaseCommand):
                         if process_summary_pass(workspace_id=workspace_id):
                             self.stdout.write(
                                 f"workspace={workspace_id} summary_processed=1"
+                            )
+                        if process_workbook_pass(workspace_id=workspace_id):
+                            self.stdout.write(
+                                f"workspace={workspace_id} workbook_processed=1"
                             )
                     finally:
                         close_old_connections()
