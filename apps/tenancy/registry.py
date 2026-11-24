@@ -55,6 +55,7 @@ RLS_MIGRATION_BY_MODEL = {
     "platform_whatsapp.delivery": "0002_source_intents",
     "platform_whatsapp.preference": "0001_initial",
     "platform_whatsapp.consentevent": "0001_initial",
+    "data_portability.simplebusinessworkbookjob": "0035_simple_business_workbook_job",
     "data_portability.businesspackagereceipt": "0023_business_package_receipt",
     "data_portability.loanrestorebatch": "0020_loan_restore_batch",
     "loans.paperbacklogcheckpoint": "0047_paper_backlog_checkpoint",
