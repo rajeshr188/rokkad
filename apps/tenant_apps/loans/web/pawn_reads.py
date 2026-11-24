@@ -229,6 +229,7 @@ def pawn_loan_list(request):
         dict(value=value, label=label, active=valid and (state or "") == value)
         for value, label in (
             ("ACTIVE", _("Active")),
+            ("OVERDUE", _("Overdue")),
             ("", _("All statuses")),
             ("DRAFT", _("Drafts")),
             ("APPROVED", _("Awaiting payout")),

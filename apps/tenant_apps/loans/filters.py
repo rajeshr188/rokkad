@@ -2,7 +2,21 @@ from uuid import UUID
 
 import django_filters
 from django import forms
-from django.db.models import BooleanField, Case, Exists, OuterRef, Q, Value, When
+from django.db.models import (
+    BooleanField,
+    Case,
+    DateField,
+    DurationField,
+    Exists,
+    F,
+    Func,
+    OuterRef,
+    Q,
+    Value,
+    When,
+)
+from django.db.models.functions import Cast
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.urls import reverse
 from apps.tenant_apps.party.models import Party
@@ -142,6 +156,28 @@ class PawnLoanFilter(django_filters.FilterSet):
         form = PawnLoanSearchForm
 
     def filter_state(self, queryset, name, value):
+        if value == "OVERDUE":
+            today = timezone.localdate()
+            term = Func(
+                F("tenure_months"),
+                function="make_interval",
+                template="%(function)s(months => %(expressions)s)",
+                output_field=DurationField(),
+            )
+            return (
+                queryset.filter(
+                    state="ACTIVE",
+                    current_balance__source="CURRENT_STATE",
+                    current_balance__position_date__lte=today,
+                )
+                .alias(
+                    maturity=Cast(F("loan_date") + term, DateField()),
+                    recorded_due=F("current_balance__principal_outstanding")
+                    + F("current_balance__interest_outstanding")
+                    + F("current_balance__fees_outstanding"),
+                )
+                .filter(maturity__lt=today, recorded_due__gt=0)
+            )
         if value != "REDEEMED":
             return queryset.filter(state=value)
         release = PawnLoanRelease.objects.filter(
@@ -163,6 +199,7 @@ class PawnLoanFilter(django_filters.FilterSet):
             and (not current_state or value in {"ACTIVE", "CLOSED", "CANCELLED"})
         ]
         if current_state:
+            state_choices.append(("OVERDUE", _("Overdue")))
             state_choices.append(("REDEEMED", _("Redeemed")))
         self.filters["state"].field.choices = state_choices
         # Include inactive borrowers: their outstanding loans still need servicing.
