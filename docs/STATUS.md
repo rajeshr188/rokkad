@@ -67,8 +67,12 @@ retained all loan series and fit within workbook limits.
 
 The deployed Gunicorn worker has a 30-second timeout. Treat large workbook
 processing outside the web request as a release gate. The JSK full import
-into a separate, prepared Workspace is under rehearsal. The workbook
-remains disabled in production.
+into a separate, prepared Workspace reached release-row validation and
+rolled back because the workbook contains no valuation snapshot. Release
+and item validation now accept an empty snapshot on workbook restore.
+An isolated regression restored a release and linked collateral with
+empty snapshots. A full-size re-run and validation of preserved settlement
+amounts remain release gates. The workbook remains disabled in production.
 
 ## JCL pilot acceptance · 24 November 2026
 
