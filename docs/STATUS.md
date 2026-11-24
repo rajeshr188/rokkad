@@ -42,6 +42,10 @@ loan-specific notice workflows remain available while those dependencies are
 reviewed for retirement.
 Current-state workspaces cannot submit digital sends from the general Notify
 batch view. Batch details and artifact reads remain available.
+Current-state borrower notice creation and retry are disabled at both the
+HTTP and service boundaries. The dispatch command skips borrower notices
+and still processes staff operational notices. Auction preparation keeps its
+postal notice flow and omits the optional digital courtesy reminder.
 
 ## Current-state completion follow-up
 

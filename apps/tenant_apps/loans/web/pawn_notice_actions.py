@@ -4,12 +4,14 @@ import uuid
 
 from django.contrib import messages
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.tenant_apps.loans.access import loans_action_required
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.forms import PawnLoanNoticeForm
 from apps.tenant_apps.loans.models import PawnLoan, PawnLoanNotice
 from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
@@ -39,6 +41,8 @@ def _safe_balance(loan):
 
 @loans_action_required("data.edit")
 def pawn_loan_notice_create(request, pk):
+    if current_state_lending_enabled(request.loans_workspace):
+        raise Http404
     loan = _pawn_loan_for_workspace(request, pk)
     requested_kind = request.GET.get("kind", "")
     allowed_kinds = {
@@ -86,6 +90,8 @@ def pawn_loan_notice_create(request, pk):
 @loans_action_required("data.edit")
 @require_POST
 def pawn_loan_notice_retry(request, pk, notice_pk):
+    if current_state_lending_enabled(request.loans_workspace):
+        raise Http404
     loan = _pawn_loan_for_workspace(request, pk)
     notice = get_object_or_404(
         PawnLoanNotice,

@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.tenant_apps.loans.access import loans_setup_required
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.forms import (
     PawnAuctionCompletionForm, PawnAuctionInitiateForm, PawnReversalForm,
     PawnTransitionReasonForm,
@@ -44,12 +45,14 @@ def pawn_loan_auction_initiate(request, pk):
         request.POST or None,
         initial={"request_key": uuid.uuid4().hex},
     )
+    if current_state_lending_enabled(request.loans_workspace):
+        form.fields.pop("channel")
     if request.method == "POST" and form.is_valid():
         try:
             auction = initiate_pawn_loan_auction(
                 loan.pk,
                 scheduled_date=form.cleaned_data["scheduled_date"],
-                channel=form.cleaned_data["channel"],
+                channel=form.cleaned_data.get("channel"),
                 request_key=form.cleaned_data["request_key"],
                 actor=request.user,
             )

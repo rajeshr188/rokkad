@@ -6,6 +6,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
 from apps.tenant_apps.loans.access import loans_setup_required
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.filters import (
     PawnLoanNoticeFilter,
 )
@@ -79,10 +80,13 @@ def pawn_risk_portfolio(request):
     )).order_by('priority','created_at','pk')
     alerts_page = Paginator(alerts_query,25).get_page(request.GET.get('alert_page',1))
     alert_rows = []
+    borrower_delivery = not current_state_lending_enabled(request.loans_workspace)
     for alert in alerts_page:
         readiness = (
             assess_risk_alert_communication_readiness(alert.pk)
-            if alert.alert_kind in {LoanRiskAlert.Kind.DPD_WORSENING, LoanRiskAlert.Kind.MATURITY}
+            if borrower_delivery
+            and alert.alert_kind
+            in {LoanRiskAlert.Kind.DPD_WORSENING, LoanRiskAlert.Kind.MATURITY}
             else None
         )
         email = next((row for row in readiness.channels if row.channel == "EMAIL"), None) if readiness else None
@@ -114,6 +118,7 @@ def pawn_loan_notice_list(request):
     return render(request, "loans/setup/notices/list.html", {
         "notice_filter": notice_filter,
         "notice_rows": build_pawn_loan_notice_rows(page_obj.object_list),
+        "borrower_delivery": not current_state_lending_enabled(request.loans_workspace),
         "page_obj": page_obj,
     })
 
