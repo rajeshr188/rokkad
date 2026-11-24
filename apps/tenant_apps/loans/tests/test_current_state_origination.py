@@ -778,6 +778,21 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(economics, "Applicable lending rules")
         self.assertNotContains(economics, workflow_url)
         self.assertNotContains(economics, "#workspace-entry-path")
+        self.assertEqual(client.get(workflow_url).status_code, 404)
+        self.assertEqual(
+            client.post(workflow_url, {"mode": "EXTENDED"}).status_code, 404
+        )
+        controls_url = reverse(
+            "workspace_loans:origination_settings", args=[self.tenant.slug]
+        )
+        controls = client.get(controls_url)
+        self.assertContains(controls, "Collateral photographs")
+        self.assertContains(controls, "Maximum buying-quote age")
+        self.assertContains(controls, "when recording a new loan")
+        self.assertNotContains(controls, "when approving a payout now")
+        with override_settings(CURRENT_STATE_LENDING_ENABLED=False):
+            self.assertEqual(client.get(workflow_url).status_code, 200)
+            self.assertContains(client.get(controls_url), "when approving a payout now")
         checklist = client.get(
             reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
             {"step": "lending"},

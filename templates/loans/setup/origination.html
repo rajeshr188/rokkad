@@ -9,7 +9,7 @@
 <p>Buying prices are rupees per gram used to value collateral, not the monthly interest percentage charged to a borrower. Appraisal-only lending does not need a metal buying quote.</p>
 <p>Use the latest applicable quote, no older than {{ maximum_quote_age_days }} calendar days. The default is 7 days; 0 requires a quote effective today. The limit includes its final local calendar day.</p>
 <p>{% translate "This prevents an old buying price from supporting a new loan after market prices change. It does not change monthly interest or the debt on existing loans. In Rates, record a current buying price or explicitly confirm that the price is unchanged." %}</p>
-<p class="small text-muted">This applies when approving a payout now. Loan health has its own freshness policy. Recording a completed paper payout preserves the original facts. Changing this limit requires new review of pending approvals; completed payouts keep their original evidence.</p>
+{% if current_state %}<p class="small text-muted">This limit applies when recording a new loan using metal buying prices. Loan Health has its own freshness policy.</p>{% else %}<p class="small text-muted">This applies when approving a payout now. Loan health has its own freshness policy. Recording a completed paper payout preserves the original facts. Changing this limit requires new review of pending approvals; completed payouts keep their original evidence.</p>{% endif %}
 {% if can_set_quote_age %}
 <form method="post">{% csrf_token %}{% include "components/setup/journey_fields.html" %}<input type="hidden" name="action" value="quote_age">
 {{ quote_form.non_field_errors }}
@@ -22,7 +22,7 @@
 </div>
 <form method="post" class="card card-body mt-3">{% csrf_token %}{% include "components/setup/journey_fields.html" %}
 <h2 class="h5">Collateral photographs</h2>
-<p>Photos are optional by default. Enable this rule to require a usable photograph for each item before approving a loan, including renewal collateral.</p>
+{% if current_state %}<p>Photos are optional unless this rule is enabled.</p>{% else %}<p>Photos are optional by default. Enable this rule to require a usable photograph for each item before approving a loan, including renewal collateral.</p>{% endif %}
 {{ form.non_field_errors }}
 <div class="form-check">{{ form.require_collateral_photos }}<label class="form-check-label" for="{{ form.require_collateral_photos.id_for_label }}">{{ form.require_collateral_photos.label }}</label></div>
 <p class="form-text">{{ form.require_collateral_photos.help_text }}</p>
