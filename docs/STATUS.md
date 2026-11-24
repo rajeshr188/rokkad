@@ -22,16 +22,18 @@ Data, and fourteen legacy intake and review routes reject writes. Existing
 review, archive detail, attachment and export reads remain available. The
 historical opening export still reads LoanHistoryBatch for source evidence.
 The isolated owner journey exercised the redirects and rejected POSTs.
-Before deployment, check for unfinished legacy batches that staff still
-need to complete.
+The 24 November read-only production inventory found zero unfinished batches
+across guided, opening/history, archive, restore and Party imports.
+Completed Party import pages preserve their results and omit legacy write
+controls when Business Data is enabled.
 
 A read-only production inventory across seven workspaces found no loans in
 draft or approval states. In the 90-day lookback, the three lending workspaces
 had 6,391 legacy loan-history batches and 25 Party import batches. JCL had two
 failed Notify v2 WhatsApp jobs and no successful jobs were observed in this
-window. The WhatsApp receipt, setup and subscription timer units are active.
-Confirm which historical batches are still referenced and distinguish borrower
-notices from platform WhatsApp before retiring routes or workers.
+window. The receipt timer is waiting and invokes platform receipt reconciliation.
+The setup and subscription timers are elapsed. These are platform messaging
+units and their state does not establish usage of borrower notices.
 
 ## Current-state completion follow-up
 

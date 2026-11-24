@@ -32,6 +32,7 @@ def legacy_import_view(view, *, entry=False):
                     "workspace_portability:simple_business_exchange",
                     workspace_slug=request.workspace.slug,
                 )
+            request.legacy_import_read_only = True
         return view(request, *args, **kwargs)
 
     return workspace_view(dispatch)
