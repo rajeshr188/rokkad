@@ -10,7 +10,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from apps.tenant_apps.loans import models as m
-from apps.tenant_apps.loans.access import loans_action_required
+from apps.tenant_apps.loans.access import (
+    legacy_pawn_origination_required,
+    loans_action_required,
+)
 from apps.tenant_apps.loans.services.draft_replacement import (
     preview_draft_replacement,
     replace_draft,
@@ -64,6 +67,7 @@ class ReplacementForm(forms.Form):
 @loans_action_required("data.create")
 @require_http_methods(["GET", "POST"])
 @never_cache
+@legacy_pawn_origination_required
 def replacement(request, pk):
     loan = get_object_or_404(m.PawnLoan, pk=pk, workspace=request.loans_workspace)
     form = ReplacementForm(
