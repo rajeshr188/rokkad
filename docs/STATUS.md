@@ -71,8 +71,13 @@ into a separate, prepared Workspace reached release-row validation and
 rolled back because the workbook contains no valuation snapshot. Release
 and item validation now accept an empty snapshot on workbook restore.
 An isolated regression restored a release and linked collateral with
-empty snapshots. A full-size re-run and validation of preserved settlement
-amounts remain release gates. The workbook remains disabled in production.
+empty snapshots. The new workbook also preserves the latest recorded
+release's settlement, principal, interest and fees, and only restores
+handover links with recorded timestamps. It keeps collateral custody when
+an earlier workbook or a date-only release has no exact handover time.
+The release round trip passed. The full JSK import has restarted on the
+isolated copy. PRs #54, #56 and #57 have passed exact-head CI. The workbook
+remains disabled in production.
 
 ## JCL pilot acceptance · 24 November 2026
 
