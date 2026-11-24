@@ -159,6 +159,11 @@ explicit manual option. A metal change offers the policy rate for the loan
 date. The monthly interest estimate is informational, and accepted interest
 remains editable without replaying payments.
 
+Edit Loan shares the New Loan customer and loan layout, collateral field
+groups, tenure disclosure, and amounts section styling. Its existing
+collateral, balance corrections and Save Changes action use the same
+section order as entry.
+
 ## JCL pawn ticket parity
 
 New current-state loans use the loan's configured ticket layout and print
