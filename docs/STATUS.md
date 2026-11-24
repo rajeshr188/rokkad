@@ -40,6 +40,8 @@ The only Notify jobs were two failed JCL WhatsApp jobs. Current-state workspace
 navigation omits the general Notifications link. Direct history routes and
 loan-specific notice workflows remain available while those dependencies are
 reviewed for retirement.
+Current-state workspaces cannot submit digital sends from the general Notify
+batch view. Batch details and artifact reads remain available.
 
 ## Current-state completion follow-up
 

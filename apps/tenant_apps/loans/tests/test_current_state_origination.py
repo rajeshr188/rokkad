@@ -765,6 +765,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
         )
         self.assertEqual(directory.status_code, 200)
+        send_url = reverse(
+            "workspace_notify:notify_v2_batch_send_digital",
+            args=[self.tenant.slug, 1],
+        )
+        with patch("apps.tenant_apps.notify_v2.views.get_object_or_404") as lookup:
+            self.assertEqual(client.post(send_url).status_code, 404)
+        lookup.assert_not_called()
         self.assertNotContains(
             directory,
             f'href="{reverse("workspace_slug_notifications", args=[self.tenant.slug])}"',
