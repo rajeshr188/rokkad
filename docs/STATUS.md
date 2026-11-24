@@ -143,6 +143,15 @@ separate from the already verified Workspace cutover revision and has not
 been deployed. Editing all allocations and rates in one terms correction
 remains a separate change.
 
+The local current-state Edit Loan screen now saves the borrower, register
+number, agreement terms, accepted position, and corrections to existing
+collateral together. It rejects another loan's number within the Workspace
+and derives the aggregate rate when item allocations or rates change.
+The database permits a number correction only for an active current-state
+loan with the matching correction record. The isolated migration and
+restricted-role edit were rehearsed locally. Production remains on the
+prior release.
+
 ## JCL pawn ticket parity
 
 New current-state loans use the loan's configured ticket layout and print
