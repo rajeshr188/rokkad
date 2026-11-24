@@ -1,7 +1,11 @@
 from django import forms
+from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 
-from apps.tenant_apps.loans.models import PawnCollateralItem
+from apps.tenant_apps.loans.models import PawnCollateralItem, PawnLoan
+from apps.tenant_apps.party.models import Party
+from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
 
 
 class CurrentStateCollateralForm(forms.Form):
@@ -97,6 +101,74 @@ class CurrentStatePositionCorrectionForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         _style(self)
+
+
+class CurrentStateLoanEditForm(CurrentStatePositionCorrectionForm):
+    borrower = forms.ModelChoiceField(
+        queryset=Party.objects.none(), widget=PartyAutocompleteWidget()
+    )
+    loan_number = forms.CharField(max_length=64)
+    use_suggested_principal = forms.BooleanField(
+        label="Use suggested principal outstanding", required=False, initial=True
+    )
+    field_order = [
+        "borrower",
+        "loan_number",
+        "loan_date",
+        "principal_amount",
+        "tenure_months",
+    ]
+
+    def __init__(self, *args, loan, **kwargs):
+        self.loan = loan
+        super().__init__(*args, **kwargs)
+        self.fields.pop("monthly_interest_rate")
+        self.fields["principal_amount"].disabled = True
+        self.fields["loan_date"].widget.format = "%Y-%m-%d"
+        self.fields["position_date"].widget.format = "%Y-%m-%d"
+        self.fields["use_suggested_principal"].widget.attrs[
+            "class"
+        ] = "form-check-input"
+        self.order_fields([*self.field_order, "use_suggested_principal"])
+        borrower = self.fields["borrower"]
+        borrower.queryset = Party.objects.filter(workspace_id=loan.workspace_id).filter(
+            Q(status=Party.PartyStatus.ACTIVE) | Q(pk=loan.borrower_id)
+        )
+        borrower.widget.data_url = reverse(
+            "workspace_party:party_autocomplete", args=[loan.workspace.slug]
+        )
+
+    def clean_loan_number(self):
+        number = self.cleaned_data["loan_number"]
+        if (
+            PawnLoan.objects.filter(
+                workspace_id=self.loan.workspace_id, loan_number=number
+            )
+            .exclude(pk=self.loan.pk)
+            .exists()
+        ):
+            raise forms.ValidationError("Another loan already uses this number.")
+        return number
+
+
+class CurrentStateCollateralEditForm(CurrentStateCollateralForm):
+    item_id = forms.IntegerField(widget=forms.HiddenInput)
+    allocated_principal = forms.DecimalField(
+        min_value=0, max_digits=18, decimal_places=2, required=False
+    )
+    monthly_interest_rate = forms.DecimalField(
+        min_value=0, max_value=100, max_digits=9, decimal_places=6, required=False
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("quantity", "gross_weight", "net_weight", "appraised_value"):
+            self.fields[name].required = False
+
+
+CurrentStateCollateralEditFormSet = forms.formset_factory(
+    CurrentStateCollateralEditForm, extra=0
+)
 
 
 class CurrentStateCollateralCorrectionForm(CurrentStateCollateralForm):
