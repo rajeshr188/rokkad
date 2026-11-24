@@ -43,9 +43,11 @@ def exchange(request):
         content = upload.read(MAX_FILE_BYTES + 1)
         config = SimpleBusinessImportConfig(
             workspace_id=request.workspace.pk,
-            license_id=form.cleaned_data["license"].pk,
-            series_id=form.cleaned_data["series"].pk,
-            product_version_id=form.cleaned_data["product_version"].pk,
+            license_id=getattr(form.cleaned_data["license"], "pk", None),
+            series_id=getattr(form.cleaned_data["series"], "pk", None),
+            product_version_id=getattr(
+                form.cleaned_data["product_version"], "pk", None
+            ),
             historical=form.cleaned_data["import_mode"] == "historical",
         )
         if request.POST.get("action") == "preview":

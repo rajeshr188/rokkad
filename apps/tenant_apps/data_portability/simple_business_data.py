@@ -20,6 +20,13 @@ from apps.tenant_apps.loans.selectors.current_position import get_current_loan_p
 from apps.tenant_apps.party.models import Party, PartyAddress
 from apps.tenant_apps.rates.models import Rate
 
+LOAN_DESTINATION_COLUMNS = (
+    "license_number",
+    "series_code",
+    "product_code",
+    "product_version",
+)
+
 SHEETS = {
     "Customers": (
         "customer_id",
@@ -60,6 +67,7 @@ SHEETS = {
         "release_number",
         "release_date",
         "imported_closed_position",
+        *LOAN_DESTINATION_COLUMNS,
     ),
     "Collateral": (
         "collateral_id",
@@ -186,7 +194,7 @@ def _loan_rows(workspace_id, as_of_date):
     }
     loans = (
         PawnLoan.objects.filter(workspace_id=workspace_id)
-        .select_related("borrower")
+        .select_related("borrower", "license", "series", "product_version__product")
         .order_by("id")
     )
     for loan in loans:
@@ -222,6 +230,10 @@ def _loan_rows(workspace_id, as_of_date):
             release.release_number if release else "",
             release.effective_date if release else None,
             loan.is_imported_closed_position,
+            loan.license.license_number,
+            loan.series.code,
+            loan.product_version.product.code if loan.product_version_id else None,
+            loan.product_version.version if loan.product_version_id else None,
         )
 
 
