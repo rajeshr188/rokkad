@@ -26,6 +26,7 @@ from apps.tenant_apps.loans.services.pawn_disbursal import preview_approved_disb
 from apps.tenant_apps.party.selectors import party_identification
 
 from apps.tenant_apps.loans.access import loans_workspace_required
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.domain import (
     PawnLoanState,
     TransactionKind,
@@ -694,7 +695,9 @@ def pawn_loan_detail(request, pk):
         context["can_renew"] = (
             context["can_renew"] and context["renewal_eligibility"].ready
         )
-    context["can_send_notice"] = request.loans_workspace_access.can("data.edit")
+    context["can_send_notice"] = not current_state_lending_enabled(
+        request.loans_workspace
+    ) and request.loans_workspace_access.can("data.edit")
     context["can_edit_loan"] = request.loans_workspace_access.can("data.edit")
     context["can_split_draft"] = (
         context["can_edit_loan"]

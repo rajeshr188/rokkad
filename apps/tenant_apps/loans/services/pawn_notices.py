@@ -6,6 +6,8 @@ from datetime import datetime
 from django.db import transaction
 from django.utils import timezone
 
+from apps.orgs.models import Company
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from .action_access import require_loan_action
 from apps.tenant_apps.loans.domain import (
     PawnLoanNoticeChannel,
@@ -63,6 +65,10 @@ def create_pawn_loan_notice(
 ) -> PawnLoanNotice:
     loan = _locked_loan(loan_id)
     require_loan_action(loan, actor, "data.edit")
+    if current_state_lending_enabled(loan.workspace):
+        raise PawnLoanNoticeError(
+            "Digital borrower notices are retired in this workspace."
+        )
     request_key = str(request_key or "").strip()
     if not request_key or len(request_key) > 120:
         raise PawnLoanNoticeError("A notice request key of at most 120 characters is required.")
@@ -207,6 +213,10 @@ def dispatch_pawn_loan_notice(
         notice = PawnLoanNotice.objects.get(pk=notice_id, workspace_id=workspace_id)
     except PawnLoanNotice.DoesNotExist as exc:
         raise PawnLoanNoticeError("PawnLoan notice was not found in the active workspace.") from exc
+    if current_state_lending_enabled(notice.workspace):
+        raise PawnLoanNoticeError(
+            "Digital borrower notices are retired in this workspace."
+        )
     receipt = dispatch_linked_notice(
         notice,
         error_type=PawnLoanNoticeError,
@@ -222,8 +232,11 @@ def dispatch_due_pawn_loan_notices(*, as_of=None, limit=100) -> PawnLoanNoticeDi
     if workspace_id is None:
         raise PawnLoanNoticeError("Scheduled notice delivery requires an active tenant schema.")
     as_of = as_of or timezone.now()
+    customer_notices = PawnLoanNotice.objects.filter(workspace_id=workspace_id)
+    if current_state_lending_enabled(Company.all_objects.get(pk=workspace_id)):
+        customer_notices = customer_notices.none()
     customer = dispatch_due_notices(
-        PawnLoanNotice.objects.filter(workspace_id=workspace_id),
+        customer_notices,
         dispatch=lambda notice_id, as_of: dispatch_pawn_loan_notice(
             notice_id, as_of=as_of
         ).delivery,

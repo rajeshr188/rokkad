@@ -1,8 +1,10 @@
 from django import forms
 from django.contrib import messages
+from django.http import Http404
 from django.shortcuts import redirect, render
 
 from apps.tenant_apps.loans.access import loans_setup_required
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.models import LoanRiskAlert
 from apps.tenant_apps.loans.services.risk_borrower_notices import (
     RiskBorrowerNoticeError,
@@ -26,6 +28,8 @@ class RiskBorrowerNoticeConfirmationForm(forms.Form):
 
 @loans_setup_required
 def pawn_risk_borrower_notice_create(request, pk):
+    if current_state_lending_enabled(request.loans_workspace):
+        raise Http404
     requested_channel = request.POST.get("channel") or request.GET.get("channel")
     policy = get_pawn_loan_communication_policy()
     channel = (requested_channel or getattr(policy, "preferred_channel", "EMAIL")).strip().upper()

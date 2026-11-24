@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from apps.orgs.access import resolve_workspace_access
 from apps.tenant_apps.loans.access import LOANS_ADMIN_ACTION
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.domain import (
     CollateralCustodyState,
     PawnLoanAuctionState,
@@ -136,7 +137,7 @@ def initiate_pawn_loan_auction(
         created_by=actor,
     )
     # Optional courtesy reminder; never evidence of statutory postal service.
-    if channel:
+    if channel and not current_state_lending_enabled(loan.workspace):
         create_pawn_loan_notice(
             loan.pk,
             notice_kind=PawnLoanNoticeKind.AUCTION_NOTICE,

@@ -17,6 +17,7 @@ from apps.tenant_apps.loans.selectors.portfolio_analysis import (
 )
 from apps.tenant_apps.loans.services.report_exports import PawnLoanReportDataset
 
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.access import (
     LOANS_ADMIN_ACTION,
     loans_workspace_required,
@@ -147,7 +148,8 @@ def pawn_loan_reports(request):
                 )
             ),
             "can_export": request.loans_workspace_access.can("report.export"),
-            "can_send_notice": request.loans_workspace_access.can("data.edit"),
+            "can_send_notice": not current_state_lending_enabled(request.loans_workspace)
+            and request.loans_workspace_access.can("data.edit"),
             "report_is_current": as_of_date == timezone.localdate(),
             "report_export_sections": REPORT_EXPORT_SECTIONS,
             "report_export_formats": REPORT_EXPORT_FORMATS,
