@@ -467,6 +467,44 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertIn("tenure must be a whole number", str(caught.exception))
         self.assertEqual(PawnLoan.objects.count(), 1)
 
+    def test_restore_preserves_collateral_terms_and_unknown_measurements(self):
+        workbook = load_workbook(BytesIO(self.workbook()))
+        sheet = workbook["Collateral"]
+        columns = SHEETS["Collateral"]
+        values = {
+            "quantity": None,
+            "gross_weight_g": None,
+            "allocated_principal": 300,
+            "monthly_interest_rate": 3,
+            "interest_rate_override": 4,
+            "interest_override_reason": "Agreed for this item",
+        }
+        for field, value in values.items():
+            sheet.cell(row=2, column=columns.index(field) + 1).value = value
+        content = BytesIO()
+        workbook.save(content)
+
+        apply_simple_business_data(
+            content.getvalue(), config=self.config, actor=self.actor
+        )
+
+        item = PawnLoan.objects.get().collateral_items.get()
+        self.assertIsNone(item.quantity)
+        self.assertIsNone(item.gross_weight)
+        self.assertEqual(item.allocated_principal, Decimal("300"))
+        self.assertEqual(item.monthly_interest_rate, Decimal("3"))
+        self.assertEqual(item.interest_rate_override, Decimal("4"))
+        self.assertEqual(item.interest_override_reason, "Agreed for this item")
+        exported = preview_simple_business_data(
+            export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+        )
+        row = exported.rows["Collateral"][0]
+        self.assertIsNone(row["gross_weight_g"])
+        self.assertEqual(row["allocated_principal"], 300)
+        self.assertEqual(row["monthly_interest_rate"], 3)
+
     def test_restore_maps_each_loan_to_its_own_licence_and_series(self):
         second_licence = LoanLicense.objects.create(
             workspace=self.tenant,
@@ -505,6 +543,16 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             "license_number": second_licence.license_number,
         }
         sheet.append([second[name] for name in columns])
+        closed = {
+            **second,
+            "loan_id": "L-3",
+            "loan_number": "OLD-2010",
+            "status": "CLOSED",
+            "principal_outstanding": 0,
+            "interest_outstanding": 0,
+            "fees_outstanding": 0,
+        }
+        sheet.append([closed[name] for name in columns])
         content = BytesIO()
         workbook.save(content)
 
@@ -518,6 +566,10 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         second_loan = PawnLoan.objects.get(loan_number="ALT-00012")
         self.assertEqual(first_loan.series, self.series)
         self.assertEqual(second_loan.series, second_series)
+        self.assertEqual(
+            PawnLoan.objects.get(loan_number="OLD-2010", state="CLOSED").series,
+            second_series,
+        )
         self.assertEqual(first_loan.borrower_id, second_loan.borrower_id)
         self.assertEqual(second_loan.product_version, self.product)
         self.assertEqual(second_loan.current_balance.total_due, Decimal("465"))

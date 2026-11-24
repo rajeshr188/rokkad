@@ -4,6 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from io import BytesIO
 
+from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
@@ -15,6 +16,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoan,
     PawnLoanCurrentBalance,
     PawnLoanPayment,
+    PawnLoanRelease,
 )
 from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
 from apps.tenant_apps.party.models import Party, PartyAddress
@@ -25,6 +27,13 @@ LOAN_DESTINATION_COLUMNS = (
     "series_code",
     "product_code",
     "product_version",
+)
+
+COLLATERAL_TERMS_COLUMNS = (
+    "allocated_principal",
+    "monthly_interest_rate",
+    "interest_rate_override",
+    "interest_override_reason",
 )
 
 SHEETS = {
@@ -80,6 +89,7 @@ SHEETS = {
         "purity_percent",
         "appraised_value",
         "custody_state",
+        *COLLATERAL_TERMS_COLUMNS,
     ),
     "Payments": (
         "payment_id",
@@ -192,15 +202,24 @@ def _loan_rows(workspace_id, as_of_date):
         row.loan_id: row
         for row in PawnLoanCurrentBalance.objects.filter(workspace_id=workspace_id)
     }
+    releases = PawnLoanRelease.objects.filter(
+        workspace_id=workspace_id, loan_id=OuterRef("pk")
+    ).order_by("-effective_date", "-id")
     loans = (
         PawnLoan.objects.filter(workspace_id=workspace_id)
         .select_related("borrower", "license", "series", "product_version__product")
+        .annotate(
+            workbook_release_number=Subquery(releases.values("release_number")[:1]),
+            workbook_release_date=Subquery(releases.values("effective_date")[:1]),
+        )
         .order_by("id")
     )
-    for loan in loans:
-        release = loan.releases.order_by("-effective_date", "-id").first()
+    for loan in loans.iterator(chunk_size=1000):
         balance = balances.get(loan.pk)
-        if balance is None and loan.state in {"DRAFT", "APPROVED", "CANCELLED"}:
+        if balance is None and loan.is_imported_closed_position:
+            principal = interest = fees = Decimal("0")
+            position_date = as_of_date
+        elif balance is None and loan.state in {"DRAFT", "APPROVED", "CANCELLED"}:
             principal = interest = fees = Decimal("0")
             position_date = loan.loan_date or as_of_date
         elif balance is None:
@@ -227,8 +246,8 @@ def _loan_rows(workspace_id, as_of_date):
             interest,
             fees,
             position_date,
-            release.release_number if release else "",
-            release.effective_date if release else None,
+            loan.workbook_release_number or "",
+            loan.workbook_release_date,
             loan.is_imported_closed_position,
             loan.license.license_number,
             loan.series.code,
@@ -255,6 +274,10 @@ def _collateral_rows(workspace_id):
             item.purity_percentage,
             item.latest_appraised_value,
             item.custody_state,
+            item.allocated_principal,
+            item.monthly_interest_rate,
+            item.interest_rate_override,
+            item.interest_override_reason,
         )
 
 
