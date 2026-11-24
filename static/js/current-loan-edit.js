@@ -98,7 +98,15 @@ if (loanEditForm) {
         item.metal.addEventListener("change", () => refreshRate(item));
         refreshRate(item);
     }
-    fields.loan_date.addEventListener("change", () => rows.forEach(refreshRate));
+    const dateLabel = loanEditForm.querySelector("[data-direct-date-label]");
+    const tenureLabel = loanEditForm.querySelector("[data-direct-tenure-label]");
+    fields.loan_date.addEventListener("change", () => {
+        dateLabel.textContent = fields.loan_date.value.split("-").reverse().join("/");
+        rows.forEach(refreshRate);
+    });
+    fields.tenure_months.addEventListener("input", () => {
+        tenureLabel.textContent = fields.tenure_months.value;
+    });
     fields.principal_outstanding.addEventListener("input", () => {
         fields.use_suggested_principal.checked = false;
     });
