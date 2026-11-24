@@ -13,6 +13,7 @@ from django.views.decorators.cache import never_cache
 
 from apps.tenant_apps.loans.access import (
     LOANS_ADMIN_ACTION,
+    legacy_pawn_origination_required,
     loans_action_required,
     loans_setup_required,
 )
@@ -96,6 +97,7 @@ def _can_administer(request):
 @loans_action_required("loan.disburse")
 @never_cache
 @preserve_counter_return
+@legacy_pawn_origination_required
 def pawn_loan_disburse(request, pk):
     loan = _pawn_loan_for_workspace(request, pk)
     form = PawnDisbursalForm(

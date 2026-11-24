@@ -12,6 +12,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 
 from apps.tenant_apps.loans.access import (
+    legacy_pawn_origination_required,
     loans_owner_required,
     loans_setup_required,
     loans_action_required,
@@ -71,6 +72,7 @@ def loan_workflow_settings(request):
 @loans_workspace_required
 @never_cache
 @preserve_counter_return
+@legacy_pawn_origination_required
 def pawn_loan_review_disburse(request, pk):
     loan = get_object_or_404(
         PawnLoan.objects.select_related("borrower", "license", "series"),
@@ -278,6 +280,7 @@ class CompletedPayoutForm(forms.Form):
 @loans_action_required("loan.disburse")
 @never_cache
 @preserve_counter_return
+@legacy_pawn_origination_required
 def pawn_loan_record_completed_payout(request, pk):
     from apps.tenant_apps.loans.services.completed_payouts import (
         require_unpaid_draft,
@@ -422,6 +425,7 @@ def _completed_payout_review(request, loan):
 @loans_action_required("loan.disburse")
 @never_cache
 @preserve_counter_return
+@legacy_pawn_origination_required
 def pawn_loan_correct_origination(request, pk):
     from apps.tenant_apps.loans.services.origination_corrections import (
         correction_source,
@@ -449,6 +453,7 @@ def pawn_loan_correct_origination(request, pk):
 @loans_workspace_required
 @never_cache
 @preserve_counter_return
+@legacy_pawn_origination_required
 def pawn_loan_record_earlier_payout(request, pk):
     get_object_or_404(PawnLoan, pk=pk, workspace=request.loans_workspace)
     if request.method != "POST":
