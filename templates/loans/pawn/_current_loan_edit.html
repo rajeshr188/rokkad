@@ -1,0 +1,60 @@
+<div class="loan-entry" hx-history="false">
+  <h1 class="h3">Edit Loan</h1>
+  <p class="text-body-secondary">{{ loan.display_reference }} &middot; {{ loan.series.pawn_display_name }}</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.expected_revision }}
+    {{ form.expected_revision.errors }}
+    {% if form.non_field_errors or formset.non_form_errors %}
+      <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}{{ formset.non_form_errors }}</div>
+    {% endif %}
+    <section class="card mb-4">
+      <div class="card-body">
+        <h2 class="h5">Customer and loan</h2>
+        <div class="row g-3">
+          {% for field in form.visible_fields|slice:":5" %}
+            <div class="{% if field.name == 'borrower' %}col-12{% else %}col-md-6{% endif %}">
+              {{ field.label_tag }}{{ field }}{{ field.errors }}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+    <section class="card mb-4">
+      <div class="card-body">
+        <h2 class="h5">Collateral and principal</h2>
+        {{ formset.management_form }}
+        {% for item in formset %}
+          <fieldset class="border rounded p-3 mb-3">
+            <legend class="float-none w-auto px-2 h6">Item {{ forloop.counter }}</legend>
+            {{ item.item_id }}{{ item.item_id.errors }}{{ item.non_field_errors }}
+            <div class="row g-3">
+              {% for field in item.visible_fields %}
+                <div class="{% if field.name == 'description' %}col-12{% else %}col-sm-6 col-lg-4{% endif %}">
+                  {{ field.label_tag }}{{ field }}{{ field.errors }}
+                </div>
+              {% endfor %}
+            </div>
+          </fieldset>
+        {% empty %}
+          <p class="mb-0">No collateral entries.</p>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="card mb-4">
+      <div class="card-body">
+        <h2 class="h5">Terms and amounts</h2>
+        <p class="small text-body-secondary">The effective monthly rate is calculated from each item's agreed amount and rate when terms change.</p>
+        <div class="row g-3">
+          {% for field in form.visible_fields|slice:"5:" %}
+            <div class="{% if field.name == 'reason' %}col-12{% else %}col-md-6{% endif %}">
+              {{ field.label_tag }}{{ field }}{{ field.errors }}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+    <button class="btn btn-primary" type="submit">Save Changes</button>
+    <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk %}">Cancel</a>
+  </form>
+</div>
