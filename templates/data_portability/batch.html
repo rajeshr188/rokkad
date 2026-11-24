@@ -10,6 +10,7 @@
 {% if batch.mapping %}
 <details><summary>Current mapping{% if batch.mapping_preset_id %}: {{ batch.mapping_preset.name }} — version {{ batch.mapping_preset.version }}{% endif %}</summary><pre class="text-wrap">{{ batch.mapping }}</pre></details>
 {% endif %}
+{% if not request.legacy_import_read_only %}
 {% if batch.contract_version == 'party-master/1' and batch.mapping and batch.state != 'COMPLETED' and batch.state != 'CANCELLED' %}
 <details class="my-3"><summary>Keep reviewed customers with matching names separate</summary>
 <p>Use this only after checking that the selected source customer records should remain separate. Their names stay unchanged. Matching phone/tax details, duplicate source IDs and other errors still require resolution.</p>
@@ -76,6 +77,7 @@
 <button type="submit" class="btn btn-primary mt-2">Confirm and commit import</button>
 </form>
 {% endif %}
+{% endif %}
 {% for row in rows %}
 <section class="card card-body my-2"><h2 class="h6">Source row {{ row.source_row }} · {{ row.disposition }}</h2>
 <div class="row"><div class="col-md-6"><strong>Source</strong><pre class="text-wrap">{{ row.raw }}</pre></div><div class="col-md-6"><strong>Normalized</strong><pre class="text-wrap">{{ row.canonical }}</pre></div></div>
@@ -83,6 +85,10 @@
 {% if row.identity_id %}<p>Portable Party identity: {{ row.identity.public_id }}</p>{% endif %}{% if row.child_identity_id %}<p>Portable child identity: {{ row.child_identity.public_id }}</p>{% endif %}</section>
 {% endfor %}
 <nav aria-label="Preview pages">{% if rows.has_previous %}<a href="?page={{ rows.previous_page_number }}">Previous</a>{% endif %} Page {{ rows.number }} of {{ rows.paginator.num_pages }} {% if rows.has_next %}<a href="?page={{ rows.next_page_number }}">Next</a>{% endif %}</nav>
+{% if request.legacy_import_read_only %}
+<a href="{% url 'workspace_portability:simple_business_exchange' workspace_slug=request.workspace.slug %}">Business Data</a>
+{% else %}
 {% if batch.state != 'COMPLETED' and batch.state != 'CANCELLED' %}<form method="post" class="my-3">{% csrf_token %}<button name="action" value="cancel" type="submit" class="btn btn-outline-secondary">Cancel and discard staged values</button></form>{% endif %}
 <a href="{% url 'workspace_portability:upload' workspace_slug=request.workspace.slug %}">New import</a>
+{% endif %}
 {% endblock %}
