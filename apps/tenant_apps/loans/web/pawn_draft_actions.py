@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 from django.views.decorators.cache import never_cache
 
 from apps.tenant_apps.loans.access import (
+    legacy_pawn_origination_required,
     loans_workspace_required,
     loans_action_required,
 )
@@ -492,6 +493,7 @@ def _can_review_payout(request, loan=None):
 @loans_action_required("data.edit")
 @never_cache
 @preserve_counter_return
+@legacy_pawn_origination_required
 def pawn_loan_update(request, pk):
     from .direct_entry_layout import direct_entry_layout_context
 
@@ -627,6 +629,7 @@ def pawn_loan_update(request, pk):
 @loans_action_required("data.edit")
 @loans_action_required("data.create")
 @preserve_counter_return
+@legacy_pawn_origination_required
 def pawn_loan_split(request, pk):
     from apps.tenant_apps.loans.forms import PawnDraftSplitForm
     from apps.tenant_apps.loans.services.pawn_draft_split import (
@@ -771,6 +774,7 @@ def pawn_collateral_photo_add(request, pk, item_pk):
 @loans_action_required("loan.approve")
 @require_POST
 @preserve_counter_return
+@legacy_pawn_origination_required
 def pawn_loan_approve(request, pk):
     loan = _pawn_loan_for_workspace(request, pk)
     try:
@@ -790,6 +794,7 @@ def pawn_loan_approve(request, pk):
 
 @loans_action_required("data.edit")
 @preserve_counter_return
+@legacy_pawn_origination_required
 def pawn_loan_reopen(request, pk):
     return _reason_transition(request, pk, "reopen")
 

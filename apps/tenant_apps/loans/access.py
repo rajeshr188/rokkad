@@ -2,10 +2,11 @@ import functools
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.http import Http404
 
 from apps.orgs.access import resolve_workspace_access
 from apps.orgs.tenant_context import resolve_request_workspace
-
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 
 LOANS_ADMIN_ACTION = "workspace.settings.manage"
 LOANS_SETUP_ACTION = LOANS_ADMIN_ACTION
@@ -20,7 +21,9 @@ def loans_action_required(action):
         def wrapped(request, *args, **kwargs):
             request.loans_workspace_access.require(action)
             return view_func(request, *args, **kwargs)
+
         return wrapped
+
     return decorate
 
 
@@ -90,3 +93,13 @@ def loans_workspace_required(view_func):
         return view_func(request, *args, **kwargs)
 
     return _wrapped
+
+
+def legacy_pawn_origination_required(view_func):
+    @functools.wraps(view_func)
+    def wrapped(request, *args, **kwargs):
+        if current_state_lending_enabled(request.loans_workspace):
+            raise Http404("Legacy pawn origination is unavailable in this workspace.")
+        return view_func(request, *args, **kwargs)
+
+    return wrapped

@@ -674,6 +674,33 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         overview = get_business_overview(workspace=self.tenant)
         self.assertEqual(overview["unavailable_balance_count"], 0)
 
+    def test_current_state_workspace_rejects_legacy_origination_posts(self):
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        routes = (
+            "pawn_loan_update",
+            "pawn_loan_split",
+            "pawn_loan_replace_draft",
+            "pawn_loan_approve",
+            "pawn_loan_reopen",
+            "pawn_loan_disburse",
+            "pawn_loan_review_disburse",
+            "pawn_loan_record_completed_payout",
+            "pawn_loan_record_earlier_payout",
+            "pawn_loan_correct_origination",
+        )
+        with override_settings(
+            CURRENT_STATE_LENDING_ENABLED=True,
+            CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[self.tenant.slug],
+        ):
+            for name in routes:
+                with self.subTest(route=name):
+                    url = reverse(
+                        f"workspace_loans:{name}", args=[self.tenant.slug, self.loan.pk]
+                    )
+                    self.assertEqual(client.post(url).status_code, 404)
+
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["different-workspace"],
