@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-21
+updated: 2026-11-24
 tags: [plans, loans, simplification, monitoring, portability]
 related: [../adr/2026-11-21-current-state-lending-architecture.md, ../constitution.md, ../STATUS.md]
 ---
@@ -18,6 +18,19 @@ and historical-reconstruction architecture.
 
 This is an incremental replacement, not a fresh lending engine or a destructive
 data conversion.
+
+## Remaining goal after the production cutover
+
+Make current-state lending the single production path for loan entry and
+servicing. Finish simple workbook import and export, and retire legacy write
+paths while preserving historical records, issued documents and a tested
+recovery path.
+
+1. Verify the current-state default for every Workspace, including new ones.
+2. Rehearse workbook export and restore into an empty Workspace with the source
+   still present. Verify balances, payments, collateral and sequential numbering.
+3. Retire superseded legacy writes in stages. Verify closed-loan detail, party
+   statements and issued documents before removing compatibility code.
 
 ## Phase 0: checkpoint and contract
 

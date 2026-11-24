@@ -7,6 +7,22 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Current-state completion follow-up
+
+The remaining goal is recorded in the transition plan. PR #54 was refreshed
+against the deployed Edit Loan merge. Its combined tree passed a new
+Workspace lending journey and historical detail and statement reads on
+the isolated restore.
+
+A workbook round trip with the source Workspace still present reproduced a
+collision on globally unique collateral and payment identifiers. The local
+import fix treats them as workbook row identifiers and allocates new public
+IDs for restored rows. A restricted-role rehearsal restored an exported
+workbook to a second empty Workspace, verified the loan number, date,
+balance, payment and next live number, and rolled back both test Workspaces.
+Workbook exchange remains disabled in production.
+
+
 ## JCL pilot acceptance · 24 November 2026
 
 The owner verified legacy loan release and new loan entry in production JCL.

@@ -110,6 +110,8 @@ def _sheet_rows(sheet, headers):
                 f"{sheet.title} row {row_number} requires {headers[0]}."
             )
         identifier = str(identifier).strip()
+        if headers[0] in {"collateral_id", "payment_id"}:
+            identifier = str(_uuid(identifier, f"{sheet.title} {identifier}"))
         if identifier in seen:
             raise SimpleBusinessImportError(
                 f"{sheet.title} contains duplicate {headers[0]} {identifier}."
@@ -406,7 +408,6 @@ def _collateral_from_row(row, workspace_id, loan, monthly_interest_rate):
     collateral_id = row["collateral_id"]
     return PawnCollateralItem(
         workspace_id=workspace_id,
-        public_id=_uuid(collateral_id, f"Collateral {collateral_id}"),
         loan=loan,
         description=_text(
             row["description"],
@@ -454,7 +455,6 @@ def _payment_from_row(row, workspace_id, actor, loan):
     )
     return PawnLoanPayment(
         workspace_id=workspace_id,
-        public_id=_uuid(payment_id, f"Payment {payment_id}"),
         loan=loan,
         payment_date=_date(row["payment_date"], f"Payment {payment_id} date"),
         principal_paid=_decimal(
@@ -692,16 +692,10 @@ def preview_historical_business_data(content, *, config, actor):
             lambda row: _payment_from_row(row, config.workspace_id, actor, None),
         ),
     ):
-        seen_ids = set()
         for row in preview.rows[sheet]:
             try:
                 instance = build(row)
                 instance.full_clean(exclude={"loan"})
-                if instance.public_id in seen_ids:
-                    raise SimpleBusinessImportError(
-                        "Duplicate identifier in this workbook."
-                    )
-                seen_ids.add(instance.public_id)
             except (SimpleBusinessImportError, ValidationError) as exc:
                 errors.append(f"{sheet} {row[key]}: {exc}")
     if errors:
