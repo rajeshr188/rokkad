@@ -15,6 +15,7 @@ from apps.tenant_apps.loans.models import (
     LoanSeries,
     LoanRiskSnapshot,
     PawnCollateralCustodyEvent,
+    PawnCollateralItem,
     PawnLoanApprovalSnapshot,
     PawnLoanCurrentBalance,
     PawnLoanDisbursalSnapshot,
@@ -494,6 +495,135 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "current-state-collateral-correction/1",
         )
 
+    def test_edit_loan_saves_original_row_and_rejects_duplicate_number(self):
+        self.start_active_trial()
+        loan = originate_current_state_loan(
+            self.command(), actor=self.actor, initial_interest=12
+        )
+        record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=loan.current_balance.revision,
+        )
+        loan.refresh_from_db()
+        item = loan.collateral_items.get()
+        item.allocated_principal = Decimal("300")
+        item.save(update_fields=("allocated_principal",))
+        silver = PawnCollateralItem.objects.create(
+            workspace=self.tenant,
+            loan=loan,
+            description="Silver ring",
+            quantity=1,
+            metal="SILVER",
+            gross_weight=1,
+            net_weight=1,
+            purity_percentage=100,
+            allocated_principal=200,
+            monthly_interest_rate=2,
+        )
+        borrower = Party.objects.create(display_name="Corrected borrower")
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse(
+            "workspace_loans:current_state_edit", args=[self.tenant.slug, loan.pk]
+        )
+        entry = client.get(url)
+        self.assertContains(entry, "Edit Loan")
+        self.assertContains(entry, "Save Changes")
+        self.assertContains(entry, "Suggested principal outstanding")
+        suggested = client.get(
+            url, {"rate_for": "GOLD", "loan_date": self.today.isoformat()}
+        )
+        self.assertEqual(suggested.status_code, 200)
+        self.assertIsNotNone(suggested.json()["rate"])
+        missing = client.get(
+            url, {"rate_for": "invalid", "loan_date": self.today.isoformat()}
+        )
+        self.assertIsNone(missing.json()["rate"])
+        original_number = loan.loan_number
+        data = {
+            "borrower": borrower.pk,
+            "loan_number": self.loan.loan_number,
+            "loan_date": self.today.isoformat(),
+            "principal_amount": "999",
+            "tenure_months": "6",
+            "principal_outstanding": "400",
+            "interest_outstanding": "12",
+            "use_suggested_principal": "on",
+            "fees_outstanding": "0",
+            "position_date": self.today.isoformat(),
+            "expected_revision": loan.current_balance.revision,
+            "reason": "Correct the recorded agreement",
+            "collateral-TOTAL_FORMS": "2",
+            "collateral-INITIAL_FORMS": "2",
+            "collateral-0-item_id": item.pk,
+            "collateral-0-description": "Corrected chain",
+            "collateral-0-quantity": item.quantity,
+            "collateral-0-metal": item.metal,
+            "collateral-0-gross_weight": str(item.gross_weight),
+            "collateral-0-net_weight": str(item.net_weight),
+            "collateral-0-purity_percentage": str(item.purity_percentage),
+            "collateral-0-appraised_value": str(item.latest_appraised_value),
+            "collateral-0-allocated_principal": "300",
+            "collateral-0-monthly_interest_rate": "3",
+            "collateral-1-item_id": silver.pk,
+            "collateral-1-description": silver.description,
+            "collateral-1-quantity": "1",
+            "collateral-1-metal": "SILVER",
+            "collateral-1-gross_weight": "1",
+            "collateral-1-net_weight": "1",
+            "collateral-1-purity_percentage": "100",
+            "collateral-1-appraised_value": "",
+            "collateral-1-allocated_principal": "200",
+            "collateral-1-monthly_interest_rate": "2",
+        }
+        duplicate = client.post(url, data)
+        self.assertContains(duplicate, "Another loan already uses this number.")
+        self.assertContains(duplicate, "Corrected chain")
+        loan.refresh_from_db()
+        item.refresh_from_db()
+        self.assertEqual(loan.loan_number, original_number)
+        self.assertNotEqual(item.description, "Corrected chain")
+
+        data["loan_number"] = "CORRECTED-REGISTER-1"
+        data["collateral-0-allocated_principal"] = ""
+        invalid = client.post(url, data)
+        self.assertContains(
+            invalid, "Enter the principal and rate for every collateral item."
+        )
+        item.refresh_from_db()
+        self.assertNotEqual(item.description, "Corrected chain")
+
+        data["collateral-0-allocated_principal"] = "280"
+        response = client.post(url, data)
+        self.assertEqual(response.status_code, 302)
+        loan.refresh_from_db()
+        item.refresh_from_db()
+        self.assertEqual(loan.borrower, borrower)
+        self.assertEqual(loan.loan_number, data["loan_number"])
+        self.assertEqual(loan.principal_amount, Decimal("480"))
+        self.assertEqual(loan.monthly_interest_rate, Decimal("2.583333"))
+        self.assertEqual(item.description, "Corrected chain")
+        self.assertEqual(item.monthly_interest_rate, Decimal("3"))
+        silver.refresh_from_db()
+        self.assertEqual(silver.monthly_interest_rate, Decimal("2"))
+        self.assertEqual(loan.current_balance.revision, 3)
+        self.assertEqual(loan.current_balance.principal_outstanding, Decimal("380"))
+        self.assertEqual(loan.current_balance.interest_outstanding, Decimal("12"))
+        self.assertEqual(PawnLoanPayment.objects.filter(loan=loan).count(), 1)
+
+        data.pop("use_suggested_principal")
+        data.update(
+            expected_revision=3, principal_outstanding="370", interest_outstanding="14"
+        )
+        self.assertEqual(client.post(url, data).status_code, 302)
+        loan.current_balance.refresh_from_db()
+        self.assertEqual(loan.current_balance.principal_outstanding, Decimal("370"))
+        self.assertEqual(loan.current_balance.interest_outstanding, Decimal("14"))
+        self.assertEqual(PawnLoanPayment.objects.filter(loan=loan).count(), 1)
+
     def test_stale_correction_is_rejected_without_partial_change(self):
         loan = originate_current_state_loan(self.command(), actor=self.actor)
         balance = loan.current_balance
@@ -573,7 +703,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertTemplateUsed(entry, "loans/pawn/routine_entry.html")
         self.assertContains(entry, 'name="effective_date"')
-        self.assertNotContains(entry, "Save active loan")
+        self.assertNotContains(entry, "Save Loan")
         LoanEntryPreference.objects.filter(workspace=self.tenant).update(
             purpose="PAPER"
         )
@@ -584,7 +714,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
         )
         self.assertContains(paper_entry, 'name="intent_token"')
-        self.assertNotContains(paper_entry, "Save active loan")
+        self.assertNotContains(paper_entry, "Save Loan")
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
@@ -659,7 +789,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         entry = client.get(create_url)
         self.assertTemplateUsed(entry, "loans/pawn/routine_entry.html")
-        self.assertContains(entry, "Save active loan")
+        self.assertContains(entry, "Save Loan")
         self.assertContains(
             entry, "The official loan number is assigned when you save."
         )
@@ -788,7 +918,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertRedirects(client.get(internal_url), detail_url)
         with override_settings(CURRENT_STATE_LENDING_ENABLED=False):
-            self.assertNotContains(client.get(create_url), "Save active loan")
+            self.assertNotContains(client.get(create_url), "Save Loan")
             self.assertEqual(
                 client.get(
                     reverse(

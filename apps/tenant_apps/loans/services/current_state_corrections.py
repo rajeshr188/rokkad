@@ -3,6 +3,7 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
@@ -15,6 +16,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanPayment,
 )
 from apps.tenant_apps.loans.services.action_access import require_loan_action
+from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.loans.services.current_state_payments import (
     current_balance_fingerprint,
 )
@@ -60,6 +62,8 @@ def _locked_balance(loan, expected_revision):
 
 def _values(loan, balance):
     return {
+        "borrower_id": loan.borrower_id,
+        "loan_number": loan.loan_number,
         "loan_date": loan.loan_date.isoformat(),
         "principal_amount": format(loan.principal_amount, "f"),
         "monthly_interest_rate": format(loan.monthly_interest_rate, "f"),
@@ -93,6 +97,10 @@ def correct_current_state_position(
     interest_outstanding,
     fees_outstanding,
     position_date: date,
+    borrower_id=None,
+    loan_number=None,
+    collateral=None,
+    use_suggested_principal=False,
 ):
     reason = _reason(reason)
     if actor is None:
@@ -116,6 +124,15 @@ def correct_current_state_position(
     latest_payment = (
         PawnLoanPayment.objects.filter(loan=loan).order_by("-payment_date").first()
     )
+    if (
+        collateral is not None
+        and PawnLoanPayment.objects.filter(
+            loan=loan, payment_date__lt=loan_date
+        ).exists()
+    ):
+        raise CurrentStateCorrectionError(
+            "Loan date cannot follow an existing payment."
+        )
     if latest_payment is not None and latest_payment.payment_date > position_date:
         raise CurrentStateCorrectionError(
             "Position date cannot precede an existing payment."
@@ -123,6 +140,30 @@ def correct_current_state_position(
 
     original = _values(loan, balance)
     principal = _decimal(principal_amount, "Principal amount", Decimal("0.01"))
+    if collateral is not None:
+        original["collateral"], revised_items, principal, monthly_interest_rate = (
+            _edit_items(loan, collateral)
+        )
+        if use_suggested_principal:
+            principal_outstanding = (
+                balance.principal_outstanding + principal - loan.principal_amount
+            )
+        if not Party.objects.filter(
+            workspace_id=loan.workspace_id, pk=borrower_id
+        ).exists():
+            raise CurrentStateCorrectionError("Choose a borrower in this workspace.")
+        if (
+            PawnLoan.objects.filter(
+                workspace_id=loan.workspace_id, loan_number=loan_number
+            )
+            .exclude(pk=loan.pk)
+            .exists()
+        ):
+            raise ValidationError(
+                {"loan_number": "Another loan already uses this number."}
+            )
+        loan.borrower_id = borrower_id
+        loan.loan_number = loan_number
     rate = _decimal(monthly_interest_rate, "Monthly interest rate", Decimal("0.000001"))
     outstanding = _decimal(
         principal_outstanding, "Principal outstanding", Decimal("0.01")
@@ -148,16 +189,6 @@ def correct_current_state_position(
     loan.tenure_months = tenure_months
     loan.updated_by = actor
     loan.full_clean()
-    loan.save(
-        update_fields=(
-            "loan_date",
-            "principal_amount",
-            "monthly_interest_rate",
-            "tenure_months",
-            "updated_by",
-            "updated_at",
-        )
-    )
     balance.principal_outstanding = outstanding
     balance.interest_outstanding = interest
     balance.fees_outstanding = fees
@@ -165,8 +196,9 @@ def correct_current_state_position(
     balance.revision += 1
     balance.updated_by = actor
     balance.source_fingerprint = current_balance_fingerprint(balance, loan)
-    balance.save()
     current = _values(loan, balance)
+    if collateral is not None:
+        current["collateral"] = revised_items
     LoanChangeLog.objects.create(
         workspace_id=loan.workspace_id,
         loan=loan,
@@ -176,12 +208,29 @@ def correct_current_state_position(
         reason=reason,
         actor=actor,
         metadata={
-            "profile": "current-state-position-correction/1",
+            "profile": (
+                "current-state-loan-edit/1"
+                if collateral is not None
+                else "current-state-position-correction/1"
+            ),
             "before": original,
             "after": current,
             "balance_revision": balance.revision,
         },
     )
+    loan.save(
+        update_fields=(
+            "borrower",
+            "loan_number",
+            "loan_date",
+            "principal_amount",
+            "monthly_interest_rate",
+            "tenure_months",
+            "updated_by",
+            "updated_at",
+        )
+    )
+    balance.save()
     _invalidate(loan)
     return balance
 
@@ -213,8 +262,95 @@ def confirm_current_state_interest(
     )
 
 
+def _edit_items(loan, rows):
+    items = list(loan.collateral_items.select_for_update().order_by("pk"))
+    if [item.pk for item in items] != [row["item_id"] for row in rows]:
+        raise CurrentStateCorrectionError(
+            "The collateral list changed. Reopen Edit Loan."
+        )
+    before, after = [], []
+    terms_changed = False
+
+    for item, row in zip(items, rows, strict=True):
+        before.append(_item_values(item))
+        missing = [
+            field
+            for field in ("quantity", "gross_weight", "net_weight")
+            if row[field] is None
+        ]
+        if any(getattr(item, field) is not None for field in missing):
+            raise CurrentStateCorrectionError(
+                "Keep the recorded quantity and weights or enter corrected values."
+            )
+        old_rate = item.monthly_interest_rate
+        old_metal = item.metal
+        terms_changed |= (item.allocated_principal, old_rate) != (
+            row["allocated_principal"],
+            row["monthly_interest_rate"],
+        )
+        for field in (
+            "description",
+            "quantity",
+            "metal",
+            "gross_weight",
+            "net_weight",
+            "purity_percentage",
+            "allocated_principal",
+            "monthly_interest_rate",
+        ):
+            setattr(item, field, row[field])
+        item.latest_appraised_value = row["appraised_value"]
+        if old_rate != item.monthly_interest_rate:
+            item.interest_rate_policy = None
+            item.interest_rate_override = None
+            item.interest_override_reason = ""
+        elif old_metal != item.metal and item.interest_rate_policy_id:
+            item.interest_rate_policy = None
+        revised = _item_values(item)
+        if revised != before[-1]:
+            item.full_clean(exclude=missing)
+            item.save()
+        after.append(revised)
+
+    principal, rate = loan.principal_amount, loan.monthly_interest_rate
+    if terms_changed:
+        if not items or any(
+            item.allocated_principal is None or item.monthly_interest_rate is None
+            for item in items
+        ):
+            raise CurrentStateCorrectionError(
+                "Enter the principal and rate for every collateral item."
+            )
+        principal = sum(item.allocated_principal for item in items)
+        if principal <= 0:
+            raise CurrentStateCorrectionError("Loan principal must be positive.")
+        rate = (
+            sum(item.allocated_principal * item.monthly_interest_rate for item in items)
+            / principal
+        )
+    return before, after, principal, rate
+
+
 def _item_values(item):
     return {
+        "item_id": item.pk,
+        "allocated_principal": (
+            str(item.allocated_principal)
+            if item.allocated_principal is not None
+            else None
+        ),
+        "monthly_interest_rate": (
+            str(item.monthly_interest_rate)
+            if item.monthly_interest_rate is not None
+            else None
+        ),
+        "interest_rate_policy_id": item.interest_rate_policy_id,
+        "interest_rate_override": (
+            str(item.interest_rate_override)
+            if item.interest_rate_override is not None
+            else None
+        ),
+        "interest_override_reason": item.interest_override_reason,
         "description": item.description,
         "quantity": item.quantity,
         "metal": item.metal,
@@ -247,12 +383,11 @@ def correct_current_state_collateral(
     reason = _reason(reason)
     if actor is None:
         raise CurrentStateCorrectionError("Correction requires an authorized actor.")
-    item = (
-        PawnCollateralItem.objects.select_for_update()
-        .select_related("loan")
-        .get(pk=item_id)
+    loan_id = PawnCollateralItem.objects.values_list("loan_id", flat=True).get(
+        pk=item_id
     )
-    loan = PawnLoan.objects.select_for_update().get(pk=item.loan_id)
+    loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
+    item = PawnCollateralItem.objects.select_for_update().get(pk=item_id, loan=loan)
     require_loan_action(loan, actor, "data.edit")
     if loan.state != "ACTIVE":
         raise CurrentStateCorrectionError(

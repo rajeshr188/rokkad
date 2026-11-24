@@ -143,6 +143,27 @@ separate from the already verified Workspace cutover revision and has not
 been deployed. Editing all allocations and rates in one terms correction
 remains a separate change.
 
+The local current-state Edit Loan screen now saves the borrower, register
+number, agreement terms, accepted position, and corrections to existing
+collateral together. It rejects another loan's number within the Workspace
+and derives the aggregate rate when item allocations or rates change.
+The database permits a number correction only for an active current-state
+loan with the matching correction record. The isolated migration and
+restricted-role edit were rehearsed locally. Production remains on the
+prior release.
+
+The edit preview derives principal and effective rate from changed
+collateral terms. The suggested outstanding principal carries forward the
+difference between the recorded principal and recorded balance, with an
+explicit manual option. A metal change offers the policy rate for the loan
+date. The monthly interest estimate is informational, and accepted interest
+remains editable without replaying payments.
+
+Edit Loan shares the New Loan customer and loan layout, collateral field
+groups, tenure disclosure, and amounts section styling. Its existing
+collateral, balance corrections and Save Changes action use the same
+section order as entry.
+
 ## JCL pawn ticket parity
 
 New current-state loans use the loan's configured ticket layout and print
