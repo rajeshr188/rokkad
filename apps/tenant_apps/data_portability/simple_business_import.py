@@ -1,5 +1,6 @@
 """Strict, read-only preview parser for the simple business XLSX contract."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
@@ -30,7 +31,13 @@ from apps.tenant_apps.loans.services.action_access import require_workspace_acti
 from apps.tenant_apps.party.models import Party, PartyAddress
 from apps.tenant_apps.rates.models import Rate, RateSource
 
-from .simple_business_data import SHEETS
+from .simple_business_data import (
+    COLLATERAL_TERMS_COLUMNS,
+    COLLATERAL_RELEASE_COLUMNS,
+    LOAN_DESTINATION_COLUMNS,
+    LOAN_RELEASE_COLUMNS,
+    SHEETS,
+)
 
 MAX_FILE_BYTES = 16 * 1024 * 1024
 MAX_EXPANDED_BYTES = 64 * 1024 * 1024
@@ -54,9 +61,9 @@ class SimpleBusinessPreview:
 @dataclass(frozen=True)
 class SimpleBusinessImportConfig:
     workspace_id: int
-    license_id: int
-    series_id: int
-    product_version_id: int
+    license_id: int | None = None
+    series_id: int | None = None
+    product_version_id: int | None = None
     historical: bool = False
 
 
@@ -86,6 +93,15 @@ def _preflight(content):
 
 def _sheet_rows(sheet, headers):
     actual = tuple(cell.value for cell in sheet[1])
+    if sheet.title == "Loans":
+        before_release = headers[: -len(LOAN_RELEASE_COLUMNS)]
+        previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
+        if actual in (before_release, previous, previous[:-1]):
+            headers = actual
+    if sheet.title == "Collateral":
+        before_release = headers[: -len(COLLATERAL_RELEASE_COLUMNS)]
+        if actual in (before_release, before_release[: -len(COLLATERAL_TERMS_COLUMNS)]):
+            headers = actual
     if actual != headers:
         raise SimpleBusinessImportError(
             f"{sheet.title} headers must exactly match the Rokkad template."
@@ -110,6 +126,8 @@ def _sheet_rows(sheet, headers):
                 f"{sheet.title} row {row_number} requires {headers[0]}."
             )
         identifier = str(identifier).strip()
+        if headers[0] in {"collateral_id", "payment_id"}:
+            identifier = str(_uuid(identifier, f"{sheet.title} {identifier}"))
         if identifier in seen:
             raise SimpleBusinessImportError(
                 f"{sheet.title} contains duplicate {headers[0]} {identifier}."
@@ -189,7 +207,9 @@ def _decimal(value, label, *, minimum=None, required=True):
     return result
 
 
-def _integer(value, label, *, minimum=1):
+def _integer(value, label, *, minimum=1, required=True):
+    if value in (None, "") and not required:
+        return None
     try:
         result = int(value)
     except (TypeError, ValueError) as exc:
@@ -201,7 +221,9 @@ def _integer(value, label, *, minimum=1):
     return result
 
 
-def _date(value, label):
+def _date(value, label, *, required=True):
+    if value in (None, "") and not required:
+        return None
     if isinstance(value, datetime):
         return value.date()
     if isinstance(value, date):
@@ -243,9 +265,9 @@ def _uuid(value, label):
         raise SimpleBusinessImportError(f"{label} must be a UUID.") from exc
 
 
-def _save(instance, label):
+def _save(instance, label, *, exclude=None):
     try:
-        instance.full_clean()
+        instance.full_clean(exclude=exclude)
         instance.save()
     except ValidationError as exc:
         raise SimpleBusinessImportError(f"{label} is invalid: {exc}") from exc
@@ -286,7 +308,56 @@ def _configured_objects(config):
     return license_, series, product
 
 
-def _advance_sequence(config, series, document_kind, references, *, preview=False):
+def _restore_destinations(rows, config):
+    destinations = {}
+    cache = {}
+    fallback = None
+    for row in rows:
+        key = tuple(row.get(name) for name in LOAN_DESTINATION_COLUMNS)
+        if not any(value not in (None, "") for value in key):
+            if fallback is None:
+                fallback = _configured_objects(config)
+            destinations[row["loan_id"]] = fallback
+            continue
+        if key not in cache:
+            license_number, series_code, product_code, version = key
+            try:
+                series = LoanSeries.objects.select_related("license").get(
+                    workspace_id=config.workspace_id,
+                    license__workspace_id=config.workspace_id,
+                    license__license_number=license_number,
+                    code=series_code,
+                )
+                product = None
+                if not _boolean(
+                    row.get("imported_closed_position") or "",
+                    "Imported closed position",
+                ):
+                    product = LoanProductVersion.objects.get(
+                        workspace_id=config.workspace_id,
+                        product__workspace_id=config.workspace_id,
+                        product__code=product_code,
+                        version=_integer(version, "Product version"),
+                    )
+            except (LoanSeries.DoesNotExist, LoanProductVersion.DoesNotExist) as exc:
+                raise SimpleBusinessImportError(
+                    f"Loan {row['loan_id']}: configure the matching licence, series and product in the destination Workspace."
+                ) from exc
+            cache[key] = series.license, series, product
+        destinations[row["loan_id"]] = cache[key]
+    return destinations
+
+
+def _advance_sequence(
+    config,
+    series,
+    document_kind,
+    references,
+    *,
+    preview=False,
+    mapped=False,
+    closed_references=(),
+):
     if not references:
         return
     try:
@@ -308,6 +379,8 @@ def _advance_sequence(config, series, document_kind, references, *, preview=Fals
     for reference in references:
         match = pattern.fullmatch(reference)
         if not match:
+            if mapped and reference in closed_references:
+                continue
             raise SimpleBusinessImportError(
                 f"Reference {reference} does not match the configured {document_kind} sequence."
             )
@@ -318,7 +391,7 @@ def _advance_sequence(config, series, document_kind, references, *, preview=Fals
         )
     restore_live_sequence = (
         document_kind == "PAWN_LOAN"
-        and sequence.starting_number is not None
+        and (sequence.starting_number is not None or mapped)
         and not config.historical
     )
     if (
@@ -402,11 +475,12 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
     return errors
 
 
-def _collateral_from_row(row, workspace_id, loan, monthly_interest_rate):
+def _collateral_from_row(
+    row, workspace_id, loan, monthly_interest_rate, *, historical=True
+):
     collateral_id = row["collateral_id"]
     return PawnCollateralItem(
         workspace_id=workspace_id,
-        public_id=_uuid(collateral_id, f"Collateral {collateral_id}"),
         loan=loan,
         description=_text(
             row["description"],
@@ -414,12 +488,15 @@ def _collateral_from_row(row, workspace_id, loan, monthly_interest_rate):
             required=True,
             maximum=255,
         ),
-        quantity=_integer(row["quantity"], f"Collateral {collateral_id} quantity"),
+        quantity=_integer(
+            row["quantity"], f"Collateral {collateral_id} quantity", required=historical
+        ),
         metal=_text(row["metal"], f"Collateral {collateral_id} metal", required=True),
         gross_weight=_decimal(
             row["gross_weight_g"],
             f"Collateral {collateral_id} gross weight",
             minimum=Decimal("0.0001"),
+            required=historical,
         ),
         net_weight=_decimal(
             row["net_weight_g"],
@@ -437,7 +514,33 @@ def _collateral_from_row(row, workspace_id, loan, monthly_interest_rate):
             minimum=Decimal("0.01"),
             required=False,
         ),
-        monthly_interest_rate=monthly_interest_rate,
+        allocated_principal=_decimal(
+            row.get("allocated_principal"),
+            f"Collateral {collateral_id} allocated principal",
+            minimum=Decimal("0"),
+            required=False,
+        ),
+        monthly_interest_rate=(
+            _decimal(
+                row["monthly_interest_rate"],
+                f"Collateral {collateral_id} monthly rate",
+                minimum=Decimal("0"),
+                required=False,
+            )
+            if "monthly_interest_rate" in row
+            else monthly_interest_rate
+        ),
+        interest_rate_override=_decimal(
+            row.get("interest_rate_override"),
+            f"Collateral {collateral_id} rate override",
+            minimum=Decimal("0"),
+            required=False,
+        ),
+        interest_override_reason=_text(
+            row.get("interest_override_reason"),
+            f"Collateral {collateral_id} override reason",
+            maximum=255,
+        ),
         custody_state=_text(
             row["custody_state"],
             f"Collateral {collateral_id} custody",
@@ -454,7 +557,6 @@ def _payment_from_row(row, workspace_id, actor, loan):
     )
     return PawnLoanPayment(
         workspace_id=workspace_id,
-        public_id=_uuid(payment_id, f"Payment {payment_id}"),
         loan=loan,
         payment_date=_date(row["payment_date"], f"Payment {payment_id} date"),
         principal_paid=_decimal(
@@ -532,34 +634,56 @@ def _customer_from_row(row, config, actor, customer_code):
     )
 
 
+def _loan_number(row, *, historical):
+    return (
+        _text(
+            row["loan_number"],
+            f"Loan {row['loan_id']} number",
+            required=historical or row["status"] != "CANCELLED",
+            maximum=64,
+        )
+        or None
+    )
+
+
 def _loan_from_row(row, config, actor, license_, series, product, borrower):
     loan_id = row["loan_id"]
     state = _text(row["status"], f"Loan {loan_id} status", required=True)
+    closed_position = _boolean(
+        row.get("imported_closed_position") or "",
+        f"Loan {loan_id} imported closed position",
+    )
+    if closed_position and (config.historical or state != "CLOSED"):
+        raise SimpleBusinessImportError(
+            f"Loan {loan_id}: imported closed positions require a closed loan in a Workspace restore."
+        )
     return PawnLoan(
         workspace_id=config.workspace_id,
         license=license_,
         series=series,
         borrower=borrower,
-        product_version=product,
-        loan_number=_text(
-            row["loan_number"],
-            f"Loan {loan_id} number",
-            required=True,
-            maximum=64,
-        ),
+        product_version=None if closed_position else product,
+        is_imported_closed_position=closed_position,
+        loan_number=_loan_number(row, historical=config.historical),
         state=state,
-        loan_date=_date(row["loan_date"], f"Loan {loan_id} date"),
+        loan_date=_date(
+            row["loan_date"], f"Loan {loan_id} date", required=not closed_position
+        ),
         principal_amount=_decimal(
             row["principal_amount"],
             f"Loan {loan_id} principal",
             minimum=Decimal("0.01"),
+            required=not closed_position,
         ),
         monthly_interest_rate=_decimal(
             row["monthly_interest_rate"],
             f"Loan {loan_id} rate",
             minimum=Decimal("0"),
+            required=not closed_position,
         ),
-        tenure_months=_integer(row["tenure_months"], f"Loan {loan_id} tenure"),
+        tenure_months=_integer(
+            row["tenure_months"], f"Loan {loan_id} tenure", required=not closed_position
+        ),
         created_by=actor,
         updated_by=actor,
     )
@@ -567,7 +691,7 @@ def _loan_from_row(row, config, actor, license_, series, product, borrower):
 
 def _balance_from_row(row, config, actor, loan):
     loan_id = row["loan_id"]
-    return PawnLoanCurrentBalance(
+    balance = PawnLoanCurrentBalance(
         workspace_id=config.workspace_id,
         loan=loan,
         principal_outstanding=_decimal(
@@ -587,10 +711,19 @@ def _balance_from_row(row, config, actor, loan):
         ),
         position_date=_date(row["position_date"], f"Loan {loan_id} position date"),
         source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
-        source_fingerprint="simple-business-import",
+        source_fingerprint=(
+            "simple-business-import-closed-position"
+            if loan.is_imported_closed_position
+            else "simple-business-import"
+        ),
         revision=1,
         updated_by=actor,
     )
+    if row["status"] == "CLOSED" and balance.total_due:
+        raise SimpleBusinessImportError(
+            f"Closed loan {loan_id} must have zero outstanding debt."
+        )
+    return balance
 
 
 def _address_from_row(row, config, party):
@@ -621,11 +754,40 @@ def _address_from_row(row, config, party):
 def _release_from_row(row, config, actor, loan):
     release_number = _text(row["release_number"], "release number")
     if not release_number:
-        if row["status"] == "CLOSED":
+        if any(row.get(field) not in (None, "") for field in LOAN_RELEASE_COLUMNS):
+            raise SimpleBusinessImportError(
+                f"Loan {row['loan_id']} has settlement values without a release number."
+            )
+        if row["release_date"] not in (None, ""):
+            raise SimpleBusinessImportError(
+                f"Loan {row['loan_id']} has a release date without a release number."
+            )
+        if config.historical and row["status"] == "CLOSED":
             raise SimpleBusinessImportError(
                 f"Closed loan {row['loan_id']} requires a release number."
             )
         return None
+    has_amounts = any(
+        row.get(field) not in (None, "") for field in LOAN_RELEASE_COLUMNS
+    )
+    amounts = {
+        field.removeprefix("release_"): (
+            _decimal(
+                row.get(field),
+                f"Loan {row['loan_id']} {field.replace('_', ' ')}",
+                minimum=Decimal("0"),
+            )
+            if has_amounts
+            else Decimal("0")
+        )
+        for field in LOAN_RELEASE_COLUMNS
+        if field != "release_is_full_release"
+    }
+    full_release = row.get("release_is_full_release")
+    if has_amounts and full_release in (None, ""):
+        raise SimpleBusinessImportError(
+            f"Loan {row['loan_id']} requires a full release value."
+        )
     return PawnLoanRelease(
         workspace_id=config.workspace_id,
         loan=loan,
@@ -634,11 +796,8 @@ def _release_from_row(row, config, actor, loan):
         effective_date=_date(
             row["release_date"], f"Loan {row['loan_id']} release date"
         ),
-        is_full_release=True,
-        settlement_amount=Decimal("0"),
-        principal_amount=Decimal("0"),
-        interest_amount=Decimal("0"),
-        fee_amount=Decimal("0"),
+        is_full_release=_boolean(full_release, "Full release") if has_amounts else True,
+        **amounts,
         valuation_snapshot={},
         created_by=actor,
     )
@@ -672,7 +831,9 @@ def preview_historical_business_data(content, *, config, actor):
             _balance_from_row(row, config, actor, loan).full_clean(exclude={"loan"})
             release = _release_from_row(row, config, actor, None)
             if release is not None:
-                release.full_clean(exclude={"loan", "request_key"})
+                release.full_clean(
+                    exclude={"loan", "request_key", "valuation_snapshot"}
+                )
                 if release.release_number in release_numbers:
                     raise SimpleBusinessImportError("Duplicate release number.")
                 release_numbers.add(release.release_number)
@@ -692,16 +853,10 @@ def preview_historical_business_data(content, *, config, actor):
             lambda row: _payment_from_row(row, config.workspace_id, actor, None),
         ),
     ):
-        seen_ids = set()
         for row in preview.rows[sheet]:
             try:
                 instance = build(row)
                 instance.full_clean(exclude={"loan"})
-                if instance.public_id in seen_ids:
-                    raise SimpleBusinessImportError(
-                        "Duplicate identifier in this workbook."
-                    )
-                seen_ids.add(instance.public_id)
             except (SimpleBusinessImportError, ValidationError) as exc:
                 errors.append(f"{sheet} {row[key]}: {exc}")
     if errors:
@@ -718,27 +873,58 @@ def apply_simple_business_data(content, *, config, actor):
     if actor is None or not getattr(actor, "pk", None):
         raise SimpleBusinessImportError("Import requires an authenticated actor.")
     preview = preview_simple_business_data(content)
-    license_, series, product = _configured_objects(config)
-    require_workspace_action(license_.workspace, actor, "data.import")
+    workspace = Company.objects.get(pk=config.workspace_id)
+    require_workspace_action(workspace, actor, "data.import")
     Company.objects.select_for_update().get(pk=config.workspace_id)
+    loan_rows = preview.rows["Loans"]
     if config.historical:
+        license_, series, product = _configured_objects(config)
         errors = _historical_boundary_errors(preview, config, series, lock=True)
         if errors:
             raise SimpleBusinessImportError(" ".join(errors[:20]))
+        destinations = {
+            row["loan_id"]: (license_, series, product) for row in loan_rows
+        }
     else:
         _require_empty_workspace(config.workspace_id)
+        destinations = _restore_destinations(loan_rows, config)
 
-    loan_references = [
-        _text(row["loan_number"], f"Loan {row['loan_id']} number", required=True)
-        for row in preview.rows["Loans"]
-    ]
-    release_references = [
-        _text(row["release_number"], f"Loan {row['loan_id']} release number")
-        for row in preview.rows["Loans"]
-        if _text(row["release_number"], "release number")
-    ]
-    _advance_sequence(config, series, "PAWN_LOAN", loan_references)
-    _advance_sequence(config, series, "PAWN_LOAN_RELEASE", release_references)
+    loan_references = defaultdict(list)
+    release_references = defaultdict(list)
+    mapped_series = set()
+    closed_references = defaultdict(set)
+    for row in loan_rows:
+        series = destinations[row["loan_id"]][1]
+        if row.get("series_code") and not config.historical:
+            mapped_series.add(series)
+        number = _loan_number(row, historical=config.historical)
+        if number is not None:
+            loan_references[series].append(number)
+            if (
+                row.get("series_code")
+                and row["status"] == "CLOSED"
+                and not config.historical
+            ):
+                closed_references[series].add(number)
+        release_number = _text(
+            row["release_number"], f"Loan {row['loan_id']} release number"
+        )
+        if release_number:
+            release_references[series].append(release_number)
+    for series in sorted(
+        loan_references.keys() | release_references.keys(), key=lambda item: item.pk
+    ):
+        _advance_sequence(
+            config,
+            series,
+            "PAWN_LOAN",
+            loan_references[series],
+            mapped=series in mapped_series,
+            closed_references=closed_references[series],
+        )
+        _advance_sequence(
+            config, series, "PAWN_LOAN_RELEASE", release_references[series]
+        )
 
     customers = {}
     for row in preview.rows["Customers"]:
@@ -757,33 +943,47 @@ def apply_simple_business_data(content, *, config, actor):
             _save(address, f"Customer {customer_id} address")
 
     loans = {}
-    for row in preview.rows["Loans"]:
+    for row in loan_rows:
         loan_id = row["loan_id"]
-        loan = _save(
-            _loan_from_row(
-                row,
-                config,
-                actor,
-                license_,
-                series,
-                product,
-                customers[row["customer_id"]],
-            ),
-            f"Loan {loan_id}",
+        license_, series, product = destinations[loan_id]
+        loan = _loan_from_row(
+            row,
+            config,
+            actor,
+            license_,
+            series,
+            product,
+            customers[row["customer_id"]],
         )
+        unknown_terms = {
+            field
+            for field in (
+                "product_version",
+                "principal_amount",
+                "monthly_interest_rate",
+                "loan_date",
+                "tenure_months",
+            )
+            if loan.is_imported_closed_position and getattr(loan, field) is None
+        }
+        _save(loan, f"Loan {loan_id}", exclude=unknown_terms)
         loans[loan_id] = loan
         _save(_balance_from_row(row, config, actor, loan), f"Loan {loan_id} balance")
 
-    collateral = {}
+    collateral = defaultdict(list)
     for row in preview.rows["Collateral"]:
         collateral_id = row["collateral_id"]
         loan = loans[row["loan_id"]]
-        collateral[collateral_id] = _save(
-            _collateral_from_row(
-                row, config.workspace_id, loan, loan.monthly_interest_rate
-            ),
-            f"Collateral {collateral_id}",
+        item = _collateral_from_row(
+            row,
+            config.workspace_id,
+            loan,
+            loan.monthly_interest_rate,
+            historical=config.historical,
         )
+        missing_gross = {"gross_weight"} if item.gross_weight is None else None
+        _save(item, f"Collateral {collateral_id}", exclude=missing_gross)
+        collateral[loan.pk].append((item, row))
 
     for row in preview.rows["Payments"]:
         _save(
@@ -796,19 +996,24 @@ def apply_simple_business_data(content, *, config, actor):
         release = _release_from_row(row, config, actor, loan)
         if release is None:
             continue
-        _save(release, f"Loan {row['loan_id']} release")
-        for item in collateral.values():
-            if item.loan_id == loan.pk:
-                _save(
-                    PawnLoanReleaseItem(
-                        workspace_id=config.workspace_id,
-                        release=release,
-                        collateral_item=item,
-                        valuation_snapshot={},
-                        returned_at=timezone.now(),
-                    ),
-                    f"Loan {row['loan_id']} release item",
-                )
+        _save(release, f"Loan {row['loan_id']} release", exclude={"valuation_snapshot"})
+        for item, item_row in collateral[loan.pk]:
+            if item_row.get("release_item_number") != release.release_number:
+                continue
+            returned_at = item_row.get("returned_at")
+            if not returned_at:
+                continue
+            _save(
+                PawnLoanReleaseItem(
+                    workspace_id=config.workspace_id,
+                    release=release,
+                    collateral_item=item,
+                    valuation_snapshot={},
+                    returned_at=_datetime(returned_at, "Collateral return time"),
+                ),
+                f"Loan {row['loan_id']} release item",
+                exclude={"valuation_snapshot"},
+            )
 
     sources = {}
     for row in preview.rows["Rates"]:

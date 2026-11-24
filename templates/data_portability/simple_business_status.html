@@ -1,0 +1,20 @@
+{% extends 'base_tenant.html' %}
+{% block title %}Workbook status{% endblock %}
+{% block workspace_content %}
+<div class="container py-3" style="max-width: 900px">
+  <h1 class="h3 mb-3">Workbook {{ job.get_operation_display|lower }}</h1>
+  {% if job.status == "QUEUED" %}
+    <p role="status">Your request is queued or processing. You can leave this page and return later.</p>
+    <a class="btn btn-outline-primary" href="{% url 'workspace_portability:simple_business_status' request.workspace.slug job.public_id %}">Refresh status</a>
+  {% elif job.status == "FAILED" %}
+    <div class="alert alert-danger" role="alert">{{ job.message }}</div>
+  {% elif job.operation == "EXPORT" %}
+    <a class="btn btn-primary" href="{% url 'workspace_portability:simple_business_download' request.workspace.slug job.public_id %}">Download Excel workbook</a>
+  {% else %}
+    <p role="status">{% if job.operation == "PREVIEW" %}Historical workbook and series boundary checked.{% else %}Business data imported.{% endif %}</p>
+    <ul>{% for name, count in job.counts.items %}<li>{{ name }} {{ count }}</li>{% endfor %}</ul>
+    {% if job.operation == "PREVIEW" %}<p>Select the workbook again to apply it. Rokkad checks the rows again before saving.</p>{% endif %}
+  {% endif %}
+  <p class="mt-3"><a href="{% url 'workspace_portability:simple_business_exchange' request.workspace.slug %}">Back to Business Data</a></p>
+</div>
+{% endblock %}

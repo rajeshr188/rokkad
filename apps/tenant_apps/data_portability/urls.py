@@ -24,6 +24,16 @@ urlpatterns = [
         name="simple_business_export",
     ),
     path(
+        "business-data/jobs/<uuid:job_id>/",
+        workspace_view(simple_business_views.status),
+        name="simple_business_status",
+    ),
+    path(
+        "business-data/jobs/<uuid:job_id>/download.xlsx",
+        workspace_view(simple_business_views.download),
+        name="simple_business_download",
+    ),
+    path(
         "existing-loans/",
         workspace_view(guided_opening_views.upload),
         name="guided_upload",

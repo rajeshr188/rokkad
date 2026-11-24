@@ -4,6 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from io import BytesIO
 
+from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
@@ -15,10 +16,37 @@ from apps.tenant_apps.loans.models import (
     PawnLoan,
     PawnLoanCurrentBalance,
     PawnLoanPayment,
+    PawnLoanRelease,
+    PawnLoanReleaseItem,
 )
 from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
 from apps.tenant_apps.party.models import Party, PartyAddress
 from apps.tenant_apps.rates.models import Rate
+
+LOAN_DESTINATION_COLUMNS = (
+    "license_number",
+    "series_code",
+    "product_code",
+    "product_version",
+)
+
+LOAN_RELEASE_FIELDS = (
+    "is_full_release",
+    "settlement_amount",
+    "principal_amount",
+    "interest_amount",
+    "fee_amount",
+)
+LOAN_RELEASE_COLUMNS = tuple(f"release_{field}" for field in LOAN_RELEASE_FIELDS)
+
+COLLATERAL_RELEASE_COLUMNS = ("release_item_number", "returned_at")
+
+COLLATERAL_TERMS_COLUMNS = (
+    "allocated_principal",
+    "monthly_interest_rate",
+    "interest_rate_override",
+    "interest_override_reason",
+)
 
 SHEETS = {
     "Customers": (
@@ -59,6 +87,9 @@ SHEETS = {
         "position_date",
         "release_number",
         "release_date",
+        "imported_closed_position",
+        *LOAN_DESTINATION_COLUMNS,
+        *LOAN_RELEASE_COLUMNS,
     ),
     "Collateral": (
         "collateral_id",
@@ -71,6 +102,8 @@ SHEETS = {
         "purity_percent",
         "appraised_value",
         "custody_state",
+        *COLLATERAL_TERMS_COLUMNS,
+        *COLLATERAL_RELEASE_COLUMNS,
     ),
     "Payments": (
         "payment_id",
@@ -183,15 +216,28 @@ def _loan_rows(workspace_id, as_of_date):
         row.loan_id: row
         for row in PawnLoanCurrentBalance.objects.filter(workspace_id=workspace_id)
     }
+    releases = PawnLoanRelease.objects.filter(
+        workspace_id=workspace_id, loan_id=OuterRef("pk")
+    ).order_by("-effective_date", "-id")
     loans = (
         PawnLoan.objects.filter(workspace_id=workspace_id)
-        .select_related("borrower")
+        .select_related("borrower", "license", "series", "product_version__product")
+        .annotate(
+            workbook_release_number=Subquery(releases.values("release_number")[:1]),
+            workbook_release_date=Subquery(releases.values("effective_date")[:1]),
+            **{
+                f"workbook_release_{field}": Subquery(releases.values(field)[:1])
+                for field in LOAN_RELEASE_FIELDS
+            },
+        )
         .order_by("id")
     )
-    for loan in loans:
-        release = loan.releases.order_by("-effective_date", "-id").first()
+    for loan in loans.iterator(chunk_size=1000):
         balance = balances.get(loan.pk)
-        if balance is None and loan.state in {"DRAFT", "APPROVED", "CANCELLED"}:
+        if balance is None and loan.state == "CLOSED":
+            principal = interest = fees = Decimal("0")
+            position_date = as_of_date
+        elif balance is None and loan.state in {"DRAFT", "APPROVED", "CANCELLED"}:
             principal = interest = fees = Decimal("0")
             position_date = loan.loan_date or as_of_date
         elif balance is None:
@@ -218,15 +264,39 @@ def _loan_rows(workspace_id, as_of_date):
             interest,
             fees,
             position_date,
-            release.release_number if release else "",
-            release.effective_date if release else None,
+            loan.workbook_release_number or "",
+            loan.workbook_release_date,
+            loan.is_imported_closed_position,
+            loan.license.license_number,
+            loan.series.code,
+            loan.product_version.product.code if loan.product_version_id else None,
+            loan.product_version.version if loan.product_version_id else None,
+            *(
+                getattr(loan, f"workbook_release_{field}")
+                for field in LOAN_RELEASE_FIELDS
+            ),
         )
 
 
 def _collateral_rows(workspace_id):
+    latest_releases = PawnLoanRelease.objects.filter(
+        workspace_id=workspace_id, loan_id=OuterRef("loan_id")
+    ).order_by("-effective_date", "-id")
+    release_items = PawnLoanReleaseItem.objects.filter(
+        workspace_id=workspace_id,
+        collateral_item_id=OuterRef("pk"),
+        release_id=OuterRef("workbook_latest_release_id"),
+    ).order_by()
     rows = (
         PawnCollateralItem.objects.filter(workspace_id=workspace_id)
         .select_related("loan")
+        .annotate(workbook_latest_release_id=Subquery(latest_releases.values("pk")[:1]))
+        .annotate(
+            workbook_item_release_number=Subquery(
+                release_items.values("release__release_number")[:1]
+            ),
+            workbook_returned_at=Subquery(release_items.values("returned_at")[:1]),
+        )
         .order_by("id")
     )
     for item in rows:
@@ -241,6 +311,16 @@ def _collateral_rows(workspace_id):
             item.purity_percentage,
             item.latest_appraised_value,
             item.custody_state,
+            item.allocated_principal,
+            item.monthly_interest_rate,
+            item.interest_rate_override,
+            item.interest_override_reason,
+            item.workbook_item_release_number,
+            (
+                item.workbook_returned_at.isoformat()
+                if item.workbook_returned_at
+                else None
+            ),
         )
 
 

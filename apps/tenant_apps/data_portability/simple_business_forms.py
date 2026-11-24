@@ -17,10 +17,12 @@ class SimpleBusinessImportForm(forms.Form):
         label="Rokkad business workbook",
         help_text="Use the exact five-sheet .xlsx export. Maximum 16 MB.",
     )
-    license = forms.ModelChoiceField(queryset=LoanLicense.objects.none())
-    series = forms.ModelChoiceField(queryset=LoanSeries.objects.none())
+    license = forms.ModelChoiceField(
+        queryset=LoanLicense.objects.none(), required=False
+    )
+    series = forms.ModelChoiceField(queryset=LoanSeries.objects.none(), required=False)
     product_version = forms.ModelChoiceField(
-        queryset=LoanProductVersion.objects.none(), label="Loan product"
+        queryset=LoanProductVersion.objects.none(), label="Loan product", required=False
     )
     confirmed_empty = forms.BooleanField(
         required=False,
@@ -61,6 +63,10 @@ class SimpleBusinessImportForm(forms.Form):
             self.add_error(
                 "confirmed_empty", "Confirm the Workspace is empty to restore."
             )
+        if data.get("import_mode") == "historical":
+            for field in ("license", "series", "product_version"):
+                if not data.get(field) and field not in self.errors:
+                    self.add_error(field, "Select a destination for historical entry.")
         license_ = data.get("license")
         series = data.get("series")
         if series and not series.is_active and data.get("import_mode") != "historical":

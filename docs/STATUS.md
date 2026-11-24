@@ -7,6 +7,88 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Current-state completion follow-up
+
+The remaining goal is recorded in the transition plan. PR #54 was refreshed
+against the deployed Edit Loan merge. Its combined tree passed a new
+Workspace lending journey and historical detail and statement reads on
+the isolated restore.
+
+A workbook round trip with the source Workspace still present reproduced a
+collision on globally unique collateral and payment identifiers. The local
+import fix treats them as workbook row identifiers and allocates new public
+IDs for restored rows. A restricted-role rehearsal restored an exported
+workbook to a second empty Workspace, verified the loan number, date,
+balance, payment and next live number, and rolled back both test Workspaces.
+Workbook exchange remains disabled in production.
+
+
+### Full-Workspace workbook restore
+
+The follow-up branch restores unnumbered cancelled loans as unnumbered.
+The isolated runtime-role regression restored two such rows alongside an
+issued loan and advanced the sequence only for the issued number.
+Historical additions and active loans still require loan numbers.
+
+A restricted production inventory found 26,649 imported closed positions
+in JCL, 3,836 in JSK and 8,711 in Lakshmi. Each has incomplete original
+agreement terms. The respective counts of closed loans without a recorded
+release are 26,656, 3,836 and 8,711. Full restore must preserve null
+agreement facts and the absence of release rows alongside series identity.
+The isolated follow-up restore now preserves those unknown terms and the
+absence of a release for a closed position. The restore writes a zero accepted
+balance and retains the historical closed-position classification. Migration
+0112 permits that combination at commit while preserving the existing
+archival admission checks. The regression verified re-export, detail reads
+and rejection of an unsupported closed row without a zero accepted balance.
+The same workbook now carries licence, series and product keys on each
+loan row. Restore resolves those keys against existing destination setup
+and advances each affected number sequence independently. Older workbooks
+and historical imports keep their selected-destination behavior.
+An isolated two-licence test used the same series code under both licences
+and verified separate counters. An owner HTTP export and restore also
+passed without selecting a destination. A production-size rehearsal
+against matching setup is still pending. The isolated copy also contained
+collateral with unknown gross weights and quantities, and one closed JSK
+loan with a reference outside its series' active pattern. Restore now
+preserves unknown measurements, item principal allocations, agreed rates
+and rate overrides, and keeps the exceptional closed reference without
+moving the live sequence. Both regressions passed under the restricted
+runtime role. The first full-size preview parsed the isolated JCL export
+with 29,953 loan rows and seven series within the workbook limits. JSK
+exposed a legacy closed loan whose old payoff projection needs a release
+record. Closed rows with no accepted balance now export zero current debt
+from their recorded status while leaving release details blank. A focused
+regression passed. On the isolated production-size copy, all three complete
+exports parsed successfully. JCL exported 29,953 loans in 174 seconds, JSK
+5,890 in 85 seconds, and Lakshmi 12,019 in 252 seconds, before preview time.
+The largest file was 2.42 MB compressed and 28.19 MB expanded. Each file
+retained all loan series and fit within workbook limits.
+
+The deployed Gunicorn worker has a 30-second timeout. Treat large workbook
+processing outside the web request as a release gate. The JSK full import
+into a separate, prepared Workspace reached release-row validation and
+rolled back because the workbook contains no valuation snapshot. Release
+and item validation now accept an empty snapshot on workbook restore.
+An isolated regression restored a release and linked collateral with
+empty snapshots. The new workbook also preserves the latest recorded
+release's settlement, principal, interest and fees, and only restores
+handover links with recorded timestamps. It keeps collateral custody when
+an earlier workbook or a date-only release has no exact handover time.
+The release round trip passed. The full isolated JSK import reconciled
+664 customers, 5,890 loans, 2,054 collateral items and 44 rates in about
+381 seconds including export and preparation. Both series and the loan
+state counts matched, the number counters held, and all writes rolled back.
+
+The owner workbook page now queues export, preview and import through the
+existing restricted report worker. Migration 0035 creates the temporary
+queue under forced RLS. Apply the normal runtime table and sequence grants
+after the owner migration. Isolated tests verified role-restricted import
+and export, upload cleanup, foreign Workspace invisibility, and the owner
+HTTP request, status and download flow. Django found no model drift.
+PRs #54, #56 and #57 passed exact-head CI. The workbook remains disabled
+in production.
+
 ## JCL pilot acceptance · 24 November 2026
 
 The owner verified legacy loan release and new loan entry in production JCL.
