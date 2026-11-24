@@ -38,10 +38,6 @@
     {% endif %}
   </section>
   {% endif %}
-  <nav class="nav nav-tabs gap-1 mb-3" aria-label="Loan detail sections">
-    {% for key,label in tabs %}<a class="nav-link{% if active_tab == key %} active{% endif %}" {% if active_tab == key %}aria-current="page"{% endif %} href="?tab={{ key }}">{{ label }}</a>{% endfor %}
-  </nav>
-  <div {% if active_tab != 'overview' %}hidden{% endif %}>
   <section class="card mb-4" aria-labelledby="amount-due-heading">
     <div class="card-body">
       <h2 class="h6 text-body-secondary" id="amount-due-heading">Total recorded due</h2>
@@ -52,9 +48,13 @@
         <div class="col"><dt>Fees</dt><dd>{{ balance.fees_outstanding|indian_money }}</dd></div>
         <div class="col"><dt>Balance date</dt><dd>{{ balance.position_date|date:'d/m/Y' }}</dd></div>
       </dl>
-      {% if loan.state == 'ACTIVE' %}<a href="?tab=payments&amp;action=payoff#payoff-action">Check payoff for a date</a>{% endif %}
+      {% if loan.state == 'ACTIVE' and active_tab != 'payments' %}<a href="?tab=payments&amp;action=payoff#payoff-action">Check payoff for a date</a>{% endif %}
     </div>
   </section>
+  <nav class="nav nav-tabs gap-1 mb-3" aria-label="Loan detail sections">
+    {% for key,label in tabs %}<a class="nav-link{% if active_tab == key %} active{% endif %}" {% if active_tab == key %}aria-current="page"{% endif %} href="?tab={{ key }}">{{ label }}</a>{% endfor %}
+  </nav>
+  <div {% if active_tab != 'overview' %}hidden{% endif %}>
   <div class="row g-3 mb-4">
     <section class="col-lg-6" aria-labelledby="borrower-heading"><div class="card card-body h-100">
       <h2 class="h5" id="borrower-heading">Borrower</h2>
@@ -89,11 +89,9 @@
   <section class="card mb-4" aria-labelledby="next-action-heading"><div class="card-body">
     <h2 class="h5" id="next-action-heading">Recommended next action</h2>
     {% if can_close and not balance.total_due %}
-      <p class="mb-2">The recorded balance is clear and the collateral is in the vault.</p>
-      <a class="btn btn-primary" href="?tab=payments&amp;action=close#close-action">Close and return collateral</a>
+      <p class="mb-0">Close the loan and return the collateral. The recorded balance is clear.</p>
     {% elif can_record_payment %}
-      <p class="mb-2">If the borrower has paid, record the payment against the outstanding balance.</p>
-      <a class="btn btn-primary" href="?tab=payments&amp;action=payment#payment-action">Record payment</a>
+      <p class="mb-0">If the borrower has paid, record the payment against the outstanding balance.</p>
     {% elif balance.total_due == 0 %}
       <p class="mb-0">The recorded balance is clear. An authorized staff member can check custody and complete the return.</p>
     {% else %}
@@ -142,7 +140,6 @@
 
     <section id="documents" class="mb-4" aria-labelledby="loan-documents-heading" {% if active_tab != 'documents' %}hidden{% endif %}>
       <h2 class="h5" id="loan-documents-heading">Documents &amp; history</h2>
-      {% if loan.loan_number %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">Loan ticket</a>{% endif %}
       {% for release in releases %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_release_memo_pdf' request.workspace.slug release.pk %}">Release memo {{ release.release_number }}</a>{% endfor %}
       <details class="mt-3">
         <summary>Recent changes</summary>
@@ -154,7 +151,6 @@
       </details>
     </section>
   <div {% if active_tab != 'payments' %}hidden{% endif %}>
-  <section class="card mb-4"><div class="card-body"><h2 class="h5">Accepted balance</h2><div class="row g-3"><div class="col"><div class="text-muted small">Principal</div>{{ balance.principal_outstanding }}</div><div class="col"><div class="text-muted small">Interest</div>{{ balance.interest_outstanding }}</div><div class="col"><div class="text-muted small">Fees</div>{{ balance.fees_outstanding }}</div><div class="col"><div class="text-muted small">As at</div>{{ balance.position_date|date:'d/m/Y' }}</div></div></div></section>
 
   {% if loan.state == 'ACTIVE' %}
   <details class="card mb-4" {% if selected_action == 'payoff' or payoff_form.is_bound or posted_action == 'confirm-interest' %}open{% endif %}>

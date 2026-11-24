@@ -13,6 +13,9 @@ The current-state borrower page offers direct actions for phone numbers,
 addresses, loan entry and statements. It replaces the legacy three-step draft
 guide in current-state workspaces and reuses the existing contact forms and
 borrower-prefilled loan route.
+Loan Detail shares one balance summary across tabs. The header keeps the
+payment, release and ticket actions, and the Overview keeps the next-action
+guidance without repeating buttons.
 
 The production monitoring worker was running with no restarts, scoped to
 workspaces 1–3, with batches of 10, a 5-second busy pause and a 300-second idle
