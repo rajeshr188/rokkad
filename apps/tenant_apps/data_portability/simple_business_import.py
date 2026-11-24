@@ -31,7 +31,11 @@ from apps.tenant_apps.loans.services.action_access import require_workspace_acti
 from apps.tenant_apps.party.models import Party, PartyAddress
 from apps.tenant_apps.rates.models import Rate, RateSource
 
-from .simple_business_data import LOAN_DESTINATION_COLUMNS, SHEETS
+from .simple_business_data import (
+    COLLATERAL_TERMS_COLUMNS,
+    LOAN_DESTINATION_COLUMNS,
+    SHEETS,
+)
 
 MAX_FILE_BYTES = 16 * 1024 * 1024
 MAX_EXPANDED_BYTES = 64 * 1024 * 1024
@@ -91,6 +95,11 @@ def _sheet_rows(sheet, headers):
         previous = headers[: -len(LOAN_DESTINATION_COLUMNS)]
         if actual in (previous, previous[:-1]):
             headers = actual
+    if (
+        sheet.title == "Collateral"
+        and actual == headers[: -len(COLLATERAL_TERMS_COLUMNS)]
+    ):
+        headers = actual
     if actual != headers:
         raise SimpleBusinessImportError(
             f"{sheet.title} headers must exactly match the Rokkad template."
@@ -338,7 +347,14 @@ def _restore_destinations(rows, config):
 
 
 def _advance_sequence(
-    config, series, document_kind, references, *, preview=False, mapped=False
+    config,
+    series,
+    document_kind,
+    references,
+    *,
+    preview=False,
+    mapped=False,
+    closed_references=(),
 ):
     if not references:
         return
@@ -361,6 +377,8 @@ def _advance_sequence(
     for reference in references:
         match = pattern.fullmatch(reference)
         if not match:
+            if mapped and reference in closed_references:
+                continue
             raise SimpleBusinessImportError(
                 f"Reference {reference} does not match the configured {document_kind} sequence."
             )
@@ -455,7 +473,9 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
     return errors
 
 
-def _collateral_from_row(row, workspace_id, loan, monthly_interest_rate):
+def _collateral_from_row(
+    row, workspace_id, loan, monthly_interest_rate, *, historical=True
+):
     collateral_id = row["collateral_id"]
     return PawnCollateralItem(
         workspace_id=workspace_id,
@@ -466,12 +486,15 @@ def _collateral_from_row(row, workspace_id, loan, monthly_interest_rate):
             required=True,
             maximum=255,
         ),
-        quantity=_integer(row["quantity"], f"Collateral {collateral_id} quantity"),
+        quantity=_integer(
+            row["quantity"], f"Collateral {collateral_id} quantity", required=historical
+        ),
         metal=_text(row["metal"], f"Collateral {collateral_id} metal", required=True),
         gross_weight=_decimal(
             row["gross_weight_g"],
             f"Collateral {collateral_id} gross weight",
             minimum=Decimal("0.0001"),
+            required=historical,
         ),
         net_weight=_decimal(
             row["net_weight_g"],
@@ -489,7 +512,33 @@ def _collateral_from_row(row, workspace_id, loan, monthly_interest_rate):
             minimum=Decimal("0.01"),
             required=False,
         ),
-        monthly_interest_rate=monthly_interest_rate,
+        allocated_principal=_decimal(
+            row.get("allocated_principal"),
+            f"Collateral {collateral_id} allocated principal",
+            minimum=Decimal("0"),
+            required=False,
+        ),
+        monthly_interest_rate=(
+            _decimal(
+                row["monthly_interest_rate"],
+                f"Collateral {collateral_id} monthly rate",
+                minimum=Decimal("0"),
+                required=False,
+            )
+            if "monthly_interest_rate" in row
+            else monthly_interest_rate
+        ),
+        interest_rate_override=_decimal(
+            row.get("interest_rate_override"),
+            f"Collateral {collateral_id} rate override",
+            minimum=Decimal("0"),
+            required=False,
+        ),
+        interest_override_reason=_text(
+            row.get("interest_override_reason"),
+            f"Collateral {collateral_id} override reason",
+            maximum=255,
+        ),
         custody_state=_text(
             row["custody_state"],
             f"Collateral {collateral_id} custody",
@@ -817,6 +866,7 @@ def apply_simple_business_data(content, *, config, actor):
     loan_references = defaultdict(list)
     release_references = defaultdict(list)
     mapped_series = set()
+    closed_references = defaultdict(set)
     for row in loan_rows:
         series = destinations[row["loan_id"]][1]
         if row.get("series_code") and not config.historical:
@@ -824,6 +874,12 @@ def apply_simple_business_data(content, *, config, actor):
         number = _loan_number(row, historical=config.historical)
         if number is not None:
             loan_references[series].append(number)
+            if (
+                row.get("series_code")
+                and row["status"] == "CLOSED"
+                and not config.historical
+            ):
+                closed_references[series].add(number)
         release_number = _text(
             row["release_number"], f"Loan {row['loan_id']} release number"
         )
@@ -838,6 +894,7 @@ def apply_simple_business_data(content, *, config, actor):
             "PAWN_LOAN",
             loan_references[series],
             mapped=series in mapped_series,
+            closed_references=closed_references[series],
         )
         _advance_sequence(
             config, series, "PAWN_LOAN_RELEASE", release_references[series]
@@ -887,16 +944,20 @@ def apply_simple_business_data(content, *, config, actor):
         loans[loan_id] = loan
         _save(_balance_from_row(row, config, actor, loan), f"Loan {loan_id} balance")
 
-    collateral = {}
+    collateral = defaultdict(list)
     for row in preview.rows["Collateral"]:
         collateral_id = row["collateral_id"]
         loan = loans[row["loan_id"]]
-        collateral[collateral_id] = _save(
-            _collateral_from_row(
-                row, config.workspace_id, loan, loan.monthly_interest_rate
-            ),
-            f"Collateral {collateral_id}",
+        item = _collateral_from_row(
+            row,
+            config.workspace_id,
+            loan,
+            loan.monthly_interest_rate,
+            historical=config.historical,
         )
+        missing_gross = {"gross_weight"} if item.gross_weight is None else None
+        _save(item, f"Collateral {collateral_id}", exclude=missing_gross)
+        collateral[loan.pk].append(item)
 
     for row in preview.rows["Payments"]:
         _save(
@@ -910,18 +971,17 @@ def apply_simple_business_data(content, *, config, actor):
         if release is None:
             continue
         _save(release, f"Loan {row['loan_id']} release")
-        for item in collateral.values():
-            if item.loan_id == loan.pk:
-                _save(
-                    PawnLoanReleaseItem(
-                        workspace_id=config.workspace_id,
-                        release=release,
-                        collateral_item=item,
-                        valuation_snapshot={},
-                        returned_at=timezone.now(),
-                    ),
-                    f"Loan {row['loan_id']} release item",
-                )
+        for item in collateral[loan.pk]:
+            _save(
+                PawnLoanReleaseItem(
+                    workspace_id=config.workspace_id,
+                    release=release,
+                    collateral_item=item,
+                    valuation_snapshot={},
+                    returned_at=timezone.now(),
+                ),
+                f"Loan {row['loan_id']} release item",
+            )
 
     sources = {}
     for row in preview.rows["Rates"]:

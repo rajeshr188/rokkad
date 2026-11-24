@@ -48,8 +48,13 @@ and historical imports keep their selected-destination behavior.
 An isolated two-licence test used the same series code under both licences
 and verified separate counters. An owner HTTP export and restore also
 passed without selecting a destination. A production-size rehearsal
-against matching setup is still pending. The workbook remains disabled
-in production.
+against matching setup is still pending. The isolated copy also contained
+collateral with unknown gross weights and quantities, and one closed JSK
+loan with a reference outside its series' active pattern. Restore now
+preserves unknown measurements, item principal allocations, agreed rates
+and rate overrides, and keeps the exceptional closed reference without
+moving the live sequence. Both regressions passed under the restricted
+runtime role. The workbook remains disabled in production.
 
 ## JCL pilot acceptance · 24 November 2026
 
