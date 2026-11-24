@@ -1,10 +1,18 @@
 {% load loans_display %}
 <div class="row g-3">
-  <div class="col-md-6">{% include "components/forms/accessible.html#field" with field=entry_fields.customer %}{% if can_add_customer %}<a class="small" href="{% url 'workspace_slug_party_create' workspace_slug=request.workspace.slug %}" target="_blank" rel="noopener">+ Add customer</a>{% endif %}</div>
+  <div class="col-md-6">{% if editing_current_loan %}{% include "components/forms/accessible.html#field" with field=form.borrower %}{% else %}{% include "components/forms/accessible.html#field" with field=entry_fields.customer %}{% endif %}{% if can_add_customer %}<a class="small" href="{% url 'workspace_slug_party_create' workspace_slug=request.workspace.slug %}" target="_blank" rel="noopener">+ Add customer</a>{% endif %}</div>
+  {% if editing_current_loan %}
+    <div class="col-md-6">
+      <div class="form-text mt-0">Register: {{ loan.series.pawn_display_name }}</div>
+      {% include "components/forms/accessible.html#field" with field=form.loan_number %}
+    </div>
+    <div class="col-md-6"><p class="small mb-0">Product: <strong>{{ loan.product_version.product.name }}</strong></p></div>
+  {% else %}
   <div class="col-md-6">{% include "components/forms/accessible.html#field" with field=entry_fields.series %}{% if not loan %}<noscript><button class="btn btn-sm btn-outline-secondary" name="action" value="entry_change" formnovalidate>Apply register</button></noscript>{% endif %}{% include "loans/pawn/_entry_number.html" %}</div>
   <div class="col-md-6">
     {% if direct_product_compact and not entry_fields.product.errors %}<details data-direct-product><summary class="small">Product: <strong>{{ direct_selected_product.product.name }}</strong> · Change</summary><div class="mt-2">{% include "components/forms/accessible.html#field" with field=entry_fields.product %}</div></details>
     {% else %}{% include "components/forms/accessible.html#field" with field=entry_fields.product %}{% endif %}
   </div>
-  <div class="col-md-6"><details data-direct-date {% if direct_date_open %}open{% endif %}><summary class="small">Loan date: <strong data-direct-date-label>{{ entry_fields.loan_date.value|date:"d/m/Y"|default:entry_fields.loan_date.value }}</strong> · Change</summary><div class="mt-2">{% include "components/forms/accessible.html#field" with field=entry_fields.loan_date %}</div></details></div>
+  {% endif %}
+  <div class="col-md-6"><details data-direct-date {% if direct_date_open or editing_current_loan and form.loan_date.errors %}open{% endif %}><summary class="small">Loan date: <strong data-direct-date-label>{% if editing_current_loan %}{{ form.loan_date.value|date:"d/m/Y"|default:form.loan_date.value }}{% else %}{{ entry_fields.loan_date.value|date:"d/m/Y"|default:entry_fields.loan_date.value }}{% endif %}</strong> · Change</summary><div class="mt-2">{% if editing_current_loan %}{% include "components/forms/accessible.html#field" with field=form.loan_date %}{% else %}{% include "components/forms/accessible.html#field" with field=entry_fields.loan_date %}{% endif %}</div></details></div>
 </div>

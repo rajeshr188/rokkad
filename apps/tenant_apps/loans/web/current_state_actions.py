@@ -1,6 +1,9 @@
+from datetime import date
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.http import Http404
+from django.db import IntegrityError
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -38,6 +41,9 @@ from apps.tenant_apps.loans.services.current_state_payments import (
     record_current_state_payment,
     void_current_state_payment,
 )
+from apps.tenant_apps.loans.services.economic_policies import (
+    resolve_pawn_metal_interest_rate_policy,
+)
 from apps.tenant_apps.loans.services.current_state_payoff import (
     suggest_current_state_interest,
 )
@@ -47,6 +53,8 @@ from apps.tenant_apps.party.selectors import party_identification
 from .current_state_forms import (
     CurrentStateClosureForm,
     CurrentStateCollateralCorrectionForm,
+    CurrentStateCollateralEditFormSet,
+    CurrentStateLoanEditForm,
     CurrentStateInterestConfirmationForm,
     CurrentStatePaymentForm,
     CurrentStatePayoffForm,
@@ -108,6 +116,105 @@ def create(request):
     from .pawn_draft_actions import pawn_loan_create
 
     return pawn_loan_create(request)
+
+
+@loans_action_required("data.edit")
+@never_cache
+@require_http_methods(["GET", "POST"])
+def edit(request, pk):
+    loan, balance = _loan(request, pk)
+    if loan.state != "ACTIVE":
+        raise Http404("Only active loans can be edited.")
+    if request.method == "GET" and "rate_for" in request.GET:
+        try:
+            day = date.fromisoformat(request.GET.get("loan_date", ""))
+            if day > timezone.localdate():
+                raise ValueError
+            policy = resolve_pawn_metal_interest_rate_policy(
+                workspace_id=loan.workspace_id,
+                license_id=loan.license_id,
+                series_id=loan.series_id,
+                metal=request.GET["rate_for"],
+                as_of_date=day,
+            )
+        except ValueError:
+            return JsonResponse({"rate": None})
+        return JsonResponse({"rate": str(policy.monthly_interest_rate)})
+    data = request.POST if request.method == "POST" else None
+    form = CurrentStateLoanEditForm(
+        data,
+        loan=loan,
+        initial={
+            "borrower": loan.borrower_id,
+            "loan_number": loan.loan_number,
+            "loan_date": loan.loan_date,
+            "principal_amount": loan.principal_amount,
+            "tenure_months": loan.tenure_months,
+            "principal_outstanding": balance.principal_outstanding,
+            "interest_outstanding": balance.interest_outstanding,
+            "fees_outstanding": balance.fees_outstanding,
+            "position_date": balance.position_date,
+            "expected_revision": balance.revision,
+        },
+    )
+    collateral = CurrentStateCollateralEditFormSet(
+        data,
+        prefix="collateral",
+        initial=[
+            {
+                "item_id": item.pk,
+                "description": item.description,
+                "quantity": item.quantity,
+                "metal": item.metal,
+                "gross_weight": item.gross_weight,
+                "net_weight": item.net_weight,
+                "purity_percentage": item.purity_percentage,
+                "appraised_value": item.latest_appraised_value,
+                "allocated_principal": item.allocated_principal,
+                "monthly_interest_rate": item.monthly_interest_rate,
+            }
+            for item in loan.collateral_items.order_by("pk")
+        ],
+    )
+    if request.method == "POST" and form.is_valid() and collateral.is_valid():
+        values = form.cleaned_data.copy()
+        borrower = values.pop("borrower")
+        try:
+            correct_current_state_position(
+                loan.pk,
+                actor=request.user,
+                borrower_id=borrower.pk,
+                monthly_interest_rate=loan.monthly_interest_rate,
+                collateral=collateral.cleaned_data,
+                **values,
+            )
+        except IntegrityError as exc:
+            if getattr(
+                getattr(exc.__cause__, "diag", None), "constraint_name", None
+            ) != ("loans_pawn_workspace_number_uniq"):
+                raise
+            form.add_error("loan_number", "Another loan already uses this number.")
+        except ValidationError as exc:
+            if hasattr(exc, "error_dict") and "loan_number" in exc.error_dict:
+                form.add_error("loan_number", exc.error_dict["loan_number"])
+            else:
+                form.add_error(None, exc.messages)
+        except ValueError as exc:
+            form.add_error(None, str(exc))
+        else:
+            messages.success(request, "Loan changes saved.")
+            return _detail_url(request, loan)
+    return render(
+        request,
+        "loans/pawn/routine_entry.html",
+        {
+            "loan": loan,
+            "form": form,
+            "formset": collateral,
+            "editing_current_loan": True,
+            "balance": balance,
+        },
+    )
 
 
 @loans_workspace_required

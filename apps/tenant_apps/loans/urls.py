@@ -77,6 +77,9 @@ from apps.tenant_apps.loans.web import portable_documents
 app_name = "loans"
 
 urlpatterns = [
+    path(
+        "current/<int:pk>/edit/", current_state_actions.edit, name="current_state_edit"
+    ),
     path("current/new/", current_state_actions.create, name="current_state_create"),
     path(
         "current/<int:pk>/", current_state_actions.detail, name="current_state_detail"

@@ -1,0 +1,73 @@
+{% load l10n %}
+<div class="loan-entry" hx-history="false" data-routine-loan-editor data-entry-purpose="direct">
+  <div class="mb-3"><h1 class="h3">Edit Loan</h1></div>
+  <div class="loan-workflow-grid"><div class="loan-workflow-main">
+    <form method="post" data-current-loan-edit
+          data-original-principal="{{ loan.principal_amount|unlocalize }}"
+          data-original-outstanding="{{ balance.principal_outstanding|unlocalize }}"
+          data-original-rate="{{ loan.monthly_interest_rate|unlocalize }}">
+      {% csrf_token %}
+      {{ form.expected_revision }}
+      {% include "components/forms/accessible.html#errors" %}
+      <section class="card mb-4" id="loan-details">
+        <div class="card-body">
+          <h2 class="h5 mb-3">Customer and loan</h2>
+          {% include "loans/pawn/_direct_loan_details.html" %}
+        </div>
+      </section>
+
+      <section class="card mb-4"><div class="card-body">
+        <h2 class="h5">Collateral and principal</h2>
+        {{ formset.management_form }}
+        {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+        <div id="collateral-formset">
+          {% for item_form in formset %}
+            <div class="border rounded p-3 mb-3" data-edit-collateral data-collateral-form
+                 data-original-metal="{{ item_form.initial.metal }}"
+                 data-original-amount="{{ item_form.initial.allocated_principal|default_if_none:''|unlocalize }}"
+                 data-original-rate="{{ item_form.initial.monthly_interest_rate|default_if_none:''|unlocalize }}">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="h6 mb-0">Existing collateral: {{ item_form.initial.description }}</h3>
+              </div>
+              {{ item_form.item_id }}{{ item_form.item_id.errors }}
+              {% include "loans/pawn/_direct_collateral_fields.html" %}
+            </div>
+          {% empty %}
+            <p class="mb-0">No collateral entries.</p>
+          {% endfor %}
+        </div>
+      </div></section>
+
+      {% include "loans/pawn/_direct_agreed_terms.html" %}
+
+      <section class="card mb-4" aria-labelledby="loan-amounts-heading" data-loan-amounts>
+        <div class="card-body">
+          <h2 class="h5 mb-2" id="loan-amounts-heading">Loan amounts</h2>
+          <dl class="row mb-3" aria-live="polite" aria-atomic="true" data-edit-summary hidden>
+            <dt class="col-7">Loan principal</dt><dd class="col-5 text-end" data-summary="principal"></dd>
+            <dt class="col-7">Effective monthly rate</dt><dd class="col-5 text-end" data-summary="rate"></dd>
+            <dt class="col-7">Suggested principal outstanding</dt><dd class="col-5 text-end" data-summary="outstanding"></dd>
+            <dt class="col-7">Estimated interest per full month</dt><dd class="col-5 text-end" data-summary="monthly"></dd>
+          </dl>
+          {{ form.principal_amount.as_hidden }}
+          <p class="small text-body-secondary mb-3">
+            The principal suggestion carries forward payments and prior adjustments.
+            The monthly estimate uses the original loan principal. Recorded interest changes only when you edit it below.
+          </p>
+          <div class="row g-3">
+            {% for field in form.visible_fields|slice:"5:" %}
+              <div class="{% if field.name == 'reason' %}col-12{% else %}col-md-6{% endif %}">
+                {% include "components/forms/accessible.html#field" %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="border rounded p-3 mb-3" id="loan-review-actions">
+        <button class="btn btn-primary" type="submit">Save Changes</button>
+        <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk %}">Cancel</a>
+      </section>
+    </form>
+  </div></div>
+</div>
