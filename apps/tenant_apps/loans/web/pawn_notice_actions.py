@@ -24,9 +24,9 @@ from apps.tenant_apps.loans.services import (
 
 def _pawn_loan_for_workspace(request, pk):
     return get_object_or_404(
-        PawnLoan.objects.select_related("borrower", "license", "series").prefetch_related(
-            "collateral_items", "loan_events"
-        ),
+        PawnLoan.objects.select_related(
+            "borrower", "license", "series"
+        ).prefetch_related("collateral_items", "loan_events"),
         pk=pk,
         workspace=request.loans_workspace,
     )
@@ -35,7 +35,7 @@ def _pawn_loan_for_workspace(request, pk):
 def _safe_balance(loan):
     try:
         return get_pawn_loan_balance(loan.pk, as_of_date=timezone.localdate())
-    except (ObjectDoesNotExist, ValidationError, ValueError):
+    except ObjectDoesNotExist, ValidationError, ValueError:
         return None
 
 
@@ -68,8 +68,14 @@ def pawn_loan_notice_create(request, pk):
         except (PawnLoanNoticeError, ValidationError, ValueError) as exc:
             form.add_error(None, str(exc))
         else:
-            messages.success(request, f"{notice.get_notice_kind_display()} queued through Notify.")
-            return redirect("workspace_slug_loan_detail", workspace_slug=request.loans_workspace.slug, pk=loan.pk)
+            messages.success(
+                request, f"{notice.get_notice_kind_display()} queued through Notify."
+            )
+            return redirect(
+                "workspace_slug_loan_detail",
+                workspace_slug=request.loans_workspace.slug,
+                pk=loan.pk,
+            )
     return render(
         request,
         "loans/pawn/action_form.html",
@@ -80,9 +86,13 @@ def pawn_loan_notice_create(request, pk):
             "description": "Review and confirm the immutable notice source. Loans owns the intent; Notify owns templates, provider delivery, and attempts.",
             "balance": _safe_balance(loan),
             "notice_preview": True,
-            "form_action": reverse("workspace_loans:pawn_loan_notice_create", kwargs={
-                "workspace_slug": request.loans_workspace.slug, "pk": loan.pk,
-            }),
+            "form_action": reverse(
+                "workspace_loans:pawn_loan_notice_create",
+                kwargs={
+                    "workspace_slug": request.loans_workspace.slug,
+                    "pk": loan.pk,
+                },
+            ),
         },
     )
 
@@ -107,7 +117,13 @@ def pawn_loan_notice_retry(request, pk, notice_pk):
         if result.delivery.status == "SENT":
             messages.success(request, "PawnLoan notice sent.")
         elif result.delivery.status == "FAILED":
-            messages.error(request, result.delivery.failure_reason or "Notice delivery failed.")
+            messages.error(
+                request, result.delivery.failure_reason or "Notice delivery failed."
+            )
         else:
             messages.info(request, "PawnLoan notice remains queued.")
-    return redirect("workspace_slug_loan_detail", workspace_slug=request.loans_workspace.slug, pk=loan.pk)
+    return redirect(
+        "workspace_slug_loan_detail",
+        workspace_slug=request.loans_workspace.slug,
+        pk=loan.pk,
+    )
