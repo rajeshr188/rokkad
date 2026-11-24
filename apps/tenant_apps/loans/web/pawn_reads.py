@@ -222,6 +222,7 @@ def pawn_loan_list(request):
         row["select_labels"] = "labels" in available
         row["selectable"] = row["select_close"] or row["select_labels"]
     state = loan_filter.form.cleaned_data.get("state") if valid else None
+    available_states = dict(loan_filter.form.fields["state"].choices)
     context["quick_views"] = [
         dict(value=value, label=label, active=valid and (state or "") == value)
         for value, label in (
@@ -231,6 +232,7 @@ def pawn_loan_list(request):
             ("APPROVED", _("Awaiting payout")),
             ("CLOSED", _("Closed")),
         )
+        if not value or value in available_states
     ]
     if valid:
         for key in (

@@ -761,6 +761,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(entry, "Live next number")
         self.assertNotContains(entry, "Record an earlier loan")
         self.assertNotContains(entry, "Skip this number")
+        directory = client.get(
+            reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
+        )
+        self.assertEqual(directory.status_code, 200)
+        self.assertNotContains(directory, 'value="DRAFT"')
+        self.assertNotContains(directory, 'value="APPROVED"')
+        self.assertNotContains(directory, "Awaiting payout")
+        for state in ("ACTIVE", "CLOSED", "CANCELLED"):
+            self.assertContains(directory, f'value="{state}"')
         setup = client.get(
             reverse(
                 "workspace_loans:series_update",

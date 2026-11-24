@@ -7,6 +7,23 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## MVP cleanup (24 November 2026)
+
+The local cleanup branch starts at deployed revision `e054244b`. Current-state
+loan directory offers Active, Closed and Cancelled as filter choices and
+removes Draft and Awaiting payout from quick views.
+The isolated restricted-runtime rehearsal checked the rendered directory,
+entry, editing, settings and closed-loan and party statement access. Historical
+rows and the legacy fallback for non-current-state workspaces are retained.
+
+A read-only production inventory across seven workspaces found no loans in
+draft or approval states. In the 90-day lookback, the three lending workspaces
+had 6,391 legacy loan-history batches and 25 Party import batches. JCL had two
+failed Notify v2 WhatsApp jobs and no successful jobs were observed in this
+window. The WhatsApp receipt, setup and subscription timer units are active.
+Confirm which historical batches are still referenced and distinguish borrower
+notices from platform WhatsApp before retiring routes or workers.
+
 ## Current-state completion follow-up
 
 The remaining goal is recorded in the transition plan. PR #54 was refreshed
