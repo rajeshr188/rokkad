@@ -1004,6 +1004,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertContains(batch, loan.loan_number)
         self.assertEqual(len(single_queries), len(batch_queries))
         self.assertNotContains(batch, "JCL preprinted overlay")
+        self.assertContains(batch, "Post the printed notices separately.")
         self.assertContains(confirmation, "Loan agreement")
         self.assertContains(confirmation, "Recorded in Rokkad")
         self.assertNotContains(confirmation, "Loan journey guide")

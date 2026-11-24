@@ -35,13 +35,13 @@
 </head>
 <body>
   <div class="controls">
-    <strong>Print reminders</strong>
+    <strong>Print postal reminders</strong>
     {% if allow_preprinted %}
       <label><input type="radio" name="layout" checked> Generic</label>
       <label><input type="radio" name="layout" id="preprinted"> JCL preprinted overlay</label>
       <p>Print a plain-paper alignment test before using JCL stationery. Use actual size and turn off browser headers and footers.</p>
     {% endif %}
-    <p>Use your browser’s Print command to print or save as PDF.</p>
+    <p>Use your browser’s Print command to print or save as PDF. Post the printed notices separately.</p>
   </div>
   {% for page in pages %}
     <article class="sheet">
