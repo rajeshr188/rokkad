@@ -324,6 +324,21 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             LoanNumberSequence.objects.get(document_kind="PAWN_LOAN").next_number, 1
         )
 
+    def test_apply_allocates_public_ids_independently_of_workbook_row_ids(self):
+        content = self.workbook()
+        preview = preview_simple_business_data(content)
+        apply_simple_business_data(content, config=self.config, actor=self.actor)
+
+        loan = PawnLoan.objects.get()
+        self.assertNotEqual(
+            str(loan.collateral_items.get().public_id),
+            preview.rows["Collateral"][0]["collateral_id"],
+        )
+        self.assertNotEqual(
+            str(PawnLoanPayment.objects.get(loan=loan).public_id),
+            preview.rows["Payments"][0]["payment_id"],
+        )
+
     def test_historical_preview_reports_customer_conflict_and_invalid_loan_terms(self):
         sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
         sequence.starting_number = sequence.next_number = 8
