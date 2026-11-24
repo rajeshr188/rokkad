@@ -358,10 +358,35 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
         self.assertEqual(self.tenant.pawn_loans.count(), before)
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
     def test_zero_balance_closure_releases_collateral_and_builds_document(self):
+        from datetime import timedelta
+
+        from dateutil.relativedelta import relativedelta
+
+        from apps.tenant_apps.loans.filters import PawnLoanFilter
+
         loan = originate_current_state_loan(
             self.command(), actor=self.actor, initial_interest=20, initial_fees=5
         )
+        loans = self.tenant.pawn_loans.filter(pk=loan.pk)
+        maturity = loan.loan_date + relativedelta(months=loan.tenure_months)
+        with patch("apps.tenant_apps.loans.filters.timezone.localdate") as today:
+            today.return_value = maturity
+            self.assertFalse(
+                PawnLoanFilter(
+                    {"state": "OVERDUE"}, workspace=self.tenant, queryset=loans
+                ).qs.exists()
+            )
+            today.return_value = maturity + timedelta(days=1)
+            self.assertTrue(
+                PawnLoanFilter(
+                    {"state": "OVERDUE"}, workspace=self.tenant, queryset=loans
+                ).qs.exists()
+            )
         balance = loan.current_balance
         record_current_state_payment(
             loan.pk,
@@ -373,6 +398,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             expected_revision=balance.revision,
         )
         balance.refresh_from_db()
+        with patch(
+            "apps.tenant_apps.loans.filters.timezone.localdate",
+            return_value=maturity + timedelta(days=1),
+        ):
+            self.assertFalse(
+                PawnLoanFilter(
+                    {"state": "OVERDUE"}, workspace=self.tenant, queryset=loans
+                ).qs.exists()
+            )
         result = close_current_state_loan(
             loan.pk,
             actor=self.actor,
@@ -383,6 +417,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         result.loan.refresh_from_db()
         balance.refresh_from_db()
         self.assertEqual(result.loan.state, "CLOSED")
+        self.assertTrue(
+            PawnLoanFilter(
+                {"state": "REDEEMED"}, workspace=self.tenant, queryset=loans
+            ).qs.exists()
+        )
         self.assertEqual(balance.total_due, 0)
         self.assertIsNone(result.release.loan_event)
         self.assertEqual(result.release.settlement_amount, 0)
