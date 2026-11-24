@@ -2,7 +2,7 @@ from uuid import UUID
 
 import django_filters
 from django import forms
-from django.db.models import BooleanField, Case, Q, Value, When
+from django.db.models import BooleanField, Case, Exists, OuterRef, Q, Value, When
 from django.utils.translation import gettext_lazy as _
 from django.urls import reverse
 from apps.tenant_apps.party.models import Party
@@ -20,6 +20,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoan,
     PawnLoanEvent,
     PawnLoanNotice,
+    PawnLoanRelease,
     PawnPhysicalVerificationSession,
     PawnStorageLocation,
     HistoricalLoanImport,
@@ -101,6 +102,7 @@ class PawnLoanFilter(django_filters.FilterSet):
         ),
     )
     state = django_filters.ChoiceFilter(
+        method="filter_state",
         choices=[
             (value, _(label))
             for value, label in PawnLoan._meta.get_field("state").choices
@@ -139,16 +141,30 @@ class PawnLoanFilter(django_filters.FilterSet):
         fields = ()
         form = PawnLoanSearchForm
 
+    def filter_state(self, queryset, name, value):
+        if value != "REDEEMED":
+            return queryset.filter(state=value)
+        release = PawnLoanRelease.objects.filter(
+            workspace=self.workspace,
+            loan_id=OuterRef("pk"),
+            is_full_release=True,
+            reversal__isnull=True,
+        )
+        return queryset.filter(state="CLOSED").filter(Exists(release))
+
     def __init__(self, *args, workspace, **kwargs):
         super().__init__(*args, **kwargs)
         self.workspace = workspace
         current_state = current_state_lending_enabled(workspace)
-        self.filters["state"].field.choices = [
+        state_choices = [
             (value, _("Awaiting payout") if value == "APPROVED" else label)
             for value, label in self.filters["state"].field.choices
             if value  # django-filter supplies the empty choice itself.
             and (not current_state or value in {"ACTIVE", "CLOSED", "CANCELLED"})
         ]
+        if current_state:
+            state_choices.append(("REDEEMED", _("Redeemed")))
+        self.filters["state"].field.choices = state_choices
         # Include inactive borrowers: their outstanding loans still need servicing.
         self.filters["borrower"].queryset = Party.objects.filter(workspace=workspace)
         self.filters["borrower"].field.widget.data_url = reverse(
