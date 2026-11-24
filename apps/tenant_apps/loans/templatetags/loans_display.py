@@ -1,5 +1,6 @@
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from django import template
+from django.conf import settings
 
 register = template.Library()
 
@@ -11,6 +12,13 @@ def uses_single_loan_entry(workspace):
     )
 
     return current_state_lending_enabled(workspace)
+
+
+@register.simple_tag
+def uses_business_workbook(workspace):
+    return settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED and uses_single_loan_entry(
+        workspace
+    )
 
 
 @register.filter

@@ -15,6 +15,10 @@ removes Draft and Awaiting payout from quick views.
 The isolated restricted-runtime rehearsal checked the rendered directory,
 entry, editing, settings and closed-loan and party statement access. Historical
 rows and the legacy fallback for non-current-state workspaces are retained.
+When the simple workbook is enabled, the workspace settings and lending setup
+menus now lead to Business Data. The isolated owner journey verified the link.
+Legacy review routes remain available during the usage audit. The historical
+opening export still reads LoanHistoryBatch for source evidence.
 
 A read-only production inventory across seven workspaces found no loans in
 draft or approval states. In the 90-day lookback, the three lending workspaces
