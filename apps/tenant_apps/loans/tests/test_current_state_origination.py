@@ -822,6 +822,39 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 economics,
                 reverse("workspace_portability:loan_upload", args=[self.tenant.slug]),
             )
+            for name in (
+                "guided_upload",
+                "archive_upload",
+                "loan_upload",
+                "restore_borrowers",
+                "loan_setup",
+                "upload",
+            ):
+                url = reverse(f"workspace_portability:{name}", args=[self.tenant.slug])
+                self.assertRedirects(
+                    client.get(url), workbook_url, fetch_redirect_response=False
+                )
+                self.assertEqual(client.post(url).status_code, 405)
+            batch_id = "00000000-0000-0000-0000-000000000001"
+            for name in (
+                "guided_batch",
+                "archive_batch",
+                "opening_batch",
+                "restore_batch",
+                "loan_batch",
+                "bundle_history",
+                "batch",
+            ):
+                url = reverse(
+                    f"workspace_portability:{name}", args=[self.tenant.slug, batch_id]
+                )
+                self.assertEqual(client.post(url).status_code, 405)
+            self.assertEqual(
+                client.post(
+                    reverse("workspace_portability:bundle", args=[self.tenant.slug])
+                ).status_code,
+                405,
+            )
             starting = client.get(
                 reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
                 {"step": "starting"},
