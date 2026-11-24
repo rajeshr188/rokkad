@@ -1,5 +1,12 @@
+from functools import wraps
+
+from django.conf import settings
+from django.http import HttpResponseNotAllowed
+from django.shortcuts import redirect
 from django.urls import path
+
 from apps.orgs.route_adapters import workspace_view
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from . import (
     views,
     loan_setup,
@@ -10,6 +17,26 @@ from . import (
     loan_restore_views,
     simple_business_views,
 )
+
+
+def legacy_import_view(view, *, entry=False):
+    @wraps(view)
+    def dispatch(request, *args, **kwargs):
+        if settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED and current_state_lending_enabled(
+            request.workspace
+        ):
+            if request.method != "GET":
+                return HttpResponseNotAllowed(["GET"])
+            if entry:
+                return redirect(
+                    "workspace_portability:simple_business_exchange",
+                    workspace_slug=request.workspace.slug,
+                )
+            request.legacy_import_read_only = True
+        return view(request, *args, **kwargs)
+
+    return workspace_view(dispatch)
+
 
 app_name = "workspace_portability"
 urlpatterns = [
@@ -35,7 +62,7 @@ urlpatterns = [
     ),
     path(
         "existing-loans/",
-        workspace_view(guided_opening_views.upload),
+        legacy_import_view(guided_opening_views.upload, entry=True),
         name="guided_upload",
     ),
     path(
@@ -50,7 +77,7 @@ urlpatterns = [
     ),
     path(
         "existing-loans/<uuid:batch_id>/",
-        workspace_view(guided_opening_views.review),
+        legacy_import_view(guided_opening_views.review),
         name="guided_batch",
     ),
     path(
@@ -60,7 +87,7 @@ urlpatterns = [
     ),
     path(
         "history-archive/upload/",
-        workspace_view(loan_archive_views.upload),
+        legacy_import_view(loan_archive_views.upload, entry=True),
         name="archive_upload",
     ),
     path(
@@ -70,7 +97,7 @@ urlpatterns = [
     ),
     path(
         "history-archive/staged/<uuid:batch_id>/",
-        workspace_view(loan_archive_views.review),
+        legacy_import_view(loan_archive_views.review),
         name="archive_batch",
     ),
     path(
@@ -93,18 +120,22 @@ urlpatterns = [
     ),
     path(
         "openings/<uuid:batch_id>/",
-        workspace_view(legacy_opening_views.review),
+        legacy_import_view(legacy_opening_views.review),
         name="opening_batch",
     ),
-    path("loans/", workspace_view(loan_history_views.upload), name="loan_upload"),
+    path(
+        "loans/",
+        legacy_import_view(loan_history_views.upload, entry=True),
+        name="loan_upload",
+    ),
     path(
         "loans/restore/customers/",
-        workspace_view(loan_restore_views.borrowers),
+        legacy_import_view(loan_restore_views.borrowers, entry=True),
         name="restore_borrowers",
     ),
     path(
         "loans/restore/<uuid:batch_id>/",
-        workspace_view(loan_restore_views.review),
+        legacy_import_view(loan_restore_views.review),
         name="restore_batch",
     ),
     path(
@@ -112,7 +143,7 @@ urlpatterns = [
     ),
     path(
         "loans/<uuid:batch_id>/",
-        workspace_view(loan_history_views.review),
+        legacy_import_view(loan_history_views.review),
         name="loan_batch",
     ),
     path(
@@ -120,14 +151,20 @@ urlpatterns = [
         workspace_view(loan_history_views.export),
         name="loan_export",
     ),
-    path("loans/prepare/", workspace_view(loan_setup.prepare), name="loan_setup"),
+    path(
+        "loans/prepare/",
+        legacy_import_view(loan_setup.prepare, entry=True),
+        name="loan_setup",
+    ),
     path(
         "party/bundles/<uuid:bundle_id>/",
-        workspace_view(views.bundle_review),
+        legacy_import_view(views.bundle_review),
         name="bundle_history",
     ),
-    path("party/bundle/", workspace_view(views.bundle_review), name="bundle"),
-    path("party/", workspace_view(views.upload), name="upload"),
-    path("party/<uuid:batch_id>/", workspace_view(views.batch_detail), name="batch"),
+    path("party/bundle/", legacy_import_view(views.bundle_review), name="bundle"),
+    path("party/", legacy_import_view(views.upload, entry=True), name="upload"),
+    path(
+        "party/<uuid:batch_id>/", legacy_import_view(views.batch_detail), name="batch"
+    ),
     path("export/party-master/", workspace_view(views.export), name="export"),
 ]

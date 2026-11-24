@@ -1,9 +1,12 @@
 """Bounded list selections reuse ordinary closing and audited label workflows."""
 
+from collections import defaultdict
+from textwrap import wrap
+
 import fitz
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Prefetch
 
 from apps.tenant_apps.loans.models import (
     PawnCollateralItem,
@@ -23,6 +26,8 @@ def loan_selection_actions(loan, *, has_items, has_outstanding_items):
     actions = set()
     if loan.state == "ACTIVE" and has_outstanding_items:
         actions.add("close")
+    if loan.state == "ACTIVE" and loan.loan_number and has_items:
+        actions.add("reminders")
     if (
         loan.state in {"APPROVED", "ACTIVE", "CLOSED"}
         and loan.loan_number
@@ -36,8 +41,8 @@ def selected_loans(*, workspace, actor, loan_ids, action, lock=False):
     """Never trust browser state, displayed eligibility, or a saved selection."""
     if current_tenant_workspace_id() != workspace.pk:
         raise PermissionDenied("Select the matching workspace.")
-    if action not in {"close", "labels"}:
-        raise ValueError("Choose close/release or print collateral labels.")
+    if action not in {"close", "labels", "reminders"}:
+        raise ValueError("Choose a supported loan selection action.")
     require_workspace_action(
         workspace, actor, "loan.release" if action == "close" else "data.view"
     )
@@ -64,6 +69,16 @@ def selected_loans(*, workspace, actor, loan_ids, action, lock=False):
     )
     if lock:
         query = query.select_for_update()
+    if action == "reminders":
+        query = query.select_related("borrower", "license").prefetch_related(
+            Prefetch(
+                "collateral_items",
+                queryset=PawnCollateralItem.objects.only(
+                    "loan_id", "description"
+                ).order_by("pk"),
+                to_attr="reminder_collateral",
+            )
+        )
     loans = list(query)
     if len(loans) != len(ids):
         raise ValueError(
@@ -84,9 +99,37 @@ def selected_loans(*, workspace, actor, loan_ids, action, lock=False):
             blockers.append(
                 f"{loan.display_reference}: needs an issued loan number and recorded collateral; drafts and cancelled loans cannot print labels here."
             )
+        if action == "reminders" and action not in available:
+            blockers.append(
+                f"{loan.display_reference}: needs an active numbered loan and recorded collateral."
+            )
     if blockers:
         raise ValueError("Remove these loans from the selection: " + " ".join(blockers))
     return loans
+
+
+def reminder_pages(loans):
+    groups = defaultdict(list)
+    for loan in loans:
+        groups[loan.borrower_id, loan.license_id].append(loan)
+    pages = []
+    for group in groups.values():
+        rows = []
+        for loan in group:
+            description = "; ".join(
+                item.description for item in loan.reminder_collateral
+            )
+            for index, line in enumerate(wrap(description, width=32) or [""]):
+                rows.append((loan, line, index == 0))
+        for offset in range(0, len(rows), 8):
+            pages.append(
+                {
+                    "borrower": group[0].borrower.display_name,
+                    "license": group[0].license,
+                    "rows": rows[offset : offset + 8],
+                }
+            )
+    return pages
 
 
 @transaction.atomic

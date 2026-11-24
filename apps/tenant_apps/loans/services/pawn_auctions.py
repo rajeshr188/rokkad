@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from apps.orgs.access import resolve_workspace_access
 from apps.tenant_apps.loans.access import LOANS_ADMIN_ACTION
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.domain import (
     CollateralCustodyState,
     PawnLoanAuctionState,
@@ -38,7 +39,9 @@ from apps.tenant_apps.loans.models import (
 )
 from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from apps.tenant_apps.loans.services.event_recording import record_loan_event
-from apps.tenant_apps.loans.services.pawn_disbursal import assert_pawn_loan_financial_actions_allowed
+from apps.tenant_apps.loans.services.pawn_disbursal import (
+    assert_pawn_loan_financial_actions_allowed,
+)
 from apps.tenant_apps.loans.services.pawn_interest import (
     build_pawn_accrual_detail,
     persist_pawn_accrual_lines,
@@ -90,7 +93,9 @@ def initiate_pawn_loan_auction(
     existing = loan.auctions.filter(request_key=request_key).first()
     if existing:
         if existing.scheduled_date != scheduled_date:
-            raise PawnAuctionError("Auction request key was reused with a different date.")
+            raise PawnAuctionError(
+                "Auction request key was reused with a different date."
+            )
         return existing
     if loan.state != PawnLoanState.ACTIVE.value:
         raise PawnAuctionError("Only an active PawnLoan can enter auction recovery.")
@@ -101,6 +106,7 @@ def initiate_pawn_loan_auction(
     try:
         if loan.loan_events.filter(event_kind="MIGRATION_OPENING").exists():
             from .opening_servicing import opening_release_context
+
             opening_release_context(loan, as_of_date=notice_date)
         else:
             assert_pawn_loan_financial_actions_allowed(loan.pk)
@@ -121,10 +127,10 @@ def initiate_pawn_loan_auction(
         item.custody_state != CollateralCustodyState.IN_VAULT.value
         for item in collateral
     ):
-        raise PawnAuctionError("Every collateral item must be in the vault before auction.")
-    attempt = (
-        loan.auctions.aggregate(value=Max("attempt_number"))["value"] or 0
-    ) + 1
+        raise PawnAuctionError(
+            "Every collateral item must be in the vault before auction."
+        )
+    attempt = (loan.auctions.aggregate(value=Max("attempt_number"))["value"] or 0) + 1
     auction = PawnLoanAuction.objects.create(
         workspace=loan.workspace,
         loan=loan,
@@ -136,7 +142,7 @@ def initiate_pawn_loan_auction(
         created_by=actor,
     )
     # Optional courtesy reminder; never evidence of statutory postal service.
-    if channel:
+    if channel and not current_state_lending_enabled(loan.workspace):
         create_pawn_loan_notice(
             loan.pk,
             notice_kind=PawnLoanNoticeKind.AUCTION_NOTICE,
@@ -166,6 +172,7 @@ def start_pawn_loan_auction(auction_id: int, *, actor) -> PawnLoanAuction:
     _require_administrator(actor, auction.workspace)
     _servicing_coverage(auction.loan, timezone.localdate())
     from .statutory_notices import require_statutory_readiness
+
     if auction.state == PawnLoanAuctionState.IN_PROGRESS.value:
         require_statutory_readiness(auction)
         return auction
@@ -190,7 +197,9 @@ def cancel_pawn_loan_auction(auction_id: int, *, reason: str, actor) -> PawnLoan
         raise PawnAuctionError("Auction cancellation requires a reason.")
     if auction.state == PawnLoanAuctionState.CANCELLED.value:
         if auction.cancellation_reason != reason:
-            raise PawnAuctionError("Auction was already cancelled with a different reason.")
+            raise PawnAuctionError(
+                "Auction was already cancelled with a different reason."
+            )
         return auction
     if auction.state not in {
         PawnLoanAuctionState.INITIATED.value,
@@ -200,7 +209,9 @@ def cancel_pawn_loan_auction(auction_id: int, *, reason: str, actor) -> PawnLoan
     auction.state = PawnLoanAuctionState.CANCELLED.value
     auction.cancelled_at = timezone.now()
     auction.cancellation_reason = reason
-    auction.save(update_fields=["state", "cancelled_at", "cancellation_reason", "updated_at"])
+    auction.save(
+        update_fields=["state", "cancelled_at", "cancellation_reason", "updated_at"]
+    )
     _audit(auction, PawnLoanEventKind.AUCTION_CANCELLED, actor, reason=reason)
     return auction
 
@@ -222,40 +233,74 @@ def complete_pawn_loan_auction(
     if not buyer_name:
         raise PawnAuctionError("Auction completion requires the buyer name.")
     if auction.state == PawnLoanAuctionState.COMPLETED.value:
-        if (auction.recovery_amount != amount or auction.buyer_name != buyer_name
-                or auction.buyer_reference != str(buyer_reference or "").strip()):
-            raise PawnAuctionError("Completed auction instructions do not match recorded evidence.")
-        return PawnAuctionCompletionResult(
-            loan, auction, auction.loan_event, True
-        )
+        if (
+            auction.recovery_amount != amount
+            or auction.buyer_name != buyer_name
+            or auction.buyer_reference != str(buyer_reference or "").strip()
+        ):
+            raise PawnAuctionError(
+                "Completed auction instructions do not match recorded evidence."
+            )
+        return PawnAuctionCompletionResult(loan, auction, auction.loan_event, True)
     if auction.state != PawnLoanAuctionState.IN_PROGRESS.value:
         raise PawnAuctionError("Only an auction in progress can be completed.")
     from .statutory_notices import require_statutory_readiness
+
     require_statutory_readiness(auction)
     effective_date = timezone.localdate()
     coverage = _servicing_coverage(loan, effective_date)
     from .recorded_collections import recording_for
+
     recorded = recording_for(loan)
     opening = loan.loan_events.filter(event_kind="MIGRATION_OPENING").exists()
     collection_detail = opening_obligations = None
     collateral = tuple(PawnCollateralItem.objects.select_for_update().filter(loan=loan))
-    if not collateral or any(item.custody_state != CollateralCustodyState.IN_VAULT.value for item in collateral):
-        raise PawnAuctionError("Every collateral item must remain in the vault until completion.")
+    if not collateral or any(
+        item.custody_state != CollateralCustodyState.IN_VAULT.value
+        for item in collateral
+    ):
+        raise PawnAuctionError(
+            "Every collateral item must remain in the vault until completion."
+        )
     try:
         from .settlement_preparation import _recognize_settlement_interest
-        preparation, recognition = _recognize_settlement_interest(loan, operation="AUCTION", effective_date=effective_date,
-            actor=actor, request_key=f"auction:{auction.pk}")
+
+        preparation, recognition = _recognize_settlement_interest(
+            loan,
+            operation="AUCTION",
+            effective_date=effective_date,
+            actor=actor,
+            request_key=f"auction:{auction.pk}",
+        )
         opening_obligations = preparation.opening_obligations
         partial = preparation.catch_up_accrual
         if opening:
             from .opening_servicing import payment_collection_detail
             from .pawn_release import _record_release_accrual
-            collection_detail = payment_collection_detail(loan, as_of_date=effective_date,
-                request_key=f"auction:{auction.pk}", operation="AUCTION_RECOVERY")
-            catch_up = _record_release_accrual(loan, preview=partial, actor=actor,
-                request_key=f"auction:{auction.pk}", collection_detail=collection_detail) if partial else None
+
+            collection_detail = payment_collection_detail(
+                loan,
+                as_of_date=effective_date,
+                request_key=f"auction:{auction.pk}",
+                operation="AUCTION_RECOVERY",
+            )
+            catch_up = (
+                _record_release_accrual(
+                    loan,
+                    preview=partial,
+                    actor=actor,
+                    request_key=f"auction:{auction.pk}",
+                    collection_detail=collection_detail,
+                )
+                if partial
+                else None
+            )
         else:
-            catch_up = _record_auction_accrual(loan, preview=partial, actor=actor) if partial else None
+            catch_up = (
+                _record_auction_accrual(loan, preview=partial, actor=actor)
+                if partial
+                else None
+            )
         balance = get_pawn_loan_balance(loan.pk, as_of_date=effective_date)
         if amount != balance.total_due:
             raise PawnAuctionError(
@@ -288,12 +333,17 @@ def complete_pawn_loan_auction(
     }
     if recorded:
         from .recorded_collections import PROFILE
-        payload["auction"]["recorded_collection"] = dict(profile=PROFILE,
-            coverage=coverage.evidence(), recognition_event_id=recognition.pk if recognition else None,
-            request_key=f"auction:{auction.pk}")
+
+        payload["auction"]["recorded_collection"] = dict(
+            profile=PROFILE,
+            coverage=coverage.evidence(),
+            recognition_event_id=recognition.pk if recognition else None,
+            request_key=f"auction:{auction.pk}",
+        )
     writer = record_loan_event
     if opening:
         from .opening_servicing import _record_opening_servicing_event
+
         writer = _record_opening_servicing_event
         payload["opening_collection"] = collection_detail
     payload["auction"]["request_key"] = f"auction:{auction.pk}"
@@ -305,11 +355,16 @@ def complete_pawn_loan_auction(
         actor=actor,
     )
     from .settlement_preparation import settlement_scheduled_interest
+
     allocate_event_to_obligations(
         source_event=event,
         principal_amount=balance.principal_outstanding,
-        interest_amount=settlement_scheduled_interest(loan, effective_date=effective_date,
-            amount=balance.interest_outstanding, opening_obligations=opening_obligations),
+        interest_amount=settlement_scheduled_interest(
+            loan,
+            effective_date=effective_date,
+            amount=balance.interest_outstanding,
+            opening_obligations=opening_obligations,
+        ),
         actor=actor,
     )
     terminate_active_repayment_schedule(
@@ -340,7 +395,11 @@ def complete_pawn_loan_auction(
                 "gross_weight": str(item.gross_weight),
                 "net_weight": str(item.net_weight),
                 "purity_percentage": str(item.purity_percentage),
-                "latest_appraised_value": str(item.latest_appraised_value) if item.latest_appraised_value is not None else None,
+                "latest_appraised_value": (
+                    str(item.latest_appraised_value)
+                    if item.latest_appraised_value is not None
+                    else None
+                ),
             },
             disposed_at=now,
         )
@@ -363,11 +422,21 @@ def complete_pawn_loan_auction(
     loan.state = PawnLoanState.CLOSED.value
     loan.updated_by = actor
     loan.save(update_fields=["state", "updated_by", "updated_at"])
-    if coverage and coverage.book_review.complete and coverage.book_review.status != "ROKKAD_ONLY":
+    if (
+        coverage
+        and coverage.book_review.complete
+        and coverage.book_review.status != "ROKKAD_ONLY"
+    ):
         from .transaction_reviews import _store
-        _store(loan, actor, through_date=effective_date, confirmed_complete=True,
+
+        _store(
+            loan,
+            actor,
+            through_date=effective_date,
+            confirmed_complete=True,
             source_reference=f"Current auction {auction.auction_number}; paper review {coverage.book_review.review_id}",
-            request_key=f"auction:{auction.pk}")
+            request_key=f"auction:{auction.pk}",
+        )
     _audit(
         auction,
         PawnLoanEventKind.AUCTION_COMPLETED,
@@ -397,7 +466,9 @@ def reverse_pawn_loan_auction(
         existing = None
     if existing:
         if existing.reason != reason:
-            raise PawnAuctionError("Auction was already reversed with a different reason.")
+            raise PawnAuctionError(
+                "Auction was already reversed with a different reason."
+            )
         return PawnAuctionReversalResult(
             auction,
             existing,
@@ -405,7 +476,10 @@ def reverse_pawn_loan_auction(
             existing.catch_up_reversal_event,
             True,
         )
-    if auction.state != PawnLoanAuctionState.COMPLETED.value or not auction.loan_event_id:
+    if (
+        auction.state != PawnLoanAuctionState.COMPLETED.value
+        or not auction.loan_event_id
+    ):
         raise PawnAuctionError("Only a completed auction can be reversed.")
     if auction.loan.state != PawnLoanState.CLOSED.value:
         raise PawnAuctionError("Auction reversal requires the loan to remain closed.")
@@ -418,7 +492,9 @@ def reverse_pawn_loan_auction(
         item.custody_state != CollateralCustodyState.AUCTION_DISPOSED.value
         for item in items
     ):
-        raise PawnAuctionError("Collateral custody changed after auction and cannot be restored safely.")
+        raise PawnAuctionError(
+            "Collateral custody changed after auction and cannot be restored safely."
+        )
     from apps.tenant_apps.loans.services.pawn_reversal import reverse_pawn_loan_event
 
     recovery_result = reverse_pawn_loan_event(
@@ -428,16 +504,34 @@ def reverse_pawn_loan_auction(
         allow_auction_recovery=True,
     )
     catch_up_reversal_event = None
-    recorded = auction.loan_event.payload.get("auction", {}).get("recorded_collection", {})
+    recorded = auction.loan_event.payload.get("auction", {}).get(
+        "recorded_collection", {}
+    )
     recognition_id = recorded.get("recognition_event_id")
     if recognition_id:
-        original = auction.loan.loan_events.get(pk=recognition_id, event_kind="INTEREST_ACCRUAL",
-            reversed_by_event__isnull=True, payload__recorded_collection__request_key=f"auction:{auction.pk}")
-        payload = reversal_payload(auction.loan, effective_date=timezone.localdate(), original_event_id=original.pk,
-            original_event_kind=original.event_kind, values=original.payload["values"], reason=reason).to_dict()
+        original = auction.loan.loan_events.get(
+            pk=recognition_id,
+            event_kind="INTEREST_ACCRUAL",
+            reversed_by_event__isnull=True,
+            payload__recorded_collection__request_key=f"auction:{auction.pk}",
+        )
+        payload = reversal_payload(
+            auction.loan,
+            effective_date=timezone.localdate(),
+            original_event_id=original.pk,
+            original_event_kind=original.event_kind,
+            values=original.payload["values"],
+            reason=reason,
+        ).to_dict()
         payload["reversal"]["auction_id"] = auction.pk
-        catch_up_reversal_event, _ = record_loan_event(auction.loan_id, event_kind=TransactionKind.REVERSAL,
-            effective_date=timezone.localdate(), payload=payload, actor=actor, reversal_of=original)
+        catch_up_reversal_event, _ = record_loan_event(
+            auction.loan_id,
+            event_kind=TransactionKind.REVERSAL,
+            effective_date=timezone.localdate(),
+            payload=payload,
+            actor=actor,
+            reversal_of=original,
+        )
     if auction.catch_up_accrual_id and auction.catch_up_accrual.loan_event_id:
         original = auction.catch_up_accrual.loan_event
         payload = reversal_payload(
@@ -452,6 +546,7 @@ def reverse_pawn_loan_auction(
         writer = record_loan_event
         if auction.loan.loan_events.filter(event_kind="MIGRATION_OPENING").exists():
             from .opening_servicing import _record_opening_servicing_event
+
             writer = _record_opening_servicing_event
             # The immutable opening pairing guard retains the source spelling.
             payload["values"] = dict(original.payload["values"])
@@ -466,9 +561,7 @@ def reverse_pawn_loan_auction(
     reversal = PawnLoanAuctionReversal.objects.create(
         auction=auction,
         loan_event=recovery_result.reversal_event,
-        catch_up_reversal_event=(
-            catch_up_reversal_event
-        ),
+        catch_up_reversal_event=(catch_up_reversal_event),
         reason=reason,
         created_by=actor,
     )
@@ -525,6 +618,7 @@ def _record_auction_accrual(loan, *, preview, actor):
             actor=actor,
         )
     from .agreement_corrections import agreement_revision
+
     accrual = PawnLoanInterestAccrual.objects.create(
         loan=loan,
         agreement_revision=agreement_revision(loan),
@@ -566,26 +660,37 @@ def _locked_loan(loan_id):
             .get(pk=loan_id, workspace_id=workspace_id)
         )
     except PawnLoan.DoesNotExist as exc:
-        raise PawnAuctionError("PawnLoan was not found in the active workspace.") from exc
+        raise PawnAuctionError(
+            "PawnLoan was not found in the active workspace."
+        ) from exc
 
 
 def _locked_auction(auction_id):
     workspace_id = current_tenant_workspace_id()
     try:
-        loan_id = PawnLoanAuction.objects.values_list("loan_id", flat=True).get(pk=auction_id, workspace_id=workspace_id)
+        loan_id = PawnLoanAuction.objects.values_list("loan_id", flat=True).get(
+            pk=auction_id, workspace_id=workspace_id
+        )
         _locked_loan(loan_id)
         return (
             PawnLoanAuction.objects.select_for_update(of=("self",))
-            .select_related("workspace", "loan", "loan__policy_snapshot", "loan__borrower")
+            .select_related(
+                "workspace", "loan", "loan__policy_snapshot", "loan__borrower"
+            )
             .get(pk=auction_id, workspace_id=workspace_id)
         )
     except PawnLoanAuction.DoesNotExist as exc:
-        raise PawnAuctionError("PawnLoan auction was not found in the active workspace.") from exc
+        raise PawnAuctionError(
+            "PawnLoan auction was not found in the active workspace."
+        ) from exc
 
 
 def _servicing_coverage(loan, day):
     from .servicing_eligibility import servicing_eligibility
-    readiness = servicing_eligibility(loan, operation="AUCTION", purpose="CURRENT", effective_date=day)
+
+    readiness = servicing_eligibility(
+        loan, operation="AUCTION", purpose="CURRENT", effective_date=day
+    )
     try:
         readiness.require()
     except ValueError as exc:
@@ -597,7 +702,9 @@ def _servicing_coverage(loan, day):
 def _request_key(value):
     value = str(value or "").strip()
     if not value or len(value) > 120:
-        raise PawnAuctionError("An auction request key of at most 120 characters is required.")
+        raise PawnAuctionError(
+            "An auction request key of at most 120 characters is required."
+        )
     return value
 
 
@@ -610,7 +717,9 @@ def _money(value, loan):
     if loan.policy_snapshot.policy_version == 2:
         quantum = Decimal("0.01")
     if not amount.is_finite() or amount <= 0 or amount != amount.quantize(quantum):
-        raise PawnAuctionError(f"Recovery amount must be positive and use precision {quantum}.")
+        raise PawnAuctionError(
+            f"Recovery amount must be positive and use precision {quantum}."
+        )
     return amount
 
 
@@ -619,10 +728,20 @@ def _require_administrator(actor, workspace):
     if not access.can(LOANS_ADMIN_ACTION):
         raise PawnAuctionError("PawnLoan auction requires an administrator.")
     from .action_access import require_workspace_action
+
     require_workspace_action(workspace, actor, "data.edit")
 
 
-def _audit(auction, event_kind, actor, *, reason="", from_state=None, to_state=None, metadata=None):
+def _audit(
+    auction,
+    event_kind,
+    actor,
+    *,
+    reason="",
+    from_state=None,
+    to_state=None,
+    metadata=None,
+):
     LoanChangeLog.objects.create(
         loan=auction.loan,
         event_kind=event_kind.value,
@@ -630,7 +749,11 @@ def _audit(auction, event_kind, actor, *, reason="", from_state=None, to_state=N
         to_state=to_state or auction.loan.state,
         reason=reason,
         actor=actor,
-        metadata={"auction_id": auction.pk, "auction_number": auction.auction_number, **(metadata or {})},
+        metadata={
+            "auction_id": auction.pk,
+            "auction_number": auction.auction_number,
+            **(metadata or {}),
+        },
     )
 
 

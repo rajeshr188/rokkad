@@ -52,6 +52,7 @@ class ReviewForm(PawnDisbursalForm):
 
 
 @loans_owner_required
+@legacy_pawn_origination_required
 def loan_workflow_settings(request):
     form = WorkflowForm(
         request.POST or None, initial={"mode": request.loans_workspace.loan_workflow}

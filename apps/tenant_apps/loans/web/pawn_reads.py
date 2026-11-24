@@ -26,6 +26,7 @@ from apps.tenant_apps.loans.services.pawn_disbursal import preview_approved_disb
 from apps.tenant_apps.party.selectors import party_identification
 
 from apps.tenant_apps.loans.access import loans_workspace_required
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.domain import (
     PawnLoanState,
     TransactionKind,
@@ -220,8 +221,10 @@ def pawn_loan_list(request):
         )
         row["select_close"] = context["can_release_selected"] and "close" in available
         row["select_labels"] = "labels" in available
+        row["select_reminders"] = "reminders" in available
         row["selectable"] = row["select_close"] or row["select_labels"]
     state = loan_filter.form.cleaned_data.get("state") if valid else None
+    available_states = dict(loan_filter.form.fields["state"].choices)
     context["quick_views"] = [
         dict(value=value, label=label, active=valid and (state or "") == value)
         for value, label in (
@@ -231,6 +234,7 @@ def pawn_loan_list(request):
             ("APPROVED", _("Awaiting payout")),
             ("CLOSED", _("Closed")),
         )
+        if not value or value in available_states
     ]
     if valid:
         for key in (
@@ -692,7 +696,9 @@ def pawn_loan_detail(request, pk):
         context["can_renew"] = (
             context["can_renew"] and context["renewal_eligibility"].ready
         )
-    context["can_send_notice"] = request.loans_workspace_access.can("data.edit")
+    context["can_send_notice"] = not current_state_lending_enabled(
+        request.loans_workspace
+    ) and request.loans_workspace_access.can("data.edit")
     context["can_edit_loan"] = request.loans_workspace_access.can("data.edit")
     context["can_split_draft"] = (
         context["can_edit_loan"]
