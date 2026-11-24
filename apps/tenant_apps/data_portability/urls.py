@@ -163,6 +163,8 @@ urlpatterns = [
     ),
     path("party/bundle/", legacy_import_view(views.bundle_review), name="bundle"),
     path("party/", legacy_import_view(views.upload, entry=True), name="upload"),
-    path("party/<uuid:batch_id>/", legacy_import_view(views.batch_detail), name="batch"),
+    path(
+        "party/<uuid:batch_id>/", legacy_import_view(views.batch_detail), name="batch"
+    ),
     path("export/party-master/", workspace_view(views.export), name="export"),
 ]

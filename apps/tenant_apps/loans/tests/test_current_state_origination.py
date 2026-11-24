@@ -777,14 +777,21 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             ("pawn_loan_notice_retry", [self.loan.pk, 1]),
             ("pawn_risk_borrower_notice_create", [1]),
         ):
-            notice_url = reverse(f"workspace_loans:{name}", args=[self.tenant.slug, *ids])
+            notice_url = reverse(
+                f"workspace_loans:{name}", args=[self.tenant.slug, *ids]
+            )
             self.assertEqual(client.post(notice_url).status_code, 404)
         from apps.tenancy.context import workspace_context
         from apps.tenant_apps.loans.services import pawn_notices
 
-        with workspace_context(self.tenant.pk), patch.object(
-            pawn_notices, "dispatch_due_notices", wraps=pawn_notices.dispatch_due_notices
-        ) as dispatch:
+        with (
+            workspace_context(self.tenant.pk),
+            patch.object(
+                pawn_notices,
+                "dispatch_due_notices",
+                wraps=pawn_notices.dispatch_due_notices,
+            ) as dispatch,
+        ):
             self.assertEqual(pawn_notices.dispatch_due_pawn_loan_notices().due_count, 0)
         self.assertTrue(dispatch.call_args.args[0].query.is_empty())
         self.assertNotContains(

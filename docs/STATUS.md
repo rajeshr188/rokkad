@@ -46,6 +46,10 @@ Current-state borrower notice creation and retry are disabled at both the
 HTTP and service boundaries. The dispatch command skips borrower notices
 and still processes staff operational notices. Auction preparation keeps its
 postal notice flow and omits the optional digital courtesy reminder.
+The isolated restricted-role rehearsal submitted an overdue loan for auction,
+previewed and issued the postal catalogue PDF, and confirmed no digital
+courtesy notice was created. The scheduled dispatcher delivered an owner's
+licence-expiry notice through in-memory mail in the same rolled-back test.
 
 ## Current-state completion follow-up
 

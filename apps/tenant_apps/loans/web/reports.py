@@ -148,7 +148,9 @@ def pawn_loan_reports(request):
                 )
             ),
             "can_export": request.loans_workspace_access.can("report.export"),
-            "can_send_notice": not current_state_lending_enabled(request.loans_workspace)
+            "can_send_notice": not current_state_lending_enabled(
+                request.loans_workspace
+            )
             and request.loans_workspace_access.can("data.edit"),
             "report_is_current": as_of_date == timezone.localdate(),
             "report_export_sections": REPORT_EXPORT_SECTIONS,
