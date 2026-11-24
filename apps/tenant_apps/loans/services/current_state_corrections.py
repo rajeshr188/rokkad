@@ -100,6 +100,7 @@ def correct_current_state_position(
     borrower_id=None,
     loan_number=None,
     collateral=None,
+    use_suggested_principal=False,
 ):
     reason = _reason(reason)
     if actor is None:
@@ -140,9 +141,13 @@ def correct_current_state_position(
     original = _values(loan, balance)
     principal = _decimal(principal_amount, "Principal amount", Decimal("0.01"))
     if collateral is not None:
-        original["collateral"], revised_items, monthly_interest_rate = _edit_items(
-            loan, collateral, principal
+        original["collateral"], revised_items, principal, monthly_interest_rate = (
+            _edit_items(loan, collateral)
         )
+        if use_suggested_principal:
+            principal_outstanding = (
+                balance.principal_outstanding + principal - loan.principal_amount
+            )
         if not Party.objects.filter(
             workspace_id=loan.workspace_id, pk=borrower_id
         ).exists():
@@ -257,14 +262,14 @@ def confirm_current_state_interest(
     )
 
 
-def _edit_items(loan, rows, principal):
+def _edit_items(loan, rows):
     items = list(loan.collateral_items.select_for_update().order_by("pk"))
     if [item.pk for item in items] != [row["item_id"] for row in rows]:
         raise CurrentStateCorrectionError(
             "The collateral list changed. Reopen Edit Loan."
         )
     before, after = [], []
-    terms_changed = principal != loan.principal_amount
+    terms_changed = False
 
     for item, row in zip(items, rows, strict=True):
         before.append(_item_values(item))
@@ -307,7 +312,7 @@ def _edit_items(loan, rows, principal):
             item.save()
         after.append(revised)
 
-    rate = loan.monthly_interest_rate
+    principal, rate = loan.principal_amount, loan.monthly_interest_rate
     if terms_changed:
         if not items or any(
             item.allocated_principal is None or item.monthly_interest_rate is None
@@ -316,17 +321,14 @@ def _edit_items(loan, rows, principal):
             raise CurrentStateCorrectionError(
                 "Enter the principal and rate for every collateral item."
             )
-        if sum(item.allocated_principal for item in items) != principal:
-            raise CurrentStateCorrectionError(
-                "Collateral amounts must add up to the loan principal."
-            )
+        principal = sum(item.allocated_principal for item in items)
         if principal <= 0:
             raise CurrentStateCorrectionError("Loan principal must be positive.")
         rate = (
             sum(item.allocated_principal * item.monthly_interest_rate for item in items)
             / principal
         )
-    return before, after, rate
+    return before, after, principal, rate
 
 
 def _item_values(item):

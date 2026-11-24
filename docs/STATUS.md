@@ -152,6 +152,13 @@ loan with the matching correction record. The isolated migration and
 restricted-role edit were rehearsed locally. Production remains on the
 prior release.
 
+The edit preview derives principal and effective rate from changed
+collateral terms. The suggested outstanding principal carries forward the
+difference between the recorded principal and recorded balance, with an
+explicit manual option. A metal change offers the policy rate for the loan
+date. The monthly interest estimate is informational, and accepted interest
+remains editable without replaying payments.
+
 ## JCL pawn ticket parity
 
 New current-state loans use the loan's configured ticket layout and print

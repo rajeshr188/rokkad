@@ -1,7 +1,11 @@
+{% load l10n %}
 <div class="loan-entry" hx-history="false">
   <h1 class="h3">Edit Loan</h1>
   <p class="text-body-secondary">{{ loan.display_reference }} &middot; {{ loan.series.pawn_display_name }}</p>
-  <form method="post">
+  <form method="post" data-current-loan-edit
+        data-original-principal="{{ loan.principal_amount|unlocalize }}"
+        data-original-outstanding="{{ balance.principal_outstanding|unlocalize }}"
+        data-original-rate="{{ loan.monthly_interest_rate|unlocalize }}">
     {% csrf_token %}
     {{ form.expected_revision }}
     {{ form.expected_revision.errors }}
@@ -25,7 +29,10 @@
         <h2 class="h5">Collateral and principal</h2>
         {{ formset.management_form }}
         {% for item in formset %}
-          <fieldset class="border rounded p-3 mb-3">
+          <fieldset class="border rounded p-3 mb-3" data-edit-collateral
+                  data-original-metal="{{ item.initial.metal }}"
+                  data-original-amount="{{ item.initial.allocated_principal|default_if_none:''|unlocalize }}"
+                  data-original-rate="{{ item.initial.monthly_interest_rate|default_if_none:''|unlocalize }}">
             <legend class="float-none w-auto px-2 h6">Item {{ forloop.counter }}</legend>
             {{ item.item_id }}{{ item.item_id.errors }}{{ item.non_field_errors }}
             <div class="row g-3">
@@ -34,6 +41,10 @@
                   {{ field.label_tag }}{{ field }}{{ field.errors }}
                 </div>
               {% endfor %}
+            </div>
+            <div class="mt-2">
+              <span class="small text-body-secondary" data-rate-suggestion role="status"></span>
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-apply-rate hidden>Use suggested rate</button>
             </div>
           </fieldset>
         {% empty %}
@@ -44,11 +55,24 @@
     <section class="card mb-4">
       <div class="card-body">
         <h2 class="h5">Terms and amounts</h2>
-        <p class="small text-body-secondary">The effective monthly rate is calculated from each item's agreed amount and rate when terms change.</p>
+        <dl class="row row-cols-2 row-cols-lg-4 mb-3" aria-live="polite" data-edit-summary hidden>
+          <div class="col"><dt>Loan principal</dt><dd data-summary="principal"></dd></div>
+          <div class="col"><dt>Effective monthly rate</dt><dd data-summary="rate"></dd></div>
+          <div class="col"><dt>Suggested principal outstanding</dt><dd data-summary="outstanding"></dd></div>
+          <div class="col"><dt>Estimated interest per full month</dt><dd data-summary="monthly"></dd></div>
+        </dl>
+        <p class="small text-body-secondary mb-3">
+          The principal suggestion carries forward payments and prior adjustments.
+          The monthly estimate uses the original loan principal. Recorded interest changes only when you edit it below.
+        </p>
         <div class="row g-3">
           {% for field in form.visible_fields|slice:"5:" %}
             <div class="{% if field.name == 'reason' %}col-12{% else %}col-md-6{% endif %}">
-              {{ field.label_tag }}{{ field }}{{ field.errors }}
+              {% if field.name == 'use_suggested_principal' %}
+                <div class="form-check">{{ field }}{{ field.label_tag }}{{ field.errors }}</div>
+              {% else %}
+                {{ field.label_tag }}{{ field }}{{ field.errors }}
+              {% endif %}
             </div>
           {% endfor %}
         </div>

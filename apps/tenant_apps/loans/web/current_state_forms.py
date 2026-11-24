@@ -108,6 +108,9 @@ class CurrentStateLoanEditForm(CurrentStatePositionCorrectionForm):
         queryset=Party.objects.none(), widget=PartyAutocompleteWidget()
     )
     loan_number = forms.CharField(max_length=64)
+    use_suggested_principal = forms.BooleanField(
+        label="Use suggested principal outstanding", required=False, initial=True
+    )
     field_order = [
         "borrower",
         "loan_number",
@@ -120,6 +123,13 @@ class CurrentStateLoanEditForm(CurrentStatePositionCorrectionForm):
         self.loan = loan
         super().__init__(*args, **kwargs)
         self.fields.pop("monthly_interest_rate")
+        self.fields["principal_amount"].disabled = True
+        self.fields["loan_date"].widget.format = "%Y-%m-%d"
+        self.fields["position_date"].widget.format = "%Y-%m-%d"
+        self.fields["use_suggested_principal"].widget.attrs[
+            "class"
+        ] = "form-check-input"
+        self.order_fields([*self.field_order, "use_suggested_principal"])
         borrower = self.fields["borrower"]
         borrower.queryset = Party.objects.filter(workspace_id=loan.workspace_id).filter(
             Q(status=Party.PartyStatus.ACTIVE) | Q(pk=loan.borrower_id)

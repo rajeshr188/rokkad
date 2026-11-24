@@ -1,7 +1,9 @@
+from datetime import date
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -38,6 +40,9 @@ from apps.tenant_apps.loans.services.current_state_corrections import (
 from apps.tenant_apps.loans.services.current_state_payments import (
     record_current_state_payment,
     void_current_state_payment,
+)
+from apps.tenant_apps.loans.services.economic_policies import (
+    resolve_pawn_metal_interest_rate_policy,
 )
 from apps.tenant_apps.loans.services.current_state_payoff import (
     suggest_current_state_interest,
@@ -120,6 +125,21 @@ def edit(request, pk):
     loan, balance = _loan(request, pk)
     if loan.state != "ACTIVE":
         raise Http404("Only active loans can be edited.")
+    if request.method == "GET" and "rate_for" in request.GET:
+        try:
+            day = date.fromisoformat(request.GET.get("loan_date", ""))
+            if day > timezone.localdate():
+                raise ValueError
+            policy = resolve_pawn_metal_interest_rate_policy(
+                workspace_id=loan.workspace_id,
+                license_id=loan.license_id,
+                series_id=loan.series_id,
+                metal=request.GET["rate_for"],
+                as_of_date=day,
+            )
+        except ValueError:
+            return JsonResponse({"rate": None})
+        return JsonResponse({"rate": str(policy.monthly_interest_rate)})
     data = request.POST if request.method == "POST" else None
     form = CurrentStateLoanEditForm(
         data,
@@ -192,6 +212,7 @@ def edit(request, pk):
             "form": form,
             "formset": collateral,
             "editing_current_loan": True,
+            "balance": balance,
         },
     )
 
