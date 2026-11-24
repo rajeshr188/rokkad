@@ -4,6 +4,7 @@
 {% block title %}{{ party.display_name }}{% endblock %}
 
 {% block workspace_content %}
+{% uses_single_loan_entry request.workspace as single_loan_entry %}
 <div hx-history="false">
 <div class="app-heading">
     <div class="d-flex align-items-center gap-3">
@@ -26,7 +27,17 @@
         </div>
     </div>
     <div class="d-flex gap-2 flex-wrap">
+        {% if single_loan_entry and can_start_customer_loan and party.status == 'ACTIVE' %}
+        <a class="btn btn-primary" href="{% url 'workspace_slug_loan_create' request.workspace.slug %}?party={{ party.pk }}">{% translate "New loan" %}</a>
+        {% endif %}
+        {% if can_view_customer_loans %}
         <a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?borrower={{ party.pk }}">View all loans</a>
+        {% if single_loan_entry %}
+        {% if loan_history.counts.active_loans or loan_history.counts.closed_loans %}
+        <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_party_statement' request.workspace.slug party.pk %}">{% translate "Statement" %}</a>
+        {% endif %}
+        {% endif %}
+        {% endif %}
         <a class="btn btn-outline-secondary" href="{% if user_workspace %}{% url 'workspace_slug_parties' workspace_slug=user_workspace.slug %}{% else %}{% url 'party:party_list' %}{% endif %}">
             <i class="bi bi-arrow-left"></i> Back
         </a>
@@ -36,7 +47,16 @@
     </div>
 </div>
 
+{% if single_loan_entry %}
+{% if can_edit_customer %}
+<nav class="d-flex flex-wrap gap-2 mb-3" aria-label="{% translate 'Borrower contact details' %}">
+    <a class="btn btn-sm btn-outline-secondary" href="?tab=contacts#contacts">{% translate "Manage phone numbers" %}</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?tab=addresses#addresses">{% translate "Manage addresses" %}</a>
+</nav>
+{% endif %}
+{% else %}
 {% include "party/_customer_journey.html" %}
+{% endif %}
 <ul class="nav nav-tabs app-tabs" id="party-tabs" role="tablist">
     <li class="nav-item"><button class="nav-link {% if active_tab == 'overview' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab" id="tab-overview" aria-controls="overview" aria-selected="{% if active_tab == 'overview' %}true{% else %}false{% endif %}">{% translate "Overview" %}</button></li>
     <li class="nav-item"><button class="nav-link {% if active_tab == 'loans' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#loans" type="button" role="tab" id="tab-loans" aria-controls="loans" aria-selected="{% if active_tab == 'loans' %}true{% else %}false{% endif %}">Loans</button></li>
