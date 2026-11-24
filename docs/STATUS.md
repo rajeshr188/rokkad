@@ -7,6 +7,97 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## JCL pilot acceptance · 24 November 2026
+
+The owner verified legacy loan release and new loan entry in production JCL.
+On the isolated JCL restore, the application code from deployed revision
+`c031e501` passed the authenticated HTTP flow for a fictional loan. It issued
+₹500, recorded a ₹100 payment, collected ₹400 at release, closed at zero,
+returned the collateral to the customer and generated the release memo PDF.
+The test rolled back its database writes and used in-memory document storage.
+
+A separate app process with pilot origination disabled blocked new entry and
+serviced a previously committed fictional loan through payment, final release,
+collateral return and memo. The local JSK check also generated a two-page A5
+ticket with its configured JSK A5 Both Simplex print profile.
+
+The read-only inventory on the isolated JCL restore found 2,442 active loans.
+One was already current-state. Of the remaining 2,441, 386 had no projected
+interest to accept and 2,055 required acceptance of freshly calculated
+collection interest. No active legacy loan was excluded for an open auction,
+custody mismatch or unresolved position warning in this snapshot. The restore
+also held 27,515 closed or cancelled loans and 868 issued document records.
+The document count covers database records. Artifact availability still needs
+verification before retiring legacy readers.
+
+One JCL legacy loan passed activation and then payment and final settlement
+through current-state servicing. Principal, fees and collateral matched before
+and after activation, the accepted debt matched the reviewed collection
+balance, and issued document metadata and legacy events were preserved at
+activation. The loan then closed at zero and generated a release memo. All
+writes were rolled back.
+
+The full batch rehearsal on the existing isolated restore converted all 2,441
+legacy active loans at the 24 November business date using the deployed
+application code. Each accepted balance matched its legacy payoff and each
+pledged item retained its custody state and storage location. All 2,442 active
+loans had a current-state balance before rollback. All 868 issued document rows,
+artifact references and PDF hashes matched the baseline. The PDFs themselves
+were absent from the worktree media copy, so storage availability remains open.
+The transaction passed database constraints, and a fresh query after rollback
+confirmed the original balance and document rows.
+
+The target is one servicing path for every active loan. Closed and cancelled
+records retain their documents and historical reads. Before applying in
+production, repeat the review against a fresh backup, verify issued PDFs from
+their configured storage, review cutover-date interest with the owner, and
+obtain explicit cutover approval. See the
+[transition plan](plans/current-state-lending-transition-20261121.md#jcl-cutover-to-one-servicing-path).
+
+## Production cutover readiness
+
+A read-only production query under the restricted application role found
+2,347 active JCL loans, including one current-state and 2,346 legacy loans.
+JSK had 1,451 active legacy loans and Lakshmi Pawn Broker had 2,335. Use fresh
+counts for each cutover because the production register changed since the
+local restore. The 24 November 09:30 IST operational backup matched its
+verified off-server readback receipt. Its checksum matched when streamed over
+SSH into a separate database in the isolated local rehearsal container.
+
+All 871 JCL issued PDF references from the production query opened through
+configured storage and matched their recorded PDF hashes. The audit emitted
+aggregate counts only. It made no production database or storage writes.
+
+The second full rehearsal on that fresh backup passed at the 24 November
+business date. It accepted 387 recorded balances and 2,054 balances using
+calculated payoff interest. All 2,441 converted balances matched legacy
+payoff and retained custody and document references. No active loan in the
+copy remained on legacy authority during the rehearsal. The transaction
+passed constraints and the post-rollback check. Production has continued
+servicing loans since that backup, so the cutover requires a new review of the
+live population and cutover-date interest.
+
+JSK and Lakshmi Pawn Broker also passed full conversion rehearsals on the
+fresh restore. JSK converted 1,459 active legacy loans, with 1,243 requiring
+payoff interest acceptance. Lakshmi converted 2,335, with 1,975 requiring
+interest acceptance. Every converted balance matched legacy payoff and retained
+custody and document references. A representative converted loan in each
+Workspace passed payment, release and memo generation. All rehearsal writes
+were rolled back. The read-only production storage audit opened and verified
+all 534 JSK and both Lakshmi issued PDFs in scope.
+
+The restored register includes 26,649 JCL, 3,836 JSK and 8,711 Lakshmi
+closed-position imports. A representative historical detail page opened for
+each Workspace. These records keep their closed status and historical detail.
+The Workspace conversion selects active legacy loans regardless of how the
+loan first entered Rokkad.
+
+The Workspace batch command passed read-only review and full rollback
+rehearsal for 2,441 JCL loans on the fresh local restore. The owner accepted
+the freshly calculated legacy payoff interest rule for JCL and confirmed
+24 November 2026, 22:00–22:30 IST for the servicing pause. JSK and Lakshmi have
+separate production cutovers pending.
+
 ## JCL pawn ticket parity
 
 New current-state loans use the loan's configured ticket layout and print
