@@ -807,7 +807,9 @@ def preview_historical_business_data(content, *, config, actor):
             _balance_from_row(row, config, actor, loan).full_clean(exclude={"loan"})
             release = _release_from_row(row, config, actor, None)
             if release is not None:
-                release.full_clean(exclude={"loan", "request_key"})
+                release.full_clean(
+                    exclude={"loan", "request_key", "valuation_snapshot"}
+                )
                 if release.release_number in release_numbers:
                     raise SimpleBusinessImportError("Duplicate release number.")
                 release_numbers.add(release.release_number)
@@ -970,7 +972,7 @@ def apply_simple_business_data(content, *, config, actor):
         release = _release_from_row(row, config, actor, loan)
         if release is None:
             continue
-        _save(release, f"Loan {row['loan_id']} release")
+        _save(release, f"Loan {row['loan_id']} release", exclude={"valuation_snapshot"})
         for item in collateral[loan.pk]:
             _save(
                 PawnLoanReleaseItem(
@@ -981,6 +983,7 @@ def apply_simple_business_data(content, *, config, actor):
                     returned_at=timezone.now(),
                 ),
                 f"Loan {row['loan_id']} release item",
+                exclude={"valuation_snapshot"},
             )
 
     sources = {}

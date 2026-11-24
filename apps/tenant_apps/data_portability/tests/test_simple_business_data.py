@@ -505,6 +505,46 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(row["allocated_principal"], 300)
         self.assertEqual(row["monthly_interest_rate"], 3)
 
+    def test_restore_can_save_a_release_with_no_valuation_snapshot(self):
+        workbook = load_workbook(BytesIO(self.workbook()))
+        loan_columns = SHEETS["Loans"]
+        values = {
+            "status": "CLOSED",
+            "principal_outstanding": 0,
+            "interest_outstanding": 0,
+            "fees_outstanding": 0,
+            "release_number": "R-00002",
+            "release_date": self.today,
+        }
+        for field, value in values.items():
+            workbook["Loans"].cell(
+                row=2, column=loan_columns.index(field) + 1
+            ).value = value
+        collateral_columns = SHEETS["Collateral"]
+        workbook["Collateral"].cell(
+            row=2, column=collateral_columns.index("custody_state") + 1
+        ).value = "WITH_CUSTOMER"
+        LoanNumberSequence.objects.create(
+            workspace=self.tenant,
+            series=self.series,
+            document_kind="PAWN_LOAN_RELEASE",
+            prefix="R-",
+            width=5,
+            maximum_number=10000,
+        )
+        content = BytesIO()
+        workbook.save(content)
+
+        apply_simple_business_data(
+            content.getvalue(), config=self.config, actor=self.actor
+        )
+
+        loan = PawnLoan.objects.get()
+        release = loan.releases.get()
+        self.assertEqual(release.release_number, "R-00002")
+        self.assertEqual(release.valuation_snapshot, {})
+        self.assertEqual(release.items.get().valuation_snapshot, {})
+
     def test_restore_maps_each_loan_to_its_own_licence_and_series(self):
         second_licence = LoanLicense.objects.create(
             workspace=self.tenant,
