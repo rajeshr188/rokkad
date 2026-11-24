@@ -394,6 +394,51 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         sequence.refresh_from_db()
         self.assertEqual(sequence.next_number, 8)
 
+    def test_restore_keeps_imported_closed_positions_without_agreement_or_release(self):
+        workbook = load_workbook(BytesIO(self.workbook()))
+        sheet = workbook["Loans"]
+        archived = dict.fromkeys(SHEETS["Loans"])
+        archived.update(
+            loan_id="L-2",
+            loan_number="PL-00006",
+            customer_id="C-1",
+            status="CLOSED",
+            principal_outstanding=0,
+            interest_outstanding=0,
+            fees_outstanding=0,
+            position_date=self.today,
+            imported_closed_position=True,
+        )
+        sheet.append([archived[column] for column in SHEETS["Loans"]])
+        content = BytesIO()
+        workbook.save(content)
+
+        apply_simple_business_data(
+            content.getvalue(), config=self.config, actor=self.actor
+        )
+
+        loan = PawnLoan.objects.get(loan_number="PL-00006")
+        self.assertTrue(loan.is_imported_closed_position)
+        self.assertIsNone(loan.product_version_id)
+        self.assertIsNone(loan.loan_date)
+        self.assertIsNone(loan.principal_amount)
+        self.assertIsNone(loan.monthly_interest_rate)
+        self.assertIsNone(loan.tenure_months)
+        self.assertEqual(loan.current_balance.total_due, Decimal("0"))
+        self.assertFalse(loan.releases.exists())
+        exported = preview_simple_business_data(
+            export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+        )
+        restored_row = next(
+            row
+            for row in exported.rows["Loans"]
+            if row["loan_number"] == loan.loan_number
+        )
+        self.assertTrue(restored_row["imported_closed_position"])
+        self.assertIsNone(restored_row["release_number"])
+
     def test_historical_preview_reports_customer_conflict_and_invalid_loan_terms(self):
         sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
         sequence.starting_number = sequence.next_number = 8

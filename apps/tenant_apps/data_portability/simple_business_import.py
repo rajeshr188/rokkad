@@ -86,6 +86,8 @@ def _preflight(content):
 
 def _sheet_rows(sheet, headers):
     actual = tuple(cell.value for cell in sheet[1])
+    if sheet.title == "Loans" and actual == headers[:-1]:
+        headers = actual
     if actual != headers:
         raise SimpleBusinessImportError(
             f"{sheet.title} headers must exactly match the Rokkad template."
@@ -191,7 +193,9 @@ def _decimal(value, label, *, minimum=None, required=True):
     return result
 
 
-def _integer(value, label, *, minimum=1):
+def _integer(value, label, *, minimum=1, required=True):
+    if value in (None, "") and not required:
+        return None
     try:
         result = int(value)
     except (TypeError, ValueError) as exc:
@@ -203,7 +207,9 @@ def _integer(value, label, *, minimum=1):
     return result
 
 
-def _date(value, label):
+def _date(value, label, *, required=True):
+    if value in (None, "") and not required:
+        return None
     if isinstance(value, datetime):
         return value.date()
     if isinstance(value, date):
@@ -245,9 +251,9 @@ def _uuid(value, label):
         raise SimpleBusinessImportError(f"{label} must be a UUID.") from exc
 
 
-def _save(instance, label):
+def _save(instance, label, *, exclude=None):
     try:
-        instance.full_clean()
+        instance.full_clean(exclude=exclude)
         instance.save()
     except ValidationError as exc:
         raise SimpleBusinessImportError(f"{label} is invalid: {exc}") from exc
@@ -547,26 +553,41 @@ def _loan_number(row, *, historical):
 def _loan_from_row(row, config, actor, license_, series, product, borrower):
     loan_id = row["loan_id"]
     state = _text(row["status"], f"Loan {loan_id} status", required=True)
+    closed_position = _boolean(
+        row.get("imported_closed_position") or "",
+        f"Loan {loan_id} imported closed position",
+    )
+    if closed_position and (config.historical or state != "CLOSED"):
+        raise SimpleBusinessImportError(
+            f"Loan {loan_id}: imported closed positions require a closed loan in a Workspace restore."
+        )
     return PawnLoan(
         workspace_id=config.workspace_id,
         license=license_,
         series=series,
         borrower=borrower,
-        product_version=product,
+        product_version=None if closed_position else product,
+        is_imported_closed_position=closed_position,
         loan_number=_loan_number(row, historical=config.historical),
         state=state,
-        loan_date=_date(row["loan_date"], f"Loan {loan_id} date"),
+        loan_date=_date(
+            row["loan_date"], f"Loan {loan_id} date", required=not closed_position
+        ),
         principal_amount=_decimal(
             row["principal_amount"],
             f"Loan {loan_id} principal",
             minimum=Decimal("0.01"),
+            required=not closed_position,
         ),
         monthly_interest_rate=_decimal(
             row["monthly_interest_rate"],
             f"Loan {loan_id} rate",
             minimum=Decimal("0"),
+            required=not closed_position,
         ),
-        tenure_months=_integer(row["tenure_months"], f"Loan {loan_id} tenure"),
+        tenure_months=_integer(
+            row["tenure_months"], f"Loan {loan_id} tenure", required=not closed_position
+        ),
         created_by=actor,
         updated_by=actor,
     )
@@ -574,7 +595,7 @@ def _loan_from_row(row, config, actor, license_, series, product, borrower):
 
 def _balance_from_row(row, config, actor, loan):
     loan_id = row["loan_id"]
-    return PawnLoanCurrentBalance(
+    balance = PawnLoanCurrentBalance(
         workspace_id=config.workspace_id,
         loan=loan,
         principal_outstanding=_decimal(
@@ -594,10 +615,19 @@ def _balance_from_row(row, config, actor, loan):
         ),
         position_date=_date(row["position_date"], f"Loan {loan_id} position date"),
         source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
-        source_fingerprint="simple-business-import",
+        source_fingerprint=(
+            "simple-business-import-closed-position"
+            if loan.is_imported_closed_position
+            else "simple-business-import"
+        ),
         revision=1,
         updated_by=actor,
     )
+    if row["status"] == "CLOSED" and balance.total_due:
+        raise SimpleBusinessImportError(
+            f"Closed loan {loan_id} must have zero outstanding debt."
+        )
+    return balance
 
 
 def _address_from_row(row, config, party):
@@ -628,7 +658,11 @@ def _address_from_row(row, config, party):
 def _release_from_row(row, config, actor, loan):
     release_number = _text(row["release_number"], "release number")
     if not release_number:
-        if row["status"] == "CLOSED":
+        if row["release_date"] not in (None, ""):
+            raise SimpleBusinessImportError(
+                f"Loan {row['loan_id']} has a release date without a release number."
+            )
+        if config.historical and row["status"] == "CLOSED":
             raise SimpleBusinessImportError(
                 f"Closed loan {row['loan_id']} requires a release number."
             )
@@ -761,18 +795,27 @@ def apply_simple_business_data(content, *, config, actor):
     loans = {}
     for row in preview.rows["Loans"]:
         loan_id = row["loan_id"]
-        loan = _save(
-            _loan_from_row(
-                row,
-                config,
-                actor,
-                license_,
-                series,
-                product,
-                customers[row["customer_id"]],
-            ),
-            f"Loan {loan_id}",
+        loan = _loan_from_row(
+            row,
+            config,
+            actor,
+            license_,
+            series,
+            product,
+            customers[row["customer_id"]],
         )
+        unknown_terms = {
+            field
+            for field in (
+                "product_version",
+                "principal_amount",
+                "monthly_interest_rate",
+                "loan_date",
+                "tenure_months",
+            )
+            if loan.is_imported_closed_position and getattr(loan, field) is None
+        }
+        _save(loan, f"Loan {loan_id}", exclude=unknown_terms)
         loans[loan_id] = loan
         _save(_balance_from_row(row, config, actor, loan), f"Loan {loan_id} balance")
 

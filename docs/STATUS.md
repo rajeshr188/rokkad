@@ -35,7 +35,13 @@ in JCL, 3,836 in JSK and 8,711 in Lakshmi. Each has incomplete original
 agreement terms. The respective counts of closed loans without a recorded
 release are 26,656, 3,836 and 8,711. Full restore must preserve null
 agreement facts and the absence of release rows alongside series identity.
-The workbook remains disabled in production.
+The isolated follow-up restore now preserves those unknown terms and the
+absence of a release for a closed position. The restore writes a zero accepted
+balance and retains the historical closed-position classification. Migration
+0112 permits that combination at commit while preserving the existing
+archival admission checks. The regression verified re-export, detail reads
+and rejection of an unsupported closed row without a zero accepted balance.
+Multi-series restore remains open. The workbook remains disabled in production.
 
 ## JCL pilot acceptance · 24 November 2026
 
