@@ -29,6 +29,11 @@ recovery path.
 1. Verify the current-state default for every Workspace, including new ones.
 2. Rehearse workbook export and restore into an empty Workspace with the source
    still present. Verify balances, payments, collateral and sequential numbering.
+   For production-size files, return from the browser request promptly and
+   process the workbook under the restricted worker role. Keep the file
+   private to the requesting Workspace, check access again at execution and
+   download, and expire temporary files. Keep imports atomic, with a durable
+   success result tied to the committed transaction.
 3. Retire superseded legacy writes in stages. Verify closed-loan detail, party
    statements and issued documents before removing compatibility code.
 

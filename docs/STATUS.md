@@ -59,8 +59,16 @@ with 29,953 loan rows and seven series within the workbook limits. JSK
 exposed a legacy closed loan whose old payoff projection needs a release
 record. Closed rows with no accepted balance now export zero current debt
 from their recorded status while leaving release details blank. A focused
-regression passed and the full-size export checks are running again.
-The workbook remains disabled in production.
+regression passed. On the isolated production-size copy, all three complete
+exports parsed successfully. JCL exported 29,953 loans in 174 seconds, JSK
+5,890 in 85 seconds, and Lakshmi 12,019 in 252 seconds, before preview time.
+The largest file was 2.42 MB compressed and 28.19 MB expanded. Each file
+retained all loan series and fit within workbook limits.
+
+The deployed Gunicorn worker has a 30-second timeout. Treat large workbook
+processing outside the web request as a release gate. The JSK full import
+into a separate, prepared Workspace is under rehearsal. The workbook
+remains disabled in production.
 
 ## JCL pilot acceptance · 24 November 2026
 
