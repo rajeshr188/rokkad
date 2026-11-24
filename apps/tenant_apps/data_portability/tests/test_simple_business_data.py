@@ -566,10 +566,21 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         second_loan = PawnLoan.objects.get(loan_number="ALT-00012")
         self.assertEqual(first_loan.series, self.series)
         self.assertEqual(second_loan.series, second_series)
-        self.assertEqual(
-            PawnLoan.objects.get(loan_number="OLD-2010", state="CLOSED").series,
-            second_series,
+        closed_loan = PawnLoan.objects.get(loan_number="OLD-2010", state="CLOSED")
+        self.assertEqual(closed_loan.series, second_series)
+        closed_loan.current_balance.delete()
+        exported = preview_simple_business_data(
+            export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
         )
+        closed_row = next(
+            row for row in exported.rows["Loans"] if row["loan_number"] == "OLD-2010"
+        )
+        self.assertEqual(closed_row["principal_outstanding"], 0)
+        self.assertEqual(closed_row["interest_outstanding"], 0)
+        self.assertEqual(closed_row["fees_outstanding"], 0)
+        self.assertIsNone(closed_row["release_number"])
         self.assertEqual(first_loan.borrower_id, second_loan.borrower_id)
         self.assertEqual(second_loan.product_version, self.product)
         self.assertEqual(second_loan.current_balance.total_due, Decimal("465"))

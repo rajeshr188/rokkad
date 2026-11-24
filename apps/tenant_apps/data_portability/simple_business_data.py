@@ -216,7 +216,7 @@ def _loan_rows(workspace_id, as_of_date):
     )
     for loan in loans.iterator(chunk_size=1000):
         balance = balances.get(loan.pk)
-        if balance is None and loan.is_imported_closed_position:
+        if balance is None and loan.state == "CLOSED":
             principal = interest = fees = Decimal("0")
             position_date = as_of_date
         elif balance is None and loan.state in {"DRAFT", "APPROVED", "CANCELLED"}:

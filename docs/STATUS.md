@@ -54,7 +54,13 @@ loan with a reference outside its series' active pattern. Restore now
 preserves unknown measurements, item principal allocations, agreed rates
 and rate overrides, and keeps the exceptional closed reference without
 moving the live sequence. Both regressions passed under the restricted
-runtime role. The workbook remains disabled in production.
+runtime role. The first full-size preview parsed the isolated JCL export
+with 29,953 loan rows and seven series within the workbook limits. JSK
+exposed a legacy closed loan whose old payoff projection needs a release
+record. Closed rows with no accepted balance now export zero current debt
+from their recorded status while leaving release details blank. A focused
+regression passed and the full-size export checks are running again.
+The workbook remains disabled in production.
 
 ## JCL pilot acceptance · 24 November 2026
 
