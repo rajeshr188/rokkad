@@ -100,6 +100,40 @@ Retire code/storage only through exact reviewed scopes; never bulk-delete histor
    writes and recover using a compatible build rather than reversing schema or
    deleting pilot records.
 
+### JCL cutover to one servicing path
+
+Review all active legacy loans as of one Workspace business date. Compare the
+recorded principal, interest and fees with the legacy payoff quote and capture
+the pledged items and their custody. Have the Workspace owner accept the
+interest to carry forward for loans with projected interest. Resolve any open
+auction, custody discrepancy or unsupported servicing case before conversion.
+
+For the production cutover, verify a fresh recoverable backup and the
+availability of issued documents. Pause servicing for the affected Workspace
+during the final review and apply window so a loan cannot change after review.
+Recheck the reviewed position before activating each balance. Reconcile every
+loan after apply and confirm that none of the active loans still routes to
+legacy servicing before reopening normal operations.
+
+Use `transition_current_state_workspace` under the restricted runtime role.
+Run with `--workspace-id`, the reviewing owner's `--actor-id` and the
+`--as-of-date` to produce loan counts and interest totals. On the isolated
+restore, repeat with `--rehearse`, passing the reviewed
+`--expected-count` and `--expected-collection-interest`. The command
+converts the batch, checks the balances and custody, and rolls back.
+
+For an approved production window, pause lending writes for that Workspace,
+verify the backup and run the review again on the current business date.
+Get the owner's acceptance of the resulting count and collection interest.
+Use `--apply` with both accepted values while servicing is still paused.
+The command commits the Workspace as a single transaction and fails if any
+active legacy loan is left over. Confirm the post-cutover servicing routes and
+access to issued documents before reopening servicing.
+
+Keep closed and cancelled records, issued PDFs and historical reads available.
+Retire legacy servicing only after every affected Workspace has completed the
+same reconciliation and any remaining specialized servicing is supported.
+
 ## Non-goals
 
 - General-ledger accounting, event sourcing or arbitrary historical reconstruction.
