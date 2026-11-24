@@ -810,6 +810,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertNotContains(checklist, workflow_url)
         self.assertNotContains(checklist, "Existing paper loans")
         with override_settings(SIMPLE_BUSINESS_EXCHANGE_ENABLED=True):
+            workbook_url = reverse(
+                "workspace_portability:simple_business_exchange",
+                args=[self.tenant.slug],
+            )
+            economics = client.get(
+                reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug])
+            )
+            self.assertContains(economics, f'href="{workbook_url}"')
+            self.assertNotContains(
+                economics,
+                reverse("workspace_portability:loan_upload", args=[self.tenant.slug]),
+            )
             starting = client.get(
                 reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
                 {"step": "starting"},

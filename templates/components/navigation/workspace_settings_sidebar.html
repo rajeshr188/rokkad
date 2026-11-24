@@ -29,10 +29,17 @@
 {% url 'workspace_slug_settings_security' workspace_slug=ew.slug as settings_href %}
 <a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Security" %}</a>
 {% endif %}
-{% if 'data.import' in nav_actions %}{% if 'workspace.transfer' in nav_actions %}
+{% if 'data.import' in nav_actions %}
+{% uses_business_workbook ew as business_workbook %}
+{% if business_workbook %}
+{% if 'data.create' in nav_actions or 'contact.create' in nav_actions %}
+{% url 'workspace_portability:simple_business_exchange' workspace_slug=ew.slug as settings_href %}
+<a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Business Data" %}</a>
+{% endif %}
+{% else %}{% if 'workspace.transfer' in nav_actions %}
 {% url 'workspace_portability:guided_upload' workspace_slug=ew.slug as import_href %}
 <a class="nav-link mgmt-nav-link {% if request.path == import_href %}active{% endif %}" href="{{ import_href }}">{% translate "Import existing loans" %}</a>
 {% endif %}{% url 'workspace_portability:upload' workspace_slug=ew.slug as settings_href %}
-<a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Import customers" %}</a>{% endif %}
+<a class="nav-link mgmt-nav-link {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Import customers" %}</a>{% endif %}{% endif %}
 {% if 'workspace.archive' in nav_actions %}{% url 'workspace_slug_settings_archive' workspace_slug=ew.slug as settings_href %}
 <a class="nav-link mgmt-nav-link text-danger {% if request.path == settings_href %}active{% endif %}" href="{{ settings_href }}">{% translate "Archive Workspace" %}</a>{% endif %}
