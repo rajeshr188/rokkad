@@ -23,6 +23,7 @@ from django.views.decorators.http import require_http_methods
 from django.views.decorators.debug import sensitive_post_parameters
 
 from apps.tenancy.context import current_workspace_id
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 
 from .access import notify_v2_action_required, notify_v2_admin_required
 
@@ -560,6 +561,7 @@ def batch_detail(request, pk):
             "latest_artifact": latest_artifact,
             "digital_job_count": digital_job_count,
             "can_send_digital": digital_job_count > 0
+            and not current_state_lending_enabled(request.workspace)
             and request.notify_v2_workspace_access.can("data.edit"),
             "can_record_handling": request.notify_v2_workspace_access.can("data.edit"),
             "selection_count": selection_count,
@@ -571,6 +573,8 @@ def batch_detail(request, pk):
 @notify_v2_action_required("send")
 @require_http_methods(["POST"])
 def batch_send_digital(request, pk):
+    if current_state_lending_enabled(request.workspace):
+        raise Http404("Digital batch sending is retired in this workspace.")
     batch = get_object_or_404(NotificationBatch, pk=pk)
     result = dispatch_batch_jobs(batch)
     if result.sent_count and result.failed_count:
