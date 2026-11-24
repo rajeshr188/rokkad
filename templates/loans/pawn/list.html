@@ -58,7 +58,7 @@
           <strong id="loan-selection-count" role="status" aria-live="polite">Select loans for actions</strong>
           {% if can_release_selected %}<button type="submit" name="action" value="close" class="btn btn-sm btn-outline-primary" data-selected-action>Close / release selected</button>{% endif %}
           <button type="submit" name="action" value="labels" formtarget="_blank" class="btn btn-sm btn-outline-secondary" data-selected-action>Print collateral labels</button>
-          <button type="submit" name="action" value="reminders" formtarget="_blank" class="btn btn-sm btn-outline-secondary" data-selected-action>Print reminders</button>
+          <button type="submit" name="action" value="reminders" formtarget="_blank" class="btn btn-sm btn-outline-secondary" data-selected-action>Print postal reminders</button>
           <button type="button" class="btn btn-sm btn-link" data-selection-clear hidden>Clear selection</button>
         </div>
         <p class="small text-body-secondary mt-1 mb-0" id="loan-selection-help">Up to {{ max_selected_loans }} loans, across pages. Filters clear selection. Closing opens a review.</p>
