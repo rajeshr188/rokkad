@@ -135,6 +135,12 @@ still take the legacy entry path. Before retiring legacy writers, verify the
 default entry path for new Workspaces and preserve access to historical loans
 and issued documents.
 
+The local rollout predicate now accepts an explicit `*` Workspace scope
+while the main lending flag is on. The existing named allowlist keeps its
+behavior. After both cutovers, verify zero active legacy loans across
+production before separately approving the all-Workspace scope.
+
+
 A local regression fix preserves collateral principal allocations, agreed
 rates, and overrides during item-detail corrections. An actual change of
 metal detaches an incompatible rate-policy link while retaining the agreed
