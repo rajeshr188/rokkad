@@ -515,15 +515,26 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             "fees_outstanding": 0,
             "release_number": "R-00002",
             "release_date": self.today,
+            "release_is_full_release": True,
+            "release_settlement_amount": 468,
+            "release_principal_amount": 450,
+            "release_interest_amount": 13,
+            "release_fee_amount": 5,
         }
         for field, value in values.items():
             workbook["Loans"].cell(
                 row=2, column=loan_columns.index(field) + 1
             ).value = value
         collateral_columns = SHEETS["Collateral"]
-        workbook["Collateral"].cell(
-            row=2, column=collateral_columns.index("custody_state") + 1
-        ).value = "WITH_CUSTOMER"
+        returned_at = native.timezone.now()
+        for field, value in {
+            "custody_state": "WITH_CUSTOMER",
+            "release_item_number": "R-00002",
+            "returned_at": returned_at.isoformat(),
+        }.items():
+            workbook["Collateral"].cell(
+                row=2, column=collateral_columns.index(field) + 1
+            ).value = value
         LoanNumberSequence.objects.create(
             workspace=self.tenant,
             series=self.series,
@@ -544,6 +555,22 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(release.release_number, "R-00002")
         self.assertEqual(release.valuation_snapshot, {})
         self.assertEqual(release.items.get().valuation_snapshot, {})
+        self.assertEqual(release.items.get().returned_at, returned_at)
+        self.assertEqual(release.settlement_amount, Decimal("468"))
+        exported = preview_simple_business_data(
+            export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+        )
+        row = exported.rows["Loans"][0]
+        self.assertTrue(row["release_is_full_release"])
+        self.assertEqual(row["release_settlement_amount"], 468)
+        self.assertEqual(row["release_principal_amount"], 450)
+        self.assertEqual(row["release_interest_amount"], 13)
+        self.assertEqual(row["release_fee_amount"], 5)
+        collateral_row = exported.rows["Collateral"][0]
+        self.assertEqual(collateral_row["release_item_number"], "R-00002")
+        self.assertEqual(collateral_row["returned_at"], returned_at.isoformat())
 
     def test_restore_maps_each_loan_to_its_own_licence_and_series(self):
         second_licence = LoanLicense.objects.create(

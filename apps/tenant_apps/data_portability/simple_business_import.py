@@ -33,7 +33,9 @@ from apps.tenant_apps.rates.models import Rate, RateSource
 
 from .simple_business_data import (
     COLLATERAL_TERMS_COLUMNS,
+    COLLATERAL_RELEASE_COLUMNS,
     LOAN_DESTINATION_COLUMNS,
+    LOAN_RELEASE_COLUMNS,
     SHEETS,
 )
 
@@ -92,14 +94,14 @@ def _preflight(content):
 def _sheet_rows(sheet, headers):
     actual = tuple(cell.value for cell in sheet[1])
     if sheet.title == "Loans":
-        previous = headers[: -len(LOAN_DESTINATION_COLUMNS)]
-        if actual in (previous, previous[:-1]):
+        before_release = headers[: -len(LOAN_RELEASE_COLUMNS)]
+        previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
+        if actual in (before_release, previous, previous[:-1]):
             headers = actual
-    if (
-        sheet.title == "Collateral"
-        and actual == headers[: -len(COLLATERAL_TERMS_COLUMNS)]
-    ):
-        headers = actual
+    if sheet.title == "Collateral":
+        before_release = headers[: -len(COLLATERAL_RELEASE_COLUMNS)]
+        if actual in (before_release, before_release[: -len(COLLATERAL_TERMS_COLUMNS)]):
+            headers = actual
     if actual != headers:
         raise SimpleBusinessImportError(
             f"{sheet.title} headers must exactly match the Rokkad template."
@@ -752,6 +754,10 @@ def _address_from_row(row, config, party):
 def _release_from_row(row, config, actor, loan):
     release_number = _text(row["release_number"], "release number")
     if not release_number:
+        if any(row.get(field) not in (None, "") for field in LOAN_RELEASE_COLUMNS):
+            raise SimpleBusinessImportError(
+                f"Loan {row['loan_id']} has settlement values without a release number."
+            )
         if row["release_date"] not in (None, ""):
             raise SimpleBusinessImportError(
                 f"Loan {row['loan_id']} has a release date without a release number."
@@ -761,6 +767,27 @@ def _release_from_row(row, config, actor, loan):
                 f"Closed loan {row['loan_id']} requires a release number."
             )
         return None
+    has_amounts = any(
+        row.get(field) not in (None, "") for field in LOAN_RELEASE_COLUMNS
+    )
+    amounts = {
+        field.removeprefix("release_"): (
+            _decimal(
+                row.get(field),
+                f"Loan {row['loan_id']} {field.replace('_', ' ')}",
+                minimum=Decimal("0"),
+            )
+            if has_amounts
+            else Decimal("0")
+        )
+        for field in LOAN_RELEASE_COLUMNS
+        if field != "release_is_full_release"
+    }
+    full_release = row.get("release_is_full_release")
+    if has_amounts and full_release in (None, ""):
+        raise SimpleBusinessImportError(
+            f"Loan {row['loan_id']} requires a full release value."
+        )
     return PawnLoanRelease(
         workspace_id=config.workspace_id,
         loan=loan,
@@ -769,11 +796,8 @@ def _release_from_row(row, config, actor, loan):
         effective_date=_date(
             row["release_date"], f"Loan {row['loan_id']} release date"
         ),
-        is_full_release=True,
-        settlement_amount=Decimal("0"),
-        principal_amount=Decimal("0"),
-        interest_amount=Decimal("0"),
-        fee_amount=Decimal("0"),
+        is_full_release=_boolean(full_release, "Full release") if has_amounts else True,
+        **amounts,
         valuation_snapshot={},
         created_by=actor,
     )
@@ -959,7 +983,7 @@ def apply_simple_business_data(content, *, config, actor):
         )
         missing_gross = {"gross_weight"} if item.gross_weight is None else None
         _save(item, f"Collateral {collateral_id}", exclude=missing_gross)
-        collateral[loan.pk].append(item)
+        collateral[loan.pk].append((item, row))
 
     for row in preview.rows["Payments"]:
         _save(
@@ -973,14 +997,19 @@ def apply_simple_business_data(content, *, config, actor):
         if release is None:
             continue
         _save(release, f"Loan {row['loan_id']} release", exclude={"valuation_snapshot"})
-        for item in collateral[loan.pk]:
+        for item, item_row in collateral[loan.pk]:
+            if item_row.get("release_item_number") != release.release_number:
+                continue
+            returned_at = item_row.get("returned_at")
+            if not returned_at:
+                continue
             _save(
                 PawnLoanReleaseItem(
                     workspace_id=config.workspace_id,
                     release=release,
                     collateral_item=item,
                     valuation_snapshot={},
-                    returned_at=timezone.now(),
+                    returned_at=_datetime(returned_at, "Collateral return time"),
                 ),
                 f"Loan {row['loan_id']} release item",
                 exclude={"valuation_snapshot"},
