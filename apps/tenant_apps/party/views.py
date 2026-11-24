@@ -274,7 +274,8 @@ def _party_detail_context(
     identifier_form.auto_id = "identity_%s"
     document_form.auto_id = "document_%s"
     access = request.party_workspace_access
-    can_edit_customer = workspace_activity(request.workspace).can_write and any(
+    can_write = workspace_activity(request.workspace).can_write
+    can_edit_customer = can_write and any(
         access.can(p) for p in ("contact.edit", "data.edit")
     )
     if active_tab == "merge" and not can_edit_customer:
@@ -291,13 +292,15 @@ def _party_detail_context(
         "identifier_form": identifier_form,
         "document_form": document_form,
         "can_edit_customer": can_edit_customer,
+        "can_view_customer_loans": access.can("data.view"),
         "can_preview_sandbox_kyc": can_edit_customer
         and sandbox_available(party.workspace_id, request.user.pk),
-        "can_start_customer_loan": access.can("data.view")
+        "can_start_customer_loan": can_write
+        and access.can("data.view")
         and access.can("data.create"),
         "can_export_customer_loans": access.can("data.view")
         and access.can("report.export"),
-        "can_manage_customer_setup": workspace_activity(request.workspace).can_write
+        "can_manage_customer_setup": can_write
         and access.can("workspace.settings.manage"),
         "relationship_form": relationship_form
         or PartyRelationshipForm(instance=edit_relationship, from_party=party),
