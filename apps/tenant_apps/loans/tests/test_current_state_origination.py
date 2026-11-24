@@ -761,6 +761,48 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(entry, "Live next number")
         self.assertNotContains(entry, "Record an earlier loan")
         self.assertNotContains(entry, "Skip this number")
+        directory = client.get(
+            reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
+        )
+        self.assertEqual(directory.status_code, 200)
+        send_url = reverse(
+            "workspace_notify:notify_v2_batch_send_digital",
+            args=[self.tenant.slug, 1],
+        )
+        with patch("apps.tenant_apps.notify_v2.views.get_object_or_404") as lookup:
+            self.assertEqual(client.post(send_url).status_code, 404)
+        lookup.assert_not_called()
+        for name, ids in (
+            ("pawn_loan_notice_create", [self.loan.pk]),
+            ("pawn_loan_notice_retry", [self.loan.pk, 1]),
+            ("pawn_risk_borrower_notice_create", [1]),
+        ):
+            notice_url = reverse(
+                f"workspace_loans:{name}", args=[self.tenant.slug, *ids]
+            )
+            self.assertEqual(client.post(notice_url).status_code, 404)
+        from apps.tenancy.context import workspace_context
+        from apps.tenant_apps.loans.services import pawn_notices
+
+        with (
+            workspace_context(self.tenant.pk),
+            patch.object(
+                pawn_notices,
+                "dispatch_due_notices",
+                wraps=pawn_notices.dispatch_due_notices,
+            ) as dispatch,
+        ):
+            self.assertEqual(pawn_notices.dispatch_due_pawn_loan_notices().due_count, 0)
+        self.assertTrue(dispatch.call_args.args[0].query.is_empty())
+        self.assertNotContains(
+            directory,
+            f'href="{reverse("workspace_slug_notifications", args=[self.tenant.slug])}"',
+        )
+        self.assertNotContains(directory, 'value="DRAFT"')
+        self.assertNotContains(directory, 'value="APPROVED"')
+        self.assertNotContains(directory, "Awaiting payout")
+        for state in ("ACTIVE", "CLOSED", "CANCELLED"):
+            self.assertContains(directory, f'value="{state}"')
         setup = client.get(
             reverse(
                 "workspace_loans:series_update",
@@ -778,6 +820,21 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(economics, "Applicable lending rules")
         self.assertNotContains(economics, workflow_url)
         self.assertNotContains(economics, "#workspace-entry-path")
+        self.assertEqual(client.get(workflow_url).status_code, 404)
+        self.assertEqual(
+            client.post(workflow_url, {"mode": "EXTENDED"}).status_code, 404
+        )
+        controls_url = reverse(
+            "workspace_loans:origination_settings", args=[self.tenant.slug]
+        )
+        controls = client.get(controls_url)
+        self.assertContains(controls, "Collateral photographs")
+        self.assertContains(controls, "Maximum buying-quote age")
+        self.assertContains(controls, "when recording a new loan")
+        self.assertNotContains(controls, "when approving a payout now")
+        with override_settings(CURRENT_STATE_LENDING_ENABLED=False):
+            self.assertEqual(client.get(workflow_url).status_code, 200)
+            self.assertContains(client.get(controls_url), "when approving a payout now")
         checklist = client.get(
             reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
             {"step": "lending"},
@@ -786,6 +843,51 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertNotContains(checklist, workflow_url)
         self.assertNotContains(checklist, "Existing paper loans")
         with override_settings(SIMPLE_BUSINESS_EXCHANGE_ENABLED=True):
+            workbook_url = reverse(
+                "workspace_portability:simple_business_exchange",
+                args=[self.tenant.slug],
+            )
+            economics = client.get(
+                reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug])
+            )
+            self.assertContains(economics, f'href="{workbook_url}"')
+            self.assertNotContains(
+                economics,
+                reverse("workspace_portability:loan_upload", args=[self.tenant.slug]),
+            )
+            for name in (
+                "guided_upload",
+                "archive_upload",
+                "loan_upload",
+                "restore_borrowers",
+                "loan_setup",
+                "upload",
+            ):
+                url = reverse(f"workspace_portability:{name}", args=[self.tenant.slug])
+                self.assertRedirects(
+                    client.get(url), workbook_url, fetch_redirect_response=False
+                )
+                self.assertEqual(client.post(url).status_code, 405)
+            batch_id = "00000000-0000-0000-0000-000000000001"
+            for name in (
+                "guided_batch",
+                "archive_batch",
+                "opening_batch",
+                "restore_batch",
+                "loan_batch",
+                "bundle_history",
+                "batch",
+            ):
+                url = reverse(
+                    f"workspace_portability:{name}", args=[self.tenant.slug, batch_id]
+                )
+                self.assertEqual(client.post(url).status_code, 405)
+            self.assertEqual(
+                client.post(
+                    reverse("workspace_portability:bundle", args=[self.tenant.slug])
+                ).status_code,
+                405,
+            )
             starting = client.get(
                 reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
                 {"step": "starting"},
@@ -881,6 +983,27 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(confirmation, "Loan recorded")
         self.assertContains(confirmation, loan.loan_number)
         self.assertContains(confirmation, "Print loan ticket")
+        self.assertContains(confirmation, "Print reminder")
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        selected_url = reverse(
+            "workspace_loans:pawn_loan_selected_action", args=[self.tenant.slug]
+        )
+        with CaptureQueriesContext(connection) as single_queries:
+            single = client.post(
+                selected_url, {"action": "reminders", "loans": [loan.pk]}
+            )
+            self.assertContains(single, loan.loan_number)
+            self.assertContains(single, "Gold chain")
+        with CaptureQueriesContext(connection) as batch_queries:
+            batch = client.post(
+                selected_url, {"action": "reminders", "loans": [loan.pk, self.loan.pk]}
+            )
+            self.assertContains(batch, self.loan.loan_number)
+            self.assertContains(batch, loan.loan_number)
+        self.assertEqual(len(single_queries), len(batch_queries))
+        self.assertNotContains(batch, "JCL preprinted overlay")
         self.assertContains(confirmation, "Loan agreement")
         self.assertContains(confirmation, "Recorded in Rokkad")
         self.assertNotContains(confirmation, "Loan journey guide")

@@ -7,6 +7,61 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Printable pawn loan reminders (24 November 2026)
+
+Staff can print a reminder from an active loan or print selected active loans
+from the directory. Pages group the selected loans by borrower and licence.
+The report fetches loans, borrowers and licences together and prefetches
+collateral in one additional query. It uses original principal for the receipt
+column and has no notification, auction or loan mutation side effects.
+JCL can choose an A4 overlay for its preprinted stock or the generic letter.
+The overlay coordinates are estimated from the supplied scan and require a
+physical alignment test on JCL's stock before operational use.
+
+## MVP cleanup (24 November 2026)
+
+The local cleanup branch starts at deployed revision `e054244b`. Current-state
+loan directory offers Active, Closed and Cancelled as filter choices and
+removes Draft and Awaiting payout from quick views.
+The isolated restricted-runtime rehearsal checked the rendered directory,
+entry, editing, settings and closed-loan and party statement access. Historical
+rows and the legacy fallback for non-current-state workspaces are retained.
+When the simple workbook is enabled, the workspace settings and lending setup
+menus now lead to Business Data. The isolated owner journey verified the link.
+With the workbook enabled, six legacy intake URLs now redirect to Business
+Data, and fourteen legacy intake and review routes reject writes. Existing
+review, archive detail, attachment and export reads remain available. The
+historical opening export still reads LoanHistoryBatch for source evidence.
+The isolated owner journey exercised the redirects and rejected POSTs.
+The 24 November read-only production inventory found zero unfinished batches
+across guided, opening/history, archive, restore and Party imports.
+Completed Party import pages preserve their results and omit legacy write
+controls when Business Data is enabled.
+
+A read-only production inventory across seven workspaces found no loans in
+draft or approval states. In the 90-day lookback, the three lending workspaces
+had 6,391 legacy loan-history batches and 25 Party import batches. JCL had two
+failed Notify v2 WhatsApp jobs and no successful jobs were observed in this
+window. The receipt timer is waiting and invokes platform receipt reconciliation.
+The setup and subscription timers are elapsed. These are platform messaging
+units and their state does not establish usage of borrower notices.
+The all-time scoped inventory found no loan notice intents, operational
+notices, statutory auction notice rows or Notify artifacts in any workspace.
+The only Notify jobs were two failed JCL WhatsApp jobs. Current-state workspace
+navigation omits the general Notifications link. Direct history routes and
+loan-specific notice workflows remain available while those dependencies are
+reviewed for retirement.
+Current-state workspaces cannot submit digital sends from the general Notify
+batch view. Batch details and artifact reads remain available.
+Current-state borrower notice creation and retry are disabled at both the
+HTTP and service boundaries. The dispatch command skips borrower notices
+and still processes staff operational notices. Auction preparation keeps its
+postal notice flow and omits the optional digital courtesy reminder.
+The isolated restricted-role rehearsal submitted an overdue loan for auction,
+previewed and issued the postal catalogue PDF, and confirmed no digital
+courtesy notice was created. The scheduled dispatcher delivered an owner's
+licence-expiry notice through in-memory mail in the same rolled-back test.
+
 ## Current-state completion follow-up
 
 The remaining goal is recorded in the transition plan. PR #54 was refreshed
@@ -88,6 +143,16 @@ and export, upload cleanup, foreign Workspace invisibility, and the owner
 HTTP request, status and download flow. Django found no model drift.
 PRs #54, #56 and #57 passed exact-head CI. The workbook remains disabled
 in production.
+
+### Loan setup consolidation candidate
+
+Current-state workspaces reject direct requests to the old approval
+and payout preference. The shared loan-entry settings still let owners
+manage currently enforced collateral photo requirements and quote-age
+limits. The labels and guidance now describe new loan recording.
+The isolated probe checked both rollout states and historical detail
+and statements in the three lending Workspaces. This change is held
+locally on the cleanup branch pending the rollout release.
 
 ## JCL pilot acceptance · 24 November 2026
 

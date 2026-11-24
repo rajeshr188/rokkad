@@ -1,5 +1,5 @@
 {% load loans_display i18n counter_navigation %}
-<li class="card directory-loan" data-loan-capabilities="{{ loan.pk }}" data-close="{{ row.select_close|yesno:'1,0' }}" data-labels="{{ row.select_labels|yesno:'1,0' }}">
+<li class="card directory-loan" data-loan-capabilities="{{ loan.pk }}" data-close="{{ row.select_close|yesno:'1,0' }}" data-labels="{{ row.select_labels|yesno:'1,0' }}" data-reminders="{{ row.select_reminders|yesno:'1,0' }}">
   <div class="directory-loan-grid">
     <div class="directory-identity">
       {% if row.selectable %}<label class="directory-loan-checkbox"><input class="form-check-input" type="checkbox" name="loans" value="{{ loan.pk }}" form="loan-selection-form" data-loan-select aria-describedby="loan-selection-help"><span class="visually-hidden">Select loan {{ loan.display_reference }}</span></label>{% endif %}

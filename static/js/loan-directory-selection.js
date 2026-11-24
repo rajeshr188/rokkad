@@ -2,7 +2,7 @@
 (() => {
   if (window.rokkadLoanSelectionReady) return;
   window.rokkadLoanSelectionReady = true;
-  let scope = '', key = '', selected = new Set(), closing = new Set(), labels = new Set();
+  let scope = '', key = '', selected = new Set(), closing = new Set(), labels = new Set(), reminders = new Set();
   let filterSignature;
   const filters = () => {
     const form = document.getElementById('loan-search-form');
@@ -14,21 +14,23 @@
   const remember = () => {
     // Only IDs are persisted, including ID subsets for advisory action hints.
     // Every command still rechecks current records and authority on the server.
-    try { window.sessionStorage.setItem(key, JSON.stringify({scope, ids: [...selected], closeIds: [...closing], labelIds: [...labels]})); }
+    try { window.sessionStorage.setItem(key, JSON.stringify({scope, ids: [...selected], closeIds: [...closing], labelIds: [...labels], reminderIds: [...reminders]})); }
     catch (_) { /* In-memory selection still works when storage is unavailable. */ }
   };
   const available = action => {
-    const eligible = action === 'close' ? closing : action === 'labels' ? labels : new Set();
+    const eligible = {close: closing, labels, reminders}[action];
+    if (!eligible) return false;
     return !!selected.size && [...selected].every(id => eligible.has(id));
   };
   const refreshCapabilities = () => {
     root()?.querySelectorAll('[data-loan-capabilities]').forEach(row => {
       const id = row.dataset.loanCapabilities;
-      if (!selected.has(id)) { closing.delete(id); labels.delete(id); return; }
+      if (!selected.has(id)) { closing.delete(id); labels.delete(id); reminders.delete(id); return; }
       if (row.dataset.close === '1') closing.add(id); else closing.delete(id);
       if (row.dataset.labels === '1') labels.add(id); else labels.delete(id);
+      if (row.dataset.reminders === '1') reminders.add(id); else reminders.delete(id);
     });
-    for (const ids of [closing, labels]) for (const id of ids) if (!selected.has(id)) ids.delete(id);
+    for (const ids of [closing, labels, reminders]) for (const id of ids) if (!selected.has(id)) ids.delete(id);
   };
   const paint = () => {
     const result = root();
@@ -76,20 +78,21 @@
     const node = document.getElementById('loan-selection-notice');
     if (node) node.textContent = text;
   };
-  const reset = () => { selected.clear(); closing.clear(); labels.clear(); remember(); paint(); };
+  const reset = () => { selected.clear(); closing.clear(); labels.clear(); reminders.clear(); remember(); paint(); };
   const initialise = () => {
     const result = root();
     if (!result) return;
     if (filterSignature === undefined) filterSignature = filters();
     const nextScope = result.dataset.selectionScope, nextKey = result.dataset.selectionKey;
     if (nextScope !== scope || nextKey !== key) {
-      scope = nextScope; key = nextKey; selected = new Set(); closing = new Set(); labels = new Set();
+      scope = nextScope; key = nextKey; selected = new Set(); closing = new Set(); labels = new Set(); reminders = new Set();
       try {
         const saved = JSON.parse(window.sessionStorage.getItem(key) || 'null');
         if (saved?.scope === scope && Array.isArray(saved.ids)) {
           selected = new Set(saved.ids.filter(id => typeof id === 'string' && /^[1-9]\d*$/.test(id)).slice(0, limit()));
           closing = new Set((Array.isArray(saved.closeIds) ? saved.closeIds : []).filter(id => selected.has(id)));
           labels = new Set((Array.isArray(saved.labelIds) ? saved.labelIds : []).filter(id => selected.has(id)));
+          reminders = new Set((Array.isArray(saved.reminderIds) ? saved.reminderIds : []).filter(id => selected.has(id)));
         }
       } catch (_) { /* Missing, corrupt or unavailable storage starts empty. */ }
     }
