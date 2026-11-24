@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pawn loan reminders</title>
+  <style>
+    @page { size: A4; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eee; color: #111; font-family: "Noto Sans Tamil", Latha, Arial, sans-serif; }
+    .controls { padding: 1rem; text-align: center; }
+    .sheet { position: relative; width: 210mm; min-height: 297mm; padding: 27mm 23mm; margin: 0 auto 1rem; background: white; break-inside: avoid; }
+    h1, .letterhead { text-align: center; }
+    h1 { font-size: 1.35rem; }
+    p { margin: .65em 0; }
+    .date { text-align: right; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td { border: 1px solid; padding: 2mm; overflow-wrap: anywhere; }
+    .number, .pledged, .principal { width: 20%; }
+    .description { width: 40%; }
+    body:has(#preprinted:checked) .sheet { height: 297mm; padding: 0; }
+    body:has(#preprinted:checked) .generic { display: none; }
+    body:has(#preprinted:checked) .date { position: absolute; left: 71%; top: 28%; width: 16%; text-align: left; margin: 0; }
+    body:has(#preprinted:checked) .borrower { position: absolute; left: 26%; top: 32.5%; width: 61%; margin: 0; }
+    body:has(#preprinted:checked) table { position: absolute; left: 12%; top: 36%; width: 75%; }
+    body:has(#preprinted:checked) td { border: 0; padding: .5mm 1.5mm; height: 6mm; vertical-align: top; }
+    body:has(#preprinted:checked) .principal { width: 20%; }
+    @media print {
+      body { background: white; }
+      .controls { display: none; }
+      .sheet { margin: 0; break-after: page; }
+      .sheet:last-child { break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <strong>Print reminders</strong>
+    {% if allow_preprinted %}
+      <label><input type="radio" name="layout" checked> Generic</label>
+      <label><input type="radio" name="layout" id="preprinted"> JCL preprinted overlay</label>
+      <p>Print a plain-paper alignment test before using JCL stationery. Use actual size and turn off browser headers and footers.</p>
+    {% endif %}
+    <p>Use your browser’s Print command to print or save as PDF.</p>
+  </div>
+  {% for page in pages %}
+    <article class="sheet">
+      <header class="generic letterhead">
+        <strong>{{ page.license.business_name|default:workspace_name }}</strong>
+        {% if page.license.business_address %}<p>{{ page.license.business_address }}</p>{% endif %}
+        <p>Licence {{ page.license.license_number }}</p>
+        <h1>Pawn loan reminder / அடகு கடன் நினைவூட்டல்</h1>
+      </header>
+      <p class="date"><span class="generic">Date </span>{{ notice_date|date:"d/m/Y" }}</p>
+      <p class="borrower"><span class="generic">Borrower </span>{{ page.borrower }}</p>
+      <table aria-label="Pledged loans">
+        <colgroup><col class="number"><col class="pledged"><col class="principal"><col class="description"></colgroup>
+        <thead class="generic"><tr><th scope="col">Receipt no.</th><th scope="col">Pledged on</th><th scope="col">Original principal (₹)</th><th scope="col">Collateral</th></tr></thead>
+        <tbody>
+          {% for loan, description, first_line in page.rows %}
+            <tr><td>{{ loan.loan_number }}</td><td>{% if first_line %}{{ loan.loan_date|date:"d/m/Y" }}{% endif %}</td><td>{% if first_line %}{{ loan.principal_amount|floatformat:"2u" }}{% endif %}</td><td>{{ description }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="generic">Please contact us about the loans listed above. Bring your pawn receipt when you visit.</p>
+      <p class="generic">Authorised signature ____________________</p>
+    </article>
+  {% endfor %}
+</body>
+</html>
