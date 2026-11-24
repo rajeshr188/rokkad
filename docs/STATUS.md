@@ -34,6 +34,12 @@ failed Notify v2 WhatsApp jobs and no successful jobs were observed in this
 window. The receipt timer is waiting and invokes platform receipt reconciliation.
 The setup and subscription timers are elapsed. These are platform messaging
 units and their state does not establish usage of borrower notices.
+The all-time scoped inventory found no loan notice intents, operational
+notices, statutory auction notice rows or Notify artifacts in any workspace.
+The only Notify jobs were two failed JCL WhatsApp jobs. Current-state workspace
+navigation omits the general Notifications link. Direct history routes and
+loan-specific notice workflows remain available while those dependencies are
+reviewed for retirement.
 
 ## Current-state completion follow-up
 

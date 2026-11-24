@@ -765,6 +765,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
         )
         self.assertEqual(directory.status_code, 200)
+        self.assertNotContains(
+            directory,
+            f'href="{reverse("workspace_slug_notifications", args=[self.tenant.slug])}"',
+        )
         self.assertNotContains(directory, 'value="DRAFT"')
         self.assertNotContains(directory, 'value="APPROVED"')
         self.assertNotContains(directory, "Awaiting payout")

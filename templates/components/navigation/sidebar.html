@@ -1,5 +1,5 @@
 {% load i18n onboarding_tags %}
-{% load orgs_tags %}
+{% load orgs_tags loans_display %}
 {% navigation_actions as nav_actions %}
 {% with effective_workspace=request.workspace %}
 {% if effective_workspace %}
@@ -29,9 +29,10 @@
   {% if 'data.view' in nav_actions %}
   <div class="workspace-nav-group-label">{% translate "Records & reports" %}</div>
   <a class="workspace-nav-link {% if '/reports/' in request.path %}active{% endif %}" href="{% url 'workspace_loans:pawn_loan_reports' effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-bar-chart"></i> {% translate "Reports" %}</a>
-  <div class="workspace-nav-group-label">{% translate "Reference & communication" %}</div>
+  {% uses_single_loan_entry effective_workspace as single_loan_entry %}
+  <div class="workspace-nav-group-label">{% if single_loan_entry %}{% translate "Reference" %}{% else %}{% translate "Reference & communication" %}{% endif %}</div>
   <a class="workspace-nav-link {% if '/rates/' in request.path %}active{% endif %}" href="{% url 'workspace_slug_rates' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-coin"></i> {% translate "Rates" %}</a>
-  <a class="workspace-nav-link {% if '/notify/' in request.path or '/notifications/' in request.path %}active{% endif %}" href="{% url 'workspace_slug_notifications' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-envelope-paper"></i> {% translate "Notifications" %}</a>
+  {% if not single_loan_entry %}<a class="workspace-nav-link {% if '/notify/' in request.path or '/notifications/' in request.path %}active{% endif %}" href="{% url 'workspace_slug_notifications' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-envelope-paper"></i> {% translate "Notifications" %}</a>{% endif %}
   {% endif %}
   {% if 'workspace.settings.manage' in nav_actions or 'workspace.view' in nav_actions or 'team.view' in nav_actions or 'billing.view' in nav_actions or 'data.import' in nav_actions %}
   <details class="workspace-settings-nav mt-3" {% if '/settings/' in request.path or '/loans/setup/' in request.path %}open{% endif %}>
