@@ -159,6 +159,11 @@ def _activate_new_current_state_loan(
             "principal": format(balance.principal_outstanding, "f"),
             "interest": format(balance.interest_outstanding, "f"),
             "fees": format(balance.fees_outstanding, "f"),
+            **(
+                {"ltv_confirmation": loan.entry_ltv_confirmation}
+                if hasattr(loan, "entry_ltv_confirmation")
+                else {}
+            ),
         },
     )
     if PawnLoanEvent.objects.filter(loan=loan).exists():

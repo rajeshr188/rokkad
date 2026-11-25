@@ -114,11 +114,14 @@ def collateral_appraisal_suggestion(request):
                         * data["purity"]
                         / 100
                     ).quantize(policy.currency_quantum, rounding=ROUND_DOWN)
-                delayed_entry = (
+                new_current_loan = request.GET.get("show_metal_estimate") == "1" and (
                     current_state_lending_enabled(request.loans_workspace)
-                    and data["as_of"] < timezone.localdate()
                 )
-                if method != ValuationMethod.LATEST_APPRAISAL and not delayed_entry:
+                entry_valuation = new_current_loan or (
+                    data["as_of"] < timezone.localdate()
+                    and current_state_lending_enabled(request.loans_workspace)
+                )
+                if method != ValuationMethod.LATEST_APPRAISAL and not entry_valuation:
                     limit = maximum_quote_age_days(request.loans_workspace.pk)
                     status, _ = evidence_freshness(
                         value=(
@@ -157,8 +160,19 @@ def collateral_appraisal_suggestion(request):
                     policy.currency_quantum, rounding=ROUND_DOWN
                 )
                 context.update(
+                    current_state_entry=new_current_loan,
                     maximum_principal=maximum,
                     selected_value=selected,
+                    requested_ltv_percent=(
+                        data["principal"] / selected * 100
+                        if data.get("principal") is not None and selected > 0
+                        else None
+                    ),
+                    principal_above_limit=(
+                        data["principal"] - maximum
+                        if data.get("principal") is not None
+                        else None
+                    ),
                     above_limit=data.get("principal") is not None
                     and data["principal"] > maximum,
                 )

@@ -38,7 +38,14 @@
       {% include "loans/pawn/_collateral_editor.html" %}
     </div></section>
     {% if entry_purpose == 'paper' %}{% include "loans/pawn/_paper_entry_agreement.html" %}{% include "loans/pawn/_paper_entry_activity.html" %}
-    {% else %}{% include "loans/pawn/_direct_agreed_terms.html" %}{% include "loans/pawn/_ltv_exception.html" %}{% include "loans/pawn/_direct_entry_preview.html" %}{% endif %}
+    {% else %}{% include "loans/pawn/_direct_agreed_terms.html" %}{% if current_state_entry %}
+      {% if form.confirm_ltv_exception %}
+        <div class="form-check mb-3" data-confirm-ltv {% if not form.is_bound %}hidden{% endif %}>
+          {{ form.confirm_ltv_exception }} {{ form.confirm_ltv_exception.label_tag }}
+        </div>
+        {% if not form.is_bound %}<noscript><p>Submit once to check the lending limit. If the limit is exceeded, confirm the exception before saving again.</p></noscript>{% endif %}
+      {% endif %}
+    {% else %}{% include "loans/pawn/_ltv_exception.html" %}{% endif %}{% include "loans/pawn/_direct_entry_preview.html" %}{% endif %}
     {% if current_state_entry %}
       <section class="border rounded p-3 mb-3" id="loan-review-actions">
         {% if can_complete_new_loan %}

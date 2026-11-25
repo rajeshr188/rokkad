@@ -899,6 +899,112 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_new_loan_ltv_confirmation_uses_policy_and_actual_collateral(self):
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        borrower = Party.objects.create(display_name="LTV confirmation borrower")
+        url = reverse("workspace_slug_loan_create", args=[self.tenant.slug])
+        entry = client.get(url)
+        self.assertContains(entry, 'name="confirm_ltv_exception"')
+        self.assertNotContains(entry, 'name="ltv_override_ratio"')
+        self.assertNotContains(entry, 'name="ltv_override_reason"')
+        payload = {
+            "borrower": borrower.pk,
+            "series": self.loan.series_id,
+            "product_version": self.loan.product_version_id,
+            "loan_date": self.today.isoformat(),
+            "tenure_months": 6,
+            "action": "complete",
+            "confirmed": "on",
+            "submission_token": entry.context["submission_token"],
+            "collateral-TOTAL_FORMS": 1,
+            "collateral-INITIAL_FORMS": 0,
+            "collateral-0-description": "Gold chain",
+            "collateral-0-quantity": 1,
+            "collateral-0-metal": "GOLD",
+            "collateral-0-gross_weight": 1,
+            "collateral-0-net_weight": 1,
+            "collateral-0-purity_percentage": 100,
+            "collateral-0-latest_appraised_value": "1000",
+            "collateral-0-allocated_principal": "900",
+        }
+        unconfirmed = client.post(
+            url, payload | {"ltv_override_ratio": "1", "ltv_override_reason": "forged"}
+        )
+        self.assertContains(unconfirmed, "exceeds its maximum")
+        self.assertFalse(
+            PawnLoanCurrentBalance.objects.filter(loan__borrower=borrower).exists()
+        )
+        appraisal = client.get(
+            reverse(
+                "workspace_loans:collateral_appraisal_suggestion",
+                args=[self.tenant.slug],
+            ),
+            {
+                "series": self.loan.series_id,
+                "as_of": self.today.isoformat(),
+                "request_key": 1,
+                "metal": "GOLD",
+                "gross_weight": 1,
+                "net_weight": 1,
+                "purity": 100,
+                "appraisal": 1000,
+                "principal": 900,
+                "show_metal_estimate": 1,
+            },
+        )
+        self.assertContains(appraisal, "data-above-ltv-limit")
+        self.assertContains(appraisal, "Requested LTV: 90%")
+
+        from .test_staff_completion import StaffCompletionTests
+
+        staff, _ = StaffCompletionTests.staff(
+            self, "ltv-checkbox-counter", ("data_view", "data_create", "loan_disburse")
+        )
+        staff_client = self.make_workspace_client()
+        staff_client.force_login(staff)
+        staff_entry = staff_client.get(url)
+        self.assertNotContains(staff_entry, 'name="confirm_ltv_exception"')
+        denied = staff_client.post(
+            url,
+            payload
+            | {
+                "submission_token": staff_entry.context["submission_token"],
+                "confirm_ltv_exception": "on",
+            },
+        )
+        self.assertContains(denied, "exceeds its maximum")
+        above_value = client.post(
+            url,
+            payload
+            | {
+                "confirm_ltv_exception": "on",
+                "collateral-0-allocated_principal": "1001",
+            },
+        )
+        self.assertContains(above_value, "exceeds its maximum")
+        self.assertFalse(
+            PawnLoanCurrentBalance.objects.filter(loan__borrower=borrower).exists()
+        )
+        confirmed = client.post(url, payload | {"confirm_ltv_exception": "on"})
+        self.assertEqual(
+            confirmed.status_code, 302, getattr(confirmed, "context", None)
+        )
+        loan = PawnLoanCurrentBalance.objects.get(loan__borrower=borrower).loan
+        self.assertEqual(loan.ltv_override_ratio, Decimal("0.9"))
+        log = LoanChangeLog.objects.get(
+            loan=loan, event_kind="CURRENT_STATE_ORIGINATED"
+        )
+        self.assertEqual(log.actor, self.actor)
+        confirmation = log.metadata["ltv_confirmation"]
+        self.assertEqual(Decimal(confirmation["policy_ltv_ratio"]), Decimal("0.8"))
+        self.assertEqual(Decimal(confirmation["actual_loan_ltv_ratio"]), Decimal("0.9"))
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
     def test_owner_ui_completes_current_state_loan_journey(self):

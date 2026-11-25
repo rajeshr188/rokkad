@@ -7,6 +7,15 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Current-state loan entry LTV confirmation (25 November 2026)
+
+New Loan shows the configured limit, requested LTV and excess principal for
+each above-limit collateral item. An authorized user can confirm the exception
+with a checkbox. Changes to the principal or valuation clear the confirmation.
+Save recomputes the minimum effective limit needed across the items, retains
+the existing 100% ceiling, and records the policy limit and actual loan LTV
+with the origination actor and time. Legacy forms and risk policy are unchanged.
+
 ## Lakshmi previous-day loan entry (25 November 2026)
 
 The current-state price check and appraisal suggestion for earlier loan dates
