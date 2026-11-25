@@ -7,6 +7,15 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Lakshmi previous-day loan entry (25 November 2026)
+
+The current-state price check and appraisal suggestion for earlier loan dates
+now use the same as-of lookup as the save. They accept a usable buying quote
+effective on or before the loan date, without applying the legacy same-day
+approval warning. Same-day and legacy quote guidance keep their existing rules.
+Production read-only checks found usable 26 October quotes for Lakshmi on
+24 November, outside the seven-day legacy approval interval.
+
 ## Printable pawn loan reminders (24 November 2026)
 
 Staff can print a reminder from an active loan or print selected active loans
