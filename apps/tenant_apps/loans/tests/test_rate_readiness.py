@@ -48,6 +48,30 @@ class RateReadinessTests(WorkspaceTestCase):
         )
         self.assertNotContains(response, "Loan date must be today")
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    @patch(
+        "apps.tenant_apps.loans.web.rate_readiness.resolve_pawn_loan_economic_policy"
+    )
+    def test_current_state_readiness_matches_save_on_the_current_date(self, policy):
+        policy.return_value = SimpleNamespace(valuation_method="CALCULATED_METAL_VALUE")
+        missing = pawn_valuation_readiness(self.request())
+        self.assertContains(missing, 'data-ready="false"')
+        self.assertContains(missing, "Missing prices")
+        self.quote(effective_at=timezone.now() - timedelta(days=30))
+        response = pawn_valuation_readiness(self.request())
+        self.assertContains(response, 'data-ready="true"')
+        self.assertContains(response, 'data-attention="false"')
+        self.assertContains(response, "30 calendar days old")
+        self.assertNotContains(response, "Update prices before approval")
+        future = pawn_valuation_readiness(
+            self.request(as_of=self.today + timedelta(days=1))
+        )
+        self.assertContains(future, 'data-ready="false"')
+        self.assertContains(future, "Loan date cannot be in the future.")
+
     @classmethod
     def get_test_schema_name(cls):
         return "quote-readiness"
