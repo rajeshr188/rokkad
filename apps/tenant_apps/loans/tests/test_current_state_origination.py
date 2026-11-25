@@ -287,6 +287,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 url, {"loans": ids, "settlement_date": self.today.isoformat()}
             )
             self.assertContains(reviewed, "Total received")
+            self.assertContains(reviewed, "all collateral was handed over")
+            self.assertNotContains(reviewed, "-handover_confirmed")
+            self.assertNotContains(reviewed, "What are you doing?")
             confirm = {
                 "purpose": "CURRENT",
                 "action": "complete",
@@ -303,7 +306,6 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     {
                         f"collector_{pk}-loan_id": pk,
                         f"collector_{pk}-collector_type": "borrower",
-                        f"collector_{pk}-handover_confirmed": "on",
                     }
                 )
             response = client.post(url, confirm)
