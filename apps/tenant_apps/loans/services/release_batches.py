@@ -3,6 +3,7 @@
 import hashlib
 import json
 import uuid
+from datetime import date
 from decimal import Decimal
 
 from django.core import signing
@@ -76,11 +77,15 @@ def _loans(workspace, ids, *, lock=False):
     return loans
 
 
-def _quote_row(loan, actor):
+def _quote_row(loan, actor, *, effective_date):
     balance = getattr(loan, "current_balance", None)
     if balance and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE:
-        if loan.state != "ACTIVE" or balance.position_date > timezone.localdate():
+        if loan.state != "ACTIVE":
             raise ValueError("An active loan with a current balance is required.")
+        if effective_date < loan.loan_date or effective_date < balance.position_date:
+            raise ValueError(
+                "The settlement date cannot precede the loan or its recorded balance date."
+            )
         items = list(loan.collateral_items.all())
         if not items or any(item.custody_state != "IN_VAULT" for item in items):
             raise ValueError("All collateral must be in the vault before release.")
@@ -100,7 +105,11 @@ def _quote_row(loan, actor):
             "fees": balance.fees_outstanding,
             "current_state": True,
         }
-    quote = preview_pawn_loan_full_release(loan.pk)
+    if effective_date != timezone.localdate():
+        raise ValueError(
+            "Use the completed-settlement option for an earlier legacy release."
+        )
+    quote = preview_pawn_loan_full_release(loan.pk, as_of_date=effective_date)
     if quote.blockers or quote.minimum_settlement is None:
         raise ValueError(
             "; ".join(blocker.message for blocker in quote.blockers)
@@ -110,7 +119,7 @@ def _quote_row(loan, actor):
     # when its net effect leaves the combined settlement unchanged.
     revision = _digest(
         {
-            "date": timezone.localdate(),
+            "date": effective_date,
             "loan": loan.pk,
             "updated": loan.updated_at,
             "borrower": (loan.borrower_id, loan.borrower.display_name),
@@ -125,7 +134,7 @@ def _quote_row(loan, actor):
             "amount": quote.minimum_settlement,
         }
     )
-    balance = get_pawn_loan_balance(loan.pk, as_of_date=timezone.localdate())
+    balance = get_pawn_loan_balance(loan.pk, as_of_date=effective_date)
     return {
         "loan_id": loan.pk,
         "amount": str(quote.minimum_settlement),
@@ -138,14 +147,19 @@ def _quote_row(loan, actor):
     }
 
 
-def preview_release_batch(*, workspace, actor, loan_ids):
+def preview_release_batch(*, workspace, actor, loan_ids, effective_date=None):
     _authorize(workspace, actor)
+    today = timezone.localdate()
+    if effective_date is None:
+        effective_date = today
+    if type(effective_date) is not date or effective_date > today:
+        raise ValueError("Choose a settlement date no later than today.")
     rows, signed_rows = [], []
     total = Decimal("0")
     for loan in _loans(workspace, _ids(loan_ids)):
         row = {"loan": loan}
         try:
-            evidence, amounts = _quote_row(loan, actor)
+            evidence, amounts = _quote_row(loan, actor, effective_date=effective_date)
             row.update(amounts)
             signed_rows.append(evidence)
             total += amounts["amount"]
@@ -159,7 +173,8 @@ def preview_release_batch(*, workspace, actor, loan_ids):
         signing.dumps(
             {
                 "workspace_id": workspace.pk,
-                "date": str(timezone.localdate()),
+                "date": effective_date.isoformat(),
+                "reviewed_on": today.isoformat(),
                 "rows": signed_rows,
             },
             salt=QUOTE_SALT,
@@ -172,7 +187,8 @@ def preview_release_batch(*, workspace, actor, loan_ids):
         "total": total,
         "ready": ready,
         "quote_token": token,
-        "date": timezone.localdate(),
+        "date": effective_date,
+        "previous_day": effective_date < today,
     }
 
 
@@ -229,9 +245,7 @@ def complete_release_batch(
     normalized = []
     for row in sorted(collectors, key=lambda row: int(row["loan_id"])):
         if row.get("handover_confirmed") is not True:
-            raise ValueError(
-                "Verify each collector and confirm all items are ready for handover."
-            )
+            raise ValueError("Verify each collector and confirm collateral handover.")
         borrower = row.get("collector_is_borrower")
         if not isinstance(borrower, bool):
             raise ValueError("Select borrower or another collector for each loan.")
@@ -297,14 +311,17 @@ def complete_release_batch(
         raise ValueError(
             "The quote has expired. Review the refreshed settlement and confirm again."
         ) from exc
-    if data["date"] != str(timezone.localdate()):
-        raise ValueError(
-            "The release date has changed. Refresh and confirm today's settlement."
-        )
+    today = timezone.localdate()
+    effective_date = date.fromisoformat(data["date"])
+    if (
+        data.get("reviewed_on", data["date"]) != today.isoformat()
+        or effective_date > today
+    ):
+        raise ValueError("The business date changed. Review the settlement again.")
     loans = _loans(workspace, ids, lock=True)
     quoted = {row["loan_id"]: row for row in data["rows"]}
     for loan in loans:
-        current, _ = _quote_row(loan, actor)
+        current, _ = _quote_row(loan, actor, effective_date=effective_date)
         if current != quoted[loan.pk]:
             raise ValueError(
                 f"Loan {loan.loan_number} changed. Review the refreshed settlement and confirm again."
@@ -316,7 +333,7 @@ def complete_release_batch(
             result = close_current_state_loan(
                 loan.pk,
                 actor=actor,
-                effective_date=timezone.localdate(),
+                effective_date=effective_date,
                 settlement_amount=Decimal(row["amount"]),
                 request_key=release_key,
                 expected_revision=row["revision"],

@@ -3,6 +3,10 @@
   if (!form) return;
   const loans = form.querySelector('#closing-loans');
   const purpose = form.querySelector('#closing-purpose');
+  const settlement = form.querySelector('[data-settlement-date]');
+  if (settlement) purpose.addEventListener('change', () => {
+    settlement.hidden = purpose.value !== 'CURRENT';
+  });
   const maximum = () => purpose.value === 'CURRENT' ? 20 : 50;
   function changed() {
     const tooMany = loans.selectedOptions.length > maximum();

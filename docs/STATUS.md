@@ -7,6 +7,16 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Actual settlement date in bulk release
+
+Staff can review and record a current-state batch using the actual day of
+payment and handover. The date must fall on or after each recorded balance
+date, which includes its latest payment. The selected date and balance are
+checked again at confirmation. Earlier releases retain the business date
+without inventing a handover time. Workbook restore keeps date-only returns
+when the returned collateral is linked to the release. Legacy completed
+settlements continue through their existing workflow.
+
 ## Bulk release and New Loan cleanup (25 November 2026)
 
 Bulk release defaults to today’s collection in current-state workspaces. The

@@ -509,6 +509,12 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(row["monthly_interest_rate"], 3)
 
     def test_restore_can_save_a_release_with_no_valuation_snapshot(self):
+        self._assert_release_round_trip(returned_at=native.timezone.now())
+
+    def test_restore_preserves_date_only_collateral_return(self):
+        self._assert_release_round_trip(returned_at=None)
+
+    def _assert_release_round_trip(self, *, returned_at):
         workbook = load_workbook(BytesIO(self.workbook()))
         loan_columns = SHEETS["Loans"]
         values = {
@@ -529,11 +535,10 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 row=2, column=loan_columns.index(field) + 1
             ).value = value
         collateral_columns = SHEETS["Collateral"]
-        returned_at = native.timezone.now()
         for field, value in {
             "custody_state": "WITH_CUSTOMER",
             "release_item_number": "R-00002",
-            "returned_at": returned_at.isoformat(),
+            "returned_at": returned_at.isoformat() if returned_at else None,
         }.items():
             workbook["Collateral"].cell(
                 row=2, column=collateral_columns.index(field) + 1
@@ -556,7 +561,17 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         loan = PawnLoan.objects.get()
         release = loan.releases.get()
         self.assertEqual(release.release_number, "R-00002")
-        self.assertEqual(release.valuation_snapshot, {})
+        self.assertEqual(
+            release.valuation_snapshot,
+            (
+                {}
+                if returned_at
+                else {
+                    "profile": "simple-business-data-release/1",
+                    "date_precision": "DAY",
+                }
+            ),
+        )
         self.assertEqual(release.items.get().valuation_snapshot, {})
         self.assertEqual(release.items.get().returned_at, returned_at)
         self.assertEqual(release.settlement_amount, Decimal("468"))
@@ -573,7 +588,10 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(row["release_fee_amount"], 5)
         collateral_row = exported.rows["Collateral"][0]
         self.assertEqual(collateral_row["release_item_number"], "R-00002")
-        self.assertEqual(collateral_row["returned_at"], returned_at.isoformat())
+        self.assertEqual(
+            collateral_row.get("returned_at"),
+            returned_at.isoformat() if returned_at else None,
+        )
 
     def test_restore_maps_each_loan_to_its_own_licence_and_series(self):
         second_licence = LoanLicense.objects.create(

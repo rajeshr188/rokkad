@@ -1,5 +1,6 @@
 """Simple origination creates current rows without lifecycle evidence."""
 
+from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -226,6 +227,96 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 ),
             ),
         )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_bulk_release_records_prior_settlement_date_and_date_only_handover(self):
+        self.start_active_trial()
+        loans = [
+            originate_current_state_loan(self.command(), actor=self.actor)
+            for _ in range(2)
+        ]
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse("workspace_loans:loan_closing_create", args=[self.tenant.slug])
+        ids = [loan.pk for loan in loans]
+        with patch(
+            "django.utils.timezone.localdate",
+            return_value=self.today + timedelta(days=1),
+        ):
+            blocked = client.get(
+                url,
+                {
+                    "loans": ids,
+                    "settlement_date": (self.today - timedelta(days=1)).isoformat(),
+                },
+            )
+            self.assertContains(
+                blocked, "cannot precede the loan or its recorded balance date"
+            )
+            self.assertNotContains(blocked, "Complete selected releases")
+            later_paid_loan = originate_current_state_loan(
+                self.command(), actor=self.actor
+            )
+            later_balance = PawnLoanCurrentBalance.objects.get(loan=later_paid_loan)
+            record_current_state_payment(
+                later_paid_loan.pk,
+                actor=self.actor,
+                payment_date=self.today + timedelta(days=1),
+                principal_paid=Decimal("100"),
+                expected_revision=later_balance.revision,
+            )
+            blocked_after_payment = client.get(
+                url,
+                {
+                    "loans": [ids[0], later_paid_loan.pk],
+                    "settlement_date": self.today.isoformat(),
+                },
+            )
+            self.assertContains(
+                blocked_after_payment,
+                "cannot precede the loan or its recorded balance date",
+            )
+            self.assertNotContains(blocked_after_payment, "Complete selected releases")
+            reviewed = client.get(
+                url, {"loans": ids, "settlement_date": self.today.isoformat()}
+            )
+            self.assertContains(reviewed, "Total received")
+            confirm = {
+                "purpose": "CURRENT",
+                "action": "complete",
+                "loans": ids,
+                "paid_by": "Local payer",
+                "payment_confirmed": "on",
+                "quote_token": reviewed.context["preview"]["quote_token"],
+                "request_key": reviewed.context["confirmation_form"].initial[
+                    "request_key"
+                ],
+            }
+            for pk in ids:
+                confirm.update(
+                    {
+                        f"collector_{pk}-loan_id": pk,
+                        f"collector_{pk}-collector_type": "borrower",
+                        f"collector_{pk}-handover_confirmed": "on",
+                    }
+                )
+            response = client.post(url, confirm)
+            self.assertEqual(response.status_code, 302)
+            retry = client.post(url, confirm)
+            self.assertEqual(retry.url, response.url)
+        for loan in loans:
+            release = PawnLoanRelease.objects.get(loan=loan)
+            self.assertEqual(release.effective_date, self.today)
+            self.assertEqual(release.batch_line.batch.effective_date, self.today)
+            self.assertIsNone(release.items.get().returned_at)
+            self.assertEqual(release.custody_events.get().effective_date, self.today)
+            self.assertEqual(
+                PawnLoanPayment.objects.get(loan=loan).payment_date, self.today
+            )
+            self.assertEqual(PawnLoanCurrentBalance.objects.get(loan=loan).total_due, 0)
 
     def test_origination_creates_current_rows_without_lifecycle_evidence(self):
         loan = originate_current_state_loan(
