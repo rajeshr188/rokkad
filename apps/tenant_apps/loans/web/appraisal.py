@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_GET
 
 from apps.tenant_apps.loans.access import loans_workspace_required
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.rates.facade import (
     RATE_FOUND,
     get_latest_commodity_valuation_rate,
@@ -113,7 +114,11 @@ def collateral_appraisal_suggestion(request):
                         * data["purity"]
                         / 100
                     ).quantize(policy.currency_quantum, rounding=ROUND_DOWN)
-                if method != ValuationMethod.LATEST_APPRAISAL:
+                delayed_entry = (
+                    current_state_lending_enabled(request.loans_workspace)
+                    and data["as_of"] < timezone.localdate()
+                )
+                if method != ValuationMethod.LATEST_APPRAISAL and not delayed_entry:
                     limit = maximum_quote_age_days(request.loans_workspace.pk)
                     status, _ = evidence_freshness(
                         value=(

@@ -7,7 +7,7 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
-from django.test import RequestFactory, SimpleTestCase
+from django.test import RequestFactory, SimpleTestCase, override_settings
 from django.utils import timezone
 
 from apps.orgs.models import Membership, Role
@@ -26,6 +26,28 @@ from apps.tenant_apps.rates.models import Rate, RateSource
 
 
 class RateReadinessTests(WorkspaceTestCase):
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    @patch(
+        "apps.tenant_apps.loans.web.rate_readiness.resolve_pawn_loan_economic_policy"
+    )
+    def test_delayed_current_state_entry_uses_historical_quote(self, policy):
+        policy.return_value = SimpleNamespace(valuation_method="CALCULATED_METAL_VALUE")
+        earlier = self.quote(effective_at=timezone.now() - timedelta(days=30))
+        self.quote(buying_rate="9000", selling_rate="9100")
+        response = pawn_valuation_readiness(
+            self.request(as_of=self.today - timedelta(days=1))
+        )
+        self.assertContains(response, 'data-ready="true"')
+        self.assertContains(response, 'data-attention="false"')
+        self.assertContains(response, "For this earlier loan")
+        self.assertContains(
+            response, timezone.localdate(earlier.effective_at).strftime("%d/%m/%Y")
+        )
+        self.assertNotContains(response, "Loan date must be today")
+
     @classmethod
     def get_test_schema_name(cls):
         return "quote-readiness"
