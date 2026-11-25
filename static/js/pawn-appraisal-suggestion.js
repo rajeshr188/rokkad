@@ -12,11 +12,13 @@ function initPawnAppraisalSuggestion() {
   const states = new WeakMap();
   function refreshConfirmation(reset = false) {
     if (!checkbox) return;
-    const aboveLimit = [...container.querySelectorAll('[data-collateral-form]')].some(row =>
-      !row.hidden && !field(row, 'DELETE')?.checked
-      && states.get(row)?.panel.querySelector('[data-above-ltv-limit]'));
-    confirmation.hidden = !aboveLimit;
-    if ((reset || !aboveLimit) && checkbox.checked) {
+    const openRows = [...container.querySelectorAll('[data-collateral-form]')]
+      .filter(row => !row.hidden && !field(row, 'DELETE')?.checked);
+    const aboveLimit = openRows.some(row => states.get(row)?.panel.querySelector('[data-above-ltv-limit]'));
+    const aboveValue = openRows.some(row => states.get(row)?.panel.querySelector('[data-above-collateral-value]'));
+    const canConfirm = aboveLimit && !aboveValue;
+    confirmation.hidden = !canConfirm;
+    if ((reset || !canConfirm) && checkbox.checked) {
       checkbox.checked = false;
       checkbox.dispatchEvent(new Event('change', {bubbles: true}));
     }

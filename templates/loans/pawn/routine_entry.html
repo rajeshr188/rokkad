@@ -42,6 +42,7 @@
       {% if form.confirm_ltv_exception %}
         <div class="form-check mb-3" data-confirm-ltv {% if not form.is_bound %}hidden{% endif %}>
           {{ form.confirm_ltv_exception }} {{ form.confirm_ltv_exception.label_tag }}
+          <div class="form-text">This exception allows up to 100% of the eligible collateral value for each item.</div>
         </div>
         {% if not form.is_bound %}<noscript><p>Submit once to check the lending limit. If the limit is exceeded, confirm the exception before saving again.</p></noscript>{% endif %}
       {% endif %}

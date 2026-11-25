@@ -173,6 +173,11 @@ def collateral_appraisal_suggestion(request):
                         if data.get("principal") is not None
                         else None
                     ),
+                    above_collateral_value=(
+                        new_current_loan
+                        and data.get("principal") is not None
+                        and data["principal"] > selected
+                    ),
                     above_limit=data.get("principal") is not None
                     and data["principal"] > maximum,
                 )

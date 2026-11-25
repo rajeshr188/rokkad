@@ -1,5 +1,5 @@
 {% load loans_display %}
-<div data-appraisal-result data-request-key="{{ request_key }}"{% if above_limit %} data-above-ltv-limit{% endif %}{% if selected_value != None %} data-eligible-value="{{ selected_value|stringformat:'f' }}"{% endif %}{% if value %} data-value="{{ value }}"{% endif %}>
+<div data-appraisal-result data-request-key="{{ request_key }}"{% if above_collateral_value %} data-above-collateral-value{% elif above_limit %} data-above-ltv-limit{% endif %}{% if selected_value != None %} data-eligible-value="{{ selected_value|stringformat:'f' }}"{% endif %}{% if value %} data-value="{{ value }}"{% endif %}>
 {% if value %}
   <span>Suggested appraisal: ₹{{ value|indian_money }}. Net weight × purity percentage × buying rate (₹{{ rate.buying_rate|indian_money }}/g; rate dated {{ rate.effective_at|date:"d/m/Y" }}).</span>
   <button type="button" class="btn btn-sm btn-link" data-apply-appraisal>Use suggestion</button>
@@ -9,7 +9,7 @@
 {% if ltv_percent %}<div class="mt-2 border-start border-3 ps-2">
   <strong>LTV limit: {{ ltv_percent|floatformat:"-2" }}%</strong>
   {% if maximum_principal != None %}<div>Eligible value: ₹{{ selected_value|indian_money }} · Maximum loan for this item: <strong>₹{{ maximum_principal|indian_money }}</strong></div>
-  {% if above_limit %}<div class="text-danger">{% if current_state_entry %}Requested LTV: {{ requested_ltv_percent|floatformat:"-2" }}%. The item is &#8377;{{ principal_above_limit|indian_money }} above the policy maximum.{% else %}The entered item principal exceeds this limit.{% endif %}</div>{% endif %}
+  {% if above_limit %}<div class="text-danger">{% if current_state_entry %}Requested LTV: {{ requested_ltv_percent|floatformat:"-2" }}%. The item is &#8377;{{ principal_above_limit|indian_money }} above the policy maximum.{% if above_collateral_value %} Reduce the item principal to its eligible collateral value or less. The LTV exception allows up to 100%.{% endif %}{% else %}The entered item principal exceeds this limit.{% endif %}</div>{% endif %}
   <div class="text-muted">{% if appraisal_only %}Guidance only. Review and approval recheck the entered appraisal and lending policy.{% else %}Guidance only. Preview and approval recheck the applicable policy and prices.{% endif %}</div>
   {% else %}<div class="text-warning">{{ ltv_message }}</div>{% endif %}
 </div>{% elif ltv_message %}<div class="text-warning">{{ ltv_message }}</div>{% endif %}
