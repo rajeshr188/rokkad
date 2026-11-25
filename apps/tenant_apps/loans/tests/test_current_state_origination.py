@@ -934,7 +934,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         unconfirmed = client.post(
             url, payload | {"ltv_override_ratio": "1", "ltv_override_reason": "forged"}
         )
-        self.assertContains(unconfirmed, "exceeds its maximum")
+        self.assertContains(
+            unconfirmed, "Tick Proceed above the LTV limit and save again"
+        )
         self.assertFalse(
             PawnLoanCurrentBalance.objects.filter(loan__borrower=borrower).exists()
         )
@@ -985,7 +987,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "collateral-0-allocated_principal": "1001",
             },
         )
-        self.assertContains(above_value, "exceeds its maximum")
+        self.assertContains(
+            above_value, "Reduce the principal to the eligible collateral value or less"
+        )
         self.assertFalse(
             PawnLoanCurrentBalance.objects.filter(loan__borrower=borrower).exists()
         )
