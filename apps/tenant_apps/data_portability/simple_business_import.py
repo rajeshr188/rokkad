@@ -996,12 +996,22 @@ def apply_simple_business_data(content, *, config, actor):
         release = _release_from_row(row, config, actor, loan)
         if release is None:
             continue
+        if any(
+            item_row.get("release_item_number") == release.release_number
+            and not item_row.get("returned_at")
+            and item.custody_state == "WITH_CUSTOMER"
+            for item, item_row in collateral[loan.pk]
+        ):
+            release.valuation_snapshot = {
+                "profile": "simple-business-data-release/1",
+                "date_precision": "DAY",
+            }
         _save(release, f"Loan {row['loan_id']} release", exclude={"valuation_snapshot"})
         for item, item_row in collateral[loan.pk]:
             if item_row.get("release_item_number") != release.release_number:
                 continue
             returned_at = item_row.get("returned_at")
-            if not returned_at:
+            if not returned_at and item.custody_state != "WITH_CUSTOMER":
                 continue
             _save(
                 PawnLoanReleaseItem(
@@ -1009,7 +1019,11 @@ def apply_simple_business_data(content, *, config, actor):
                     release=release,
                     collateral_item=item,
                     valuation_snapshot={},
-                    returned_at=_datetime(returned_at, "Collateral return time"),
+                    returned_at=(
+                        _datetime(returned_at, "Collateral return time")
+                        if returned_at
+                        else None
+                    ),
                 ),
                 f"Loan {row['loan_id']} release item",
                 exclude={"valuation_snapshot"},

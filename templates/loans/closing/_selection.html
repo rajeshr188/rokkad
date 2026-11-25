@@ -6,9 +6,16 @@
   <label class="form-label" for="closing-purpose">What are you doing?</label>
   <select name="purpose" id="closing-purpose" class="form-select mb-3" required>
     <option value="">Choose a closing mode</option>
-    <option value="CURRENT" {% if closing_purpose == 'CURRENT' %}selected{% endif %}>Collect payment and return collateral now</option>
+    <option value="CURRENT" {% if closing_purpose == 'CURRENT' %}selected{% endif %}>Collect and release</option>
     <option value="PAPER" {% if closing_purpose == 'PAPER' %}selected{% endif %}>Record a settlement already completed (legacy loans)</option>
   </select>
+  {% if closing_today %}
+  <div class="mb-3" data-settlement-date {% if closing_purpose != 'CURRENT' %}hidden{% endif %}>
+    <label class="form-label" for="settlement-date">Actual settlement date</label>
+    <input type="date" class="form-control" id="settlement-date" name="settlement_date" value="{{ closing_settlement_date|date:'Y-m-d' }}" max="{{ closing_today|date:'Y-m-d' }}">
+    <div class="form-text">Use the day payment and handover took place. For earlier days, select current-state loans only.</div>
+  </div>
+  {% endif %}
   <label class="form-label" for="closing-loans">Search and select loans</label>
   <select name="loans" id="closing-loans" class="form-select" multiple required data-search-url="{% url 'workspace_loans:release_batch_search' request.workspace.slug %}" data-max="{{ closing_max_loans }}">{% for selected in closing_selected_loans %}<option selected value="{{ selected.pk }}">{{ selected.loan_number }} &mdash; {{ selected.borrower.display_name }} &mdash; {% if selected.principal_amount != None %}Loan amount ₹{{ selected.principal_amount|indian_money }}{% else %}Loan amount not recorded{% endif %}</option>{% endfor %}</select>
   <p id="closing-search-help" class="form-text">Type a loan number, then select the matching active loan. Results show the borrower and loan amount. Keep searching to add more loans.</p>
@@ -16,5 +23,5 @@
   <div><button class="btn btn-outline-primary mt-2" type="submit">Continue to review</button></div>
   <p id="closing-selection-changed" class="text-warning mt-2 mb-0" hidden>Selection changed. Continue to review before confirming.</p>
 </form>
-{% if closing_purpose == 'CURRENT' %}<p class="alert alert-info">Review one combined payment for today. Confirm collection and handover once they have happened. Each loan keeps its own release document.</p>{% elif closing_purpose == 'PAPER' %}<p class="alert alert-info">Use the actual settlement date, including an earlier date. No money is collected again. Confirm customer handover only when the source establishes it; otherwise custody remains unconfirmed.</p>{% endif %}
+{% if closing_purpose == 'CURRENT' %}<p class="alert alert-info">Review one combined payment. Confirm collection and handover once they have happened. Each loan keeps its own release document.</p>{% elif closing_purpose == 'PAPER' %}<p class="alert alert-info">Use the actual settlement date, including an earlier date. No money is collected again. Confirm customer handover only when the source establishes it; otherwise custody remains unconfirmed.</p>{% endif %}
 <script src="{% static 'js/loan-closing.js' %}" defer></script>

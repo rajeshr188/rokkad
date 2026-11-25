@@ -98,7 +98,8 @@ def close_current_state_loan(
         )
     if loan.state != "ACTIVE":
         raise CurrentStateClosureError("Only an active loan can be closed.")
-    if effective_date < loan.loan_date or effective_date > timezone.localdate():
+    today = timezone.localdate()
+    if effective_date < loan.loan_date or effective_date > today:
         raise CurrentStateClosureError(
             "Closure date must be between the loan date and today."
         )
@@ -142,6 +143,16 @@ def close_current_state_loan(
     ):
         raise CurrentStateClosureError("Collateral changed. Review the handover again.")
 
+    if (
+        effective_date < today
+        and PawnCollateralCustodyEvent.objects.filter(
+            collateral_item__in=items, effective_date__gt=effective_date
+        ).exists()
+    ):
+        raise CurrentStateClosureError(
+            "The settlement date precedes a recorded collateral custody change."
+        )
+
     principal = balance.principal_outstanding
     interest = balance.interest_outstanding
     fees = balance.fees_outstanding
@@ -173,19 +184,20 @@ def close_current_state_loan(
         valuation_snapshot={
             "profile": "current-state-release/1",
             "balance_revision": balance.revision,
+            **({"date_precision": "DAY"} if effective_date < today else {}),
             "payment_id": payment.pk if payment else None,
         },
         loan_event=None,
         created_by=actor,
     )
-    now = timezone.now()
+    returned_at = timezone.now() if effective_date == today else None
     for item in items:
         PawnLoanReleaseItem.objects.create(
             workspace_id=loan.workspace_id,
             release=release,
             collateral_item=item,
             valuation_snapshot=_item_snapshot(item),
-            returned_at=now,
+            returned_at=returned_at,
         )
         remove_collateral_from_storage(
             item,

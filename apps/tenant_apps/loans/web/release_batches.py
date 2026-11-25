@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 
 from django import forms
 from django.contrib import messages
@@ -37,7 +38,7 @@ class ConfirmationForm(forms.Form):
         max_length=100, required=False, label="Payment reference (optional)"
     )
     payment_confirmed = forms.BooleanField(
-        label="I confirm the exact combined settlement has been collected."
+        label="I confirm the combined payment was received."
     )
 
 
@@ -59,7 +60,7 @@ class CollectorForm(forms.Form):
         label="How was their authority to collect confirmed?",
     )
     handover_confirmed = forms.BooleanField(
-        label="Collector verified and all items ready for handover."
+        label="I verified the collector and confirm the collateral was handed over."
     )
 
     def clean(self):
@@ -162,10 +163,13 @@ def create(request, *, closing_context=None):
         )
     )
     collector_forms = []
+    effective_date = context.get("closing_settlement_date")
     try:
         if confirming:
             evidence = decode_quote(data.get("quote_token", ""), workspace=workspace)
             ids = [row["loan_id"] for row in evidence["rows"]]
+            effective_date = date.fromisoformat(evidence["date"])
+            context["closing_settlement_date"] = effective_date
             collector_forms = [
                 _style(CollectorForm(data, prefix=f"collector_{pk}")) for pk in ids
             ]
@@ -192,14 +196,20 @@ def create(request, *, closing_context=None):
                 )
         if ids:
             context["preview"] = preview_release_batch(
-                workspace=workspace, actor=request.user, loan_ids=ids
+                workspace=workspace,
+                actor=request.user,
+                loan_ids=ids,
+                effective_date=effective_date,
             )
     except (ValueError, ValidationError) as exc:
         context["error"] = str(exc)
         if confirming:
             try:
                 context["preview"] = preview_release_batch(
-                    workspace=workspace, actor=request.user, loan_ids=ids
+                    workspace=workspace,
+                    actor=request.user,
+                    loan_ids=ids,
+                    effective_date=effective_date,
                 )
             except ValueError, ValidationError:
                 pass
