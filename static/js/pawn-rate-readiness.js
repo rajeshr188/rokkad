@@ -66,7 +66,7 @@ function initPawnRateReadiness() {
     try {
       await htmx.ajax('GET', form.dataset.valuationPreflight, {
         source: content, target: content, swap: 'innerHTML',
-        values: {...data, draft: form.dataset.draftId || '', request_key: requestKey},
+        values: {...data, ...(form.dataset.draftId ? {draft: form.dataset.draftId} : {}), request_key: requestKey},
       });
       const result = content.querySelector('[data-rate-readiness-result]');
       if (requestKey === key) {
