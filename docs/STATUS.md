@@ -29,7 +29,8 @@ settlements continue through their existing workflow.
 ## Bulk release and New Loan cleanup (25 November 2026)
 
 Bulk release defaults to today’s collection in current-state workspaces. The
-existing completed-settlement option stays visible for legacy loans.
+completed-settlement option stays available on legacy routes and is hidden
+from ordinary current-state bulk release.
 The review puts the combined settlement first, shows each balance date and
 links to the loan’s payoff check. Custody, payment confirmation and atomic
 settlement rules still apply. Appraisal-only New Loan calculates against the staff appraisal without

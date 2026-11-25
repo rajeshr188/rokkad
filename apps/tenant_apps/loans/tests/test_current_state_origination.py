@@ -241,6 +241,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         client = self.make_workspace_client()
         client.force_login(self.actor)
         url = reverse("workspace_loans:loan_closing_create", args=[self.tenant.slug])
+        start = client.get(url)
+        self.assertContains(start, "Actual settlement date")
+        self.assertNotContains(start, "Record a settlement already completed")
         ids = [loan.pk for loan in loans]
         with patch(
             "django.utils.timezone.localdate",

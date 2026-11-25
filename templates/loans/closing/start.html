@@ -3,5 +3,5 @@
 {% block workspace_content %}
 {% include "loans/closing/_selection.html" %}
 <p>Select one or several active loans and review the settlement for each loan.</p>
-<p>Current multiple-loan release collects one combined payment. Completed closures retain an independent settlement for each loan; their total is for reconciliation.</p>
+{% if not closing_single_path %}<p>Current multiple-loan release collects one combined payment. Completed closures retain an independent settlement for each loan; their total is for reconciliation.</p>{% endif %}
 {% endblock %}
