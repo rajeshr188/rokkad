@@ -879,7 +879,19 @@ def _add_pawn_draft_error(form, formset, exc):
             pass
         else:
             if exc.field in item_form.fields:
-                item_form.add_error(exc.field, str(exc))
+                message = str(exc)
+                if (
+                    exc.eligible_value is not None
+                    and "confirm_ltv_exception" in form.fields
+                ):
+                    if (
+                        item_form.cleaned_data["allocated_principal"]
+                        > exc.eligible_value
+                    ):
+                        message += " Reduce the principal to the eligible collateral value or less."
+                    elif not form.cleaned_data.get("confirm_ltv_exception"):
+                        message += " Tick Proceed above the LTV limit and save again, or reduce the principal."
+                item_form.add_error(exc.field, message)
                 return
     form.add_error(None, str(exc))
 
