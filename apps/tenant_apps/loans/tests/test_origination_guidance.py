@@ -103,8 +103,10 @@ class OriginationGuidanceTests(SimpleTestCase):
         self.assertNotContains(response, "Maximum loan for this item")
 
         resolve.return_value.valuation_method = "LATEST_APPRAISAL"
+        lookup.reset_mock()
         lookup.return_value = SimpleNamespace(status="MISSING_RATE", rate=None)
         response = collateral_appraisal_suggestion(self.request(**values))
+        lookup.assert_not_called()
         self.assertContains(response, "Loan limit is based on the staff appraisal")
         self.assertNotContains(response, "No usable INR")
         self.assertContains(response, "8,000")

@@ -7,6 +7,16 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Bulk release and New Loan cleanup (25 November 2026)
+
+Bulk release defaults to today’s collection in current-state workspaces. The
+existing completed-settlement option stays visible for legacy loans.
+The review puts the combined settlement first, shows each balance date and
+links to the loan’s payoff check. Custody, payment confirmation and atomic
+settlement rules still apply. Appraisal-only New Loan calculates against the staff appraisal without
+automatically looking up metal prices. Market-based policies still require the
+applicable quote, and monthly interest policy is resolved once per metal.
+
 ## Current-state loan entry LTV confirmation (25 November 2026)
 
 New Loan shows the configured limit, requested LTV and excess principal for

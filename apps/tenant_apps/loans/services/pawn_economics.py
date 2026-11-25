@@ -145,19 +145,22 @@ def resolve_pawn_draft_economics(
             for metal, row in valuation_quotes.items()
         }
     rate_policies = []
+    rates_by_metal = {}
     tranches = []
     for index, item in enumerate(collateral, start=1):
-        rate_policy = (
-            historical_rates[index - 1]
-            if historical_context is not None
-            else resolve_pawn_metal_interest_rate_policy(
-                series_id=series_id,
-                workspace_id=workspace_id,
-                license_id=license_id,
-                metal=item.metal,
-                as_of_date=as_of_date,
-            )
-        )
+        metal_key = str(getattr(item.metal, "value", item.metal)).upper()
+        if historical_context is not None:
+            rate_policy = historical_rates[index - 1]
+        else:
+            if metal_key not in rates_by_metal:
+                rates_by_metal[metal_key] = resolve_pawn_metal_interest_rate_policy(
+                    series_id=series_id,
+                    workspace_id=workspace_id,
+                    license_id=license_id,
+                    metal=item.metal,
+                    as_of_date=as_of_date,
+                )
+            rate_policy = rates_by_metal[metal_key]
         rate_policies.append(rate_policy)
         override = getattr(item, "interest_rate_override", None)
         if (
@@ -167,7 +170,6 @@ def resolve_pawn_draft_economics(
             raise ValueError("An interest override requires a reason.")
         metal_rate = None
         if needs_metal_value:
-            metal_key = str(getattr(item.metal, "value", item.metal)).upper()
             metal_rate = valuation_rates[metal_key]
         tranches.append(
             CollateralTrancheInput(

@@ -7,6 +7,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from apps.tenant_apps.loans.access import loans_action_required
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.models import PawnLoan, PawnLoanCurrentBalance
 from apps.tenant_apps.loans.services.paper_closures import MAX_PAPER_LOANS
 from apps.tenant_apps.loans.services.release_batches import MAX_BATCH_LOANS
@@ -44,7 +45,10 @@ def _is_current_state(loan):
 @never_cache
 def create(request, *, loan_ids=None):
     data = request.POST if request.method == "POST" else request.GET
-    purpose = data.get("purpose", "")
+    current_workspace = current_state_lending_enabled(request.loans_workspace)
+    purpose = data.get(
+        "purpose", "CURRENT" if current_workspace and request.method == "GET" else ""
+    )
     if purpose not in ("", "CURRENT", "PAPER") or (
         request.method == "POST" and not purpose
     ):
@@ -64,9 +68,16 @@ def create(request, *, loan_ids=None):
     )
     if len(loans) != len(ids):
         raise Http404("Selected loans were not found in this workspace.")
+    if (
+        current_workspace
+        and loan_ids
+        and not data.get("purpose")
+        and not any(_is_current_state(loan) for loan in loans)
+    ):
+        purpose = ""
     if purpose == "PAPER" and any(_is_current_state(loan) for loan in loans):
         return HttpResponseBadRequest(
-            "Use collect and release for current-state loans."
+            "For current-state loans, use Collect and release. If you already received payment today, confirm it there without collecting again."
         )
     if len(loans) == 1 and _is_current_state(loans[0]):
         return redirect(_current_state_release_url(request, loans[0]))
