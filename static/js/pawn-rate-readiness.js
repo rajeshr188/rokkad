@@ -46,7 +46,7 @@ function initPawnRateReadiness() {
     if (!result || result.dataset.requestKey !== String(key)) event.detail.shouldSwap = false;
   });
 
-  async function check() {
+  async function check({forSubmit = false} = {}) {
     const data = values();
     const requestKey = ++key;
     htmx.trigger(content, 'htmx:abort');
@@ -66,7 +66,7 @@ function initPawnRateReadiness() {
     try {
       await htmx.ajax('GET', form.dataset.valuationPreflight, {
         source: content, target: content, swap: 'innerHTML',
-        values: {...data, request_key: requestKey},
+        values: {...data, draft: form.dataset.draftId || '', request_key: requestKey},
       });
       const result = content.querySelector('[data-rate-readiness-result]');
       if (requestKey === key) {
@@ -104,7 +104,7 @@ function initPawnRateReadiness() {
           hint.textContent = 'Policy default: ' + display;
           input.placeholder = rate ? 'Policy: ' + display : 'Use policy';
         });
-        form.dispatchEvent(new Event('loan-valuation:checked'));
+        if (!forSubmit) form.dispatchEvent(new Event('loan-valuation:checked'));
       }
       if (!result && requestKey === key) {
         content.textContent = 'Price check unavailable. Your form and photos are retained. Check your access or connection and try again.';
@@ -142,7 +142,7 @@ function initPawnRateReadiness() {
     event.preventDefault();
     if (submitting) return;
     submitting = true;
-    const ready = await check();
+    const ready = await check({forSubmit: true});
     submitting = false;
     if (ready) {
       allowSubmit = true;

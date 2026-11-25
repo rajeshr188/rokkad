@@ -21,10 +21,10 @@ risk policy are unchanged.
 
 ## Lakshmi previous-day loan entry (25 November 2026)
 
-The current-state price check and appraisal suggestion for earlier loan dates
-now use the same as-of lookup as the save. They accept a usable buying quote
-effective on or before the loan date, without applying the legacy same-day
-approval warning. Same-day and legacy quote guidance keep their existing rules.
+Current-state New Loan uses the same quote lookup in the price check and save.
+For today or an earlier date, a usable buying quote must be available as of
+the loan date. Quote age is informational and future loan dates are blocked.
+Legacy approval keeps its existing quote-age checks.
 Production read-only checks found usable 26 October quotes for Lakshmi on
 24 November, outside the seven-day legacy approval interval.
 
