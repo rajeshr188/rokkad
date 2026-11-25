@@ -49,6 +49,20 @@ from apps.tenant_apps.loans.services import (
 def license_list(request):
     from apps.tenant_apps.loans.selectors.setup import get_pawn_setup_checklist
 
+    from apps.tenant_apps.loans.current_state_rollout import (
+        current_state_lending_enabled,
+    )
+    from apps.tenant_apps.loans.selectors.lending_terms import effective_lending_terms
+
+    day = timezone.localdate()
+    current_setup = current_state_lending_enabled(request.loans_workspace)
+    workspace_rules = (
+        effective_lending_terms(
+            workspace=request.loans_workspace, day=day, include_compatibility=False
+        )
+        if current_setup
+        else None
+    )
     register_rows = get_loan_license_register(request.loans_workspace.pk)
     checklist = get_pawn_setup_checklist(request.loans_workspace)
     return render(
@@ -56,6 +70,8 @@ def license_list(request):
         "loans/setup/license_list.html",
         {
             "register_rows": register_rows,
+            "current_setup": current_setup,
+            "workspace_rules": workspace_rules,
             "loan_setup": checklist,
             "next_setup_step": next(
                 (step for step in checklist["steps"] if not step["complete"]), None

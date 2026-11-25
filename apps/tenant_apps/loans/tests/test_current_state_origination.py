@@ -1120,6 +1120,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         entry = client.get(create_url)
         self.assertTemplateUsed(entry, "loans/pawn/routine_entry.html")
         self.assertContains(entry, "Save Loan")
+        self.assertNotContains(entry, 'name="product_version"')
         self.assertContains(
             entry, "The official loan number is assigned when you save."
         )

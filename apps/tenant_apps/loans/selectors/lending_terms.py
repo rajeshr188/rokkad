@@ -18,7 +18,9 @@ from apps.tenant_apps.loans.services.origination_summary import (
 )
 
 
-def effective_lending_terms(*, workspace, license=None, series=None, day):
+def effective_lending_terms(
+    *, workspace, license=None, series=None, day, include_compatibility=True
+):
     if current_workspace_id() != workspace.pk:
         raise ValueError("Select the matching Workspace.")
     if series:
@@ -87,6 +89,8 @@ def effective_lending_terms(*, workspace, license=None, series=None, day):
         license_id=license.pk if license else None,
         as_of_date=day,
     )
+    if not include_compatibility:
+        return result
     result["entry"] = default_entry_purpose(
         workspace=workspace,
         license_id=license.pk if license else None,
