@@ -6,12 +6,18 @@ from django.views.decorators.http import require_GET
 from django.utils import timezone
 
 from apps.tenant_apps.loans.access import loans_workspace_required
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.domain import ValuationMethod
 from apps.tenant_apps.loans.models import LoanSeries
 from apps.tenant_apps.loans.selectors.rate_readiness import get_metal_rate_readiness
-from apps.tenant_apps.loans.selectors.origination_rates import require_current_origination_date
+from apps.tenant_apps.loans.selectors.origination_rates import (
+    require_current_origination_date,
+)
 from apps.tenant_apps.loans.services.origination_settings import maximum_quote_age_days
-from apps.tenant_apps.loans.services.economic_policies import resolve_pawn_loan_economic_policy, resolve_pawn_metal_interest_rate_policy
+from apps.tenant_apps.loans.services.economic_policies import (
+    resolve_pawn_loan_economic_policy,
+    resolve_pawn_metal_interest_rate_policy,
+)
 
 
 class RateReadinessForm(forms.Form):
@@ -22,7 +28,9 @@ class RateReadinessForm(forms.Form):
 
     def clean_metals(self):
         metals = tuple(dict.fromkeys(self.cleaned_data["metals"].split(",")))
-        if not metals or any(metal not in {"GOLD", "SILVER", "BRONZE"} for metal in metals):
+        if not metals or any(
+            metal not in {"GOLD", "SILVER", "BRONZE"} for metal in metals
+        ):
             raise forms.ValidationError("Select gold, silver or bronze collateral.")
         return metals
 
@@ -34,41 +42,81 @@ def pawn_valuation_readiness(request):
         request.loans_workspace_access.require("data.create")
     form = RateReadinessForm(request.GET)
     context = {
-        "request_key": request.GET.get("request_key", ""), "ready": False,
+        "request_key": request.GET.get("request_key", ""),
+        "ready": False,
         "message": "Select a series, loan date and collateral metal to check prices.",
-        "can_manage_loan_setup": request.loans_workspace_access.can("workspace.settings.manage"),
+        "can_manage_loan_setup": request.loans_workspace_access.can(
+            "workspace.settings.manage"
+        ),
         "maximum_quote_age_days": maximum_quote_age_days(request.loans_workspace.pk),
     }
     if form.is_valid():
         values = form.cleaned_data
-        series = get_object_or_404(LoanSeries, pk=values["series"], workspace=request.loans_workspace)
+        today = timezone.localdate()
+        delayed_entry = (
+            current_state_lending_enabled(request.loans_workspace)
+            and values["as_of"] < today
+        )
+        series = get_object_or_404(
+            LoanSeries, pk=values["series"], workspace=request.loans_workspace
+        )
         try:
             policy = resolve_pawn_loan_economic_policy(
-                workspace_id=request.loans_workspace.pk, license_id=series.license_id,
+                workspace_id=request.loans_workspace.pk,
+                license_id=series.license_id,
                 series_id=series.pk,
                 as_of_date=values["as_of"],
             )
-            context["interest_rates"] = [resolve_pawn_metal_interest_rate_policy(
-                workspace_id=request.loans_workspace.pk, license_id=series.license_id, series_id=series.pk,
-                metal=metal, as_of_date=values["as_of"]) for metal in values["metals"]]
+            context["interest_rates"] = [
+                resolve_pawn_metal_interest_rate_policy(
+                    workspace_id=request.loans_workspace.pk,
+                    license_id=series.license_id,
+                    series_id=series.pk,
+                    metal=metal,
+                    as_of_date=values["as_of"],
+                )
+                for metal in values["metals"]
+            ]
         except ValueError:
-            context["message"] = "A calculation or monthly interest policy is missing for this series and loan date. Review Economic Setup."
+            context["message"] = (
+                "A calculation or monthly interest policy is missing for this series and loan date. Review Economic Setup."
+            )
         else:
-            needs_rates = policy.valuation_method != ValuationMethod.LATEST_APPRAISAL.value
-            if needs_rates:
+            needs_rates = (
+                policy.valuation_method != ValuationMethod.LATEST_APPRAISAL.value
+            )
+            if needs_rates and not delayed_entry:
                 try:
                     require_current_origination_date(values["as_of"])
                 except ValueError as exc:
                     context["date_error"] = str(exc)
-            rows = get_metal_rate_readiness(
-                workspace=request.loans_workspace, as_of_date=values["as_of"], metals=values["metals"],
-            ) if needs_rates else []
+            rows = (
+                get_metal_rate_readiness(
+                    workspace=request.loans_workspace,
+                    as_of_date=values["as_of"],
+                    metals=values["metals"],
+                )
+                if needs_rates
+                else []
+            )
             context.update(
                 ready=not needs_rates or all(row["usable"] for row in rows),
-                needs_rates=needs_rates, rows=rows, as_of=values["as_of"],
+                needs_rates=needs_rates,
+                rows=rows,
+                as_of=values["as_of"],
                 valuation_method=policy.valuation_method,
-                approval_ready=not needs_rates or (values["as_of"] == timezone.localdate() and all(row["fresh"] for row in rows)),
-                message="" if needs_rates else "This policy uses staff appraisal only; a metal price is not required.",
+                approval_ready=not needs_rates
+                or (
+                    all(row["usable"] for row in rows)
+                    if delayed_entry
+                    else values["as_of"] == today and all(row["fresh"] for row in rows)
+                ),
+                delayed_entry=delayed_entry,
+                message=(
+                    ""
+                    if needs_rates
+                    else "This policy uses staff appraisal only; a metal price is not required."
+                ),
             )
     response = render(request, "loans/pawn/_rate_readiness.html", context)
     response["Cache-Control"] = "no-store"
