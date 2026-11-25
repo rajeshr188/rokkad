@@ -31,7 +31,8 @@ settlements continue through their existing workflow.
 Bulk release defaults to today’s collection in current-state workspaces. The
 completed-settlement option stays available on legacy routes and is hidden
 from ordinary current-state bulk release. One confirmation covers batch payment
-and handover. Collector details open only for exceptions.
+and handover. Collector details open only for exceptions. An earlier release
+blocked by a legacy balance links directly to its completed-settlement form.
 The review puts the combined settlement first, shows each balance date and
 links to the loan’s payoff check. Custody, payment confirmation and atomic
 settlement rules still apply. Appraisal-only New Loan calculates against the staff appraisal without
