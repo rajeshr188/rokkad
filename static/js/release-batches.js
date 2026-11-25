@@ -28,7 +28,7 @@
     }
   });
   document.addEventListener('submit', event => {
-    if (event.target.id === 'batch-confirm' && event.target.querySelector('button[type=submit]').disabled) {
+    if (event.target.id === 'batch-confirm' && event.target.querySelector('button[type=submit]')?.disabled) {
       event.preventDefault();
     }
   });

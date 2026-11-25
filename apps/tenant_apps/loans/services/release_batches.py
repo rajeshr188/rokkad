@@ -8,10 +8,12 @@ from decimal import Decimal
 from django.core import signing
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Prefetch
 from django.utils import timezone
 
 from apps.tenancy.context import current_workspace_id
 from apps.tenant_apps.loans.models import (
+    PawnCollateralItem,
     PawnLoan,
     PawnLoanCurrentBalance,
     PawnReleaseBatch,
@@ -58,8 +60,15 @@ def _loans(workspace, ids, *, lock=False):
     if lock:
         queryset = queryset.select_for_update(of=("self",))
     loans = list(
-        queryset.select_related("borrower", "license", "series").prefetch_related(
-            "collateral_items__photos"
+        queryset.select_related(
+            "workspace", "borrower", "license", "series", "current_balance"
+        ).prefetch_related(
+            Prefetch(
+                "collateral_items",
+                queryset=PawnCollateralItem.objects.prefetch_related(
+                    Prefetch("photos", to_attr="release_photos")
+                ),
+            )
         )
     )
     if len(loans) != len(ids):

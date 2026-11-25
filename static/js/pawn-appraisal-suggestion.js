@@ -31,7 +31,7 @@ function initPawnAppraisalSuggestion() {
     panel.className = 'form-text';
     panel.setAttribute('role', 'status');
     panel.setAttribute('aria-live', 'polite');
-    panel.setAttribute('hx-params', 'metal,gross_weight,net_weight,purity,as_of,request_key,series,appraisal,principal,show_metal_estimate');
+    panel.setAttribute('hx-params', 'metal,gross_weight,net_weight,purity,as_of,request_key,series,appraisal,principal,current_state_entry');
     const guidance = row.querySelector('[data-direct-valuation-guidance]');
     if (guidance) guidance.append(panel);
     else input.insertAdjacentElement('afterend', panel);
@@ -78,7 +78,7 @@ function initPawnAppraisalSuggestion() {
       as_of: date.value, request_key: state.key,
       series: series?.value || '', appraisal: state.input.value,
       principal: field(row, 'allocated_principal').value,
-      show_metal_estimate: currentState ? '1' : '',
+      current_state_entry: currentState ? '1' : '',
     };
     if (row.hidden || field(row, 'DELETE')?.checked) { state.panel.replaceChildren(); return; }
     if (!values.as_of || !values.gross_weight || !values.net_weight || !values.purity) {
