@@ -107,7 +107,7 @@ def _quote_row(loan, actor, *, effective_date):
         }
     if effective_date != timezone.localdate():
         raise ValueError(
-            "Use the completed-settlement option for an earlier legacy release."
+            "This loan has a legacy balance. Record its earlier settlement through the legacy release form."
         )
     quote = preview_pawn_loan_full_release(loan.pk, as_of_date=effective_date)
     if quote.blockers or quote.minimum_settlement is None:
@@ -157,7 +157,15 @@ def preview_release_batch(*, workspace, actor, loan_ids, effective_date=None):
     rows, signed_rows = [], []
     total = Decimal("0")
     for loan in _loans(workspace, _ids(loan_ids)):
-        row = {"loan": loan}
+        balance = getattr(loan, "current_balance", None)
+        row = {
+            "loan": loan,
+            "earlier_legacy_release": effective_date < today
+            and (
+                balance is None
+                or balance.source != PawnLoanCurrentBalance.Source.CURRENT_STATE
+            ),
+        }
         try:
             evidence, amounts = _quote_row(loan, actor, effective_date=effective_date)
             row.update(amounts)
