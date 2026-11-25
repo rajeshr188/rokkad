@@ -118,9 +118,7 @@ def create(request, *, loan_ids=None):
     context = {
         "is_unified_closing": True,
         "closing_purpose": purpose,
-        "closing_single_path": current_workspace
-        and purpose == "CURRENT"
-        and all(_is_current_state(loan) for loan in loans),
+        "closing_single_path": current_workspace and purpose == "CURRENT",
         "closing_settlement_date": settlement_date,
         "closing_today": today,
         "closure_purpose": purpose,

@@ -27,12 +27,15 @@
 <details class="mb-3"><summary>Collateral to return ({{ row.loan.collateral_items.all|length }})</summary><div class="d-flex flex-wrap gap-3 mt-2">{% for item in row.loan.collateral_items.all %}<div class="border rounded p-2">{% with photo=item.release_photos|last %}{% if photo %}<img width="64" height="64" style="object-fit:cover" alt="{{ item.description }}" src="{% url 'workspace_loans:pawn_collateral_photo_document' request.workspace.slug row.loan.pk item.pk photo.pk %}?inline=1">{% endif %}{% endwith %}<span>{{ item.description }} &middot; {{ item.net_weight|compact_decimal }} g</span><div class="small text-muted">CI-{{ item.public_id }} &middot; {{ item.get_custody_state_display }}</div></div>{% endfor %}</div></details>
 {% if not row.error %}<div class="collector-fields" data-borrower="{{ row.loan.borrower.display_name }}">
 {{ row.collector_form.loan_id }}{{ row.collector_form.non_field_errors }}
-<p class="small">Borrower collecting: <strong>{{ row.loan.borrower.display_name }}</strong>. Select another person below if applicable.</p>
-<div class="row g-3"><div class="col-md-4">{{ row.collector_form.collector_type.label_tag }}{{ row.collector_form.collector_type }}</div>
+{% if closing_single_path %}<details {% if row.collector_form.collector_type.value == 'other' or row.collector_form.errors %}open{% endif %}>
+<summary>Another collector</summary>{% else %}
+<p class="small">Borrower collecting: <strong>{{ row.loan.borrower.display_name }}</strong>. Select another person below if applicable.</p>{% endif %}
+<div class="row g-3"><div class="col-md-4">{{ row.collector_form.collector_type.label_tag }}{{ row.collector_form.collector_type }}{{ row.collector_form.collector_type.errors }}</div>
 <div class="col-md-4 collector-other">{{ row.collector_form.collector_name.label_tag }}{{ row.collector_form.collector_name }}{{ row.collector_form.collector_name.errors }}</div>
 <div class="col-md-4 collector-other">{{ row.collector_form.relationship.label_tag }}{{ row.collector_form.relationship }}{{ row.collector_form.relationship.errors }}</div>
 <div class="col-12 collector-other">{{ row.collector_form.authorization_note.label_tag }}{{ row.collector_form.authorization_note }}{{ row.collector_form.authorization_note.errors }}</div>
-<div class="col-12">{{ row.collector_form.handover_confirmed }} {{ row.collector_form.handover_confirmed.label_tag }}{{ row.collector_form.handover_confirmed.errors }}</div></div>
+{% if not closing_single_path %}<div class="col-12">{{ row.collector_form.handover_confirmed }} {{ row.collector_form.handover_confirmed.label_tag }}{{ row.collector_form.handover_confirmed.errors }}</div>{% endif %}
+</div>{% if closing_single_path %}</details>{% endif %}
 </div>{% endif %}</div></section>
 {% endfor %}
 {% if preview.ready %}<div class="card"><div class="card-body">
