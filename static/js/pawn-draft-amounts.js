@@ -19,6 +19,7 @@ function initPawnDraftAmounts() {
       'collateral-TOTAL_FORMS': value('collateral-TOTAL_FORMS'),
       'collateral-INITIAL_FORMS': value('collateral-INITIAL_FORMS') || '0',
     });
+    if (form.elements.namedItem('confirm_ltv_exception')?.checked) data.set('confirm_ltv_exception', 'on');
     let complete = !!data.get('series') && !!data.get('loan_date'), active = 0;
     rows.querySelectorAll('[data-collateral-form]').forEach(row => {
       const field = key => row.querySelector(`[name$="-${key}"]`);

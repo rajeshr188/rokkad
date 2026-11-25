@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, ROUND_DOWN, ROUND_UP
 
 from django.utils import timezone
 
@@ -43,6 +43,7 @@ class ResolvedPawnDraftEconomics:
     evaluated_at: datetime
     maximum_quote_age_days: int | None = None
     effective_ltv_ratio: Decimal | None = None
+    confirmed_ltv_exception: bool = False
 
 
 def resolve_pawn_draft_economics(
@@ -57,6 +58,7 @@ def resolve_pawn_draft_economics(
     ltv_override_ratio=None,
     ltv_override_reason="",
     for_preparation=False,
+    confirm_ltv_exception=False,
 ) -> ResolvedPawnDraftEconomics:
     collateral = tuple(collateral)
     if historical_context is not None:
@@ -202,15 +204,35 @@ def resolve_pawn_draft_economics(
         )
         for fee in fee_policies
     )
-    economics = calculate_pawn_disbursal_economics(
-        tranches,
+    terms = dict(
         valuation_method=policy.valuation_method,
-        maximum_ltv_ratio=applied_ltv,
         advance_interest_periods=policy.advance_interest_periods,
         fees=fee_inputs,
         currency_quantum=policy.currency_quantum,
         interest_policy_version=2,
         validate_valuation=not for_preparation,
+    )
+    if confirm_ltv_exception:
+        # Keep the existing 100% ceiling and calculate the smallest stored
+        # ratio that supports every item, using the model's six decimal places.
+        evaluated = calculate_pawn_disbursal_economics(
+            tranches, maximum_ltv_ratio=Decimal("1"), **terms
+        )
+        if any(
+            item.allocated_principal
+            > (item.selected_value * applied_ltv).quantize(
+                policy.currency_quantum, rounding=ROUND_DOWN
+            )
+            for item in evaluated.tranches
+        ):
+            applied_ltv = max(
+                item.allocated_principal / item.selected_value
+                for item in evaluated.tranches
+            ).quantize(Decimal("0.000001"), rounding=ROUND_UP)
+        else:
+            confirm_ltv_exception = False
+    economics = calculate_pawn_disbursal_economics(
+        tranches, maximum_ltv_ratio=applied_ltv, **terms
     )
     return ResolvedPawnDraftEconomics(
         economics=economics,
@@ -221,6 +243,7 @@ def resolve_pawn_draft_economics(
         evaluated_at=evaluated_at,
         maximum_quote_age_days=quote_age,
         effective_ltv_ratio=applied_ltv,
+        confirmed_ltv_exception=confirm_ltv_exception,
     )
 
 
