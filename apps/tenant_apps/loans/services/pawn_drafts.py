@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
@@ -73,6 +73,7 @@ class CreatePawnDraftCommand:
     ltv_override_reason: str = ""
     defer_approval_checks: bool = False
     use_recorded_terms: bool = False
+    confirm_ltv_exception: bool = False
 
 
 @dataclass(frozen=True)
@@ -214,8 +215,17 @@ def _create_pawn_draft(
         series, as_of_date=command.loan_date if command.use_recorded_terms else None
     )
     _require_interest_override_access(license.workspace, actor, command.collateral)
-    from .ltv_exceptions import require_change
+    from .ltv_exceptions import ACTION, require_change
 
+    if command.confirm_ltv_exception:
+        if (
+            command.use_recorded_terms
+            or command.defer_approval_checks
+            or command.ltv_override_ratio is not None
+            or command.ltv_override_reason
+        ):
+            raise PawnDraftError("Use LTV confirmation when recording a new loan.")
+        require_workspace_action(license.workspace, actor, ACTION)
     require_change(
         license.workspace,
         actor,
@@ -236,8 +246,15 @@ def _create_pawn_draft(
             ltv_override_ratio=command.ltv_override_ratio,
             ltv_override_reason=command.ltv_override_reason,
             for_preparation=command.defer_approval_checks,
+            confirm_ltv_exception=command.confirm_ltv_exception,
         )
     )
+    if resolved and resolved.confirmed_ltv_exception:
+        command = replace(
+            command,
+            ltv_override_ratio=resolved.effective_ltv_ratio,
+            ltv_override_reason="Confirmed above the policy limit at loan entry.",
+        )
     principal_amount, monthly_interest_rate = _aggregate_terms(command, resolved)
     if command.use_recorded_terms:
         allocations = [item.allocated_principal for item in command.collateral]
@@ -298,6 +315,15 @@ def _create_pawn_draft(
             "draft": _draft_snapshot(loan, collateral),
         },
     )
+    if resolved and resolved.confirmed_ltv_exception:
+        eligible_value = sum(
+            item.selected_value for item in resolved.economics.tranches
+        )
+        loan.entry_ltv_confirmation = {
+            "policy_ltv_ratio": str(resolved.economic_policy.maximum_ltv_ratio),
+            "actual_loan_ltv_ratio": str(principal_amount / eligible_value),
+            "approved_item_ltv_ratio": str(resolved.effective_ltv_ratio),
+        }
     return loan
 
 
@@ -650,10 +676,15 @@ def _resolve_new_economics(
     ltv_override_ratio=None,
     ltv_override_reason="",
     for_preparation=False,
+    confirm_ltv_exception=False,
 ):
     allocations = [item.allocated_principal for item in collateral]
     if not any(value is not None for value in allocations):
-        if ltv_override_ratio is not None or ltv_override_reason:
+        if (
+            ltv_override_ratio is not None
+            or ltv_override_reason
+            or confirm_ltv_exception
+        ):
             raise PawnDraftError(
                 "LTV exceptions require allocated collateral principal and a policy."
             )
@@ -673,6 +704,7 @@ def _resolve_new_economics(
         ltv_override_ratio=ltv_override_ratio,
         ltv_override_reason=ltv_override_reason,
         for_preparation=for_preparation,
+        confirm_ltv_exception=confirm_ltv_exception,
     )
 
 

@@ -70,13 +70,43 @@ def collateral_appraisal_suggestion(request):
     }
     if form.is_valid():
         data = form.cleaned_data
-        lookup = get_latest_commodity_valuation_rate(
-            commodity_code=data["metal"],
-            as_of=origination_quote_cutoff(data["as_of"]),
-            currency="INR",
-            purity="24k",
+        show_metal_estimate = request.GET.get("show_metal_estimate") == "1"
+        current_workspace = current_state_lending_enabled(request.loans_workspace)
+        new_current_loan = current_workspace and (
+            request.GET.get("current_state_entry") == "1" or show_metal_estimate
         )
-        if lookup.status == RATE_FOUND and lookup.rate.buying_rate > 0:
+        policy = None
+        if data.get("series"):
+            series = get_object_or_404(
+                LoanSeries, pk=data["series"], workspace=request.loans_workspace
+            )
+            try:
+                policy = resolve_pawn_loan_economic_policy(
+                    workspace_id=request.loans_workspace.pk,
+                    license_id=series.license_id,
+                    series_id=series.pk,
+                    as_of_date=data["as_of"],
+                )
+            except ValueError as exc:
+                context["ltv_message"] = str(exc)
+        appraisal_only = (
+            policy and policy.valuation_method == ValuationMethod.LATEST_APPRAISAL
+        )
+        lookup = None
+        if not (new_current_loan and data.get("series") and policy is None) and (
+            not appraisal_only or show_metal_estimate
+        ):
+            lookup = get_latest_commodity_valuation_rate(
+                commodity_code=data["metal"],
+                as_of=origination_quote_cutoff(data["as_of"]),
+                currency="INR",
+                purity="24k",
+            )
+        if (
+            lookup is not None
+            and lookup.status == RATE_FOUND
+            and lookup.rate.buying_rate > 0
+        ):
             value = (
                 lookup.rate.buying_rate
                 * data["net_weight"]
@@ -89,36 +119,30 @@ def collateral_appraisal_suggestion(request):
                 context["message"] = (
                     "The calculated amount is too large. Check weights and rate."
                 )
-        else:
+        elif lookup is not None:
             context["message"] = (
                 "No usable INR pure-metal buying price per gram on or before the loan date. Check Metal prices for this loan above. A manual appraisal alone does not satisfy a policy requiring a metal price."
             )
-        if data.get("series"):
-            series = get_object_or_404(
-                LoanSeries, pk=data["series"], workspace=request.loans_workspace
-            )
+        if policy is not None:
             try:
-                policy = resolve_pawn_loan_economic_policy(
-                    workspace_id=request.loans_workspace.pk,
-                    license_id=series.license_id,
-                    series_id=series.pk,
-                    as_of_date=data["as_of"],
-                )
                 context["ltv_percent"] = policy.maximum_ltv_ratio * 100
                 method = ValuationMethod(policy.valuation_method)
                 calculated = None
-                if lookup.status == RATE_FOUND and lookup.rate.buying_rate > 0:
+                if (
+                    lookup is not None
+                    and lookup.status == RATE_FOUND
+                    and lookup.rate.buying_rate > 0
+                ):
                     calculated = (
                         lookup.rate.buying_rate
                         * data["net_weight"]
                         * data["purity"]
                         / 100
                     ).quantize(policy.currency_quantum, rounding=ROUND_DOWN)
-                delayed_entry = (
-                    current_state_lending_enabled(request.loans_workspace)
-                    and data["as_of"] < timezone.localdate()
+                entry_valuation = new_current_loan or (
+                    current_workspace and data["as_of"] < timezone.localdate()
                 )
-                if method != ValuationMethod.LATEST_APPRAISAL and not delayed_entry:
+                if method != ValuationMethod.LATEST_APPRAISAL and not entry_valuation:
                     limit = maximum_quote_age_days(request.loans_workspace.pk)
                     status, _ = evidence_freshness(
                         value=(
@@ -141,7 +165,7 @@ def collateral_appraisal_suggestion(request):
                     # Staff appraisal is the input, not an automatically applied
                     # market-price suggestion for this lending method.
                     estimate = context.pop("value", None)
-                    if request.GET.get("show_metal_estimate") == "1":
+                    if show_metal_estimate:
                         context["metal_estimate"] = estimate
                         context["metal_estimate_message"] = context["message"]
                     context.update(
@@ -157,8 +181,24 @@ def collateral_appraisal_suggestion(request):
                     policy.currency_quantum, rounding=ROUND_DOWN
                 )
                 context.update(
+                    current_state_entry=new_current_loan,
                     maximum_principal=maximum,
                     selected_value=selected,
+                    requested_ltv_percent=(
+                        data["principal"] / selected * 100
+                        if data.get("principal") is not None and selected > 0
+                        else None
+                    ),
+                    principal_above_limit=(
+                        data["principal"] - maximum
+                        if data.get("principal") is not None
+                        else None
+                    ),
+                    above_collateral_value=(
+                        new_current_loan
+                        and data.get("principal") is not None
+                        and data["principal"] > selected
+                    ),
                     above_limit=data.get("principal") is not None
                     and data["principal"] > maximum,
                 )

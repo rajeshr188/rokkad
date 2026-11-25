@@ -17,10 +17,11 @@ class FeeCalculationType(StringEnum):
 class CollateralEconomicsError(ValueError):
     """Economic validation failure with optional form-addressable context."""
 
-    def __init__(self, message, *, reference=None, field=None):
+    def __init__(self, message, *, reference=None, field=None, eligible_value=None):
         super().__init__(message)
         self.reference = str(reference) if reference is not None else None
         self.field = field
+        self.eligible_value = eligible_value
 
 
 @dataclass(frozen=True)
@@ -232,6 +233,7 @@ def _calculate_tranche(
             f"Collateral {item.reference} allocation {principal} exceeds its maximum {maximum} at the configured LTV.",
             reference=item.reference,
             field="allocated_principal",
+            eligible_value=selected,
         )
     monthly = (principal * rate / Decimal("100")).quantize(
         quantum, rounding=ROUND_HALF_UP

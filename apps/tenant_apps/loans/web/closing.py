@@ -1,12 +1,16 @@
 """Closing selection is independent of loan origin; services retain posting authority."""
 
+from datetime import date
+
 from django.http import HttpResponseBadRequest, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from apps.tenant_apps.loans.access import loans_action_required
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.models import PawnLoan, PawnLoanCurrentBalance
 from apps.tenant_apps.loans.services.paper_closures import MAX_PAPER_LOANS
 from apps.tenant_apps.loans.services.release_batches import MAX_BATCH_LOANS
@@ -44,11 +48,23 @@ def _is_current_state(loan):
 @never_cache
 def create(request, *, loan_ids=None):
     data = request.POST if request.method == "POST" else request.GET
-    purpose = data.get("purpose", "")
+    current_workspace = current_state_lending_enabled(request.loans_workspace)
+    purpose = data.get(
+        "purpose", "CURRENT" if current_workspace and request.method == "GET" else ""
+    )
     if purpose not in ("", "CURRENT", "PAPER") or (
         request.method == "POST" and not purpose
     ):
         return HttpResponseBadRequest("Choose how the settlement is being recorded.")
+    today = timezone.localdate()
+    settlement_date = today
+    if request.method == "GET" and purpose == "CURRENT" and data.get("settlement_date"):
+        try:
+            settlement_date = date.fromisoformat(data["settlement_date"])
+        except ValueError:
+            return HttpResponseBadRequest("Enter a valid settlement date.")
+        if settlement_date > today:
+            return HttpResponseBadRequest("Settlement date cannot be in the future.")
     raw_ids = data.getlist("loans") if loan_ids is None else loan_ids
     limit = MAX_BATCH_LOANS if purpose == "CURRENT" else MAX_PAPER_LOANS
     try:
@@ -64,11 +80,23 @@ def create(request, *, loan_ids=None):
     )
     if len(loans) != len(ids):
         raise Http404("Selected loans were not found in this workspace.")
+    if (
+        current_workspace
+        and loan_ids
+        and not data.get("purpose")
+        and not any(_is_current_state(loan) for loan in loans)
+    ):
+        purpose = ""
     if purpose == "PAPER" and any(_is_current_state(loan) for loan in loans):
         return HttpResponseBadRequest(
-            "Use collect and release for current-state loans."
+            "For current-state loans, use Collect and release and select the actual settlement date."
         )
-    if len(loans) == 1 and _is_current_state(loans[0]):
+    if (
+        len(loans) == 1
+        and _is_current_state(loans[0])
+        and settlement_date == today
+        and not data.get("quote_token")
+    ):
         return redirect(_current_state_release_url(request, loans[0]))
     if (
         request.method == "POST"
@@ -90,6 +118,8 @@ def create(request, *, loan_ids=None):
     context = {
         "is_unified_closing": True,
         "closing_purpose": purpose,
+        "closing_settlement_date": settlement_date,
+        "closing_today": today,
         "closure_purpose": purpose,
         "closing_selected_loans": loans,
         "closing_action_url": reverse(
@@ -107,7 +137,7 @@ def create(request, *, loan_ids=None):
         from .paper_closures import create as completed
 
         return completed(request, closing_context=context)
-    if len(ids) == 1:
+    if len(ids) == 1 and settlement_date == today and not data.get("quote_token"):
         # Retain the ordinary single-loan interest concession and retry contract.
         from .pawn_release_actions import pawn_loan_release_full
 
