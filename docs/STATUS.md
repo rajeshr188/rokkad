@@ -7,6 +7,15 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Current-state Loan Setup consolidation
+
+The Loan Setup page groups register administration, workspace lending defaults
+and counter preferences. The existing forms still edit the policy and print
+settings. New Loan and Renewal resolve the applicable repayment type internally
+instead of asking staff to choose a product. Read-only inventory found one active
+GOLD-FLEXIBLE version in JCL, JSK and Lakshmi. Existing product-version references
+and historical readers remain available. Funding Loans stays available for future integration.
+
 ## Actual settlement date in bulk release
 
 Staff can review and record a current-state batch using the actual day of

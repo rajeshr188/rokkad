@@ -167,9 +167,12 @@ class PawnDraftForm(forms.Form):
         instance=None,
         can_override_ltv=False,
         confirm_ltv=False,
+        automatic_product=False,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
+        self.automatic_product = automatic_product
+        self.product_workspace = workspace
         self.fields["borrower"].widget.data_url = reverse(
             "workspace_party:party_autocomplete", args=[workspace.slug]
         )
@@ -212,6 +215,8 @@ class PawnDraftForm(forms.Form):
             self.fields["product_version"].disabled = instance.loan_number is not None
         elif not self.is_bound:
             self._select_single_options()
+        if automatic_product:
+            del self.fields["product_version"]
         for name in ("ltv_override_ratio", "ltv_override_reason"):
             if confirm_ltv:
                 del self.fields[name]
@@ -235,6 +240,15 @@ class PawnDraftForm(forms.Form):
 
     def clean(self):
         values = super().clean()
+        if self.automatic_product and values.get("loan_date"):
+            from .services.product_catalog import current_state_product_version
+
+            try:
+                values["product_version"] = current_state_product_version(
+                    self.product_workspace.pk, values["loan_date"]
+                )
+            except ValueError as exc:
+                self.add_error(None, str(exc))
         if values.get("ltv_override_ratio") is not None and not values.get(
             "ltv_override_reason"
         ):
@@ -287,7 +301,7 @@ class PawnDraftForm(forms.Form):
                 self.fields["series"].help_text = _(
                     "Selected automatically; check it matches the loan date."
                 )
-        if "product_version" not in self.initial:
+        if not self.automatic_product and "product_version" not in self.initial:
             candidates = list(
                 self.fields["product_version"]
                 .queryset.filter(

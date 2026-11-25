@@ -188,4 +188,5 @@ def common_entry_fields(form, purpose):
     return {
         semantic_name: form[ENTRY_FIELD_NAMES[semantic_name][purpose]]
         for semantic_name in ENTRY_FIELD_NAMES
+        if ENTRY_FIELD_NAMES[semantic_name][purpose] in form.fields
     }

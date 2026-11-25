@@ -14,6 +14,18 @@ rejected experiments or expired release windows active.
 
 ## Current sequence
 
+### Deep cleanup after the current-state release
+
+Release the verified LTV, price and dated bulk-release changes separately from
+Loan Setup consolidation. Keep historical records, document readers and legacy
+tables. Inventory their remaining callers before closing additional write paths.
+
+Funding Loans remains available for future integration. Exclude its runtime,
+tables, routes and related controls from retirement. Evaluate Khata and
+physical verification separately using workspace usage and their dependencies.
+Keep the Business Data workbook and operational messaging that still has
+live consumers.
+
 ### Current-state lending transition
 
 1. **Checkpoint the decision without runtime change.** Review the new

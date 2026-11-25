@@ -73,7 +73,7 @@ function initPawnRateReadiness() {
         if (result?.dataset.requestKey === String(requestKey)) {
           const label = result.querySelector('[data-rate-summary]')?.textContent.trim();
           showStatus(label || 'Price check unavailable', !label || result.dataset.attention === 'true');
-          panel.hidden = result.dataset.valuationMethod === 'LATEST_APPRAISAL';
+          panel.hidden = result.dataset.valuationMethod === 'LATEST_APPRAISAL' && result.dataset.attention !== 'true';
           form.dataset.valuationMethod = result.dataset.valuationMethod || '';
         }
         rows.querySelectorAll('[data-collateral-form]').forEach(row => {

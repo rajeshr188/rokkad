@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 
 from .action_access import require_setup_administration
 from apps.orgs.audit import AuditLog
@@ -35,6 +35,30 @@ class DefaultProductDefinition:
 
 
 PRIMARY_PRODUCT_CODE = "GOLD-FLEXIBLE"
+
+
+def current_state_product_version(workspace_id, loan_date):
+    candidates = (
+        LoanProductVersion.objects.filter(
+            workspace_id=workspace_id,
+            product__workspace_id=workspace_id,
+            product__is_active=True,
+            status=LoanProductVersionStatus.ACTIVE.value,
+            repayment_structure__in=(
+                LoanRepaymentStructure.SINGLE_PAYMENT_BULLET.value,
+                LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value,
+            ),
+        )
+        .filter(Q(available_from__isnull=True) | Q(available_from__lte=loan_date))
+        .filter(Q(available_until__isnull=True) | Q(available_until__gte=loan_date))
+    )
+    preferred = list(candidates.filter(product__code=PRIMARY_PRODUCT_CODE)[:2])
+    available = preferred or list(candidates[:2])
+    if len(available) != 1:
+        raise LoanProductCatalogError(
+            "Set up one applicable flexible repayment type for this loan date."
+        )
+    return available[0]
 
 
 DEFAULT_PRODUCTS = (
