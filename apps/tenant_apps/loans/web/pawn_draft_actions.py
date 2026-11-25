@@ -97,6 +97,13 @@ def pawn_draft_amounts(request):
         )
     else:
         request.loans_workspace_access.require("data.create")
+    from apps.tenant_apps.loans.current_state_rollout import (
+        current_state_lending_enabled,
+    )
+
+    current_entry = loan is None and current_state_lending_enabled(
+        request.loans_workspace
+    )
     identity = forms.IntegerField(min_value=0)
     try:
         key = identity.clean(request.POST.get("request_key"))
@@ -119,6 +126,7 @@ def pawn_draft_amounts(request):
         request.POST,
         workspace=request.loans_workspace,
         instance=loan,
+        confirm_ltv=current_entry,
         can_override_ltv=request.loans_workspace_access.can("loan.ltv.override"),
     )
     for name in ("borrower", "product_version", "tenure_months"):
@@ -156,7 +164,12 @@ def pawn_draft_amounts(request):
             "can_override_interest": request.loans_workspace_access.can("loan.approve")
         },
     )
-    context = {"request_key": key, "amounts_state": "incomplete", "amounts_errors": []}
+    context = {
+        "request_key": key,
+        "amounts_state": "incomplete",
+        "amounts_errors": [],
+        "current_state_entry": current_entry,
+    }
     form_valid, rows_valid = form.is_valid(), formset.is_valid()
     if not form_valid or not rows_valid:
         errors = []
@@ -201,6 +214,9 @@ def pawn_draft_amounts(request):
                 collateral=collateral,
                 ltv_override_ratio=form.cleaned_data.get("ltv_override_ratio"),
                 ltv_override_reason=form.cleaned_data.get("ltv_override_reason", ""),
+                confirm_ltv_exception=form.cleaned_data.get(
+                    "confirm_ltv_exception", False
+                ),
             )
         except (ValueError, ValidationError) as exc:
             context.update(amounts_state="attention", amounts_errors=[str(exc)])
@@ -272,6 +288,7 @@ def pawn_loan_create(request):
         request.POST if request.method == "POST" else None,
         workspace=request.loans_workspace,
         initial=initial,
+        confirm_ltv=current_state,
         can_override_ltv=request.loans_workspace_access.can("loan.ltv.override"),
     )
     if presentation["entry_changing"] and not form.data.get("tenure_months"):
@@ -368,6 +385,7 @@ def pawn_loan_create(request):
                     collateral=command.collateral,
                     ltv_override_ratio=command.ltv_override_ratio,
                     ltv_override_reason=command.ltv_override_reason,
+                    confirm_ltv_exception=command.confirm_ltv_exception,
                 )
             elif request.POST.get("action") == "complete":
                 if completion_form.is_valid():
@@ -861,7 +879,19 @@ def _add_pawn_draft_error(form, formset, exc):
             pass
         else:
             if exc.field in item_form.fields:
-                item_form.add_error(exc.field, str(exc))
+                message = str(exc)
+                if (
+                    exc.eligible_value is not None
+                    and "confirm_ltv_exception" in form.fields
+                ):
+                    if (
+                        item_form.cleaned_data["allocated_principal"]
+                        > exc.eligible_value
+                    ):
+                        message += " Reduce the principal to the eligible collateral value or less."
+                    elif not form.cleaned_data.get("confirm_ltv_exception"):
+                        message += " Tick Proceed above the LTV limit and save again, or reduce the principal."
+                item_form.add_error(exc.field, message)
                 return
     form.add_error(None, str(exc))
 
@@ -918,6 +948,7 @@ def _create_command(workspace_id, form, formset):
         collateral=collateral_draft_inputs(formset),
         ltv_override_ratio=data.get("ltv_override_ratio"),
         ltv_override_reason=data.get("ltv_override_reason", ""),
+        confirm_ltv_exception=data.get("confirm_ltv_exception", False),
     )
 
 

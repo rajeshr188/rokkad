@@ -7,12 +7,44 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Actual settlement date in bulk release
+
+Staff can review and record a current-state batch using the actual day of
+payment and handover. The date must fall on or after each recorded balance
+date, which includes its latest payment. The selected date and balance are
+checked again at confirmation. Earlier releases retain the business date
+without inventing a handover time. Workbook restore keeps date-only returns
+when the returned collateral is linked to the release. Legacy completed
+settlements continue through their existing workflow.
+
+## Bulk release and New Loan cleanup (25 November 2026)
+
+Bulk release defaults to today’s collection in current-state workspaces. The
+existing completed-settlement option stays visible for legacy loans.
+The review puts the combined settlement first, shows each balance date and
+links to the loan’s payoff check. Custody, payment confirmation and atomic
+settlement rules still apply. Appraisal-only New Loan calculates against the staff appraisal without
+automatically looking up metal prices. Market-based policies still require the
+applicable quote, and monthly interest policy is resolved once per metal.
+
+## Current-state loan entry LTV confirmation (25 November 2026)
+
+New Loan shows the configured limit, requested LTV and excess principal for
+each above-limit collateral item. An authorized user can confirm the exception
+with a checkbox. Changes to the principal or valuation clear the confirmation.
+Save recomputes the minimum effective limit needed across the items, retains
+the existing 100% ceiling, identifies amounts above it before confirmation, and
+records the policy limit and actual loan LTV
+with the origination actor and time. A rejected save explains when staff can
+confirm an exception and when the principal must be reduced. Legacy forms and
+risk policy are unchanged.
+
 ## Lakshmi previous-day loan entry (25 November 2026)
 
-The current-state price check and appraisal suggestion for earlier loan dates
-now use the same as-of lookup as the save. They accept a usable buying quote
-effective on or before the loan date, without applying the legacy same-day
-approval warning. Same-day and legacy quote guidance keep their existing rules.
+Current-state New Loan uses the same quote lookup in the price check and save.
+For today or an earlier date, a usable buying quote must be available as of
+the loan date. Quote age is informational and future loan dates are blocked.
+Legacy approval keeps its existing quote-age checks.
 Production read-only checks found usable 26 October quotes for Lakshmi on
 24 November, outside the seven-day legacy approval interval.
 

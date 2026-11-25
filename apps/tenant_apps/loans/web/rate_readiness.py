@@ -53,10 +53,14 @@ def pawn_valuation_readiness(request):
     if form.is_valid():
         values = form.cleaned_data
         today = timezone.localdate()
-        delayed_entry = (
-            current_state_lending_enabled(request.loans_workspace)
-            and values["as_of"] < today
-        )
+        current_state_entry = current_state_lending_enabled(
+            request.loans_workspace
+        ) and not request.GET.get("draft")
+        if current_state_entry and values["as_of"] > today:
+            context.update(date_error="Loan date cannot be in the future.", message="")
+            response = render(request, "loans/pawn/_rate_readiness.html", context)
+            response["Cache-Control"] = "no-store"
+            return response
         series = get_object_or_404(
             LoanSeries, pk=values["series"], workspace=request.loans_workspace
         )
@@ -85,7 +89,7 @@ def pawn_valuation_readiness(request):
             needs_rates = (
                 policy.valuation_method != ValuationMethod.LATEST_APPRAISAL.value
             )
-            if needs_rates and not delayed_entry:
+            if needs_rates and not current_state_entry:
                 try:
                     require_current_origination_date(values["as_of"])
                 except ValueError as exc:
@@ -108,10 +112,11 @@ def pawn_valuation_readiness(request):
                 approval_ready=not needs_rates
                 or (
                     all(row["usable"] for row in rows)
-                    if delayed_entry
+                    if current_state_entry
                     else values["as_of"] == today and all(row["fresh"] for row in rows)
                 ),
-                delayed_entry=delayed_entry,
+                current_state_entry=current_state_entry,
+                delayed_entry=current_state_entry and values["as_of"] < today,
                 message=(
                     ""
                     if needs_rates

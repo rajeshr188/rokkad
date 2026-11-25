@@ -161,7 +161,13 @@ class PawnDraftForm(forms.Form):
     )
 
     def __init__(
-        self, *args, workspace, instance=None, can_override_ltv=False, **kwargs
+        self,
+        *args,
+        workspace,
+        instance=None,
+        can_override_ltv=False,
+        confirm_ltv=False,
+        **kwargs,
     ):
         super().__init__(*args, **kwargs)
         self.fields["borrower"].widget.data_url = reverse(
@@ -207,7 +213,16 @@ class PawnDraftForm(forms.Form):
         elif not self.is_bound:
             self._select_single_options()
         for name in ("ltv_override_ratio", "ltv_override_reason"):
-            self.fields[name].disabled = not can_override_ltv
+            if confirm_ltv:
+                del self.fields[name]
+            else:
+                self.fields[name].disabled = not can_override_ltv
+        if confirm_ltv and can_override_ltv:
+            self.fields["confirm_ltv_exception"] = forms.BooleanField(
+                label=_("Proceed above the LTV limit"),
+                required=False,
+                widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            )
         for field in self.fields.values():
             field.widget.attrs.setdefault(
                 "class",

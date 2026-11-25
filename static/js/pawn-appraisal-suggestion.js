@@ -3,10 +3,26 @@ function initPawnAppraisalSuggestion() {
   const container = document.getElementById('collateral-formset');
   const date = document.getElementById('id_loan_date');
   const series = document.getElementById('id_series');
-  if (!container || !date || !window.htmx) return;
+  if (!container || !date || !window.htmx || container.dataset.appraisalInitialized) return;
+  container.dataset.appraisalInitialized = 'true';
   const form = container.closest('form');
   const currentState = !!container.closest('[data-new-loan-entry]')?.querySelector('[data-current-state-entry]');
+  const confirmation = form?.querySelector('[data-confirm-ltv]');
+  const checkbox = confirmation?.querySelector('input[type="checkbox"]');
   const states = new WeakMap();
+  function refreshConfirmation(reset = false) {
+    if (!checkbox) return;
+    const openRows = [...container.querySelectorAll('[data-collateral-form]')]
+      .filter(row => !row.hidden && !field(row, 'DELETE')?.checked);
+    const aboveLimit = openRows.some(row => states.get(row)?.panel.querySelector('[data-above-ltv-limit]'));
+    const aboveValue = openRows.some(row => states.get(row)?.panel.querySelector('[data-above-collateral-value]'));
+    const canConfirm = aboveLimit && !aboveValue;
+    confirmation.hidden = !canConfirm;
+    if ((reset || !canConfirm) && checkbox.checked) {
+      checkbox.checked = false;
+      checkbox.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+  }
   const field = (row, name) => row.querySelector(`[name$="-${name}"]`);
   function initialise(row) {
     if (states.has(row)) return states.get(row);
@@ -15,7 +31,7 @@ function initPawnAppraisalSuggestion() {
     panel.className = 'form-text';
     panel.setAttribute('role', 'status');
     panel.setAttribute('aria-live', 'polite');
-    panel.setAttribute('hx-params', 'metal,gross_weight,net_weight,purity,as_of,request_key,series,appraisal,principal,show_metal_estimate');
+    panel.setAttribute('hx-params', 'metal,gross_weight,net_weight,purity,as_of,request_key,series,appraisal,principal,current_state_entry');
     const guidance = row.querySelector('[data-direct-valuation-guidance]');
     if (guidance) guidance.append(panel);
     else input.insertAdjacentElement('afterend', panel);
@@ -29,7 +45,11 @@ function initPawnAppraisalSuggestion() {
     panel.addEventListener('htmx:afterSwap', () => {
       const result = panel.querySelector('[data-appraisal-result]');
       if (result?.dataset.requestKey !== String(state.key) || row.hidden) return;
-      if (!state.manual && result.dataset.value && form?.dataset.valuationMethod !== 'LATEST_APPRAISAL') fill(state, result.dataset.value);
+      const valuation = result.dataset.eligibleValue;
+      const changed = state.valuation !== undefined && state.valuation !== valuation;
+      state.valuation = valuation;
+      refreshConfirmation(changed);
+      if (state.input.value !== result.dataset.value && !state.manual && result.dataset.value && form?.dataset.valuationMethod !== 'LATEST_APPRAISAL') fill(state, result.dataset.value);
     });
     panel.addEventListener('click', event => {
       if (!event.target.closest('[data-apply-appraisal]')) return;
@@ -58,7 +78,7 @@ function initPawnAppraisalSuggestion() {
       as_of: date.value, request_key: state.key,
       series: series?.value || '', appraisal: state.input.value,
       principal: field(row, 'allocated_principal').value,
-      show_metal_estimate: currentState ? '1' : '',
+      current_state_entry: currentState ? '1' : '',
     };
     if (row.hidden || field(row, 'DELETE')?.checked) { state.panel.replaceChildren(); return; }
     if (!values.as_of || !values.gross_weight || !values.net_weight || !values.purity) {
@@ -66,6 +86,7 @@ function initPawnAppraisalSuggestion() {
       return;
     }
     state.panel.textContent = 'Checking buying rate…';
+    refreshConfirmation();
     state.timer = setTimeout(() => {
       htmx.ajax('GET', container.dataset.appraisalUrl, {source: state.panel, target: state.panel, swap: 'innerHTML', values}).catch(() => {
         if (values.request_key === state.key) state.panel.textContent = 'Suggestion unavailable. Enter an appraisal manually or try again.';
@@ -86,21 +107,31 @@ function initPawnAppraisalSuggestion() {
     if (event.target.name.endsWith('-allocated_principal')) { request(row, true); return; }
     if (/-(metal|gross_weight|net_weight|purity_percentage)$/.test(event.target.name)) request(row);
   });
+  form?.addEventListener('input', event => {
+    if (event.target === date || /-(metal|gross_weight|net_weight|purity_percentage|latest_appraised_value|allocated_principal)$/.test(event.target.name)) {
+      refreshConfirmation(true);
+    }
+  });
+  form?.addEventListener('loan-collateral:changed', () => refreshConfirmation(true));
   date.addEventListener('change', () => container.querySelectorAll('[data-collateral-form]').forEach(row => request(row)));
   const refreshSeries = () => container.querySelectorAll('[data-collateral-form]').forEach(row => request(row, true));
   form?.addEventListener('loan-valuation:checked', refreshSeries);
   form?.addEventListener('input', event => {
     if (event.target.name === 'ltv_override_ratio') refreshSeries();
   });
-  if (series && window.jQuery) window.jQuery(series).on('change', refreshSeries);
-  else series?.addEventListener('change', refreshSeries);
+  const changeSeries = () => { refreshConfirmation(true); refreshSeries(); };
+  if (series && window.jQuery) window.jQuery(series).on('change', changeSeries);
+  else series?.addEventListener('change', changeSeries);
   new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
-    if (node.nodeType === 1 && node.matches('[data-collateral-form]')) initialise(node);
+    if (node.nodeType === 1 && node.matches('[data-collateral-form]')) {
+      initialise(node);
+      refreshConfirmation(true);
+    }
   }))).observe(container, {childList: true});
   container.querySelectorAll('[data-collateral-form]').forEach(row => {
-    const state = initialise(row);
     request(row, true);
   });
+  refreshConfirmation();
 }
 document.addEventListener("DOMContentLoaded", initPawnAppraisalSuggestion);
 document.addEventListener("loan-entry:ready", initPawnAppraisalSuggestion);
