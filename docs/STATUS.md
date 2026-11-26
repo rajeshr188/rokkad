@@ -89,6 +89,14 @@ sustained workload performance remain pending before cutover.
 
 ## Current-state Loan Setup consolidation
 
+Loan Setup shows today's effective terms and policy sources by register,
+including customer interest, valuation inputs, fees and the next available
+ticket preview. Missing numbering or pricing is shown alongside the affected
+register. Market-based current-state entry needs a usable price on the payout
+date; appraisal-only entry does not need a buying price. New Loan and Renewal
+automatically select an applicable flexible partial-payment version. Existing
+product records and legacy servicing are retained. This checkpoint is local.
+
 The Loan Setup page groups register administration, workspace lending defaults
 and counter preferences. The existing forms still edit the policy and print
 settings. New Loan and Renewal resolve the applicable repayment type internally
