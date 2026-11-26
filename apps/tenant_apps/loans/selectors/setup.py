@@ -6,6 +6,15 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import LoanDocumentKind, ValuationMethod
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+from apps.tenant_apps.loans.services.product_catalog import (
+    LoanProductCatalogError,
+    current_state_product_version,
+)
+from apps.tenant_apps.loans.services.economic_policies import (
+    resolve_pawn_loan_fee_policies,
+)
+from apps.tenant_apps.loans.services.origination_summary import policy_source
 from .rate_readiness import get_metal_rate_readiness
 from .monitoring_policy import LoanRiskAssessmentError, resolve_monitoring_policy
 from apps.tenant_apps.loans.models import (
@@ -37,6 +46,32 @@ def _setup_requirement_steps(
         if len(license_choices) == 1
         else url("license_list") + "#license-register"
     )
+    current = current_state_lending_enabled(workspace)
+    if current:
+        try:
+            current_state_product_version(workspace.pk, today)
+        except LoanProductCatalogError as exc:
+            product_ready, product_description = False, str(exc)
+        else:
+            product_ready = True
+            product_description = _(
+                "New Loan and Renewal select flexible partial payment automatically."
+            )
+    else:
+        product_ready = (
+            LoanProductVersion.objects.filter(
+                workspace=workspace,
+                product__workspace=workspace,
+                product__is_active=True,
+                status="ACTIVE",
+            )
+            .filter(Q(available_from__isnull=True) | Q(available_from__lte=today))
+            .filter(Q(available_until__isnull=True) | Q(available_until__gte=today))
+            .exists()
+        )
+        product_description = _(
+            "Review and enable the flexible bullet repayment type. Principal part-payments are allowed before final closure. Existing other products remain available. Check the allowed tenure and availability dates."
+        )
     return [
         {
             "key": "license",
@@ -77,20 +112,8 @@ def _setup_requirement_steps(
         {
             "key": "product",
             "title": _("Repayment type"),
-            "complete": LoanProductVersion.objects.filter(
-                workspace=workspace,
-                product__workspace=workspace,
-                product__is_active=True,
-                status="ACTIVE",
-            )
-            .filter(Q(available_from__isnull=True) | Q(available_from__lte=today))
-            .filter(
-                Q(available_until__isnull=True) | Q(available_until__gte=today),
-            )
-            .exists(),
-            "description": _(
-                "Review and enable the flexible bullet repayment type. Principal part-payments are allowed before final closure. Existing other products remain available. Check the allowed tenure and availability dates."
-            ),
+            "complete": product_ready,
+            "description": product_description,
             "action_label": _("Review repayment type"),
             "action_url": url("loan_product_list"),
         },
@@ -110,13 +133,18 @@ def get_pawn_setup_requirements(workspace):
         is_legacy_reference=False,
     )
     series_ready = economics_ready = False
+    current = current_state_lending_enabled(workspace)
     for series in (
         LoanSeries.objects.filter(license__in=licenses, is_active=True)
         .select_related("license")
         .prefetch_related("number_sequences")
     ):
         try:
-            preview_number(series=series, document_kind=LoanDocumentKind.PAWN_LOAN)
+            preview_number(
+                series=series,
+                document_kind=LoanDocumentKind.PAWN_LOAN,
+                skip_occupied_pawn_numbers=current,
+            )
         except NumberAllocationError, ValueError:
             continue
         series_ready = True
@@ -157,6 +185,7 @@ def get_pawn_setup_checklist(workspace):
     if current_tenant_workspace_id() != workspace.pk:
         raise ValueError("Loan setup must belong to the active Workspace.")
     today = timezone.localdate()
+    current = current_state_lending_enabled(workspace)
     licenses = LoanLicense.objects.filter(
         workspace=workspace,
         is_active=True,
@@ -178,20 +207,24 @@ def get_pawn_setup_checklist(workspace):
         .select_related("license")
         .prefetch_related("number_sequences")
     ):
-        try:
-            loan_number = preview_number(
-                series=series, document_kind=LoanDocumentKind.PAWN_LOAN
-            ).value
-        except NumberAllocationError, ValueError:
-            continue
-        series_ready = True
         row = {
             "series": series,
-            "loan_number": loan_number,
             "policy": None,
             "metals": [],
             "ready": False,
         }
+        try:
+            row["loan_number"] = preview_number(
+                series=series,
+                document_kind=LoanDocumentKind.PAWN_LOAN,
+                skip_occupied_pawn_numbers=current,
+            ).value
+        except (NumberAllocationError, ValueError) as exc:
+            if current:
+                row["error"] = str(exc)
+                series_rows.append(row)
+            continue
+        series_ready = True
         if series.license_id not in monitoring_by_license:
             try:
                 monitoring_by_license[series.license_id] = (
@@ -225,6 +258,13 @@ def get_pawn_setup_checklist(workspace):
             series_rows.append(row)
             continue
         row["policy"] = policy
+        if current:
+            row["source"] = policy_source(policy)
+            row["fees"] = resolve_pawn_loan_fee_policies(
+                workspace_id=workspace.pk,
+                license_id=series.license_id,
+                as_of_date=today,
+            )
         for metal in ("GOLD", "SILVER", "BRONZE"):
             try:
                 rate = resolve_pawn_metal_interest_rate_policy(
@@ -239,7 +279,7 @@ def get_pawn_setup_checklist(workspace):
             appraisal_only = (
                 policy.valuation_method == ValuationMethod.LATEST_APPRAISAL.value
             )
-            usable = appraisal_only or quotes[metal]["fresh"]
+            usable = appraisal_only or quotes[metal]["usable" if current else "fresh"]
             row["metals"].append(
                 {
                     "metal": metal,
@@ -248,6 +288,7 @@ def get_pawn_setup_checklist(workspace):
                     "quote": quotes[metal],
                     "ready": usable,
                     "appraisal_only": appraisal_only,
+                    "source": policy_source(rate) if current else "",
                 }
             )
         economics_ready |= bool(row["metals"])
@@ -278,14 +319,20 @@ def get_pawn_setup_checklist(workspace):
             "blocking": False,
             "complete": valuation_ready,
             "description": quote_description
-            + ". Add buying prices per gram at the 100% reference grade for the gold, silver or bronze you lend against. An appraisal-only policy does not require a price. Each loan checks its selected policy, date and metals. New lending checks the configured quote-age limit; active-loan monitoring uses its separate age limits.",
+            + (
+                ". New Loan requires a usable buying price on the payout date only when its valuation method uses metal prices."
+                if current
+                else ". Add buying prices per gram at the 100% reference grade for the gold, silver or bronze you lend against. An appraisal-only policy does not require a price. Each loan checks its selected policy, date and metals. New lending checks the configured quote-age limit; active-loan monitoring uses its separate age limits."
+            ),
             "action_label": _("Review metal prices"),
             "action_url": reverse(
                 "workspace_rates:rate_list", kwargs={"workspace_slug": workspace.slug}
             ),
         }
     )
-    monitoring_count = sum(row["monitoring_policy"] is not None for row in series_rows)
+    monitoring_count = sum(
+        row.get("monitoring_policy") is not None for row in series_rows
+    )
 
     return {
         "steps": steps,

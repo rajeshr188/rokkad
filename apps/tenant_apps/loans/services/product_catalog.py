@@ -44,10 +44,7 @@ def current_state_product_version(workspace_id, loan_date):
             product__workspace_id=workspace_id,
             product__is_active=True,
             status=LoanProductVersionStatus.ACTIVE.value,
-            repayment_structure__in=(
-                LoanRepaymentStructure.SINGLE_PAYMENT_BULLET.value,
-                LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value,
-            ),
+            repayment_structure=LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value,
         )
         .filter(Q(available_from__isnull=True) | Q(available_from__lte=loan_date))
         .filter(Q(available_until__isnull=True) | Q(available_until__gte=loan_date))

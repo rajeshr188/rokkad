@@ -3,6 +3,7 @@ import uuid
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 from apps.orgs.models import Membership, Role
 from apps.tenancy.testing import WorkspaceTestCase
 
@@ -14,6 +15,10 @@ from apps.tenant_apps.loans.services import (
     create_product_version_draft,
     retire_product_version,
     seed_default_loan_products,
+)
+from apps.tenant_apps.loans.services.product_catalog import (
+    LoanProductCatalogError,
+    current_state_product_version,
 )
 
 
@@ -44,6 +49,17 @@ class LoanProductCatalogTests(WorkspaceTestCase):
         self.actor = self.tenant.owner
         role, _ = Role.objects.get_or_create(name="Admin")
         Membership.objects.get_or_create(user=self.actor, company=self.tenant, defaults={"role": role})
+
+    def test_current_state_requires_flexible_partial_payment(self):
+        bullet, _, flexible, _ = seed_default_loan_products(actor=self.actor)
+        activate_product_version(bullet.pk, actor=self.actor)
+        with self.assertRaises(LoanProductCatalogError):
+            current_state_product_version(self.tenant.pk, timezone.localdate())
+        activate_product_version(flexible.pk, actor=self.actor)
+        self.assertEqual(
+            current_state_product_version(self.tenant.pk, timezone.localdate()).pk,
+            flexible.pk,
+        )
 
     def test_seed_creates_four_draft_versions_idempotently(self):
         first = seed_default_loan_products(actor=self.actor)

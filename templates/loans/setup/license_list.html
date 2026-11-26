@@ -14,12 +14,15 @@
   </nav>
   <section class="card card-body mb-4" id="lending-rules">
     <h2 class="h5">Lending rules</h2>
+    {% include "loans/setup/_current_register_terms.html" %}
+    <details class="mb-3"><summary>Workspace defaults</summary>
     <p>Workspace defaults as of {{ workspace_rules.day|date:"d/m/Y" }}. Series and licence exceptions take precedence for their effective dates.</p>
     {% with rules=workspace_rules %}
       {% if rules.policy %}<p>Usual tenure: {{ rules.policy.default_tenure_months|default:"Set on each loan" }}{% if rules.policy.default_tenure_months %} months{% endif %} &middot; {{ rules.policy.get_valuation_method_display }} &middot; Maximum LTV {{ rules.maximum_ltv_percent|compact_decimal }}%<br><span class="small text-body-secondary">{{ rules.source }}</span></p>
       {% else %}<p>Workspace calculation defaults are missing. A licence or series can still have applicable rules.</p>{% endif %}
       {% if rules.rates %}<ul>{% for rate in rules.rates %}<li>{{ rate.metal }} {{ rate.value|compact_decimal }}% per month <span class="small text-body-secondary">{{ rate.source }}</span></li>{% endfor %}</ul>{% else %}<p>No workspace monthly interest defaults are configured.</p>{% endif %}
     {% endwith %}
+    </details>
     <div class="d-flex flex-wrap gap-3">
       <a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}">Manage lending rules and exceptions</a>
       <a href="{% url 'workspace_rates:rate_list' request.workspace.slug %}">Metal buying prices</a>
@@ -34,11 +37,11 @@
       <a href="{% url 'workspace_loans:document_print_profile_list' request.workspace.slug %}">Print profiles</a>
     </div>
   </section>
-  <details class="mb-4"><summary>Setup readiness</summary>
+  <details class="mb-4" {% if next_setup_step %}open{% endif %}><summary>Setup readiness</summary>
   {% endif %}
   <section class="card card-body mb-4" aria-labelledby="setup-next-title">
     {% if next_setup_step %}<h2 id="setup-next-title" class="h5">{% translate "Next setup step" %}: {{ next_setup_step.title }}</h2><p>{{ next_setup_step.description }}</p><div><a class="btn btn-primary" href="{{ next_setup_step.action_url }}">{{ next_setup_step.action_label }}</a></div>
-    {% else %}<h2 id="setup-next-title" class="h5">{% translate "Continue to loan entry" %}</h2><p>{% translate "Review the evidence and printing checks below, then create a loan draft. Each loan validates its own date, metals and terms." %}</p>{% if can_create_loans %}<div><a class="btn btn-primary" {% url 'workspace_slug_loan_create' workspace_slug=request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Start first loan" %}</a></div>{% endif %}{% endif %}
+    {% else %}<h2 id="setup-next-title" class="h5">{% translate "Continue to loan entry" %}</h2>{% if current_setup %}<p>New Loan checks the payout date, collateral and applicable terms when you save.</p>{% else %}<p>{% translate "Review the evidence and printing checks below, then create a loan draft. Each loan validates its own date, metals and terms." %}</p>{% endif %}{% if can_create_loans %}<div><a class="btn btn-primary" {% url 'workspace_slug_loan_create' workspace_slug=request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Start first loan" %}</a></div>{% endif %}{% endif %}
   </section>
   {% partialdef checklist inline %}
   <section class="mb-4" aria-labelledby="first-loan-checklist-title"><h2 class="h5" id="first-loan-checklist-title">{% translate "First-loan setup checklist" %}</h2>

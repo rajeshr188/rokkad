@@ -84,7 +84,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
 
     def setUp(self):
         native.CollateralReappraisalTests.make_loan(
-            self, method="LATEST_APPRAISAL", age_days=0
+            self, method="LATEST_APPRAISAL", product_index=2, age_days=0
         )
         LoanNumberSequence.objects.create(
             workspace=self.tenant,
@@ -866,9 +866,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         entry = client.get(
             url, {"series": self.loan.series_id, "numbering_lane": "earlier"}
         )
-        self.assertContains(entry, "Live next number")
+        self.assertContains(entry, "Next loan number preview")
         self.assertNotContains(entry, "Record an earlier loan")
         self.assertNotContains(entry, "Skip this number")
+        setup = client.get(
+            reverse("workspace_loans:license_list", args=[self.tenant.slug])
+        )
+        self.assertContains(setup, "What applies by register today")
+        self.assertContains(setup, "Next ticket preview")
+        self.assertContains(setup, "Staff appraisal required.")
+        self.assertContains(setup, "select flexible partial payment automatically")
         directory = client.get(
             reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
         )
@@ -1139,7 +1146,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(entry, "Save Loan")
         self.assertNotContains(entry, 'name="product_version"')
         self.assertContains(
-            entry, "The official loan number is assigned when you save."
+            entry,
+            "Rokkad assigns the next available number in this series when you save.",
         )
         self.assertNotContains(entry, "Official number assigned at approval.")
         self.assertNotContains(entry, 'name="effective_date"')
