@@ -207,6 +207,89 @@ class NumberingConcurrencyTests(TransactionTestCase):
             )
             self.assertEqual(m.PawnLoanApprovalSnapshot.objects.count(), 2)
 
+    def test_simultaneous_current_state_issues_receive_distinct_numbers(self):
+        numbers = [loan.loan_number for loan, _ in self.race(self.current_issue_calls())]
+        self.assertEqual(len(set(numbers)), 2)
+        with workspace_context(self.tenant.pk):
+            self.assertEqual(
+                m.PawnLoanCurrentBalance.objects.filter(
+                    loan__loan_number__in=numbers, loan__state="ACTIVE"
+                ).count(),
+                2,
+            )
+            self.assertEqual(
+                m.LoanNumberSequence.objects.get(
+                    series=self.series, document_kind="PAWN_LOAN"
+                ).next_number,
+                3,
+            )
+
+    def current_issue_calls(self, *, same_token=False):
+        from apps.tenant_apps.loans.services.draft_submissions import (
+            new_draft_submission,
+            submit_and_complete_new_loan,
+        )
+
+        with workspace_context(self.tenant.pk):
+            tokens = [
+                new_draft_submission(workspace=self.tenant, actor=self.owner)
+                for _ in range(1 if same_token else 2)
+            ]
+        if same_token:
+            tokens *= 2
+        command = submissions.command(self)
+
+        def issue(token):
+            return submit_and_complete_new_loan(
+                command,
+                actor=self.owner,
+                token=token,
+                effective_date=command.loan_date,
+                current_state=True,
+            )
+
+        return [lambda token=token: issue(token) for token in tokens]
+
+    def test_simultaneous_current_state_retry_issues_once(self):
+        outcomes = self.race(self.current_issue_calls(same_token=True))
+        self.assertEqual(outcomes[0][0].pk, outcomes[1][0].pk)
+        self.assertCountEqual([created for _, created in outcomes], [True, False])
+        with workspace_context(self.tenant.pk):
+            self.assertEqual(m.PawnLoanCurrentBalance.objects.count(), 1)
+            self.assertEqual(
+                m.LoanNumberSequence.objects.get(
+                    series=self.series, document_kind="PAWN_LOAN"
+                ).next_number,
+                2,
+            )
+
+    def test_exhausted_current_state_issue_leaves_no_partial_loan(self):
+        from apps.tenant_apps.loans.services.number_allocation import (
+            SequenceExhaustedError,
+        )
+
+        issue, retry = self.current_issue_calls()
+        with workspace_context(self.tenant.pk):
+            sequence = m.LoanNumberSequence.objects.get(
+                series=self.series, document_kind="PAWN_LOAN"
+            )
+            m.LoanNumberSequence.objects.filter(pk=sequence.pk).update(
+                next_number=sequence.maximum_number
+            )
+            loan, created = issue()
+            self.assertTrue(created)
+            self.assertEqual(
+                loan.loan_number,
+                f"{sequence.prefix}{sequence.maximum_number:0{sequence.width}d}",
+            )
+            count = m.PawnLoan.objects.count()
+            with self.assertRaises(SequenceExhaustedError):
+                retry()
+            self.assertEqual(m.PawnLoan.objects.count(), count)
+            self.assertEqual(m.PawnLoanCurrentBalance.objects.count(), 1)
+            sequence.refresh_from_db()
+            self.assertEqual(sequence.next_number, sequence.maximum_number + 1)
+
     def test_simultaneous_same_combined_confirmation_returns_one_number_and_payout(
         self,
     ):
