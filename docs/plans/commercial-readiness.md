@@ -213,11 +213,53 @@ to pay. Pause on unexplained balances, custody discrepancies, data loss or
 isolation defects. Move from pilot to broader availability only after reviewing
 the evidence and resolving launch blockers.
 
+### Operator rehearsal record
+
+Use a fictional workspace and record the candidate revision, browser, device,
+printer and operator role. Give the operator the intended outcome and observe
+without coaching. Record elapsed time, retries, help needed and final result
+for each task.
+
+| Task | Evidence to retain |
+| --- | --- |
+| Start from an empty workspace and issue a first loan | Setup and first issue times, licence and series chosen, ticket number and print legibility |
+| Find a returning borrower and issue another loan | Search and issue times, failed attempts and confirmation that the existing borrower was used |
+| Record an eligible earlier ticket | Original number preserved, live counter unchanged and clear explanation for a rejected ticket |
+| Collect payment and return collateral | Effective dates, receipt and release memo, custody state and matching register totals |
+
+Run the owner setup and counter tasks on supported desktop and mobile
+browsers. Retain print results from a physical printer. Compare findings with
+the automated synthetic baseline and triage any blocker before enrollment.
+
+### Recovery and rollback rehearsal record
+
+Create a synthetic workspace with a numbered loan, payment, generated
+document and uploaded attachment. Record the backup snapshot time and a
+manifest of row counts, monetary totals and attachment hashes. Restore
+database and media into an empty isolated environment with the candidate's
+runtime role. Record elapsed recovery time and the age of the restored
+snapshot. Reconcile the manifest, open the loan and attachment through the
+normal authorized routes, and verify a second workspace cannot read them.
+
+Exercise the documented pre-reopen rollback path with the candidate
+artifact and its compatible database state. Record the artifact identity,
+migration state and readiness decision. Keep the post-reopen case separate:
+identify how accepted writes would be preserved before selecting any
+restore or roll-forward action.
+
 ### Compliance traceability worksheet
 
 These rows are questions for the qualified reviewer. Each needs a current
 authoritative citation, applicability decision and named gap owner before
 pilot sign-off.
+
+Start the review from the [India Code scan of the Tamil Nadu Pawn Brokers
+Act, 1943](https://www.indiacode.nic.in/bitstream/123456789/20521/1/1943tn23.pdf).
+Use sections 3–4 for licensing, 6 for interest and charges, 7 for pawn
+tickets, 8 and 11 for redemption, and 12 for sale as research leads. The
+reviewer should confirm the operative amendments, applicable Rules and
+prescribed forms, retention and any additional obligations for the specific
+pilot. The scan alone does not close any worksheet row.
 
 | Topic | Evidence to collect from the candidate | Classification |
 | --- | --- | --- |
