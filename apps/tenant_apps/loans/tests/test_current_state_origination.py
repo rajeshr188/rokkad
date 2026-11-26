@@ -382,6 +382,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             paper_loan_number=reference,
         )
         self.assertEqual(loan.loan_number, reference)
+        for rejected, reason in (
+            (reference, "already in use"),
+            (
+                f"{sequence.prefix}{next_number:0{sequence.width}d}",
+                "below its live starting number",
+            ),
+        ):
+            with self.subTest(reference=rejected):
+                with self.assertRaisesMessage(ValueError, reason):
+                    originate_current_state_loan(
+                        self.command(), actor=self.actor, paper_loan_number=rejected
+                    )
         from apps.tenant_apps.loans.services.number_allocation import (
             preview_earlier_number,
         )
@@ -1504,11 +1516,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(ticket["Content-Type"], "application/pdf")
         release = PawnLoanRelease.objects.get(loan=loan)
         self.assertEqual(release.settlement_amount, 415)
+        self.assertEqual(release.effective_date, self.today)
         final_payment = PawnLoanPayment.objects.get(
             pk=release.valuation_snapshot["payment_id"]
         )
         self.assertEqual(final_payment.principal_paid, 400)
         self.assertEqual(final_payment.interest_paid, 15)
+        self.assertEqual(final_payment.payment_date, self.today)
         created.refresh_from_db()
         self.assertEqual(created.total_due, 0)
         self.assertContains(detail, f"Release memo {release.release_number}")
@@ -1520,3 +1534,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         memo = client.get(release_url)
         self.assertEqual(memo.status_code, 200)
         self.assertEqual(memo["Content-Type"], "application/pdf")
+        from apps.tenant_apps.loans.selectors.reports import (
+            get_pawn_loan_reports,
+            get_pawn_party_statement,
+        )
+
+        reports = get_pawn_loan_reports(as_of_date=self.today)
+        registered = next(row for row in reports.portfolio if row.loan.pk == loan.pk)
+        self.assertEqual(registered.loan.loan_number, loan.loan_number)
+        self.assertEqual(registered.balance.total_due, 0)
+        self.assertIn(release, reports.daily_releases)
+        statement = get_pawn_party_statement(
+            party_id=borrower.pk, as_of_date=self.today
+        )
+        self.assertEqual([row.loan.pk for row in statement.loans], [loan.pk])
+        self.assertEqual(statement.total_due, 0)
