@@ -7,6 +7,86 @@ tags: [status, release, housekeeping]
 
 # Status
 
+The [commercial readiness plan](plans/commercial-readiness.md) records the
+owner's product direction, initial source assessment and pilot acceptance
+gates. The local baseline at `50052d21` passed 33 targeted numbering and
+origination tests on disposable PostgreSQL 16. Five additional local cases
+passed for current-state concurrency, retry, exhaustion, paper cutoff and
+counter reconciliation. Release candidate verification remains open.
+
+The local integration candidate `b6b5201f` combines readiness checkpoint
+`3e35ba11` with refreshed main `0db72152`. It is retained on local branch
+`work/commercial-readiness-20261126`. The synthetic PostgreSQL 16 run covers numbering, origination,
+payments, Business Data and loan RLS. Results are pending. No production
+release or pilot enrollment has been authorized.
+
+On `b6b5201f`, backup-tooling unit discovery ran 49 cases with 6 skipped
+and no failures. This verifies script behavior for the executed cases.
+Synthetic database and attachment restoration remains open.
+
+## Production storage and sizing, 26 November
+
+Removed seven old production release image archives after matching their size
+and SHA-256 to retained workstation copies and release manifests. Reclaimed
+1.33 GiB. Production returned HTTP 200 and the backup status check reported OK.
+The root filesystem still used 48.65 GiB, with 25.52 GiB available. R2 recovery
+objects were retained. The 2 GB / 50 GB tier remains pending a disk inventory
+that fits with deployment and backup reserve, and a representative workload and
+restore rehearsal on one vCPU and 2 GB RAM.
+
+The R2 retention dry run kept all 34 completed operational backups and verified
+the latest encrypted backup by downloading and hashing it. One incomplete
+operational upload (372 MB) has no matching completed backup for the same dump.
+The bucket held 36.63 GB, including 25.55 GB of release recovery objects.
+The server disk audit attributed 25.46 GiB to containerd, 3.39 GiB to Docker's
+separate directory, 14.34 GiB to deployment files and 1.57 GiB to system logs.
+
+The follow-up removed 30,293 October staging media files after matching each
+file to the retained checkpoint by SHA-256 and checking container mounts.
+It reclaimed another 0.95 GiB. The root filesystem used about 47.71 GiB
+afterward. Database dumps, the media checkpoint and historical Docker images
+were retained. Four workstation archives loaded with different Docker image IDs
+than the production copies. The standard backup job restored applied retention
+evidence after the R2 dry run replaced it. Backup health reported OK, with 35
+completed remote points retained and one local copy expired under policy.
+
+The cost target is the $12 Shared CPU tier. A side-by-side restore rehearsal
+is preferred to shrinking production in place. The server still uses 47.71
+GiB. Six image IDs are referenced by running or stopped containers, with 120
+other images awaiting recovery review. The five Docker volumes mounted by
+running containers total about 2.20 GiB. That volume total excludes bind mounts,
+release images, backups, and OS overhead and does not establish the target size.
+Rehearse a fresh install with the production runtime and restored database and
+media, with public traffic and outbound jobs isolated. Require at least 8 GiB
+available during backup and deployment, successful restore and overlapping
+workload checks, and a write-pause and traffic rollback plan before cutover.
+
+Provisioned the 2 GB, one-vCPU rehearsal instance and installed Docker and
+Compose. Transferred a 383,026,977-byte production snapshot over SSH, verified
+its SHA-256 on arrival, and completed a logical PostgreSQL 16 restore in a
+container with networking disabled. The host had 40 GiB available afterward.
+The first restore omitted original ownership and grants. Media, role and grant
+parity, application workflows, overlapping jobs, and cutover remain pending.
+
+Restored the same snapshot into a second isolated database with object owners
+and grants enabled. PostgreSQL reported 168 tables with forced RLS. The exact
+production image connected as the non-superuser, non-bypass runtime role and
+returned HTTP 200 over isolated loopback after collecting static assets. The host
+had 37 GiB available and 47 MiB swap in use at that point. Production R2 media
+inventory was 31,838 objects totaling 1,204,373,391 bytes. Media was inventoried
+and verified on a 12-file sample. The rehearsal application opened three files
+each from borrower photos, collateral photos, loan documents, and legacy imports
+using private local storage. Production R2 media and credentials stayed in place.
+Authenticated reads of New Loan, current loan detail, Renewal, and Close /
+Release returned HTTP 200 for JCL, JSK, and Lakshmi during a short overlapping
+database dump and worker exercise. Monitoring completed 20 assessments with
+zero errors. A separate rehearsal dump was readable by pg_restore. Sampled
+available RAM bottomed at 841 MiB and disk had 37 GiB available before the final
+dump. The first JCL New Loan render took 13.2 seconds during contention.
+Lakshmi returned a PDF, while the sampled JCL and JSK tickets returned HTTP 409
+unavailable. Write workflows, ticket parity, queued report completion, and
+sustained workload performance remain pending before cutover.
+
 ## Current-state Loan Setup consolidation
 
 The Loan Setup page groups register administration, workspace lending defaults
