@@ -2,6 +2,7 @@ from django.db import connection
 from django.test import SimpleTestCase, TestCase
 from types import SimpleNamespace
 from unittest.mock import patch
+from uuid import uuid4
 
 from .registry import rls_protected_models, workspace_owned_models
 
@@ -87,6 +88,51 @@ class WorkspaceModelRegistryTests(SimpleTestCase):
 
 
 class WorkspaceDataPlaneMetadataTests(TestCase):
+    def test_runtime_deploy_check_detects_missing_table_and_sequence_grants(self):
+        from apps.tenant_apps.loans.models import PawnLendingSettings
+        from .checks import check_runtime_workspace_grants
+
+        name = PawnLendingSettings._meta.db_table
+        table = connection.ops.quote_name(name)
+        role = connection.ops.quote_name(f"tenancy_grants_{uuid4().hex}")
+        with (
+            connection.cursor() as cursor,
+            patch(
+                "apps.tenancy.checks.rls_protected_models",
+                return_value=[PawnLendingSettings],
+            ),
+        ):
+            cursor.execute(f"CREATE ROLE {role} NOLOGIN NOSUPERUSER NOBYPASSRLS")
+            cursor.execute(f"GRANT USAGE ON SCHEMA public TO {role}")
+            cursor.execute(f"SET LOCAL ROLE {role}")
+            try:
+                errors = check_runtime_workspace_grants(None, databases=["default"])
+                self.assertEqual([error.id for error in errors], ["tenancy.E021"])
+                self.assertIn(f"SELECT on {name}", errors[0].hint)
+                self.assertIn(f"INSERT on {name}", errors[0].hint)
+            finally:
+                cursor.execute("RESET ROLE")
+
+            cursor.execute(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {table} TO {role}")
+            cursor.execute(f"SET LOCAL ROLE {role}")
+            try:
+                errors = check_runtime_workspace_grants(None, databases=["default"])
+                self.assertEqual([error.id for error in errors], ["tenancy.E021"])
+                self.assertIn(f"USAGE on {name}_id_seq", errors[0].hint)
+                self.assertNotIn(f"SELECT on {name}", errors[0].hint)
+            finally:
+                cursor.execute("RESET ROLE")
+
+            sequence = connection.ops.quote_name(f"{name}_id_seq")
+            cursor.execute(f"GRANT USAGE ON SEQUENCE {sequence} TO {role}")
+            cursor.execute(f"SET LOCAL ROLE {role}")
+            try:
+                self.assertEqual(
+                    check_runtime_workspace_grants(None, databases=["default"]), []
+                )
+            finally:
+                cursor.execute("RESET ROLE")
+
     def test_model_specific_rls_migration_does_not_need_an_app_fallback(self):
         from .checks import check_workspace_rls
 

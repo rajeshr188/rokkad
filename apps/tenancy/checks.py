@@ -146,3 +146,62 @@ def check_restricted_runtime_role(app_configs, databases=None, **kwargs):
                 )
             )
     return errors
+
+
+@register(Tags.database, deploy=True)
+def check_runtime_workspace_grants(app_configs, databases=None, **kwargs):
+    """Catch restored databases whose migration owner lacks default grants."""
+    if not databases:
+        return []
+
+    tables = [model._meta.db_table for model in rls_protected_models()]
+    errors = []
+    for alias in databases:
+        connection = connections[alias]
+        if connection.vendor != "postgresql":
+            continue
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                WITH protected AS (
+                    SELECT c.oid, c.relname
+                    FROM pg_class c
+                    WHERE c.oid IN (
+                        SELECT to_regclass(name) FROM unnest(%s::text[]) AS names(name)
+                    )
+                )
+                SELECT p.relname, privileges.privilege
+                FROM protected p
+                CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'))
+                    AS privileges(privilege)
+                WHERE NOT has_table_privilege(p.oid, privileges.privilege)
+                UNION
+                SELECT s.relname, 'USAGE'
+                FROM protected p
+                JOIN pg_depend d ON d.refobjid = p.oid
+                    AND d.refclassid = 'pg_class'::regclass
+                    AND d.classid = 'pg_class'::regclass
+                    AND d.refobjsubid > 0 AND d.deptype IN ('a', 'i')
+                JOIN pg_class s ON s.oid = d.objid
+                WHERE CASE WHEN s.relkind = 'S'
+                    THEN NOT has_sequence_privilege(s.oid, 'USAGE') ELSE FALSE END
+                ORDER BY 1, 2
+                """,
+                [tables],
+            )
+            missing = cursor.fetchall()
+        if missing:
+            errors.append(
+                Error(
+                    f"Database {alias!r} lacks runtime grants for Workspace data.",
+                    hint=(
+                        "Provision the existing restricted runtime role on this "
+                        "database. Missing: "
+                        + ", ".join(
+                            f"{privilege} on {name}" for name, privilege in missing
+                        )
+                    ),
+                    id="tenancy.E021",
+                )
+            )
+    return errors
