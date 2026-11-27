@@ -22,6 +22,9 @@
 <p class="small text-muted">License {{ row.loan.license.license_number }} / {{ row.loan.series.code }}</p>
 {% if row.error %}<div class="alert alert-warning">Cannot release: {{ row.error }}
 {% if row.earlier_legacy_release %}<div class="mt-2"><a href="{% url 'workspace_loans:loan_closing_create' request.workspace.slug %}?purpose=PAPER&amp;loans={{ row.loan.pk }}">Open completed settlement for this loan</a></div>{% endif %}
+{% if row.needs_interest_confirmation %}
+  <div class="mt-2"><a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug row.loan.pk %}?tab=payments&amp;action=payoff&amp;payoff_date={{ preview.date|date:'Y-m-d' }}#payoff-action" target="_blank" rel="noopener">Review interest for this settlement date</a></div>
+{% endif %}
 </div>{% else %}
 <p><strong>Settlement: INR {{ row.amount|indian_money }}</strong> &middot; Principal: {{ row.principal|indian_money }} &middot; Interest: {{ row.interest|indian_money }} &middot; Fees: {{ row.fees|indian_money }}</p>
 {% if row.current_state %}<p class="small text-muted">Recorded balance as of {{ row.loan.current_balance.position_date|date:"d/m/Y" }}. <a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug row.loan.pk %}?tab=payments&amp;action=payoff&amp;payoff_date={{ preview.date|date:"Y-m-d" }}#payoff-action" target="_blank" rel="noopener">Check payoff or confirm interest</a></p>{% endif %}

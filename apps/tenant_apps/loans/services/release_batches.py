@@ -22,7 +22,12 @@ from apps.tenant_apps.loans.models import (
 )
 from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from .action_access import require_workspace_action
-from .current_state_closure import close_current_state_loan, release_custody_revision
+from .current_state_closure import (
+    ReleaseInterestConfirmationRequired,
+    check_current_state_release_readiness,
+    close_current_state_loan,
+    release_custody_revision,
+)
 from .pawn_release import preview_pawn_loan_full_release, release_pawn_loan_in_full
 
 MAX_BATCH_LOANS = 20
@@ -80,15 +85,10 @@ def _loans(workspace, ids, *, lock=False):
 def _quote_row(loan, actor, *, effective_date):
     balance = getattr(loan, "current_balance", None)
     if balance and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE:
-        if loan.state != "ACTIVE":
-            raise ValueError("An active loan with a current balance is required.")
-        if effective_date < loan.loan_date or effective_date < balance.position_date:
-            raise ValueError(
-                "The settlement date cannot precede the loan or its recorded balance date."
-            )
         items = list(loan.collateral_items.all())
-        if not items or any(item.custody_state != "IN_VAULT" for item in items):
-            raise ValueError("All collateral must be in the vault before release.")
+        check_current_state_release_readiness(
+            loan, balance, items, effective_date=effective_date
+        )
         if balance.total_due:
             require_workspace_action(loan.workspace, actor, "loan.repay")
         evidence = {
@@ -173,6 +173,9 @@ def preview_release_batch(*, workspace, actor, loan_ids, effective_date=None):
             total += amounts["amount"]
         except PermissionDenied:
             row["error"] = "Payment permission is required to collect this balance."
+        except ReleaseInterestConfirmationRequired as exc:
+            row["error"] = str(exc)
+            row["needs_interest_confirmation"] = True
         except (ValueError, ObjectDoesNotExist, ValidationError) as exc:
             row["error"] = str(exc)
         rows.append(row)

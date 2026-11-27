@@ -2052,7 +2052,21 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             expected_revision=balance.revision,
         )
         balance.refresh_from_db()
-        with patch("django.utils.timezone.localdate", return_value=quote_date):
+        with patch(
+            "django.utils.timezone.localdate",
+            return_value=quote_date + timedelta(days=1),
+        ):
+            release_url = reverse(
+                "workspace_loans:loan_closing_create", args=[self.tenant.slug]
+            )
+            selection = {
+                "loans": [new_loan.pk],
+                "settlement_date": quote_date.isoformat(),
+            }
+            blocked = client.get(release_url, selection)
+            self.assertContains(blocked, "Review interest for this settlement date")
+            self.assertNotContains(blocked, "Complete selected releases")
+            self.assertFalse(blocked.context["preview"]["quote_token"])
             settlement = {
                 "actor": self.actor,
                 "effective_date": quote_date,
@@ -2061,7 +2075,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     new_loan.collateral_items.all()
                 ),
             }
-            with self.assertRaisesMessage(CurrentStateClosureError, "Confirm the outstanding interest"):
+            with self.assertRaisesMessage(
+                CurrentStateClosureError, "Confirm the outstanding interest"
+            ):
                 close_current_state_loan(
                     new_loan.pk,
                     expected_revision=balance.revision,
@@ -2076,6 +2092,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 interest_outstanding=Decimal("1.62"),
                 position_date=quote_date,
             )
+            reviewed = client.get(release_url, selection)
+            self.assertContains(reviewed, "Complete selected releases")
+            self.assertTrue(reviewed.context["preview"]["quote_token"])
+            self.assertEqual(reviewed.context["preview"]["total"], Decimal("451.62"))
             closed = close_current_state_loan(
                 new_loan.pk,
                 expected_revision=accepted.revision,
