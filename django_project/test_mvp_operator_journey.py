@@ -338,6 +338,8 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
     )
     def test_current_state_first_loan_uses_saved_defaults(self):
+        from apps.tenant_apps.rates.models import Rate, RateSource
+
         self.workspace = self._workspace("First Current Pawn Loan", public_trial=True)
         setup = reverse("workspace_slug_settings_setup", args=[self.workspace.slug])
         terms = self._get(setup + "?step=terms&path=new")
@@ -357,9 +359,46 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         entry = self._get(create_url + f"?series={self.series.pk}&party={borrower.pk}")
         self.assertContains(entry, "Save Loan")
         self.assertNotContains(entry, 'name="product_version"')
-        self.assertNotContains(entry, "Next loan number preview")
+        self.assertNotContains(entry, "Automatic ticket number")
         suggested_number = entry.context["form"]["sequence_number"].value()
         self.assertEqual(suggested_number, 1)
+        with workspace_context(self.workspace.pk):
+            source = RateSource.objects.create(name="Fictional buying rate", location="Local")
+            Rate.objects.create(
+                rate_source=source,
+                metal="Gold",
+                currency="INR",
+                purity="24k",
+                buying_rate="1000",
+                selling_rate="1000",
+            )
+            Rate.objects.create(
+                rate_source=source,
+                metal="Silver",
+                buying_rate="100",
+                selling_rate="100",
+                effective_at=timezone.now() - timedelta(days=30),
+            )
+        appraisal_url = self._loan_url("collateral_appraisal_suggestion")
+        appraisal_inputs = {
+            "series": self.series.pk,
+            "as_of": self.today,
+            "request_key": 1,
+            "metal": "GOLD",
+            "gross_weight": "10",
+            "net_weight": "9",
+            "purity": "91.6",
+            "current_state_entry": "1",
+        }
+        suggestion = self.client.get(appraisal_url, appraisal_inputs)
+        self.assertContains(suggestion, 'data-value="8244.00"')
+        self.assertContains(
+            self.client.get(appraisal_url, appraisal_inputs | {"appraisal": "1000"}),
+            'data-eligible-value="1000.000000"',
+        )
+        stale = self.client.get(appraisal_url, appraisal_inputs | {"metal": "SILVER"})
+        self.assertNotContains(stale, "data-value=")
+        self.assertContains(stale, "Enter a staff appraisal")
         data = {
             "action": "complete",
             "confirmed": "on",
@@ -376,7 +415,7 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             "collateral-0-gross_weight": "10",
             "collateral-0-net_weight": "9",
             "collateral-0-purity_percentage": "91.6",
-            "collateral-0-latest_appraised_value": "1000",
+            "collateral-0-latest_appraised_value": "8244.00",
             "collateral-0-allocated_principal": "500",
         }
         quote = self.client.post(
@@ -401,6 +440,9 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             self.assertEqual(loan.advance_interest_deducted, Decimal("0"))
             self.assertEqual(loan.fees_deducted_at_payout, Decimal("0"))
             self.assertEqual(loan.current_balance.principal_outstanding, 500)
+            self.assertEqual(
+                loan.collateral_items.get().latest_appraised_value, Decimal("8244")
+            )
 
     def test_first_loan_inside_an_outer_transaction(self):
         with transaction.atomic():

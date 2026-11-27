@@ -50,7 +50,7 @@ function initPawnAppraisalSuggestion() {
       const changed = state.valuation !== undefined && state.valuation !== valuation;
       state.valuation = valuation;
       refreshConfirmation(changed);
-      if (state.input.value !== result.dataset.value && !state.manual && result.dataset.value && form?.dataset.valuationMethod !== 'LATEST_APPRAISAL') fill(state, result.dataset.value);
+      if (state.input.value !== result.dataset.value && !state.manual && result.dataset.value) fill(state, result.dataset.value);
     });
     panel.addEventListener('click', event => {
       if (!event.target.closest('[data-apply-appraisal]')) return;
@@ -61,6 +61,7 @@ function initPawnAppraisalSuggestion() {
   }
   function fill(state, value) {
     state.input.value = value;
+    state.input.toggleAttribute('data-suggested-appraisal', currentState && Boolean(value));
     state.input.dispatchEvent(new CustomEvent('input', {bubbles: true, detail: {appraisalSuggestion: true}}));
   }
   function request(row, preserveAppraisal = false) {
@@ -72,7 +73,7 @@ function initPawnAppraisalSuggestion() {
     state.panel.hidden = (!currentState && manualAppraisal)
       || !!form?.elements.namedItem('ltv_override_ratio')?.value;
     if (state.panel.hidden) { state.panel.replaceChildren(); return; }
-    if (!manualAppraisal && !state.manual && !preserveAppraisal) fill(state, '');
+    if ((!manualAppraisal || currentState) && !state.manual && !preserveAppraisal) fill(state, '');
     const values = {
       metal: field(row, 'metal').value, gross_weight: field(row, 'gross_weight').value,
       net_weight: field(row, 'net_weight').value, purity: field(row, 'purity_percentage').value,
@@ -100,6 +101,7 @@ function initPawnAppraisalSuggestion() {
     const state = initialise(row);
     if (event.target === state.input) {
       if (!event.detail?.appraisalSuggestion) {
+        state.input.removeAttribute('data-suggested-appraisal');
         state.manual = state.input.value !== '';
         request(row, true);
       }

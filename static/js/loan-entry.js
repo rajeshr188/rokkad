@@ -26,6 +26,7 @@
     const ticket = ++requestId, version = revision;
     controller?.abort(); controller = new AbortController();
     const data = new FormData(current); data.set('action', 'entry_change');
+    current.querySelectorAll('[data-suggested-appraisal]').forEach(input => data.delete(input.name));
     current.querySelectorAll('input[type=file]').forEach(input => {
       photos.set(input.name, input);
       data.delete(input.name); // Keep the actual File input locally until an ordinary save.
