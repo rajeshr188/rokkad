@@ -174,6 +174,23 @@ Provide owner dashboard, daily activity (recorded versus business dates where me
 
 Acceptance: representative multi-licence/series portfolio, closed vs active distinctions, valuation changes, stale rates, repayment/release/correction updates, reconciled reports, practical responsiveness on approximately 1,000–5,000 active loans and existing larger supported workloads where feasible.
 
+The Today and Overdue payments queues use the accepted current-state balance
+at contractual maturity. A part-paid loan is due on its maturity date and
+overdue the next day. Unavailable historical balances go to review. Legacy
+repayment schedules remain the source for scheduled loans. Seven focused
+PostgreSQL and Chromium checks covered the due-date boundary, the overdue
+page, queue navigation and access.
+
+A one-pass selector check on `96472c63` used a separate local clone upgraded
+from `0121` to `0129`, with a restricted read-only connection. The largest
+Workspace had 2,441 active legacy loans and 29,953 ordinary records overall.
+One ticket search took 0.40 s and the overdue queue took 1.55 s. The
+portfolio balance selector took 60.24 s. Both reporting paths counted 1,528
+overdue loans, with no reported balance or schedule errors. These are
+selector timings from a single run on legacy data. Measure the current-state
+mix in the intended pilot and review the slow portfolio report before relying
+on it at comparable volume.
+
 ## Phase 7 — Data portability and operational recovery
 
 Preserve and simplify the current-state XLSX contract. Inspect existing workbook implementation and review shared exchange format where provided. Data exchange must include the records necessary for accurate relationships, licence/series identity, sequence/date, borrower, collateral, agreed terms, active/closed loans, payments, accepted balances/dates, relevant rates/settings and required operational data. Document columns, types, units, keys, validation and version. Where attachments/issued statutory documents require separate backup, document and test their inclusion through the appropriate recovery mechanism.
@@ -270,7 +287,7 @@ print, payments and interest. Nine browser-script tests passed for rate
 readiness. Django system checks, model/migration drift detection and the
 pending-migration check on the fictional recovery database also passed.
 These runs used the working checkout with the previously retained reminder copy
-edit. Exact-revision PR checks and pilot-scale response times remain open.
+edit. Exact-revision PR checks and current-state pilot response times remain open.
 The earlier-date Chromium check passed a focused rerun with assertions that
 the borrower balance finished rendering after each entry refresh.
 
