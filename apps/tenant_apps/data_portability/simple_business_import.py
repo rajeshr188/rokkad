@@ -61,6 +61,7 @@ from .simple_business_data import (
     LOAN_DESTINATION_COLUMNS,
     LOAN_BORROWER_HANDOVER_COLUMNS,
     LOAN_AGENT_HANDOVER_COLUMNS,
+    LOAN_LOST_TICKET_HANDOVER_COLUMNS,
     LOAN_INTEREST_POSITION_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     LOAN_RELEASE_COLUMNS,
@@ -127,7 +128,8 @@ def _sheet_rows(sheet, headers):
     if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
         headers = actual
     if sheet.title == "Loans":
-        before_agent = headers[: -len(LOAN_AGENT_HANDOVER_COLUMNS)]
+        before_lost_ticket = headers[: -len(LOAN_LOST_TICKET_HANDOVER_COLUMNS)]
+        before_agent = before_lost_ticket[: -len(LOAN_AGENT_HANDOVER_COLUMNS)]
         before_handover = before_agent[: -len(LOAN_BORROWER_HANDOVER_COLUMNS)]
         before_hold = before_handover[: -len(LOAN_RELEASE_HOLD_COLUMNS)]
         before_review = before_hold[:-1]
@@ -137,6 +139,7 @@ def _sheet_rows(sheet, headers):
         before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
         if actual in (
+            before_lost_ticket,
             before_agent,
             before_handover,
             before_hold,
@@ -1145,6 +1148,22 @@ def _worksheet_handover(row):
         f"{label} signed declaration",
         maximum=255,
     )
+    declaration = _text(
+        row.get("release_lost_ticket_declaration_reference"),
+        f"{label} signed lost-ticket declaration",
+        maximum=255,
+    )
+    security = _text(
+        row.get("release_lost_ticket_security_reference"),
+        f"{label} security reference",
+        maximum=255,
+    )
+    if (declaration or security) and (
+        agent or reference or not declaration or not name or not code
+    ):
+        raise SimpleBusinessImportError(
+            f"{label} requires a named borrower and signed lost-ticket declaration reference."
+        )
     if agent or reference:
         if name or code:
             raise SimpleBusinessImportError(
@@ -1171,7 +1190,12 @@ def _worksheet_handover(row):
         raise SimpleBusinessImportError(
             f"{label} requires a named borrower and recorded release."
         )
-    return {"borrower_handover": {"name": name, "party_code": code}}
+    borrower = {"name": name, "party_code": code}
+    if declaration:
+        borrower["lost_ticket_declaration_reference"] = declaration
+    if security:
+        borrower["lost_ticket_security_reference"] = security
+    return {"borrower_handover": borrower}
 
 
 def _release_from_row(row, config, actor, loan):

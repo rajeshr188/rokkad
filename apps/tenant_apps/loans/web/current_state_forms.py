@@ -272,13 +272,30 @@ class CurrentStateAgentClosureForm(CurrentStateClosureForm):
     )
 
 
+class CurrentStateLostTicketClosureForm(CurrentStateClosureForm):
+    borrower_handover_confirmed = None
+    lost_ticket_declaration_reference = forms.CharField(
+        label="Borrower’s signed loss or destruction declaration reference", max_length=255
+    )
+    lost_ticket_security_reference = forms.CharField(
+        label="Security reference, if required", max_length=255, required=False
+    )
+    lost_ticket_handover_confirmed = forms.BooleanField(
+        label=(
+            "I verified the borrower’s identity and signed declaration. "
+            "I received no claim from another person holding the ticket and claiming the right to redeem. "
+            "I obtained any security I required, confirmed the settlement and returned all collateral to the borrower."
+        )
+    )
+
+
 class CurrentStateVoidPaymentForm(forms.Form):
     reason = forms.CharField(max_length=500)
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 
 
 class CurrentStateReleaseHoldForm(forms.Form):
-    reference = forms.CharField(label="Authority reference", max_length=255)
+    reference = forms.CharField(label="Order, claim or resolution reference", max_length=255)
     reason = forms.CharField(max_length=500)
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 

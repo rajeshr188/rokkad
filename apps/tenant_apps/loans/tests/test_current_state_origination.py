@@ -1268,6 +1268,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
+    def test_owner_ui_releases_to_borrower_after_ticket_loss(self):
+        self._owner_ui_completes_loan_journey(lost_ticket=True)
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
     def test_owner_ui_issues_chronological_ticket_and_releases_loan(self):
         from django.db import IntegrityError, transaction
 
@@ -2160,7 +2167,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(result, 'name="payout_review"')
         return result.context["payout_review"]
 
-    def _owner_ui_completes_loan_journey(self, *, sequence_number=None, collect_as_agent=False):
+    def _owner_ui_completes_loan_journey(
+        self, *, sequence_number=None, collect_as_agent=False, lost_ticket=False
+    ):
         self.start_active_trial()
         LoanEntryPreference.objects.update_or_create(
             workspace=self.tenant,
@@ -2590,10 +2599,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "hold-reason": "Delivery suspended while the order is in force",
             "hold-expected_revision": created.revision,
         }
+        if lost_ticket:
+            hold_data.update({
+                "hold-reference": "Competing claim L-19",
+                "hold-reason": "Another claimant presented the original ticket",
+            })
         self.assertEqual(client.post(detail_url, hold_data).status_code, 302)
         held = client.get(detail_url, {"tab": "payments", "action": "close"})
         self.assertContains(held, "Collateral release and renewal are on hold.")
-        self.assertContains(held, "Fictional authority order A-17")
+        self.assertContains(held, hold_data["hold-reference"])
         self.assertNotContains(held, "Confirm payment and release")
         created.refresh_from_db()
         release_data["close-expected_revision"] = created.revision
@@ -2601,6 +2615,22 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             client.post(detail_url, release_data),
             "Release is on hold.",
         )
+        if lost_ticket:
+            lost_ticket_data = {
+                key.replace("close-", "lost-ticket-", 1): value
+                for key, value in release_data.items()
+                if key.startswith("close-") and key != "close-borrower_handover_confirmed"
+            }
+            lost_ticket_data.update({
+                "action": "close-lost-ticket",
+                "lost-ticket-lost_ticket_declaration_reference": "Declaration L-20",
+                "lost-ticket-lost_ticket_security_reference": "Security record L-21",
+                "lost-ticket-lost_ticket_handover_confirmed": "on",
+            })
+            self.assertContains(
+                client.post(detail_url, lost_ticket_data), "Release is on hold."
+            )
+            self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
         from apps.tenant_apps.loans.services.release_batches import preview_release_batch
 
         review = preview_release_batch(
@@ -2654,6 +2684,24 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
             agent_data["agent-agent_declaration_reference"] = "Signed declaration A-20"
             response = client.post(detail_url, agent_data)
+        elif lost_ticket:
+            self.assertContains(
+                client.get(detail_url),
+                "Release to the borrower after a lost or destroyed ticket",
+            )
+            lost_ticket_data["lost-ticket-expected_revision"] = created.revision
+            del lost_ticket_data["lost-ticket-lost_ticket_declaration_reference"]
+            self.assertContains(
+                client.post(detail_url, lost_ticket_data), "This field is required."
+            )
+            lost_ticket_data["lost-ticket-lost_ticket_declaration_reference"] = "Declaration L-20"
+            del lost_ticket_data["lost-ticket-lost_ticket_handover_confirmed"]
+            self.assertContains(
+                client.post(detail_url, lost_ticket_data), "This field is required."
+            )
+            self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
+            lost_ticket_data["lost-ticket-lost_ticket_handover_confirmed"] = "on"
+            response = client.post(detail_url, lost_ticket_data)
         else:
             response = client.post(detail_url, release_data)
         self.assertRedirects(response, detail_url)
@@ -2681,9 +2729,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 {"name": "Authorized agent", "declaration_reference": "Signed declaration A-20"},
             )
         else:
+            expected_handover = {
+                "name": loan.borrower.display_name,
+                "party_code": loan.borrower.party_code,
+            }
+            if lost_ticket:
+                expected_handover.update(
+                    lost_ticket_declaration_reference="Declaration L-20",
+                    lost_ticket_security_reference="Security record L-21",
+                )
             self.assertEqual(
                 release.valuation_snapshot["borrower_handover"],
-                {"name": loan.borrower.display_name, "party_code": loan.borrower.party_code},
+                expected_handover,
             )
         self.assertEqual(release.effective_date, self.today)
         final_payment = PawnLoanPayment.objects.get(
@@ -2711,6 +2768,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         if collect_as_agent:
             self.assertIn("Authorized agent", memo_text)
             self.assertIn("Signed declaration A-20", memo_text)
+        elif lost_ticket:
+            memo_words = " ".join(memo_text.split())
+            self.assertIn("Signed lost-ticket declaration Declaration L-20", memo_words)
+            self.assertIn("Security reference Security record L-21", memo_words)
         else:
             self.assertIn("Borrower identity and pawn ticket checked", memo_text)
         self.assertEqual(client.get(release_url).content, memo.content)
