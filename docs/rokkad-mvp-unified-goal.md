@@ -166,7 +166,29 @@ Preserve and simplify the current-state XLSX contract. Inspect existing workbook
 
 Support onboarding from historical paper records, validated whole-workbook import into a prepared empty workspace, atomic application and clear row-level errors (duplicates, chronology, invalid dates, referential errors, totals). Preserve original terms and identities. Avoid silent overwrite/renumbering or fabricated history. Keep non-overwrite exchange behavior. Reconcile exports with original records and test actual restore, including relevant files and settings, permissions and workspace isolation. Distinguish portable exchange from full recovery where their contents differ.
 
+Use the existing [consistent recovery procedure](flows/loan-candidate-recovery-lo06.md#consistent-recovery-checkpoint)
+for the pilot checkpoint. Record the database snapshot, matching private media
+manifest and compatible reader. Verify original issued bytes and auction evidence
+on restore. The recurring database dump covers database references. The private
+media checkpoint supplies the files those references identify.
+
 Acceptance: export → import → export round trip, no silent loss or duplication, invalid batch rollback, prior/current records, mixed rates/terms, series chronology, closed loans, payment and custody integrity, reconciled totals, documented backups and successful restoration in a safe test environment.
+
+### Local recovery evidence
+
+The fictional `drill02` rehearsal at `32211b65` migrated a fresh local PostgreSQL
+database, recorded a pledge and completed its auction with later remittance.
+A PostgreSQL custom dump and separate private-media archive restored into a
+new database and media directory. All seven private files matched by SHA-256.
+The authenticated ticket and auction memo routes returned the same issued
+bytes. The restored catalogue, three evidence attachments, handling events,
+sale, dated remittance, payment and collateral custody matched the source.
+A restricted reader saw two document issues, one catalogue and four handling
+records in the owning Workspace and zero in the other tested contexts.
+
+The rehearsal used a local filesystem and separate databases in one local
+PostgreSQL service. The pilot still requires a representative workbook and a
+restore from the intended backup location with matching private media.
 
 ## Phase 8 — Product UX, navigation and usability
 
@@ -222,7 +244,7 @@ working tree at intake. Production revision was not independently verified.
 | 4. Pawn workflows | Ready for review | Ordinary servicing and supported exceptions have local verification. Sales retain actual disposal and remittance dates. Shortfalls stay payable and settle without a collateral release. Surplus follow-up retains payment and unclaimed deposit evidence. Remaining enhancements move to [future work](#work-deferred-after-the-essential-phase-4-checkpoint). |
 | 5. Documents, registers and cashbook | In progress | Form E and the ordinary counter document journey passed local checks. Confirm physical samples, signing and the operating method for each applicable obligation, including cashbook and returns. |
 | 6. Monitoring and reporting | In progress | Existing search, overdue review and balance reporting passed in a 24-test PostgreSQL run covering Phases 5 and 6. Reconcile selected balances and dates to the accepted pilot register. |
-| 7. Exchange and recovery | In progress | Five PostgreSQL workbook tests passed for owner import/export, earlier closed records, missing historical terms and measurements, and equal ticket numbers across registers. Representative workbook rehearsal and full recovery with issued documents and auction evidence are open. |
+| 7. Exchange and recovery | In progress | Nine PostgreSQL workbook tests passed. The [local restore](#local-recovery-evidence) recovered original PDFs and auction evidence. Rehearse a representative workbook and the pilot backup location. |
 | 8. UX consolidation | Pending | Walk the pilot journeys and fix usability blockers on the existing screens. |
 | 9. Integrated acceptance | Pending | Requires verified product, migration, recovery, statutory and owner acceptance evidence. |
 | 10. Final cleanup | Pending | Starts after explicit owner acceptance in Phase 9. |
