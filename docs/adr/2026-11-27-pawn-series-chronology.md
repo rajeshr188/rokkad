@@ -62,3 +62,10 @@ the same number/date rules and validates each affected chronological register
 before data is written. Historical workbook preview uses the same validation.
 Production activation waits for reviewed mapping and release acceptance.
 Release numbering retains its independent sequence.
+
+`reconcile_pawn_ticket_register` supplies the reviewed mapping for existing
+tickets. Its digest covers the printable ticket, actual date, numeric
+assignment and relevant register settings. Apply uses the Workspace → series
+→ sequence lock order, then fails promptly if an issued loan is busy. This
+avoids waiting on a loan already locked by a correction. It maps and enables
+in one transaction and records the reviewed digest in the setup audit.
