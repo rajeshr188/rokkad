@@ -1,0 +1,89 @@
+# Pawn MVP workflow and coverage baseline
+
+27 November 2026. Target contract and first acceptance examples for the
+[unified roadmap](../rokkad-mvp-unified-goal.md). Source baseline `706fdca8`;
+rollout depends on the global setting and the Workspace allowlist. The local
+setting default is off and source inspection does not verify the production
+deployment. “Partial” means a working component exists but the target path
+or its acceptance is incomplete.
+
+## Counter and owner workflow map
+
+| Workflow and actor | Facts, rule and result | Current coverage and acceptance example |
+| --- | --- | --- |
+| Licence, expiry and series · owner | Capture actual licence, premises, effective and expiry dates. Register belongs to that licence. A locked register accepts no new loan; existing servicing continues with its own authority. Preserve evidence and issued identities. | **Partial.** Setup exposes licence evidence and effective rules. `assert_series_can_issue` checks licence/series availability. Stored sequence governs numbering today. Rehearse first issue, expiry, lock, existing payment and release from a stopped register. |
+| Borrower and article owner · counter staff | Find or create the Party and confirm identity. Capture article particulars, actual owner and claimant facts when relevant. Stop ordinary handover on unresolved claims or restrictions. | **Partial.** Party is the borrower identity. Prove non-borrower ownership per article flows through proper intake and prescribed records. Try a two-item loan where one item belongs to another party. |
+| New and historical loan · counter staff | Select licence/register and actual number/date. Capture issuer, borrower, item allocations and terms, actual payout and held collateral. Save atomically; print the applicable ticket. Historical entry uses actual terms and cash on its business date. | **Partial.** Current-state origination and ticket exist. New Loan uses a counter; older entry depends on separate cutoff or workbook path. Test concurrent issue, retry, historical gap, partial migration and payout totals. |
+| Settings and calculations · owner plus counter staff | Settings suggest rates, tenure and valuation. Agreed item allocations and terms govern calculations. Appraisal-only needs no buying price. Store exceptions and keep monitoring settings separate. | **Partial.** Effective terms and flexible selection exist; field inheritance and direct agreement inputs are future work. Verify mixed-metal allocation, explicit zero, a changed default and unchanged old agreement. |
+| Collateral custody · authorized staff | Record actual location and custody changes; identify who handled what and when. Keep physical custody distinct from balance. | **Partial.** Current-state closure and renewal update custody. Verify paid but held, item list and weight parity, subsequent release and restricted access. |
+| Payment and correction · counter staff / authorized owner | Record actual payer, date and allocation once. Payment reduces accepted balance and needs a customer receipt. Correction supplies actor, reason, time and before/after values. | **Partial.** Payment/void and atomic correction exist. Current-state Payments has no per-payment receipt action. Current-state interest suggestion is limited to a particular unchanged legacy activation. Verify partial, full, backdated, void, mixed-metal allocation and receipt reprint. |
+| Release · authorized staff | Confirm claimant, settlement, receipt and actual custody handover. Retain original ticket number. Separate actual business date from data-entry time. | **Partial.** Single and dated bulk release, accepted balance/custody checks and release memo exist. Verify case with later payment blocking backdating, recipient exceptions, stale bulk review and matching redemption receipt. |
+| Renewal/top-up · authorized staff | Review old debt, successor terms and actual cash. Link both tickets and transfer retained collateral with its location. | **Partial.** Retained-pledge top-up is implemented with retry tests. Review renewal cash and advance deductions against the verified payout requirements. Test conflicting balance/custody and successor issuance at a full series. |
+| Overdue and reminders · counter staff / owner | Work Loan Health for maturity, valuation and follow-up. An ordinary print reminder never approves a sale or proves formal service. | **Partial.** Current risk and print flows exist. Rehearse changed rates, a paid account after selection, and the handoff to statutory operations. |
+| Exceptional redemption · owner / authorized staff | Capture lost ticket, agent, death, transfer, other owner claim or authority hold using verified declarations and external evidence. Confirm entitlement before custody change. | **Blocked for prescribed implementation.** General recipient/custody data and statutory guidance exist. Validate exact trigger, signatures, notices, service and deadlines before treating a path as supported. |
+| Auction and surplus · owner and authorized auctioneer | Confirm eligibility and continuing redemption rights, actual notice and service, permits, catalogue, sale proceeds, allowed costs and surplus obligations. Keep custody and sale dates explicit. | **Partial.** Notice/referral, handover and readiness controls are present. Multi-pledge catalogue, surplus disposition and full current-state compatibility need acceptance. Rehearse returned notices and redemption before sale; reconcile an actual surplus example. |
+| Daily cash, returns and inspection · owner | Reconcile actual cash movements to loans and receipts with opening, counted closing and explained differences. Preserve records, requested account copies and required periodic outputs. | **Partial / missing.** Activity reports, Form E paths and workbook exist. The operational cashbook and reconciled Form M are not established by those features. Verify cash vs non-cash, late entry, non-loan movement, print and inspection access. |
+| Exchange, backup and restore · owner/operator | Validate a whole workbook into an empty prepared Workspace. Preserve identifiers/terms and report unknowns. Separately restore attachments and issued documents. | **Partial.** Five-sheet exchange, historical and mapped restore routes exist. Current chronology is not enforced across the batch. Verify round trip, invalid batch rollback and complete recovery. |
+
+Retain Workspace roles, action-specific checks and forced RLS. Keep historical
+readers, Khata, Funding, provider behavior and unrelated capabilities within
+their existing boundaries. Their retirement is not part of this baseline.
+
+## Verified baseline evidence
+
+On 27 November, 24 targeted tests passed against the isolated PostgreSQL 16
+fixture using test settings. The three authenticated Django request journeys
+covered New Loan → issued ticket → part-payment → release memo and report,
+earlier dated bulk settlement with date-only handover, and retained-pledge
+renewal with actual cash reconciliation and a retry. The full
+`test_simple_business_data` module exercised the owner route, round trip,
+historical cutoff, reference preservation and invalid batch rollback. This is
+request/response and database evidence; visual browser and paper testing
+remain separate. The run did not probe production.
+
+## Navigation and journey sketch
+
+- **Home** offers Record loan, Receive payment, Release pledge, Find borrower
+  and Print. Each leads to a real action or loan search.
+- **Loans → Loan detail** shows the ticket, borrower, accepted balance, pledge
+  and custody first. Ordinary actions stay visible; renewal, correction,
+  reprint and exceptional actions are contextual. Completion shows the next
+  useful action and links to its output.
+- **Borrowers** supports returning-customer search and preselected New Loan.
+  **Monitoring** gives issue-specific worklists linked back to the same loan.
+- **Cashbook** owns daily movement and counting. **Reports** separates business
+  summaries from statutory books and returns. **Settings** owns licence/series,
+  applicable lending settings, documents and Business Data.
+- New Loan lets staff select register, then start from number or issuance date.
+  Show the resulting neighbour bounds or suggestion beside the fields. Preserve
+  deliberate entries on recalculation. Browser acceptance covers keyboard order,
+  error focus, narrow screen, stale save, empty state, and readable print.
+
+## First numbering migration boundary
+
+See the [series chronology decision](../adr/2026-11-27-pawn-series-chronology.md)
+for the compatibility sequence and writer boundaries.
+
+`PawnLoan.loan_number` currently holds the printed string and is unique at
+Workspace level. The loan-ticket sequence stores prefix, minimum padding,
+counter, cutoff and skipped values. Current-state origination allocates or
+preserves a paper number; current-state correction can change the string;
+renewal uses the origination path, and workbook preview/apply have their own
+sequence checks. These are separate write surfaces to reconcile before
+activating the replacement.
+
+Start with **read-only** `check_pawn_series_chronology --workspace-id <id>`
+on a verified isolated copy. Use `--summary-only` for counts without record
+identifiers. It compares stored numbers with current formatting, reports
+unknown formats, missing configuration, out-of-range numbers, future dates
+and adjacent date inversions. Same-day numbering is valid. A parseable
+number is a migration candidate, never proof of its original configuration.
+Use the issue report to reconcile with the original register. Never remap,
+renumber, change dates or infer absent paper records from gaps.
+
+Next introduce nullable numeric identity alongside the printable reference,
+prove the backfill and uniqueness, then route issuance, correction, series
+configuration and workbook validation through one lock order and chronology
+contract. Preserve release numbering and scoped lookups and reprints while
+reviewing workspace-wide uniqueness consumers. Switch suggestions only once
+the new write boundaries are covered.

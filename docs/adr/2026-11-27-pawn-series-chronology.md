@@ -1,0 +1,41 @@
+---
+status: accepted
+owner: project
+updated: 2026-11-27
+tags: [loans, numbering, migration]
+---
+
+# Pawn ticket identity and issuance chronology
+
+The [unified MVP decision](../rokkad-mvp-unified-goal.md#phase-1--licence-series-numbering-and-chronological-integrity)
+sets the target. Within a licence register, numeric sequence is the identity
+alongside the existing printable reference. Ordinary and historical issuance
+share the same number/date rule. The issue date remains the actual date of
+payout, and redemption date follows its own business event.
+
+Within one series, higher numbers may have the same or a later issue date.
+Retain issued identities across state changes. Locking a series stops new
+recording while existing servicing remains available. The next suggestion
+comes from saved identities rather than a persistent loan counter. A staff
+member can confirm a different eligible number and date. Recheck eligibility
+under a series lock and reject stale conflicts with the entered values intact.
+
+## Compatibility sequence
+
+1. Inventory existing printed numbers and issue dates without modifying them.
+   Treat current formatting as a candidate conversion and reconcile exceptions
+   with actual register evidence. Track legacy archive references separately.
+2. Add a numeric identity and uniqueness before switching callers. Verify
+   authentic backfill and unchanged displayed/reprinted references. Keep
+   unresolved historical rows readable and prevent them from silently
+   supplying unreliable bounds.
+3. Give origination, renewal issuance, correction, series configuration and
+   workbook preview/apply the same validation and transactional lock order.
+   Audit current Workspace-wide string uniqueness consumers and unscoped
+   lookups before changing any existing constraint.
+4. Switch UI suggestions and stop relying on the loan counter and paper cutover
+   after parity, concurrency and recovery pass. Keep release references and
+   legacy readers within their existing contracts. Review physical retirement
+   separately under the roadmap's acceptance gate.
+
+The initial inventory implements only step 1. It adds no schema or write path.
