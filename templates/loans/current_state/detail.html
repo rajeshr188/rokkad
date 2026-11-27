@@ -260,6 +260,7 @@
     <summary id="close-action" class="card-header fw-semibold">{% if balance.total_due %}Collect and release{% else %}Close and return collateral{% endif %}</summary>
     <div class="card-body">
       <p class="fw-semibold mb-1">Amount to collect {{ balance.total_due|indian_money }}</p>
+      {% if open_auction %}<p class="alert alert-warning">Auction {{ open_auction.auction_number }} is open. Before taking payment or returning collateral, confirm the pledge is unsold and has been removed from sale.</p>{% endif %}
       <p class="mb-2">Principal {{ balance.principal_outstanding|indian_money }} &middot; Interest {{ balance.interest_outstanding|indian_money }} &middot; Fees {{ balance.fees_outstanding|indian_money }}</p>
       <p class="small text-muted">Review any interest due through the release date. <a href="?tab=payments&amp;action=payoff#payoff-action">Check payoff or confirm interest</a> before collecting.</p>
       <p>Borrower collecting <strong>{{ loan.borrower.display_name }}</strong></p>

@@ -250,14 +250,24 @@ class CurrentStateClosureForm(forms.Form):
         widget=forms.HiddenInput,
     )
     expected_borrower_id = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    expected_auction_id = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    auction_clearance_reference = forms.CharField(
+        label="Auction clearance reference",
+        help_text="Check that the pledge is unsold and has been removed from sale. Record who confirmed this and the reference.",
+        max_length=255,
+    )
     borrower_handover_confirmed = forms.BooleanField(
         label="I checked the borrower's identity and pawn ticket, confirmed the displayed settlement, and handed all collateral to the borrower."
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, auction=None, **kwargs):
         kwargs.setdefault("initial", {})
         kwargs["initial"].setdefault("effective_date", timezone.localdate())
+        if auction:
+            kwargs["initial"]["expected_auction_id"] = auction.pk
         super().__init__(*args, **kwargs)
+        if not auction:
+            del self.fields["expected_auction_id"], self.fields["auction_clearance_reference"]
         _style(self)
 
 

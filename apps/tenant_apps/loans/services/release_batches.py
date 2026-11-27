@@ -29,10 +29,15 @@ from .current_state_closure import (
     release_custody_revision,
 )
 from .pawn_release import preview_pawn_loan_full_release, release_pawn_loan_in_full
+from .pawn_auctions import open_pawn_loan_auction
 
 MAX_BATCH_LOANS = 20
 QUOTE_SALT = "loans.full-release-batch.v1"
 QUOTE_SECONDS = 600
+
+
+class AuctionClearanceRequired(ValueError):
+    pass
 
 
 def _authorize(workspace, actor):
@@ -89,6 +94,8 @@ def _quote_row(loan, actor, *, effective_date):
         check_current_state_release_readiness(
             loan, balance, items, effective_date=effective_date
         )
+        if open_pawn_loan_auction(loan):
+            raise AuctionClearanceRequired("Confirm auction clearance on the individual release screen.")
         if balance.total_due:
             require_workspace_action(loan.workspace, actor, "loan.repay")
         evidence = {
@@ -176,6 +183,9 @@ def preview_release_batch(*, workspace, actor, loan_ids, effective_date=None):
         except ReleaseInterestConfirmationRequired as exc:
             row["error"] = str(exc)
             row["needs_interest_confirmation"] = True
+        except AuctionClearanceRequired as exc:
+            row["error"] = str(exc)
+            row["needs_auction_clearance"] = True
         except (ValueError, ObjectDoesNotExist, ValidationError) as exc:
             row["error"] = str(exc)
         rows.append(row)

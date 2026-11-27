@@ -14,6 +14,7 @@ from apps.tenant_apps.loans.models import AuctioneerHandover, AuctioneerHandover
 from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from apps.tenant_apps.party.selectors import party_identification
 from .action_access import require_workspace_action
+from .pawn_auctions import pawn_auction_on_hold
 from .statutory_notices import auction_readiness
 
 LIMIT = 100
@@ -64,7 +65,7 @@ def rows_for(workspace, license_id, loan_ids, *, lock=False):
             if getattr(exc.__cause__, 'sqlstate', None) != '55P03':
                 raise
             raise ValueError('A loan is being updated. Wait for that action to finish, then refresh and review again.') from exc
-    loans = list(qs.select_related('borrower', 'series', 'license')
+    loans = list(qs.select_related('borrower', 'series', 'license', 'current_balance')
                  .prefetch_related('collateral_items', 'series__number_sequences', 'auctions', 'loan_events'))
     if len(loans) != len(loan_ids):
         raise ValueError('A selected loan is no longer available in this Workspace. Reconcile the source list.')
@@ -78,6 +79,8 @@ def rows_for(workspace, license_id, loan_ids, *, lock=False):
             holds.append('Licence changed — review separately')
         if loan.state != 'ACTIVE':
             holds.append(f'Loan is {loan.get_state_display()}')
+        if pawn_auction_on_hold(loan):
+            holds.append('Resolve the release hold on the loan before auction.')
         if not items or any(item.custody_state != 'IN_VAULT' for item in items):
             holds.append('Collateral is missing or not wholly in the vault; review release/custody')
         principal = interest = fees = None

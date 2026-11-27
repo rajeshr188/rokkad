@@ -56,6 +56,7 @@ from apps.tenant_apps.loans.services.current_state_payoff import (
     suggest_current_state_interest,
 )
 from apps.tenant_apps.loans.services.origination_summary import calculation_terms
+from apps.tenant_apps.loans.services.pawn_auctions import open_pawn_loan_auction
 from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.party.selectors import party_identification
 
@@ -386,7 +387,7 @@ def detail(request, pk):
                 }[action]
                 if action != "close":
                     request.loans_workspace_access.require("workspace.settings.manage")
-                form = form_type(request.POST, prefix=prefix)
+                form = form_type(request.POST, prefix=prefix, auction=forms["open_auction"])
                 forms[form_key] = form
                 adding_notice = False
                 notices_valid = True
@@ -445,6 +446,8 @@ def detail(request, pk):
                         representative_evidence=representative,
                         assignment_evidence=assignment,
                         ownership_evidence=ownership,
+                        expected_auction_id=form.cleaned_data.get("expected_auction_id"),
+                        auction_clearance_reference=form.cleaned_data.get("auction_clearance_reference", ""),
                         request_key=f"current-state-close:{loan.pk}",
                     )
                     messages.success(request, "Loan closed and collateral returned.")
@@ -661,8 +664,10 @@ def _forms(loan, balance):
         "expected_custody_revision": release_custody_revision(items),
         "expected_borrower_id": loan.borrower_id,
     }
+    auction = open_pawn_loan_auction(loan) if loan.state == "ACTIVE" else None
     return {
         "items": items,
+        "open_auction": auction,
         "payments": loan.current_state_payments.order_by("-payment_date", "-pk"),
         "payment_form": CurrentStatePaymentForm(
             prefix="payment", initial={"expected_revision": balance.revision}
@@ -672,22 +677,22 @@ def _forms(loan, balance):
         ),
         "collateral_forms": collateral_forms,
         "closure_form": CurrentStateClosureForm(
-            prefix="close", initial=closure_initial.copy(),
+            prefix="close", initial=closure_initial.copy(), auction=auction,
         ),
         "agent_closure_form": CurrentStateAgentClosureForm(
-            prefix="agent", initial=closure_initial.copy(),
+            prefix="agent", initial=closure_initial.copy(), auction=auction,
         ),
         "lost_ticket_closure_form": CurrentStateLostTicketClosureForm(
-            prefix="lost-ticket", initial=closure_initial.copy(),
+            prefix="lost-ticket", initial=closure_initial.copy(), auction=auction,
         ),
         "representative_closure_form": CurrentStateRepresentativeClosureForm(
-            prefix="representative", initial=closure_initial.copy(),
+            prefix="representative", initial=closure_initial.copy(), auction=auction,
         ),
         "assignment_closure_form": CurrentStateAssignmentClosureForm(
-            prefix="assignment", initial=closure_initial.copy(),
+            prefix="assignment", initial=closure_initial.copy(), auction=auction,
         ),
         "ownership_closure_form": CurrentStateOwnershipClosureForm(
-            prefix="ownership", initial=closure_initial.copy(),
+            prefix="ownership", initial=closure_initial.copy(), auction=auction,
         ),
         "ownership_borrower_notice": OwnershipNoticeForm(prefix="ownership-borrower"),
         "ownership_claimant_notices": OtherClaimantNotices(prefix="ownership-others"),
