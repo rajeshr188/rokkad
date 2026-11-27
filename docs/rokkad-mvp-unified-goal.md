@@ -200,6 +200,18 @@ Create a coherent UX specification with navigation, screen map, key journeys, in
 
 Acceptance: owner can independently set up and complete ordinary workflows with minimal friction, finds exceptional actions and reports, recovers from errors, and can confidently understand numbers, dates, terms, balances and printed outputs.
 
+The fictional 390px Chromium counter walkthrough covers payout review,
+suggested number and ticket, partial principal payment and receipt, settlement
+and borrower handover, and the closed loan's documents. It found the receipt
+outside the visible payment columns. The receipt is now under the payment date
+and the browser check verifies it fits within the initial table viewport.
+Four focused Chromium tests passed, covering this journey, earlier-date
+entry, register conversion and dashboard search.
+The walkthrough uses a prepared Workspace and borrower. First-time owner
+setup, physical printing and the owner walkthrough remain separate checks.
+The legacy draft browser scenario still needs a fixture that triggers
+validation. Its current fixture allows drafts without a photo.
+
 ## Phase 9 — MVP review and pilot acceptance
 
 Run integrated acceptance against the current branch. Verify:
@@ -245,7 +257,7 @@ working tree at intake. Production revision was not independently verified.
 | 5. Documents, registers and cashbook | In progress | Form E and the ordinary counter document journey passed local checks. Confirm physical samples, signing and the operating method for each applicable obligation, including cashbook and returns. |
 | 6. Monitoring and reporting | In progress | Existing search, overdue review and balance reporting passed in a 24-test PostgreSQL run covering Phases 5 and 6. Reconcile selected balances and dates to the accepted pilot register. |
 | 7. Exchange and recovery | In progress | Nine PostgreSQL workbook tests passed. The [local restore](#local-recovery-evidence) recovered original PDFs and auction evidence. Rehearse a representative workbook and the pilot backup location. |
-| 8. UX consolidation | Pending | Walk the pilot journeys and fix usability blockers on the existing screens. |
+| 8. UX consolidation | In progress | Local mobile counter walkthrough recorded. Receipt access improved. Owner setup, integrated walkthrough and print review remain open. |
 | 9. Integrated acceptance | Pending | Requires verified product, migration, recovery, statutory and owner acceptance evidence. |
 | 10. Final cleanup | Pending | Starts after explicit owner acceptance in Phase 9. |
 
