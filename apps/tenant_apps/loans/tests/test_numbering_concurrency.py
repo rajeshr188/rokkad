@@ -329,6 +329,41 @@ class NumberingConcurrencyTests(TransactionTestCase):
                 2,
             )
 
+    def test_numbering_preflight_previews_reconciled_register_without_writes(self):
+        import json
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        issue, _ = self.current_issue_calls()
+        with workspace_context(self.tenant.pk):
+            loan, _ = issue()
+            m.PawnLoan.objects.filter(pk=loan.pk).update(sequence_number=1)
+            sequence = m.LoanNumberSequence.objects.get(
+                series=self.series, document_kind="PAWN_LOAN"
+            )
+        output = StringIO()
+        call_command(
+            "check_pawn_series_chronology",
+            "--workspace-id",
+            str(self.tenant.pk),
+            "--series-id",
+            str(self.series.pk),
+            "--issue-date",
+            loan.loan_date.isoformat(),
+            stdout=output,
+        )
+        report = json.loads(output.getvalue())
+        self.assertEqual(report["number"], 2)
+        self.assertEqual(report["earliest_issue_date"], loan.loan_date.isoformat())
+        self.assertEqual(report["suggested_issue_date"], loan.loan_date.isoformat())
+        with workspace_context(self.tenant.pk):
+            sequence.refresh_from_db()
+            self.assertEqual(sequence.next_number, 2)
+            self.assertEqual(
+                m.PawnLoan.objects.filter(sequence_number__isnull=False).count(), 1
+            )
+
     def test_exhausted_current_state_issue_leaves_no_partial_loan(self):
         from apps.tenant_apps.loans.services.number_allocation import (
             SequenceExhaustedError,

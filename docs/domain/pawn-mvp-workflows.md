@@ -83,7 +83,19 @@ renumber, change dates or infer absent paper records from gaps.
 
 Migration `0114` adds nullable numeric identity alongside the printable reference
 and enforces uniqueness within a series. It does not auto-populate the field.
-Next prove a reviewed backfill, then route issuance, correction, series
+For a reconciled register, add `--series-id <id>` to the preflight to show
+capacity, gaps and the next sequential number. Add `--number <integer>` for
+inclusive issue-date bounds, `--issue-date YYYY-MM-DD` for the lowest compatible
+unused number, or both to check a deliberate choice. Run against fictional or
+review-approved records. These previews cannot reserve a ticket.
+
+Current-state corrections retain an assigned numeric ticket's printed number.
+Issue-date changes validate the reconciled neighbours under a series lock.
+An unreconciled register reports the problem instead of supplying a date bound.
+The preview currently uses the existing range of 1 through the configured
+maximum. The new configurable minimum and the issuance path are separate work.
+
+Next prove a reviewed backfill, then route issuance, series
 configuration and workbook validation through one lock order and chronology
 contract. Preserve release numbering and scoped lookups and reprints while
 reviewing workspace-wide uniqueness consumers. Switch suggestions only once
