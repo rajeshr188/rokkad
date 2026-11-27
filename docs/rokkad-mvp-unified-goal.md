@@ -26,6 +26,32 @@ Create or update the canonical roadmap in the repository and maintain its status
 - Scope is Rokkad Cloud's pawn-lending MVP. Preserve unrelated working capabilities and their data; defer wider ERP/accounting/product expansion except the necessary cashbook and pawn operations.
 - The final thorough cleanup occurs only after functional MVP review and owner acceptance. Removing superseded code safely within a milestone is appropriate when its replacement is verified.
 
+## Essential pilot scope
+
+The owner directed the team to finish the essential pilot first. This scope
+governs the remaining phase acceptance checks. Reuse working screens and
+reports. Implement new work when it closes a gap in the following pilot journeys.
+
+| Area | Required for the pilot |
+| --- | --- |
+| Setup and counter | One Workspace, licensed register, flexible-bullet defaults, borrower and collateral, new and earlier-loan entry, printed ticket. |
+| Servicing | Accepted balance, agreed interest, partial and full payments, receipt, ordinary redemption and custody, common error recovery. Verify existing bulk release and renewal if pilot operators use them. |
+| Documents and cash | Verify the existing ticket, payment and release documents and Form E against actual records and a physical print sample. Confirm how the pilot will keep and reconcile each required register, cashbook and return. An accepted external method can satisfy a requirement where permitted. |
+| Monitoring | Verify existing loan search, outstanding balance, overdue review and reconciliation with the accepted register. |
+| Portability and recovery | Rehearse onboarding from a representative workbook, confirm all supplied facts and incomplete history are handled accurately, and prove full backup restore including issued documents and auction evidence. Document workbook limitations and reject unsupported restore paths before rollout. |
+| Usability and release | Walk through the ordinary operator journeys, fix blockers, verify isolation, migration, recovery and commercial access, and obtain explicit owner acceptance. |
+
+Move the following to future work. Retain the existing verified capabilities.
+
+- Partial ownership claims, partial auction remittances, deficit offsets, completed-sale corrections and multi-pledge catalogues.
+- New statutory form generators, notice automation, integrated cashbook features and additional returns when an accepted external process covers the pilot obligation.
+- Broader dashboards, optional reports and drill-downs, performance redesign, navigation redesign and additional layout variants.
+- Expanded XLSX formats and auction workbook exchange when the verified full recovery method covers those records.
+
+An applicable statutory obligation remains a pilot release gate until its
+actual method is verified and accepted. Phase 10 remains subject to explicit
+owner acceptance of the integrated pilot.
+
 ## Phase 0 — Baseline, domain and statutory workflow definition
 
 Inspect the repository, current-state rollout, live and historical creation/servicing paths, models, settings, documents, reports, imports, permissions and tests. Produce a concise coverage matrix indicating verified working, partial, missing, blocked or deferred. Do not infer functionality from filenames alone.
@@ -97,21 +123,8 @@ Acceptance: each workflow demonstrated with fictional records via its normal UI 
 
 ### Work deferred after the essential Phase 4 checkpoint
 
-Proceed to Phase 5 while keeping the missing workflows below as future work.
-The essential pilot path is setup, origination and earlier entry, accepted
-balances and payments, ordinary release, and monitoring. Keep completed
-exceptional paths in the integrated regression checks.
-
-- Partial ownership claims and partial auction remittances.
-- Cross-sale deficit offsets and corrections after a completed auction sale.
-- Multi-pledge auction catalogue and additional in-app automation for externally prepared notices and declarations.
-
-The statutory traceability matrix still governs the pilot. Confirm the actual
-documentation and operational method for each applicable obligation before
-release. A deferred in-app workflow can use a verified external process if the
-pilot explicitly accepts it. Any requirement without a verified method remains
-a release gate. Preserve auction records through full recovery. Phase 7 must
-verify that recovery path and identify any workbook limitation before rollout.
+Proceed to Phase 5 under the [essential pilot scope](#essential-pilot-scope).
+Keep completed exceptional paths in the integrated regression checks.
 
 ## Phase 5 — Statutory documents, registers and cashbook
 
@@ -199,10 +212,10 @@ working tree at intake. Production revision was not independently verified.
 | 2. Lending settings and terms | In progress | Current defaults inherit field by field. New Loan, earlier entry and renewal preserve original calculation rules and payout deductions where supported, and Business Data carries both through XLSX. New Loan checks the reviewed quote before recording payout. Six focused PostgreSQL journeys and seven JavaScript tests passed. The isolated 24 November restore passed conversion and rollback for 6,235 active legacy loans across all three Workspaces, matching original deductions on 1,688 and calculation terms on 869. Missing evidence stayed unknown. The [fee and rate review](domain/pawn-mvp-statutory-traceability.md#phase-2-fee-and-rate-review) records the scope exclusion, outstanding pawn-specific instruments, and configuration of advance interest and deducted fees in all eight active registers under valid licences on the copy. The [database deploy check](implementation/postgresql-runtime-role.md#postgresql-runtime-role) passed under the restored runtime role after the grants were repaired. |
 | 3. Calculation and servicing | In progress | Payments and Business Data preserve calculation inputs and pending review after a void. Earlier simple-interest loans can start from confirmed item balances and advance. Receipts support exact reprints and marked VOID copies. Targeted runs covered payment and workbook restore (35 tests), release and rollback (12), and calculation conventions and counter journeys (14). The [worked calculation review](domain/pawn-mvp-calculation-review.md) includes the read-only comparison of 6,235 active loans from the rehearsal copy. Owner review, physical signing and remaining release variants are open. |
 | 4. Pawn workflows | Ready for review | Ordinary servicing and supported exceptions have local verification. Sales retain actual disposal and remittance dates. Shortfalls stay payable and settle without a collateral release. Surplus follow-up retains payment and unclaimed deposit evidence. Remaining enhancements move to [future work](#work-deferred-after-the-essential-phase-4-checkpoint). |
-| 5. Documents, registers and cashbook | In progress | Form E includes native current-state pledges, dated payments, redemption and auction disposal. Review missing original particulars using retained sources. Next, verify Form F and ordinary payment and release documents, then reconcile the cashbook and required reports. Tamil and physical printing remain release checks. |
-| 6. Monitoring and reporting | Pending | Reconcile canonical positions, dates and cash totals before performance changes. |
-| 7. Exchange and recovery | Pending | Prove workbook chronology, known terms and separate attachment recovery. |
-| 8. UX consolidation | Pending | Use the [screen and journey sketch](domain/pawn-mvp-workflows.md#navigation-and-journey-sketch) during each slice. |
+| 5. Documents, registers and cashbook | In progress | Form E includes current-state pledges and activity. Verify ordinary printouts and the actual operating method for each applicable obligation before building another statutory output. |
+| 6. Monitoring and reporting | Pending | Verify essential search, balances, overdue review and reconciliation using the existing screens. |
+| 7. Exchange and recovery | Pending | Rehearse representative workbook onboarding and full recovery, including issued documents and auction evidence. |
+| 8. UX consolidation | Pending | Walk the pilot journeys and fix usability blockers on the existing screens. |
 | 9. Integrated acceptance | Pending | Requires verified product, migration, recovery, statutory and owner acceptance evidence. |
 | 10. Final cleanup | Pending | Starts after explicit owner acceptance in Phase 9. |
 
