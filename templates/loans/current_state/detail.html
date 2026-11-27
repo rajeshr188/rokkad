@@ -196,7 +196,26 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="confirm-interest">
         <p class="text-body-secondary">Confirm the full outstanding interest through the chosen date, including interest already recorded. This updates the balance without recording a payment.</p>
-        {{ interest_form.as_p }}
+        {{ interest_form.non_field_errors }}
+        {{ interest_form.expected_revision }}
+        {% for field in interest_form.confirmation_fields %}
+          <div class="mb-3">{{ field.as_field_group }}</div>
+        {% endfor %}
+        {% if interest_form.opening_items %}
+          <details class="mb-3" {% if interest_form.is_bound %}open{% endif %}>
+            <summary>Use the accepted balance for future payoff estimates</summary>
+            <p class="small text-muted mt-2">Enter the known amounts for each item as of the date above. Interest months follow the original loan date. Include interest through the confirmation date in the outstanding amount you confirm. Leave these fields blank if the item amounts are unknown.</p>
+            {% for item, fields in interest_form.opening_groups %}
+              <fieldset class="border rounded p-3 mb-2">
+                <legend class="float-none w-auto px-1 fs-6 mb-0">{{ item.description }}</legend>
+                <p class="small text-muted mb-2">{{ item.get_metal_display }} · Original principal {{ item.allocated_principal|indian_money }}</p>
+                {% for field in fields %}
+                  <div class="mb-2">{{ field.as_field_group }}</div>
+                {% endfor %}
+              </fieldset>
+            {% endfor %}
+          </details>
+        {% endif %}
         <button class="btn btn-outline-primary" type="submit">Confirm interest</button>
       </form>
       {% endif %}

@@ -52,9 +52,61 @@ class CurrentStateInterestConfirmationForm(forms.Form):
     reason = forms.CharField(max_length=500)
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, opening_items=(), show_advance=False, **kwargs):
         super().__init__(*args, **kwargs)
+        self.opening_items = tuple(opening_items)
+        self.opening_fields = {}
+        for item in self.opening_items:
+            entries = (
+                ("principal", "Remaining principal", 2),
+                (
+                    "period_principal",
+                    "Principal at the start of this interest month",
+                    2,
+                ),
+                ("advance_remaining", "Unused advance interest", 4),
+            )
+            names = []
+            for key, label, places in entries if show_advance else entries[:2]:
+                name = f"{key}_{item.pk}"
+                self.fields[name] = forms.DecimalField(
+                    label=label,
+                    min_value=0,
+                    max_digits=18,
+                    decimal_places=places,
+                    required=False,
+                )
+                names.append(name)
+            self.opening_fields[item.pk] = tuple(names)
         _style(self)
+
+    def confirmation_fields(self):
+        return [self[name] for name in self.base_fields if name != "expected_revision"]
+
+    def opening_groups(self):
+        return [
+            (item, [self[name] for name in self.opening_fields[item.pk]])
+            for item in self.opening_items
+        ]
+
+    def clean(self):
+        data = super().clean()
+        amounts = {
+            pk: [data.pop(name, None) for name in names]
+            for pk, names in self.opening_fields.items()
+        }
+        if not any(
+            value is not None for values in amounts.values() for value in values
+        ):
+            return data
+        for pk, values in amounts.items():
+            for name, value in zip(self.opening_fields[pk], values, strict=True):
+                if value is None and name not in self.errors:
+                    self.add_error(name, "Enter the known amount, including zero.")
+            if len(values) == 2:
+                values.append(0)
+        data["opening_items"] = amounts
+        return data
 
 
 class CurrentStatePaymentForm(forms.Form):

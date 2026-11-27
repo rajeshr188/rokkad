@@ -1682,6 +1682,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(
             client.post(url, data, follow=True).request["PATH_INFO"], saved.url
         )
+
         self.assertEqual(PawnLoan.objects.filter(series=series).count(), 1)
         record_current_state_payment(
             loan.pk,
@@ -1694,6 +1695,60 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(
             PawnLoanCurrentBalance.objects.get(loan=loan).total_due, Decimal("362.35")
         )
+
+        fresh = client.get(url, {"series": series.pk})
+        earlier_simple = client.post(
+            url,
+            data | {
+                "submission_token": fresh.context["submission_token"],
+                "sequence_number": "8",
+                "interest_method": "SIMPLE",
+                "capitalization_interval_periods": "",
+                "advance_interest_periods": "1",
+                "advance_interest_deducted": "4.94",
+            },
+        )
+        self.assertEqual(earlier_simple.status_code, 302)
+        older = PawnLoan.objects.get(series=series, sequence_number=8)
+        older_detail = reverse(
+            "workspace_loans:current_state_detail",
+            args=[self.tenant.slug, older.pk],
+        )
+        page = client.get(older_detail, {"tab": "payments"})
+        self.assertContains(page, "Use the accepted balance for future payoff estimates")
+        first, second = older.collateral_items.order_by("pk")
+        position = {
+            "action": "confirm-interest",
+            "interest-position_date": self.today.isoformat(),
+            "interest-interest_outstanding": "12.35",
+            "interest-reason": "Confirmed against the paper balance",
+            "interest-expected_revision": older.current_balance.revision,
+            f"interest-principal_{first.pk}": "274",
+            f"interest-period_principal_{first.pk}": "400",
+            f"interest-advance_remaining_{first.pk}": "0",
+            f"interest-principal_{second.pk}": "100",
+            f"interest-period_principal_{second.pk}": "100",
+            f"interest-advance_remaining_{second.pk}": "0",
+        }
+        self.assertContains(
+            client.post(older_detail, position),
+            "Item principal must add up to the accepted principal balance",
+        )
+        self.assertIsNone(older.current_balance.interest_position)
+        position[f"interest-principal_{first.pk}"] = "275"
+        self.assertEqual(client.post(older_detail, position).status_code, 302)
+        balance = older.current_balance
+        balance.refresh_from_db()
+        self.assertEqual(balance.total_due, Decimal("387.35"))
+        self.assertFalse(older.current_state_payments.exists())
+        self.assertEqual(
+            older.change_log.get(event_kind="CURRENT_STATE_CORRECTED").metadata["interest_position_after"],
+            balance.interest_position,
+        )
+        from apps.tenant_apps.loans.domain.monthly_contract import anniversary
+
+        quote = client.get(older_detail, {"payoff_date": anniversary(day, 2).isoformat()})
+        self.assertEqual(quote.context["estimated_payoff"], Decimal("390.75"))
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
