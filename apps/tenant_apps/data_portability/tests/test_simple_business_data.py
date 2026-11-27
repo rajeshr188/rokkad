@@ -17,6 +17,7 @@ from apps.tenant_apps.data_portability.simple_business_data import (
     LOAN_AGENT_HANDOVER_COLUMNS,
     LOAN_LOST_TICKET_HANDOVER_COLUMNS,
     LOAN_REPRESENTATIVE_HANDOVER_COLUMNS,
+    LOAN_ASSIGNMENT_HANDOVER_COLUMNS,
     LOAN_RELEASE_HOLD_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     SHEETS,
@@ -689,6 +690,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             + len(LOAN_AGENT_HANDOVER_COLUMNS)
             + len(LOAN_LOST_TICKET_HANDOVER_COLUMNS)
             + len(LOAN_REPRESENTATIVE_HANDOVER_COLUMNS)
+            + len(LOAN_ASSIGNMENT_HANDOVER_COLUMNS)
         )
         sheet.delete_cols(len(SHEETS["Loans"]) - added_columns + 1, added_columns)
         workbook["Payments"].delete_cols(len(SHEETS["Payments"]))
@@ -842,8 +844,30 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             },
         )
 
+    def test_restore_preserves_assignment_confirmation(self):
+        self._assert_release_round_trip(
+            returned_at=None,
+            assignment={
+                "name": "Assignee",
+                "assignment_notice_reference": "Assignment A-20",
+                "borrower_confirmation_reference": "Confirmation A-21",
+            },
+        )
+
+    def test_restore_preserves_assignment_registered_post(self):
+        self._assert_release_round_trip(
+            returned_at=None,
+            assignment={
+                "name": "Assignee",
+                "assignment_notice_reference": "Assignment A-20",
+                "registered_post_reference": "Postal receipt A-22",
+                "posted_on": (self.today - timedelta(days=17)).isoformat(),
+                "expected_delivery_on": (self.today - timedelta(days=15)).isoformat(),
+            },
+        )
+
     def _assert_release_round_trip(
-        self, *, returned_at, agent=False, lost_ticket=False, representative=None
+        self, *, returned_at, agent=False, lost_ticket=False, representative=None, assignment=None
     ):
         workbook = load_workbook(BytesIO(self.workbook()))
         loan_columns = SHEETS["Loans"]
@@ -860,7 +884,11 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             "release_interest_amount": 13,
             "release_fee_amount": 5,
         }
-        if representative:
+        if assignment:
+            values.update({
+                f"release_assignment_{field}": value for field, value in assignment.items()
+            })
+        elif representative:
             values.update({
                 f"release_representative_{field}": value for field, value in representative.items()
             })
@@ -919,7 +947,9 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         snapshot = {}
         if returned_at is None:
             snapshot.update(profile="simple-business-data-release/1", date_precision="DAY")
-            if representative:
+            if assignment:
+                snapshot["assignment_handover"] = assignment
+            elif representative:
                 snapshot["representative_handover"] = representative
             elif agent:
                 snapshot["agent_handover"] = {
@@ -959,7 +989,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             row.get("release_lost_ticket_security_reference"),
             "Security L-21" if lost_ticket else None,
         )
-        for column in LOAN_REPRESENTATIVE_HANDOVER_COLUMNS:
+        for column in (*LOAN_REPRESENTATIVE_HANDOVER_COLUMNS, *LOAN_ASSIGNMENT_HANDOVER_COLUMNS):
             self.assertEqual(row.get(column), values.get(column))
         collateral_row = exported.rows["Collateral"][0]
         self.assertEqual(collateral_row["release_item_number"], "R-00002")

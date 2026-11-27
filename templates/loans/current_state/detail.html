@@ -256,7 +256,7 @@
   </details>
   {% endif %}
   {% if can_close %}
-  <details class="card mb-4" {% if selected_action == 'close' or selected_action == 'agent' or posted_action == 'close' or posted_action == 'close-agent' or posted_action == 'close-lost-ticket' or posted_action == 'close-representative' %}open{% endif %}>
+  <details class="card mb-4" {% if selected_action == 'close' or selected_action == 'agent' or posted_action == 'close' or posted_action == 'close-agent' or posted_action == 'close-lost-ticket' or posted_action == 'close-representative' or posted_action == 'close-assignment' %}open{% endif %}>
     <summary id="close-action" class="card-header fw-semibold">{% if balance.total_due %}Collect and release{% else %}Close and return collateral{% endif %}</summary>
     <div class="card-body">
       <p class="fw-semibold mb-1">Amount to collect {{ balance.total_due|indian_money }}</p>
@@ -294,6 +294,16 @@
             <input type="hidden" name="action" value="close-representative">
             {{ representative_closure_form.as_p }}
             <button class="btn btn-primary" type="submit">Confirm representative handover</button>
+          </form>
+        </details>
+        <details class="mt-3" {% if assignment_closure_form.is_bound %}open{% endif %}>
+          <summary>Release to an assignee</summary>
+          <p class="small text-muted mt-2">Keep the assignee’s prescribed notice with the business records. Verify the borrower’s confirmation or the prescribed notice sent by registered post. If the borrower objects, <a href="?tab=payments&amp;action=hold#release-hold">record a release hold</a> and resolve it before handover.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="close-assignment">
+            {{ assignment_closure_form.as_p }}
+            <button class="btn btn-primary" type="submit">Confirm assignee handover</button>
           </form>
         </details>
       {% endif %}

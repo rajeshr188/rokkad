@@ -13,6 +13,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from apps.tenant_apps.loans.domain.agreed_interest import INTEREST_TERM_FIELDS
+from apps.tenant_apps.loans.domain.assignment_handover import ASSIGNMENT_HANDOVER_FIELDS
 from apps.tenant_apps.loans.models import (
     PawnCollateralItem,
     PawnLoan,
@@ -70,6 +71,9 @@ REPRESENTATIVE_HANDOVER_FIELDS = (
 )
 LOAN_REPRESENTATIVE_HANDOVER_COLUMNS = tuple(
     f"release_representative_{field}" for field in REPRESENTATIVE_HANDOVER_FIELDS
+)
+LOAN_ASSIGNMENT_HANDOVER_COLUMNS = tuple(
+    f"release_assignment_{field}" for field in ASSIGNMENT_HANDOVER_FIELDS
 )
 
 COLLATERAL_RELEASE_COLUMNS = ("release_item_number", "returned_at")
@@ -137,6 +141,7 @@ SHEETS = {
         *LOAN_AGENT_HANDOVER_COLUMNS,
         *LOAN_LOST_TICKET_HANDOVER_COLUMNS,
         *LOAN_REPRESENTATIVE_HANDOVER_COLUMNS,
+        *LOAN_ASSIGNMENT_HANDOVER_COLUMNS,
     ),
     "Collateral": (
         "collateral_id",
@@ -311,6 +316,7 @@ def _loan_rows(workspace_id, as_of_date, balances):
                 f"workbook_release_{field}": Subquery(releases.values(field)[:1])
                 for field in LOAN_RELEASE_FIELDS
             },
+            workbook_assignment=Subquery(releases.values("valuation_snapshot__assignment_handover")[:1]),
         )
         .order_by("id")
     )
@@ -380,6 +386,7 @@ def _loan_rows(workspace_id, as_of_date, balances):
             loan.workbook_lost_ticket_declaration,
             loan.workbook_lost_ticket_security,
             *(getattr(loan, f"workbook_representative_{field}") for field in REPRESENTATIVE_HANDOVER_FIELDS),
+            *((loan.workbook_assignment or {}).get(field) for field in ASSIGNMENT_HANDOVER_FIELDS),
         )
 
 

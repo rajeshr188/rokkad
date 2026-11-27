@@ -95,7 +95,9 @@ def release_document_fingerprint(release):
         snapshot = getattr(release, "valuation_snapshot", None) or {}
         handover = {
             key: snapshot[key]
-            for key in ("borrower_handover", "agent_handover", "representative_handover")
+            for key in (
+                "borrower_handover", "agent_handover", "representative_handover", "assignment_handover"
+            )
             if snapshot.get(key)
         }
         fingerprint = _digest(
