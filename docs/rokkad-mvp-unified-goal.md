@@ -288,6 +288,24 @@ and [release flow](flows/development-to-production.md) to preserve a compatible
 reader and a matching database/media pair. Phase 10 begins after explicit owner
 acceptance.
 
+#### Fictional owner walkthrough
+
+The loopback review at `127.0.0.1:8015` runs the local candidate source on a
+separate database cloned from the fictional recovery drill. It uses its own
+restricted database role and private media copy. Owner sign-in, Business setup,
+the loan list and the Rs 400 release review rendered successfully. The test
+account's temporary sign-in file is stored outside the repository.
+
+1. Open Business setup and review the licence, `Review register` and current
+   lending defaults.
+2. Find `RV-00001` for Fictional Priya. Compare the Rs 500 principal, Rs 100
+   part-payment and Rs 400 remaining balance. Open the repayment receipt,
+   then review the settlement and borrower handover confirmation.
+3. Use `RV-00002` for Fictional Arun to rehearse an independent part-payment.
+   Use New Loan to review the proposed ticket number and payout on the
+   fictional register. Use the pilot's own documented procedure for real cash
+   and handovers.
+
 ## Phase 10 — Thorough post-acceptance cleanup
 
 After owner acceptance of the integrated MVP, establish a fresh baseline and do a repository-wide cleanup with the accepted product contract as the reference.
