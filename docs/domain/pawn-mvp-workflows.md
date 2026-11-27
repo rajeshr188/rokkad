@@ -194,6 +194,17 @@ without a matching allocation, or a correction to the calculation facts,
 returns to manual interest confirmation. Earlier loans need confirmed
 opening facts where the existing records cannot establish them.
 
+For an earlier simple-interest loan with known original item allocations,
+rates and advance, open **Check payoff** in Payments. Under **Confirm
+interest**, open **Use the accepted balance for future payoff estimates**.
+Enter each item's remaining principal, its principal at the start of the
+current interest month, and its unused advance when the loan had a deduction.
+Confirm the outstanding interest through the chosen date. The item principal
+must reconcile to the accepted total. The new calculation starts from these
+accepted facts, with a zero rounding carry at the confirmed paise balance.
+Leave item fields blank when facts are unknown and confirm only the known
+interest. No past payments are created by either confirmation.
+
 Business Data preserves the recognition date and rounding carry on the
 Loans sheet. The Collateral sheet carries each item's principal allocation
 order, remaining principal, open-period starting principal and unused

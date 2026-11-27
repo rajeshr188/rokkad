@@ -230,7 +230,34 @@ def detail(request, pk):
     loan, balance = _loan(request, pk)
     forms = _forms(loan, balance)
     can_confirm_interest = request.loans_workspace_access.can("data.edit")
-    interest_initial = {"expected_revision": balance.revision}
+    interest_initial = {
+        "expected_revision": balance.revision,
+        "position_date": balance.position_date,
+        "interest_outstanding": balance.interest_outstanding,
+    }
+    opening_items = (
+        forms["items"]
+        if can_confirm_interest
+        and balance.interest_position is None
+        and (loan.agreed_interest_terms or {}).get("interest_method") == "SIMPLE"
+        and loan.advance_interest_deducted is not None
+        and all(
+            item.allocated_principal is not None
+            and item.monthly_interest_rate is not None
+            for item in forms["items"]
+        )
+        and (
+            balance.position_date != loan.loan_date
+            or balance.principal_outstanding != loan.principal_amount
+            or balance.revision > 1
+        )
+        else ()
+    )
+    interest_options = {
+        "prefix": "interest",
+        "opening_items": opening_items,
+        "show_advance": bool(loan.advance_interest_deducted),
+    }
     payoff_form = CurrentStatePayoffForm(
         request.GET if "payoff_date" in request.GET else None
     )
@@ -249,7 +276,7 @@ def detail(request, pk):
             forms["suggested_interest"] = interest
             forms["estimated_payoff"] = balance.total_due + interest
     forms["interest_form"] = CurrentStateInterestConfirmationForm(
-        prefix="interest", initial=interest_initial
+        initial=interest_initial, **interest_options
     )
     if request.method == "POST":
         action = request.POST.get("action")
@@ -261,7 +288,7 @@ def detail(request, pk):
                 return _detail_url(request, loan)
             elif action == "confirm-interest":
                 form = CurrentStateInterestConfirmationForm(
-                    request.POST, prefix="interest"
+                    request.POST, **interest_options
                 )
                 forms["interest_form"] = form
                 if form.is_valid():

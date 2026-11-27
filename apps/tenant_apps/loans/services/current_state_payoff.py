@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from apps.tenant_apps.loans.domain.current_state_interest import (
     InterestTranche,
@@ -11,10 +11,11 @@ from apps.tenant_apps.loans.domain.current_state_interest import (
     project_simple_interest,
 )
 from apps.tenant_apps.loans.domain.interest import calculate_period_interest
+from apps.tenant_apps.loans.domain.monthly_contract import charge_count
 from apps.tenant_apps.loans.selectors.servicing_contract import get_servicing_position
 
 
-def _opening_position(loan, items):
+def _opening_position(loan, items, *, require_full_advance=True):
     terms = loan.agreed_interest_terms
     if not terms or terms["interest_method"] != "SIMPLE":
         raise ValueError("A payoff estimate requires known simple interest rules.")
@@ -53,11 +54,71 @@ def _opening_position(loan, items):
         )
         for principal, rate in items
     )
-    if advance != sum(item.advance_remaining for item in tranches):
+    if require_full_advance and advance != sum(
+        item.advance_remaining for item in tranches
+    ):
         raise ValueError(
             "The recorded advance does not match the agreed periods. Confirm interest separately."
         )
     return SimpleInterestPosition(through=None, tranches=tranches)
+
+
+def accepted_opening_interest_position(loan, balance, *, through, item_amounts):
+    """Start the calculator from confirmed paper or corrected item balances."""
+    items = tuple(
+        loan.collateral_items.order_by("pk").values_list(
+            "pk", "allocated_principal", "monthly_interest_rate"
+        )
+    )
+    ids = tuple(pk for pk, _, _ in items)
+    if set(item_amounts) != set(ids):
+        raise ValueError("Confirm the calculation inputs for every item on this loan.")
+    original = _opening_position(
+        loan,
+        [(principal, rate) for _, principal, rate in items],
+        require_full_advance=False,
+    )
+    first_period = charge_count(loan.loan_date, through) == 0
+    tranches = []
+    for pk, tranche in zip(ids, original.tranches, strict=True):
+        try:
+            principal, basis, advance = (
+                Decimal(str(amount)) for amount in item_amounts[pk]
+            )
+            valid = (
+                all(value.is_finite() for value in (principal, basis, advance))
+                and 0 <= principal <= basis <= tranche.principal
+                and (not first_period or basis == tranche.principal)
+                and 0 <= advance <= tranche.advance_remaining
+                and principal == principal.quantize(Decimal("0.01"))
+                and basis == basis.quantize(Decimal("0.01"))
+                and advance == advance.quantize(Decimal("0.0001"))
+            )
+        except InvalidOperation, ValueError, TypeError:
+            valid = False
+        if not valid:
+            raise ValueError(
+                "Each item's remaining principal must fit its period-start principal, "
+                "and the period-start principal and advance must fit the original agreement. "
+                "The first interest month starts with original principal."
+            )
+        tranches.append(
+            InterestTranche(principal, tranche.monthly_rate, basis, advance)
+        )
+    if sum(tranche.principal for tranche in tranches) != balance.principal_outstanding:
+        raise ValueError(
+            "Item principal must add up to the accepted principal balance."
+        )
+    if (
+        sum(tranche.advance_remaining for tranche in tranches)
+        > loan.advance_interest_deducted
+    ):
+        raise ValueError(
+            "Remaining item advances exceed the original advance deduction."
+        )
+    return store_interest_position(
+        SimpleInterestPosition(through, tuple(tranches)), ids
+    )
 
 
 def project_managed_interest(loan, balance, *, payoff_date, strict_opening=False):

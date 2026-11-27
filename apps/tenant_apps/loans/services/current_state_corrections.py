@@ -25,6 +25,7 @@ from apps.tenant_apps.loans.services.current_state_payments import (
     current_balance_fingerprint,
 )
 from apps.tenant_apps.loans.services.current_state_payoff import (
+    accepted_opening_interest_position,
     project_managed_interest,
     store_interest_position,
 )
@@ -109,6 +110,7 @@ def correct_current_state_position(
     loan_number=None,
     collateral=None,
     use_suggested_principal=False,
+    confirmed_interest_position=None,
 ):
     reason = _reason(reason)
     if actor is None:
@@ -209,7 +211,10 @@ def correct_current_state_position(
             "Principal outstanding cannot exceed the corrected principal amount."
         )
 
-    if (
+    original_interest_position = balance.interest_position
+    if confirmed_interest_position is not None:
+        balance.interest_position = confirmed_interest_position
+    elif (
         loan_date != loan.loan_date
         or principal != loan.principal_amount
         or rate != loan.monthly_interest_rate
@@ -258,6 +263,14 @@ def correct_current_state_position(
             ),
             "before": original,
             "after": current,
+            **(
+                {
+                    "interest_position_before": original_interest_position,
+                    "interest_position_after": balance.interest_position,
+                }
+                if original_interest_position != balance.interest_position
+                else {}
+            ),
             "balance_revision": balance.revision,
         },
     )
@@ -280,7 +293,14 @@ def correct_current_state_position(
 
 @transaction.atomic
 def confirm_current_state_interest(
-    loan_id, *, actor, reason, expected_revision, interest_outstanding, position_date
+    loan_id,
+    *,
+    actor,
+    reason,
+    expected_revision,
+    interest_outstanding,
+    position_date,
+    opening_items=None,
 ):
     loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
     require_loan_action(loan, actor, "data.edit")
@@ -289,8 +309,17 @@ def confirm_current_state_interest(
         raise CurrentStateCorrectionError(
             "Interest confirmation cannot precede the recorded balance date."
         )
-    projected = project_managed_interest(loan, balance, payoff_date=position_date)
-    updated = correct_current_state_position(
+    confirmed_position = None
+    if opening_items is not None:
+        confirmed_position = accepted_opening_interest_position(
+            loan, balance, through=position_date, item_amounts=opening_items
+        )
+    else:
+        projected = project_managed_interest(loan, balance, payoff_date=position_date)
+        if projected is not None:
+            _, next_position, item_ids = projected
+            confirmed_position = store_interest_position(next_position, item_ids)
+    return correct_current_state_position(
         loan_id,
         actor=actor,
         reason=reason,
@@ -303,13 +332,8 @@ def confirm_current_state_interest(
         interest_outstanding=interest_outstanding,
         fees_outstanding=balance.fees_outstanding,
         position_date=position_date,
+        confirmed_interest_position=confirmed_position,
     )
-    if projected is not None:
-        _, next_position, item_ids = projected
-        updated.interest_position = store_interest_position(next_position, item_ids)
-        updated.source_fingerprint = current_balance_fingerprint(updated, loan)
-        updated.save(update_fields=("interest_position", "source_fingerprint"))
-    return updated
 
 
 def _edit_items(loan, rows):
