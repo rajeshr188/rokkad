@@ -60,10 +60,15 @@ from apps.tenant_apps.loans.services.pawn_draft_split import (
     split_pawn_draft,
 )
 from apps.tenant_apps.loans.services.draft_submissions import (
+    draft_submission_id,
     new_draft_submission,
     saved_draft_submission,
     submit_new_draft,
     submit_and_complete_new_loan,
+)
+from apps.tenant_apps.loans.services.current_state_payout_review import (
+    PayoutReviewRequired,
+    payout_review_token,
 )
 from .routine_entry import routine_entry_context
 
@@ -75,6 +80,19 @@ def _pawn_loan_for_workspace(request, pk):
         ).prefetch_related("collateral_items", "collateral_items__photos"),
         pk=pk,
         workspace=request.loans_workspace,
+    )
+
+
+def _payout_quote_token(request, resolved, *, series_id, loan_date, submission):
+    workspace = request.loans_workspace
+    actor = request.user
+    return payout_review_token(
+        resolved,
+        workspace_id=workspace.pk,
+        series_id=series_id,
+        loan_date=loan_date,
+        actor_id=actor.pk,
+        submission_id=draft_submission_id(submission, workspace=workspace, actor=actor),
     )
 
 
@@ -220,6 +238,18 @@ def pawn_draft_amounts(request):
                 ),
                 current_settings=current_entry,
             )
+            if (
+                current_entry
+                and request.POST.get("submission_token")
+                and request.loans_workspace_access.can("loan.disburse")
+            ):
+                context["payout_review"] = _payout_quote_token(
+                    request,
+                    context["economics_preview"],
+                    series_id=series.pk,
+                    loan_date=form.cleaned_data["loan_date"],
+                    submission=request.POST["submission_token"],
+                )
         except (ValueError, ValidationError) as exc:
             context.update(amounts_state="attention", amounts_errors=[str(exc)])
         else:
@@ -380,6 +410,7 @@ def pawn_loan_create(request):
         )
     )
     economics_preview = None
+    payout_review = ""
     if request.method == "GET" or (presentation["entry_changing"] and not token):
         token = new_draft_submission(
             workspace=request.loans_workspace, actor=request.user
@@ -414,7 +445,17 @@ def pawn_loan_create(request):
                     confirm_ltv_exception=command.confirm_ltv_exception,
                     current_settings=current_state,
                 )
+                if current_state and can_complete_new_loan:
+                    payout_review = _payout_quote_token(
+                        request,
+                        economics_preview,
+                        series_id=command.series_id,
+                        loan_date=command.loan_date,
+                        submission=token,
+                    )
             elif request.POST.get("action") == "complete":
+                if current_state:
+                    request.loans_workspace_access.require("loan.disburse")
                 if completion_form.is_valid():
                     if form.recorded_terms:
                         command = replace(
@@ -451,6 +492,7 @@ def pawn_loan_create(request):
                             "initial_interest"
                         ),
                         initial_fees=completion_form.cleaned_data.get("initial_fees"),
+                        payout_review=request.POST.get("payout_review", ""),
                     )
             elif current_state:
                 raise ValueError("Confirm the payout to record this loan.")
@@ -461,6 +503,12 @@ def pawn_loan_create(request):
                     actor=request.user,
                     token=token,
                 )
+        except PayoutReviewRequired as exc:
+            economics_preview, payout_review = exc.preview, exc.review_token
+            completion_form.data = completion_form.data.copy()
+            completion_form.data.pop("confirmed", None)
+            presentation["entry_photo_reselect"] = bool(request.FILES)
+            form.add_error(None, str(exc))
         except (PawnDraftError, ValidationError, ValueError) as exc:
             _add_pawn_draft_error(form, formset, exc)
         else:
@@ -497,6 +545,7 @@ def pawn_loan_create(request):
                 "workspace.settings.manage"
             ),
             "economics_preview": economics_preview,
+            "payout_review": payout_review,
             "submission_token": token,
             "photos_required": collateral_photos_required(request.loans_workspace.pk),
             "can_review_loan": True,

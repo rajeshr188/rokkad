@@ -34,6 +34,7 @@ EXCLUDED = {
     "action",
     "entry_values",
     "review_token",
+    "payout_review",
     "confirm_review",
     "direct_layout",
     "entry_mode",

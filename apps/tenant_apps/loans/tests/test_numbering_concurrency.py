@@ -318,9 +318,16 @@ class NumberingConcurrencyTests(TransactionTestCase):
             self.assertEqual(sequence.next_number, original_counter)
 
     def current_issue_calls(self, *, same_token=False):
+        from apps.tenant_apps.loans.services.current_state_payout_review import (
+            payout_review_token,
+        )
         from apps.tenant_apps.loans.services.draft_submissions import (
+            draft_submission_id,
             new_draft_submission,
             submit_and_complete_new_loan,
+        )
+        from apps.tenant_apps.loans.services.pawn_economics import (
+            resolve_pawn_draft_economics,
         )
 
         with workspace_context(self.tenant.pk):
@@ -331,6 +338,28 @@ class NumberingConcurrencyTests(TransactionTestCase):
         if same_token:
             tokens *= 2
         command = submissions.command(self)
+        with workspace_context(self.tenant.pk):
+            quote = resolve_pawn_draft_economics(
+                workspace_id=command.workspace_id,
+                license_id=command.license_id,
+                series_id=command.series_id,
+                as_of_date=command.loan_date,
+                collateral=command.collateral,
+                current_settings=True,
+            )
+            reviews = {
+                token: payout_review_token(
+                    quote,
+                    workspace_id=command.workspace_id,
+                    series_id=command.series_id,
+                    loan_date=command.loan_date,
+                    actor_id=self.owner.pk,
+                    submission_id=draft_submission_id(
+                        token, workspace=self.tenant, actor=self.owner
+                    ),
+                )
+                for token in set(tokens)
+            }
 
         def issue(token):
             return submit_and_complete_new_loan(
@@ -339,6 +368,7 @@ class NumberingConcurrencyTests(TransactionTestCase):
                 token=token,
                 effective_date=command.loan_date,
                 current_state=True,
+                payout_review=reviews[token],
             )
 
         return [lambda token=token: issue(token) for token in tokens]

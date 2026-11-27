@@ -73,3 +73,18 @@ The 98-test synthetic PostgreSQL regression run and 16 focused tests passed.
 The focused run verified reviewed activation from actual legacy disbursal
 snapshots, historical entry, workbook export and restore, and positive upfront
 deductions alongside independently recorded outstanding balances.
+
+The live or full-page New Loan quote signs the displayed amounts, applicable
+calculation rules, valuation, operator and form reference. The save compares
+that signature against the exact calculation used for the loan before writing
+the loan or storing photos. A missing or changed review presents the current
+amounts for another confirmation. Retrying an already recorded submission
+returns its existing loan. Earlier agreement entry uses its entered payout
+facts and accepted balance.
+
+Six focused PostgreSQL journeys passed for stale and cross-form review refusal,
+ordinary and chronological issuance through release, LTV confirmation, and
+concurrent issue and retry. The initial 83-test run found three test flows that
+needed the correct form or a fresh review for a second loan. Those three passed
+on rerun. Seven JavaScript tests passed, including clearing the confirmation
+when the quote changes.

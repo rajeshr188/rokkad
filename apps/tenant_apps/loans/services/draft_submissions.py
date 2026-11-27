@@ -1,5 +1,6 @@
 """One browser form intent creates one loan, including its uploaded photographs."""
 
+from dataclasses import replace
 from uuid import UUID, uuid4
 
 from django.core import signing
@@ -29,7 +30,7 @@ def new_draft_submission(*, workspace, actor):
     )
 
 
-def _submission_id(token, *, workspace, actor):
+def draft_submission_id(token, *, workspace, actor):
     _authorize(workspace, actor)
     try:
         values = signing.loads(token or "", salt=SALT)
@@ -56,7 +57,7 @@ def _existing(workspace, actor, submission_id):
 def saved_draft_submission(*, workspace, actor, token):
     """Recover a completed save before revalidating now-stale form choices/files."""
     return _existing(
-        workspace, actor, _submission_id(token, workspace=workspace, actor=actor)
+        workspace, actor, draft_submission_id(token, workspace=workspace, actor=actor)
     )
 
 
@@ -68,7 +69,7 @@ def submit_new_draft(command, *, actor, token, photos=()):
     # the first transaction, then sees its committed loan. Failed saves roll back
     # the number and identity together; existing photo compensation remains used.
     workspace = Company.objects.select_for_update().get(pk=command.workspace_id)
-    submission_id = _submission_id(token, workspace=workspace, actor=actor)
+    submission_id = draft_submission_id(token, workspace=workspace, actor=actor)
     existing = _existing(workspace, actor, submission_id)
     if existing is not None:
         return existing, False
@@ -92,6 +93,7 @@ def submit_and_complete_new_loan(
     initial_fees=0,
     paper_loan_number="",
     sequence_number=None,
+    payout_review="",
 ):
     """Create a loan and record its payout as one atomic user action."""
     from .loan_workflow import make_review, review_and_disburse
@@ -105,6 +107,8 @@ def submit_and_complete_new_loan(
                 command = prepare_current_state_draft(
                     command, paper_loan_number=paper_loan_number
                 )
+                if not command.use_recorded_terms:
+                    command = replace(command, payout_review=payout_review)
             loan, created = submit_new_draft(
                 command, actor=actor, token=token, photos=photos
             )
