@@ -550,7 +550,11 @@ def pawn_loan_create(request):
             "photos_required": collateral_photos_required(request.loans_workspace.pk),
             "can_review_loan": True,
             "submission_reference_error": token_error,
-            **_pawn_number_preview_context(form, current_state=current_state),
+            **_pawn_number_preview_context(
+                form,
+                current_state=current_state,
+                entry_changing=presentation["entry_changing"],
+            ),
             **routine_entry_context(request, form, purpose="direct"),
             **layout_context,
             **presentation,
@@ -996,7 +1000,7 @@ def _add_pawn_draft_error(form, formset, exc):
     form.add_error(None, str(exc))
 
 
-def _pawn_number_preview_context(form, *, current_state=False):
+def _pawn_number_preview_context(form, *, current_state=False, entry_changing=False):
     """Preview selectable series without reserving or consuming a number."""
     series_rows = list(form.fields["series"].queryset)
     previews = {
@@ -1007,6 +1011,7 @@ def _pawn_number_preview_context(form, *, current_state=False):
     }
     selected = str(form["series"].value() or "")
     chronological_preview = None
+    suggested_number = form.data.get("suggested_sequence_number", "")
     if current_state and "sequence_number" in form.fields:
         series = next((row for row in series_rows if str(row.pk) == selected), None)
         sequence = (
@@ -1022,9 +1027,19 @@ def _pawn_number_preview_context(form, *, current_state=False):
                 chronological_ticket_proposal,
             )
 
+            entered_number = form.data.get("sequence_number", "")
+            refresh_suggestion = not form.is_bound or (
+                entry_changing
+                and (not entered_number or entered_number == suggested_number)
+            )
+            if refresh_suggestion:
+                entered_number = suggested_number = ""
+                if form.is_bound:
+                    form.data = form.data.copy()
+                    form.data["sequence_number"] = ""
             try:
                 number = form.fields["sequence_number"].clean(
-                    form["sequence_number"].value()
+                    entered_number
                 )
                 day = (
                     None
@@ -1043,6 +1058,12 @@ def _pawn_number_preview_context(form, *, current_state=False):
                     )
                 }
             else:
+                if refresh_suggestion:
+                    suggested_number = str(number)
+                    if form.is_bound:
+                        form.data["sequence_number"] = suggested_number
+                    else:
+                        form.initial["sequence_number"] = number
                 chronological_preview = {
                     "value": f"{sequence.prefix}{number:0{sequence.width}d}",
                     "earliest": bounds.earliest,
@@ -1053,6 +1074,7 @@ def _pawn_number_preview_context(form, *, current_state=False):
         "number_previews": previews,
         "selected_number_preview": previews.get(selected),
         "chronological_preview": chronological_preview,
+        "suggested_sequence_number": suggested_number,
     }
 
 

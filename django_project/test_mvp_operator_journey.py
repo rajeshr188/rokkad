@@ -357,11 +357,15 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         entry = self._get(create_url + f"?series={self.series.pk}&party={borrower.pk}")
         self.assertContains(entry, "Save Loan")
         self.assertNotContains(entry, 'name="product_version"')
+        self.assertNotContains(entry, "Next loan number preview")
+        suggested_number = entry.context["form"]["sequence_number"].value()
+        self.assertEqual(suggested_number, 1)
         data = {
             "action": "complete",
             "confirmed": "on",
             "submission_token": entry.context["submission_token"],
             "series": self.series.pk,
+            "sequence_number": suggested_number,
             "borrower": borrower.pk,
             "loan_date": self.today.isoformat(),
             "tenure_months": "3",

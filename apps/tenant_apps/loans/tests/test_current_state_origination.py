@@ -2199,6 +2199,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         url = reverse("workspace_slug_loan_create", args=[self.tenant.slug])
         entry = client.get(url, {"series": series.pk})
         self.assertNotContains(entry, 'name="collateral-0-agreed_monthly_rate"')
+        self.assertEqual(entry.context["form"]["sequence_number"].value(), 1)
         data = {
             "borrower": borrower.pk,
             "series": series.pk,
@@ -2237,6 +2238,31 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(preview, 'name="collateral-1-agreed_monthly_rate"')
         self.assertNotContains(preview, "data-valuation-preflight=")
         self.assertEqual(preview.context["form"]["tenure_months"].value(), "15")
+        self.assertEqual(preview.context["form"]["sequence_number"].value(), "7")
+        date_first = client.post(
+            url,
+            data
+            | {
+                "action": "entry_change",
+                "sequence_number": "1",
+                "suggested_sequence_number": "1",
+            },
+        )
+        self.assertEqual(date_first.context["form"]["sequence_number"].value(), "1")
+        self.assertEqual(date_first.context["suggested_sequence_number"], "1")
+        self.assertNotContains(date_first, "Next loan number preview")
+        legacy_register = client.post(
+            url,
+            data
+            | {
+                "action": "entry_change",
+                "series": self.loan.series_id,
+                "sequence_number": "1",
+                "suggested_sequence_number": "1",
+            },
+        )
+        self.assertNotContains(legacy_register, 'name="sequence_number"')
+        self.assertContains(legacy_register, "Next loan number preview")
 
         data.update(
             {
@@ -2836,7 +2862,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             entry,
             "Rokkad assigns the next available number in this series when you save."
             if sequence_number is None
-            else "Leave the ticket number blank to use the suggestion",
+            else "Use the suggested number or enter the numeric part of the ticket.",
         )
         self.assertNotContains(entry, "Official number assigned at approval.")
         self.assertNotContains(entry, 'name="effective_date"')
@@ -2873,6 +2899,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         if sequence_number is not None:
             self.assertContains(entry, 'name="sequence_number"')
             self.assertContains(entry, "Check ticket and date")
+            self.assertNotContains(entry, "Next loan number preview")
+            self.assertEqual(entry.context["form"]["sequence_number"].value(), 2)
             preview = client.post(
                 create_url,
                 payload

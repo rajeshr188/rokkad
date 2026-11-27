@@ -2,15 +2,11 @@
   <div class="small mt-2">
   {% if loan %}<div>{% if loan.loan_number %}Official loan number: <strong class="font-monospace">{{ loan.loan_number }}</strong></div><div class="small text-muted">Previously assigned; retained on reopening and cancellation.{% else %}Draft reference: <strong>{{ loan.display_reference }}</strong></div><div class="small text-muted">No official number assigned. It will be assigned at agreement approval.{% endif %}</div>
   {% elif current_state_entry %}
-    <div class="mt-2" role="status" aria-live="polite">
-      <span>Next loan number preview</span>
-        <strong id="expected-loan-number" data-select-message="Select a series" data-unavailable-message="Number unavailable">{% if selected_number_preview.value %}{{ selected_number_preview.value }}{% elif selected_number_preview.error %}{{ selected_number_preview.error }}{% else %}Select a series{% endif %}</strong>
-    </div>
-    {% if form.sequence_number %}
-      <p class="text-body-secondary mb-0">Leave the ticket number blank to use the suggestion, or enter the actual number.</p>
+    {% if chronological_preview %}
+      <input type="hidden" name="suggested_sequence_number" value="{{ suggested_sequence_number }}">
       {% include "components/forms/accessible.html#field" with field=form.sequence_number %}
       <button class="btn btn-sm btn-outline-secondary" name="action" value="entry_change" formnovalidate>Check ticket and date</button>
-      {% if chronological_preview %}
+      {% if chronological_preview.error or not suggested_sequence_number %}
         <p class="small mb-0" role="status">
           {% if chronological_preview.error %}{{ chronological_preview.error }}{% else %}
             Issue-date range for {{ chronological_preview.value }}
@@ -21,9 +17,13 @@
         </p>
       {% endif %}
     {% else %}
+      <div class="mt-2" role="status" aria-live="polite">
+        <span>Next loan number preview</span>
+        <strong id="expected-loan-number" data-select-message="Select a series" data-unavailable-message="Number unavailable">{% if selected_number_preview.value %}{{ selected_number_preview.value }}{% elif selected_number_preview.error %}{{ selected_number_preview.error }}{% else %}Select a series{% endif %}</strong>
+      </div>
       <p class="text-body-secondary mb-0">Rokkad assigns the next available number in this series when you save.</p>
+      {{ number_previews|json_script:"loan-number-previews" }}
     {% endif %}
-    {{ number_previews|json_script:"loan-number-previews" }}
   {% else %}
     <p class="text-body-secondary mb-1">{% if current_state_entry %}{% translate "The official loan number is assigned when you save." %}{% else %}{% translate "Official number assigned at approval." %}{% endif %}</p>
     {% if current_state_entry %}<div class="small text-body-secondary mt-2">{% translate "Live next number" %}</div>{% else %}<details><summary>Numbering details</summary><div class="small text-body-secondary mt-2">{% translate "Expected loan number" %}</div>{% endif %}

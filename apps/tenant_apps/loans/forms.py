@@ -236,7 +236,7 @@ class PawnDraftForm(forms.Form):
                     max_value=9223372036854775807,
                     required=False,
                     help_text=_(
-                        "For chronological registers, enter the numeric part to keep a specific ticket. Leave blank for a suggestion based on the loan date."
+                        "Use the suggested number or enter the numeric part of the ticket."
                     ),
                 )
                 try:
