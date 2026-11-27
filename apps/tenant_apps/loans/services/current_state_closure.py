@@ -28,6 +28,10 @@ from apps.tenant_apps.loans.services.current_balance_shadow import (
     shadow_values,
 )
 from apps.tenant_apps.loans.services.number_allocation import allocate_release_number
+from apps.tenant_apps.loans.services.pawn_auctions import (
+    cancel_auction_for_redemption,
+    open_pawn_loan_auction,
+)
 from apps.tenant_apps.loans.services.current_state_payments import (
     current_balance_fingerprint,
     record_current_state_payment,
@@ -204,6 +208,8 @@ def close_current_state_loan(
     representative_evidence=None,
     assignment_evidence=None,
     ownership_evidence=None,
+    expected_auction_id=None,
+    auction_clearance_reference="",
 ) -> CurrentStateClosureResult:
     if actor is None:
         raise CurrentStateClosureError("Closure requires an authorized actor.")
@@ -336,6 +342,16 @@ def close_current_state_loan(
         and expected_custody_revision != release_custody_revision(items)
     ):
         raise CurrentStateClosureError("Collateral changed. Review the handover again.")
+    auction = open_pawn_loan_auction(loan)
+    auction_clearance_reference = str(auction_clearance_reference or "").strip()
+    if auction and (
+        expected_auction_id != auction.pk
+        or not auction_clearance_reference
+        or len(auction_clearance_reference) > 255
+    ):
+        raise CurrentStateClosureError(
+            "Confirm that the pledge is unsold and record the auction clearance on this loan’s release screen."
+        )
 
     principal = balance.principal_outstanding
     interest = balance.interest_outstanding
@@ -406,6 +422,10 @@ def close_current_state_loan(
         loan_event=None,
         created_by=actor,
     )
+    if auction:
+        cancel_auction_for_redemption(
+            auction, release=release, clearance_reference=auction_clearance_reference, actor=actor
+        )
     returned_at = timezone.now() if effective_date == today else None
     for item in items:
         PawnLoanReleaseItem.objects.create(

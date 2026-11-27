@@ -30,6 +30,7 @@ from apps.tenant_apps.loans.models import (
     PawnCollateralCustodyEvent,
     PawnCollateralItem,
     PawnLoan,
+    PawnLoanCurrentBalance,
     PawnLoanEvent,
     PawnLoanAuction,
     PawnLoanAuctionItem,
@@ -59,6 +60,21 @@ from apps.tenant_apps.loans.services.storage_operations import (
 
 class PawnAuctionError(ValueError):
     pass
+
+
+def open_pawn_loan_auction(loan):
+    return loan.auctions.filter(
+        state__in=(PawnLoanAuctionState.INITIATED.value, PawnLoanAuctionState.IN_PROGRESS.value)
+    ).order_by("-attempt_number").first()
+
+
+def pawn_auction_on_hold(loan):
+    balance = getattr(loan, "current_balance", None)
+    return bool(
+        balance
+        and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE
+        and balance.release_hold_reference
+    )
 
 
 @dataclass(frozen=True)
@@ -99,6 +115,8 @@ def initiate_pawn_loan_auction(
         return existing
     if loan.state != PawnLoanState.ACTIVE.value:
         raise PawnAuctionError("Only an active PawnLoan can enter auction recovery.")
+    if pawn_auction_on_hold(loan):
+        raise PawnAuctionError("Auction is on hold. Resolve the release hold on the loan first.")
     notice_date = timezone.localdate()
     _servicing_coverage(loan, notice_date)
     if scheduled_date <= notice_date:
@@ -115,12 +133,7 @@ def initiate_pawn_loan_auction(
         raise PawnAuctionError(str(exc)) from exc
     if not balance.is_overdue:
         raise PawnAuctionError("Only an overdue PawnLoan can enter auction recovery.")
-    if loan.auctions.filter(
-        state__in=(
-            PawnLoanAuctionState.INITIATED.value,
-            PawnLoanAuctionState.IN_PROGRESS.value,
-        )
-    ).exists():
+    if open_pawn_loan_auction(loan):
         raise PawnAuctionError("This PawnLoan already has an active auction process.")
     collateral = tuple(PawnCollateralItem.objects.select_for_update().filter(loan=loan))
     if not collateral or any(
@@ -211,13 +224,27 @@ def cancel_pawn_loan_auction(auction_id: int, *, reason: str, actor) -> PawnLoan
         PawnLoanAuctionState.IN_PROGRESS.value,
     }:
         raise PawnAuctionError("Only an open auction can be cancelled.")
+    return _cancel_auction(auction, reason=reason, actor=actor)
+
+
+def cancel_auction_for_redemption(auction, *, release, clearance_reference, actor):
+    """Close the unsold attempt while the redemption command holds the loan lock."""
+    return _cancel_auction(
+        auction,
+        reason="Redeemed before sale",
+        actor=actor,
+        metadata={"release_id": release.pk, "clearance_reference": clearance_reference},
+    )
+
+
+def _cancel_auction(auction, *, reason, actor, metadata=None):
     auction.state = PawnLoanAuctionState.CANCELLED.value
     auction.cancelled_at = timezone.now()
     auction.cancellation_reason = reason
     auction.save(
         update_fields=["state", "cancelled_at", "cancellation_reason", "updated_at"]
     )
-    _audit(auction, PawnLoanEventKind.AUCTION_CANCELLED, actor, reason=reason)
+    _audit(auction, PawnLoanEventKind.AUCTION_CANCELLED, actor, reason=reason, metadata=metadata)
     return auction
 
 
@@ -233,13 +260,12 @@ def complete_pawn_loan_auction(
     auction = _locked_auction(auction_id)
     loan = auction.loan
     _require_administrator(actor, auction.workspace)
-    amount = _money(recovery_amount, loan)
     buyer_name = str(buyer_name or "").strip()
     if not buyer_name:
         raise PawnAuctionError("Auction completion requires the buyer name.")
     if auction.state == PawnLoanAuctionState.COMPLETED.value:
         if (
-            auction.recovery_amount != amount
+            auction.recovery_amount != _money(recovery_amount, loan)
             or auction.buyer_name != buyer_name
             or auction.buyer_reference != str(buyer_reference or "").strip()
         ):
@@ -254,6 +280,7 @@ def complete_pawn_loan_auction(
     require_statutory_readiness(auction)
     effective_date = timezone.localdate()
     coverage = _servicing_coverage(loan, effective_date)
+    amount = _money(recovery_amount, loan)
     from .recorded_collections import recording_for
 
     recorded = recording_for(loan)

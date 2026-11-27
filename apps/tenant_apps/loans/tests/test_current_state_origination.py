@@ -1275,6 +1275,75 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
+    def test_owner_redeems_an_unsold_pledge_during_an_open_auction(self):
+        from apps.tenant_apps.loans.models import PawnLoanAuction, StatutoryAuctionNotice
+        from apps.tenant_apps.loans.services.current_state_closure import set_current_state_release_hold
+        from apps.tenant_apps.loans.services.pawn_auctions import PawnAuctionError, complete_pawn_loan_auction
+        from apps.tenant_apps.loans.services.release_batches import preview_release_batch
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        auction = PawnLoanAuction.objects.create(
+            workspace=self.tenant, loan=loan, auction_number="AUC-REDEEM-1",
+            attempt_number=1, request_key="redeem-auction", notice_date=self.today - timedelta(days=60),
+            scheduled_date=self.today, state="IN_PROGRESS", created_by=self.actor,
+        )
+        notice = StatutoryAuctionNotice.objects.create(
+            workspace=self.tenant, auction=auction, snapshot={"scheduled_date": self.today.isoformat()},
+            snapshot_sha256="a" * 64, artifact="test/archive.pdf", artifact_sha256="b" * 64,
+            request_key="redeem-catalogue", created_by=self.actor,
+        )
+        balance = loan.current_balance
+        set_current_state_release_hold(
+            loan.pk, actor=self.actor, held=True, reference="Order A-13",
+            reason="Restricts delivery", expected_revision=balance.revision,
+        )
+        with self.assertRaisesMessage(PawnAuctionError, "Auction is on hold"):
+            complete_pawn_loan_auction(auction.pk, recovery_amount=600, buyer_name="Test buyer", actor=self.actor)
+        balance.refresh_from_db()
+        set_current_state_release_hold(
+            loan.pk, actor=self.actor, held=False, reference="Order A-14",
+            reason="Clears restriction", expected_revision=balance.revision,
+        )
+        preview = preview_release_batch(workspace=self.tenant, actor=self.actor, loan_ids=[loan.pk])
+        self.assertFalse(preview["ready"])
+        self.assertTrue(preview["rows"][0]["needs_auction_clearance"])
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        detail_url = reverse("workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk])
+        page = client.get(detail_url, {"tab": "payments", "action": "close"})
+        self.assertContains(page, "Auction AUC-REDEEM-1 is open")
+        data = {
+            f"close-{field}": value for field, value in page.context["closure_form"].initial.items()
+        } | {"action": "close", "close-borrower_handover_confirmed": "on"}
+        self.assertContains(client.post(detail_url, data), "This field is required.")
+        data["close-auction_clearance_reference"] = "Auctioneer confirmed withdrawn unsold, call A-15"
+        self.assertContains(
+            client.post(detail_url, data | {"close-expected_auction_id": auction.pk + 1}),
+            "Confirm that the pledge is unsold",
+        )
+        self.assertFalse(loan.releases.exists())
+        self.assertFalse(loan.current_state_payments.exists())
+        auction.refresh_from_db()
+        self.assertEqual(auction.state, "IN_PROGRESS")
+        self.assertRedirects(client.post(detail_url, data), detail_url)
+        release = loan.releases.get()
+        auction.refresh_from_db()
+        self.assertEqual(auction.state, "CANCELLED")
+        self.assertEqual(auction.cancellation_reason, "Redeemed before sale")
+        self.assertEqual(auction.statutory_notice.pk, notice.pk)
+        self.assertIsNone(auction.recovery_amount)
+        self.assertEqual(loan.collateral_items.get().custody_state, "WITH_CUSTOMER")
+        audit = loan.change_log.get(event_kind="AUCTION_CANCELLED")
+        self.assertEqual(audit.metadata["release_id"], release.pk)
+        self.assertEqual(audit.metadata["clearance_reference"], data["close-auction_clearance_reference"])
+        with self.assertRaisesMessage(PawnAuctionError, "Only an auction in progress"):
+            complete_pawn_loan_auction(auction.pk, recovery_amount=600, buyer_name="Test buyer", actor=self.actor)
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
     def test_owner_ui_releases_ownership_claim_after_every_notice_window(self):
         self.start_active_trial()
         loan = originate_current_state_loan(self.command(), actor=self.actor)

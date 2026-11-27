@@ -294,11 +294,14 @@ class AuctionReadiness:
 
 
 def auction_readiness(auction):
+    from .pawn_auctions import pawn_auction_on_hold
+
+    hold_issue = ('Auction is on hold. Resolve the release hold on the loan first.',) if pawn_auction_on_hold(auction.loan) else ()
     notice = StatutoryAuctionNotice.objects.filter(auction=auction, workspace_id=auction.workspace_id).first()
     if not notice:
-        return AuctionReadiness(('Prepare and review the statutory auction catalogue.',), None)
+        return AuctionReadiness(hold_issue + ('Prepare and review the statutory auction catalogue.',), None)
     events = _evidence(notice)
-    issues = service_issues(notice, events)
+    issues = [*hold_issue, *service_issues(notice, events)]
     if auction.state not in {'INITIATED', 'IN_PROGRESS'}:
         issues.append('This auction attempt is no longer open; its evidence is retained for reference.')
     if notice.snapshot['scheduled_date'] != auction.scheduled_date.isoformat():
