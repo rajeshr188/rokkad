@@ -57,7 +57,8 @@ explicit transitional chronological mode, disabled on upgrade. Activation
 requires current-state lending, setup authority, and a clean register whose
 recorded numeric identities match the existing printable references. Empty
 registers may start at their configured minimum. Enabled current-state issue
-and renewal use numeric identities under the series lock. Legacy paper and
-workbook writers refuse the enabled register until they can honor chronology.
-Production activation waits for reviewed mapping, workbook parity and release
-acceptance. Release numbering retains its independent sequence.
+and renewal use numeric identities under the series lock. Workbook apply uses
+the same number/date rules and validates each affected chronological register
+before data is written. Historical workbook preview uses the same validation.
+Production activation waits for reviewed mapping and release acceptance.
+Release numbering retains its independent sequence.
