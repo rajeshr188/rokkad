@@ -159,7 +159,12 @@ memo now keeps the signatures with the settlement on one sheet and displays an
 unrecorded release valuation explicitly. Form E uses appraisal evidence saved
 at live issue when available. The sample reconciles Rs 500 principal, Rs 100
 part-payment, Rs 400 settlement and the original Rs 1,000 appraisal.
-Physical print review, local-language forms and the cashbook procedure remain open.
+Physical print review and local-language forms remain open. The [cashbook and
+return rehearsal](domain/pawn-mvp-statutory-traceability.md#cashbook-and-return-rehearsal)
+reconciles a fictional day with both physical cash and UPI. The existing cash
+reports now withhold complete cash totals when they detect current-state
+activity they do not include. Confirm the prescribed cashbook, operative
+filing date and actual pilot-day reconciliation before release.
 
 ## Phase 6 — Monitoring and business reporting
 

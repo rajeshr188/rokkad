@@ -40,7 +40,46 @@ of contents or older section text alone.
 | §§8, 11; Rule 8 · redeem | Verify claimant, actual settlement and handover. The right to redeem continues until lawful disposal under §11(2). | Form H redemption receipt and pledge/custody updates. Signing and delivery remain actual acts. | Individual current-state release during an open auction requires the owner's recorded confirmation that the pledge is unsold and removed from sale. Settlement and internal auction cancellation commit together. Statutory notices and postal records remain available. Prescribed Form H, physical signing and partial ownership claims remain open. |
 | §12, Rule 12 · sell and account for surplus | Owner/auctioneer capture eligibility, permit, publication, actual service/referral, sale, proceeds, allowed costs, bidder and surplus. | Applicable notice/catalogue, sale book G, auctioneer L and surplus intimation/evidence. Preserve service, sale and surplus records for inspection. | Current-state sale retains disposal, proceeds, actual remittance and the recorded shortfall. Borrower payments can settle that remainder. Section 176 of the Indian Contract Act addresses the balance remaining after sale. Amended §12(4) follow-up records payment or unclaimed deposit and intimation. Prior-deficit offsets, prescribed notice generation and the multi-pledge catalogue remain open. |
 | §10(1)(d), Rules 9–11 · written request or passbook | Authorized operator identifies requester and relevant account/date, actual charges, recipient and outstanding position. | Requested statement, certification or passbook; map I/J/K, applicable signing and acknowledgement/postal evidence. | Statements and reports provide source facts. Prove the actual requested-account workflow, prescribed output and acknowledgement rather than assuming a report is sufficient. |
-| §§10, 10-B; Rule 4B/Form M · daily cash, return and inspection | Owner maintains actual cash and reconciles loans, non-loan cash, counted closing and advances. Authorized inspector access follows verified scope. | Prescribed cashbook and reconciled return. Act 1 of 1994 adds actual cash balance, reconciliation and retention language. Confirm current retention, form, submission period and any additional obligations. | Cash movement reports and pledge book are inputs. Implement actual cashbook reconciliation and reconcile Form M to advances. Test inspection, retained attachments and restore. |
+| §§10, 10-B; Rule 4B/Form M · daily cash, return and inspection | Owner maintains actual cash and reconciles loans, non-loan cash, counted closing and advances. Authorized inspector access follows verified scope. | Prescribed cashbook and reconciled return. Act 1 of 1994 adds actual cash balance, reconciliation and retention language. Confirm current retention, form, submission period and any additional obligations. | The existing cash daybook and monthly cash section cover lifecycle source rows. Where current-state activity is detected, their cash totals are unavailable. Use the procedure below for the pilot rehearsal and confirm the prescribed procedure before live use. |
+
+### Cashbook and return rehearsal
+
+Use the prescribed cashbook confirmed for the licence. At opening, carry
+forward the previous counted cash. Record each business date, amount,
+direction, payment method and source reference. Use the confirmed payout, paid
+receipt or bank evidence. Include non-loan till movements. Count the till at
+close and retain the count, calculated closing and any investigated difference
+with the operator's sign-off. Record bank or UPI movements separately from
+physical cash. Review late entries against their actual business date. Confirm
+any physical refund independently of a void. Use actual renewal cash and
+auction remittance dates, with disposal dates and netting retained separately.
+
+| Fictional daily reconciliation | Physical cash in | Physical cash out | Bank / UPI | Source |
+| --- | ---: | ---: | ---: | --- |
+| Opening cash | 1,000 | | | Prior close count |
+| New pledge principal paid in full | | 500 | | Ticket and payout confirmation |
+| Part-payment, principal | | | 100 in | Payment receipt and bank credit |
+| Redemption, principal | 400 | | | Settlement receipt and release memo |
+| Non-loan expense | | 20 | | Expense voucher |
+| Expected closing cash | **880** | | | 1,000 + 400 − 500 − 20 |
+| Counted closing cash | **880** | | | Fictional count, difference zero |
+
+Roll up a return by licence and period using the pledge register and matched
+receipts. The fictional example contributes 500 advanced, 500 realised as
+principal, and zero realised as interest. Its 100 UPI credit belongs in the
+principal recovery total. The non-loan expense belongs only in the cashbook.
+Resolve unmatched entries, renewals, reversals and auction allocations before
+sign-off. Retain the supporting register, counts, receipts and filing evidence.
+
+The rule copy lists advances and separate principal and interest recoveries
+in Form M. It cites September or April for the due date, while the published
+Revenue Manual cites October or April. Confirm the operative period, deadline,
+cashbook layout and filing/inspection method with the Tahsildar. The fictional
+reconciliation is ready for review. Owner confirmation with an actual pilot
+day, supporting records, and an accepted filing method remains open.
+[Cashbook amendment](https://www.indiacode.nic.in/bitstream/123456789/20521/1/1943tn23.pdf)
+[Rule 4B and Form M](https://indiankanoon.org/doc/140630045/)
+[Revenue Manual](https://cmdachennai.gov.in/pdfs/UsefulInformation-Planners-Engineers/RevenueManual.pdf)
 
 ## Phase 2 fee and rate review
 
@@ -57,8 +96,10 @@ do not supply pawn-product limits for the excluded activity.
 
 The 1979 amendment makes the notified State rate the limit under §6(1).
 The 1992 amendment changes the constraint on how the State fixes that rate.
-The operative rate notification and its measurement basis have yet to be
-verified. The current settings validation of 0–100 percent is an input range.
+The Revenue Manual points to G.O. Ms. No. 427 of 15 September 1992. Obtain
+that order and check for later notifications before approving the operative
+rate and measurement basis. The settings validation of 0–100 percent is an
+input range. [Revenue Manual](https://cmdachennai.gov.in/pdfs/UsefulInformation-Planners-Engineers/RevenueManual.pdf)
 The rate acceptance example must compare the notified rate and its period
 and basis to the item's actual agreed rate, including where an override or
 mixed-metal weighted display is present.

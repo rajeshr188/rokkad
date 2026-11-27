@@ -12,7 +12,11 @@ from apps.tenant_apps.loans.models import (
     PawnLoan,
     PawnLoanEvent,
     LoanChangeLog,
+    PawnLoanAuction,
     PawnLoanApprovalSnapshot,
+    PawnLoanPayment,
+    PawnLoanRelease,
+    PawnLoanRenewal,
     current_tenant_workspace_id,
 )
 from .balances import (
@@ -46,6 +50,11 @@ CASH_FIELDS = (
     "fees",
     "withheld_interest",
     "withheld_fees",
+)
+CURRENT_CASH_WARNING = (
+    "Current-state loan activity falls in this period. This report shows lifecycle "
+    "source rows only. Use the loan agreements, payment receipts, renewal or auction "
+    "records and the reconciled cashbook for complete amounts."
 )
 
 
@@ -231,6 +240,47 @@ def _cash_totals(events):
     return totals, missing, counts
 
 
+def _current_cash_outside_report(loans, start, end):
+    workspace_id = current_tenant_workspace_id()
+    loan_ids = loans.values("pk")
+    window = (start, end)
+    return (
+        LoanChangeLog.objects.filter(
+            workspace_id=workspace_id,
+            loan_id__in=loan_ids,
+            event_kind="CURRENT_STATE_ORIGINATED",
+            loan__loan_date__range=window,
+        ).exists()
+        or PawnLoanPayment.objects.filter(
+            workspace_id=workspace_id,
+            loan_id__in=loan_ids,
+        )
+        .filter(Q(payment_date__range=window) | Q(voided_at__date__range=window))
+        .exists()
+        or PawnLoanRelease.objects.filter(
+            workspace_id=workspace_id,
+            loan_id__in=loan_ids,
+            loan_event__isnull=True,
+            effective_date__range=window,
+        ).exists()
+        or PawnLoanRenewal.objects.filter(
+            workspace_id=workspace_id,
+            is_current_state=True,
+            renewal_date__range=window,
+        )
+        .filter(Q(source_loan_id__in=loan_ids) | Q(successor_loan_id__in=loan_ids))
+        .exists()
+        or PawnLoanAuction.objects.filter(
+            workspace_id=workspace_id,
+            loan_id__in=loan_ids,
+            current_state_remittance__received_on__range=(
+                start.isoformat(),
+                end.isoformat(),
+            ),
+        ).exists()
+    )
+
+
 def _month_end(on):
     return min(on.replace(day=monthrange(on.year, on.month)[1]), timezone.localdate())
 
@@ -385,6 +435,16 @@ def _monthly(loans, on, *, cutoff=None):
         ("openings", "Imported opening positions recorded (not cash)"),
     )
     warnings = []
+    current_state_activity = False
+    for metrics, window in (
+        (current, (start, end)), (previous, (previous_start, previous_end)),
+    ):
+        if _current_cash_outside_report(loans, *window):
+            current_state_activity = True
+            for key in (*CASH_FIELDS, "net_cash", "new_loans", "closures", "renewals"):
+                metrics[key] = None
+    if current_state_activity:
+        warnings.append(CURRENT_CASH_WARNING)
     if unavailable or previous_unavailable:
         warnings.append(
             f"Unavailable paired balance histories: selected month {unavailable}; previous month {previous_unavailable}. Complete principal movement and concession totals are withheld."
@@ -468,6 +528,9 @@ def _daybook(loans, start, end, page, export):
             )
         )
     warnings = []
+    current_state_activity = _current_cash_outside_report(loans, start, end)
+    if current_state_activity:
+        warnings.append(CURRENT_CASH_WARNING)
     if any(missing.values()):
         warnings.append(
             "Unavailable cells are excluded from known subtotals. These are incomplete wherever cash or component allocations are unresolved. A financial reversal alone does not prove a refund."
@@ -476,7 +539,9 @@ def _daybook(loans, start, end, page, export):
         warnings.append(
             "Imported openings do not provide earlier payout/receipt history. No cash is inferred from their outstanding balances."
         )
-    complete = lambda field: totals[field] if not missing[field] else None
+    complete = lambda field: (
+        totals[field] if not current_state_activity and not missing[field] else None
+    )
     return _result(
         "cash_daybook",
         (
