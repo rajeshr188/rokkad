@@ -87,7 +87,12 @@
       if (button) button.disabled = false;
     }
   }
-  document.addEventListener('input', event => { if (root()?.contains(event.target)) revision += 1; });
+  document.addEventListener('input', event => {
+    if (!root()?.contains(event.target)) return;
+    revision += 1;
+    const suggestion = form()?.elements.namedItem('suggested_sequence_number');
+    if (suggestion && event.target.name === 'sequence_number') suggestion.value = '';
+  });
   document.addEventListener('click', event => {
     if (root()?.contains(event.target) && event.target.closest('[data-apply-entry]')) change();
   });

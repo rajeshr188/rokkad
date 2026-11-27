@@ -286,6 +286,13 @@ First-time setup and physical printing remain part of the owner walkthrough.
 Separate browser automation for first-time setup and the legacy draft
 validation fixture move to future work.
 
+New Loan prefills one editable ticket number for chronological registers.
+Changing the issue date refreshes an untouched suggestion. Explicit ticket
+numbers remain in the form for review and validation, and save rechecks the
+number against the register. Four focused PostgreSQL journeys verified the
+first loan, earlier entry, manual and duplicate ticket handling, release,
+and selection of a legacy register.
+
 ## Phase 9 — MVP review and pilot acceptance
 
 Run integrated acceptance against the current branch. Verify:
@@ -310,6 +317,36 @@ These runs used the working checkout with the previously retained reminder copy
 edit. Exact-revision PR checks and current-state pilot response times remain open.
 The earlier-date Chromium check passed a focused rerun with assertions that
 the borrower balance finished rendering after each entry refresh.
+The committed application at `03cec3b0` passed 175 Django/PostgreSQL tests
+from a tracked-source archive for current-state origination, interest,
+payments, documents, reporting, Business Data, trial and operator journeys.
+The model/migration drift check and 14 JavaScript tests for rate readiness
+and dashboard navigation also passed from that archive.
+
+#### JCL pilot register
+
+The owner selected JCL. Use `LINODE-11` for the first pilot rehearsal. The
+retained 24 November backup copy, upgraded locally through Loans `0129`, has
+831 issued tickets and 442 active legacy loans in this register. The built-in
+read-only reconciliation preview, run under the restricted runtime role,
+accepted all 831 tickets and found a next suggestion. It reported issue-date
+order conflicts in the other three open registers, `LINODE-10`, `LINODE-4`
+and `LINODE-8`. Keep those registers on their existing numbering rules until
+their dates are reconciled against the paper books. Current-state lending
+enables origination across a Workspace, while chronological numbering enables
+one register at a time. Verify that mixed configuration in the rehearsal.
+Confirm `LINODE-11` against JCL's current register and latest paper ticket
+before any switch. JCL uses retained collateral renewal, so include renewal
+and actual cash reconciliation in the pilot walkthrough.
+
+The digest-checked switch on a separate JCL rehearsal copy failed when
+PostgreSQL's closed-position guard rejected filling a numeric ticket identity
+on an accepted closed loan. The copy verified rollback. All 831 printed
+tickets remained, zero numeric identities were added and chronological
+numbering stayed disabled. Resolve this compatibility issue and repeat the
+rehearsal before switching JCL's numbering.
+
+#### Evidence to review
 
 | Review with the owner | Local evidence available | Pilot evidence to record |
 | --- | --- | --- |
@@ -333,11 +370,21 @@ restricted database role and private media copy. Owner sign-in, Business setup,
 the loan list and the Rs 400 release review rendered successfully. The test
 account's temporary sign-in file is stored outside the repository.
 
+An authenticated recheck of the restored sample loan returned both its ticket
+and its partial-payment receipt as PDFs. Two downloads of each document
+matched byte for byte. The ticket and receipt text matched the ticket number
+and the Rs 500 principal and Rs 100 payment respectively. Open the sample
+directly for the physical print check.
+[Fictional loan RV-00001](http://127.0.0.1:8015/w/current-state-origination/loans/current/3/)
+
 1. Open Business setup and review the licence, `Review register` and current
    lending defaults.
 2. Find `RV-00001` for Fictional Priya. Compare the Rs 500 principal, Rs 100
    part-payment and Rs 400 remaining balance. Open the repayment receipt,
-   then review the settlement and borrower handover confirmation.
+   then review the settlement and borrower handover confirmation. Print the
+   ticket and receipt using the intended printer and paper. Compare the
+   licence, register, ticket number, dates and amounts to the loan detail.
+   Check that the relevant signature spaces fit on the printed page.
 3. Use `RV-00002` for Fictional Arun to rehearse an independent part-payment.
    Use New Loan to review the proposed ticket number and payout on the
    fictional register. Use the pilot's own documented procedure for real cash
