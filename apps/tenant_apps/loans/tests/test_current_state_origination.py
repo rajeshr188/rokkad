@@ -1275,6 +1275,28 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
+    def test_owner_ui_releases_to_assignee_after_borrower_confirmation(self):
+        self._owner_ui_completes_loan_journey(
+            assignment={"borrower_confirmation_reference": "Confirmation A-21"}
+        )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
+    def test_owner_ui_releases_to_assignee_after_postal_window(self):
+        self._owner_ui_completes_loan_journey(
+            assignment={
+                "registered_post_reference": "Postal receipt A-22",
+                "posted_on": (self.today - timedelta(days=17)).isoformat(),
+                "expected_delivery_on": (self.today - timedelta(days=15)).isoformat(),
+            }
+        )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
     def test_owner_ui_releases_to_representative_with_court_order(self):
         self._owner_ui_completes_loan_journey(
             representative={"court_order_reference": "Order R-23"}
@@ -2186,7 +2208,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         return result.context["payout_review"]
 
     def _owner_ui_completes_loan_journey(
-        self, *, sequence_number=None, collect_as_agent=False, lost_ticket=False, representative=None
+        self, *, sequence_number=None, collect_as_agent=False, lost_ticket=False, representative=None,
+        assignment=None,
     ):
         self.start_active_trial()
         LoanEntryPreference.objects.update_or_create(
@@ -2622,6 +2645,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "hold-reference": "Competing claim L-19",
                 "hold-reason": "Another claimant presented the original ticket",
             })
+        elif assignment:
+            hold_data.update({
+                "hold-reference": "Objection A-19",
+                "hold-reason": "The borrower contested the assignment",
+            })
         self.assertEqual(client.post(detail_url, hold_data).status_code, 302)
         held = client.get(detail_url, {"tab": "payments", "action": "close"})
         self.assertContains(held, "Collateral release and renewal are on hold.")
@@ -2647,6 +2675,22 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             })
             self.assertContains(
                 client.post(detail_url, lost_ticket_data), "Release is on hold."
+            )
+            self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
+        elif assignment:
+            assignment_data = {
+                key.replace("close-", "assignment-", 1): value
+                for key, value in release_data.items()
+                if key.startswith("close-") and key != "close-borrower_handover_confirmed"
+            } | {
+                "action": "close-assignment",
+                "assignment-name": "Documented assignee",
+                "assignment-assignment_notice_reference": "Assignment A-20",
+                "assignment-assignment_handover_confirmed": "on",
+                **{f"assignment-{field}": value for field, value in assignment.items()},
+            }
+            self.assertContains(
+                client.post(detail_url, assignment_data), "Release is on hold."
             )
             self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
         from apps.tenant_apps.loans.services.release_batches import preview_release_batch
@@ -2683,7 +2727,25 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             loan.change_log.filter(metadata__authority_reference=lift["hold-reference"]).exists()
         )
         release_data["close-expected_revision"] = created.revision
-        if representative:
+        if assignment:
+            self.assertContains(client.get(detail_url), "Confirm assignee handover")
+            assignment_data["assignment-expected_revision"] = created.revision
+            del assignment_data["assignment-assignment_handover_confirmed"]
+            self.assertContains(
+                client.post(detail_url, assignment_data), "This field is required."
+            )
+            assignment_data["assignment-assignment_handover_confirmed"] = "on"
+            if "expected_delivery_on" in assignment:
+                early = assignment_data | {
+                    "assignment-expected_delivery_on": (self.today - timedelta(days=14)).isoformat(),
+                }
+                self.assertContains(
+                    client.post(detail_url, early),
+                    "Release can take place after two full weeks from expected delivery.",
+                )
+                self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
+            response = client.post(detail_url, assignment_data)
+        elif representative:
             self.assertContains(client.get(detail_url), "Confirm representative handover")
             representative_data = {
                 key.replace("close-", "representative-", 1): value
@@ -2764,7 +2826,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(ticket["Content-Type"], "application/pdf")
         release = PawnLoanRelease.objects.get(loan=loan)
         self.assertEqual(release.settlement_amount, 415)
-        if representative:
+        if assignment:
+            self.assertEqual(
+                release.valuation_snapshot["assignment_handover"],
+                {
+                    "name": "Documented assignee",
+                    "assignment_notice_reference": "Assignment A-20",
+                    **assignment,
+                },
+            )
+        elif representative:
             self.assertEqual(
                 release.valuation_snapshot["representative_handover"],
                 {"name": "Documented representative", **representative},
@@ -2811,7 +2882,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         with fitz.open(stream=memo.content, filetype="pdf") as pdf:
             memo_text = "".join(page.get_text() for page in pdf)
         self.assertIn("Collected by", memo_text)
-        if representative:
+        if assignment:
+            memo_words = " ".join(memo_text.split())
+            self.assertIn("Assignee of the borrower", memo_words)
+            self.assertIn("Assignment A-20", memo_words)
+            for value in assignment.values():
+                self.assertIn(value, memo_words)
+        elif representative:
             memo_words = " ".join(memo_text.split())
             self.assertIn("Legal representative of deceased borrower", memo_words)
             self.assertIn("Documented representative", memo_words)

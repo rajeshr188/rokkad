@@ -827,6 +827,7 @@ class PawnLoanDocumentProjectionBuilder:
         borrower_handover = release_facts.get("borrower_handover")
         agent_handover = release_facts.get("agent_handover")
         representative = release_facts.get("representative_handover")
+        assignment = release_facts.get("assignment_handover")
         paper = (
             (getattr(event, "payload", {}) or {})
             .get("release", {})
@@ -865,7 +866,7 @@ class PawnLoanDocumentProjectionBuilder:
         details = cls._identity_rows(loan) + (
             (
                 "Document",
-                "Release memo" if borrower_handover or agent_handover or representative
+                "Release memo" if borrower_handover or agent_handover or representative or assignment
                 else "Release memo / Form H equivalent",
             ),
             ("Release source ID", f"PawnLoanRelease:{release.pk}"),
@@ -944,6 +945,20 @@ class PawnLoanDocumentProjectionBuilder:
             details += (
                 ("Collected by", representative["name"]),
                 ("Collector relationship", "Legal representative of deceased borrower"),
+                ("Collection authorization", authority),
+            )
+        elif assignment and batch_line is None:
+            authority = f"Assignment notice {assignment['assignment_notice_reference']}"
+            if confirmation := assignment.get("borrower_confirmation_reference"):
+                authority += f"\nBorrower confirmation {confirmation}"
+            else:
+                authority += (
+                    f"\nRegistered post {assignment['registered_post_reference']}, "
+                    f"posted {assignment['posted_on']}, expected delivery {assignment['expected_delivery_on']}"
+                )
+            details += (
+                ("Collected by", assignment["name"]),
+                ("Collector relationship", "Assignee of the borrower"),
                 ("Collection authorization", authority),
             )
         if paper.get("profile") == "recorded-history-closure/1":

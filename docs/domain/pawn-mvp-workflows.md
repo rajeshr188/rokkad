@@ -20,7 +20,7 @@ or its acceptance is incomplete.
 | Release · authorized staff | Confirm claimant, settlement, receipt and actual custody handover. Retain original ticket number. Separate actual business date from data-entry time. | **Partial.** Single release and dated bulk review share the current-state readiness checks. Bulk review links to interest confirmation for the selected date. Unresolved physical verification and later custody changes prevent release. Recipient exceptions and the prescribed redemption receipt remain review items. |
 | Renewal/top-up · authorized staff | Review old debt, successor terms and actual cash. Link both tickets and transfer retained collateral with its location. | **Partial.** Retained-pledge top-up is implemented with retry tests. Review renewal cash and advance deductions against the verified payout requirements. Test conflicting balance/custody and successor issuance at a full series. |
 | Overdue and reminders · counter staff / owner | Work Loan Health for maturity, valuation and follow-up. An ordinary print reminder never approves a sale or proves formal service. | **Partial.** Current risk and print flows exist. Rehearse changed rates, a paid account after selection, and the handoff to statutory operations. |
-| Exceptional redemption · owner / authorized staff | Capture lost ticket, agent, death, transfer, other owner claim or authority hold using verified declarations and external evidence. Confirm entitlement before custody change. | **Partial.** Owners can record release holds, agent handover, borrower handover after ticket loss and legal-representative handover after a borrower's death. Prescribed forms and notices, assignment and third-party ownership still require review. |
+| Exceptional redemption · owner / authorized staff | Capture lost ticket, agent, death, transfer, other owner claim or authority hold using verified declarations and external evidence. Confirm entitlement before custody change. | **Partial.** Owners can record release holds and handover after ticket loss or to an agent, legal representative or assignee. Generation of prescribed forms and notices and third-party ownership remain open. |
 | Auction and surplus · owner and authorized auctioneer | Confirm eligibility and continuing redemption rights, actual notice and service, permits, catalogue, sale proceeds, allowed costs and surplus obligations. Keep custody and sale dates explicit. | **Partial.** Notice/referral, handover and readiness controls are present. Multi-pledge catalogue, surplus disposition and full current-state compatibility need acceptance. Rehearse returned notices and redemption before sale; reconcile an actual surplus example. |
 | Daily cash, returns and inspection · owner | Reconcile actual cash movements to loans and receipts with opening, counted closing and explained differences. Preserve records, requested account copies and required periodic outputs. | **Partial / missing.** Activity reports, Form E paths and workbook exist. The operational cashbook and reconciled Form M are not established by those features. Verify cash vs non-cash, late entry, non-loan movement, print and inspection access. |
 | Exchange, backup and restore · owner/operator | Validate a whole workbook into an empty prepared Workspace. Preserve identifiers/terms and report unknowns. Separately restore attachments and issued documents. | **Partial.** Five-sheet exchange, historical and mapped restore routes exist. Enabled chronological registers validate batch chronology. The `loan_id` column links the Loans, Collateral and Payments sheets. The `loan_number` column preserves the printed ticket. Existing workbooks can supply any unique loan key and use it consistently across those sheets. Verify complete recovery with separate files and settings. |
@@ -259,6 +259,16 @@ authorizing redemption or the declaration made before a magistrate or judge
 and the executed indemnity bond with one or more accepted sureties. Keep the
 external evidence with the business records. Confirm actual settlement and
 handover. The release memo and workbook preserve the name and references.
+
+For an assignment, the owner opens **Release to an assignee** and records
+the assignee’s name and their prescribed notice of assignment. Verify the
+pawn ticket and the assignee’s identity. Record the borrower’s confirmation
+or the prescribed notice sent by registered post to the borrower’s recorded
+address. For post, record the dispatch and ordinary expected delivery dates
+and confirm there was no objection. Release is available after the two weeks
+following expected delivery have fully elapsed. Record a release hold when
+the borrower objects. Keep the notices and supporting records externally.
+The release memo and workbook preserve the evidence references and dates.
 
 ### Edit current lending defaults
 

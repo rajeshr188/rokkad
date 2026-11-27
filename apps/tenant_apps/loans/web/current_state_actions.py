@@ -17,6 +17,7 @@ from apps.tenant_apps.loans.access import (
     loans_action_required,
     loans_workspace_required,
 )
+from apps.tenant_apps.loans.domain.assignment_handover import ASSIGNMENT_HANDOVER_FIELDS
 from apps.tenant_apps.loans.models import (
     LoanRiskSnapshot,
     PawnLoan,
@@ -60,6 +61,7 @@ from apps.tenant_apps.party.selectors import party_identification
 
 from .current_state_forms import (
     CurrentStateAgentClosureForm,
+    CurrentStateAssignmentClosureForm,
     CurrentStateClosureForm,
     CurrentStateLostTicketClosureForm,
     CurrentStateRepresentativeClosureForm,
@@ -355,7 +357,9 @@ def detail(request, pk):
                     )
                     messages.success(request, "Collateral details corrected.")
                     return _detail_url(request, loan)
-            elif action in {"close", "close-agent", "close-lost-ticket", "close-representative"}:
+            elif action in {
+                "close", "close-agent", "close-lost-ticket", "close-representative", "close-assignment"
+            }:
                 prefix, form_key, form_type = {
                     "close": ("close", "closure_form", CurrentStateClosureForm),
                     "close-agent": ("agent", "agent_closure_form", CurrentStateAgentClosureForm),
@@ -369,6 +373,9 @@ def detail(request, pk):
                         "representative_closure_form",
                         CurrentStateRepresentativeClosureForm,
                     ),
+                    "close-assignment": (
+                        "assignment", "assignment_closure_form", CurrentStateAssignmentClosureForm,
+                    ),
                 }[action]
                 if action != "close":
                     request.loans_workspace_access.require("workspace.settings.manage")
@@ -376,6 +383,7 @@ def detail(request, pk):
                 forms[form_key] = form
                 if form.is_valid():
                     representative = None
+                    assignment = None
                     if action == "close-representative":
                         representative = {
                             "name": form.cleaned_data["representative_name"],
@@ -383,6 +391,8 @@ def detail(request, pk):
                             "declaration_reference": form.cleaned_data["declaration_reference"],
                             "bond_reference": form.cleaned_data["bond_reference"],
                         }
+                    if action == "close-assignment":
+                        assignment = {field: form.cleaned_data[field] for field in ASSIGNMENT_HANDOVER_FIELDS}
                     close_current_state_loan(
                         loan.pk,
                         actor=request.user,
@@ -403,6 +413,7 @@ def detail(request, pk):
                             "lost_ticket_security_reference", ""
                         ),
                         representative_evidence=representative,
+                        assignment_evidence=assignment,
                         request_key=f"current-state-close:{loan.pk}",
                     )
                     messages.success(request, "Loan closed and collateral returned.")
@@ -481,6 +492,7 @@ def detail(request, pk):
         "close-agent",
         "close-lost-ticket",
         "close-representative",
+        "close-assignment",
         "confirm-interest",
         "place-release-hold",
         "lift-release-hold",
@@ -638,6 +650,9 @@ def _forms(loan, balance):
         ),
         "representative_closure_form": CurrentStateRepresentativeClosureForm(
             prefix="representative", initial=closure_initial.copy(),
+        ),
+        "assignment_closure_form": CurrentStateAssignmentClosureForm(
+            prefix="assignment", initial=closure_initial.copy(),
         ),
         "action_error": "",
         "release_hold_form": CurrentStateReleaseHoldForm(

@@ -19,6 +19,12 @@ from apps.tenant_apps.loans.domain.agreed_interest import (
     normalize_agreed_interest_terms,
     validate_payout_deductions,
 )
+from apps.tenant_apps.loans.domain.assignment_handover import (
+    ASSIGNMENT_DATE_FIELDS,
+    ASSIGNMENT_HANDOVER_FIELDS,
+    ASSIGNMENT_REFERENCE_FIELDS,
+    assignment_handover_evidence,
+)
 from apps.tenant_apps.loans.domain.current_state_interest import (
     InterestTranche,
     SimpleInterestPosition,
@@ -62,6 +68,7 @@ from .simple_business_data import (
     COLLATERAL_RELEASE_COLUMNS,
     COLLATERAL_INTEREST_POSITION_COLUMNS,
     LOAN_DESTINATION_COLUMNS,
+    LOAN_ASSIGNMENT_HANDOVER_COLUMNS,
     LOAN_BORROWER_HANDOVER_COLUMNS,
     LOAN_AGENT_HANDOVER_COLUMNS,
     LOAN_LOST_TICKET_HANDOVER_COLUMNS,
@@ -133,7 +140,8 @@ def _sheet_rows(sheet, headers):
     if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
         headers = actual
     if sheet.title == "Loans":
-        before_representative = headers[: -len(LOAN_REPRESENTATIVE_HANDOVER_COLUMNS)]
+        before_assignment = headers[: -len(LOAN_ASSIGNMENT_HANDOVER_COLUMNS)]
+        before_representative = before_assignment[: -len(LOAN_REPRESENTATIVE_HANDOVER_COLUMNS)]
         before_lost_ticket = before_representative[: -len(LOAN_LOST_TICKET_HANDOVER_COLUMNS)]
         before_agent = before_lost_ticket[: -len(LOAN_AGENT_HANDOVER_COLUMNS)]
         before_handover = before_agent[: -len(LOAN_BORROWER_HANDOVER_COLUMNS)]
@@ -145,6 +153,7 @@ def _sheet_rows(sheet, headers):
         before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
         if actual in (
+            before_assignment,
             before_representative,
             before_lost_ticket,
             before_agent,
@@ -1171,6 +1180,30 @@ def _worksheet_handover(row):
         )
     except ValueError as exc:
         raise SimpleBusinessImportError(f"{label}: {exc}") from exc
+    assignment_cells = {
+        field: row.get(f"release_assignment_{field}") for field in ASSIGNMENT_HANDOVER_FIELDS
+    }
+    if any(value not in (None, "") for value in assignment_cells.values()):
+        if representative or any((name, code, agent, reference, declaration, security)):
+            raise SimpleBusinessImportError(f"{label} records more than one collector.")
+        if not row.get("release_number") or not row.get("release_date"):
+            raise SimpleBusinessImportError(f"{label} requires a recorded release.")
+        effective_date = _date(row["release_date"], f"{label} release date")
+        postal_dates = {
+            field: _date(assignment_cells[field], f"{label} {field}", required=False)
+            for field in ASSIGNMENT_DATE_FIELDS
+        }
+        try:
+            assignment = assignment_handover_evidence(
+                effective_date=effective_date,
+                **{field: assignment_cells[field] for field in ASSIGNMENT_REFERENCE_FIELDS},
+                **postal_dates,
+            )
+        except ValueError as exc:
+            raise SimpleBusinessImportError(f"{label}: {exc}") from exc
+        if not assignment:
+            raise SimpleBusinessImportError(f"{label} requires assignment evidence.")
+        return {"assignment_handover": assignment}
     if representative:
         if any((name, code, agent, reference, declaration, security)):
             raise SimpleBusinessImportError(f"{label} records more than one collector.")

@@ -314,6 +314,39 @@ class CurrentStateRepresentativeClosureForm(CurrentStateClosureForm):
     )
 
 
+class CurrentStateAssignmentClosureForm(CurrentStateClosureForm):
+    borrower_handover_confirmed = None
+    name = forms.CharField(label="Assignee’s name", max_length=255)
+    assignment_notice_reference = forms.CharField(
+        label="Assignee’s prescribed notice of assignment", max_length=255
+    )
+    borrower_confirmation_reference = forms.CharField(
+        label="Borrower’s confirmation reference", max_length=255, required=False
+    )
+    registered_post_reference = forms.CharField(
+        label="Registered-post reference for the notice to the borrower",
+        max_length=255,
+        required=False,
+    )
+    posted_on = forms.DateField(
+        label="Date posted", required=False, widget=forms.DateInput(attrs={"type": "date"})
+    )
+    expected_delivery_on = forms.DateField(
+        label="Expected delivery in the ordinary course of post",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    assignment_handover_confirmed = forms.BooleanField(
+        label=(
+            "I checked the pawn ticket, the assignee’s identity and the assignment notice. "
+            "I verified the borrower’s confirmation if using it. "
+            "If relying on registered post, I checked the notice was sent to the borrower’s "
+            "recorded address and received no objection. "
+            "I confirmed the settlement and handed all collateral to the assignee."
+        )
+    )
+
+
 class CurrentStateVoidPaymentForm(forms.Form):
     reason = forms.CharField(max_length=500)
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)

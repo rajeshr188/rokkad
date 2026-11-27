@@ -8,6 +8,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
+from apps.tenant_apps.loans.domain.assignment_handover import assignment_handover_evidence
 from apps.tenant_apps.loans.domain.representative_handover import (
     representative_handover_evidence,
 )
@@ -200,6 +201,7 @@ def close_current_state_loan(
     lost_ticket_declaration_reference="",
     lost_ticket_security_reference="",
     representative_evidence=None,
+    assignment_evidence=None,
 ) -> CurrentStateClosureResult:
     if actor is None:
         raise CurrentStateClosureError("Closure requires an authorized actor.")
@@ -219,6 +221,22 @@ def close_current_state_loan(
     lost_ticket_declaration_reference = str(lost_ticket_declaration_reference or "").strip()
     lost_ticket_security_reference = str(lost_ticket_security_reference or "").strip()
     lost_ticket = bool(lost_ticket_declaration_reference or lost_ticket_security_reference)
+    assignment = {}
+    if assignment_evidence is not None:
+        require_loan_action(loan, actor, "workspace.settings.manage")
+        try:
+            assignment = assignment_handover_evidence(
+                effective_date=effective_date, **assignment_evidence
+            )
+        except ValueError as exc:
+            raise CurrentStateClosureError(str(exc)) from exc
+        if (
+            not assignment or agent_handover or lost_ticket or representative_evidence is not None
+            or confirmed_borrower_id is None
+        ):
+            raise CurrentStateClosureError(
+                "Record the assignee and their evidence for the confirmed borrower."
+            )
     representative = {}
     if representative_evidence is not None:
         require_loan_action(loan, actor, "workspace.settings.manage")
@@ -320,7 +338,9 @@ def close_current_state_loan(
         balance.refresh_from_db()
     release_number = allocate_release_number(series=loan.series, actor=actor).value
     handover = {}
-    if representative:
+    if assignment:
+        handover = {"assignment_handover": assignment}
+    elif representative:
         handover = {"representative_handover": representative}
     elif agent_handover:
         handover = {
