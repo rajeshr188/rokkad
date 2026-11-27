@@ -828,6 +828,7 @@ class PawnLoanDocumentProjectionBuilder:
         agent_handover = release_facts.get("agent_handover")
         representative = release_facts.get("representative_handover")
         assignment = release_facts.get("assignment_handover")
+        ownership = release_facts.get("ownership_handover")
         paper = (
             (getattr(event, "payload", {}) or {})
             .get("release", {})
@@ -866,7 +867,7 @@ class PawnLoanDocumentProjectionBuilder:
         details = cls._identity_rows(loan) + (
             (
                 "Document",
-                "Release memo" if borrower_handover or agent_handover or representative or assignment
+                "Release memo" if any((borrower_handover, agent_handover, representative, assignment, ownership))
                 else "Release memo / Form H equivalent",
             ),
             ("Release source ID", f"PawnLoanRelease:{release.pk}"),
@@ -960,6 +961,18 @@ class PawnLoanDocumentProjectionBuilder:
                 ("Collected by", assignment["name"]),
                 ("Collector relationship", "Assignee of the borrower"),
                 ("Collection authorization", authority),
+            )
+        elif ownership and batch_line is None:
+            notices = (ownership["borrower_notice"], *ownership["claimant_notices"])
+            latest_delivery = max(notice["expected_delivery_on"] for notice in notices)
+            details += (
+                ("Collected by", ownership["name"]),
+                ("Collector relationship", "Ownership claimant"),
+                (
+                    "Collection authorization",
+                    f"Declaration {ownership['declaration_reference']}. "
+                    f"Registered-post notices: {len(notices)}. Latest expected delivery: {latest_delivery}.",
+                ),
             )
         if paper.get("profile") == "recorded-history-closure/1":
             details += (

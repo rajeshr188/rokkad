@@ -4,6 +4,7 @@ from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 from io import BytesIO
+import json
 
 from django.db.models import F, OuterRef, Subquery
 from django.utils import timezone
@@ -75,6 +76,7 @@ LOAN_REPRESENTATIVE_HANDOVER_COLUMNS = tuple(
 LOAN_ASSIGNMENT_HANDOVER_COLUMNS = tuple(
     f"release_assignment_{field}" for field in ASSIGNMENT_HANDOVER_FIELDS
 )
+LOAN_OWNERSHIP_HANDOVER_COLUMN = "release_ownership_handover"
 
 COLLATERAL_RELEASE_COLUMNS = ("release_item_number", "returned_at")
 COLLATERAL_INTEREST_POSITION_COLUMNS = (
@@ -142,6 +144,7 @@ SHEETS = {
         *LOAN_LOST_TICKET_HANDOVER_COLUMNS,
         *LOAN_REPRESENTATIVE_HANDOVER_COLUMNS,
         *LOAN_ASSIGNMENT_HANDOVER_COLUMNS,
+        LOAN_OWNERSHIP_HANDOVER_COLUMN,
     ),
     "Collateral": (
         "collateral_id",
@@ -317,6 +320,7 @@ def _loan_rows(workspace_id, as_of_date, balances):
                 for field in LOAN_RELEASE_FIELDS
             },
             workbook_assignment=Subquery(releases.values("valuation_snapshot__assignment_handover")[:1]),
+            workbook_ownership=Subquery(releases.values("valuation_snapshot__ownership_handover")[:1]),
         )
         .order_by("id")
     )
@@ -327,6 +331,11 @@ def _loan_rows(workspace_id, as_of_date, balances):
         )
         advance, deducted = original_payout_deductions(loan, payout)
         balance = balances.get(loan.pk)
+        ownership = json.dumps(loan.workbook_ownership, separators=(",", ":")) if loan.workbook_ownership else None
+        if ownership and len(ownership) > 32767:
+            raise SimpleBusinessExportError(
+                f"The ownership evidence for loan {loan.loan_number} exceeds the Excel cell limit."
+            )
         interest_position = (
             balance.interest_position if balance and loan.state == "ACTIVE" else None
         ) or {}
@@ -387,6 +396,7 @@ def _loan_rows(workspace_id, as_of_date, balances):
             loan.workbook_lost_ticket_security,
             *(getattr(loan, f"workbook_representative_{field}") for field in REPRESENTATIVE_HANDOVER_FIELDS),
             *((loan.workbook_assignment or {}).get(field) for field in ASSIGNMENT_HANDOVER_FIELDS),
+            ownership,
         )
 
 

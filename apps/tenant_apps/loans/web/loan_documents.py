@@ -397,7 +397,8 @@ def pawn_release_memo_pdf(request, release_pk):
         use_fixed_layout=any(
             (release.valuation_snapshot or {}).get(key)
             for key in (
-                "borrower_handover", "agent_handover", "representative_handover", "assignment_handover"
+                "borrower_handover", "agent_handover", "representative_handover",
+                "assignment_handover", "ownership_handover",
             )
         ),
     )

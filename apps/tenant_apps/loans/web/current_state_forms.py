@@ -347,6 +347,43 @@ class CurrentStateAssignmentClosureForm(CurrentStateClosureForm):
     )
 
 
+class OwnershipNoticeForm(forms.Form):
+    registered_post_reference = forms.CharField(label="Registered-post reference", max_length=255)
+    posted_on = forms.DateField(label="Date posted", widget=forms.DateInput(attrs={"type": "date"}))
+    expected_delivery_on = forms.DateField(
+        label="Expected delivery in the ordinary course of post",
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style(self)
+
+
+class OtherClaimantNoticeForm(OwnershipNoticeForm):
+    recipient = forms.CharField(label="Other claimant’s name", max_length=255)
+    field_order = ("recipient", "registered_post_reference", "posted_on", "expected_delivery_on")
+
+
+OtherClaimantNotices = forms.formset_factory(OtherClaimantNoticeForm, extra=0)
+
+
+class CurrentStateOwnershipClosureForm(CurrentStateClosureForm):
+    borrower_handover_confirmed = None
+    name = forms.CharField(label="Ownership claimant’s name", max_length=255)
+    declaration_reference = forms.CharField(
+        label="Claimant’s signed prescribed declaration", max_length=255
+    )
+    ownership_handover_confirmed = forms.BooleanField(
+        label=(
+            "I verified the claimant’s identity and declaration for all collateral in this pledge. "
+            "I sent the prescribed notices by registered post to the borrower’s recorded address "
+            "and to every other claimant, and received no written objection. "
+            "I confirmed the settlement and handed all collateral to the claimant."
+        )
+    )
+
+
 class CurrentStateVoidPaymentForm(forms.Form):
     reason = forms.CharField(max_length=500)
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)

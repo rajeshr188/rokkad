@@ -20,7 +20,7 @@ or its acceptance is incomplete.
 | Release · authorized staff | Confirm claimant, settlement, receipt and actual custody handover. Retain original ticket number. Separate actual business date from data-entry time. | **Partial.** Single release and dated bulk review share the current-state readiness checks. Bulk review links to interest confirmation for the selected date. Unresolved physical verification and later custody changes prevent release. Recipient exceptions and the prescribed redemption receipt remain review items. |
 | Renewal/top-up · authorized staff | Review old debt, successor terms and actual cash. Link both tickets and transfer retained collateral with its location. | **Partial.** Retained-pledge top-up is implemented with retry tests. Review renewal cash and advance deductions against the verified payout requirements. Test conflicting balance/custody and successor issuance at a full series. |
 | Overdue and reminders · counter staff / owner | Work Loan Health for maturity, valuation and follow-up. An ordinary print reminder never approves a sale or proves formal service. | **Partial.** Current risk and print flows exist. Rehearse changed rates, a paid account after selection, and the handoff to statutory operations. |
-| Exceptional redemption · owner / authorized staff | Capture lost ticket, agent, death, transfer, other owner claim or authority hold using verified declarations and external evidence. Confirm entitlement before custody change. | **Partial.** Owners can record release holds and handover after ticket loss or to an agent, legal representative or assignee. Generation of prescribed forms and notices and third-party ownership remain open. |
+| Exceptional redemption · owner / authorized staff | Capture lost ticket, agent, death, transfer, other owner claim or authority hold using verified declarations and external evidence. Confirm entitlement before custody change. | **Partial.** Owners can record release holds and handover after ticket loss or to an agent, legal representative, assignee or whole-pledge ownership claimant. Prescribed forms and notices and partial ownership claims remain open. |
 | Auction and surplus · owner and authorized auctioneer | Confirm eligibility and continuing redemption rights, actual notice and service, permits, catalogue, sale proceeds, allowed costs and surplus obligations. Keep custody and sale dates explicit. | **Partial.** Notice/referral, handover and readiness controls are present. Multi-pledge catalogue, surplus disposition and full current-state compatibility need acceptance. Rehearse returned notices and redemption before sale; reconcile an actual surplus example. |
 | Daily cash, returns and inspection · owner | Reconcile actual cash movements to loans and receipts with opening, counted closing and explained differences. Preserve records, requested account copies and required periodic outputs. | **Partial / missing.** Activity reports, Form E paths and workbook exist. The operational cashbook and reconciled Form M are not established by those features. Verify cash vs non-cash, late entry, non-loan movement, print and inspection access. |
 | Exchange, backup and restore · owner/operator | Validate a whole workbook into an empty prepared Workspace. Preserve identifiers/terms and report unknowns. Separately restore attachments and issued documents. | **Partial.** Five-sheet exchange, historical and mapped restore routes exist. Enabled chronological registers validate batch chronology. The `loan_id` column links the Loans, Collateral and Payments sheets. The `loan_number` column preserves the printed ticket. Existing workbooks can supply any unique loan key and use it consistently across those sheets. Verify complete recovery with separate files and settings. |
@@ -269,6 +269,17 @@ and confirm there was no objection. Release is available after the two weeks
 following expected delivery have fully elapsed. Record a release hold when
 the borrower objects. Keep the notices and supporting records externally.
 The release memo and workbook preserve the evidence references and dates.
+
+For an ownership claim alleging that the pledge was pawned without the
+claimant’s knowledge or permission, record a release hold while notices or
+written objections are outstanding. Send the prescribed notice by registered
+post to the borrower at their recorded address and to every other person who
+has claimed the right to redeem. Keep the signed declaration and postal proof.
+When the full two weeks after ordinary expected delivery have elapsed for
+every recipient and there is no written objection, an owner can record actual
+settlement and whole-pledge handover. The release memo summarizes the evidence.
+Business Data preserves the declaration and all individual notice references
+and dates. A claim to only part of the pledge needs a separate resolution.
 
 ### Edit current lending defaults
 
