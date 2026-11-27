@@ -32,6 +32,8 @@ def direct_entry_layout_context(request, form):
     result["direct_date_open"] = (
         bool(form["loan_date"].errors) or day != timezone.localdate()
     )
+    if form.recorded_terms:
+        return result
     if not form.automatic_product:
         products = list(
             form.fields["product_version"]

@@ -1,7 +1,6 @@
 """One browser form intent creates one loan, including its uploaded photographs."""
 
 from uuid import UUID, uuid4
-from dataclasses import replace
 
 from django.core import signing
 from django.core.exceptions import PermissionDenied
@@ -101,10 +100,10 @@ def submit_and_complete_new_loan(
     try:
         with transaction.atomic():
             if current_state:
-                command = replace(
-                    command,
-                    defer_approval_checks=False,
-                    use_recorded_terms=bool(paper_loan_number),
+                from .current_state_origination import prepare_current_state_draft
+
+                command = prepare_current_state_draft(
+                    command, paper_loan_number=paper_loan_number
                 )
             loan, created = submit_new_draft(
                 command, actor=actor, token=token, photos=photos
@@ -135,10 +134,12 @@ def submit_and_complete_new_loan(
                         actor=actor,
                         accepted_balance_date=accepted_balance_date,
                         accepted_principal=accepted_principal,
-                        interest=0 if initial_interest is None else initial_interest,
-                        fees=0 if initial_fees is None else initial_fees,
+                        interest=initial_interest,
+                        fees=initial_fees,
                         paper_loan_number=paper_loan_number,
                         sequence_number=sequence_number,
+                        recorded_terms=command.use_recorded_terms
+                        and not paper_loan_number,
                     ),
                     True,
                 )

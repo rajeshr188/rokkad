@@ -6,6 +6,7 @@ function initPawnAppraisalSuggestion() {
   if (!container || !date || !window.htmx || container.dataset.appraisalInitialized) return;
   container.dataset.appraisalInitialized = 'true';
   const form = container.closest('form');
+  if (form?.hasAttribute('data-recorded-terms')) return;
   const currentState = !!container.closest('[data-new-loan-entry]')?.querySelector('[data-current-state-entry]');
   const confirmation = form?.querySelector('[data-confirm-ltv]');
   const checkbox = confirmation?.querySelector('input[type="checkbox"]');

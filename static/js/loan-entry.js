@@ -95,6 +95,7 @@
     if (!root()?.contains(event.target)) return;
     revision += 1;
     if (['entry_selection', 'series', 'series_id', 'include_old_series'].includes(event.target.name)) change();
+    if (event.target.name === 'loan_date' && root()?.querySelector('[data-current-state-entry]')) change();
   });
   document.addEventListener('submit', event => {
     if (event.target !== form()) return;

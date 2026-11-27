@@ -48,6 +48,10 @@ paper jump advances the suggestion and does not consume legacy counter values.
 Set `ROKKAD_BROWSER_ARTIFACTS` to keep the fictional `converted-register-sample.pdf`.
 The generated A5 pages are an input to physical print review.
 
+`BrowserAcceptanceTests.test_older_loan_date_shows_actual_terms_in_new_loan`
+uses the same fixture to verify that an earlier date opens original agreement
+inputs and keeps entered collateral and accepted balance values on recheck.
+
 ## September 8 findings
 
 Chromium 151.0.7922.34 completed the following at 1440x1000 and 390x844:

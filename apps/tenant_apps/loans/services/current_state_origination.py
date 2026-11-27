@@ -10,6 +10,7 @@ from django.utils import timezone
 from apps.tenant_apps.loans.domain import LoanDocumentKind
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
+    LoanNumberSequence,
     PawnLoanCurrentBalance,
     PawnLoanEvent,
 )
@@ -53,8 +54,8 @@ def originate_current_state_loan(
     command: CreatePawnDraftCommand,
     *,
     actor,
-    initial_interest=0,
-    initial_fees=0,
+    initial_interest=None,
+    initial_fees=None,
     accepted_principal=None,
     accepted_balance_date=None,
     paper_loan_number="",
@@ -63,37 +64,73 @@ def originate_current_state_loan(
     """Create one paid-out loan without lifecycle evidence or event replay."""
     if actor is None:
         raise CurrentStateOriginationError("Origination requires an authorized actor.")
-    interest = _money(initial_interest, "Initial interest")
-    fees = _money(initial_fees, "Initial fees")
-    loan = create_pawn_draft(
-        replace(command, use_recorded_terms=bool(paper_loan_number)), actor=actor
-    )
+    command = prepare_current_state_draft(command, paper_loan_number=paper_loan_number)
+    loan = create_pawn_draft(command, actor=actor)
     return _activate_new_current_state_loan(
         loan,
         actor=actor,
-        interest=interest,
-        fees=fees,
+        interest=initial_interest,
+        fees=initial_fees,
         accepted_principal=accepted_principal,
         accepted_balance_date=accepted_balance_date,
         paper_loan_number=paper_loan_number,
         sequence_number=sequence_number,
+        recorded_terms=command.use_recorded_terms and not paper_loan_number,
     )
+
+
+def prepare_current_state_draft(command, *, paper_loan_number):
+    if command.use_recorded_terms and not paper_loan_number:
+        if (
+            command.loan_date >= timezone.localdate()
+            or not LoanNumberSequence.objects.filter(
+                workspace_id=command.workspace_id,
+                series_id=command.series_id,
+                document_kind=LoanDocumentKind.PAWN_LOAN,
+                chronological=True,
+                is_active=True,
+            ).exists()
+        ):
+            raise CurrentStateOriginationError(
+                "Agreed item rates require an earlier loan date in a chronological register."
+            )
+    if paper_loan_number and not command.use_recorded_terms:
+        # Existing internal paper admissions carry a single recorded loan rate.
+        command = replace(
+            command,
+            use_recorded_terms=True,
+            collateral=tuple(
+                replace(item, agreed_monthly_rate=command.monthly_interest_rate)
+                for item in command.collateral
+            ),
+        )
+    return replace(command, defer_approval_checks=False)
 
 
 def _activate_new_current_state_loan(
     loan,
     *,
     actor,
-    interest=0,
-    fees=0,
+    interest=None,
+    fees=None,
     accepted_principal=None,
     accepted_balance_date=None,
     paper_loan_number="",
     sequence_number=None,
+    recorded_terms=False,
 ):
     require_loan_action(loan, actor, "loan.disburse")
     if loan.loan_date > timezone.localdate():
         raise CurrentStateOriginationError("Loan date cannot be in the future.")
+    if recorded_terms and any(
+        value is None
+        for value in (accepted_principal, accepted_balance_date, interest, fees)
+    ):
+        raise CurrentStateOriginationError(
+            "Enter the accepted principal, interest, fees and balance date."
+        )
+    interest = _money(0 if interest is None else interest, "Interest outstanding")
+    fees = _money(0 if fees is None else fees, "Fees outstanding")
     custom_balance = accepted_principal is not None or accepted_balance_date is not None
     principal, balance_date = loan.principal_amount, loan.loan_date
     if custom_balance:
@@ -194,6 +231,7 @@ def _activate_new_current_state_loan(
             "principal": format(balance.principal_outstanding, "f"),
             "interest": format(balance.interest_outstanding, "f"),
             "fees": format(balance.fees_outstanding, "f"),
+            **({"recorded_agreement": True} if recorded_terms else {}),
             **(
                 {"ltv_confirmation": loan.entry_ltv_confirmation}
                 if hasattr(loan, "entry_ltv_confirmation")
