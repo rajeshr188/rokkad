@@ -1,10 +1,11 @@
 """Plain five-sheet export of the Workspace's accepted current business rows."""
 
+from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 from io import BytesIO
 
-from django.db.models import OuterRef, Subquery
+from django.db.models import F, OuterRef, Subquery
 from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
@@ -45,8 +46,18 @@ LOAN_RELEASE_FIELDS = (
 )
 LOAN_RELEASE_COLUMNS = tuple(f"release_{field}" for field in LOAN_RELEASE_FIELDS)
 LOAN_PAYOUT_COLUMNS = ("advance_interest_deducted", "fees_deducted_at_payout")
+LOAN_INTEREST_POSITION_COLUMNS = (
+    "interest_recognized_through",
+    "interest_rounding_carry",
+)
 
 COLLATERAL_RELEASE_COLUMNS = ("release_item_number", "returned_at")
+COLLATERAL_INTEREST_POSITION_COLUMNS = (
+    "principal_allocation_order",
+    "remaining_principal",
+    "period_start_principal",
+    "advance_interest_remaining",
+)
 
 COLLATERAL_TERMS_COLUMNS = (
     "allocated_principal",
@@ -99,6 +110,7 @@ SHEETS = {
         *LOAN_RELEASE_COLUMNS,
         *INTEREST_TERM_FIELDS,
         *LOAN_PAYOUT_COLUMNS,
+        *LOAN_INTEREST_POSITION_COLUMNS,
     ),
     "Collateral": (
         "collateral_id",
@@ -113,6 +125,7 @@ SHEETS = {
         "custody_state",
         *COLLATERAL_TERMS_COLUMNS,
         *COLLATERAL_RELEASE_COLUMNS,
+        *COLLATERAL_INTEREST_POSITION_COLUMNS,
     ),
     "Payments": (
         "payment_id",
@@ -140,6 +153,10 @@ SHEETS = {
         "reason",
     ),
 }
+
+
+class SimpleBusinessExportError(ValueError):
+    pass
 
 
 def _safe_text(value):
@@ -216,11 +233,7 @@ def _customer_rows(workspace_id):
         )
 
 
-def _loan_rows(workspace_id, as_of_date):
-    balances = {
-        row.loan_id: row
-        for row in PawnLoanCurrentBalance.objects.filter(workspace_id=workspace_id)
-    }
+def _loan_rows(workspace_id, as_of_date, balances):
     releases = PawnLoanRelease.objects.filter(
         workspace_id=workspace_id, loan_id=OuterRef("pk")
     ).order_by("-effective_date", "-id")
@@ -251,6 +264,9 @@ def _loan_rows(workspace_id, as_of_date):
         )
         advance, deducted = original_payout_deductions(loan, payout)
         balance = balances.get(loan.pk)
+        interest_position = (
+            balance.interest_position if balance and loan.state == "ACTIVE" else None
+        ) or {}
         if balance is None and loan.state == "CLOSED":
             principal = interest = fees = Decimal("0")
             position_date = as_of_date
@@ -295,10 +311,13 @@ def _loan_rows(workspace_id, as_of_date):
             *(terms.get(field) for field in INTEREST_TERM_FIELDS),
             advance,
             deducted,
+            interest_position.get("through"),
+            interest_position.get("rounding_carry"),
         )
 
 
-def _collateral_rows(workspace_id):
+def _collateral_rows(workspace_id, balances):
+    allocation_orders = defaultdict(int)
     latest_releases = PawnLoanRelease.objects.filter(
         workspace_id=workspace_id, loan_id=OuterRef("loan_id")
     ).order_by("-effective_date", "-id")
@@ -309,8 +328,9 @@ def _collateral_rows(workspace_id):
     ).order_by()
     rows = (
         PawnCollateralItem.objects.filter(workspace_id=workspace_id)
-        .annotate(workbook_latest_release_id=Subquery(latest_releases.values("pk")[:1]))
         .annotate(
+            workbook_loan_state=F("loan__state"),
+            workbook_latest_release_id=Subquery(latest_releases.values("pk")[:1]),
             workbook_item_release_number=Subquery(
                 release_items.values("release__release_number")[:1]
             ),
@@ -319,6 +339,16 @@ def _collateral_rows(workspace_id):
         .order_by("id")
     )
     for item in rows:
+        order, position = None, {}
+        balance = balances.get(item.loan_id)
+        if (
+            balance
+            and balance.interest_position
+            and item.workbook_loan_state == "ACTIVE"
+        ):
+            position = balance.interest_position["items"][str(item.pk)]
+            allocation_orders[item.loan_id] += 1
+            order = allocation_orders[item.loan_id]
         yield (
             str(item.public_id),
             _business_key("loan", item.loan_id),
@@ -340,6 +370,10 @@ def _collateral_rows(workspace_id):
                 if item.workbook_returned_at
                 else None
             ),
+            order,
+            position.get("principal"),
+            position.get("period_principal"),
+            position.get("advance_remaining"),
         )
 
 
@@ -386,10 +420,12 @@ def export_simple_business_data(*, workspace_id, as_of_date=None):
     """Return a values-only workbook. This function does not mutate business data."""
     as_of_date = as_of_date or timezone.localdate()
     workbook = Workbook(write_only=True)
+    balance_rows = PawnLoanCurrentBalance.objects.filter(workspace_id=workspace_id)
+    balances = {row.loan_id: row for row in balance_rows}
     sources = {
         "Customers": _customer_rows(workspace_id),
-        "Loans": _loan_rows(workspace_id, as_of_date),
-        "Collateral": _collateral_rows(workspace_id),
+        "Loans": _loan_rows(workspace_id, as_of_date, balances),
+        "Collateral": _collateral_rows(workspace_id, balances),
         "Payments": _payment_rows(workspace_id),
         "Rates": _rate_rows(workspace_id),
     }
@@ -405,4 +441,10 @@ def export_simple_business_data(*, workspace_id, as_of_date=None):
             _append(sheet, row)
     output = BytesIO()
     workbook.save(output)
+    if dict(balance_rows.values_list("loan_id", "revision")) != {
+        loan_id: row.revision for loan_id, row in balances.items()
+    }:
+        raise SimpleBusinessExportError(
+            "A loan balance changed during export. Request a new workbook."
+        )
     return output.getvalue()
