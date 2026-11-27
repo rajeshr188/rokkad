@@ -57,6 +57,10 @@ LOAN_BORROWER_HANDOVER_COLUMNS = (
     "release_borrower_collector_name",
     "release_borrower_collector_code",
 )
+LOAN_AGENT_HANDOVER_COLUMNS = (
+    "release_agent_name",
+    "release_agent_declaration_reference",
+)
 
 COLLATERAL_RELEASE_COLUMNS = ("release_item_number", "returned_at")
 COLLATERAL_INTEREST_POSITION_COLUMNS = (
@@ -120,6 +124,7 @@ SHEETS = {
         *LOAN_INTEREST_POSITION_COLUMNS,
         *LOAN_RELEASE_HOLD_COLUMNS,
         *LOAN_BORROWER_HANDOVER_COLUMNS,
+        *LOAN_AGENT_HANDOVER_COLUMNS,
     ),
     "Collateral": (
         "collateral_id",
@@ -266,6 +271,14 @@ def _loan_rows(workspace_id, as_of_date, balances):
             workbook_collector_code=Subquery(
                 releases.values("valuation_snapshot__borrower_handover__party_code")[:1]
             ),
+            workbook_agent_name=Subquery(
+                releases.values("valuation_snapshot__agent_handover__name")[:1]
+            ),
+            workbook_agent_declaration=Subquery(
+                releases.values(
+                    "valuation_snapshot__agent_handover__declaration_reference"
+                )[:1]
+            ),
             **{
                 f"workbook_release_{field}": Subquery(releases.values(field)[:1])
                 for field in LOAN_RELEASE_FIELDS
@@ -334,6 +347,8 @@ def _loan_rows(workspace_id, as_of_date, balances):
             balance.release_hold_reason if balance else "",
             loan.workbook_collector_name,
             loan.workbook_collector_code,
+            loan.workbook_agent_name,
+            loan.workbook_agent_declaration,
         )
 
 

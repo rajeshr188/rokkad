@@ -59,6 +59,7 @@ from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_sna
 from apps.tenant_apps.party.selectors import party_identification
 
 from .current_state_forms import (
+    CurrentStateAgentClosureForm,
     CurrentStateClosureForm,
     CurrentStateCollateralCorrectionForm,
     CurrentStateCollateralEditFormSet,
@@ -352,9 +353,15 @@ def detail(request, pk):
                     )
                     messages.success(request, "Collateral details corrected.")
                     return _detail_url(request, loan)
-            elif action == "close":
-                form = CurrentStateClosureForm(request.POST, prefix="close")
-                forms["closure_form"] = form
+            elif action in {"close", "close-agent"}:
+                agent = action == "close-agent"
+                if agent:
+                    request.loans_workspace_access.require("workspace.settings.manage")
+                    form = CurrentStateAgentClosureForm(request.POST, prefix="agent")
+                    forms["agent_closure_form"] = form
+                else:
+                    form = CurrentStateClosureForm(request.POST, prefix="close")
+                    forms["closure_form"] = form
                 if form.is_valid():
                     close_current_state_loan(
                         loan.pk,
@@ -367,6 +374,8 @@ def detail(request, pk):
                         ],
                         confirmed_borrower_id=form.cleaned_data["expected_borrower_id"],
                         paid_by=form.cleaned_data["paid_by"],
+                        agent_name=form.cleaned_data.get("agent_name", ""),
+                        agent_declaration_reference=form.cleaned_data.get("agent_declaration_reference", ""),
                         request_key=f"current-state-close:{loan.pk}",
                     )
                     messages.success(request, "Loan closed and collateral returned.")
@@ -442,6 +451,7 @@ def detail(request, pk):
     elif payoff_form.is_bound or request.POST.get("action") in {
         "payment",
         "close",
+        "close-agent",
         "confirm-interest",
         "place-release-hold",
         "lift-release-hold",
@@ -572,6 +582,12 @@ def _forms(loan, balance):
         )
         for item in items
     }
+    closure_initial = {
+        "expected_revision": balance.revision,
+        "settlement_amount": balance.total_due,
+        "expected_custody_revision": release_custody_revision(items),
+        "expected_borrower_id": loan.borrower_id,
+    }
     return {
         "items": items,
         "payments": loan.current_state_payments.order_by("-payment_date", "-pk"),
@@ -583,13 +599,10 @@ def _forms(loan, balance):
         ),
         "collateral_forms": collateral_forms,
         "closure_form": CurrentStateClosureForm(
-            prefix="close",
-            initial={
-                "expected_revision": balance.revision,
-                "settlement_amount": balance.total_due,
-                "expected_custody_revision": release_custody_revision(items),
-                "expected_borrower_id": loan.borrower_id,
-            },
+            prefix="close", initial=closure_initial.copy(),
+        ),
+        "agent_closure_form": CurrentStateAgentClosureForm(
+            prefix="agent", initial=closure_initial.copy(),
         ),
         "action_error": "",
         "release_hold_form": CurrentStateReleaseHoldForm(

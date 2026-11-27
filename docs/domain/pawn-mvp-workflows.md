@@ -235,6 +235,14 @@ The fixed release memo carries the recorded collector, and Business Data
 preserves the same facts after restore. A missing ticket, another collector
 or a disputed claim goes to the owner for review before handover.
 
+For an agent who presents the pawn ticket and a signed declaration, the
+owner opens **Release to an agent with a signed declaration** in the same
+release screen. Verify identity and authority, record the agent's name and
+the declaration reference, and confirm settlement and actual handover. Keep
+the signed original with the business records. The memo and workbook retain
+the agent's name and declaration reference. Bulk release links to the
+individual release for agent collection.
+
 ### Edit current lending defaults
 
 In Lending rules, choose Current defaults and the scope to edit. The screen
