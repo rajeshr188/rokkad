@@ -28,9 +28,12 @@ Create or update the canonical roadmap in the repository and maintain its status
 
 ## Essential pilot scope
 
-The owner directed the team to finish the essential pilot first. This scope
-governs the remaining phase acceptance checks. Reuse working screens and
-reports. Implement new work when it closes a gap in the following pilot journeys.
+The owner directed the team to finish the essential pilot first. This section
+controls what must be built and verified before MVP acceptance. The broader
+phase descriptions preserve the requirements for future work. Reuse working
+screens and reports. Reopen a deferred item before acceptance only when it
+blocks a listed journey or an applicable statutory obligation lacks a verified
+operating procedure.
 
 | Area | Required for the pilot |
 | --- | --- |
@@ -45,16 +48,22 @@ Move the following to future work. Retain the existing verified capabilities.
 
 - Partial ownership claims, partial auction remittances, deficit offsets, completed-sale corrections and multi-pledge catalogues.
 - New statutory form generators, notice automation, integrated cashbook features and additional returns when an accepted external process covers the pilot obligation.
-- Broader dashboards, optional reports and drill-downs, performance redesign, navigation redesign and additional layout variants.
+- Broader dashboards, optional reports and drill-downs, performance redesign, navigation redesign and additional layout variants. Fix concrete failures that prevent use of the existing pilot screens or reports.
 - Expanded XLSX formats and auction workbook exchange when the verified full recovery method covers those records.
+- Separate browser coverage for older draft workflows and duplicate walkthroughs of behavior already verified through HTTP, Chromium or the owner review. Use the owner walkthrough to check first-time setup and ordinary counter usability.
 
 An applicable statutory obligation remains a pilot release gate until its
 actual method is verified and accepted. Phase 10 remains subject to explicit
 owner acceptance of the integrated pilot.
 
-Continue monitoring, workbook onboarding and full recovery checks while the
-statutory procedures are being confirmed. Build a statutory feature during
-the MVP only if the verified operating method requires it.
+Use one pilot Workspace and collect the remaining evidence together in the
+[pilot acceptance review](#pilot-acceptance-review). Review the register,
+ordinary counter journey, physical print and one reconciled business day.
+Rehearse the supplied workbook and restore the matching database and private
+media from the intended backup location. Check monitoring on the accepted
+register and rerun focused checks for changes made during the review. Build
+a statutory feature during the MVP only if the verified operating method
+requires it.
 
 ## Phase 0 — Baseline, domain and statutory workflow definition
 
@@ -269,10 +278,13 @@ HTTP journey under a restricted database role verified creating a Workspace,
 explicitly activating its trial, saving a licence, chronological register and
 current defaults, enabling flexible bullet, and issuing the first loan.
 The loan used the suggested number, saved rate and appraisal-based valuation.
-First-time browser setup, physical printing and the owner walkthrough remain
-open.
-The legacy draft browser scenario still needs a fixture that triggers
-validation. Its current fixture allows drafts without a photo.
+The focused PostgreSQL rerun also verified that a fictional loan configured
+with zero deductions pays the full Rs 500 principal and saves zero advance
+interest and zero deducted fees. The operative rate and payout treatment for
+the pilot are still part of the statutory review.
+First-time setup and physical printing remain part of the owner walkthrough.
+Separate browser automation for first-time setup and the legacy draft
+validation fixture move to future work.
 
 ## Phase 9 — MVP review and pilot acceptance
 
@@ -364,7 +376,7 @@ working tree at intake. Production revision was not independently verified.
 | 5. Documents, registers and cashbook | In progress | Matched A4 samples passed digital review and 15 focused tests passed. Confirm physical printing, signing and the operating method for each applicable obligation, including cashbook and returns. |
 | 6. Monitoring and reporting | In progress | Existing search, overdue review and balance reporting passed in a 24-test PostgreSQL run covering Phases 5 and 6. Reconcile selected balances and dates to the accepted pilot register. |
 | 7. Exchange and recovery | In progress | [Fictional workbook round trip](#representative-workbook-rehearsal) and [local recovery](#local-recovery-evidence) passed. Verify an owner-supplied workbook and the pilot backup location. |
-| 8. UX consolidation | In progress | Mobile counter walkthrough and first-time setup through HTTP passed. Setup links to current defaults and optional fees. First-time browser setup, owner walkthrough and print review remain open. |
+| 8. UX consolidation | In progress | Mobile counter walkthrough and first-time setup through HTTP passed. Setup links to current defaults and optional fees. Verify first-time setup and physical print in the owner walkthrough. |
 | 9. Integrated acceptance | In progress | [Pilot review](#pilot-acceptance-review) records the local checks and the evidence still needed from the pilot. |
 | 10. Final cleanup | Pending | Starts after explicit owner acceptance in Phase 9. |
 
