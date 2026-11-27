@@ -10,7 +10,9 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
+)
 
 from apps.tenant_apps.loans.documents import PawnLoanDocumentProjectionBuilder
 from apps.tenant_apps.loans.documents.payloads import DocumentProjectionError
@@ -35,6 +37,12 @@ class PawnLoanDocumentResult:
 
 class PawnLoanDocumentService:
     """Public facade that projects source facts and renders the fixed layout."""
+
+    @staticmethod
+    def fixed_renderer_version(document_type):
+        if document_type == "release_memo":
+            return "fixed-pawn-release-v2"
+        return "fixed-pawn-v1"
 
     @classmethod
     def render_loan_ticket(cls, loan):
@@ -91,6 +99,7 @@ class PawnLoanDocumentService:
             verification_id=payload.verification_id,
             sections=tuple((section.heading, section.rows) for section in payload.sections),
             copy_labels=copy_labels,
+            compact_release=payload.document_type == "release_memo",
         )
         return PawnLoanDocumentResult(
             payload.document_type,
@@ -119,6 +128,7 @@ class PawnLoanDocumentService:
         sections=(),
         signature_labels=("Borrower / customer signature", "Authorized pawnbroker signature"),
         copy_labels=(),
+        compact_release=False,
     ):
         buffer = io.BytesIO()
         document = SimpleDocTemplate(
@@ -151,7 +161,9 @@ class PawnLoanDocumentService:
                 colWidths=[52 * mm, 125 * mm],
                 repeatRows=0,
             )
-            details_table.setStyle(cls._table_style(header=False))
+            details_table.setStyle(
+                cls._table_style(header=False, padding=3 if compact_release else 5)
+            )
             story.extend([details_table, Spacer(1, 12)])
             for heading, rows in sections:
                 section_table = Table(
@@ -171,27 +183,31 @@ class PawnLoanDocumentService:
                 rowHeights=[18 * mm],
             )
             signature_table.setStyle(cls._table_style(header=False))
-            story.extend([
+            signature_block = [
                 Spacer(1, 8),
                 Paragraph("Verification ID", styles["Heading3"]),
                 Paragraph(escape(verification_id), styles["Code"]),
                 Spacer(1, 18),
                 signature_table,
-            ])
+            ]
+            if compact_release:
+                story.append(KeepTogether(signature_block))
+            else:
+                story.extend(signature_block)
         document.build(story)
         pdf = buffer.getvalue()
         buffer.close()
         return pdf
 
     @staticmethod
-    def _table_style(*, header):
+    def _table_style(*, header, padding=5):
         commands = [
             ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("LEFTPADDING", (0, 0), (-1, -1), 6),
             ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ("TOPPADDING", (0, 0), (-1, -1), padding),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), padding),
             ("ROWBACKGROUNDS", (0, 0), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
         ]
         if header:

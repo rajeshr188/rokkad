@@ -101,7 +101,9 @@ def issue_configurable_document(
         result = PawnLoanDocumentService.render_payload(payload)
         rendered = SimpleNamespace(
             pdf=result.pdf,
-            renderer_version="fixed-pawn-v1",
+            renderer_version=PawnLoanDocumentService.fixed_renderer_version(
+                payload.document_type
+            ),
             payload_hash=hashlib.sha256(repr(payload).encode()).hexdigest(),
             layout_hash="",
             asset_hashes={},

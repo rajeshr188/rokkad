@@ -216,6 +216,14 @@ def _activate_new_current_state_loan(
     balance.save()
 
     # The helper's draft never commits as a business lifecycle stage.
+    original_appraisals = {}
+    if not recorded_terms and loan.loan_date == timezone.localdate():
+        original_appraisals = {
+            str(item_id): str(value)
+            for item_id, value in loan.collateral_items.filter(
+                latest_appraised_value__isnull=False
+            ).values_list("pk", "latest_appraised_value")
+        }
     LoanChangeLog.objects.filter(loan=loan, event_kind="DRAFT_CREATED").delete()
     LoanChangeLog.objects.create(
         workspace_id=loan.workspace_id,
@@ -229,6 +237,7 @@ def _activate_new_current_state_loan(
             "balance_id": balance.pk,
             "position_date": balance_date.isoformat(),
             "principal": format(balance.principal_outstanding, "f"),
+            **({"original_appraisals": original_appraisals} if original_appraisals else {}),
             "interest": format(balance.interest_outstanding, "f"),
             "fees": format(balance.fees_outstanding, "f"),
             **({"recorded_agreement": True} if recorded_terms else {}),

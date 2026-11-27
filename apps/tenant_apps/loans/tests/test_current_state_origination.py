@@ -1285,6 +1285,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         ticket_client.force_login(self.actor)
         ticket_url = reverse("workspace_loans:pawn_loan_ticket_pdf", args=[self.tenant.slug, loan.pk])
         self.assertEqual(ticket_client.get(ticket_url).status_code, 200)
+        loan.collateral_items.update(latest_appraised_value=1100)
         paid = record_current_state_payment(
             loan.pk, actor=self.actor, payment_date=self.today, principal_paid=100,
             expected_revision=loan.current_balance.revision, recognize_interest=False,
@@ -1306,6 +1307,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             row = earlier[loan.pk]
             self.assertEqual(row["date"], self.today)
             self.assertEqual(row["principal"], "Rs 500")
+            self.assertEqual(row["valuations"], "1. Rs 1,000")
             self.assertIn("Gold chain", row["descriptions"])
             self.assertIn(f"receipt {paid.pk}", row["payments"])
             self.assertNotIn("Rs 400", row["payments"])

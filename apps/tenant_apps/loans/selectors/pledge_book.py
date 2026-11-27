@@ -249,6 +249,8 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
     elif not origins and current_balance and current_balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE:
         current_origin = True
         source = {"monthly_interest_rate": loan.monthly_interest_rate}
+        origin = next(iter(loan.register_current_origins), None)
+        appraisals = origin.metadata.get("original_appraisals", {}) if origin else {}
         items = [
             {
                 "item_id": item.pk,
@@ -258,7 +260,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
                 "gross_weight": item.gross_weight,
                 "net_weight": item.net_weight,
                 "monthly_interest_rate": item.monthly_interest_rate,
-                "latest_appraised_value": None,
+                "latest_appraised_value": appraisals.get(str(item.pk)),
             }
             for item in loan.register_current_items
         ]
@@ -734,7 +736,19 @@ def _load_entries(workspace, ids, *, start, end, cutoff):
     ]
     if current:
         prefetch_related_objects(
-            current, Prefetch("collateral_items", queryset=PawnCollateralItem.objects.order_by("pk"), to_attr="register_current_items")
+            current,
+            Prefetch(
+                "collateral_items",
+                queryset=PawnCollateralItem.objects.order_by("pk"),
+                to_attr="register_current_items",
+            ),
+            Prefetch(
+                "change_log",
+                queryset=LoanChangeLog.objects.filter(
+                    event_kind="CURRENT_STATE_ORIGINATED"
+                ).order_by("pk"),
+                to_attr="register_current_origins",
+            ),
         )
     corrected = [loan for loan in loans if loan.register_corrections]
     if corrected:
