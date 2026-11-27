@@ -146,7 +146,8 @@ class CurrentStateLoanEditForm(CurrentStatePositionCorrectionForm):
     def clean_loan_number(self):
         number = self.cleaned_data["loan_number"]
         if (
-            PawnLoan.objects.filter(
+            number != self.loan.loan_number
+            and PawnLoan.objects.filter(
                 workspace_id=self.loan.workspace_id, loan_number=number
             )
             .exclude(pk=self.loan.pk)

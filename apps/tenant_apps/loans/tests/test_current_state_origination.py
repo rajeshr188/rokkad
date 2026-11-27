@@ -1349,6 +1349,116 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             client.get(edit_url), "This register is closed to new loans."
         )
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
+    def test_chronological_registers_can_issue_and_renew_the_same_printed_ticket(self):
+        from dataclasses import replace
+
+        import fitz
+
+        from apps.tenant_apps.data_portability.tests.test_loan_archive import document
+        from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
+        from apps.tenant_apps.loans.services.archive import accept_evidence
+        from apps.tenant_apps.loans.services.current_state_renewal import (
+            preview_current_state_renewal,
+            renew_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.history_contract import digest
+        from apps.tenant_apps.loans.services.license_series import (
+            create_configured_series,
+        )
+
+        self.start_active_trial()
+        command = self.command()
+        sources = []
+        for code in ("EAST", "WEST"):
+            series = create_configured_series(
+                license=self.loan.license,
+                name=f"{code.title()} register",
+                code=code,
+                is_active=True,
+                pawn_loan_prefix="S-",
+                release_prefix=f"{code}-R-",
+                number_width=4,
+                minimum_number=1,
+                maximum_number=99,
+                actor=self.actor,
+            )
+            sources.append(
+                originate_current_state_loan(
+                    replace(command, series_id=series.pk), actor=self.actor
+                )
+            )
+        east, west = sources
+        self.assertEqual((east.loan_number, west.loan_number), ("S-0001", "S-0001"))
+        with self.assertRaisesMessage(TicketNumberError, "already in use"):
+            originate_current_state_loan(
+                replace(command, series_id=east.series_id),
+                sequence_number=1,
+                actor=self.actor,
+            )
+        evidence = document()
+        evidence["facts"]["loan_number"] = "S-0003"
+        accept_evidence(
+            workspace_id=self.tenant.pk,
+            actor=self.actor,
+            document=evidence,
+            expected_sha256=digest(evidence),
+            confirmed=True,
+        )
+        with self.assertRaisesMessage(
+            TicketNumberError, "retained in historical evidence"
+        ):
+            originate_current_state_loan(
+                replace(command, series_id=west.series_id),
+                sequence_number=3,
+                actor=self.actor,
+            )
+
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
+        search = client.get(url, {"q": "S-0001"})
+        self.assertContains(search, "East register (EAST)")
+        self.assertContains(search, "West register (WEST)")
+        match = client.get(url, {"q": "S-0001", "series": east.series_id})
+        self.assertContains(match, f'data-loan-capabilities="{east.pk}"')
+        self.assertNotContains(match, f'data-loan-capabilities="{west.pk}"')
+
+        for source in sources:
+            ticket_url = reverse(
+                "workspace_loans:pawn_loan_ticket_pdf",
+                args=[self.tenant.slug, source.pk],
+            )
+            ticket = client.get(ticket_url)
+            self.assertEqual(ticket.status_code, 200, ticket.content[:200])
+            with fitz.open(stream=ticket.content, filetype="pdf") as pdf:
+                printed = " ".join(page.get_text() for page in pdf)
+            self.assertIn(source.loan_number, printed)
+            self.assertIn(source.series.pawn_display_name, printed)
+            self.assertEqual(client.get(ticket_url).content, ticket.content)
+
+            terms = {
+                "top_up": Decimal("100"),
+                "series_id": source.series_id,
+                "product_version_id": source.product_version_id,
+                "tenure_months": 6,
+            }
+            review = preview_current_state_renewal(source, actor=self.actor, **terms)
+            renewal = renew_current_state_loan(
+                source.pk, actor=self.actor, expected_revision=review.revision, **terms
+            )
+            self.assertEqual(renewal.successor_loan.loan_number, "S-0002")
+        self.assertEqual(
+            PawnLoanRenewal.objects.filter(source_loan__in=sources)
+            .values("renewal_number")
+            .distinct()
+            .count(),
+            2,
+        )
+
     def _owner_ui_completes_loan_journey(self, *, sequence_number=None):
         self.start_active_trial()
         LoanEntryPreference.objects.update_or_create(

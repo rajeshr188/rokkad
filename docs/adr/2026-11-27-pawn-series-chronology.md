@@ -76,3 +76,20 @@ sequence separately, displays availability, and protects issued formatting
 and both edges of the used range. Migration `0116` lets a converted register
 retain its old counter and cutoff as historical settings even when its new
 maximum is lower, provided all issued numeric tickets fit.
+
+Migration `0117` enforces printed ticket uniqueness within each series. Books
+with distinct licence/series identities can issue the same printed ticket.
+Records without numeric identities keep their compatibility uniqueness check
+across the Workspace. Chronological issuance and workbook import check mapped
+source aliases in the selected series. Unmapped archive evidence still blocks an
+ambiguous admission until the source is reconciled.
+
+The Loans directory identifies the licence and register and can filter by both.
+Workspace-wide paper backlog selection refuses an ambiguous exact-number match.
+Workbook rows relate by `loan_id`. The built-in current-state ticket shows its
+register. Custom layouts and physical print samples need rollout review.
+New renewal and auction references for numeric tickets use the loan ID so that
+repeat printed numbers do not collide. Previously issued references remain intact.
+The old Workspace-wide constraint cannot be restored after repeat printed
+numbers are recorded. Keep the forward schema and preserve post-release writes
+when preparing rollback or recovery.

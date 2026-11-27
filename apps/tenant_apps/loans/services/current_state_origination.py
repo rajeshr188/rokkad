@@ -153,7 +153,7 @@ def _activate_new_current_state_loan(
             getattr(exc.__cause__, "diag", None), "constraint_name", None
         )
         if identity is not None and constraint in {
-            "loans_pawn_workspace_number_uniq",
+            "loans_pawn_series_printed_uniq",
             "loans_pawn_series_sequence_uniq",
         }:
             raise CurrentStateOriginationError(

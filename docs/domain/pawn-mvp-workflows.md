@@ -64,8 +64,8 @@ remain separate. The run did not probe production.
 See the [series chronology decision](../adr/2026-11-27-pawn-series-chronology.md)
 for the compatibility sequence and writer boundaries.
 
-`PawnLoan.loan_number` currently holds the printed string and is unique at
-Workspace level. The loan-ticket sequence stores prefix, minimum padding,
+Before the transition, `PawnLoan.loan_number` held a Workspace-unique printed
+string. The loan-ticket sequence stores prefix, minimum padding,
 counter, cutoff and skipped values. Current-state origination allocates or
 preserves a paper number; current-state correction can change the string;
 renewal uses the origination path, and workbook preview/apply have their own
@@ -127,10 +127,12 @@ digest and mapped count. The original references, dates, balances, release
 numbering and counter are preserved. A live switch also requires separate
 release acceptance.
 
-Ordinary registers remain on the previous path until reconciliation and
-rollout. Keep Workspace-wide printed reference uniqueness while existing
-readers depend on it. Review workbook loan keys and number-scoped lookup paths
-before allowing duplicate printed references across registers.
+Existing registers remain on their previous path until reconciliation and
+rollout. Chronological registers can issue the same printed number in different
+series. Identify the loan by its licence and register when searching for a
+printed ticket. Existing unassigned archive evidence requires reconciliation
+before a matching number can be issued. Business workbook relationships use
+the row key, so repeated printed ticket numbers preserve the right links.
 
 Loan Setup creates new chronological registers in current-state Workspaces
 without a paper cutoff. Edit shows used capacity, gaps and the next sequential

@@ -417,7 +417,7 @@ def _advance_sequence(
         sequence.save(update_fields=("next_number", "updated_at"))
 
 
-def _chronological_workbook_numbers(rows, series, sequence, *, occupied=None):
+def _chronological_workbook_numbers(rows, series, sequence):
     """Validate the whole merged register before creating any business rows."""
     try:
         register = read_ticket_register(
@@ -425,8 +425,7 @@ def _chronological_workbook_numbers(rows, series, sequence, *, occupied=None):
         )
         if register.locked:
             raise TicketNumberError("This register is locked for new loans.")
-        if occupied is None:
-            occupied = ticket_reference_index(series.workspace_id)
+        occupied = ticket_reference_index(series.workspace_id, series.pk)
         additions = []
         numbers = {}
         for row in rows:
@@ -489,14 +488,18 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
             "Historical import requires a verified live starting number and date for this series."
         )
     pattern = re.compile(rf"{re.escape(sequence.prefix)}([0-9]{{{sequence.width}}})")
-    occupied = set(
-        PawnLoan.objects.filter(
-            workspace_id=config.workspace_id,
-            loan_number__in=[
-                _text(row["loan_number"], "Loan number")
-                for row in preview.rows["Loans"]
-            ],
-        ).values_list("loan_number", flat=True)
+    occupied = (
+        set()
+        if chronological
+        else set(
+            PawnLoan.objects.filter(
+                workspace_id=config.workspace_id,
+                loan_number__in=[
+                    _text(row["loan_number"], "Loan number")
+                    for row in preview.rows["Loans"]
+                ],
+            ).values_list("loan_number", flat=True)
+        )
     )
     errors = []
     for row in preview.rows["Loans"]:
@@ -980,22 +983,12 @@ def apply_simple_business_data(content, *, config, actor):
         if sequence is not None and sequence.chronological:
             chronological_sequences[series.pk] = sequence
     sequence_numbers = {}
-    if chronological_sequences:
-        occupied = ticket_reference_index(config.workspace_id)
-        for row in loan_rows:
-            if destinations[row["loan_id"]][1].pk not in chronological_sequences:
-                reference = _loan_number(row, historical=config.historical)
-                if reference is not None:
-                    occupied.add(identity(reference))
-        for series_id, sequence in chronological_sequences.items():
-            sequence_numbers.update(
-                _chronological_workbook_numbers(
-                    rows_by_series[series_id],
-                    sequence.series,
-                    sequence,
-                    occupied=occupied,
-                )
+    for series_id, sequence in chronological_sequences.items():
+        sequence_numbers.update(
+            _chronological_workbook_numbers(
+                rows_by_series[series_id], sequence.series, sequence
             )
+        )
 
     loan_references = defaultdict(list)
     release_references = defaultdict(list)

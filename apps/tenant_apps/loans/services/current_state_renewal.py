@@ -245,7 +245,7 @@ def renew_current_state_loan(
         workspace_id=loan.workspace_id,
         source_loan=loan,
         successor_loan=successor,
-        renewal_number=f"REN-{loan.loan_number}",
+        renewal_number=PawnLoanRenewal.number_for(loan),
         request_key=review.revision,
         renewal_date=today,
         mode="TOP_UP_RENEW",
