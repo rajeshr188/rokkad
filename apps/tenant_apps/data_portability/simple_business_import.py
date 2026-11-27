@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
+import json
 import re
 import uuid
 import zipfile
@@ -30,6 +31,7 @@ from apps.tenant_apps.loans.domain.current_state_interest import (
     SimpleInterestPosition,
 )
 from apps.tenant_apps.loans.domain.interest import calculate_period_interest
+from apps.tenant_apps.loans.domain.ownership_handover import ownership_handover_evidence
 from apps.tenant_apps.loans.domain.representative_handover import (
     representative_handover_evidence,
 )
@@ -72,6 +74,7 @@ from .simple_business_data import (
     LOAN_BORROWER_HANDOVER_COLUMNS,
     LOAN_AGENT_HANDOVER_COLUMNS,
     LOAN_LOST_TICKET_HANDOVER_COLUMNS,
+    LOAN_OWNERSHIP_HANDOVER_COLUMN,
     LOAN_INTEREST_POSITION_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     LOAN_RELEASE_COLUMNS,
@@ -140,7 +143,8 @@ def _sheet_rows(sheet, headers):
     if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
         headers = actual
     if sheet.title == "Loans":
-        before_assignment = headers[: -len(LOAN_ASSIGNMENT_HANDOVER_COLUMNS)]
+        before_ownership = headers[:-1]
+        before_assignment = before_ownership[: -len(LOAN_ASSIGNMENT_HANDOVER_COLUMNS)]
         before_representative = before_assignment[: -len(LOAN_REPRESENTATIVE_HANDOVER_COLUMNS)]
         before_lost_ticket = before_representative[: -len(LOAN_LOST_TICKET_HANDOVER_COLUMNS)]
         before_agent = before_lost_ticket[: -len(LOAN_AGENT_HANDOVER_COLUMNS)]
@@ -153,6 +157,7 @@ def _sheet_rows(sheet, headers):
         before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
         if actual in (
+            before_ownership,
             before_assignment,
             before_representative,
             before_lost_ticket,
@@ -1150,6 +1155,49 @@ def _address_from_row(row, config, party):
     return None
 
 
+def _worksheet_ownership(value, *, label, loan_date, effective_date):
+    fields = {"name", "declaration_reference", "borrower_notice", "claimant_notices"}
+
+    def parse_notice(notice, *, other_claimant=False):
+        expected = {"registered_post_reference", "posted_on", "expected_delivery_on"}
+        if other_claimant:
+            expected.add("recipient")
+        if (
+            not isinstance(notice, dict)
+            or notice.keys() != expected
+            or not all(isinstance(field, str) for field in notice.values())
+        ):
+            raise ValueError("Each ownership notice requires a registered-post reference and both dates.")
+        return {
+            **notice,
+            "posted_on": _date(notice["posted_on"], "posting date"),
+            "expected_delivery_on": _date(notice["expected_delivery_on"], "expected delivery date"),
+        }
+
+    try:
+        evidence = json.loads(value)
+        if (
+            not isinstance(evidence, dict)
+            or evidence.keys() != fields
+            or not isinstance(evidence["name"], str)
+            or not isinstance(evidence["declaration_reference"], str)
+            or not isinstance(evidence["claimant_notices"], list)
+        ):
+            raise ValueError("Enter the complete ownership handover evidence.")
+        return ownership_handover_evidence(
+            loan_date=loan_date,
+            effective_date=effective_date,
+            name=evidence["name"],
+            declaration_reference=evidence["declaration_reference"],
+            borrower_notice=parse_notice(evidence["borrower_notice"]),
+            claimant_notices=[
+                parse_notice(notice, other_claimant=True) for notice in evidence["claimant_notices"]
+            ],
+        )
+    except (TypeError, ValueError, RecursionError) as exc:
+        raise SimpleBusinessImportError(f"{label}: {exc}") from exc
+
+
 def _worksheet_handover(row):
     label = f"Loan {row['loan_id']} handover"
     name = _text(
@@ -1183,7 +1231,22 @@ def _worksheet_handover(row):
     assignment_cells = {
         field: row.get(f"release_assignment_{field}") for field in ASSIGNMENT_HANDOVER_FIELDS
     }
-    if any(value not in (None, "") for value in assignment_cells.values()):
+    has_assignment = any(value not in (None, "") for value in assignment_cells.values())
+    ownership = row.get(LOAN_OWNERSHIP_HANDOVER_COLUMN)
+    if ownership not in (None, ""):
+        if has_assignment or representative or any((name, code, agent, reference, declaration, security)):
+            raise SimpleBusinessImportError(f"{label} records more than one collector.")
+        if not row.get("release_number") or not row.get("release_date"):
+            raise SimpleBusinessImportError(f"{label} requires a recorded release.")
+        return {
+            "ownership_handover": _worksheet_ownership(
+                ownership,
+                label=label,
+                loan_date=_date(row.get("loan_date"), f"{label} loan date", required=False),
+                effective_date=_date(row["release_date"], f"{label} release date"),
+            )
+        }
+    if has_assignment:
         if representative or any((name, code, agent, reference, declaration, security)):
             raise SimpleBusinessImportError(f"{label} records more than one collector.")
         if not row.get("release_number") or not row.get("release_date"):

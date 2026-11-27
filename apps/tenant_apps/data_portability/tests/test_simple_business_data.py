@@ -18,6 +18,7 @@ from apps.tenant_apps.data_portability.simple_business_data import (
     LOAN_LOST_TICKET_HANDOVER_COLUMNS,
     LOAN_REPRESENTATIVE_HANDOVER_COLUMNS,
     LOAN_ASSIGNMENT_HANDOVER_COLUMNS,
+    LOAN_OWNERSHIP_HANDOVER_COLUMN,
     LOAN_RELEASE_HOLD_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     SHEETS,
@@ -691,6 +692,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             + len(LOAN_LOST_TICKET_HANDOVER_COLUMNS)
             + len(LOAN_REPRESENTATIVE_HANDOVER_COLUMNS)
             + len(LOAN_ASSIGNMENT_HANDOVER_COLUMNS)
+            + 1
         )
         sheet.delete_cols(len(SHEETS["Loans"]) - added_columns + 1, added_columns)
         workbook["Payments"].delete_cols(len(SHEETS["Payments"]))
@@ -866,9 +868,32 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             },
         )
 
+    def test_restore_preserves_ownership_notices(self):
+        self._assert_release_round_trip(
+            returned_at=None,
+            ownership={
+                "name": "Ownership claimant",
+                "declaration_reference": "Declaration O-21",
+                "borrower_notice": {
+                    "registered_post_reference": "Post O-22",
+                    "posted_on": (self.today - timedelta(days=24)).isoformat(),
+                    "expected_delivery_on": (self.today - timedelta(days=22)).isoformat(),
+                },
+                "claimant_notices": [{
+                    "recipient": "Other claimant",
+                    "registered_post_reference": "Post O-23",
+                    "posted_on": (self.today - timedelta(days=17)).isoformat(),
+                    "expected_delivery_on": (self.today - timedelta(days=15)).isoformat(),
+                }],
+            },
+        )
+
     def _assert_release_round_trip(
-        self, *, returned_at, agent=False, lost_ticket=False, representative=None, assignment=None
+        self, *, returned_at, agent=False, lost_ticket=False, representative=None,
+        assignment=None, ownership=None,
     ):
+        import json
+
         workbook = load_workbook(BytesIO(self.workbook()))
         loan_columns = SHEETS["Loans"]
         values = {
@@ -884,7 +909,12 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             "release_interest_amount": 13,
             "release_fee_amount": 5,
         }
-        if assignment:
+        if ownership:
+            values.update({
+                LOAN_OWNERSHIP_HANDOVER_COLUMN: json.dumps(ownership),
+                "loan_date": self.today - timedelta(days=25),
+            })
+        elif assignment:
             values.update({
                 f"release_assignment_{field}": value for field, value in assignment.items()
             })
@@ -947,7 +977,9 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         snapshot = {}
         if returned_at is None:
             snapshot.update(profile="simple-business-data-release/1", date_precision="DAY")
-            if assignment:
+            if ownership:
+                snapshot["ownership_handover"] = ownership
+            elif assignment:
                 snapshot["assignment_handover"] = assignment
             elif representative:
                 snapshot["representative_handover"] = representative
@@ -991,6 +1023,10 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         )
         for column in (*LOAN_REPRESENTATIVE_HANDOVER_COLUMNS, *LOAN_ASSIGNMENT_HANDOVER_COLUMNS):
             self.assertEqual(row.get(column), values.get(column))
+        if ownership:
+            self.assertEqual(json.loads(row[LOAN_OWNERSHIP_HANDOVER_COLUMN]), ownership)
+        else:
+            self.assertIsNone(row.get(LOAN_OWNERSHIP_HANDOVER_COLUMN))
         collateral_row = exported.rows["Collateral"][0]
         self.assertEqual(collateral_row["release_item_number"], "R-00002")
         self.assertEqual(

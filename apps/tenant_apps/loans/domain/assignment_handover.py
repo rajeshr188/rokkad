@@ -1,5 +1,7 @@
 from datetime import date
 
+from .redemption_notices import completed_redemption_notice
+
 
 ASSIGNMENT_REFERENCE_FIELDS = (
     "name",
@@ -43,13 +45,12 @@ def assignment_handover_evidence(
         or type(expected_delivery_on) is not date
     ):
         raise ValueError("Record the borrower’s confirmation or the registered-post reference and both dates.")
-    if expected_delivery_on < posted_on:
-        raise ValueError("The expected delivery date must be on or after posting.")
-    # The two weeks after ordinary delivery must have fully elapsed.
-    if type(effective_date) is not date or (effective_date - expected_delivery_on).days <= 14:
-        raise ValueError("Release can take place after two full weeks from expected delivery.")
     return {
         **evidence,
-        "posted_on": posted_on.isoformat(),
-        "expected_delivery_on": expected_delivery_on.isoformat(),
+        **completed_redemption_notice(
+            effective_date=effective_date,
+            registered_post_reference=registered_post_reference,
+            posted_on=posted_on,
+            expected_delivery_on=expected_delivery_on,
+        ),
     }

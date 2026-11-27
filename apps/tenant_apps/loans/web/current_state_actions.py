@@ -64,6 +64,7 @@ from .current_state_forms import (
     CurrentStateAssignmentClosureForm,
     CurrentStateClosureForm,
     CurrentStateLostTicketClosureForm,
+    CurrentStateOwnershipClosureForm,
     CurrentStateRepresentativeClosureForm,
     CurrentStateCollateralCorrectionForm,
     CurrentStateCollateralEditFormSet,
@@ -74,6 +75,8 @@ from .current_state_forms import (
     CurrentStatePositionCorrectionForm,
     CurrentStateReleaseHoldForm,
     CurrentStateVoidPaymentForm,
+    OtherClaimantNotices,
+    OwnershipNoticeForm,
 )
 
 
@@ -358,7 +361,8 @@ def detail(request, pk):
                     messages.success(request, "Collateral details corrected.")
                     return _detail_url(request, loan)
             elif action in {
-                "close", "close-agent", "close-lost-ticket", "close-representative", "close-assignment"
+                "close", "close-agent", "close-lost-ticket", "close-representative",
+                "close-assignment", "close-ownership",
             }:
                 prefix, form_key, form_type = {
                     "close": ("close", "closure_form", CurrentStateClosureForm),
@@ -376,12 +380,31 @@ def detail(request, pk):
                     "close-assignment": (
                         "assignment", "assignment_closure_form", CurrentStateAssignmentClosureForm,
                     ),
+                    "close-ownership": (
+                        "ownership", "ownership_closure_form", CurrentStateOwnershipClosureForm,
+                    ),
                 }[action]
                 if action != "close":
                     request.loans_workspace_access.require("workspace.settings.manage")
                 form = form_type(request.POST, prefix=prefix)
                 forms[form_key] = form
-                if form.is_valid():
+                adding_notice = False
+                notices_valid = True
+                ownership = None
+                if action == "close-ownership":
+                    borrower_notice = OwnershipNoticeForm(request.POST, prefix="ownership-borrower")
+                    claimants = OtherClaimantNotices(request.POST, prefix="ownership-others")
+                    adding_notice = "add_claimant_notice" in request.POST
+                    if adding_notice and claimants.management_form.is_valid():
+                        if claimants.total_form_count() < claimants.max_num:
+                            data = request.POST.copy()
+                            data["ownership-others-TOTAL_FORMS"] = str(claimants.total_form_count() + 1)
+                            claimants = OtherClaimantNotices(data, prefix=claimants.prefix)
+                    forms["ownership_borrower_notice"] = borrower_notice
+                    forms["ownership_claimant_notices"] = claimants
+                    if not adding_notice:
+                        notices_valid = all((borrower_notice.is_valid(), claimants.is_valid()))
+                if not adding_notice and form.is_valid() and notices_valid:
                     representative = None
                     assignment = None
                     if action == "close-representative":
@@ -393,6 +416,13 @@ def detail(request, pk):
                         }
                     if action == "close-assignment":
                         assignment = {field: form.cleaned_data[field] for field in ASSIGNMENT_HANDOVER_FIELDS}
+                    if action == "close-ownership":
+                        ownership = {
+                            "name": form.cleaned_data["name"],
+                            "declaration_reference": form.cleaned_data["declaration_reference"],
+                            "borrower_notice": borrower_notice.cleaned_data,
+                            "claimant_notices": [notice for notice in claimants.cleaned_data if notice],
+                        }
                     close_current_state_loan(
                         loan.pk,
                         actor=request.user,
@@ -414,6 +444,7 @@ def detail(request, pk):
                         ),
                         representative_evidence=representative,
                         assignment_evidence=assignment,
+                        ownership_evidence=ownership,
                         request_key=f"current-state-close:{loan.pk}",
                     )
                     messages.success(request, "Loan closed and collateral returned.")
@@ -493,6 +524,7 @@ def detail(request, pk):
         "close-lost-ticket",
         "close-representative",
         "close-assignment",
+        "close-ownership",
         "confirm-interest",
         "place-release-hold",
         "lift-release-hold",
@@ -654,6 +686,11 @@ def _forms(loan, balance):
         "assignment_closure_form": CurrentStateAssignmentClosureForm(
             prefix="assignment", initial=closure_initial.copy(),
         ),
+        "ownership_closure_form": CurrentStateOwnershipClosureForm(
+            prefix="ownership", initial=closure_initial.copy(),
+        ),
+        "ownership_borrower_notice": OwnershipNoticeForm(prefix="ownership-borrower"),
+        "ownership_claimant_notices": OtherClaimantNotices(prefix="ownership-others"),
         "action_error": "",
         "release_hold_form": CurrentStateReleaseHoldForm(
             prefix="hold", initial={"expected_revision": balance.revision}

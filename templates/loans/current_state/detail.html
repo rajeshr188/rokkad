@@ -256,7 +256,7 @@
   </details>
   {% endif %}
   {% if can_close %}
-  <details class="card mb-4" {% if selected_action == 'close' or selected_action == 'agent' or posted_action == 'close' or posted_action == 'close-agent' or posted_action == 'close-lost-ticket' or posted_action == 'close-representative' or posted_action == 'close-assignment' %}open{% endif %}>
+  <details class="card mb-4" {% if selected_action == 'close' or selected_action == 'agent' or posted_action == 'close' or posted_action == 'close-agent' or posted_action == 'close-lost-ticket' or posted_action == 'close-representative' or posted_action == 'close-assignment' or posted_action == 'close-ownership' %}open{% endif %}>
     <summary id="close-action" class="card-header fw-semibold">{% if balance.total_due %}Collect and release{% else %}Close and return collateral{% endif %}</summary>
     <div class="card-body">
       <p class="fw-semibold mb-1">Amount to collect {{ balance.total_due|indian_money }}</p>
@@ -304,6 +304,29 @@
             <input type="hidden" name="action" value="close-assignment">
             {{ assignment_closure_form.as_p }}
             <button class="btn btn-primary" type="submit">Confirm assignee handover</button>
+          </form>
+        </details>
+        <details class="mt-3" {% if ownership_closure_form.is_bound %}open{% endif %}>
+          <summary>Release to a person claiming ownership</summary>
+          <p class="small text-muted mt-2">Use this when someone says the pledge was pawned without their knowledge or permission. Keep the signed declaration and proof of posted notices. <a href="?tab=payments&amp;action=hold#release-hold">Record a release hold</a> while a notice is outstanding or a written objection is unresolved. This action returns the entire pledge.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="close-ownership">
+            {{ ownership_closure_form.as_p }}
+            <fieldset class="mb-3">
+              <legend class="h6">Notice to {{ loan.borrower.display_name }}</legend>
+              {{ ownership_borrower_notice.as_p }}
+            </fieldset>
+            {{ ownership_claimant_notices.management_form }}
+            {{ ownership_claimant_notices.non_form_errors }}
+            {% for notice in ownership_claimant_notices %}
+              <fieldset class="mb-3">
+                <legend class="h6">Notice to another claimant</legend>
+                {{ notice.as_p }}
+              </fieldset>
+            {% endfor %}
+            <button class="btn btn-outline-secondary" type="submit" name="add_claimant_notice" value="1" formnovalidate>Add another claimant’s notice</button>
+            <button class="btn btn-primary" type="submit">Confirm ownership handover</button>
           </form>
         </details>
       {% endif %}

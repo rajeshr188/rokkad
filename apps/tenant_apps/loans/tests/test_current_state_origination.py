@@ -1275,6 +1275,69 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
+    def test_owner_ui_releases_ownership_claim_after_every_notice_window(self):
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        release_date = self.today + timedelta(days=22)
+        url = reverse("workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk])
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        with patch("django.utils.timezone.localdate", return_value=release_date):
+            page = client.get(url, {"tab": "payments", "action": "close"})
+            self.assertContains(page, "Release to a person claiming ownership")
+            data = {
+                f"ownership-{field}": value
+                for field, value in page.context["ownership_closure_form"].initial.items()
+            } | {
+                "action": "close-ownership",
+                "ownership-name": "Documented claimant",
+                "ownership-declaration_reference": "Declaration O-21",
+                "ownership-ownership_handover_confirmed": "on",
+                "ownership-borrower-registered_post_reference": "Post O-22",
+                "ownership-borrower-posted_on": (self.today + timedelta(days=1)).isoformat(),
+                "ownership-borrower-expected_delivery_on": (self.today + timedelta(days=3)).isoformat(),
+                "ownership-others-TOTAL_FORMS": "0",
+                "ownership-others-INITIAL_FORMS": "0",
+            }
+            add = client.post(url, data | {"add_claimant_notice": "1"})
+            self.assertContains(add, 'name="ownership-others-0-recipient"')
+            self.assertFalse(loan.releases.exists())
+            data.update({
+                "ownership-others-TOTAL_FORMS": "1",
+                "ownership-others-0-recipient": "Other claimant",
+                "ownership-others-0-registered_post_reference": "Post O-23",
+                "ownership-others-0-posted_on": (self.today + timedelta(days=5)).isoformat(),
+                "ownership-others-0-expected_delivery_on": (self.today + timedelta(days=8)).isoformat(),
+            })
+            self.assertContains(client.post(url, data), "Notice to Other claimant:")
+            self.assertFalse(loan.releases.exists())
+            data["ownership-others-0-expected_delivery_on"] = (self.today + timedelta(days=7)).isoformat()
+            self.assertRedirects(client.post(url, data), url)
+            release = loan.releases.get()
+            snapshot = release.valuation_snapshot["ownership_handover"]
+            self.assertEqual(snapshot["borrower_notice"]["registered_post_reference"], "Post O-22")
+            self.assertEqual(snapshot["claimant_notices"], [{
+                "recipient": "Other claimant",
+                "registered_post_reference": "Post O-23",
+                "posted_on": data["ownership-others-0-posted_on"],
+                "expected_delivery_on": data["ownership-others-0-expected_delivery_on"],
+            }])
+            self.assertEqual(loan.collateral_items.get().custody_state, "WITH_CUSTOMER")
+            memo_url = reverse("workspace_loans:pawn_release_memo_pdf", args=[self.tenant.slug, release.pk])
+            memo = client.get(memo_url)
+            self.assertEqual(memo.status_code, 200)
+            import fitz
+
+            with fitz.open(stream=memo.content, filetype="pdf") as pdf:
+                text = " ".join(" ".join(page.get_text() for page in pdf).split())
+            self.assertIn("Declaration O-21", text)
+            self.assertIn("Registered-post notices: 2", text)
+            self.assertEqual(client.get(memo_url).content, memo.content)
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
     def test_owner_ui_releases_to_assignee_after_borrower_confirmation(self):
         self._owner_ui_completes_loan_journey(
             assignment={"borrower_confirmation_reference": "Confirmation A-21"}
