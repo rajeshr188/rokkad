@@ -2496,7 +2496,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "payment-expected_revision": "3",
             },
         )
-        self.assertRedirects(response, detail_url)
+        self.assertRedirects(response, detail_url + "?tab=payments#payments")
         payment = PawnLoanPayment.objects.get(loan=loan)
         void_url = reverse(
             "workspace_loans:current_state_payment_void",
@@ -2534,7 +2534,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "payment-expected_revision": "6",
             },
         )
-        self.assertRedirects(response, detail_url)
+        self.assertRedirects(response, detail_url + "?tab=payments#payments")
         created.refresh_from_db()
         self.assertEqual(created.total_due, 415)
         item.refresh_from_db()
@@ -2570,6 +2570,57 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertContains(stale_custody, "Collateral changed.")
         self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
+        hold_data = {
+            "action": "place-release-hold",
+            "hold-reference": "Fictional authority order A-17",
+            "hold-reason": "Delivery suspended while the order is in force",
+            "hold-expected_revision": created.revision,
+        }
+        self.assertEqual(client.post(detail_url, hold_data).status_code, 302)
+        held = client.get(detail_url, {"tab": "payments", "action": "close"})
+        self.assertContains(held, "Collateral release and renewal are on hold.")
+        self.assertContains(held, "Fictional authority order A-17")
+        self.assertNotContains(held, "Confirm payment and release")
+        created.refresh_from_db()
+        release_data["close-expected_revision"] = created.revision
+        self.assertContains(
+            client.post(detail_url, release_data),
+            "Release is on hold.",
+        )
+        from apps.tenant_apps.loans.services.release_batches import preview_release_batch
+
+        review = preview_release_batch(
+            workspace=self.tenant, actor=self.actor, loan_ids=[loan.pk]
+        )
+        self.assertFalse(review["ready"])
+        self.assertIn("Release is on hold", review["rows"][0]["error"])
+        self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
+        from apps.tenant_apps.loans.services.current_state_renewal import (
+            preview_current_state_renewal,
+        )
+
+        with self.assertRaisesMessage(ValueError, "Renewal is on hold"):
+            preview_current_state_renewal(
+                loan,
+                actor=self.actor,
+                top_up=10,
+                series_id=loan.series_id,
+                product_version_id=loan.product_version_id,
+                tenure_months=loan.tenure_months,
+            )
+        lift = {
+            "action": "lift-release-hold",
+            "hold-reference": "Fictional lifting order A-18",
+            "hold-reason": "Checked the order authorizing release",
+            "hold-expected_revision": created.revision,
+        }
+        self.assertEqual(client.post(detail_url, lift).status_code, 302)
+        created.refresh_from_db()
+        self.assertFalse(created.release_hold_reference)
+        self.assertTrue(
+            loan.change_log.filter(metadata__authority_reference=lift["hold-reference"]).exists()
+        )
+        release_data["close-expected_revision"] = created.revision
         response = client.post(detail_url, release_data)
         self.assertRedirects(response, detail_url)
         loan.refresh_from_db()

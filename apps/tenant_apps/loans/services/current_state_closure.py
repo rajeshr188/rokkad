@@ -24,6 +24,7 @@ from apps.tenant_apps.loans.services.current_balance_shadow import (
 )
 from apps.tenant_apps.loans.services.number_allocation import allocate_release_number
 from apps.tenant_apps.loans.services.current_state_payments import (
+    current_balance_fingerprint,
     record_current_state_payment,
 )
 from apps.tenant_apps.loans.services.current_state_payoff import (
@@ -63,6 +64,10 @@ def release_custody_revision(items):
 def check_current_state_release_readiness(loan, balance, items, *, effective_date):
     if loan.state != "ACTIVE":
         raise CurrentStateClosureError("Only an active loan can be closed.")
+    if balance.release_hold_reference:
+        raise CurrentStateClosureError(
+            "Release is on hold. Review the authority reference on the loan."
+        )
     today = timezone.localdate()
     if effective_date > today:
         raise CurrentStateClosureError("Choose a settlement date no later than today.")
@@ -112,6 +117,67 @@ def _item_snapshot(item):
             else None
         ),
     }
+
+
+@transaction.atomic
+def set_current_state_release_hold(
+    loan_id, *, actor, held, reference, reason, expected_revision
+):
+    """Record a staff-reviewed restriction or the evidence that clears it."""
+    loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
+    require_loan_action(loan, actor, "workspace.settings.manage")
+    if loan.state != "ACTIVE":
+        raise CurrentStateClosureError("A release hold requires an active loan.")
+    try:
+        balance = PawnLoanCurrentBalance.objects.select_for_update().get(
+            loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
+        )
+    except PawnLoanCurrentBalance.DoesNotExist as exc:
+        raise CurrentStateClosureError(
+            "A release hold requires an accepted current-state balance."
+        ) from exc
+    if balance.revision != expected_revision:
+        raise CurrentStateClosureError(
+            "The loan changed. Review the release hold again."
+        )
+    if type(held) is not bool or held == bool(balance.release_hold_reference):
+        raise CurrentStateClosureError("The release hold already has that status.")
+    reference = str(reference or "").strip()
+    reason = str(reason or "").strip()
+    if not reference or len(reference) > 255 or not reason or len(reason) > 500:
+        raise CurrentStateClosureError("Enter the authority reference and a reason.")
+    before = balance.release_hold_reference
+    balance.release_hold_reference = reference if held else ""
+    balance.release_hold_reason = reason if held else ""
+    balance.revision += 1
+    balance.updated_by = actor
+    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
+    balance.save(
+        update_fields=(
+            "release_hold_reference",
+            "release_hold_reason",
+            "revision",
+            "source_fingerprint",
+            "updated_by",
+            "updated_at",
+        )
+    )
+    LoanChangeLog.objects.create(
+        workspace_id=loan.workspace_id,
+        loan=loan,
+        event_kind="CURRENT_STATE_CORRECTED",
+        from_state=loan.state,
+        to_state=loan.state,
+        reason=reason,
+        actor=actor,
+        metadata={
+            "authority_reference": reference,
+            "action": "RELEASE_HOLD_PLACED" if held else "RELEASE_HOLD_LIFTED",
+            "previous_hold_reference": before,
+            "active_hold_reference": balance.release_hold_reference,
+        },
+    )
+    return balance
 
 
 @transaction.atomic

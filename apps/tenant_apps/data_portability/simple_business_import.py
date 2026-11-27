@@ -62,6 +62,7 @@ from .simple_business_data import (
     LOAN_INTEREST_POSITION_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     LOAN_RELEASE_COLUMNS,
+    LOAN_RELEASE_HOLD_COLUMNS,
     PAYMENT_PAYER_COLUMNS,
     SHEETS,
 )
@@ -124,13 +125,15 @@ def _sheet_rows(sheet, headers):
     if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
         headers = actual
     if sheet.title == "Loans":
-        before_review = headers[:-1]
-        before_position = headers[: -len(LOAN_INTEREST_POSITION_COLUMNS)]
+        before_hold = headers[: -len(LOAN_RELEASE_HOLD_COLUMNS)]
+        before_review = before_hold[:-1]
+        before_position = before_hold[: -len(LOAN_INTEREST_POSITION_COLUMNS)]
         before_payout = before_position[: -len(LOAN_PAYOUT_COLUMNS)]
         before_interest = before_payout[: -len(INTEREST_TERM_FIELDS)]
         before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
         if actual in (
+            before_hold,
             before_review,
             before_position,
             before_payout,
@@ -234,6 +237,8 @@ def preview_simple_business_data(content):
             for name, headers in SHEETS.items()
         }
         _require_references(rows)
+        for row in rows["Loans"]:
+            _worksheet_release_hold(row)
         return SimpleBusinessPreview(
             rows=rows, interest_positions=_interest_positions(rows)
         )
@@ -1039,6 +1044,19 @@ def _loan_from_row(row, config, actor, license_, series, product, borrower):
     )
 
 
+def _worksheet_release_hold(row):
+    label = f"Loan {row['loan_id']} release hold"
+    reference = _text(
+        row.get("release_hold_reference"), f"{label} reference", maximum=255
+    )
+    reason = _text(row.get("release_hold_reason"), f"{label} reason", maximum=500)
+    if bool(reference) != bool(reason) or (reference and row["status"] != "ACTIVE"):
+        raise SimpleBusinessImportError(
+            f"{label} requires an active loan, authority reference and reason."
+        )
+    return {"release_hold_reference": reference, "release_hold_reason": reason}
+
+
 def _balance_from_row(row, config, actor, loan):
     loan_id = row["loan_id"]
     balance = PawnLoanCurrentBalance(
@@ -1064,6 +1082,7 @@ def _balance_from_row(row, config, actor, loan):
             row.get("interest_review_required") or "",
             f"Loan {loan_id} interest review required",
         ),
+        **_worksheet_release_hold(row),
         source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
         source_fingerprint=(
             "simple-business-import-closed-position"

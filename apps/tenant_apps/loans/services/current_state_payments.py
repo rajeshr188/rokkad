@@ -55,6 +55,11 @@ def current_balance_fingerprint(balance, loan):
         payload["interest_position"] = balance.interest_position
     if balance.interest_review_required:
         payload["interest_review_required"] = True
+    if balance.release_hold_reference:
+        payload["release_hold"] = (
+            balance.release_hold_reference,
+            balance.release_hold_reason,
+        )
     return hashlib.sha256(
         json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()

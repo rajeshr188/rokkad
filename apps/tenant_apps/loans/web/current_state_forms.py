@@ -265,6 +265,16 @@ class CurrentStateVoidPaymentForm(forms.Form):
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 
 
+class CurrentStateReleaseHoldForm(forms.Form):
+    reference = forms.CharField(label="Authority reference", max_length=255)
+    reason = forms.CharField(max_length=500)
+    expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style(self)
+
+
 def _style(form):
     for field in form.fields.values():
         field.widget.attrs["class"] = (

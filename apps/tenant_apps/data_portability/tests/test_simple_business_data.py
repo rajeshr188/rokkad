@@ -13,6 +13,7 @@ from django.urls import reverse
 
 from apps.tenant_apps.data_portability.simple_business_data import (
     LOAN_INTEREST_POSITION_COLUMNS,
+    LOAN_RELEASE_HOLD_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     SHEETS,
     SimpleBusinessExportError,
@@ -679,6 +680,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             len(INTEREST_TERM_FIELDS)
             + len(LOAN_PAYOUT_COLUMNS)
             + len(LOAN_INTEREST_POSITION_COLUMNS)
+            + len(LOAN_RELEASE_HOLD_COLUMNS)
         )
         sheet.delete_cols(len(SHEETS["Loans"]) - added_columns + 1, added_columns)
         workbook["Payments"].delete_cols(len(SHEETS["Payments"]))
@@ -787,6 +789,8 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         workbook = load_workbook(BytesIO(self.workbook()))
         index = SHEETS["Loans"].index("interest_review_required") + 1
         workbook["Loans"].cell(2, index, True)
+        workbook["Loans"].cell(2, SHEETS["Loans"].index("release_hold_reference") + 1, "Authority order 17")
+        workbook["Loans"].cell(2, SHEETS["Loans"].index("release_hold_reason") + 1, "Delivery restricted")
         content = BytesIO()
         workbook.save(content)
         apply_simple_business_data(
@@ -794,11 +798,13 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         )
         balance = PawnLoanCurrentBalance.objects.get()
         self.assertTrue(balance.interest_review_required)
+        self.assertEqual(balance.release_hold_reference, "Authority order 17")
         self.assertIsNone(balance.interest_position)
         exported = preview_simple_business_data(
             export_simple_business_data(workspace_id=self.tenant.pk)
         )
         self.assertIs(exported.rows["Loans"][0]["interest_review_required"], True)
+        self.assertEqual(exported.rows["Loans"][0]["release_hold_reason"], "Delivery restricted")
 
     def test_restore_can_save_a_release_with_no_valuation_snapshot(self):
         self._assert_release_round_trip(returned_at=native.timezone.now())

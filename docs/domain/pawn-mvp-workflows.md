@@ -215,6 +215,17 @@ keeps the allocation order even when worksheet rows are moved, and uses the
 restored values for subsequent payoff estimates. Blank columns on earlier
 workbooks leave the calculation inputs unknown.
 
+### Record an authority restriction on release
+
+In the loan's Payments tab, open **Record an authority restriction**. An
+authorized owner enters the reference to the actual order and a reason.
+The loan displays the hold across its tabs. Individual and bulk release
+and renewal stay unavailable while the hold is active. The owner uses
+**Lift release hold** to record the reference and reason supporting the
+decision to lift it. Both actions record the actor and time in loan history.
+Keep the source order and lifting evidence with the business records.
+Business Data carries the active reference and reason to a restored Workspace.
+
 ### Edit current lending defaults
 
 In Lending rules, choose Current defaults and the scope to edit. The screen

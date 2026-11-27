@@ -37,6 +37,7 @@ from apps.tenant_apps.loans.current_state_rollout import current_state_lending_e
 from apps.tenant_apps.loans.services.current_state_closure import (
     close_current_state_loan,
     release_custody_revision,
+    set_current_state_release_hold,
 )
 from apps.tenant_apps.loans.services.current_state_corrections import (
     confirm_current_state_interest,
@@ -66,6 +67,7 @@ from .current_state_forms import (
     CurrentStatePaymentForm,
     CurrentStatePayoffForm,
     CurrentStatePositionCorrectionForm,
+    CurrentStateReleaseHoldForm,
     CurrentStateVoidPaymentForm,
 )
 
@@ -112,7 +114,14 @@ def _recent_changes(loan):
         .select_related("actor")
         .order_by("-pk")[:10]
     )
-    return [(labels[change.event_kind], change) for change in changes]
+    hold_labels = {
+        "RELEASE_HOLD_PLACED": "Release hold recorded",
+        "RELEASE_HOLD_LIFTED": "Release hold lifted",
+    }
+    return [
+        (hold_labels.get(change.metadata.get("action"), labels[change.event_kind]), change)
+        for change in changes
+    ]
 
 
 @loans_action_required("loan.disburse")
@@ -361,6 +370,22 @@ def detail(request, pk):
                     )
                     messages.success(request, "Loan closed and collateral returned.")
                     return _detail_url(request, loan)
+            elif action in {"place-release-hold", "lift-release-hold"}:
+                form = CurrentStateReleaseHoldForm(request.POST, prefix="hold")
+                forms["release_hold_form"] = form
+                if form.is_valid():
+                    held = action == "place-release-hold"
+                    set_current_state_release_hold(
+                        loan.pk, actor=request.user, held=held, **form.cleaned_data
+                    )
+                    messages.success(request, "Release hold recorded." if held else "Release hold lifted.")
+                    return redirect(
+                        reverse(
+                            "workspace_loans:current_state_detail",
+                            args=[request.loans_workspace.slug, loan.pk],
+                            query={"tab": "payments"},
+                        )
+                    )
             else:
                 raise ValueError("Choose a supported current-state action.")
         except (ValueError, ValidationError) as exc:
@@ -391,6 +416,7 @@ def detail(request, pk):
         )
     can_close = (
         access.can("loan.release")
+        and not balance.release_hold_reference
         and (balance.total_due == 0 or access.can("loan.repay"))
         and bool(forms["items"])
         and all(item.custody_state == "IN_VAULT" for item in forms["items"])
@@ -416,6 +442,8 @@ def detail(request, pk):
         "payment",
         "close",
         "confirm-interest",
+        "place-release-hold",
+        "lift-release-hold",
     }:
         active_tab = "payments"
     elif request.POST.get("action") == "position-correction":
@@ -451,9 +479,11 @@ def detail(request, pk):
                 and not balance.interest_review_required
             ),
             "can_close": can_close,
+            "can_manage_release_hold": access.can("workspace.settings.manage"),
             "can_renew": (
                 loan.state == "ACTIVE"
                 and balance.principal_outstanding > 0
+                and not balance.release_hold_reference
                 and current_state_lending_enabled(request.loans_workspace)
                 and all(
                     access.can(action)
@@ -560,4 +590,7 @@ def _forms(loan, balance):
             },
         ),
         "action_error": "",
+        "release_hold_form": CurrentStateReleaseHoldForm(
+            prefix="hold", initial={"expected_revision": balance.revision}
+        ),
     }
