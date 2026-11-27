@@ -46,6 +46,47 @@ class CurrentStateInterestTests(SimpleTestCase):
             position=position,
         )
 
+    def test_first_period_worked_amounts_for_each_saved_convention(self):
+        principal = Decimal("1000")
+        opening = SimpleInterestPosition(
+            None, (InterestTranche(principal, Decimal("3"), principal, Decimal("0")),)
+        )
+        for method, expected in (
+            ("FULL_MONTH", "30.00"),
+            ("SLAB", "15.00"),
+            ("STARTED_WEEKS", "14.00"),
+            ("ACTUAL_DAYS", "10.00"),
+        ):
+            with self.subTest(method=method):
+                amount, _ = self.project(
+                    opening, date(2024, 2, 9), partial_month_method=method
+                )
+                self.assertEqual(amount, Decimal(expected))
+                minimum, _ = self.project(
+                    opening,
+                    date(2024, 2, 9),
+                    partial_month_method=method,
+                    minimum_first_month=True,
+                )
+                self.assertEqual(minimum, Decimal("30.00"))
+        for day, expected in ((14, "15.00"), (15, "30.00"), (29, "30.00")):
+            with self.subTest(day=day):
+                amount, _ = self.project(opening, date(2024, 2, day))
+                self.assertEqual(amount, Decimal(expected))
+
+    def test_round_each_item_before_adding_the_full_month(self):
+        items = (
+            InterestTranche(Decimal("123"), Decimal("1.5"), Decimal("123"), Decimal("0")),
+            InterestTranche(Decimal("84"), Decimal("2.5"), Decimal("84"), Decimal("0")),
+        )
+        opening = SimpleInterestPosition(None, items)
+        for currency_quantum, expected in (("0.01", "3.95"), ("1", "4.00")):
+            with self.subTest(currency_quantum=currency_quantum):
+                amount, _ = self.project(
+                    opening, date(2024, 2, 29), currency_quantum=currency_quantum
+                )
+                self.assertEqual(amount, Decimal(expected))
+
     def test_paid_principal_changes_next_period_and_preserves_unrecognized_interest(
         self,
     ):
