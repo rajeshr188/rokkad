@@ -1,6 +1,7 @@
 """Ordinary Django adapters for PawnLoan auction actions."""
 
 import uuid
+from decimal import Decimal
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -15,6 +16,7 @@ from apps.tenant_apps.loans.forms import (
     CurrentPawnAuctionSaleForm,
     PawnAuctionCompletionForm,
     PawnAuctionInitiateForm,
+    PawnAuctionRemittanceForm,
     PawnAuctionSurplusForm,
     PawnReversalForm,
     PawnTransitionReasonForm,
@@ -34,6 +36,7 @@ from apps.tenant_apps.loans.services.auction_surplus import (
     auction_surplus_position,
     record_auction_surplus,
 )
+from apps.tenant_apps.loans.services.pawn_auctions import record_auction_remittance
 
 
 def _pawn_auction_for_workspace(request, pk):
@@ -183,7 +186,7 @@ def pawn_loan_auction_complete(request, auction_pk):
         else:
             messages.success(
                 request,
-                f"Auction {auction.auction_number} completed and recovery recorded.",
+                f"Auction {auction.auction_number} completed.",
             )
             return redirect(
                 "workspace_loans:pawn_loan_detail",
@@ -197,9 +200,36 @@ def pawn_loan_auction_complete(request, auction_pk):
         "Record auction sale" if current else "Complete auction recovery",
         (
             f"Recorded debt: ₹{balance.total_due:,.2f}. Check interest through the sale date before posting. "
-            "Sale proceeds first cover documented sale costs and recorded debt. The remaining surplus is recorded separately."
+            "Enter the receipt details only if the net proceeds have arrived. Record the sale now and add the remittance when received."
             if current else "Recovery must exactly clear the canonical debt."
         ),
+        {"auction": auction},
+    )
+
+
+@loans_setup_required
+def pawn_loan_auction_remittance(request, auction_pk):
+    auction = _pawn_auction_for_workspace(request, auction_pk)
+    sale = auction.current_state_sale or {}
+    if auction.state != "COMPLETED" or not sale or sale.get("payment_id"):
+        raise Http404
+    if auction.current_state_remittance and request.method == "GET":
+        return redirect("workspace_loans:pawn_loan_detail", request.workspace.slug, auction.loan_id)
+    form = PawnAuctionRemittanceForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data.copy()
+        data.pop("confirmed")
+        try:
+            record_auction_remittance(auction.pk, actor=request.user, **data)
+        except (PawnAuctionError, ValidationError) as exc:
+            form.add_error(None, str(exc))
+        else:
+            messages.success(request, "Auction remittance recorded.")
+            return redirect("workspace_loans:pawn_loan_detail", request.workspace.slug, auction.loan_id)
+    net_proceeds = Decimal(sale["gross_proceeds"]) - Decimal(sale["sale_costs"])
+    return _render_action(
+        request, auction.loan, form, "Record auction remittance",
+        f"Expected net proceeds: ₹{net_proceeds:,.2f}. Use the actual date and amount from the remittance evidence.",
         {"auction": auction},
     )
 
