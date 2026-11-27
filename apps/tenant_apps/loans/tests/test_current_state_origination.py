@@ -1673,6 +1673,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertEqual(loan.current_balance.total_due, Decimal("387.35"))
         self.assertEqual(loan.current_balance.position_date, self.today)
+        compound_detail = reverse(
+            "workspace_loans:current_state_detail",
+            args=[self.tenant.slug, loan.pk],
+        )
+        self.assertContains(
+            client.get(compound_detail, {"payoff_date": self.today.isoformat()}),
+            "Confirm outstanding interest from the compound agreement",
+        )
         self.assertFalse(PawnLoanEvent.objects.filter(loan=loan).exists())
         self.assertFalse(PawnLoanPayment.objects.filter(loan=loan).exists())
         self.assertTrue(

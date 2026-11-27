@@ -15,8 +15,15 @@ from apps.tenant_apps.loans.domain.monthly_contract import charge_count
 from apps.tenant_apps.loans.selectors.servicing_contract import get_servicing_position
 
 
+COMPOUND_PAYOFF_MESSAGE = (
+    "Confirm outstanding interest from the compound agreement before using this balance to settle."
+)
+
+
 def _opening_position(loan, items, *, require_full_advance=True):
     terms = loan.agreed_interest_terms
+    if terms and terms["interest_method"] == "COMPOUND":
+        raise ValueError(COMPOUND_PAYOFF_MESSAGE)
     if not terms or terms["interest_method"] != "SIMPLE":
         raise ValueError("A payoff estimate requires known simple interest rules.")
     advance = loan.advance_interest_deducted
@@ -227,6 +234,8 @@ def suggest_current_state_interest(loan, balance, *, payoff_date):
             metadata__balance_id=balance.pk,
         ).exists()
     ):
+        if (loan.agreed_interest_terms or {}).get("interest_method") == "COMPOUND":
+            raise ValueError(COMPOUND_PAYOFF_MESSAGE)
         raise ValueError(
             "No suggestion available for this balance. Confirm interest separately."
         )
