@@ -752,6 +752,10 @@ def _chronological_workbook_numbers(rows, series, sequence):
                     raise TicketNumberError(
                         "Ticket does not match the register format."
                     )
+                if row["loan_date"] in (None, ""):
+                    raise TicketNumberError(
+                        "The original issue date is required in a chronological register."
+                    )
                 day = _date(row["loan_date"], "Issue date")
                 register.validate(number, day)
                 key = identity(reference)
