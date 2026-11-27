@@ -12,6 +12,7 @@ from apps.tenant_apps.loans.domain import (
     PawnLoanState,
     TransactionKind,
 )
+from apps.tenant_apps.loans.domain.current_state_interest import allocate_principal_by_rate
 from apps.tenant_apps.loans.integrations import repayment_payload
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
@@ -377,14 +378,17 @@ def allocate_repayment_principal_to_tranches(
         return tuple(results)
     if require_explicit and sum(item.principal_outstanding > 0 for item in balances) > 1:
         raise PawnRepaymentError("Paper principal payments across multiple items need staff to specify the item allocation.")
-    remaining = amount
+    ordered = sorted(balances, key=lambda item: item.collateral_item_id)
+    try:
+        allocations = allocate_principal_by_rate(
+            amount,
+            tuple((item.principal_outstanding, item.monthly_interest_rate) for item in ordered),
+        )
+    except ValueError as exc:
+        raise PawnRepaymentError(str(exc)) from exc
     results = []
-    ordered = sorted(
-        balances,
-        key=lambda item: (-item.monthly_interest_rate, item.collateral_item_id),
-    )
-    for order, item in enumerate(ordered, start=1):
-        applied = min(remaining, item.principal_outstanding)
+    for order, (index, applied) in enumerate(allocations, start=1):
+        item = ordered[index]
         results.append(
             ItemPrincipalAllocation(
                 collateral_item_id=item.collateral_item_id,
@@ -394,11 +398,6 @@ def allocate_repayment_principal_to_tranches(
                 principal_applied=applied,
                 balance_after=item.principal_outstanding - applied,
             )
-        )
-        remaining -= applied
-    if remaining:
-        raise PawnRepaymentError(
-            "Repayment principal exceeds itemized original principal outstanding."
         )
     return tuple(results)
 
