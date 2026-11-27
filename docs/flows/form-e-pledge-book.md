@@ -36,6 +36,14 @@ An expressly unconfirmed handover remains labelled as a financial settlement.
 For fixed page references, source supplements and exact saved reprints, use
 **Form E books & daily activity** and the workflow below.
 
+Current-state pledges appear by recorded issue date even when they have no
+older origination event. Payments and handovers appear through the selected
+activity cutoff. An auction sale uses its sale date, and a later recovery
+receipt uses its own receipt date. Current-state ticket issues preserve the
+borrower particulars printed at first issue. Fill missing name, address,
+article ownership or original valuation from retained source evidence in the
+existing review. Earlier issued files and permanent pages retain their bytes.
+
 ## Open the physical book once
 
 A Workspace administrator selects a series (which identifies its licence), a book

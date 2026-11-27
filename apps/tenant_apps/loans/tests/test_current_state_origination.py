@@ -1271,6 +1271,67 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
     def test_owner_ui_releases_to_borrower_after_ticket_loss(self):
         self._owner_ui_completes_loan_journey(lost_ticket=True)
 
+    def test_form_e_includes_current_pledge_and_dated_activity(self):
+        from types import SimpleNamespace
+
+        from apps.tenant_apps.loans.selectors.pledge_activity import daily_activity
+        from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
+        from apps.tenant_apps.loans.services.current_state_closure import release_custody_revision
+        from .test_statutory_notices import on_day
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        ticket_client = self.make_workspace_client()
+        ticket_client.force_login(self.actor)
+        ticket_url = reverse("workspace_loans:pawn_loan_ticket_pdf", args=[self.tenant.slug, loan.pk])
+        self.assertEqual(ticket_client.get(ticket_url).status_code, 200)
+        paid = record_current_state_payment(
+            loan.pk, actor=self.actor, payment_date=self.today, principal_paid=100,
+            expected_revision=loan.current_balance.revision, recognize_interest=False,
+        )
+        later = self.today + timedelta(days=1)
+        loan.current_balance.refresh_from_db()
+        with on_day(later):
+            closed = close_current_state_loan(
+                loan.pk, actor=self.actor, effective_date=later, request_key="form-e-release",
+                expected_revision=loan.current_balance.revision, settlement_amount=Decimal("400"),
+                expected_custody_revision=release_custody_revision(loan.collateral_items.all()),
+                confirmed_borrower_id=loan.borrower_id,
+            )
+            options = dict(
+                workspace=self.tenant, actor=self.actor, license_id=loan.license_id, series_id=loan.series_id,
+                start=self.today, end=self.today,
+            )
+            earlier = {row["loan_id"]: row for row in pledge_book_report(**options, cutoff=self.today).entries}
+            row = earlier[loan.pk]
+            self.assertEqual(row["date"], self.today)
+            self.assertEqual(row["principal"], "Rs 500")
+            self.assertIn("Gold chain", row["descriptions"])
+            self.assertIn(f"receipt {paid.pk}", row["payments"])
+            self.assertNotIn("Rs 400", row["payments"])
+            self.assertFalse(row["closures"])
+            self.assertFalse(row["blockers"])
+            self.assertIn(loan.borrower.display_name, row["borrower"])
+            self.assertEqual(row["address"], "Not recorded")
+
+            current = {row["loan_id"]: row for row in pledge_book_report(**options, cutoff=later).entries}[loan.pk]
+            self.assertIn("Payment: Rs 400", current["payments"])
+            self.assertIn(f"Redemption; release {closed.release.release_number}", current["closures"])
+            self.assertIn(loan.borrower.display_name, current["recipients"])
+            book = SimpleNamespace(series=loan.series, workspace=self.tenant)
+            activity = daily_activity(book, actor=self.actor, start=later, end=later, basis="business")
+            self.assertEqual(sum(f"release {closed.release.release_number}" in event["detail"] for event in activity), 1)
+            self.assertEqual(sum("Payment: Rs 400" in event["detail"] for event in activity), 1)
+            client = self.make_workspace_client()
+            client.force_login(self.actor)
+            url = reverse("workspace_loans:pledge_book_preview", args=[self.tenant.slug])
+            response = client.get(url, {
+                "license": loan.license_id, "series": loan.series_id, "start": self.today, "end": self.today,
+                "cutoff": later, "layout": "facing_a4", "format": "pdf",
+            })
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.content.startswith(b"%PDF"))
+
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
@@ -1442,6 +1503,21 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertEqual(payment.payment_date, receipt_date)
             self.assertEqual(payment.paid_by, "Auctioneer remittance")
             self.assertEqual(payment.total_paid, recovery)
+            from types import SimpleNamespace
+
+            from apps.tenant_apps.loans.selectors.pledge_activity import daily_activity
+            from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
+
+            form_e = pledge_book_report(
+                workspace=self.tenant, actor=self.actor, license_id=loan.license_id, series_id=loan.series_id,
+                start=self.today, end=self.today, cutoff=sale_date,
+            )
+            register_row = next(row for row in form_e.entries if row["loan_id"] == loan.pk)
+            self.assertIn(f"Auction sale; {auction.auction_number}", register_row["closures"])
+            self.assertFalse(register_row["payments"])
+            book = SimpleNamespace(workspace=self.tenant, series=loan.series)
+            sale_activity = daily_activity(book, actor=self.actor, start=sale_date, end=sale_date, basis="business")
+            self.assertEqual(sum(f"Auction sale {auction.auction_number}" in row["detail"] for row in sale_activity), 1)
             self.assertEqual(client.get(memo_url).content, memo.content)
             if shortfall:
                 from apps.tenant_apps.loans.services.current_state_payments import (
