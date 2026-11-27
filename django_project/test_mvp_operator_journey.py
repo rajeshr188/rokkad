@@ -117,7 +117,7 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             self.assertEqual(response.url, expected_url)
         return response
 
-    def _workspace(self, name):
+    def _workspace(self, name, *, public_trial=False):
         url = reverse("app_workspace_create")
         self._get(url)
         response = self._post(url, {"name": name, "theme": "#123456"})
@@ -147,10 +147,22 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             setup,
         )
         self.assertFalse(Subscription.objects.filter(company=workspace).exists())
-        # Dashboard/servicing fixtures use the explicit test grant. Public offer
-        # activation and owner configuration gates have separate HTTP coverage.
-        start_workspace_trial(workspace)
-        self.assertEqual(Subscription.objects.get(company=workspace).status, "trial")
+        if public_trial:
+            from apps.subscriptions.public_trial import PUBLIC_TRIAL_TERMS
+
+            start_url = reverse(
+                "workspace_subscriptions:start-trial",
+                kwargs={"workspace_slug": workspace.slug, "plan_id": self.plan.pk},
+            )
+            self._post(start_url, {"accepted_terms": PUBLIC_TRIAL_TERMS})
+        else:
+            start_workspace_trial(workspace)
+        subscription = Subscription.objects.get(company=workspace)
+        self.assertEqual(subscription.status, "trial")
+        if public_trial:
+            self.assertTrue(
+                subscription.events.filter(event_type="trial.started").exists()
+            )
         self._get(
             reverse(
                 "workspace_slug_dashboard", kwargs={"workspace_slug": workspace.slug}
@@ -162,7 +174,7 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         workspace = workspace or self.workspace
         return f"/w/{workspace.slug}" + reverse(f"loans:{name}", args=args)
 
-    def _setup_loans(self):
+    def _setup_loans(self, *, current_defaults=False):
         setup = self._get(
             reverse(
                 "workspace_slug_settings_setup",
@@ -203,7 +215,16 @@ class MVPOperatorJourneyTests(TransactionTestCase):
                 "release_prefix": "RL-A-",
                 "number_width": "5",
                 "maximum_number": "10000",
-            },
+            }
+            | (
+                {
+                    "minimum_number": "1",
+                    "release_number_width": "5",
+                    "release_maximum_number": "10000",
+                }
+                if current_defaults
+                else {}
+            ),
         )
         configuration = {
             "action": "configuration",
@@ -225,20 +246,44 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             ).isoformat(),
         }
         url = self._loan_url("pawn_economics_setup")
-        review = self.client.post(
-            url,
-            configuration,
-            HTTP_X_CSRFTOKEN=self.client.cookies["csrftoken"].value,
-        )
-        self.assertContains(review, "Review configuration change")
-        with workspace_context(self.workspace.pk):
-            self.assertFalse(PawnLoanEconomicPolicy.objects.exists())
-        configuration.update(
-            economic_confirm="1",
-            economic_acknowledged="on",
-            economic_review_token=review.context["configuration_review_token"],
-        )
-        self._post(url, configuration)
+        if current_defaults:
+            from apps.tenant_apps.loans.services.current_lending_settings import (
+                SETTING_FIELDS,
+            )
+
+            page = self._get(url)
+            self.assertContains(page, "Defaults for new loans")
+            form = page.context["current_defaults_form"]
+            self._post(
+                url,
+                {
+                    name: configuration[f"configuration-{name}"]
+                    for name in SETTING_FIELDS
+                    if f"configuration-{name}" in configuration
+                }
+                | {
+                    "action": "current_defaults",
+                    "revision": form.initial["revision"],
+                    "default_tenure_months": "3",
+                    "minimum_first_month": "no",
+                    "advance_interest_periods": "0",
+                },
+            )
+        else:
+            review = self.client.post(
+                url,
+                configuration,
+                HTTP_X_CSRFTOKEN=self.client.cookies["csrftoken"].value,
+            )
+            self.assertContains(review, "Review configuration change")
+            with workspace_context(self.workspace.pk):
+                self.assertFalse(PawnLoanEconomicPolicy.objects.exists())
+            configuration.update(
+                economic_confirm="1",
+                economic_acknowledged="on",
+                economic_review_token=review.context["configuration_review_token"],
+            )
+            self._post(url, configuration)
         self._post(self._loan_url("loan_product_seed_defaults"))
         with workspace_context(self.workspace.pk):
             self.product = LoanProductVersion.objects.get(product__code="GOLD-FLEXIBLE")
@@ -287,6 +332,66 @@ class MVPOperatorJourneyTests(TransactionTestCase):
 
     def test_first_loan_from_workspace_creation_to_release_and_reprint(self):
         self._complete_first_loan()
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_current_state_first_loan_uses_saved_defaults(self):
+        self.workspace = self._workspace("First Current Pawn Loan", public_trial=True)
+        setup = reverse("workspace_slug_settings_setup", args=[self.workspace.slug])
+        terms = self._get(setup + "?step=terms&path=new")
+        self.assertContains(terms, "Set lending defaults")
+        fee_url = (
+            self._loan_url("pawn_economics_setup")
+            + "?section=lending&setup_step=terms&setup_path=new"
+        )
+        self.assertContains(terms, fee_url.replace("&", "&amp;") + "#fee-policy")
+        self.assertContains(self._get(fee_url), 'id="fee-policy"')
+        self._setup_loans(current_defaults=True)
+        review = self._get(setup + "?step=review&path=new")
+        self.assertTrue(review.context["business_setup"]["ready"])
+        self.assertContains(review, "Create your first loan")
+        borrower = self._party()
+        create_url = self._loan_url("pawn_loan_create")
+        entry = self._get(create_url + f"?series={self.series.pk}&party={borrower.pk}")
+        self.assertContains(entry, "Save Loan")
+        self.assertNotContains(entry, 'name="product_version"')
+        data = {
+            "action": "complete",
+            "confirmed": "on",
+            "submission_token": entry.context["submission_token"],
+            "series": self.series.pk,
+            "borrower": borrower.pk,
+            "loan_date": self.today.isoformat(),
+            "tenure_months": "3",
+            "collateral-TOTAL_FORMS": "1",
+            "collateral-INITIAL_FORMS": "0",
+            "collateral-0-description": "Fictional ring",
+            "collateral-0-metal": "GOLD",
+            "collateral-0-gross_weight": "10",
+            "collateral-0-net_weight": "9",
+            "collateral-0-purity_percentage": "91.6",
+            "collateral-0-latest_appraised_value": "1000",
+            "collateral-0-allocated_principal": "500",
+        }
+        quote = self.client.post(
+            self._loan_url("pawn_draft_amounts"),
+            data | {"request_key": 1},
+            HTTP_X_CSRFTOKEN=self.client.cookies["csrftoken"].value,
+        )
+        self.assertContains(quote, 'name="payout_review"')
+        result = self._post(
+            create_url, data | {"payout_review": quote.context["payout_review"]}
+        )
+        self.assertContains(self._get(result.url), "PL-A-00001")
+        with workspace_context(self.workspace.pk):
+            self.assertFalse(PawnLoanEconomicPolicy.objects.exists())
+            loan = PawnLoan.objects.get()
+            self.assertEqual(loan.state, "ACTIVE")
+            self.assertEqual(loan.product_version, self.product)
+            self.assertEqual(loan.monthly_interest_rate, Decimal("2"))
+            self.assertEqual(loan.current_balance.principal_outstanding, 500)
 
     def test_first_loan_inside_an_outer_transaction(self):
         with transaction.atomic():

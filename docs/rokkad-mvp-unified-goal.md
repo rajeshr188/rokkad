@@ -207,8 +207,13 @@ outside the visible payment columns. The receipt is now under the payment date
 and the browser check verifies it fits within the initial table viewport.
 Four focused Chromium tests passed, covering this journey, earlier-date
 entry, register conversion and dashboard search.
-The walkthrough uses a prepared Workspace and borrower. First-time owner
-setup, physical printing and the owner walkthrough remain separate checks.
+The browser walkthrough uses a prepared Workspace and borrower. A separate
+HTTP journey under a restricted database role verified creating a Workspace,
+explicitly activating its trial, saving a licence, chronological register and
+current defaults, enabling flexible bullet, and issuing the first loan.
+The loan used the suggested number, saved rate and appraisal-based valuation.
+First-time browser setup, physical printing and the owner walkthrough remain
+open.
 The legacy draft browser scenario still needs a fixture that triggers
 validation. Its current fixture allows drafts without a photo.
 
@@ -257,7 +262,7 @@ working tree at intake. Production revision was not independently verified.
 | 5. Documents, registers and cashbook | In progress | Form E and the ordinary counter document journey passed local checks. Confirm physical samples, signing and the operating method for each applicable obligation, including cashbook and returns. |
 | 6. Monitoring and reporting | In progress | Existing search, overdue review and balance reporting passed in a 24-test PostgreSQL run covering Phases 5 and 6. Reconcile selected balances and dates to the accepted pilot register. |
 | 7. Exchange and recovery | In progress | Nine PostgreSQL workbook tests passed. The [local restore](#local-recovery-evidence) recovered original PDFs and auction evidence. Rehearse a representative workbook and the pilot backup location. |
-| 8. UX consolidation | In progress | Local mobile counter walkthrough recorded. Receipt access improved. Owner setup, integrated walkthrough and print review remain open. |
+| 8. UX consolidation | In progress | Mobile counter walkthrough and first-time setup through HTTP passed. Setup links to current defaults and optional fees. First-time browser setup, owner walkthrough and print review remain open. |
 | 9. Integrated acceptance | Pending | Requires verified product, migration, recovery, statutory and owner acceptance evidence. |
 | 10. Final cleanup | Pending | Starts after explicit owner acceptance in Phase 9. |
 
