@@ -1101,8 +1101,11 @@ class PawnLoanDocumentProjectionBuilder:
                     item.collateral_item.description,
                     (
                         "Not recorded"
-                        if paper.get("profile") == "recorded-history-closure/1"
-                        and snapshot.get("valuation_amount") is None
+                        if snapshot.get("valuation_amount") is None
+                        and (
+                            release_facts.get("profile") == "current-state-release/1"
+                            or paper.get("profile") == "recorded-history-closure/1"
+                        )
                         else cls._money(snapshot.get("valuation_amount"))
                     ),
                     (

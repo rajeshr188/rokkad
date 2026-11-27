@@ -393,6 +393,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
     )
     def test_current_state_counter_records_pays_and_releases(self):
+        import fitz
         from playwright.sync_api import expect, sync_playwright
 
         from apps.tenancy.context import workspace_context
@@ -442,10 +443,8 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 )
                 page.screenshot(path=artifacts / f"{name}.png", full_page=True)
 
-            def read_pdf(link):
-                response = page.request.get(
-                    self.live_server_url + link.get_attribute("href")
-                )
+            def read_pdf(path, **kwargs):
+                response = page.request.get(self.live_server_url + path, **kwargs)
                 self.assertEqual(response.status, 200)
                 content = response.body()
                 self.assertTrue(content.startswith(b"%PDF"))
@@ -481,7 +480,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.get_by_role("button", name="Save Loan", exact=True).click()
                 ticket = page.get_by_role("link", name="Print loan ticket")
                 expect(ticket).to_be_visible()
-                issued_ticket = read_pdf(ticket)
+                issued_ticket = read_pdf(ticket.get_attribute("href"))
                 capture("02-active-loan")
 
                 page.get_by_role(
@@ -501,7 +500,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     return receipt.left >= table.left && receipt.right <= table.right;
                 }""")
                 )
-                read_pdf(receipt)
+                issued_receipt = read_pdf(receipt.get_attribute("href"))
                 capture("03-payment-recorded")
 
                 page.get_by_role("link", name="Collect and release", exact=True).click()
@@ -512,13 +511,31 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 confirmation.check()
                 capture("04-release-review")
                 page.get_by_role("button", name="Confirm payment and release").click()
-                self.assertEqual(read_pdf(ticket), issued_ticket)
+                self.assertEqual(read_pdf(ticket.get_attribute("href")), issued_ticket)
                 page.get_by_role("link", name="Documents & history", exact=True).click()
                 memo = page.get_by_role("link", name=re.compile(r"^Release memo "))
                 expect(memo).to_be_visible()
-                read_pdf(memo)
+                release_memo = read_pdf(memo.get_attribute("href"))
+                with fitz.open(stream=release_memo, filetype="pdf") as document:
+                    self.assertEqual(len(document), 1)
+                    memo_text = document[0].get_text()
+                    self.assertIn("Authorized pawnbroker signature", memo_text)
+                    self.assertIn("Value at release", memo_text)
+                    self.assertIn("Not recorded", memo_text)
                 capture("05-closed-documents")
                 self.assertEqual(errors, [])
+                register = read_pdf(
+                    self._loan_url("pledge_book_preview"),
+                    params={
+                        "license": self.series.license_id,
+                        "series": self.series.pk,
+                        "start": self.today.isoformat(),
+                        "end": self.today.isoformat(),
+                        "cutoff": self.today.isoformat(),
+                        "layout": "facing_a4",
+                        "format": "pdf",
+                    },
+                )
             except Exception:
                 page.screenshot(path=artifacts / "failure.png", full_page=True)
                 raise
@@ -539,6 +556,13 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             )
             self.assertEqual(loan.collateral_items.get().custody_state, "WITH_CUSTOMER")
             self.assertEqual(loan.releases.count(), 1)
+        for name, content in (
+            ("01-pawn-ticket.pdf", issued_ticket),
+            ("02-payment-receipt.pdf", issued_receipt),
+            ("03-release-memo.pdf", release_memo),
+            ("04-form-e.pdf", register),
+        ):
+            (artifacts / name).write_bytes(content)
 
     def test_collateral_appraisal_prefill_and_manual_override(self):
         from playwright.sync_api import sync_playwright, expect
