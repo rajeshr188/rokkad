@@ -176,6 +176,9 @@
   <section class="card mb-4"><div class="card-body"><h2 class="h5">Accepted balance</h2><div class="row g-3"><div class="col"><div class="text-muted small">Principal</div>{{ balance.principal_outstanding }}</div><div class="col"><div class="text-muted small">Interest</div>{{ balance.interest_outstanding }}</div><div class="col"><div class="text-muted small">Fees</div>{{ balance.fees_outstanding }}</div><div class="col"><div class="text-muted small">As at</div>{{ balance.position_date|date:'d/m/Y' }}</div></div></div></section>
 
   {% if loan.state == 'ACTIVE' %}
+  {% if balance.interest_review_required %}
+    <p class="alert alert-warning">A payment was voided. <a href="?tab=payments&amp;action=payoff#payoff-action">Confirm outstanding interest</a> before the next payment or settlement.</p>
+  {% endif %}
   <details class="card mb-4" {% if selected_action == 'payoff' or payoff_form.is_bound or posted_action == 'confirm-interest' %}open{% endif %}>
     <summary id="payoff-action" class="card-header fw-semibold">Check payoff</summary>
     <div class="card-body">

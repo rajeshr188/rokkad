@@ -124,12 +124,14 @@ def _sheet_rows(sheet, headers):
     if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
         headers = actual
     if sheet.title == "Loans":
+        before_review = headers[:-1]
         before_position = headers[: -len(LOAN_INTEREST_POSITION_COLUMNS)]
         before_payout = before_position[: -len(LOAN_PAYOUT_COLUMNS)]
         before_interest = before_payout[: -len(INTEREST_TERM_FIELDS)]
         before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
         if actual in (
+            before_review,
             before_position,
             before_payout,
             before_interest,
@@ -382,9 +384,20 @@ def _interest_positions(rows):
         row["loan_id"]: row
         for row in rows["Loans"]
         if any(
-            row.get(name) not in (None, "") for name in LOAN_INTEREST_POSITION_COLUMNS
+            row.get(name) not in (None, "")
+            for name in LOAN_INTEREST_POSITION_COLUMNS[:-1]
         )
     }
+    for row in rows["Loans"]:
+        review_required = _boolean(
+            row.get("interest_review_required") or "", "Interest review required"
+        )
+        if review_required and (
+            row["status"] != "ACTIVE" or row["loan_id"] in loan_rows
+        ):
+            raise SimpleBusinessImportError(
+                f"Loan {row['loan_id']} must have an active balance awaiting interest review."
+            )
     collateral = defaultdict(list)
     for row in rows["Collateral"]:
         loan_id = row["loan_id"]
@@ -1047,6 +1060,10 @@ def _balance_from_row(row, config, actor, loan):
             minimum=Decimal("0"),
         ),
         position_date=_date(row["position_date"], f"Loan {loan_id} position date"),
+        interest_review_required=_boolean(
+            row.get("interest_review_required") or "",
+            f"Loan {loan_id} interest review required",
+        ),
         source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
         source_fingerprint=(
             "simple-business-import-closed-position"

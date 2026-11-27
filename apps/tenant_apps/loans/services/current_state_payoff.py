@@ -211,6 +211,10 @@ def suggest_current_state_interest(loan, balance, *, payoff_date):
         raise ValueError("Choose a payoff date for an active loan.")
     if payoff_date < balance.position_date:
         raise ValueError("Choose a date on or after the recorded balance date.")
+    if balance.interest_review_required:
+        raise ValueError(
+            "Confirm outstanding interest after the payment void before estimating payoff."
+        )
     managed = project_managed_interest(
         loan, balance, payoff_date=payoff_date, strict_opening=True
     )

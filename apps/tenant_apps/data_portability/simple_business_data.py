@@ -50,6 +50,7 @@ PAYMENT_PAYER_COLUMNS = ("paid_by",)
 LOAN_INTEREST_POSITION_COLUMNS = (
     "interest_recognized_through",
     "interest_rounding_carry",
+    "interest_review_required",
 )
 
 COLLATERAL_RELEASE_COLUMNS = ("release_item_number", "returned_at")
@@ -315,6 +316,7 @@ def _loan_rows(workspace_id, as_of_date, balances):
             deducted,
             interest_position.get("through"),
             interest_position.get("rounding_carry"),
+            True if balance and balance.interest_review_required else None,
         )
 
 

@@ -7,6 +7,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 from django.utils import timezone
+from apps.tenant_apps.loans.domain.monthly_contract import charge_count
 
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
@@ -52,6 +53,8 @@ def current_balance_fingerprint(balance, loan):
     }
     if balance.interest_position is not None:
         payload["interest_position"] = balance.interest_position
+    if balance.interest_review_required:
+        payload["interest_review_required"] = True
     return hashlib.sha256(
         json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
@@ -112,6 +115,10 @@ def record_current_state_payment(
         raise CurrentStatePaymentError(
             "The loan balance changed; reload before recording the payment."
         )
+    if balance.interest_review_required:
+        raise CurrentStatePaymentError(
+            "Confirm outstanding interest before recording another payment."
+        )
 
     principal = _amount(principal_paid, "Principal paid")
     interest = _amount(interest_paid, "Interest paid")
@@ -141,9 +148,13 @@ def record_current_state_payment(
 
     allocation = None
     if projected is not None:
+        confirmed_revision = (balance.interest_position or {}).get(
+            "confirmed_revision", balance.revision
+        )
         balance.interest_position = store_interest_position(
             next_position, item_ids, principal_paid=principal
         )
+        balance.interest_position["confirmed_revision"] = confirmed_revision
         if principal:
             allocation = {}
             for item_id, tranche in zip(item_ids, next_position.tranches, strict=True):
@@ -168,7 +179,11 @@ def record_current_state_payment(
         interest_paid=interest,
         fees_paid=fees,
         principal_allocation=(
-            {"after": balance.source_fingerprint, "items": allocation}
+            {
+                "after": balance.source_fingerprint,
+                "revision": balance.revision,
+                "items": allocation,
+            }
             if allocation is not None
             else None
         ),
@@ -195,6 +210,36 @@ def record_current_state_payment(
     )
     _invalidate_monitoring(loan)
     return payment
+
+
+def _restore_item_principal(payment, balance, loan_date):
+    allocation = payment.principal_allocation
+    if not allocation:
+        return False
+    position = balance.interest_position
+    if allocation["after"] != balance.source_fingerprint:
+        through = date.fromisoformat(position["through"])
+        if (
+            allocation.get("revision", 0)
+            <= position.get("confirmed_revision", balance.revision)
+            or payment.payment_date > through
+            or charge_count(loan_date, payment.payment_date)
+            != charge_count(loan_date, through)
+        ):
+            return False
+    items = position["items"]
+    restored = {}
+    for item_id, amount in allocation["items"].items():
+        item = items.get(item_id)
+        if item is None:
+            return False
+        principal = Decimal(item["principal"]) + Decimal(amount)
+        if principal > Decimal(item["period_principal"]):
+            return False
+        restored[item_id] = format(principal, "f")
+    for item_id, principal in restored.items():
+        items[item_id]["principal"] = principal
+    return True
 
 
 @transaction.atomic
@@ -229,18 +274,12 @@ def void_current_state_payment(
     before = _values(balance)
     interest_position_retained = None
     if payment.principal_paid and balance.interest_position is not None:
-        allocation = payment.principal_allocation
-        interest_position_retained = bool(
-            allocation and allocation["after"] == balance.source_fingerprint
+        interest_position_retained = _restore_item_principal(
+            payment, balance, loan.loan_date
         )
-        if interest_position_retained:
-            for item_id, amount in allocation["items"].items():
-                item = balance.interest_position["items"][item_id]
-                item["principal"] = format(
-                    Decimal(item["principal"]) + Decimal(amount), "f"
-                )
-        else:
+        if not interest_position_retained:
             balance.interest_position = None
+            balance.interest_review_required = True
     balance.principal_outstanding += payment.principal_paid
     balance.interest_outstanding += payment.interest_paid
     balance.fees_outstanding += payment.fees_paid

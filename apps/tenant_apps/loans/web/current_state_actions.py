@@ -445,7 +445,11 @@ def detail(request, pk):
             "risk": risk,
             "risk_is_current": risk_is_current,
             "monitoring_inputs": monitoring_inputs,
-            "can_record_payment": access.can("loan.repay") and balance.total_due > 0,
+            "can_record_payment": (
+                access.can("loan.repay")
+                and balance.total_due > 0
+                and not balance.interest_review_required
+            ),
             "can_close": can_close,
             "can_renew": (
                 loan.state == "ACTIVE"
@@ -491,7 +495,14 @@ def void_payment(request, pk, payment_pk):
     except (ValueError, ValidationError) as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, "Payment voided and accepted balance restored.")
+        balance.refresh_from_db(fields=("interest_review_required",))
+        if balance.interest_review_required:
+            messages.warning(
+                request,
+                "Payment voided. Confirm outstanding interest before taking another payment or releasing collateral.",
+            )
+        else:
+            messages.success(request, "Payment voided and accepted balance restored.")
     return _detail_url(request, loan)
 
 
