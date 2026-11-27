@@ -381,6 +381,9 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             HTTP_X_CSRFTOKEN=self.client.cookies["csrftoken"].value,
         )
         self.assertContains(quote, 'name="payout_review"')
+        economics = quote.context["economics_preview"].economics
+        self.assertEqual(economics.gross_principal, Decimal("500"))
+        self.assertEqual(economics.net_disbursed, Decimal("500"))
         result = self._post(
             create_url, data | {"payout_review": quote.context["payout_review"]}
         )
@@ -391,6 +394,8 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             self.assertEqual(loan.state, "ACTIVE")
             self.assertEqual(loan.product_version, self.product)
             self.assertEqual(loan.monthly_interest_rate, Decimal("2"))
+            self.assertEqual(loan.advance_interest_deducted, Decimal("0"))
+            self.assertEqual(loan.fees_deducted_at_payout, Decimal("0"))
             self.assertEqual(loan.current_balance.principal_outstanding, 500)
 
     def test_first_loan_inside_an_outer_transaction(self):
