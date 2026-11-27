@@ -29,15 +29,22 @@ class TicketRegister:
         if any(
             not minimum <= number <= maximum or type(day) is not date or day > today
             for number, day in self.records
-        ) or any(
-            lower_number == higher_number or lower_day > higher_day
-            for (lower_number, lower_day), (higher_number, higher_day) in pairwise(
-                self.records
-            )
         ):
             raise TicketNumberError(
                 "Reconcile existing ticket numbers and issue dates first."
             )
+        for (lower_number, lower_day), (higher_number, higher_day) in pairwise(
+            self.records
+        ):
+            if lower_number == higher_number:
+                raise TicketNumberError(
+                    f"Reconcile duplicate ticket number {higher_number}."
+                )
+            if lower_day > higher_day:
+                raise TicketNumberError(
+                    f"Reconcile tickets {lower_number} and {higher_number}. "
+                    "The higher ticket cannot have an earlier issue date."
+                )
 
     def next_number(self):
         if self.locked:

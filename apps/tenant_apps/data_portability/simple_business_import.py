@@ -14,6 +14,10 @@ from django.db import transaction
 from django.utils import timezone
 from openpyxl import load_workbook
 from apps.orgs.models import Company
+from apps.tenant_apps.loans.domain.series_numbering import (
+    TicketNumberError,
+    TicketRegister,
+)
 
 from apps.tenant_apps.loans.models import (
     LoanLicense,
@@ -28,6 +32,14 @@ from apps.tenant_apps.loans.models import (
     PawnLoanReleaseItem,
 )
 from apps.tenant_apps.loans.services.action_access import require_workspace_action
+from apps.tenant_apps.loans.services.recorded_numbers import (
+    identity,
+    ticket_reference_index,
+)
+from apps.tenant_apps.loans.selectors.series_chronology import (
+    number_from_current_format,
+    read_ticket_register,
+)
 from apps.tenant_apps.party.models import Party, PartyAddress
 from apps.tenant_apps.rates.models import Rate, RateSource
 
@@ -375,9 +387,7 @@ def _advance_sequence(
             f"An active {document_kind} number sequence is required."
         ) from exc
     if sequence.chronological:
-        raise SimpleBusinessImportError(
-            "Workbook restore into a chronological register is not available yet."
-        )
+        return  # Validated together with dates before writing any loan.
     largest = 0
     pattern = re.compile(rf"^{re.escape(sequence.prefix)}(\d{{{sequence.width}}})$")
     for reference in references:
@@ -407,6 +417,55 @@ def _advance_sequence(
         sequence.save(update_fields=("next_number", "updated_at"))
 
 
+def _chronological_workbook_numbers(rows, series, sequence, *, occupied=None):
+    """Validate the whole merged register before creating any business rows."""
+    try:
+        register = read_ticket_register(
+            workspace_id=series.workspace_id, series_id=series.pk
+        )
+        if register.locked:
+            raise TicketNumberError("This register is locked for new loans.")
+        if occupied is None:
+            occupied = ticket_reference_index(series.workspace_id)
+        additions = []
+        numbers = {}
+        for row in rows:
+            reference = _loan_number(row, historical=False)
+            if reference is None:
+                continue
+            try:
+                number = number_from_current_format(
+                    reference, sequence.prefix, sequence.width
+                )
+                if number is None:
+                    raise TicketNumberError(
+                        "Ticket does not match the register format."
+                    )
+                day = _date(row["loan_date"], "Issue date")
+                register.validate(number, day)
+                key = identity(reference)
+                if key in occupied:
+                    raise TicketNumberError(
+                        "Ticket is already recorded or retained in historical evidence."
+                    )
+                occupied.add(key)
+            except ValueError as exc:
+                raise SimpleBusinessImportError(
+                    f"Loan {row['loan_id']}: {exc}"
+                ) from exc
+            additions.append((number, day))
+            numbers[row["loan_id"]] = number
+        TicketRegister(
+            (*register.records, *additions),
+            minimum=register.minimum,
+            maximum=register.maximum,
+            today=register.today,
+        )
+        return numbers
+    except TicketNumberError as exc:
+        raise SimpleBusinessImportError(f"Register {series.code}: {exc}") from exc
+
+
 def _historical_boundary_errors(preview, config, series, *, lock=False):
     if preview.rows["Rates"]:
         raise SimpleBusinessImportError(
@@ -418,11 +477,10 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
     if lock:
         sequences = sequences.select_for_update()
     sequence = sequences.first()
-    if sequence and sequence.chronological:
-        raise SimpleBusinessImportError(
-            "Workbook restore into a chronological register is not available yet."
-        )
-    if (
+    chronological = sequence is not None and sequence.chronological
+    if chronological and not lock:
+        _chronological_workbook_numbers(preview.rows["Loans"], series, sequence)
+    if not chronological and (
         sequence is None
         or sequence.starting_number is None
         or sequence.live_start_date is None
@@ -443,15 +501,16 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
     errors = []
     for row in preview.rows["Loans"]:
         number = _text(row["loan_number"], "Loan number", required=True)
-        match = pattern.fullmatch(number)
-        if not match or int(match.group(1)) < 1:
-            errors.append(f"Loan {number} does not match the selected series.")
-        elif int(match.group(1)) >= sequence.starting_number:
-            errors.append(
-                f"Loan {number} is not below the live starting number {sequence.starting_number}."
-            )
-        elif int(match.group(1)) in sequence.skipped_earlier_numbers:
-            errors.append(f"Loan {number} was marked as skipped.")
+        if not chronological:
+            match = pattern.fullmatch(number)
+            if not match or int(match.group(1)) < 1:
+                errors.append(f"Loan {number} does not match the selected series.")
+            elif int(match.group(1)) >= sequence.starting_number:
+                errors.append(
+                    f"Loan {number} is not below the live starting number {sequence.starting_number}."
+                )
+            elif int(match.group(1)) in sequence.skipped_earlier_numbers:
+                errors.append(f"Loan {number} was marked as skipped.")
         if number in occupied:
             errors.append(f"Loan {number} is already recorded.")
         for field in (
@@ -476,7 +535,7 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
         except SimpleBusinessImportError as exc:
             errors.append(str(exc))
         else:
-            if loan_date > sequence.live_start_date:
+            if not chronological and loan_date > sequence.live_start_date:
                 errors.append(
                     f"Loan {number} is dated after the live start date {sequence.live_start_date}."
                 )
@@ -887,6 +946,9 @@ def apply_simple_business_data(content, *, config, actor):
     loan_rows = preview.rows["Loans"]
     if config.historical:
         license_, series, product = _configured_objects(config)
+        LoanSeries.objects.select_for_update().get(
+            pk=series.pk, workspace_id=config.workspace_id
+        )
         errors = _historical_boundary_errors(preview, config, series, lock=True)
         if errors:
             raise SimpleBusinessImportError(" ".join(errors[:20]))
@@ -896,6 +958,44 @@ def apply_simple_business_data(content, *, config, actor):
     else:
         _require_empty_workspace(config.workspace_id)
         destinations = _restore_destinations(loan_rows, config)
+
+    rows_by_series = defaultdict(list)
+    for row in loan_rows:
+        rows_by_series[destinations[row["loan_id"]][1].pk].append(row)
+    chronological_sequences = {}
+    for series in (
+        LoanSeries.objects.select_for_update()
+        .filter(workspace_id=config.workspace_id, pk__in=rows_by_series)
+        .order_by("pk")
+    ):
+        sequence = (
+            LoanNumberSequence.objects.select_for_update()
+            .filter(
+                workspace_id=config.workspace_id,
+                series=series,
+                document_kind="PAWN_LOAN",
+            )
+            .first()
+        )
+        if sequence is not None and sequence.chronological:
+            chronological_sequences[series.pk] = sequence
+    sequence_numbers = {}
+    if chronological_sequences:
+        occupied = ticket_reference_index(config.workspace_id)
+        for row in loan_rows:
+            if destinations[row["loan_id"]][1].pk not in chronological_sequences:
+                reference = _loan_number(row, historical=config.historical)
+                if reference is not None:
+                    occupied.add(identity(reference))
+        for series_id, sequence in chronological_sequences.items():
+            sequence_numbers.update(
+                _chronological_workbook_numbers(
+                    rows_by_series[series_id],
+                    sequence.series,
+                    sequence,
+                    occupied=occupied,
+                )
+            )
 
     loan_references = defaultdict(list)
     release_references = defaultdict(list)
@@ -963,6 +1063,7 @@ def apply_simple_business_data(content, *, config, actor):
             product,
             customers[row["customer_id"]],
         )
+        loan.sequence_number = sequence_numbers.get(loan_id)
         unknown_terms = {
             field
             for field in (

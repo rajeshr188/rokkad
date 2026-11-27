@@ -99,9 +99,14 @@ today or the lowest compatible unused ticket for an earlier date. Renewal
 issues its successor through the same rule. The legacy counter remains stored
 for compatibility but does not move on these writes.
 
-Next implement reviewed mapping and workbook preview/apply against the shared
-chronology rule. The legacy workbook path refuses enabled chronological
-registers rather than creating incomplete numeric identities. Preserve release
-numbering, scoped lookups and reprints while reviewing workspace-wide printed
-reference uniqueness. Ordinary registers remain on the previous path until
-their reconciliation and rollout.
+At chronological destinations, restore and historical import preserve the printed
+reference, derive the numeric identity using the destination format, and require
+the original issue date. The entire batch is checked against saved tickets
+without advancing the old counter. Historical preview applies the same check
+read-only. The five-sheet workbook format is unchanged. Restore requires matching
+destination setup. Legacy destinations keep their existing exchange behavior.
+
+Next implement reviewed mapping for already-saved tickets that have no numeric
+identity. Ordinary registers remain on the previous path until reconciliation
+and rollout. Keep release numbering and the Workspace-wide printed reference
+uniqueness while existing readers depend on them.

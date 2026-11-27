@@ -327,18 +327,50 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             LoanNumberSequence.objects.get(document_kind="PAWN_LOAN").next_number, 1
         )
 
-    def test_legacy_workbook_cannot_write_into_chronological_register(self):
+    def test_workbook_restores_numeric_ticket_without_advancing_legacy_counter(self):
         sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
         sequence.chronological = True
         sequence.save(update_fields=("chronological",))
-        with self.assertRaisesMessage(
-            SimpleBusinessImportError, "chronological register"
-        ):
-            apply_simple_business_data(
-                self.workbook(), config=self.config, actor=self.actor
+        apply_simple_business_data(
+            self.workbook(), config=self.config, actor=self.actor
+        )
+        loan = PawnLoan.objects.get()
+        self.assertEqual((loan.loan_number, loan.sequence_number), ("PL-00007", 7))
+        self.assertEqual(loan.loan_date, self.today)
+        exported = preview_simple_business_data(
+            export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
             )
+        )
+        exported_loan = exported.rows["Loans"][0]
+        self.assertEqual(exported_loan["loan_number"], loan.loan_number)
+        self.assertEqual(exported_loan["loan_date"].date(), loan.loan_date)
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, 1)
+
+    def test_chronological_historical_preview_and_apply_reject_batch_inversions(self):
+        sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
+        sequence.chronological = True
+        sequence.save(update_fields=("chronological",))
+        config = replace(self.config, historical=True)
+        valid = self.workbook(historical=True)
+        workbook = load_workbook(BytesIO(valid))
+        first = [cell.value for cell in workbook["Loans"][2]]
+        first[0:2] = ["L-2", "PL-00008"]
+        first[4] = self.today - timedelta(days=1)
+        workbook["Loans"].append(first)
+        output = BytesIO()
+        workbook.save(output)
+        for action in (preview_historical_business_data, apply_simple_business_data):
+            with self.assertRaisesMessage(
+                SimpleBusinessImportError, "Reconcile tickets 7 and 8"
+            ):
+                action(output.getvalue(), config=config, actor=self.actor)
         self.assertFalse(PawnLoan.objects.exists())
         self.assertFalse(Party.objects.exists())
+        preview_historical_business_data(valid, config=config, actor=self.actor)
+        apply_simple_business_data(valid, config=config, actor=self.actor)
+        self.assertEqual(PawnLoan.objects.get().sequence_number, 7)
         sequence.refresh_from_db()
         self.assertEqual(sequence.next_number, 1)
 

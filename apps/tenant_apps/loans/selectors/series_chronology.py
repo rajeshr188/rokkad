@@ -47,7 +47,7 @@ def read_ticket_register(*, workspace_id, series_id, exclude_loan_id=None):
     )
 
 
-def _number_from_current_format(reference, prefix, width):
+def number_from_current_format(reference, prefix, width):
     suffix = reference.removeprefix(prefix)
     if (
         not reference.startswith(prefix)
@@ -107,7 +107,7 @@ def inventory_series_chronology(workspace_id, *, summary_only=False):
             flag("missing_sequence", series, loan)
             continue
         prefix, width, maximum = sequences[series]
-        number = _number_from_current_format(reference, prefix, width)
+        number = number_from_current_format(reference, prefix, width)
         if number is None:
             flag("unparseable_number", series, loan)
             continue

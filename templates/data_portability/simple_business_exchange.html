@@ -16,9 +16,9 @@
 
   <section class="card"><div class="card-body">
     <h2 class="h5">Import into this Workspace</h2>
-    <p>Use restore for an empty Workspace with matching licences, series and loan products already configured. The workbook selects the matching setup for each loan. Choose the destination fields for historical imports or older workbooks without setup columns. Historical import adds loans below the selected series’ live starting number and dated on or before its live start date. Leave the Rates sheet empty for historical import.</p>
+    <p>Use restore for an empty Workspace with matching licences, series and loan products already configured. The workbook selects the matching setup for each loan. Choose the destination fields for historical imports or older workbooks without setup columns. Leave the Rates sheet empty for historical import.</p>
     <p>Each import applies the whole workbook together.</p>
-    <p>To continue the same series, set its live starting number to the first number after the last issued loan, then import the earlier rows. For a separate live register, import into the historical series and select your new live series in New Loan.</p>
+    <p>In a chronological register, enter each original printed ticket number and issue date. Preview checks the workbook together with saved tickets. For a legacy register, historical loans must be below its live starting number and dated on or before its live start date.</p>
     {% if latest_job %}
       <a href="{% url 'workspace_portability:simple_business_status' request.workspace.slug latest_job.public_id %}">View latest workbook request</a>
     {% endif %}

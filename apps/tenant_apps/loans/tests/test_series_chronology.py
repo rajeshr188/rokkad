@@ -7,7 +7,7 @@ from apps.tenant_apps.loans.domain.series_numbering import (
     TicketRegister,
 )
 from apps.tenant_apps.loans.selectors.series_chronology import (
-    _number_from_current_format,
+    number_from_current_format,
 )
 
 
@@ -25,7 +25,7 @@ class SeriesChronologyFormatTests(SimpleTestCase):
         ):
             with self.subTest(reference=reference, prefix=prefix):
                 self.assertEqual(
-                    _number_from_current_format(reference, prefix, width), expected
+                    number_from_current_format(reference, prefix, width), expected
                 )
 
 
