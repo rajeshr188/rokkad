@@ -307,8 +307,12 @@ def confirm_current_state_interest(
     position_date,
     opening_items=None,
 ):
+    from .pawn_auctions import completed_auction_shortfall
+
     loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
     require_loan_action(loan, actor, "data.edit")
+    if completed_auction_shortfall(loan):
+        raise CurrentStateCorrectionError("Review the recorded auction shortfall to correct the remaining debt.")
     balance = _locked_balance(loan, expected_revision)
     if type(position_date) is not date or position_date < balance.position_date:
         raise CurrentStateCorrectionError(

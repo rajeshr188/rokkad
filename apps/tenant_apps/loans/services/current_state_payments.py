@@ -103,6 +103,8 @@ def record_current_state_payment(
     expected_revision: int,
     recognize_interest=True,
 ) -> PawnLoanPayment:
+    from .pawn_auctions import completed_auction_shortfall
+
     if actor is None:
         raise CurrentStatePaymentError("A payment requires an authorized actor.")
     if type(payment_date) is not date:
@@ -116,6 +118,9 @@ def record_current_state_payment(
             "Payment date must be between the loan date and today."
         )
     balance = _locked_current_balance(loan)
+    auction = completed_auction_shortfall(loan)
+    if auction and payment_date < balance.position_date:
+        raise CurrentStatePaymentError("A shortfall payment cannot precede the recorded balance date.")
     if balance.revision != expected_revision:
         raise CurrentStatePaymentError(
             "The loan balance changed; reload before recording the payment."
@@ -136,7 +141,7 @@ def record_current_state_payment(
     before = _values(balance)
     projected = (
         project_managed_interest(loan, balance, payoff_date=payment_date)
-        if recognize_interest
+        if recognize_interest and not auction
         else None
     )
     recognized = Decimal("0.00")
@@ -175,6 +180,10 @@ def record_current_state_payment(
     balance.position_date = max(balance.position_date, payment_date)
     balance.revision += 1
     balance.updated_by = actor
+    if auction and not balance.total_due:
+        loan.state = "CLOSED"
+        loan.updated_by = actor
+        loan.save(update_fields=["state", "updated_by", "updated_at"])
     balance.source_fingerprint = current_balance_fingerprint(balance, loan)
     payment = PawnLoanPayment.objects.create(
         workspace_id=loan.workspace_id,
@@ -201,7 +210,7 @@ def record_current_state_payment(
         workspace_id=loan.workspace_id,
         loan=loan,
         event_kind="REPAYMENT_RECORDED",
-        from_state=loan.state,
+        from_state="ACTIVE",
         to_state=loan.state,
         reason=payment.note,
         actor=actor,
@@ -255,6 +264,8 @@ def void_current_state_payment(
     reason: str,
     expected_revision: int,
 ) -> PawnLoanPayment:
+    from .pawn_auctions import completed_auction_shortfall
+
     if actor is None:
         raise CurrentStatePaymentError("Voiding a payment requires an actor.")
     reason = str(reason).strip()
@@ -268,6 +279,12 @@ def void_current_state_payment(
     if loan.state != "ACTIVE":
         raise CurrentStatePaymentError("Only an active loan payment can be voided.")
     payment = PawnLoanPayment.objects.select_for_update().get(pk=payment_id, loan=loan)
+    auction = completed_auction_shortfall(loan)
+    if auction and payment.pk in (
+        auction.current_state_sale.get("payment_id"),
+        (auction.current_state_remittance or {}).get("payment_id"),
+    ):
+        raise CurrentStatePaymentError("Review the auction evidence before correcting its remittance.")
     if payment.status != PawnLoanPayment.Status.RECORDED:
         raise CurrentStatePaymentError("This payment is already void.")
     balance = _locked_current_balance(loan)

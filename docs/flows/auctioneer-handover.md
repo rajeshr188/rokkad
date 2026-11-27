@@ -58,8 +58,12 @@ For a current-state sale, prepare the auction after the redemption period and
 grace days expire. Record the statutory notice and review, then start the
 auction on the advertised date. After the sale, record the actual date, signed
 auctioneer sale reference, buyer, gross proceeds and documented permitted costs.
-Use this workflow when net proceeds cover the accepted debt. Closing the loan
-records the debt covered by the sale and the custody change on the sale date.
+The sale records the debt covered by the proceeds and the custody change on
+the sale date. When net proceeds fall short, enter the parts applied to
+principal, interest and fees. Any remainder stays payable on the loan.
+Record an actual borrower payment through Payments. Rokkad closes the loan
+when the remainder reaches zero. The sold pledge cannot be redeemed or
+renewed, and the regular pawn-interest calculator stays inactive.
 Any excess is retained as a separate surplus amount. If proceeds have already
 arrived, enter the remitter, actual receipt date, net amount and evidence
 reference. Otherwise, use **Record remittance** when the proceeds arrive.
@@ -77,8 +81,8 @@ revenue deposit after six months and then record the licensing-authority
 intimation separately. A timely demand or a money order with an unknown
 outcome blocks deposit. Keep payment, postal and treasury originals.
 
-Shortfalls, partial remittances, prior-deficit offsets, and corrections after
-a recorded sale need their own reviewed workflows.
+Partial remittances, prior-deficit offsets and corrections after a recorded
+sale need their own reviewed workflows.
 
 See [statutory notices](statutory-auction-notices.md) and
 [the architecture decision](../adr/2026-09-30-auctioneer-handover-reconciliation.md).

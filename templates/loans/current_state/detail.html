@@ -13,11 +13,14 @@
       {% if loan.state == "ACTIVE" and can_confirm_interest %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Edit Loan</a>{% endif %}
       {% if can_renew %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_renew' request.workspace.slug loan.pk %}">Renew with a top-up</a>{% endif %}
       {% if loan.loan_number %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}"><i class="bi bi-printer" aria-hidden="true"></i> Print loan ticket</a>{% endif %}
-      {% if loan.state == 'ACTIVE' and loan.loan_number %}<form method="post" target="_blank" hx-boost="false" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}">{% csrf_token %}<input type="hidden" name="loans" value="{{ loan.pk }}"><button type="submit" name="action" value="reminders" class="btn btn-outline-secondary">Print reminder</button></form>{% endif %}
+      {% if loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall %}<form method="post" target="_blank" hx-boost="false" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}">{% csrf_token %}<input type="hidden" name="loans" value="{{ loan.pk }}"><button type="submit" name="action" value="reminders" class="btn btn-outline-secondary">Print reminder</button></form>{% endif %}
       {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="btn btn-primary" href="?tab=payments&amp;action=payment#payment-action">Record payment</a>{% endif %}
       {% if loan.state == 'ACTIVE' and can_close %}<a class="btn btn-primary" href="?tab=payments&amp;action=close#close-action">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
     </div>
   </header>
+  {% if auction_shortfall and balance.total_due %}
+  <p class="alert alert-warning">Collateral sold at auction. Remaining debt ₹{{ balance.total_due|indian_money }} can be recorded through Payments.</p>
+  {% endif %}
   {% if balance.release_hold_reference %}
     <div class="alert alert-warning">Collateral release and renewal are on hold.
       {% if can_manage_release_hold %}
@@ -49,8 +52,9 @@
             <a class="ms-2" href="{% url 'workspace_loans:pawn_loan_auction_recovery_pdf' request.workspace.slug auction.pk %}">Sale memo</a>
             {% if auction.current_state_sale %}
               <p class="small mb-0">Gross {{ auction.current_state_sale.gross_proceeds|indian_money }} · Applied to debt {{ auction.recovery_amount|indian_money }} · Surplus at sale {{ auction.current_state_sale.surplus|indian_money }}</p>
+              {% if auction.current_state_sale.shortfall %}<p class="small mb-0">Shortfall at sale {{ auction.current_state_sale.shortfall|indian_money }}</p>{% endif %}
               {% if auction.current_state_remittance %}<p class="small mb-0">Proceeds received {{ auction.current_state_remittance.received_on }} · {{ auction.current_state_remittance.reference }}</p>
-              {% elif not auction.current_state_sale.payment_id %}
+              {% elif not auction.current_state_sale.payment_id and auction.net_sale_proceeds %}
                 <p class="small mb-0">Awaiting remittance{% if can_manage_release_hold %} · <a href="{% url 'workspace_loans:pawn_loan_auction_remittance' request.workspace.slug auction.pk %}">Record remittance</a>{% endif %}</p>
               {% endif %}
             {% endif %}
@@ -230,6 +234,7 @@
   {% if balance.interest_review_required %}
     <p class="alert alert-warning">A payment was voided. <a href="?tab=payments&amp;action=payoff#payoff-action">Confirm outstanding interest</a> before the next payment or settlement.</p>
   {% endif %}
+  {% if not auction_shortfall %}
   <details class="card mb-4" {% if selected_action == 'payoff' or payoff_form.is_bound or posted_action == 'confirm-interest' %}open{% endif %}>
     <summary id="payoff-action" class="card-header fw-semibold">Check payoff</summary>
     <div class="card-body">
@@ -275,11 +280,12 @@
       {% endif %}
     </div>
   </details>
+  {% endif %}
   {% if can_record_payment %}
   <details class="card mb-4" {% if selected_action == 'payment' or posted_action == 'payment' %}open{% endif %}>
     <summary id="payment-action" class="card-header fw-semibold">Record payment</summary>
     <div class="card-body">
-      <p class="small text-muted"><a href="?tab=payments&amp;action=payoff#payoff-action">Check interest for the payment date</a> before collecting. Enter what the customer paid toward each amount.</p>
+      <p class="small text-muted">{% if auction_shortfall %}Record what the customer paid toward the remaining auction debt.{% else %}<a href="?tab=payments&amp;action=payoff#payoff-action">Check interest for the payment date</a> before collecting. Enter what the customer paid toward each amount.{% endif %}</p>
       <form method="post">{% csrf_token %}<input type="hidden" name="action" value="payment">{{ payment_form.as_p }}<button class="btn btn-primary" type="submit">Record payment</button></form>
     </div>
   </details>
@@ -385,7 +391,7 @@
                   </a>
                 </td>
                 <td>
-                  {% if can_void_payment and payment.status == 'RECORDED' and loan.state == 'ACTIVE' %}
+                  {% if can_void_payment and payment.status == 'RECORDED' and loan.state == 'ACTIVE' and payment.pk not in auction_payment_ids %}
                     <details>
                       <summary>Void payment</summary>
                       <form method="post" action="{% url 'workspace_loans:current_state_payment_void' request.workspace.slug loan.pk payment.pk %}">

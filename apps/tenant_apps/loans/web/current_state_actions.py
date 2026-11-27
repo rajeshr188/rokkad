@@ -56,7 +56,11 @@ from apps.tenant_apps.loans.services.current_state_payoff import (
     suggest_current_state_interest,
 )
 from apps.tenant_apps.loans.services.origination_summary import calculation_terms
-from apps.tenant_apps.loans.services.pawn_auctions import current_pawn_auction_eligible_on, open_pawn_loan_auction
+from apps.tenant_apps.loans.services.pawn_auctions import (
+    completed_auction_shortfall,
+    current_pawn_auction_eligible_on,
+    open_pawn_loan_auction,
+)
 from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.party.selectors import party_identification
 
@@ -248,7 +252,15 @@ def edit(request, pk):
 def detail(request, pk):
     loan, balance = _loan(request, pk)
     forms = _forms(loan, balance)
-    can_confirm_interest = request.loans_workspace_access.can("data.edit")
+    shortfall = completed_auction_shortfall(loan)
+    auction_payment_ids = (
+        (
+            shortfall.current_state_sale.get("payment_id"),
+            (shortfall.current_state_remittance or {}).get("payment_id"),
+        )
+        if shortfall else ()
+    )
+    can_confirm_interest = request.loans_workspace_access.can("data.edit") and not shortfall
     interest_initial = {
         "expected_revision": balance.revision,
         "position_date": balance.position_date,
@@ -566,6 +578,8 @@ def detail(request, pk):
                 and not balance.interest_review_required
             ),
             "can_close": can_close,
+            "auction_shortfall": shortfall,
+            "auction_payment_ids": auction_payment_ids,
             "auctions": loan.auctions.order_by("-attempt_number"),
             "can_prepare_auction": (
                 access.can("workspace.settings.manage")
@@ -574,6 +588,7 @@ def detail(request, pk):
                 and balance.total_due
                 and not balance.release_hold_reference
                 and not forms["open_auction"]
+                and all(item.custody_state == "IN_VAULT" for item in forms["items"])
                 and today >= current_pawn_auction_eligible_on(loan)
             ),
             "can_manage_release_hold": access.can("workspace.settings.manage"),

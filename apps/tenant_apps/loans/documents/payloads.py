@@ -155,6 +155,7 @@ class PawnLoanDocumentProjectionBuilder:
         "Gross proceeds": "amounts.gross_proceeds",
         "Sale costs": "amounts.sale_costs",
         "Surplus payable": "amounts.surplus",
+        "Shortfall at sale": "amounts.auction_shortfall",
         "Signed sale reference": "auction.sale_reference",
         "Sale-cost evidence": "auction.sale_cost_reference",
         "Remitted by": "auction.paid_by",
@@ -1270,6 +1271,8 @@ class PawnLoanDocumentProjectionBuilder:
                     ("Proceeds received on", date.fromisoformat(receipt["received_on"])),
                     ("Remittance reference", receipt["reference"]),
                 )
+            if sale.get("shortfall"):
+                details += (("Shortfall at sale", cls._money(Decimal(sale["shortfall"]))),)
         collection = (
             getattr(event, "payload", {}).get("auction", {}).get("recorded_collection")
         )

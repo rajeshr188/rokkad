@@ -21,12 +21,12 @@ from .release_batches import MAX_BATCH_LOANS
 MAX_SELECTED_LOANS = MAX_BATCH_LOANS
 
 
-def loan_selection_actions(loan, *, has_items, has_outstanding_items):
+def loan_selection_actions(loan, *, has_items, has_outstanding_items, pledge_sold=False):
     """Shared coarse eligibility, never a replacement for command validation."""
     actions = set()
-    if loan.state == "ACTIVE" and has_outstanding_items:
+    if loan.state == "ACTIVE" and has_outstanding_items and not pledge_sold:
         actions.add("close")
-    if loan.state == "ACTIVE" and loan.loan_number and has_items:
+    if loan.state == "ACTIVE" and loan.loan_number and has_items and not pledge_sold:
         actions.add("reminders")
     if (
         loan.state in {"APPROVED", "ACTIVE", "CLOSED"}
@@ -64,6 +64,7 @@ def selected_loans(*, workspace, actor, loan_ids, action, lock=False):
         .annotate(
             has_label_items=Exists(items),
             has_outstanding_items=Exists(items.exclude(custody_state="WITH_CUSTOMER")),
+            pledge_sold=Exists(items.filter(custody_state="AUCTION_DISPOSED")),
         )
         .order_by("pk")
     )
@@ -90,6 +91,7 @@ def selected_loans(*, workspace, actor, loan_ids, action, lock=False):
             loan,
             has_items=loan.has_label_items,
             has_outstanding_items=loan.has_outstanding_items,
+            pledge_sold=loan.pledge_sold,
         )
         if action == "close" and action not in available:
             blockers.append(

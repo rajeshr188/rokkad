@@ -218,6 +218,7 @@ def pawn_loan_list(request):
             has_outstanding_items=any(
                 i.custody_state != "WITH_CUSTOMER" for i in items
             ),
+            pledge_sold=any(i.custody_state == "AUCTION_DISPOSED" for i in items),
         )
         row["select_close"] = context["can_release_selected"] and "close" in available
         row["select_labels"] = "labels" in available
