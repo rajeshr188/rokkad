@@ -1881,6 +1881,19 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(gold.monthly_interest_rate, 0)
         self.assertEqual(silver.monthly_interest_rate, Decimal("1.234567"))
         self.assertIsNone(gold.interest_rate_policy_id)
+        from apps.tenant_apps.loans.domain.monthly_contract import anniversary
+
+        detail_url = reverse(
+            "workspace_loans:current_state_detail",
+            args=[self.tenant.slug, new_loan.pk],
+        )
+        quote_date = anniversary(self.today, 2)
+        quote = client.get(detail_url, {"payoff_date": quote_date.isoformat()})
+        self.assertEqual(quote.context["suggested_interest"], Decimal("2.46"))
+        self.assertEqual(quote.context["estimated_payoff"], Decimal("502.46"))
+        new_loan.current_balance.refresh_from_db()
+        self.assertEqual(new_loan.current_balance.interest_outstanding, 0)
+        self.assertEqual(new_loan.current_balance.revision, 1)
         existing.refresh_from_db()
         self.assertEqual(existing.monthly_interest_rate, 2)
         self.assertEqual(existing.agreed_interest_terms, existing_terms)
