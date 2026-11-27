@@ -28,9 +28,47 @@ of contents or older section text alone.
 | §10(1)(d), Rules 9–11 · written request or passbook | Authorized operator identifies requester and relevant account/date, actual charges, recipient and outstanding position. | Requested statement, certification or passbook; map I/J/K, applicable signing and acknowledgement/postal evidence. | Statements and reports provide source facts. Prove the actual requested-account workflow, prescribed output and acknowledgement rather than assuming a report is sufficient. |
 | §§10, 10-B; Rule 4B/Form M · daily cash, return and inspection | Owner maintains actual cash and reconciles loans, non-loan cash, counted closing and advances. Authorized inspector access follows verified scope. | Prescribed cashbook and reconciled return. Act 1 of 1994 adds actual cash balance, reconciliation and retention language. Confirm current retention, form, submission period and any additional obligations. | Cash movement reports and pledge book are inputs. Implement actual cashbook reconciliation and reconcile Form M to advances. Test inspection, retained attachments and restore. |
 
-The [2025 Money Lending Entities Act](https://www.tnmoneylending.tn.gov.in/sites/default/files/2026-03/Money-Lending-Act-265_Ex_IV_2_2025.pdf)
-excludes business regulated under the 1943 Pawnbrokers Act from its definition
-of money lending activity. Confirm coverage separately for mixed business.
+## Phase 2 fee and rate review
+
+The Tamil Nadu Gazette records commencement of the 2025 Money Lending
+Entities Act and Rules on 19 November 2025. Section 3(h), Explanation (i)
+excludes business regulated under the 1943 Pawnbrokers Act from the
+definition of money lending activity. Apply this distinction to the activity
+conducted under the pawn licence and confirm coverage separately for a mixed
+business. The household-loan security thresholds in the 2025 Rules therefore
+do not supply pawn-product limits for the excluded activity.
+[Act 40 of 2025](https://www.tnmoneylending.tn.gov.in/sites/default/files/2026-03/Money-Lending-Act-265_Ex_IV_2_2025.pdf),
+[2025 Rules](https://www.stationeryprinting.tn.gov.in/extraordinary/2025/761_Ex_III_1a_2025.pdf),
+[4 August 2026 Gazette order](https://www.stationeryprinting.tn.gov.in/extraordinary/2026/339_Ex_II_2_2026.pdf).
+
+The 1979 amendment makes the notified State rate the limit under §6(1).
+The 1992 amendment changes the constraint on how the State fixes that rate.
+The operative rate notification and its measurement basis have yet to be
+verified. The current settings validation of 0–100 percent is an input range.
+The rate acceptance example must compare the notified rate and its period
+and basis to the item's actual agreed rate, including where an override or
+mixed-metal weighted display is present.
+[India Code scan, Act 34 of 1979 and Act 51 of 1992](https://www.indiacode.nic.in/bitstream/123456789/20521/1/1943tn23.pdf).
+
+Section 6(2) ties charges to prescribed cases. Section 15 addresses
+discrepancies between advances or charges and the ticket or books. Act 1 of
+1994 adds full-principal payout and prohibits deductions in §7(2), with a
+separate commencement notification required by §1(2). The applicable
+commencement instrument and current official Rule 5 amounts and conditions
+have yet to be verified.
+[India Code scan, §§6 and 15 and Act 1 of 1994](https://www.indiacode.nic.in/bitstream/123456789/20521/1/1943tn23.pdf).
+
+Current New Loan can show a net payout after deductions and saves those
+deductions. Current renewal also calculates settlement net of the
+successor's deductions. Renewal adds configured non-deducted charges to
+the successor's opening fees. Ordinary current-state New Loan does not
+create an opening fee from the same non-deducted line. Review one named
+charge through both paths before accepting fee setup. For each permitted
+charge, specify its amount or rate, collection point and receipt, and prove
+that the ticket, amount paid, outstanding fees and cashbook reconcile.
+For renewal, review the old-loan settlement separately from the new
+principal and any charge on the new loan. Keep earlier-loan records and
+their documented deductions intact during prospective changes.
 
 **Review items.** Obtain the current Gazette rate and charge instruments,
 commencement/applicability of relevant amendments, current rules and local
