@@ -4,7 +4,7 @@ from datetime import date
 from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import LoanDocumentKind
@@ -14,6 +14,9 @@ from apps.tenant_apps.loans.models import (
     PawnLoanEvent,
 )
 from apps.tenant_apps.loans.services.action_access import require_loan_action
+from apps.tenant_apps.loans.services.chronological_issuance import (
+    chronological_ticket_identity,
+)
 from apps.tenant_apps.loans.services.current_balance_shadow import (
     shadow_fingerprint,
     shadow_values,
@@ -55,6 +58,7 @@ def originate_current_state_loan(
     accepted_principal=None,
     accepted_balance_date=None,
     paper_loan_number="",
+    sequence_number=None,
 ):
     """Create one paid-out loan without lifecycle evidence or event replay."""
     if actor is None:
@@ -72,6 +76,7 @@ def originate_current_state_loan(
         accepted_principal=accepted_principal,
         accepted_balance_date=accepted_balance_date,
         paper_loan_number=paper_loan_number,
+        sequence_number=sequence_number,
     )
 
 
@@ -84,6 +89,7 @@ def _activate_new_current_state_loan(
     accepted_principal=None,
     accepted_balance_date=None,
     paper_loan_number="",
+    sequence_number=None,
 ):
     require_loan_action(loan, actor, "loan.disburse")
     if loan.loan_date > timezone.localdate():
@@ -109,22 +115,51 @@ def _activate_new_current_state_loan(
                 raise CurrentStateOriginationError(
                     f"Collateral {item.description} requires at least one photograph."
                 )
-    loan.loan_number = (
-        preserve_paper_loan_number(
-            series=loan.series, reference=paper_loan_number, loan_date=loan.loan_date
-        )
-        if paper_loan_number
-        else allocate_number(
-            series=loan.series,
-            document_kind=LoanDocumentKind.PAWN_LOAN,
-            actor=actor,
-            skip_occupied_pawn_numbers=True,
-        ).value
+    identity = chronological_ticket_identity(
+        loan, number=sequence_number, paper_reference=paper_loan_number
     )
+    if identity is not None:
+        loan.sequence_number, loan.loan_number = identity
+    else:
+        loan.loan_number = (
+            preserve_paper_loan_number(
+                series=loan.series,
+                reference=paper_loan_number,
+                loan_date=loan.loan_date,
+            )
+            if paper_loan_number
+            else allocate_number(
+                series=loan.series,
+                document_kind=LoanDocumentKind.PAWN_LOAN,
+                actor=actor,
+                skip_occupied_pawn_numbers=True,
+            ).value
+        )
     loan.state = "ACTIVE"
     loan.updated_by = actor
     loan.full_clean()
-    loan.save(update_fields=("loan_number", "state", "updated_by", "updated_at"))
+    try:
+        loan.save(
+            update_fields=(
+                "loan_number",
+                "sequence_number",
+                "state",
+                "updated_by",
+                "updated_at",
+            )
+        )
+    except IntegrityError as exc:
+        constraint = getattr(
+            getattr(exc.__cause__, "diag", None), "constraint_name", None
+        )
+        if identity is not None and constraint in {
+            "loans_pawn_workspace_number_uniq",
+            "loans_pawn_series_sequence_uniq",
+        }:
+            raise CurrentStateOriginationError(
+                "That ticket was just taken. Review the register before saving again."
+            ) from exc
+        raise
 
     balance = PawnLoanCurrentBalance(
         workspace_id=loan.workspace_id,

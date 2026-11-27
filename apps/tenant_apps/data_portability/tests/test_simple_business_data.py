@@ -327,6 +327,21 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             LoanNumberSequence.objects.get(document_kind="PAWN_LOAN").next_number, 1
         )
 
+    def test_legacy_workbook_cannot_write_into_chronological_register(self):
+        sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
+        sequence.chronological = True
+        sequence.save(update_fields=("chronological",))
+        with self.assertRaisesMessage(
+            SimpleBusinessImportError, "chronological register"
+        ):
+            apply_simple_business_data(
+                self.workbook(), config=self.config, actor=self.actor
+            )
+        self.assertFalse(PawnLoan.objects.exists())
+        self.assertFalse(Party.objects.exists())
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, 1)
+
     def test_apply_allocates_public_ids_independently_of_workbook_row_ids(self):
         content = self.workbook()
         preview = preview_simple_business_data(content)

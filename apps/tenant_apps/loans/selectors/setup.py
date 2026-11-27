@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import LoanDocumentKind, ValuationMethod
+from apps.tenant_apps.loans.services.number_allocation import EarlierTicketGapsOnlyError
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.services.product_catalog import (
     LoanProductCatalogError,
@@ -145,6 +146,8 @@ def get_pawn_setup_requirements(workspace):
                 document_kind=LoanDocumentKind.PAWN_LOAN,
                 skip_occupied_pawn_numbers=current,
             )
+        except EarlierTicketGapsOnlyError:
+            pass
         except NumberAllocationError, ValueError:
             continue
         series_ready = True
@@ -219,6 +222,8 @@ def get_pawn_setup_checklist(workspace):
                 document_kind=LoanDocumentKind.PAWN_LOAN,
                 skip_occupied_pawn_numbers=current,
             ).value
+        except EarlierTicketGapsOnlyError as exc:
+            row["numbering_note"] = str(exc)
         except (NumberAllocationError, ValueError) as exc:
             if current:
                 row["error"] = str(exc)

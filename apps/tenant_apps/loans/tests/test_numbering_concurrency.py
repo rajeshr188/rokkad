@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, connections, transaction
-from django.test import TransactionTestCase
+from django.test import TransactionTestCase, override_settings
 
 from apps.orgs.models import Company, Membership, Role
 from apps.tenancy.context import workspace_context
@@ -289,6 +289,26 @@ class NumberingConcurrencyTests(TransactionTestCase):
                 ).next_number,
                 3,
             )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_simultaneous_chronological_issues_use_stored_numbers_not_counter(self):
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            enable_chronological_tickets,
+        )
+
+        with workspace_context(self.tenant.pk):
+            sequence = enable_chronological_tickets(
+                self.series, minimum=101, actor=self.owner
+            )
+        original_counter = sequence.next_number
+        outcomes = self.race(self.current_issue_calls())
+        self.assertEqual({loan.sequence_number for loan, _ in outcomes}, {101, 102})
+        with workspace_context(self.tenant.pk):
+            sequence.refresh_from_db()
+            self.assertEqual(sequence.next_number, original_counter)
 
     def current_issue_calls(self, *, same_token=False):
         from apps.tenant_apps.loans.services.draft_submissions import (

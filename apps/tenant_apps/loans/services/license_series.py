@@ -19,6 +19,7 @@ from apps.tenant_apps.loans.models import (
     LoanLicenseRevision,
     LoanNumberSequence,
     LoanSeries,
+    PawnLoan,
     current_tenant_workspace_id,
 )
 
@@ -446,6 +447,24 @@ def configure_sequence(
             if starting_number is not None or live_start_date is not None:
                 raise LicenseSeriesError("The live boundary cannot be changed here.")
             old_configuration = _sequence_configuration(sequence)
+            if sequence.chronological:
+                issued = PawnLoan.objects.filter(
+                    workspace_id=series.workspace_id,
+                    series_id=series.pk,
+                    loan_number__isnull=False,
+                )
+                if (prefix, width) != (
+                    sequence.prefix,
+                    sequence.width,
+                ) and issued.exists():
+                    raise LicenseSeriesError(
+                        "The prefix and padding of an issued register are fixed."
+                    )
+                largest = issued.aggregate(largest=Max("sequence_number"))["largest"]
+                if largest is not None and maximum_number < largest:
+                    raise LicenseSeriesError(
+                        "The maximum would exclude an issued ticket."
+                    )
             sequence.prefix = prefix
             sequence.width = width
             sequence.maximum_number = maximum_number
@@ -506,6 +525,10 @@ def reserve_sequence_through(
     if last_used_number > sequence.maximum_number:
         raise LicenseSeriesError(
             "The historical range exceeds the configured sequence maximum."
+        )
+    if sequence.chronological:
+        raise LicenseSeriesError(
+            "Chronological registers do not reserve ticket numbers."
         )
     before = sequence.next_number
     if before > last_used_number:

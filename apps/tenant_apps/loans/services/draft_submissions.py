@@ -92,6 +92,7 @@ def submit_and_complete_new_loan(
     initial_interest=0,
     initial_fees=0,
     paper_loan_number="",
+    sequence_number=None,
 ):
     """Create a loan and record its payout as one atomic user action."""
     from .loan_workflow import make_review, review_and_disburse
@@ -137,6 +138,7 @@ def submit_and_complete_new_loan(
                         interest=0 if initial_interest is None else initial_interest,
                         fees=0 if initial_fees is None else initial_fees,
                         paper_loan_number=paper_loan_number,
+                        sequence_number=sequence_number,
                     ),
                     True,
                 )

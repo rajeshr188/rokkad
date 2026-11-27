@@ -40,7 +40,7 @@ def read_ticket_register(*, workspace_id, series_id, exclude_loan_id=None):
         )
     return TicketRegister(
         records,
-        minimum=1,
+        minimum=sequence.minimum_number,
         maximum=sequence.maximum_number,
         today=timezone.localdate(),
         locked=not (series.is_active and sequence.is_active),

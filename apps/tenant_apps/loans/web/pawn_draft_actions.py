@@ -401,6 +401,7 @@ def pawn_loan_create(request):
                             else completion_form.cleaned_data["effective_date"]
                         ),
                         current_state=current_state,
+                        sequence_number=form.cleaned_data.get("sequence_number"),
                     )
             elif current_state:
                 raise ValueError("Confirm the payout to record this loan.")
@@ -899,16 +900,60 @@ def _add_pawn_draft_error(form, formset, exc):
 
 def _pawn_number_preview_context(form, *, current_state=False):
     """Preview selectable series without reserving or consuming a number."""
+    series_rows = list(form.fields["series"].queryset)
     previews = {
         str(series.pk): _safe_preview(
             series, LoanDocumentKind.PAWN_LOAN, current_state=current_state
         )
-        for series in form.fields["series"].queryset
+        for series in series_rows
     }
     selected = str(form["series"].value() or "")
+    chronological_preview = None
+    if current_state and "sequence_number" in form.fields:
+        series = next((row for row in series_rows if str(row.pk) == selected), None)
+        sequence = (
+            next(
+                (row for row in series.number_sequences.all() if row.chronological),
+                None,
+            )
+            if series
+            else None
+        )
+        if sequence is not None:
+            from apps.tenant_apps.loans.services.chronological_issuance import (
+                chronological_ticket_proposal,
+            )
+
+            try:
+                number = form.fields["sequence_number"].clean(
+                    form["sequence_number"].value()
+                )
+                day = (
+                    None
+                    if number is not None
+                    else form.fields["loan_date"].clean(form["loan_date"].value())
+                )
+                number, bounds = chronological_ticket_proposal(
+                    series, day=day, number=number
+                )
+            except (ValidationError, ValueError) as exc:
+                chronological_preview = {
+                    "error": (
+                        exc.messages[0]
+                        if isinstance(exc, ValidationError)
+                        else str(exc)
+                    )
+                }
+            else:
+                chronological_preview = {
+                    "value": f"{sequence.prefix}{number:0{sequence.width}d}",
+                    "earliest": bounds.earliest,
+                    "latest": bounds.latest,
+                }
     return {
         "number_previews": previews,
         "selected_number_preview": previews.get(selected),
+        "chronological_preview": chronological_preview,
     }
 
 

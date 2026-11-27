@@ -51,3 +51,13 @@ Direct sequence configuration currently locks the sequence row, and workbook
 apply locks the Workspace before its sequence changes. Reconcile those lock
 paths in the write slice. Validate against neighbours under the series lock
 without acquiring locks on unrelated loans.
+
+Migration `0115` gives pawn ticket sequences a configurable minimum and an
+explicit transitional chronological mode, disabled on upgrade. Activation
+requires current-state lending, setup authority, and a clean register whose
+recorded numeric identities match the existing printable references. Empty
+registers may start at their configured minimum. Enabled current-state issue
+and renewal use numeric identities under the series lock. Legacy paper and
+workbook writers refuse the enabled register until they can honor chronology.
+Production activation waits for reviewed mapping, workbook parity and release
+acceptance. Release numbering retains its independent sequence.
