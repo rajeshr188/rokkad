@@ -106,7 +106,28 @@ without advancing the old counter. Historical preview applies the same check
 read-only. The five-sheet workbook format is unchanged. Restore requires matching
 destination setup. Legacy destinations keep their existing exchange behavior.
 
-Next implement reviewed mapping for already-saved tickets that have no numeric
-identity. Ordinary registers remain on the previous path until reconciliation
-and rollout. Keep release numbering and the Workspace-wide printed reference
-uniqueness while existing readers depend on them.
+### Reviewed conversion of an existing register
+
+On a verified isolated copy, run
+`reconcile_pawn_ticket_register --workspace-id <id> --series-id <id> --minimum <number>`.
+The preview is read-only. Compare its candidate mappings, original issue
+dates, legacy reservations and next suggestion against the actual register.
+The output includes private ticket references and belongs with the operator's
+review evidence. Ambiguous formats, missing dates, conflicting assigned
+identities and inverted dates block conversion. If the old counter includes
+paper tickets missing from Rokkad, reconcile them or explicitly establish the
+next actual ticket with an entered number at first issue.
+
+After approving the specific review, use the same arguments with
+`--apply --expected-digest <review-digest> --actor-id <id>`. The actor needs
+setup and business-write authority. Apply recomputes the digest under locks,
+fails if the register changed or a ticket is busy, and fills only missing
+numeric identities before enabling the new writer. The audit records the
+digest and mapped count. The original references, dates, balances, release
+numbering and counter are preserved. A live switch also requires separate
+release acceptance.
+
+Ordinary registers remain on the previous path until reconciliation and
+rollout. Keep Workspace-wide printed reference uniqueness while existing
+readers depend on it. Review workbook loan keys and number-scoped lookup paths
+before allowing duplicate printed references across registers.
