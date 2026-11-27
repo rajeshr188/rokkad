@@ -1190,10 +1190,15 @@ class CurrentPawnAuctionSaleForm(PawnAuctionCompletionForm):
     sale_costs = forms.DecimalField(label="Permitted sale costs and sale charges", max_digits=18, decimal_places=2, min_value=0, initial=0)
     sale_cost_reference = forms.CharField(label="Sale-cost evidence reference", max_length=255, required=False)
     sale_reference = forms.CharField(label="Signed auctioneer sale record reference", max_length=255)
-    paid_by = forms.CharField(label="Who remitted the proceeds", max_length=255)
+    received_on = forms.DateField(
+        label="Date net proceeds received", required=False, widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    received_amount = forms.DecimalField(label="Net proceeds received", required=False, max_digits=18, decimal_places=2, min_value=Decimal("0.01"))
+    paid_by = forms.CharField(label="Who remitted the proceeds", max_length=255, required=False)
+    remittance_reference = forms.CharField(label="Remittance evidence reference", max_length=255, required=False)
     pawnbroker_is_buyer = forms.BooleanField(label="The pawnbroker was the buyer", required=False)
     confirmed = forms.BooleanField(
-        label="I checked the signed auctioneer record and confirmed that the collateral was handed over and the proceeds were received on the sale date. I checked the prescribed charges."
+        label="I checked the signed auctioneer record, the collateral handover and prescribed charges. If I entered receipt details, I checked those against the remittance evidence."
     )
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 
@@ -1201,6 +1206,14 @@ class CurrentPawnAuctionSaleForm(PawnAuctionCompletionForm):
         super().__init__(*args, **kwargs)
         for name in ("pawnbroker_is_buyer", "confirmed"):
             self.fields[name].widget.attrs["class"] = "form-check-input"
+
+
+class PawnAuctionRemittanceForm(forms.Form):
+    received_on = forms.DateField(label="Actual receipt date", widget=forms.DateInput(attrs={"type": "date"}))
+    received_amount = forms.DecimalField(label="Net amount received", max_digits=18, decimal_places=2, min_value=Decimal("0.01"))
+    paid_by = forms.CharField(label="Who remitted the proceeds", max_length=255)
+    remittance_reference = forms.CharField(label="Remittance evidence reference", max_length=255)
+    confirmed = forms.BooleanField(label="I checked the supporting records and confirm these proceeds were received.")
 
 
 class PawnAuctionSurplusForm(forms.Form):

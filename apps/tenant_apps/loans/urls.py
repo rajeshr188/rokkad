@@ -511,6 +511,11 @@ urlpatterns = [
         name="pawn_loan_auction_complete",
     ),
     path(
+        "internal/auctions/<int:auction_pk>/remittance/",
+        views.pawn_loan_auction_remittance,
+        name="pawn_loan_auction_remittance",
+    ),
+    path(
         "internal/auctions/<int:auction_pk>/surplus/",
         views.pawn_loan_auction_surplus,
         name="pawn_loan_auction_surplus",

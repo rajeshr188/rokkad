@@ -47,7 +47,13 @@
             <a class="ms-2" href="{% url 'workspace_loans:pawn_loan_auction_cancel' request.workspace.slug auction.pk %}">Cancel auction</a>
           {% elif auction.state == "COMPLETED" %}
             <a class="ms-2" href="{% url 'workspace_loans:pawn_loan_auction_recovery_pdf' request.workspace.slug auction.pk %}">Sale memo</a>
-            {% if auction.current_state_sale %}<p class="small mb-0">Gross {{ auction.current_state_sale.gross_proceeds|indian_money }} · Applied to debt {{ auction.recovery_amount|indian_money }} · Surplus at sale {{ auction.current_state_sale.surplus|indian_money }}</p>{% endif %}
+            {% if auction.current_state_sale %}
+              <p class="small mb-0">Gross {{ auction.current_state_sale.gross_proceeds|indian_money }} · Applied to debt {{ auction.recovery_amount|indian_money }} · Surplus at sale {{ auction.current_state_sale.surplus|indian_money }}</p>
+              {% if auction.current_state_remittance %}<p class="small mb-0">Proceeds received {{ auction.current_state_remittance.received_on }} · {{ auction.current_state_remittance.reference }}</p>
+              {% elif not auction.current_state_sale.payment_id %}
+                <p class="small mb-0">Awaiting remittance{% if can_manage_release_hold %} · <a href="{% url 'workspace_loans:pawn_loan_auction_remittance' request.workspace.slug auction.pk %}">Record remittance</a>{% endif %}</p>
+              {% endif %}
+            {% endif %}
             {% if can_manage_release_hold and auction.current_state_sale and auction.current_state_sale.surplus != "0.00" %}<a href="{% url 'workspace_loans:pawn_loan_auction_surplus' request.workspace.slug auction.pk %}">Review surplus</a>{% endif %}
           {% endif %}
         </div>

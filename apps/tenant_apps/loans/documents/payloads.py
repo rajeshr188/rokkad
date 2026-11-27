@@ -158,6 +158,8 @@ class PawnLoanDocumentProjectionBuilder:
         "Signed sale reference": "auction.sale_reference",
         "Sale-cost evidence": "auction.sale_cost_reference",
         "Remitted by": "auction.paid_by",
+        "Proceeds received on": "auction.received_on",
+        "Remittance reference": "auction.remittance_reference",
         "Renewal source ID": "renewal.source_id",
         "Collection basis": "auction.collection_basis",
         "Paper coverage review": "auction.paper_coverage_review",
@@ -1261,8 +1263,13 @@ class PawnLoanDocumentProjectionBuilder:
                 ("Surplus payable", cls._money(Decimal(sale["surplus"]))),
                 ("Signed sale reference", sale["sale_reference"]),
                 ("Sale-cost evidence", sale["sale_cost_reference"] or "No sale costs"),
-                ("Remitted by", sale["paid_by"]),
+                ("Remitted by", sale["paid_by"] or "Pending at sale recording"),
             )
+            if receipt := sale.get("receipt_at_sale_entry"):
+                details += (
+                    ("Proceeds received on", date.fromisoformat(receipt["received_on"])),
+                    ("Remittance reference", receipt["reference"]),
+                )
         collection = (
             getattr(event, "payload", {}).get("auction", {}).get("recorded_collection")
         )

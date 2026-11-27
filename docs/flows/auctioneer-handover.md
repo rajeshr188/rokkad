@@ -57,12 +57,15 @@ and financial readiness, including active current-state release holds.
 For a current-state sale, prepare the auction after the redemption period and
 grace days expire. Record the statutory notice and review, then start the
 auction on the advertised date. After the sale, record the actual date, signed
-auctioneer sale reference, buyer, remitter, gross proceeds and documented
-permitted costs. Use this workflow when the proceeds were received on the sale
-date and net proceeds cover the accepted debt. The matched debt recovery
-closes the loan alongside the custody change. Any excess is retained as a
-separate surplus amount. Keep external originals. The sale memo shows the
-breakdown and its evidence references.
+auctioneer sale reference, buyer, gross proceeds and documented permitted costs.
+Use this workflow when net proceeds cover the accepted debt. Closing the loan
+records the debt covered by the sale and the custody change on the sale date.
+Any excess is retained as a separate surplus amount. If proceeds have already
+arrived, enter the remitter, actual receipt date, net amount and evidence
+reference. Otherwise, use **Record remittance** when the proceeds arrive.
+Payment history shows the portion applied to debt on the actual receipt date.
+Keep external originals. The sale memo preserves the facts known when the sale
+was recorded. Later remittance evidence is shown separately.
 
 For positive surplus, open **Review surplus** on the completed auction. Record
 the external notice and the money order sent to the borrower. The page shows
@@ -74,7 +77,7 @@ revenue deposit after six months and then record the licensing-authority
 intimation separately. A timely demand or a money order with an unknown
 outcome blocks deposit. Keep payment, postal and treasury originals.
 
-Shortfalls, later remittance, prior-deficit offsets, and corrections after
+Shortfalls, partial remittances, prior-deficit offsets, and corrections after
 a recorded sale need their own reviewed workflows.
 
 See [statutory notices](statutory-auction-notices.md) and

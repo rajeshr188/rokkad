@@ -1276,6 +1276,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
     def test_current_state_auction_records_actual_sale_recovery_and_surplus(self):
+        self._current_state_auction_records_sale_and_remittance(pending=False)
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
+    def test_current_state_auction_records_pending_and_later_remittance(self):
+        self._current_state_auction_records_sale_and_remittance(pending=True)
+
+    def _current_state_auction_records_sale_and_remittance(self, *, pending):
+        from django.db import DatabaseError, transaction
+
         from apps.tenancy.testing import set_workspace_trial_end
         from apps.tenant_apps.loans.services.auctioneer_handover import rows_for
         from apps.tenant_apps.loans.services.pawn_auctions import (
@@ -1334,15 +1346,26 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "effective_date": sale_date.isoformat(), "buyer_name": "Buyer on sale sheet",
             "buyer_reference": "Buyer-1", "gross_proceeds": "650.00", "sale_costs": "25.00",
             "sale_cost_reference": "Signed charges C-1", "sale_reference": "Signed catalogue S-1",
-            "paid_by": "Auctioneer remittance", "confirmed": "on", "expected_revision": loan.current_balance.revision,
+            "confirmed": "on", "expected_revision": loan.current_balance.revision,
         }
-        with on_day(sale_date + timedelta(days=1)):
+        receipt_date = sale_date + timedelta(days=2)
+        remittance = {
+            "paid_by": "Auctioneer remittance", "received_on": receipt_date.isoformat(),
+            "received_amount": "625.00", "remittance_reference": "Remittance R-1",
+        }
+        with on_day(receipt_date):
             client.force_login(self.actor)
             detail_url = reverse("workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk])
             self.assertContains(client.get(detail_url), completion_url)
             self.assertContains(client.get(completion_url), "Actual sale date")
             self.assertContains(client.post(completion_url, data | {"gross_proceeds": "500.00"}), "shortfall needs review")
             self.assertFalse(loan.current_state_payments.exists())
+            if not pending:
+                self.assertContains(
+                    client.post(completion_url, data | remittance | {"received_on": notice_date.isoformat()}),
+                    "receipt date between the sale date and today",
+                )
+                data.update(remittance)
             self.assertEqual(client.post(completion_url, data).status_code, 302)
             self.assertEqual(client.post(completion_url, data).status_code, 302)
             auction.refresh_from_db()
@@ -1352,12 +1375,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertEqual(auction.current_state_sale["surplus"], "105.00")
             self.assertEqual(auction.statutory_notice.pk, notice.pk)
             self.assertIsNone(auction.items.get().disposed_at)
-            payment = loan.current_state_payments.get()
-            self.assertEqual(payment.payment_date, sale_date)
-            self.assertEqual(payment.paid_by, "Auctioneer remittance")
+            if pending:
+                self.assertFalse(loan.current_state_payments.exists())
             loan.refresh_from_db()
             self.assertEqual(loan.state, "CLOSED")
             self.assertEqual(loan.current_balance.total_due, 0)
+            self.assertEqual(loan.current_balance.position_date, sale_date)
             self.assertEqual(loan.collateral_items.get().custody_state, "AUCTION_DISPOSED")
             self.assertContains(client.get(detail_url), "Surplus")
             memo_url = reverse("workspace_loans:pawn_loan_auction_recovery_pdf", args=[self.tenant.slug, auction.pk])
@@ -1370,6 +1393,33 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 text = " ".join(" ".join(page.get_text() for page in pdf).split())
             self.assertIn("Surplus payable INR 105", text)
             self.assertIn("Signed catalogue S-1", text)
+            if pending:
+                self.assertIn("Pending at sale recording", text)
+                remittance_url = reverse("workspace_loans:pawn_loan_auction_remittance", args=[self.tenant.slug, auction.pk])
+                self.assertContains(client.get(detail_url), remittance_url)
+                self.assertContains(client.get(remittance_url), "₹625.00")
+                self.assertContains(
+                    client.post(remittance_url, remittance | {"received_amount": "600.00", "confirmed": "on"}),
+                    "amount received must match net proceeds",
+                )
+                self.assertFalse(loan.current_state_payments.exists())
+                self.assertEqual(client.post(remittance_url, remittance | {"confirmed": "on"}).status_code, 302)
+                self.assertEqual(client.post(remittance_url, remittance | {"confirmed": "on"}).status_code, 302)
+                self.assertContains(
+                    client.post(remittance_url, remittance | {"remittance_reference": "Different receipt", "confirmed": "on"}),
+                    "already have different recorded receipt evidence",
+                )
+                self.assertContains(client.get(detail_url), "Remittance R-1")
+                self.assertNotContains(client.get(detail_url), remittance_url)
+                for field in ("current_state_sale", "current_state_remittance"):
+                    with self.assertRaisesMessage(DatabaseError, "cannot be rewritten"), transaction.atomic():
+                        type(auction).objects.filter(pk=auction.pk).update(**{field: {}})
+            else:
+                self.assertIn("Remittance R-1", text)
+            payment = loan.current_state_payments.get()
+            self.assertEqual(payment.payment_date, receipt_date)
+            self.assertEqual(payment.paid_by, "Auctioneer remittance")
+            self.assertEqual(payment.total_paid, Decimal("520.00"))
             self.assertEqual(client.get(memo_url).content, memo.content)
             surplus_url = reverse("workspace_loans:pawn_loan_auction_surplus", args=[self.tenant.slug, auction.pk])
             self.assertContains(client.get(detail_url), surplus_url)

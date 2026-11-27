@@ -2643,6 +2643,7 @@ class PawnLoanAuction(models.Model):
     buyer_name = models.CharField(max_length=255, blank=True)
     buyer_reference = models.CharField(max_length=120, blank=True)
     current_state_sale = models.JSONField(null=True, blank=True, editable=False)
+    current_state_remittance = models.JSONField(null=True, blank=True, editable=False)
     recovery_amount = models.DecimalField(
         max_digits=18, decimal_places=4, null=True, blank=True
     )
