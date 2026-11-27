@@ -11,6 +11,7 @@ from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from apps.tenant_apps.loans.domain.agreed_interest import INTEREST_TERM_FIELDS
 from apps.tenant_apps.loans.models import (
     PawnCollateralItem,
     PawnLoan,
@@ -90,6 +91,7 @@ SHEETS = {
         "imported_closed_position",
         *LOAN_DESTINATION_COLUMNS,
         *LOAN_RELEASE_COLUMNS,
+        *INTEREST_TERM_FIELDS,
     ),
     "Collateral": (
         "collateral_id",
@@ -270,6 +272,10 @@ def _loan_rows(workspace_id, as_of_date):
             *(
                 getattr(loan, f"workbook_release_{field}")
                 for field in LOAN_RELEASE_FIELDS
+            ),
+            *(
+                (loan.agreed_interest_terms or {}).get(field)
+                for field in INTEREST_TERM_FIELDS
             ),
         )
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, replace
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -18,6 +18,11 @@ from apps.tenant_apps.loans.domain import (
     PawnLoanEventKind,
     PawnLoanState,
 )
+from apps.tenant_apps.loans.domain.agreed_interest import (
+    INTEREST_TERM_FIELDS,
+    normalize_agreed_interest_terms,
+)
+from apps.tenant_apps.loans.domain.collateral_economics import weighted_monthly_rate
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanLicense,
@@ -78,6 +83,7 @@ class CreatePawnDraftCommand:
     use_recorded_terms: bool = False
     confirm_ltv_exception: bool = False
     current_settings: bool = False
+    agreed_interest_terms: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -262,6 +268,14 @@ def _create_pawn_draft(
             ltv_override_reason="Confirmed above the policy limit at loan entry.",
         )
     principal_amount, monthly_interest_rate = _aggregate_terms(command, resolved)
+    interest_terms = (
+        command.agreed_interest_terms if command.use_recorded_terms else None
+    )
+    if command.current_settings and resolved is not None:
+        interest_terms = {
+            name: getattr(resolved.economic_policy, name)
+            for name in INTEREST_TERM_FIELDS
+        }
     if command.use_recorded_terms:
         allocations = [item.allocated_principal for item in command.collateral]
         if not allocations or any(
@@ -285,10 +299,9 @@ def _create_pawn_draft(
                 "Enter the agreed monthly interest rate for every collateral item, including zero when applicable."
             )
         principal_amount = sum(allocations, Decimal("0"))
-        monthly_interest_rate = (
-            sum(amount * rate for amount, rate in zip(allocations, rates, strict=True))
-            / principal_amount
-        ).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+        monthly_interest_rate = weighted_monthly_rate(
+            zip(allocations, rates, strict=True), principal=principal_amount
+        )
     loan = PawnLoan(
         creation_submission_id=submission_id,
         workspace_id=workspace_id,
@@ -303,6 +316,7 @@ def _create_pawn_draft(
         monthly_interest_rate=monthly_interest_rate,
         loan_date=command.loan_date,
         tenure_months=command.tenure_months,
+        agreed_interest_terms=normalize_agreed_interest_terms(interest_terms),
         created_by=actor,
         updated_by=actor,
         ltv_override_ratio=command.ltv_override_ratio,

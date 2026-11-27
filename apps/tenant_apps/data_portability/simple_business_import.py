@@ -14,6 +14,10 @@ from django.db import transaction
 from django.utils import timezone
 from openpyxl import load_workbook
 from apps.orgs.models import Company
+from apps.tenant_apps.loans.domain.agreed_interest import (
+    INTEREST_TERM_FIELDS,
+    normalize_agreed_interest_terms,
+)
 from apps.tenant_apps.loans.domain.series_numbering import (
     TicketNumberError,
     TicketRegister,
@@ -106,9 +110,10 @@ def _preflight(content):
 def _sheet_rows(sheet, headers):
     actual = tuple(cell.value for cell in sheet[1])
     if sheet.title == "Loans":
-        before_release = headers[: -len(LOAN_RELEASE_COLUMNS)]
+        before_interest = headers[: -len(INTEREST_TERM_FIELDS)]
+        before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
-        if actual in (before_release, previous, previous[:-1]):
+        if actual in (before_interest, before_release, previous, previous[:-1]):
             headers = actual
     if sheet.title == "Collateral":
         before_release = headers[: -len(COLLATERAL_RELEASE_COLUMNS)]
@@ -147,6 +152,15 @@ def _sheet_rows(sheet, headers):
         seen.add(identifier)
         record = dict(zip(headers, values))
         record[headers[0]] = identifier
+        if sheet.title == "Loans":
+            terms = _worksheet_interest_terms(record)
+            if terms is not None and _boolean(
+                record.get("imported_closed_position") or "",
+                f"Loans row {row_number} imported closed position",
+            ):
+                raise SimpleBusinessImportError(
+                    f"Loans row {row_number} is a retained closed position and cannot carry a new agreement."
+                )
         records.append(record)
     return tuple(records)
 
@@ -268,6 +282,40 @@ def _boolean(value, label):
     if normalized in {"false", "no", "0", ""}:
         return False
     raise SimpleBusinessImportError(f"{label} must be true or false.")
+
+
+def _worksheet_interest_terms(row):
+    terms = {
+        name: row[name]
+        for name in INTEREST_TERM_FIELDS
+        if row.get(name) not in (None, "")
+    }
+    if not terms:
+        return None
+    label = f"Loan {row['loan_id']} calculation rules"
+    if "minimum_first_month" in terms:
+        terms["minimum_first_month"] = _boolean(terms["minimum_first_month"], label)
+    for name in (
+        "partial_month_cutoff_days",
+        "capitalization_interval_periods",
+        "advance_interest_periods",
+    ):
+        if name in terms:
+            amount = _decimal(terms[name], label)
+            if amount != amount.to_integral_value():
+                raise SimpleBusinessImportError(
+                    f"{label}: {name} must be a whole number."
+                )
+            # The domain validator applies the field's bounds.
+            if not 0 <= amount <= 32767:
+                raise SimpleBusinessImportError(
+                    f"{label}: {name} is outside its supported range."
+                )
+            terms[name] = int(amount)
+    try:
+        return normalize_agreed_interest_terms(terms)
+    except ValueError as exc:
+        raise SimpleBusinessImportError(f"{label}: {exc}") from exc
 
 
 def _uuid(value, label):
@@ -754,6 +802,7 @@ def _loan_from_row(row, config, actor, license_, series, product, borrower):
         tenure_months=_integer(
             row["tenure_months"], f"Loan {loan_id} tenure", required=not closed_position
         ),
+        agreed_interest_terms=_worksheet_interest_terms(row),
         created_by=actor,
         updated_by=actor,
     )

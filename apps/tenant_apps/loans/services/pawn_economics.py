@@ -234,6 +234,7 @@ def resolve_pawn_draft_economics(
         currency_quantum=policy.currency_quantum,
         interest_policy_version=2,
         validate_valuation=not for_preparation,
+        precise_effective_rate=current_settings,
     )
     if confirm_ltv_exception:
         # Keep the existing 100% ceiling and calculate the smallest stored
