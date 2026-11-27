@@ -2262,7 +2262,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             },
         )
         self.assertNotContains(legacy_register, 'name="sequence_number"')
-        self.assertContains(legacy_register, "Next loan number preview")
+        self.assertContains(legacy_register, "Automatic ticket number")
 
         data.update(
             {

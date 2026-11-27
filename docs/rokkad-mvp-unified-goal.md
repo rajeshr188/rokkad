@@ -293,6 +293,10 @@ number against the register. Four focused PostgreSQL journeys verified the
 first loan, earlier entry, manual and duplicate ticket handling, release,
 and selection of a legacy register.
 
+For a same-day current-state loan, a fresh buying rate prefills an editable
+staff appraisal from net weight and purity. A manually entered appraisal
+stays in place. Missing or stale rates leave appraisal entry to the operator.
+
 ## Phase 9 — MVP review and pilot acceptance
 
 Run integrated acceptance against the current branch. Verify:
@@ -394,9 +398,11 @@ directly for the physical print check.
    licence, register, ticket number, dates and amounts to the loan detail.
    Check that the relevant signature spaces fit on the printed page.
 3. Use `RV-00002` for Fictional Arun to rehearse an independent part-payment.
-   Use New Loan to review the proposed ticket number and payout on the
-   fictional register. Use the pilot's own documented procedure for real cash
-   and handovers.
+   Open New Loan with the fictional chronological register selected to review
+   its editable ticket number and payout. Gold and silver buying rates here
+   are fictional. Use the pilot's own documented procedure for real cash and
+   handovers.
+   [New Loan in the fictional review register](http://127.0.0.1:8015/w/current-state-origination/loans/new/?series=2)
 
 ## Phase 10 — Thorough post-acceptance cleanup
 

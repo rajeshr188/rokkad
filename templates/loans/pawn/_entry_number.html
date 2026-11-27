@@ -16,9 +16,9 @@
           {% endif %}
         </p>
       {% endif %}
-    {% else %}
+    {% elif selected_number_preview %}
       <div class="mt-2" role="status" aria-live="polite">
-        <span>Next loan number preview</span>
+        <span>Automatic ticket number</span>
         <strong id="expected-loan-number" data-select-message="Select a series" data-unavailable-message="Number unavailable">{% if selected_number_preview.value %}{{ selected_number_preview.value }}{% elif selected_number_preview.error %}{{ selected_number_preview.error }}{% else %}Select a series{% endif %}</strong>
       </div>
       <p class="text-body-secondary mb-0">Rokkad assigns the next available number in this series when you save.</p>
