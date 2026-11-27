@@ -338,7 +338,7 @@ order conflicts in the other three open registers, `LINODE-10`, `LINODE-4`
 and `LINODE-8`. Keep those registers on their existing numbering rules until
 their dates are reconciled against the paper books. Current-state lending
 enables origination across a Workspace, while chronological numbering enables
-one register at a time. Verify that mixed configuration in the rehearsal.
+one register at a time.
 Confirm `LINODE-11` against JCL's current register and latest paper ticket
 before any switch. JCL uses retained collateral renewal, so include renewal
 and actual cash reconciliation in the pilot walkthrough.
@@ -355,14 +355,25 @@ Every other loan field, all 583 retained origin records and all saved counters
 matched the pre-switch copy. Only `LINODE-11` switched numbering mode and its
 next suggestion matched the reviewed preview. Database digests also matched
 for the 869 JCL document issue records and 1,065 loan events in the register.
-The current register and
-latest paper ticket still require owner verification before a live switch.
+The current register and latest paper ticket still require owner verification
+before a live switch.
+
+The `4bc030da` rehearsal used authenticated New Loan routes on the restored
+JCL copy with current-state lending enabled for the Workspace and only
+`LINODE-11` converted. Each register recorded a fictional Rs 500 loan.
+`LINODE-11` accepted the prefilled number from its editable field and kept
+its old counter. `LINODE-10` allocated the next available ticket and advanced
+its counter. Retained-pledge renewal on `LINODE-11` closed the source at
+zero, issued the next ticket with Rs 750 principal, preserved the agreed
+source terms, and kept the collateral in custody. Recorded cash matched the
+review, and a confirmation retry returned the same successor. The rehearsal
+rolled back all writes and verified the pre-test loan count and counters.
 
 #### Evidence to review
 
 | Review with the owner | Local evidence available | Pilot evidence to record |
 | --- | --- | --- |
-| Setup and ticket numbering | Restricted-role HTTP journey from Workspace creation and trial through first issue. Chromium check for an earlier-date entry and populated register conversion. | Choose the pilot Workspace and registers. Review the saved flexible-bullet defaults, actual ticket sequence, and original dates for any uncertain historical records. |
+| Setup and ticket numbering | Restricted-role first-loan journey and JCL rehearsal of both numbering modes. Chromium check for an earlier-date entry and populated register conversion. | Compare LINODE-11 to the current paper book. Review the saved flexible-bullet defaults, actual ticket sequence, and original dates for any uncertain historical records. |
 | Counter and monitoring | Chromium journey covers the ticket, part-payment, payoff, handover and exact ticket reprint. Tests cover earlier entries, renewals, dated payments, auctions, search and balances. | Walk the ordinary journeys in the pilot setup. Compare sample balances, maturity dates and custody to the accepted register and verify the owner can recover from a rejected submission. |
 | Documents and cashbook | Matched A4 sample PDFs, Form E register checks and fictional till/return reconciliation. The loan cash reports disclose current-state coverage gaps. | Select the applicable local-language forms and signing procedure, review a physical print, reconcile an actual business day, and confirm prescribed cashbook, filing and retention. Confirm the operative rate and payout treatment before recording live pilot loans. |
 | Onboarding and recovery | Five-sheet fictional workbook round trip and separate database/private-media restore with matching file hashes and restricted reads. Earlier conversion rehearsal used a restored legacy copy. | Rehearse the owner-supplied workbook and restore a matching backup and private-media checkpoint from the intended pilot location using the selected reader. Record the rollback point and preserve transactions made after reopening. |
