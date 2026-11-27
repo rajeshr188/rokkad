@@ -681,12 +681,14 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             + len(LOAN_INTEREST_POSITION_COLUMNS)
         )
         sheet.delete_cols(len(SHEETS["Loans"]) - added_columns + 1, added_columns)
+        workbook["Payments"].delete_cols(len(SHEETS["Payments"]))
         content = BytesIO()
         workbook.save(content)
         apply_simple_business_data(
             content.getvalue(), config=self.config, actor=self.actor
         )
         self.assertIsNone(PawnLoan.objects.get().agreed_interest_terms)
+        self.assertEqual(PawnLoanPayment.objects.get().paid_by, "")
 
     def test_restored_part_paid_loan_keeps_payoff_and_item_priority(self):
         from apps.tenant_apps.loans.domain.monthly_contract import anniversary
@@ -695,6 +697,9 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         )
 
         workbook = load_workbook(BytesIO(self.workbook()))
+        workbook["Payments"].cell(
+            2, SHEETS["Payments"].index("paid_by") + 1, "Recorded payer"
+        )
         for key, value in {
             "interest_method": "SIMPLE",
             "minimum_first_month": True,
@@ -767,6 +772,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             Decimal("10"),
         )
         self.assertEqual(loan.current_state_payments.get().principal_paid, 50)
+        self.assertEqual(loan.current_state_payments.get().paid_by, "Recorded payer")
         exported = preview_simple_business_data(
             export_simple_business_data(workspace_id=self.tenant.pk)
         )
@@ -775,6 +781,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         ).interest_positions["L-1"]
         restored_position, _ = exported.interest_positions[f"loan:{loan.pk}"]
         self.assertEqual(restored_position, original_position)
+        self.assertEqual(exported.rows["Payments"][0]["paid_by"], "Recorded payer")
 
     def test_restore_can_save_a_release_with_no_valuation_snapshot(self):
         self._assert_release_round_trip(returned_at=native.timezone.now())

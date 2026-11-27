@@ -111,6 +111,7 @@ class CurrentStateInterestConfirmationForm(forms.Form):
 
 class CurrentStatePaymentForm(forms.Form):
     payment_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
+    paid_by = forms.CharField(label="Paid by", max_length=255, required=False)
     principal_paid = forms.DecimalField(
         min_value=0, max_digits=18, decimal_places=2, initial=0
     )
@@ -236,6 +237,7 @@ class CurrentStateCollateralCorrectionForm(CurrentStateCollateralForm):
 
 class CurrentStateClosureForm(forms.Form):
     effective_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
+    paid_by = forms.CharField(label="Paid by", max_length=255, required=False)
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     settlement_amount = forms.DecimalField(
         min_value=0,

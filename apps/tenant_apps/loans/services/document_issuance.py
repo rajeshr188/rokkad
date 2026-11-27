@@ -40,6 +40,7 @@ def issue_configurable_document(
     request=None,
     fixed_recovery=False,
     legacy_profile_recovery=False,
+    use_fixed_layout=False,
 ) -> ConfigurableDocumentIssueResult:
     """Resolve, render, and persist an official issue, or request fixed fallback."""
 
@@ -67,11 +68,15 @@ def issue_configurable_document(
     )
     if existing is not None:
         return ConfigurableDocumentIssueResult(existing)
-    revision = LoanDocumentLayoutService.resolve(
-        workspace=workspace,
-        document_type=payload.document_type,
-        license=loan.license,
-        series=loan.series,
+    revision = (
+        None
+        if use_fixed_layout
+        else LoanDocumentLayoutService.resolve(
+            workspace=workspace,
+            document_type=payload.document_type,
+            license=loan.license,
+            series=loan.series,
+        )
     )
     if revision is None:
         result = PawnLoanDocumentService.render_payload(payload)

@@ -46,6 +46,7 @@ LOAN_RELEASE_FIELDS = (
 )
 LOAN_RELEASE_COLUMNS = tuple(f"release_{field}" for field in LOAN_RELEASE_FIELDS)
 LOAN_PAYOUT_COLUMNS = ("advance_interest_deducted", "fees_deducted_at_payout")
+PAYMENT_PAYER_COLUMNS = ("paid_by",)
 LOAN_INTEREST_POSITION_COLUMNS = (
     "interest_recognized_through",
     "interest_rounding_carry",
@@ -137,6 +138,7 @@ SHEETS = {
         "status",
         "note",
         "void_reason",
+        *PAYMENT_PAYER_COLUMNS,
     ),
     "Rates": (
         "rate_id",
@@ -390,6 +392,7 @@ def _payment_rows(workspace_id):
             payment.status,
             payment.note,
             payment.void_reason,
+            payment.paid_by,
         )
 
 

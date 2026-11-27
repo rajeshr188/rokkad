@@ -91,6 +91,7 @@ def record_current_state_payment(
     interest_paid=0,
     fees_paid=0,
     note="",
+    paid_by="",
     expected_revision: int,
     recognize_interest=True,
 ) -> PawnLoanPayment:
@@ -115,6 +116,9 @@ def record_current_state_payment(
     principal = _amount(principal_paid, "Principal paid")
     interest = _amount(interest_paid, "Interest paid")
     fees = _amount(fees_paid, "Fees paid")
+    paid_by = str(paid_by or "").strip()
+    if len(paid_by) > 255:
+        raise CurrentStatePaymentError("Payer name can contain up to 255 characters.")
     if principal + interest + fees <= 0:
         raise CurrentStatePaymentError("Enter a positive payment amount.")
     before = _values(balance)
@@ -168,6 +172,7 @@ def record_current_state_payment(
             if allocation is not None
             else None
         ),
+        paid_by=paid_by,
         note=str(note).strip(),
         recorded_by=actor,
     )

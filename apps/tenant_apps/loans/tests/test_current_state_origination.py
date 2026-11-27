@@ -1755,6 +1755,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
     def test_current_lending_defaults_inherit_reset_and_preserve_saved_agreements(self):
+        import fitz
+
+        from apps.tenant_apps.loans.models import LoanDocumentIssue
         from apps.tenant_apps.loans.services.current_lending_settings import (
             POLICY_FIELDS,
         )
@@ -1952,13 +1955,45 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         new_loan.current_balance.refresh_from_db()
         self.assertEqual(new_loan.current_balance.interest_outstanding, 0)
         self.assertEqual(new_loan.current_balance.revision, 1)
-        mixed_payment = record_current_state_payment(
-            new_loan.pk,
-            actor=self.actor,
-            payment_date=self.today,
-            principal_paid=50,
-            interest_paid=Decimal("0.23"),
-            expected_revision=1,
+        paid = client.post(
+            detail_url,
+            {
+                "action": "payment",
+                "payment-payment_date": self.today.isoformat(),
+                "payment-paid_by": "Counter payer",
+                "payment-principal_paid": "50",
+                "payment-interest_paid": "0.23",
+                "payment-fees_paid": "0",
+                "payment-expected_revision": 1,
+            },
+        )
+        self.assertEqual(paid.url, f"{detail_url}?tab=payments#payments")
+        mixed_payment = new_loan.current_state_payments.get()
+        receipt_url = reverse(
+            "workspace_loans:current_state_payment_receipt",
+            args=[self.tenant.slug, new_loan.pk, mixed_payment.pk],
+        )
+        self.assertContains(client.get(paid.url), receipt_url)
+        receipt = client.get(receipt_url)
+        self.assertEqual(receipt["Content-Type"], "application/pdf")
+        with fitz.open(stream=receipt.content, filetype="pdf") as pdf:
+            text = "".join(page.get_text() for page in pdf)
+        for label in (
+            "Counter payer",
+            "50.23",
+            new_loan.loan_number,
+            "Authorized pawnbroker signature",
+        ):
+            self.assertIn(label, text)
+        self.assertEqual(client.get(receipt_url).content, receipt.content)
+        self.assertEqual(
+            client.get(
+                reverse(
+                    "workspace_loans:current_state_payment_receipt",
+                    args=[self.tenant.slug, existing.pk, mixed_payment.pk],
+                )
+            ).status_code,
+            404,
         )
         new_loan.current_balance.refresh_from_db()
         balance = new_loan.current_balance
@@ -1968,7 +2003,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             Decimal(balance.interest_position["items"][str(silver.pk)]["principal"]),
             50,
         )
-        self.assertEqual(new_loan.current_state_payments.get().total_paid, Decimal("50.23"))
+        self.assertEqual(
+            new_loan.current_state_payments.get().total_paid, Decimal("50.23")
+        )
         same_day = client.get(detail_url, {"payoff_date": self.today.isoformat()})
         self.assertEqual(same_day.context["suggested_interest"], 0)
         self.assertEqual(same_day.context["estimated_payoff"], Decimal("451.00"))
@@ -1985,6 +2022,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(void_response.status_code, 302)
         mixed_payment.refresh_from_db()
         self.assertEqual(mixed_payment.status, "VOID")
+        void_receipt = client.get(receipt_url)
+        with fitz.open(stream=void_receipt.content, filetype="pdf") as pdf:
+            self.assertIn("VOID", pdf[0].get_text())
+        self.assertNotEqual(
+            void_receipt["X-Rokkad-Document-Issue"], receipt["X-Rokkad-Document-Issue"]
+        )
+        self.assertEqual(client.get(receipt_url).content, void_receipt.content)
+        self.assertTrue(
+            LoanDocumentIssue.objects.filter(
+                pk=receipt["X-Rokkad-Document-Issue"]
+            ).exists()
+        )
         balance.refresh_from_db()
         self.assertEqual(balance.principal_outstanding, 500)
         self.assertEqual(balance.interest_outstanding, Decimal("1.23"))

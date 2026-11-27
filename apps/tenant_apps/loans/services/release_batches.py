@@ -346,6 +346,7 @@ def complete_release_batch(
                 request_key=release_key,
                 expected_revision=row["revision"],
                 expected_custody_revision=row["custody_revision"],
+                paid_by=paid_by,
             )
         else:
             result = release_pawn_loan_in_full(

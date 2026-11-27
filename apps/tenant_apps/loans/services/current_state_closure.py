@@ -79,6 +79,7 @@ def close_current_state_loan(
     expected_revision: int,
     settlement_amount: Decimal | None = None,
     expected_custody_revision: str | None = None,
+    paid_by="",
 ) -> CurrentStateClosureResult:
     if actor is None:
         raise CurrentStateClosureError("Closure requires an authorized actor.")
@@ -178,6 +179,7 @@ def close_current_state_loan(
             interest_paid=interest,
             fees_paid=fees,
             note="Final payment at collateral release",
+            paid_by=paid_by,
             expected_revision=expected_revision,
             recognize_interest=False,
         )
