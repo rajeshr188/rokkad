@@ -1,0 +1,36 @@
+{% extends "base_tenant.html" %}
+{% load loans_display %}
+{% block title %}Auction surplus · {{ auction.auction_number }}{% endblock %}
+{% block workspace_content %}
+<div class="container py-3" style="max-width: 760px">
+  <a class="small" href="{% url 'workspace_slug_loan_detail' request.workspace.slug auction.loan_id %}">&larr; {{ auction.loan.display_reference }}</a>
+  <h1 class="h3 mt-2">Auction surplus</h1>
+  <p>{{ auction.auction_number }} · Sale on {{ position.sale_date|date:"d/m/Y" }}</p>
+  <dl class="row">
+    <dt class="col-sm-6">Original surplus</dt><dd class="col-sm-6">₹{{ position.amount|indian_money }}</dd>
+    <dt class="col-sm-6">Outstanding surplus</dt><dd class="col-sm-6">₹{{ position.outstanding|indian_money }}</dd>
+    <dt class="col-sm-6">Money order due by</dt><dd class="col-sm-6">{{ position.money_order_due_on|date:"d/m/Y" }}</dd>
+    <dt class="col-sm-6">Demand period ends</dt><dd class="col-sm-6">{{ position.demand_through|date:"d/m/Y" }}</dd>
+  </dl>
+  {% if position.history %}
+  <h2 class="h5">Recorded evidence</h2>
+  <ul class="list-group mb-4">
+    {% for event in position.history %}
+    <li class="list-group-item">
+      <strong>{{ event.label }}</strong> · {{ event.date|date:"d/m/Y" }}
+      <div>{{ event.reference }}{% if event.recipient %} · {{ event.recipient }}{% endif %}{% if event.amount %} · ₹{{ event.amount|indian_money }}{% endif %}</div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if can_record %}
+  <h2 class="h5">Record an event</h2>
+  <p class="text-muted">Keep the supporting postal record, claim, payment receipt or treasury evidence with the sale records.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Save evidence</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
