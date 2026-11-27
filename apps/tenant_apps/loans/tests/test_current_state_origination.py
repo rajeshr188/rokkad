@@ -1271,6 +1271,62 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
     def test_owner_ui_releases_to_borrower_after_ticket_loss(self):
         self._owner_ui_completes_loan_journey(lost_ticket=True)
 
+    def test_cash_reports_withhold_totals_when_current_state_cash_is_outside_their_scope(
+        self,
+    ):
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from .test_statutory_notices import on_day
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        options = dict(
+            as_of_date=self.today, start_date=self.today, query=loan.loan_number
+        )
+        daybook = get_owner_report(section="cash_daybook", **options)
+        self.assertFalse(daybook["rows"])
+        self.assertEqual(daybook["totals"][4:11], (None,) * 7)
+        self.assertIn("Current-state loan activity", " ".join(daybook["warnings"]))
+        month = get_owner_report(section="monthly_business", **options)
+        amounts = {row["cells"][0]: row["cells"][1] for row in month["rows"]}
+        self.assertIsNone(amounts["Actual cash paid"])
+        self.assertIsNone(amounts["New loan payouts recorded"])
+        self.assertEqual(
+            get_owner_report(
+                section="cash_daybook", **(options | {"query": "missing"})
+            )["totals"][4:11],
+            (0,) * 7,
+        )
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse(
+            "workspace_loans:pawn_loan_report_export",
+            args=[self.tenant.slug, "cash_daybook", "csv"],
+        )
+        response = client.get(
+            url, {"q": loan.loan_number, "as_of": self.today, "from_date": self.today}
+        )
+        self.assertContains(
+            response, "Current-state loan activity falls in this period."
+        )
+        next_day = self.today + timedelta(days=1)
+        with on_day(next_day):
+            payment = record_current_state_payment(
+                loan.pk,
+                actor=self.actor,
+                payment_date=next_day,
+                principal_paid=100,
+                expected_revision=loan.current_balance.revision,
+                recognize_interest=False,
+            )
+            self.assertEqual(payment.total_paid, 100)
+            receipts_only = get_owner_report(
+                section="cash_daybook",
+                as_of_date=next_day,
+                start_date=next_day,
+                query=loan.loan_number,
+            )
+            self.assertIsNone(receipts_only["totals"][4])
+
     def test_form_e_includes_current_pledge_and_dated_activity(self):
         from types import SimpleNamespace
 
