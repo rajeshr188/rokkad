@@ -75,14 +75,15 @@ activating the replacement.
 Start with **read-only** `check_pawn_series_chronology --workspace-id <id>`
 on a verified isolated copy. Use `--summary-only` for counts without record
 identifiers. It compares stored numbers with current formatting, reports
-unknown formats, missing configuration, out-of-range numbers, future dates
-and adjacent date inversions. Same-day numbering is valid. A parseable
+unknown formats, missing configuration, out-of-range numbers, missing or future
+issue dates and adjacent date inversions. Same-day numbering is valid. A parseable
 number is a migration candidate, never proof of its original configuration.
 Use the issue report to reconcile with the original register. Never remap,
 renumber, change dates or infer absent paper records from gaps.
 
-Next introduce nullable numeric identity alongside the printable reference,
-prove the backfill and uniqueness, then route issuance, correction, series
+Migration `0114` adds nullable numeric identity alongside the printable reference
+and enforces uniqueness within a series. It does not auto-populate the field.
+Next prove a reviewed backfill, then route issuance, correction, series
 configuration and workbook validation through one lock order and chronology
 contract. Preserve release numbering and scoped lookups and reprints while
 reviewing workspace-wide uniqueness consumers. Switch suggestions only once

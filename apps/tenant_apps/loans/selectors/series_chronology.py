@@ -48,6 +48,7 @@ def inventory_series_chronology(workspace_id, *, summary_only=False):
         missing_sequence=0,
         unparseable_number=0,
         above_configured_range=0,
+        missing_issue_date=0,
         future_issue_date=0,
         reversed_date_boundaries=0,
     )
@@ -61,7 +62,9 @@ def inventory_series_chronology(workspace_id, *, summary_only=False):
 
     for series, loan, reference, day in rows.iterator(chunk_size=2000):
         counts["numbered_loans"] += 1
-        if day > today:
+        if day is None:
+            flag("missing_issue_date", series, loan)
+        elif day > today:
             flag("future_issue_date", series, loan)
         if series not in sequences:
             flag("missing_sequence", series, loan)
@@ -74,7 +77,8 @@ def inventory_series_chronology(workspace_id, *, summary_only=False):
         counts["parsed_numbers"] += 1
         if number > maximum:
             flag("above_configured_range", series, loan)
-        dates_by_series[series].append((number, loan, day))
+        if day is not None:
+            dates_by_series[series].append((number, loan, day))
 
     for series, records in dates_by_series.items():
         records.sort()
