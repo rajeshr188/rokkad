@@ -918,7 +918,7 @@ def _audit(
     to_state=None,
     metadata=None,
 ):
-    LoanChangeLog.objects.create(
+    return LoanChangeLog.objects.create(
         loan=auction.loan,
         event_kind=event_kind.value,
         from_state=from_state or auction.loan.state,

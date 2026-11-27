@@ -133,6 +133,7 @@ from apps.tenant_apps.loans.web.pawn_auction_actions import (
     pawn_loan_auction_initiate,
     pawn_loan_auction_reverse,
     pawn_loan_auction_start,
+    pawn_loan_auction_surplus,
 )
 
 from apps.tenant_apps.loans.web.pawn_renewal_actions import (

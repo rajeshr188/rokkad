@@ -1203,6 +1203,37 @@ class CurrentPawnAuctionSaleForm(PawnAuctionCompletionForm):
             self.fields[name].widget.attrs["class"] = "form-check-input"
 
 
+class PawnAuctionSurplusForm(forms.Form):
+    action = forms.ChoiceField(label="Event")
+    occurred_on = forms.DateField(label="Actual event date", widget=forms.DateInput(attrs={"type": "date"}))
+    amount = forms.DecimalField(
+        label="Actual amount", max_digits=18, decimal_places=2, min_value=Decimal("0.01"),
+        required=False, help_text="Enter the full amount for a money order, return, payment or deposit.",
+    )
+    reference = forms.CharField(max_length=255, label="Evidence reference")
+    recipient = forms.CharField(
+        max_length=255, required=False, label="Verified pawn-ticket holder",
+        help_text="For a demand or payment to the ticket holder, enter their name.",
+    )
+    confirmed = forms.BooleanField(label="I checked the supporting records and confirm this already happened.")
+    no_demand_confirmed = forms.BooleanField(
+        label="I confirm the surplus is unpaid and no demand was received within six months of the sale.",
+        required=False,
+    )
+
+    def __init__(self, *args, choices, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["action"].choices = (("", "Choose an event"), *choices)
+        self.fields["action"].widget.attrs["class"] = "form-select"
+        self.fields["confirmed"].widget.attrs["class"] = "form-check-input"
+        if "DEPOSITED" in dict(choices):
+            self.fields["no_demand_confirmed"].widget.attrs["class"] = "form-check-input"
+        else:
+            del self.fields["no_demand_confirmed"]
+        for name in ("occurred_on", "amount", "reference", "recipient"):
+            self.fields[name].widget.attrs["class"] = "form-control"
+
+
 class PawnRenewalForm(forms.Form):
     successor_product_version = forms.ModelChoiceField(
         queryset=LoanProductVersion.objects.none(), label="New loan product"

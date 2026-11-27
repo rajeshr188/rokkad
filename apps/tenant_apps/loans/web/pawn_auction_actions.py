@@ -4,7 +4,9 @@ import uuid
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.tenant_apps.loans.access import loans_setup_required
@@ -13,6 +15,7 @@ from apps.tenant_apps.loans.forms import (
     CurrentPawnAuctionSaleForm,
     PawnAuctionCompletionForm,
     PawnAuctionInitiateForm,
+    PawnAuctionSurplusForm,
     PawnReversalForm,
     PawnTransitionReasonForm,
 )
@@ -24,6 +27,12 @@ from apps.tenant_apps.loans.services import (
     initiate_pawn_loan_auction,
     reverse_pawn_loan_auction,
     start_pawn_loan_auction,
+)
+from apps.tenant_apps.loans.services.auction_surplus import (
+    SURPLUS_ACTIONS,
+    allowed_surplus_actions,
+    auction_surplus_position,
+    record_auction_surplus,
 )
 
 
@@ -192,6 +201,34 @@ def pawn_loan_auction_complete(request, auction_pk):
             if current else "Recovery must exactly clear the canonical debt."
         ),
         {"auction": auction},
+    )
+
+
+@loans_setup_required
+def pawn_loan_auction_surplus(request, auction_pk):
+    auction = _pawn_auction_for_workspace(request, auction_pk)
+    position = auction_surplus_position(auction)
+    if position is None:
+        raise Http404
+    available = allowed_surplus_actions(position, as_of_date=timezone.localdate())
+    choices = SURPLUS_ACTIONS if request.method == "POST" else available
+    form = PawnAuctionSurplusForm(
+        request.POST if request.method == "POST" else None,
+        choices=[(key, SURPLUS_ACTIONS[key]) for key in choices],
+    )
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data.copy()
+        data.pop("confirmed")
+        try:
+            record_auction_surplus(auction.pk, actor=request.user, **data)
+        except (PawnAuctionError, ValidationError) as exc:
+            form.add_error(None, str(exc))
+        else:
+            messages.success(request, "Surplus evidence recorded.")
+            return redirect("workspace_loans:pawn_loan_auction_surplus", request.workspace.slug, auction.pk)
+    return render(
+        request, "loans/pawn/auction_surplus.html",
+        {"auction": auction, "position": position, "form": form, "can_record": available or form.is_bound},
     )
 
 

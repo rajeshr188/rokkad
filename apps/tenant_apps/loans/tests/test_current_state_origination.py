@@ -1371,6 +1371,85 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertIn("Surplus payable INR 105", text)
             self.assertIn("Signed catalogue S-1", text)
             self.assertEqual(client.get(memo_url).content, memo.content)
+            surplus_url = reverse("workspace_loans:pawn_loan_auction_surplus", args=[self.tenant.slug, auction.pk])
+            self.assertContains(client.get(detail_url), surplus_url)
+            self.assertContains(client.get(surplus_url), "Money order due by")
+            money_order = {
+                "action": "MONEY_ORDER_SENT", "occurred_on": (sale_date + timedelta(days=1)).isoformat(),
+                "amount": "105.00", "reference": "Money order M-1", "confirmed": "on",
+            }
+            self.assertRedirects(client.post(surplus_url, money_order), surplus_url)
+            self.assertRedirects(client.post(surplus_url, money_order), surplus_url)
+            self.assertRedirects(client.post(surplus_url, money_order | {
+                "action": "MONEY_ORDER_PAID", "reference": "Confirmed delivery D-1",
+            }), surplus_url)
+            self.assertContains(client.get(surplus_url), "Money order paid to borrower")
+            self.assertEqual(loan.change_log.filter(event_kind="AUCTION_SURPLUS_RECORDED").count(), 2)
+            self.assertEqual(client.get(memo_url).content, memo.content)
+
+    def test_auction_surplus_returns_demands_and_unclaimed_deposit(self):
+        from uuid import uuid4
+
+        from django.db import DatabaseError, connection, transaction
+
+        from apps.tenant_apps.loans.models import PawnLoanAuction
+        from apps.tenant_apps.loans.services.auction_surplus import auction_surplus_position, record_auction_surplus
+        from apps.tenant_apps.loans.services.pawn_auctions import PawnAuctionError
+
+        auctions = []
+        for ref in ("claim", "deposit"):
+            loan = originate_current_state_loan(self.command(), actor=self.actor)
+            auction = PawnLoanAuction.objects.create(
+                workspace=self.tenant, loan=loan, state="COMPLETED", auction_number=f"SALE-{ref}",
+                attempt_number=1, request_key=f"sale-{ref}", buyer_name="Fictional buyer",
+                notice_date=self.today - timedelta(days=45), scheduled_date=self.today,
+                completed_at=native.timezone.now(), recovery_amount=500, principal_amount=500,
+                interest_amount=0, fee_amount=0,
+                current_state_sale={"effective_date": self.today.isoformat(), "surplus": "105.00"},
+            )
+            auctions.append(auction)
+
+        def record(auction, action, day, **overrides):
+            data = {"occurred_on": day, "reference": f"Evidence for {action}", **overrides}
+            with patch("django.utils.timezone.localdate", return_value=self.today + timedelta(days=200)):
+                return record_auction_surplus(auction.pk, action=action, actor=self.actor, **data)
+
+        claimed, unclaimed = auctions
+        for auction in auctions:
+            record(auction, "MONEY_ORDER_SENT", self.today + timedelta(days=1), amount=105)
+        limit = auction_surplus_position(unclaimed)["demand_through"]
+        next_day = limit + timedelta(days=1)
+        with self.assertRaisesMessage(PawnAuctionError, "preceding evidence"):
+            record(unclaimed, "DEPOSITED", next_day, amount=105, no_demand_confirmed=True)
+        for auction in auctions:
+            record(auction, "MONEY_ORDER_RETURNED", self.today + timedelta(days=10), amount=105)
+        record(claimed, "DEMAND_RECEIVED", limit, recipient="Verified holder")
+        with self.assertRaisesMessage(PawnAuctionError, "recorded demand blocks"):
+            record(claimed, "DEPOSITED", next_day, amount=105, no_demand_confirmed=True)
+        with self.assertRaisesMessage(PawnAuctionError, "recipient must match"):
+            record(claimed, "CLAIM_PAID", next_day, amount=105, recipient="Different holder")
+        record(claimed, "CLAIM_PAID", next_day, amount=105, recipient="Verified holder")
+        self.assertEqual(auction_surplus_position(claimed)["outstanding"], 0)
+        with self.assertRaisesMessage(PawnAuctionError, "full six-month"):
+            record(unclaimed, "DEPOSITED", limit, amount=105, no_demand_confirmed=True)
+        with self.assertRaisesMessage(PawnAuctionError, "Confirm the surplus is unpaid"):
+            record(unclaimed, "DEPOSITED", next_day, amount=105)
+        deposit = record(unclaimed, "DEPOSITED", next_day, amount=105, no_demand_confirmed=True)
+        self.assertEqual(auction_surplus_position(unclaimed)["outstanding"], 0)
+        self.assertNotIn("AUTHORITY_NOTIFIED", auction_surplus_position(unclaimed)["events"])
+        record(unclaimed, "AUTHORITY_NOTIFIED", next_day)
+        role = "surplus_guard_" + uuid4().hex[:12]
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(f"CREATE ROLE {role} NOLOGIN NOSUPERUSER NOBYPASSRLS")
+            cursor.execute(f"GRANT USAGE ON SCHEMA public TO {role}")
+            cursor.execute(f"GRANT SELECT, UPDATE ON loans_loanchangelog TO {role}")
+            cursor.execute(f"SET LOCAL ROLE {role}")
+            self.assertTrue(LoanChangeLog.objects.filter(pk=deposit.pk).exists())
+            with self.assertRaisesMessage(DatabaseError, "append only"), transaction.atomic():
+                LoanChangeLog.objects.filter(pk=deposit.pk).update(reason="Overwrite")
+            cursor.execute("RESET ROLE")
+            cursor.execute(f"DROP OWNED BY {role}")
+            cursor.execute(f"DROP ROLE {role}")
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,

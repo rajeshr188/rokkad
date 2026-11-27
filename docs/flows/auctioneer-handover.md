@@ -62,9 +62,20 @@ permitted costs. Use this workflow when the proceeds were received on the sale
 date and net proceeds cover the accepted debt. The matched debt recovery
 closes the loan alongside the custody change. Any excess is retained as a
 separate surplus amount. Keep external originals. The sale memo shows the
-breakdown and its evidence references. Shortfalls, later remittance,
-surplus payment or deposit, and corrections after a recorded sale need
-their own reviewed workflows.
+breakdown and its evidence references.
+
+For positive surplus, open **Review surplus** on the completed auction. Record
+the external notice and the money order sent to the borrower. The page shows
+the 30-day deadline and the six-month demand period. Record payment or the
+returned money order from the actual postal evidence. For a returned order,
+record a timely demand and subsequent full payment to the verified holder of
+the pawn ticket. For an unpaid, unclaimed surplus, record the State Government
+revenue deposit after six months and then record the licensing-authority
+intimation separately. A timely demand or a money order with an unknown
+outcome blocks deposit. Keep payment, postal and treasury originals.
+
+Shortfalls, later remittance, prior-deficit offsets, and corrections after
+a recorded sale need their own reviewed workflows.
 
 See [statutory notices](statutory-auction-notices.md) and
 [the architecture decision](../adr/2026-09-30-auctioneer-handover-reconciliation.md).
