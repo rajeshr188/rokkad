@@ -3,28 +3,44 @@ import unicodedata
 from collections import defaultdict
 
 from django.db import connection
-from apps.orgs.models import Company
+from django.db.models import Q
 
+from apps.orgs.models import Company
 from apps.tenant_apps.loans import models as m
 
 
 def identity(value):
     return " ".join(unicodedata.normalize("NFKC", str(value)).split()).casefold()
 
-def ticket_reference_index(workspace_id):
+
+def ticket_reference_index(workspace_id, series_id):
+    """Known register references and unassigned archive references."""
     numbers = {
         identity(number)
-        for number in m.PawnLoan.objects.filter(workspace_id=workspace_id)
-        .exclude(loan_number__isnull=True).values_list("loan_number", flat=True)
+        for number in m.PawnLoan.objects.filter(
+            workspace_id=workspace_id, series_id=series_id
+        )
+        .exclude(loan_number__isnull=True)
+        .values_list("loan_number", flat=True)
     }
     for reference in m.HistoricalLoanEvidence.objects.filter(
-        workspace_id=workspace_id
+        Q(financial_admission__isnull=True)
+        | Q(financial_admission__loan__series_id=series_id),
+        workspace_id=workspace_id,
     ).values_list("search_loan_number", flat=True):
         if reference is not None:
             numbers.add(identity(reference))
-    paths = ("source__number", "loan__number", "loan__loan_number", "review__source__number", "history__number")
+    paths = (
+        "source__number",
+        "loan__number",
+        "loan__loan_number",
+        "review__source__number",
+        "history__number",
+    )
     for aliases in m.HistoricalLoanImport.objects.filter(
-        workspace_id=workspace_id, loan__is_imported_closed_position=False
+        workspace_id=workspace_id,
+        loan__series_id=series_id,
+        loan__is_imported_closed_position=False,
     ).values_list(*(f"document__{path}" for path in paths)):
         numbers.update(identity(reference) for reference in aliases if reference is not None)
     return numbers

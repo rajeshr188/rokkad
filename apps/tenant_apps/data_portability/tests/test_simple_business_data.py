@@ -746,6 +746,75 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         second_sequence.refresh_from_db()
         self.assertEqual(second_sequence.next_number, 13)
 
+    def test_restore_matches_equal_printed_tickets_to_their_own_collateral_and_payments(
+        self,
+    ):
+        second_series = LoanSeries.objects.create(
+            workspace=self.tenant, license=self.license, name="Second", code="B"
+        )
+        sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
+        sequence.chronological = True
+        sequence.save(update_fields=("chronological",))
+        LoanNumberSequence.objects.create(
+            workspace=self.tenant,
+            series=second_series,
+            document_kind="PAWN_LOAN",
+            prefix=sequence.prefix,
+            width=sequence.width,
+            maximum_number=sequence.maximum_number,
+            chronological=True,
+        )
+        workbook = load_workbook(BytesIO(self.workbook()))
+        columns = SHEETS["Loans"]
+        first = dict(zip(columns, (cell.value for cell in workbook["Loans"][2])))
+        first.update(
+            license_number=self.license.license_number,
+            series_code=self.series.code,
+            product_code=self.product.product.code,
+            product_version=self.product.version,
+        )
+        for column, name in enumerate(columns, 1):
+            workbook["Loans"].cell(2, column).value = first[name]
+        second = first | {
+            "loan_id": "L-2",
+            "series_code": second_series.code,
+            "principal_outstanding": 475,
+        }
+        workbook["Loans"].append([second[name] for name in columns])
+        for sheet, description, value in (
+            ("Collateral", "description", "Second register ring"),
+            ("Payments", "principal_paid", 25),
+        ):
+            columns = SHEETS[sheet]
+            second_row = dict(zip(columns, (cell.value for cell in workbook[sheet][2])))
+            second_row.update(
+                {columns[0]: str(uuid.uuid4()), "loan_id": "L-2", description: value}
+            )
+            workbook[sheet].append([second_row[name] for name in columns])
+
+        output = BytesIO()
+        workbook.save(output)
+        apply_simple_business_data(
+            output.getvalue(),
+            config=SimpleBusinessImportConfig(workspace_id=self.tenant.pk),
+            actor=self.actor,
+        )
+        loan = PawnLoan.objects.get(series=second_series)
+        original = PawnLoan.objects.get(series=self.series)
+        self.assertEqual(loan.sequence_number, 7)
+        self.assertEqual(loan.loan_number, original.loan_number)
+        self.assertEqual(
+            loan.collateral_items.get().description, "Second register ring"
+        )
+        self.assertEqual(PawnLoanPayment.objects.get(loan=loan).principal_paid, 25)
+        self.assertEqual(PawnLoanPayment.objects.get(loan=original).total_paid, 50)
+        exported = preview_simple_business_data(
+            export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+        )
+        self.assertEqual(len({row["loan_id"] for row in exported.rows["Loans"]}), 2)
+
     def test_restore_continues_after_the_highest_issued_live_number(self):
         sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
         sequence.starting_number = sequence.next_number = 5

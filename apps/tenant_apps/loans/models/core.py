@@ -182,6 +182,8 @@ class LoanSeries(WorkspaceOwnedModel):
             ),
             None,
         )
+        if sequence and sequence.chronological:
+            return f"{self.name} ({self.code})"
         return (sequence.prefix or gettext("No prefix")) if sequence else self.name
 
 
@@ -771,7 +773,12 @@ class PawnLoan(models.Model):
             ),
             models.UniqueConstraint(
                 fields=("workspace", "loan_number"),
-                name="loans_pawn_workspace_number_uniq",
+                condition=Q(sequence_number__isnull=True),
+                name="loans_pawn_legacy_number_uniq",
+            ),
+            models.UniqueConstraint(
+                fields=("series", "loan_number"),
+                name="loans_pawn_series_printed_uniq",
             ),
             models.UniqueConstraint(
                 fields=("series", "sequence_number"),
@@ -2901,6 +2908,12 @@ class PawnLoanRenewal(models.Model):
                 name="loans_renewal_workspace_request_uniq",
             ),
         ]
+
+    @staticmethod
+    def number_for(source_loan):
+        if source_loan.sequence_number is not None:
+            return f"PAWN-RENEWAL-{source_loan.pk}"
+        return f"REN-{source_loan.loan_number}"
 
     def clean(self):
         super().clean()

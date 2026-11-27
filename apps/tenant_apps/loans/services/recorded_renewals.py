@@ -97,7 +97,7 @@ def record_admission_renewal(workspace, actor, data, key, source, row, request_k
         recording["renewal_request_sha256"] = row["request_sha256"]
     retained = [old_item.pk] if custody == "HELD" else []
     returned = [old_item.pk] if custody == "RETURNED_REPLEDGED" else []
-    number = f"REN-{source.loan_number}"
+    number = m.PawnLoanRenewal.number_for(source)
     detail = dict(renewal_number=number, mode="PAY_AND_RENEW", source_loan_id=source.pk,
         source_loan_number=source.loan_number, successor_loan_id=successor.pk, successor_loan_number=successor.loan_number,
         principal_paid=str(paid), top_up_amount=str(advance), successor_principal=str(new_principal),

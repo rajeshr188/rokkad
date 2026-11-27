@@ -203,6 +203,13 @@ class NumberingConcurrencyTests(TransactionTestCase):
                 ),
                 [(row["loan_number"], i) for i, row in enumerate(original, 1)],
             )
+            mapped = list(loans.order_by("pk").values())
+            scoped = [("loans", "0117_scope_pawn_ticket_references")]
+            executor = MigrationExecutor(target)
+            executor.migrate(scoped)
+            new_apps = executor.loader.project_state(scoped).apps
+            new_loans = new_apps.get_model("loans", "PawnLoan").objects.using(alias)
+            self.assertEqual(list(new_loans.order_by("pk").values()), mapped)
 
     _configured_setup = fixtures.PawnDraftUiTests._configured_setup
 

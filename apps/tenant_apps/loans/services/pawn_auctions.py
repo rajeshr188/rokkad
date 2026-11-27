@@ -131,10 +131,15 @@ def initiate_pawn_loan_auction(
             "Every collateral item must be in the vault before auction."
         )
     attempt = (loan.auctions.aggregate(value=Max("attempt_number"))["value"] or 0) + 1
+    auction_number = (
+        f"PAWN-AUCTION-{loan.pk}-{attempt:02d}"
+        if loan.sequence_number is not None
+        else f"AUC-{loan.loan_number}-{attempt:02d}"
+    )
     auction = PawnLoanAuction.objects.create(
         workspace=loan.workspace,
         loan=loan,
-        auction_number=f"AUC-{loan.loan_number}-{attempt:02d}",
+        auction_number=auction_number,
         attempt_number=attempt,
         request_key=request_key,
         notice_date=notice_date,

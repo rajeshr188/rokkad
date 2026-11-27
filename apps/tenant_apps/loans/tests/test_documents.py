@@ -106,6 +106,7 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
             workspace=workspace,
             workspace_id=workspace.pk,
             license=license,
+            series=SimpleNamespace(name="Main register", code="A"),
             borrower=borrower,
             borrower_id=borrower.pk,
             loan_number="PL-A-00019",
@@ -139,6 +140,7 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
             payload, layout, ()
         )
         self.assertEqual(fields["loan.source_id"].value, "PawnLoan:19")
+        self.assertEqual(fields["loan.register"].value, "Main register (A)")
         self.assertEqual(fields["borrower.source_id"].value, "Party:13")
         self.assertNotIn("approval.fingerprint", fields)
 

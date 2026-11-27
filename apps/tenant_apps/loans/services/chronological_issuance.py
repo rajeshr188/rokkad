@@ -21,7 +21,10 @@ from apps.tenant_apps.loans.selectors.series_chronology import (
 )
 from apps.tenant_apps.loans.services.action_access import require_setup_administration
 from apps.tenant_apps.loans.services.license_series import assert_series_can_issue
-from apps.tenant_apps.loans.services.recorded_numbers import reject_existing_source
+from apps.tenant_apps.loans.services.recorded_numbers import (
+    identity,
+    ticket_reference_index,
+)
 
 
 def _locked_sequence(series):
@@ -247,7 +250,10 @@ def chronological_ticket_identity(loan, *, number=None, paper_reference=""):
         loan.series, day=loan.loan_date, number=number
     )
     reference = f"{sequence.prefix}{number:0{sequence.width}d}"
-    reject_existing_source(loan.workspace_id, reference, existing_loan_id=loan.pk)
+    if identity(reference) in ticket_reference_index(loan.workspace_id, loan.series_id):
+        raise TicketNumberError(
+            "This ticket is already recorded in the register or retained in historical evidence."
+        )
     return number, reference
 
 

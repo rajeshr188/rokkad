@@ -173,7 +173,8 @@ def correct_current_state_position(
         ).exists():
             raise CurrentStateCorrectionError("Choose a borrower in this workspace.")
         if (
-            PawnLoan.objects.filter(
+            loan_number != loan.loan_number
+            and PawnLoan.objects.filter(
                 workspace_id=loan.workspace_id, loan_number=loan_number
             )
             .exclude(pk=loan.pk)
