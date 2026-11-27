@@ -18,6 +18,14 @@
       {% if loan.state == 'ACTIVE' and can_close %}<a class="btn btn-primary" href="?tab=payments&amp;action=close#close-action">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
     </div>
   </header>
+  {% if balance.release_hold_reference %}
+    <div class="alert alert-warning">Collateral release and renewal are on hold.
+      {% if can_manage_release_hold %}
+        <div>{{ balance.release_hold_reference }} · {{ balance.release_hold_reason }}</div>
+        <a href="?tab=payments&amp;action=hold#release-hold">Review hold</a>
+      {% endif %}
+    </div>
+  {% endif %}
   {% if renewed_to or renewed_from %}
   <div class="alert alert-info">
     {% if renewed_to %}<p class="mb-1">Renewed into <a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug renewed_to.successor_loan_id %}">{{ renewed_to.successor_loan.loan_number }}</a>. <a href="{% url 'workspace_loans:pawn_loan_renewal_pdf' request.workspace.slug renewed_to.pk %}">Print renewal agreement</a></p>{% endif %}
@@ -176,6 +184,20 @@
   <section class="card mb-4"><div class="card-body"><h2 class="h5">Accepted balance</h2><div class="row g-3"><div class="col"><div class="text-muted small">Principal</div>{{ balance.principal_outstanding }}</div><div class="col"><div class="text-muted small">Interest</div>{{ balance.interest_outstanding }}</div><div class="col"><div class="text-muted small">Fees</div>{{ balance.fees_outstanding }}</div><div class="col"><div class="text-muted small">As at</div>{{ balance.position_date|date:'d/m/Y' }}</div></div></div></section>
 
   {% if loan.state == 'ACTIVE' %}
+  {% if can_manage_release_hold %}
+    <details id="release-hold" class="card mb-4" {% if release_hold_form.is_bound or selected_action == 'hold' %}open{% endif %}>
+      <summary class="card-header fw-semibold">{% if balance.release_hold_reference %}Lift release hold{% else %}Record an authority restriction{% endif %}</summary>
+      <div class="card-body">
+        <p class="small text-muted">{% if balance.release_hold_reference %}Enter the reference that authorizes lifting the hold.{% else %}Enter the reference for the order that restricts delivery of the collateral.{% endif %}</p>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="{% if balance.release_hold_reference %}lift-release-hold{% else %}place-release-hold{% endif %}">
+          {{ release_hold_form.as_p }}
+          <button class="btn btn-outline-primary" type="submit">{% if balance.release_hold_reference %}Lift hold{% else %}Hold release{% endif %}</button>
+        </form>
+      </div>
+    </details>
+  {% endif %}
   {% if balance.interest_review_required %}
     <p class="alert alert-warning">A payment was voided. <a href="?tab=payments&amp;action=payoff#payoff-action">Confirm outstanding interest</a> before the next payment or settlement.</p>
   {% endif %}

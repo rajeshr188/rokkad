@@ -24,6 +24,12 @@ class PawnLoanCurrentBalance(WorkspaceOwnedModel):
     position_date = models.DateField(db_index=True)
     interest_position = models.JSONField(null=True, blank=True, editable=False)
     interest_review_required = models.BooleanField(default=False, editable=False)
+    release_hold_reference = models.CharField(
+        max_length=255, blank=True, default="", editable=False
+    )
+    release_hold_reason = models.CharField(
+        max_length=500, blank=True, default="", editable=False
+    )
     source = models.CharField(
         max_length=20,
         choices=Source.choices,

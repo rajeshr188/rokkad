@@ -52,6 +52,7 @@ LOAN_INTEREST_POSITION_COLUMNS = (
     "interest_rounding_carry",
     "interest_review_required",
 )
+LOAN_RELEASE_HOLD_COLUMNS = ("release_hold_reference", "release_hold_reason")
 
 COLLATERAL_RELEASE_COLUMNS = ("release_item_number", "returned_at")
 COLLATERAL_INTEREST_POSITION_COLUMNS = (
@@ -113,6 +114,7 @@ SHEETS = {
         *INTEREST_TERM_FIELDS,
         *LOAN_PAYOUT_COLUMNS,
         *LOAN_INTEREST_POSITION_COLUMNS,
+        *LOAN_RELEASE_HOLD_COLUMNS,
     ),
     "Collateral": (
         "collateral_id",
@@ -317,6 +319,8 @@ def _loan_rows(workspace_id, as_of_date, balances):
             interest_position.get("through"),
             interest_position.get("rounding_carry"),
             True if balance and balance.interest_review_required else None,
+            balance.release_hold_reference if balance else "",
+            balance.release_hold_reason if balance else "",
         )
 
 
