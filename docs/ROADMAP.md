@@ -8,7 +8,7 @@ tags: [roadmap, planning]
 # Roadmap
 
 [Status](STATUS.md) owns current source/release identities and the
-[active plan](plans/active.md#current-sequence) owns the selected order. This is
+[unified Pawn MVP roadmap](rokkad-mvp-unified-goal.md) owns the selected order. This is
 product direction, not a second release ledger. Earlier milestones and deployment
 claims are preserved in the [17 November snapshot](archive/context/2026-11-17/INDEX.md).
 

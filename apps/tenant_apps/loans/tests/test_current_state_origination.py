@@ -17,6 +17,7 @@ from apps.tenant_apps.loans.models import (
     LoanRiskSnapshot,
     PawnCollateralCustodyEvent,
     PawnCollateralItem,
+    PawnLoan,
     PawnLoanApprovalSnapshot,
     PawnLoanCurrentBalance,
     PawnLoanDisbursalSnapshot,
@@ -227,6 +228,40 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 ),
             ),
         )
+
+    def test_numbering_preflight_counts_existing_tickets_and_reports_reversed_dates(
+        self,
+    ):
+        from apps.tenant_apps.loans.selectors.series_chronology import (
+            inventory_series_chronology,
+        )
+
+        later_number = originate_current_state_loan(self.command(), actor=self.actor)
+        self.assertEqual(
+            inventory_series_chronology(self.tenant.pk, summary_only=True)[
+                "reversed_date_boundaries"
+            ],
+            0,
+        )
+        # Simulate an already stored, out-of-order record before any migration.
+        PawnLoan.objects.filter(pk=later_number.pk).update(
+            loan_date=self.today - timedelta(days=1)
+        )
+        report = inventory_series_chronology(self.tenant.pk)
+        self.assertEqual(report["counts"]["parsed_numbers"], 2)
+        self.assertEqual(
+            report["issues"],
+            [
+                {
+                    "kind": "reversed_date_boundaries",
+                    "series_id": self.loan.series_id,
+                    "loan_id": later_number.pk,
+                    "lower_loan_id": self.loan.pk,
+                }
+            ],
+        )
+        with self.assertRaisesMessage(ValueError, "selected Workspace context"):
+            inventory_series_chronology(self.tenant.pk + 1)
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,

@@ -1,0 +1,189 @@
+# Rokkad Cloud — unified MVP completion goal
+
+**Decision date:** 27 November 2026
+
+**Repository:** [rajeshr188/rokkad](https://github.com/rajeshr188/rokkad)
+
+**Purpose:** Implementation brief for Codex, to be adopted as the single active MVP roadmap in the repository.
+
+## Goal and operating instructions
+
+Complete Rokkad Cloud as a commercially usable digital pawn register for small Tamil Nadu pawnbrokers. Build on the current-state lending transition and existing Django/PostgreSQL workspace architecture. Deliver an intuitive, correct, portable product for a non-technical owner and counter staff, covering setup, recording, servicing, collateral, statutory operations, reporting and monitoring.
+
+Treat this document as one goal with sequenced, independently testable milestones. Work within the existing repository rather than starting another product. First inspect the latest branch, read project instructions, establish the current baseline, and reconcile the current-state ADR, existing work and any already-implemented numbering changes with this brief. The earlier source review was of main at 0db7215; verify the actual branch and HEAD before changing anything.
+
+Create or update the canonical roadmap in the repository and maintain its status and acceptance results. Add concise domain, statutory traceability and UX specifications as supporting documents using existing documentation conventions. Avoid parallel plans. For each milestone, inspect actual behavior, classify existing components as retain/simplify/complete/defer/retire, identify data dependencies, implement the smallest complete vertical slice, run targeted tests and record outcomes. Use reviewable branches/commits or PRs according to the repository workflow. Keep continuing through recoverable blockers. Stop for genuine product decisions, legally material ambiguities or irreversible production actions. Do not deploy or run destructive production migrations merely because implementation is complete.
+
+## Settled product decisions
+
+- Rokkad is an owner-operated digital pawn register, financial calculator, monitoring assistant, document system and portable store of accepted business records.
+- Use the existing current-state lending architecture: canonical current balances, actual payments and custody records, explicit atomic corrections with concise actor/time/reason/before-after history.
+- Workspace isolation, roles and authorization, transactional integrity, issued documents and required records remain foundational.
+- Series defines loan numbering and chronology. Lending settings provide suggestions. Saved loan and collateral terms establish the actual agreement. Calculators compute from these facts. Monitoring evaluates the current portfolio.
+- Keep workspace → licence → series hierarchy for both register identity and lending defaults. Keep separate current monitoring settings.
+- Historical paper loans and ordinary counter loans use the same basic record and servicing contract. Preserve actual business dates and original agreements, regardless of entry time.
+- Reuse tested domain calculations and existing useful workflow/document capabilities. Prefer explicit models and functions over generic engines, duplicated permanent paths and unnecessary evidence layers.
+- Scope is Rokkad Cloud's pawn-lending MVP. Preserve unrelated working capabilities and their data; defer wider ERP/accounting/product expansion except the necessary cashbook and pawn operations.
+- The final thorough cleanup occurs only after functional MVP review and owner acceptance. Removing superseded code safely within a milestone is appropriate when its replacement is verified.
+
+## Phase 0 — Baseline, domain and statutory workflow definition
+
+Inspect the repository, current-state rollout, live and historical creation/servicing paths, models, settings, documents, reports, imports, permissions and tests. Produce a concise coverage matrix indicating verified working, partial, missing, blocked or deferred. Do not infer functionality from filenames alone.
+
+Define workflows for licence/series setup and expiry, borrowers and owners of pledged articles, counter disbursement, historical entry, collateral custody, payments, release, renewal/top-up, reminders, overdue management, exceptional redemption, auction, sale proceeds and surplus, corrections, daily cash and statutory returns. For each record actor, entry facts, rules, action/result, financial effects, documents, dates, exceptional cases and acceptance examples.
+
+Use the Tamil Nadu Pawnbrokers Act, 1943, associated Rules, applicable amendments, notifications and local directions. Establish a traceability matrix linking legal provision, trigger, required data, responsible actor, output, signing/service/retention, current implementation, gap, acceptance evidence and any unresolved legal review. Distinguish statutory requirements, discretionary business settings and internal operational conveniences. Verify authoritative current sources and obtain informed review where necessary; do not hard-code a guessed legal interest limit or treat configurable terms as permission to violate applicable requirements.
+
+Sources to start:
+- [Act, India Code](https://www.indiacode.nic.in/bitstream/123456789/20521/1/1943tn23.pdf)
+- [Tamil Nadu government Rules PDF](https://www.cra.tn.gov.in/tnscs/Files/act/003b_Tamil%20Nadu%20Pawnbrokers%20Rules%201943.pdf) (previous fetch timed out; verify afresh)
+- [Rules reference copy](https://indiankanoon.org/doc/77133003/)
+- Existing repo ADR docs/adr/2026-11-21-current-state-lending-architecture.md and docs/plans/statutory-forms-and-notices.md.
+
+Acceptance: agreed workflow map; current repository coverage; concrete implementation gaps; verified legal source references or explicitly tracked open questions. Begin UX journey sketches now; implement and validate UI with each vertical slice rather than delaying it.
+
+## Phase 1 — Licence, series, numbering and chronological integrity
+
+Series configuration: parent licence, name, optional prefix, digit padding, minimum and maximum integer sequence, locked flag. Store numeric sequence independently of display formatting; ensure printable identities remain unambiguous within their licence/series context. Use database uniqueness equivalent to (series_id, sequence_number).
+
+Suggestions:
+- Empty series: minimum number. Ordinary counter entry: maximum recorded sequence + 1, with today's business date if valid.
+- Number-first historical entry: show inclusive permissible issuance dates from the closest lower and higher recorded numbers. Apply only the available boundary. Suggest a sensible date within that range; the owner confirms the actual date.
+- Date-first historical entry: suggest the lowest unused compatible sequence in the configured range; allow another valid choice. Ordinary counter entry prefers the next sequential number. If no compatible number exists, explain why.
+- Suggestions are editable. Preserve deliberate user selections and surface conflicts rather than silently changing them.
+- No persistent number counter, reservation, optional starting number or cutover field. During partial paper migration, suggestions reflect known digital records; owner confirms the actual paper number and may enter the next live number manually. Subsequent suggestions advance naturally. Unrecorded gaps may correspond to paper tickets.
+
+Invariant: for any saved loans A and B in the same series, if A.sequence < B.sequence, A.loan_date <= B.loan_date. Same-day loans are valid. Actual issuance date is distinct from created_at. Loan dates cannot be in the future. Release dates independently reflect actual redemption and may be out of issuance order. Validate both date and number on every relevant write, including corrections and bulk import. If data already violates the invariant, identify conflicts and preserve original records for owner reconciliation; never silently renumber or alter dates.
+
+Protect issued numbers and series identity from ordinary reassignment, reuse, deletion or overwrite, including cancelled/released loans. Protect prefix/padding after issuance and restrict range changes to preserve existing identities. Lock prevents additional loan recording, including historical entries; servicing remains available. Date corrections preserve chronology. Serialize chronology- and number-changing writes within each series, including lock/range changes, and validate transactionally with uniqueness constraints. Handle race conflicts intelligibly.
+
+Derive capacity, used count, unused count, gaps, last number/date, remaining sequential capacity and next suggestion. Distinguish locked, sequentially exhausted (earlier gaps may remain), fully exhausted and open. Avoid redundant stored states.
+
+Acceptance: empty/new/same-day cases, date-first and number-first, backfill between neighbors, invalid date boundary, cross-series independence, paper jump, duplicate and concurrent writes, locked/exhausted series, retained released numbers, corrections, batch conflict handling, export/import fidelity. Verify database migration of existing formatting and identities.
+
+## Phase 2 — Lending settings and agreed terms
+
+Retain workspace, licence and series hierarchy with field-level inheritance: series override > licence override > complete workspace defaults. Use one simple scoped settings representation where practical, distinguish inherited from explicit false/zero, constrain scopes to their parent workspace, and centralize resolution. Settings UI shows effective value and its origin, permits override and reset to inherit.
+
+Consolidate existing economic policies, metal rates, fees, product/version dependencies and calculation parameters around actual operational requirements. Retain supported relevant defaults: metal-specific interest rates, tenure, interest method, minimum first-month period, partial-month method and slab parameters, capitalization if required by supported agreements, rounding, advances/charges, origination valuation and LTV guidance/exception handling. Verify applicable legal constraints. Avoid introducing new configurable dimensions without a concrete requirement.
+
+Save actual agreed contractual terms directly on the loan and each collateral. Collateral principal and agreed rate are authoritative; loan principal is the sum of allocations; loan effective rate is principal-weighted and calculated precisely. Interest is computed from individual allocations and agreed rules, with explicit rounding and handling of mixed metals. Preserve sufficient parameters to calculate correctly over the loan's life. Settings changes affect subsequent suggestions in inheriting scopes while existing agreements retain recorded terms. Historical entry accepts actual terms without reconstructing old policies or product versions. Overrides are explicit, authorized and validated.
+
+Replace effective-dated policy/revision management for ordinary entries with editable settings and lightweight change history. Reuse legacy policy data and calculation contracts during migration where necessary for correctness; reconcile historical and existing loans, preserve prior terms and issued documents, flag genuinely unknown terms rather than infer them from today's defaults. Retire policy reviews, revision chains and obsolete product paths after dependency verification.
+
+Acceptance: inheritance and independent fields, reset, zero/false, overrides, concurrent saves, mixed gold/silver and any supported metals, unchanged existing loan calculations after settings update, historical entry, renewals, export/import, authentic policy-data migration and authorization.
+
+## Phase 3 — Calculation and servicing
+
+Use recorded contractual facts, collateral allocations, accepted current balances and relevant payment records in a deterministic, common calculator. Reuse proven interest calculation methods. Resolve the limited legacy-only current-state payoff suggestion found in the prior source review. Provide date-based payoff estimates for current-state loans, including historical entry and current counter loans.
+
+Define interest calculation boundaries, minimum periods, partial-month methods, rounding, advances, accrual/recognition dates, principal changes, interest paid, and corrections. Explicitly handle partial repayments across differently priced collateral: use a documented allocation rule or operator allocation that preserves item-level correctness. Prevent double-counting against accepted balance positions; do not invent unavailable pre-migration payment history. Clarify how opening balances and dates are confirmed. Keep one operational balance authority and avoid permanent event replay/parallel financial ledgers.
+
+Complete search, payment collection and receipt, settlement estimate, actual payment and release date, redemption/custody handover, renewal/top-up and relevant bulk workflows. Preserve actual cash and payment history, no duplicate settlement on retry, and release only after applicable settlement and eligibility checks. A release retains the original loan number. Historical financial corrections are authorized and logged.
+
+Acceptance: worked examples for supported calculation conventions, mixed-metal principal changes, zero/partial/full payments, as-of dates, accepted balance boundaries, release and renewal, cash movement, stale/conflicting submission, rounding and migrated loan comparison. Have the owner review representative calculation results before declaring this phase accepted.
+
+## Phase 4 — Complete pawn lending workflows
+
+Reuse existing working borrower, collateral/custody, communications, auction and handover features where appropriate; verify their compatibility with current-state records. Close missing or incomplete paths identified in phase 0.
+
+Ordinary flow: select licence/series → number/date → select/create borrower → collateral/terms → confirm paid-out record → pawn ticket. Historical paper records are actual past events and must not be counted as today's new cash payout.
+
+Support everyday payments, individual and bulk redemption, documents, reminders, loan renewals/top-up, overdue review, collateral custody and corrections. For special scenarios expose contextual actions: lost ticket; agent/representative; death/legal representative; assignment/transfer; third-party ownership claim; court/police restrictions; notices and prescribed declarations. Validate exact requirements under Section 8 and associated Rules; capture actual signed documents or service facts where applicable.
+
+For unredeemed pledges, implement or complete eligible auction workflow according to verified statutory requirements: notices, auctioneer handover, catalogue, readiness, actual sale, recovery, charges, surplus and unclaimed surplus handling. Keep redemption possible where legally appropriate; preserve actual dates and external evidence. Do not fabricate authority approvals, signatures or service outcomes. Ordinary reminders are distinct from prescribed notices.
+
+Acceptance: each workflow demonstrated with fictional records via its normal UI entry point, including exception and failure cases, permissions, correct balances/custody and applicable outputs. Where a legally material path is unresolved, track it explicitly and do not claim that the product supports it fully.
+
+## Phase 5 — Statutory documents, registers and cashbook
+
+Implement and verify the current requirements from phase 0 against existing statutory forms/notice plan. Candidate inventory (verify current authoritative wording and applicability):
+- Licence application (Form A) and authority-issued licence (Form B; record/attach actual issued licence).
+- Special redemption declarations/notices (Forms C, D, D-1 through D-8).
+- Pledge book (E), pawn ticket (F), sale book (G), redemption receipt (H).
+- Account-copy certification (I/J), passbook (K), auctioneer register (L, responsible auctioneer), half-yearly return (M).
+- Cashbook with actual cash balance and reconciliation; receipt for payments; statement of account; auction notices/catalogues and surplus notices.
+- Applicable bilingual wording, signature fields, prescribed layout, retention, inspection and access requirements.
+
+Generate report outputs from canonical business records, reconcile original issuance dates/amounts, actual payments and actual redemption/sale dates. Preserve issued document integrity and required retention. Imported historical records must disclose missing data rather than fabricate. Clearly identify draft/issued documents and actual signatures or external approvals. Ensure individual and bulk printing, paper-friendly layouts, authorized exports and practical corrections. Cashbook should be a straightforward operational cash register with opening balance, cash in/out, non-loan cash entries, closing actual cash and reconciliation, enough for applicable statutory requirements; avoid broad general-ledger redesign.
+
+Acceptance: authoritative form/field matrix; fictional populated samples and physical print review (including Tamil as required); half-yearly return reconciled to recorded advances and principal/interest recoveries; cashbook reconciliation; past/current/closed/auction loans and partial migration cases; inspection access, retention, archival and reprint correctness. Record any required professional/local authority review before production use.
+
+## Phase 6 — Monitoring and business reporting
+
+Keep current monitoring settings independent of agreed loan terms. Simplify current risk and valuation rules, retain useful thresholds, maturity/overdue classification, current LTV, price/appraisal freshness, and action-oriented views. Prefer calculation from current records and rates where practical; measure performance before retaining/adding background or cached assessment machinery. If cached, treat assessment as replaceable and invalidate relevant changes. Verify live rate changes and stale/missing data behavior.
+
+Provide owner dashboard, daily activity (recorded versus business dates where meaningful), portfolio outstanding principal/interest, recoveries, borrowers, collateral holdings and custody, gold/silver exposure, maturity/overdue and LTV risks, licence/series statistics, cash movement and interest received. Reconcile each total against canonical records and support useful filters, drill-down and exports. Keep statutory reports separately identifiable.
+
+Acceptance: representative multi-licence/series portfolio, closed vs active distinctions, valuation changes, stale rates, repayment/release/correction updates, reconciled reports, practical responsiveness on approximately 1,000–5,000 active loans and existing larger supported workloads where feasible.
+
+## Phase 7 — Data portability and operational recovery
+
+Preserve and simplify the current-state XLSX contract. Inspect existing workbook implementation and review shared exchange format where provided. Data exchange must include the records necessary for accurate relationships, licence/series identity, sequence/date, borrower, collateral, agreed terms, active/closed loans, payments, accepted balances/dates, relevant rates/settings and required operational data. Document columns, types, units, keys, validation and version. Where attachments/issued statutory documents require separate backup, document and test their inclusion through the appropriate recovery mechanism.
+
+Support onboarding from historical paper records, validated whole-workbook import into a prepared empty workspace, atomic application and clear row-level errors (duplicates, chronology, invalid dates, referential errors, totals). Preserve original terms and identities. Avoid silent overwrite/renumbering or fabricated history. Keep non-overwrite exchange behavior. Reconcile exports with original records and test actual restore, including relevant files and settings, permissions and workspace isolation. Distinguish portable exchange from full recovery where their contents differ.
+
+Acceptance: export → import → export round trip, no silent loss or duplication, invalid batch rollback, prior/current records, mixed rates/terms, series chronology, closed loans, payment and custody integrity, reconciled totals, documented backups and successful restoration in a safe test environment.
+
+## Phase 8 — Product UX, navigation and usability
+
+Design around the actual domain workflows; validate each slice as it is completed, then unify the experience. Retain appropriate Django/Bootstrap/htmx conventions and responsive layouts. User priorities: clear terminology, minimal steps, predictable navigation, immediate feedback, focus, keyboard-friendly counter operations, mobile/responsive support and practical printing.
+
+Primary navigation: Home, Loans, Borrowers, Monitoring, Cashbook, Reports, Settings. Provide clear licence/series context and accessible selection. Home should expose Record loan, Receive payment, Release pledge, Find borrower and Print as useful quick actions. Loan details unify borrower, collateral/custody, agreed terms, balances, calculator, payment history, servicing actions, documents and special actions. Use contextual menus/sections for rare cases and simple settings inheritance controls. Support onboarding from first business, licence, series and lending defaults to first loan. Provide clear empty states, errors, success states, loading feedback and recovery from stale submissions.
+
+Create a coherent UX specification with navigation, screen map, key journeys, interaction details and acceptance criteria. Conduct real browser walkthroughs for first-time and returning operators using fictional data, including bulk and print workflows, errors and responsive layouts. Improve confusing paths instead of adding explanatory burden. Assess actual missing screens and reuse appropriate components.
+
+Acceptance: owner can independently set up and complete ordinary workflows with minimal friction, finds exceptional actions and reports, recovers from errors, and can confidently understand numbers, dates, terms, balances and printed outputs.
+
+## Phase 9 — MVP review and pilot acceptance
+
+Run integrated acceptance against the current branch. Verify:
+- Workspace isolation and authorization across normal routes and imports/exports.
+- Number/date invariants, saved agreed terms, financial calculations, payment and custody consistency.
+- End-to-end business journeys and exact statutory coverage matrix, with unresolved obligations identified explicitly.
+- Migration on representative existing data in a safe environment, backup/restore, report reconciliation and unchanged earlier issued documents.
+- Relevant Django/PostgreSQL regression suite, migrations/checks, concurrent operations, browser journeys, real-world print samples and performance.
+- Onboarding and commercial access/billing foundations already required by the existing product; verify readiness and explicitly track any blockers rather than invent new monetization initiatives.
+
+Prepare a concise MVP acceptance report with evidence, remaining known limitations, release readiness, reconciliation and rollback/recovery considerations. Seek owner review and explicit agreement that the MVP scope and behavior are settled before final cleanup. If accepted, proceed to the final phase. Do not count incomplete statutory obligations as delivered.
+
+## Phase 10 — Thorough post-acceptance cleanup
+
+After owner acceptance of the integrated MVP, establish a fresh baseline and do a repository-wide cleanup with the accepted product contract as the reference.
+
+- Inventory obsolete origination/lifecycle paths, superseded counters and sequence mechanisms, policy/version/review abstractions, legacy readers/writers, unused forms/views/routes/templates, dead tasks, duplicated selectors/services/helpers, unnecessary dependencies and stale docs/tests.
+- Trace actual callers, migrations, operational scripts, stored data and externally referenced routes. Remove retired code and redundant abstractions where verified safe. Keep required historical readers, data, legal records and compatibility until a proven migration/reconciliation and retention review makes removal safe.
+- Consolidate duplicate calculation and validation logic while preserving behavior. Align model constraints, permission checks, RLS, settings, navigation, docs and tests with the accepted contract.
+- Clean migrations only where safe for the actual deployment history; never rewrite applied production migrations or discard production data just to make the history tidy. Use forward migrations and verified backups for destructive schema changes.
+- Remove obsolete plans or mark superseded decisions historical according to project conventions. Establish one canonical architecture, domain contract, workflow map, statutory traceability, UX guide, exchange contract and release/operations guide.
+- Run full regression, migration, route/permission/workspace tests; repeat integrated user acceptance, report reconciliation and backup/restore checks. Document what was removed, retained temporarily, results and remaining technical debt.
+
+Completion requires retained functional behavior and verified data integrity after cleanup. A deployment or merge follows the repository's authorized review process.
+
+## How to track this one goal
+
+### Working progress
+
+Local branch `work/commercial-readiness-20261126` in the main `rokkad`
+checkout. Initial HEAD `706fdca8` builds on cached `origin/main`
+`0db72152`. The separate checkout at `7f0721aa` is retained for release
+recovery. Changes from the 26 November reminder review were already in the
+working tree at intake. Production revision was not independently verified.
+
+| Phase | Status | Evidence and next action |
+| --- | --- | --- |
+| 0. Baseline and workflow definition | Ready for review | [Workflow/coverage map](domain/pawn-mvp-workflows.md) and [statutory traceability](domain/pawn-mvp-statutory-traceability.md) reviewed against source. Twenty-four synthetic PostgreSQL tests passed for the authenticated counter journey, dated bulk release, renewal and workbook exchange. Live browser, physical print and current legal questions stay open in the map. |
+| 1. Numbering and chronology | In progress | Read-only `check_pawn_series_chronology` preflight. Both new tests pass for legacy number formatting and identifying an out-of-order issued pair on PostgreSQL. Seven existing migration/concurrency/issue tests passed in the initial run; the new test's missing import was corrected and verified separately. Next rehearse mapping on a representative isolated restored copy and introduce numeric identity with legacy references retained. |
+| 2. Lending settings and terms | Pending | Depends on numbering foundation and agreement/charge boundary decisions. |
+| 3. Calculation and servicing | Pending | Verify current-state interest, allocation, receipts and owner-reviewed worked examples. |
+| 4. Pawn workflows | Pending | Start with the ordinary journey and keep statutory exceptions gated on verified requirements. |
+| 5. Documents, registers and cashbook | Pending | Obtain authoritative forms, language, signing, retention and cashbook directions. |
+| 6. Monitoring and reporting | Pending | Reconcile canonical positions, dates and cash totals before performance changes. |
+| 7. Exchange and recovery | Pending | Prove workbook chronology, known terms and separate attachment recovery. |
+| 8. UX consolidation | Pending | Use the [screen and journey sketch](domain/pawn-mvp-workflows.md#navigation-and-journey-sketch) during each slice. |
+| 9. Integrated acceptance | Pending | Requires verified product, migration, recovery, statutory and owner acceptance evidence. |
+| 10. Final cleanup | Pending | Starts after explicit owner acceptance in Phase 9. |
+
+Maintain one roadmap with each phase's status (pending / in progress / blocked / ready for review / accepted), target acceptance scenarios, actual evidence (commit/PR, tests and walkthroughs), dependencies, outstanding issues and next concrete action. Use small reviewable vertical slices. Record decisions once in the canonical domain/architecture docs. Keep focus on useful business outcomes and avoid repeated sweeping architecture reviews once a decision is settled. Report any new material trade-off and continue independent work when possible.
+
+Final deliverable: a reviewed and accepted Rokkad Cloud MVP plus a verified cleanup, with updated canonical docs, reproducible test results, migration/recovery evidence and a concise final completion report. Start with phase 0 and proceed toward this goal; do not stop after producing another planning document.
