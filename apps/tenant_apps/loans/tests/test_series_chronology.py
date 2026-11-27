@@ -1,5 +1,11 @@
+from datetime import date
+
 from django.test import SimpleTestCase
 
+from apps.tenant_apps.loans.domain.series_numbering import (
+    TicketNumberError,
+    TicketRegister,
+)
 from apps.tenant_apps.loans.selectors.series_chronology import (
     _number_from_current_format,
 )
@@ -21,3 +27,80 @@ class SeriesChronologyFormatTests(SimpleTestCase):
                 self.assertEqual(
                     _number_from_current_format(reference, prefix, width), expected
                 )
+
+
+class TicketRegisterTests(SimpleTestCase):
+    today = date(2026, 11, 27)
+    earlier = date(2026, 11, 20)
+
+    def register(self, records=(), **overrides):
+        return TicketRegister(
+            records, **(dict(minimum=5, maximum=12, today=self.today) | overrides)
+        )
+
+    def test_empty_register_and_manual_jump_use_saved_identities(self):
+        empty = self.register()
+        self.assertEqual(empty.next_number(), 5)
+        self.assertEqual(empty.first_number_for_date(self.today), 5)
+        empty.validate(9, self.earlier)
+        after_jump = self.register([(9, self.earlier)])
+        self.assertEqual(after_jump.next_number(), 10)
+        self.assertEqual(after_jump.availability()["earlier_gaps"], 4)
+
+    def test_number_first_uses_inclusive_neighbours(self):
+        register = self.register([(10, self.today), (6, self.earlier)])
+        before = register.date_bounds(5)
+        after = register.date_bounds(11)
+        self.assertEqual((before.earliest, before.latest), (None, self.earlier))
+        self.assertEqual((after.earliest, after.latest), (self.today, self.today))
+        register.validate(8, self.earlier)
+        register.validate(8, self.today)
+        with self.assertRaisesMessage(TicketNumberError, "cannot precede"):
+            register.validate(8, date(2026, 11, 19))
+        with self.assertRaisesMessage(TicketNumberError, "cannot follow"):
+            register.validate(5, self.today)
+        with self.assertRaisesMessage(TicketNumberError, "already in use"):
+            register.validate(6, self.earlier)
+
+    def test_date_first_returns_lowest_compatible_unused_number(self):
+        register = self.register(
+            [(5, self.earlier), (6, self.earlier), (9, self.today), (12, self.today)]
+        )
+        for day, expected in (
+            (self.earlier, 7),
+            (date(2026, 11, 21), 7),
+            (self.today, 7),
+        ):
+            with self.subTest(day=day):
+                self.assertEqual(register.first_number_for_date(day), expected)
+                register.validate(expected, day)
+        with self.assertRaisesMessage(TicketNumberError, "No unused ticket"):
+            register.first_number_for_date(date(2026, 11, 19))
+        with self.assertRaisesMessage(TicketNumberError, "on or before today"):
+            register.first_number_for_date(date(2026, 11, 28))
+
+    def test_exhausted_and_locked_registers_distinguish_available_gaps(self):
+        records = [(5, self.today), (7, self.today)]
+        gaps = self.register(records, maximum=7)
+        self.assertEqual(gaps.availability()["status"], "sequentially_exhausted")
+        self.assertEqual(gaps.first_number_for_date(self.today), 6)
+        self.assertEqual(
+            self.register([*records, (6, self.today)], maximum=7).availability()[
+                "status"
+            ],
+            "fully_exhausted",
+        )
+        locked = self.register(records, maximum=7, locked=True)
+        self.assertEqual(locked.availability()["status"], "locked")
+        with self.assertRaisesMessage(TicketNumberError, "locked"):
+            locked.first_number_for_date(self.today)
+
+    def test_conflicting_saved_rows_require_reconciliation(self):
+        for records in (
+            [(5, self.today), (6, self.earlier)],
+            [(5, self.today), (5, self.today)],
+            [(5, None)],
+        ):
+            with self.subTest(records=records):
+                with self.assertRaisesMessage(TicketNumberError, "Reconcile"):
+                    self.register(records)

@@ -7,7 +7,44 @@ from django.utils import timezone
 
 from apps.tenancy.context import current_workspace_id
 from apps.tenant_apps.loans.domain import LoanDocumentKind
-from apps.tenant_apps.loans.models import LoanNumberSequence, PawnLoan
+from apps.tenant_apps.loans.domain.series_numbering import (
+    TicketNumberError,
+    TicketRegister,
+)
+from apps.tenant_apps.loans.models import LoanNumberSequence, LoanSeries, PawnLoan
+
+
+def read_ticket_register(*, workspace_id, series_id, exclude_loan_id=None):
+    """Read confirmed numeric identities; never infer them from ticket strings."""
+    if workspace_id is None or current_workspace_id() != workspace_id:
+        raise ValueError("Ticket numbering requires the selected Workspace context.")
+    series = LoanSeries.objects.filter(workspace_id=workspace_id, pk=series_id).first()
+    if series is None:
+        raise TicketNumberError("Choose a register in this Workspace.")
+    sequence = LoanNumberSequence.objects.filter(
+        workspace_id=workspace_id,
+        series_id=series_id,
+        document_kind=LoanDocumentKind.PAWN_LOAN.value,
+    ).first()
+    if sequence is None:
+        raise TicketNumberError("Configure the register's ticket range first.")
+    issued = PawnLoan.objects.filter(
+        workspace_id=workspace_id, series_id=series_id, loan_number__isnull=False
+    ).exclude(loan_number="")
+    if exclude_loan_id is not None:
+        issued = issued.exclude(pk=exclude_loan_id)
+    records = list(issued.order_by().values_list("sequence_number", "loan_date"))
+    if any(number is None for number, _ in records):
+        raise TicketNumberError(
+            "Reconcile the existing printed tickets in this register first."
+        )
+    return TicketRegister(
+        records,
+        minimum=1,
+        maximum=sequence.maximum_number,
+        today=timezone.localdate(),
+        locked=not (series.is_active and sequence.is_active),
+    )
 
 
 def _number_from_current_format(reference, prefix, width):

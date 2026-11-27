@@ -7,14 +7,17 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
+    LoanSeries,
     LoanRiskSnapshot,
     PawnCollateralItem,
     PawnLoan,
     PawnLoanCurrentBalance,
     PawnLoanPayment,
 )
+from apps.tenant_apps.loans.selectors.series_chronology import read_ticket_register
 from apps.tenant_apps.loans.services.action_access import require_loan_action
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.loans.services.current_state_payments import (
@@ -121,6 +124,23 @@ def correct_current_state_position(
             "Only an active current-state loan can be corrected."
         )
     balance = _locked_balance(loan, expected_revision)
+    if loan.sequence_number is not None:
+        if loan_number is not None and loan_number != loan.loan_number:
+            raise ValidationError(
+                {"loan_number": "An issued numeric ticket number cannot be changed."}
+            )
+        if loan_date != loan.loan_date:
+            LoanSeries.objects.select_for_update().get(
+                workspace_id=loan.workspace_id, pk=loan.series_id
+            )
+            try:
+                read_ticket_register(
+                    workspace_id=loan.workspace_id,
+                    series_id=loan.series_id,
+                    exclude_loan_id=loan.pk,
+                ).validate(loan.sequence_number, loan_date)
+            except TicketNumberError as exc:
+                raise CurrentStateCorrectionError(str(exc)) from exc
     latest_payment = (
         PawnLoanPayment.objects.filter(loan=loan).order_by("-payment_date").first()
     )

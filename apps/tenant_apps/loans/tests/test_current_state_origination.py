@@ -263,6 +263,57 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         with self.assertRaisesMessage(ValueError, "selected Workspace context"):
             inventory_series_chronology(self.tenant.pk + 1)
 
+    def test_numeric_ticket_date_correction_preserves_sequence_chronology(self):
+        from django.core.exceptions import ValidationError
+
+        from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
+        from apps.tenant_apps.loans.selectors.series_chronology import (
+            read_ticket_register,
+        )
+
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        scope = dict(workspace_id=self.tenant.pk, series_id=loan.series_id)
+        with self.assertRaisesMessage(TicketNumberError, "Reconcile"):
+            read_ticket_register(**scope)
+        earlier = self.today - timedelta(days=2)
+        PawnLoan.objects.filter(pk=self.loan.pk).update(
+            sequence_number=1, loan_date=earlier
+        )
+        PawnLoan.objects.filter(pk=loan.pk).update(sequence_number=2)
+        self.assertEqual(read_ticket_register(**scope).next_number(), 3)
+        with self.assertRaisesMessage(ValueError, "selected Workspace"):
+            read_ticket_register(**(scope | {"workspace_id": self.tenant.pk + 1}))
+
+        balance = loan.current_balance
+        values = dict(
+            actor=self.actor,
+            reason="Correct issue date from paper ticket",
+            expected_revision=balance.revision,
+            loan_date=earlier - timedelta(days=1),
+            principal_amount=loan.principal_amount,
+            monthly_interest_rate=loan.monthly_interest_rate,
+            tenure_months=loan.tenure_months,
+            principal_outstanding=balance.principal_outstanding,
+            interest_outstanding=balance.interest_outstanding,
+            fees_outstanding=balance.fees_outstanding,
+            position_date=balance.position_date,
+        )
+        with self.assertRaisesMessage(CurrentStateCorrectionError, "cannot precede"):
+            correct_current_state_position(loan.pk, **values)
+        with self.assertRaisesMessage(ValidationError, "cannot be changed"):
+            correct_current_state_position(loan.pk, loan_number="OTHER", **values)
+        loan.refresh_from_db()
+        self.assertEqual(loan.loan_date, self.today)
+        self.assertEqual(loan.current_balance.revision, balance.revision)
+
+        # Stopping issue must not stop an authorized correction for an issued loan.
+        LoanSeries.objects.filter(pk=loan.series_id).update(is_active=False)
+        correct_current_state_position(loan.pk, **(values | {"loan_date": earlier}))
+        loan.refresh_from_db()
+        self.assertEqual(loan.loan_date, earlier)
+        self.assertEqual(loan.sequence_number, 2)
+        self.assertEqual(loan.current_balance.revision, balance.revision + 1)
+
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],

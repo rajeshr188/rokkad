@@ -124,6 +124,11 @@ class CurrentStateLoanEditForm(CurrentStatePositionCorrectionForm):
         super().__init__(*args, **kwargs)
         self.fields.pop("monthly_interest_rate")
         self.fields["principal_amount"].disabled = True
+        if loan.sequence_number is not None:
+            self.fields["loan_number"].disabled = True
+            self.fields["loan_number"].help_text = (
+                "The issued ticket number is retained."
+            )
         self.fields["loan_date"].widget.format = "%Y-%m-%d"
         self.fields["position_date"].widget.format = "%Y-%m-%d"
         self.fields["use_suggested_principal"].widget.attrs[
