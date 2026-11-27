@@ -8,6 +8,9 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
+from apps.tenant_apps.loans.domain.representative_handover import (
+    representative_handover_evidence,
+)
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     PawnCollateralCustodyEvent,
@@ -196,6 +199,7 @@ def close_current_state_loan(
     agent_declaration_reference="",
     lost_ticket_declaration_reference="",
     lost_ticket_security_reference="",
+    representative_evidence=None,
 ) -> CurrentStateClosureResult:
     if actor is None:
         raise CurrentStateClosureError("Closure requires an authorized actor.")
@@ -215,6 +219,17 @@ def close_current_state_loan(
     lost_ticket_declaration_reference = str(lost_ticket_declaration_reference or "").strip()
     lost_ticket_security_reference = str(lost_ticket_security_reference or "").strip()
     lost_ticket = bool(lost_ticket_declaration_reference or lost_ticket_security_reference)
+    representative = {}
+    if representative_evidence is not None:
+        require_loan_action(loan, actor, "workspace.settings.manage")
+        try:
+            representative = representative_handover_evidence(**representative_evidence)
+        except ValueError as exc:
+            raise CurrentStateClosureError(str(exc)) from exc
+        if not representative or agent_handover or lost_ticket or confirmed_borrower_id is None:
+            raise CurrentStateClosureError(
+                "Record the legal representative and their authority for the confirmed borrower."
+            )
     if lost_ticket:
         require_loan_action(loan, actor, "workspace.settings.manage")
         if (
@@ -305,7 +320,9 @@ def close_current_state_loan(
         balance.refresh_from_db()
     release_number = allocate_release_number(series=loan.series, actor=actor).value
     handover = {}
-    if agent_handover:
+    if representative:
+        handover = {"representative_handover": representative}
+    elif agent_handover:
         handover = {
             "agent_handover": {
                 "name": agent_name,

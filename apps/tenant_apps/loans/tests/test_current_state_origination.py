@@ -1275,6 +1275,24 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
+    def test_owner_ui_releases_to_representative_with_court_order(self):
+        self._owner_ui_completes_loan_journey(
+            representative={"court_order_reference": "Order R-23"}
+        )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
+    def test_owner_ui_releases_to_representative_with_declaration_and_bond(self):
+        self._owner_ui_completes_loan_journey(
+            representative={"declaration_reference": "Declaration R-24", "bond_reference": "Bond R-25"}
+        )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
     def test_owner_ui_issues_chronological_ticket_and_releases_loan(self):
         from django.db import IntegrityError, transaction
 
@@ -2168,7 +2186,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         return result.context["payout_review"]
 
     def _owner_ui_completes_loan_journey(
-        self, *, sequence_number=None, collect_as_agent=False, lost_ticket=False
+        self, *, sequence_number=None, collect_as_agent=False, lost_ticket=False, representative=None
     ):
         self.start_active_trial()
         LoanEntryPreference.objects.update_or_create(
@@ -2665,7 +2683,30 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             loan.change_log.filter(metadata__authority_reference=lift["hold-reference"]).exists()
         )
         release_data["close-expected_revision"] = created.revision
-        if collect_as_agent:
+        if representative:
+            self.assertContains(client.get(detail_url), "Confirm representative handover")
+            representative_data = {
+                key.replace("close-", "representative-", 1): value
+                for key, value in release_data.items()
+                if key.startswith("close-") and key != "close-borrower_handover_confirmed"
+            }
+            representative_data.update({
+                "action": "close-representative",
+                "representative-representative_name": "Documented representative",
+                "representative-representative_handover_confirmed": "on",
+                "representative-declaration_reference": "Declaration alone",
+            })
+            self.assertContains(
+                client.post(detail_url, representative_data),
+                "Record either the civil court order or both the declaration and the indemnity bond.",
+            )
+            self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
+            del representative_data["representative-declaration_reference"]
+            representative_data.update({
+                f"representative-{field}": value for field, value in representative.items()
+            })
+            response = client.post(detail_url, representative_data)
+        elif collect_as_agent:
             agent_page = client.get(detail_url, {"tab": "payments", "action": "agent"})
             self.assertContains(agent_page, "Release to an agent with a signed declaration")
             agent_data = {
@@ -2723,7 +2764,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(ticket["Content-Type"], "application/pdf")
         release = PawnLoanRelease.objects.get(loan=loan)
         self.assertEqual(release.settlement_amount, 415)
-        if collect_as_agent:
+        if representative:
+            self.assertEqual(
+                release.valuation_snapshot["representative_handover"],
+                {"name": "Documented representative", **representative},
+            )
+        elif collect_as_agent:
             self.assertEqual(
                 release.valuation_snapshot["agent_handover"],
                 {"name": "Authorized agent", "declaration_reference": "Signed declaration A-20"},
@@ -2765,7 +2811,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         with fitz.open(stream=memo.content, filetype="pdf") as pdf:
             memo_text = "".join(page.get_text() for page in pdf)
         self.assertIn("Collected by", memo_text)
-        if collect_as_agent:
+        if representative:
+            memo_words = " ".join(memo_text.split())
+            self.assertIn("Legal representative of deceased borrower", memo_words)
+            self.assertIn("Documented representative", memo_words)
+            for value in representative.values():
+                self.assertIn(value, memo_words)
+        elif collect_as_agent:
             self.assertIn("Authorized agent", memo_text)
             self.assertIn("Signed declaration A-20", memo_text)
         elif lost_ticket:

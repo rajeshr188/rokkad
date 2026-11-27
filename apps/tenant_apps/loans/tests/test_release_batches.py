@@ -211,7 +211,7 @@ class ReleaseBatchTests(WorkspaceTestCase):
         self.assertEqual(current_row["amount"], loan.principal_amount - 100 + 20)
         command = self.command()
         other_collector = command["collectors"][1] | {"loan_id": loan.pk}
-        with self.assertRaisesMessage(ValueError, "Review agent collection"):
+        with self.assertRaisesMessage(ValueError, "Review exceptional collection"):
             complete_release_batch(
                 **(command | {"collectors": [other_collector, command["collectors"][1]]})
             )

@@ -62,6 +62,7 @@ from .current_state_forms import (
     CurrentStateAgentClosureForm,
     CurrentStateClosureForm,
     CurrentStateLostTicketClosureForm,
+    CurrentStateRepresentativeClosureForm,
     CurrentStateCollateralCorrectionForm,
     CurrentStateCollateralEditFormSet,
     CurrentStateLoanEditForm,
@@ -354,7 +355,7 @@ def detail(request, pk):
                     )
                     messages.success(request, "Collateral details corrected.")
                     return _detail_url(request, loan)
-            elif action in {"close", "close-agent", "close-lost-ticket"}:
+            elif action in {"close", "close-agent", "close-lost-ticket", "close-representative"}:
                 prefix, form_key, form_type = {
                     "close": ("close", "closure_form", CurrentStateClosureForm),
                     "close-agent": ("agent", "agent_closure_form", CurrentStateAgentClosureForm),
@@ -363,12 +364,25 @@ def detail(request, pk):
                         "lost_ticket_closure_form",
                         CurrentStateLostTicketClosureForm,
                     ),
+                    "close-representative": (
+                        "representative",
+                        "representative_closure_form",
+                        CurrentStateRepresentativeClosureForm,
+                    ),
                 }[action]
                 if action != "close":
                     request.loans_workspace_access.require("workspace.settings.manage")
                 form = form_type(request.POST, prefix=prefix)
                 forms[form_key] = form
                 if form.is_valid():
+                    representative = None
+                    if action == "close-representative":
+                        representative = {
+                            "name": form.cleaned_data["representative_name"],
+                            "court_order_reference": form.cleaned_data["court_order_reference"],
+                            "declaration_reference": form.cleaned_data["declaration_reference"],
+                            "bond_reference": form.cleaned_data["bond_reference"],
+                        }
                     close_current_state_loan(
                         loan.pk,
                         actor=request.user,
@@ -388,6 +402,7 @@ def detail(request, pk):
                         lost_ticket_security_reference=form.cleaned_data.get(
                             "lost_ticket_security_reference", ""
                         ),
+                        representative_evidence=representative,
                         request_key=f"current-state-close:{loan.pk}",
                     )
                     messages.success(request, "Loan closed and collateral returned.")
@@ -465,6 +480,7 @@ def detail(request, pk):
         "close",
         "close-agent",
         "close-lost-ticket",
+        "close-representative",
         "confirm-interest",
         "place-release-hold",
         "lift-release-hold",
@@ -619,6 +635,9 @@ def _forms(loan, balance):
         ),
         "lost_ticket_closure_form": CurrentStateLostTicketClosureForm(
             prefix="lost-ticket", initial=closure_initial.copy(),
+        ),
+        "representative_closure_form": CurrentStateRepresentativeClosureForm(
+            prefix="representative", initial=closure_initial.copy(),
         ),
         "action_error": "",
         "release_hold_form": CurrentStateReleaseHoldForm(

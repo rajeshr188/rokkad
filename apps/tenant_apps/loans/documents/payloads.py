@@ -826,6 +826,7 @@ class PawnLoanDocumentProjectionBuilder:
         release_facts = getattr(release, "valuation_snapshot", None) or {}
         borrower_handover = release_facts.get("borrower_handover")
         agent_handover = release_facts.get("agent_handover")
+        representative = release_facts.get("representative_handover")
         paper = (
             (getattr(event, "payload", {}) or {})
             .get("release", {})
@@ -862,7 +863,11 @@ class PawnLoanDocumentProjectionBuilder:
             f"release:{release.pk}:{release.release_number}:{release_document_fingerprint(release)}",
         )
         details = cls._identity_rows(loan) + (
-            ("Document", "Release memo" if borrower_handover or agent_handover else "Release memo / Form H equivalent"),
+            (
+                "Document",
+                "Release memo" if borrower_handover or agent_handover or representative
+                else "Release memo / Form H equivalent",
+            ),
             ("Release source ID", f"PawnLoanRelease:{release.pk}"),
             (
                 "Document status",
@@ -927,6 +932,19 @@ class PawnLoanDocumentProjectionBuilder:
                 ("Collected by", agent_handover["name"]),
                 ("Collector relationship", "Agent of the borrower"),
                 ("Collection authorization", f"Signed agent declaration {agent_handover['declaration_reference']}"),
+            )
+        elif representative and batch_line is None:
+            if order := representative.get("court_order_reference"):
+                authority = f"Civil court order {order}"
+            else:
+                authority = (
+                    f"Declaration {representative['declaration_reference']}\n"
+                    f"Indemnity bond {representative['bond_reference']}"
+                )
+            details += (
+                ("Collected by", representative["name"]),
+                ("Collector relationship", "Legal representative of deceased borrower"),
+                ("Collection authorization", authority),
             )
         if paper.get("profile") == "recorded-history-closure/1":
             details += (

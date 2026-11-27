@@ -16,6 +16,7 @@ from apps.tenant_apps.data_portability.simple_business_data import (
     LOAN_BORROWER_HANDOVER_COLUMNS,
     LOAN_AGENT_HANDOVER_COLUMNS,
     LOAN_LOST_TICKET_HANDOVER_COLUMNS,
+    LOAN_REPRESENTATIVE_HANDOVER_COLUMNS,
     LOAN_RELEASE_HOLD_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     SHEETS,
@@ -687,6 +688,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             + len(LOAN_BORROWER_HANDOVER_COLUMNS)
             + len(LOAN_AGENT_HANDOVER_COLUMNS)
             + len(LOAN_LOST_TICKET_HANDOVER_COLUMNS)
+            + len(LOAN_REPRESENTATIVE_HANDOVER_COLUMNS)
         )
         sheet.delete_cols(len(SHEETS["Loans"]) - added_columns + 1, added_columns)
         workbook["Payments"].delete_cols(len(SHEETS["Payments"]))
@@ -824,7 +826,25 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
     def test_restore_preserves_lost_ticket_declaration_and_security(self):
         self._assert_release_round_trip(returned_at=None, lost_ticket=True)
 
-    def _assert_release_round_trip(self, *, returned_at, agent=False, lost_ticket=False):
+    def test_restore_preserves_representative_court_order(self):
+        self._assert_release_round_trip(
+            returned_at=None,
+            representative={"name": "Legal collector", "court_order_reference": "Order R-23"},
+        )
+
+    def test_restore_preserves_representative_declaration_and_bond(self):
+        self._assert_release_round_trip(
+            returned_at=None,
+            representative={
+                "name": "Legal collector",
+                "declaration_reference": "Declaration R-24",
+                "bond_reference": "Bond R-25",
+            },
+        )
+
+    def _assert_release_round_trip(
+        self, *, returned_at, agent=False, lost_ticket=False, representative=None
+    ):
         workbook = load_workbook(BytesIO(self.workbook()))
         loan_columns = SHEETS["Loans"]
         values = {
@@ -840,7 +860,11 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             "release_interest_amount": 13,
             "release_fee_amount": 5,
         }
-        if agent:
+        if representative:
+            values.update({
+                f"release_representative_{field}": value for field, value in representative.items()
+            })
+        elif agent:
             values |= {
                 "release_agent_name": "Recorded agent",
                 "release_agent_declaration_reference": "Paper declaration 22",
@@ -892,22 +916,19 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 lost_ticket_declaration_reference="Declaration L-20",
                 lost_ticket_security_reference="Security L-21",
             )
-        self.assertEqual(
-            release.valuation_snapshot,
-            (
-                {}
-                if returned_at
-                else {
-                    "profile": "simple-business-data-release/1",
-                    "date_precision": "DAY",
-                    **(
-                        {"agent_handover": {"name": "Recorded agent", "declaration_reference": "Paper declaration 22"}}
-                        if agent
-                        else {"borrower_handover": borrower}
-                    ),
+        snapshot = {}
+        if returned_at is None:
+            snapshot.update(profile="simple-business-data-release/1", date_precision="DAY")
+            if representative:
+                snapshot["representative_handover"] = representative
+            elif agent:
+                snapshot["agent_handover"] = {
+                    "name": "Recorded agent",
+                    "declaration_reference": "Paper declaration 22",
                 }
-            ),
-        )
+            else:
+                snapshot["borrower_handover"] = borrower
+        self.assertEqual(release.valuation_snapshot, snapshot)
         self.assertEqual(release.items.get().valuation_snapshot, {})
         self.assertEqual(release.items.get().returned_at, returned_at)
         self.assertEqual(release.settlement_amount, Decimal("468"))
@@ -924,7 +945,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(row["release_fee_amount"], 5)
         self.assertEqual(
             row.get("release_borrower_collector_name"),
-            "Borrower when released" if returned_at is None and not agent else None,
+            "Borrower when released" if "borrower_handover" in snapshot else None,
         )
         self.assertEqual(
             row.get("release_agent_declaration_reference"),
@@ -938,6 +959,8 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             row.get("release_lost_ticket_security_reference"),
             "Security L-21" if lost_ticket else None,
         )
+        for column in LOAN_REPRESENTATIVE_HANDOVER_COLUMNS:
+            self.assertEqual(row.get(column), values.get(column))
         collateral_row = exported.rows["Collateral"][0]
         self.assertEqual(collateral_row["release_item_number"], "R-00002")
         self.assertEqual(

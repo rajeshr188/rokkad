@@ -289,6 +289,31 @@ class CurrentStateLostTicketClosureForm(CurrentStateClosureForm):
     )
 
 
+class CurrentStateRepresentativeClosureForm(CurrentStateClosureForm):
+    borrower_handover_confirmed = None
+    representative_name = forms.CharField(label="Legal representative’s name", max_length=255)
+    court_order_reference = forms.CharField(
+        label="Civil court order authorizing redemption", max_length=255, required=False
+    )
+    declaration_reference = forms.CharField(
+        label="Prescribed declaration made before a magistrate or judge",
+        max_length=255,
+        required=False,
+    )
+    bond_reference = forms.CharField(
+        label="Executed indemnity bond with surety reference",
+        max_length=255,
+        required=False,
+    )
+    representative_handover_confirmed = forms.BooleanField(
+        label=(
+            "I verified the borrower’s death, the pawn ticket, the collector’s identity and authority "
+            "under the documents recorded here. I confirmed the settlement and handed all "
+            "collateral to the legal representative."
+        )
+    )
+
+
 class CurrentStateVoidPaymentForm(forms.Form):
     reason = forms.CharField(max_length=500)
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
