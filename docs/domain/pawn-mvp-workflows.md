@@ -179,11 +179,17 @@ principal of ₹300 at 2% and ₹200 at 4% have ₹14 of full-month interest. A
 ₹100 principal payment in that month goes to the 4% item. The month's full
 charge remains ₹14 and the next month's full charge is ₹10.
 
-The counter currently uses this calculation for a loan at its original
-balance. To continue after a payment, the writer must retain the recognition
-date, open-period item bases, remaining principal and advance per item in the
-accepted position. Earlier paper loans need confirmed opening facts for
-those values when the existing records cannot establish them.
+For loans with known opening facts, recording a payment calculates additional
+interest through the payment date before applying the actual cash amounts.
+The accepted balance keeps the recognition date, open-period item bases,
+remaining principal and advance per item. The Payments tab can estimate
+payoff from that position. When a tracked balance has additional interest
+through the release or renewal date, confirm that interest before settling.
+Confirmation updates the balance without recording a payment. A void that
+restores principal or a correction to the calculation facts returns to
+manual interest confirmation. Earlier loans need confirmed opening facts
+where the existing records cannot establish them. Workbook restore of the
+calculation inputs still needs to be implemented.
 
 ### Edit current lending defaults
 

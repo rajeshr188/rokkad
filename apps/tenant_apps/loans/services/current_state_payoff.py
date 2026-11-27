@@ -1,18 +1,20 @@
-"""Read-only payoff suggestions for supported accepted positions."""
+"""Payoff projection and calculation facts for accepted positions."""
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
 from apps.tenant_apps.loans.domain.current_state_interest import (
     InterestTranche,
     SimpleInterestPosition,
+    allocate_principal_by_rate,
     project_simple_interest,
 )
 from apps.tenant_apps.loans.domain.interest import calculate_period_interest
 from apps.tenant_apps.loans.selectors.servicing_contract import get_servicing_position
 
 
-def _opening_interest(loan, payoff_date):
+def _opening_position(loan, items):
     terms = loan.agreed_interest_terms
     if not terms or terms["interest_method"] != "SIMPLE":
         raise ValueError("A payoff estimate requires known simple interest rules.")
@@ -21,11 +23,6 @@ def _opening_interest(loan, payoff_date):
         raise ValueError(
             "Confirm the original advance interest before estimating payoff."
         )
-    items = list(
-        loan.collateral_items.values_list(
-            "allocated_principal", "monthly_interest_rate"
-        )
-    )
     if (
         not items
         or any(principal is None or rate is None for principal, rate in items)
@@ -60,21 +57,13 @@ def _opening_interest(loan, payoff_date):
         raise ValueError(
             "The recorded advance does not match the agreed periods. Confirm interest separately."
         )
-    amount, _ = project_simple_interest(
-        loan_date=loan.loan_date,
-        payoff_date=payoff_date,
-        terms=terms,
-        position=SimpleInterestPosition(through=None, tranches=tranches),
-    )
-    return amount
+    return SimpleInterestPosition(through=None, tranches=tranches)
 
 
-def suggest_current_state_interest(loan, balance, *, payoff_date):
-    if loan.state != "ACTIVE" or type(payoff_date) is not date:
-        raise ValueError("Choose a payoff date for an active loan.")
-    if payoff_date < balance.position_date:
-        raise ValueError("Choose a date on or after the recorded balance date.")
-    if (
+def project_managed_interest(loan, balance, *, payoff_date, strict_opening=False):
+    """Project terms backed by the opening facts or an accepted calculation position."""
+    saved = balance.interest_position
+    if saved is None and not (
         balance.revision == 1
         and balance.position_date == loan.loan_date
         and balance.principal_outstanding == loan.principal_amount
@@ -84,7 +73,88 @@ def suggest_current_state_interest(loan, balance, *, payoff_date):
             metadata__balance_id=balance.pk,
         ).exists()
     ):
-        return _opening_interest(loan, payoff_date)
+        return None
+    items = tuple(
+        loan.collateral_items.order_by("pk").values_list(
+            "pk", "allocated_principal", "monthly_interest_rate"
+        )
+    )
+    if saved is None:
+        try:
+            position = _opening_position(
+                loan, [(principal, rate) for _, principal, rate in items]
+            )
+        except ValueError:
+            if strict_opening:
+                raise
+            return None
+    else:
+        rows = saved["items"]
+        if set(rows) != {str(pk) for pk, _, _ in items}:
+            raise ValueError("Review the item principal before calculating interest.")
+        position = SimpleInterestPosition(
+            date.fromisoformat(saved["through"]),
+            tuple(
+                InterestTranche(
+                    Decimal(rows[str(pk)]["principal"]),
+                    rate,
+                    Decimal(rows[str(pk)]["period_principal"]),
+                    Decimal(rows[str(pk)]["advance_remaining"]),
+                )
+                for pk, _, rate in items
+            ),
+            Decimal(saved["rounding_carry"]),
+        )
+        if (
+            sum(item.principal for item in position.tranches)
+            != balance.principal_outstanding
+        ):
+            raise ValueError("Item principal does not match the accepted balance.")
+    if payoff_date < balance.position_date:
+        raise ValueError("Choose a date on or after the recorded balance date.")
+    amount, next_position = project_simple_interest(
+        loan_date=loan.loan_date,
+        payoff_date=payoff_date,
+        terms=loan.agreed_interest_terms,
+        position=position,
+    )
+    return amount, next_position, tuple(pk for pk, _, _ in items)
+
+
+def store_interest_position(position, item_ids, *, principal_paid=Decimal("0")):
+    """Serialize the calculation inputs after applying the actual principal paid."""
+    items = list(position.tranches)
+    if principal_paid:
+        for index, applied in allocate_principal_by_rate(
+            principal_paid,
+            tuple((item.principal, item.monthly_rate) for item in items),
+        ):
+            item = items[index]
+            items[index] = replace(item, principal=item.principal - applied)
+    return {
+        "through": position.through.isoformat(),
+        "rounding_carry": format(position.rounding_carry, "f"),
+        "items": {
+            str(pk): {
+                "principal": format(item.principal, "f"),
+                "period_principal": format(item.period_principal, "f"),
+                "advance_remaining": format(item.advance_remaining, "f"),
+            }
+            for pk, item in zip(item_ids, items, strict=True)
+        },
+    }
+
+
+def suggest_current_state_interest(loan, balance, *, payoff_date):
+    if loan.state != "ACTIVE" or type(payoff_date) is not date:
+        raise ValueError("Choose a payoff date for an active loan.")
+    if payoff_date < balance.position_date:
+        raise ValueError("Choose a date on or after the recorded balance date.")
+    managed = project_managed_interest(
+        loan, balance, payoff_date=payoff_date, strict_opening=True
+    )
+    if managed is not None:
+        return managed[0]
     if (
         balance.revision != 2
         or not loan.change_log.filter(

@@ -22,6 +22,7 @@ class PawnLoanCurrentBalance(WorkspaceOwnedModel):
     interest_outstanding = models.DecimalField(max_digits=18, decimal_places=2)
     fees_outstanding = models.DecimalField(max_digits=18, decimal_places=2)
     position_date = models.DateField(db_index=True)
+    interest_position = models.JSONField(null=True, blank=True, editable=False)
     source = models.CharField(
         max_length=20,
         choices=Source.choices,

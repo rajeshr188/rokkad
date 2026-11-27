@@ -26,6 +26,9 @@ from apps.tenant_apps.loans.services.number_allocation import allocate_release_n
 from apps.tenant_apps.loans.services.current_state_payments import (
     record_current_state_payment,
 )
+from apps.tenant_apps.loans.services.current_state_payoff import (
+    project_managed_interest,
+)
 from apps.tenant_apps.loans.services.storage_operations import (
     remove_collateral_from_storage,
 )
@@ -127,6 +130,15 @@ def close_current_state_loan(
         raise CurrentStateClosureError(
             "Release cannot precede the recorded balance date."
         )
+    projected = (
+        project_managed_interest(loan, balance, payoff_date=effective_date)
+        if balance.interest_position is not None
+        else None
+    )
+    if projected is not None and projected[0]:
+        raise CurrentStateClosureError(
+            "Confirm the outstanding interest through the release date before settling."
+        )
 
     items = tuple(
         PawnCollateralItem.objects.select_for_update().filter(loan=loan).order_by("pk")
@@ -167,6 +179,7 @@ def close_current_state_loan(
             fees_paid=fees,
             note="Final payment at collateral release",
             expected_revision=expected_revision,
+            recognize_interest=False,
         )
         balance.refresh_from_db()
     release_number = allocate_release_number(series=loan.series, actor=actor).value
@@ -224,6 +237,7 @@ def close_current_state_loan(
     loan.updated_by = actor
     loan.save(update_fields=("state", "updated_by", "updated_at"))
     balance.position_date = max(balance.position_date, effective_date)
+    balance.interest_position = None
     balance.revision += 1
     balance.updated_by = actor
     balance.source_fingerprint = shadow_fingerprint(
@@ -232,6 +246,7 @@ def close_current_state_loan(
     balance.save(
         update_fields=(
             "position_date",
+            "interest_position",
             "revision",
             "updated_by",
             "source_fingerprint",

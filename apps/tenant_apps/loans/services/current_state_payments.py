@@ -15,6 +15,10 @@ from apps.tenant_apps.loans.models import (
     PawnLoanPayment,
 )
 from apps.tenant_apps.loans.services.action_access import require_loan_action
+from apps.tenant_apps.loans.services.current_state_payoff import (
+    project_managed_interest,
+    store_interest_position,
+)
 
 
 class CurrentStatePaymentError(ValueError):
@@ -46,6 +50,8 @@ def current_balance_fingerprint(balance, loan):
         "revision": balance.revision,
         "state": loan.state,
     }
+    if balance.interest_position is not None:
+        payload["interest_position"] = balance.interest_position
     return hashlib.sha256(
         json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
@@ -86,6 +92,7 @@ def record_current_state_payment(
     fees_paid=0,
     note="",
     expected_revision: int,
+    recognize_interest=True,
 ) -> PawnLoanPayment:
     if actor is None:
         raise CurrentStatePaymentError("A payment requires an authorized actor.")
@@ -110,6 +117,16 @@ def record_current_state_payment(
     fees = _amount(fees_paid, "Fees paid")
     if principal + interest + fees <= 0:
         raise CurrentStatePaymentError("Enter a positive payment amount.")
+    before = _values(balance)
+    projected = (
+        project_managed_interest(loan, balance, payoff_date=payment_date)
+        if recognize_interest
+        else None
+    )
+    recognized = Decimal("0.00")
+    if projected is not None:
+        recognized, next_position, item_ids = projected
+        balance.interest_outstanding += recognized
     for label, paid, outstanding in (
         ("principal", principal, balance.principal_outstanding),
         ("interest", interest, balance.interest_outstanding),
@@ -118,7 +135,10 @@ def record_current_state_payment(
         if paid > outstanding:
             raise CurrentStatePaymentError(f"Payment exceeds outstanding {label}.")
 
-    before = _values(balance)
+    if projected is not None:
+        balance.interest_position = store_interest_position(
+            next_position, item_ids, principal_paid=principal
+        )
     payment = PawnLoanPayment.objects.create(
         workspace_id=loan.workspace_id,
         loan=loan,
@@ -149,6 +169,7 @@ def record_current_state_payment(
             "profile": "current-state-payment/1",
             "payment_id": payment.pk,
             "before": before,
+            **({"interest_recognized": format(recognized, "f")} if recognized else {}),
             "after": _values(balance),
         },
     )
@@ -185,6 +206,8 @@ def void_current_state_payment(
         )
 
     before = _values(balance)
+    if payment.principal_paid and balance.interest_position is not None:
+        balance.interest_position = None
     balance.principal_outstanding += payment.principal_paid
     balance.interest_outstanding += payment.interest_paid
     balance.fees_outstanding += payment.fees_paid
