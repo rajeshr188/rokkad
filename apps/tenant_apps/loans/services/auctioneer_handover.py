@@ -3,6 +3,7 @@ import hashlib
 import json
 import uuid
 
+from dateutil.relativedelta import relativedelta
 from django.core import signing
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.db import OperationalError, transaction
@@ -10,11 +11,11 @@ from django.utils import timezone
 
 from apps.orgs.access import resolve_workspace_access
 from apps.tenancy.context import current_workspace_id
-from apps.tenant_apps.loans.models import AuctioneerHandover, AuctioneerHandoverRevision, LoanLicense, PawnLoan, PawnLoanAuction
+from apps.tenant_apps.loans.models import AuctioneerHandover, AuctioneerHandoverRevision, LoanLicense, PawnLoan, PawnLoanAuction, PawnLoanCurrentBalance
 from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from apps.tenant_apps.party.selectors import party_identification
 from .action_access import require_workspace_action
-from .pawn_auctions import pawn_auction_on_hold
+from .pawn_auctions import current_pawn_auction_eligible_on, pawn_auction_on_hold
 from .statutory_notices import auction_readiness
 
 LIMIT = 100
@@ -86,12 +87,18 @@ def rows_for(workspace, license_id, loan_ids, *, lock=False):
         principal = interest = fees = None
         due_date = None
         try:
-            balance = get_pawn_loan_balance(loan.pk, as_of_date=today)
+            balance = getattr(loan, 'current_balance', None)
+            current = balance and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE
+            if not current:
+                balance = get_pawn_loan_balance(loan.pk, as_of_date=today)
             principal, interest, fees = (str(balance.principal_outstanding), str(balance.interest_outstanding), str(balance.fees_outstanding))
-            due_date = balance.due_date.isoformat() if balance.due_date else None
-            if balance.financially_settled:
+            contractual_due = loan.loan_date + relativedelta(months=loan.tenure_months) if current else balance.due_date
+            due_date = contractual_due.isoformat() if contractual_due else None
+            if (not balance.total_due if current else balance.financially_settled):
                 holds.append('Recorded debt is settled')
-            elif not balance.is_overdue:
+            elif current and today < current_pawn_auction_eligible_on(loan):
+                holds.append('The pledge is not yet eligible for auction')
+            elif not current and not balance.is_overdue:
                 holds.append('Not overdue under the existing auction initiation check')
         except (ValueError, ObjectDoesNotExist) as exc:
             holds.append('Financial evidence needs review: ' + str(exc))

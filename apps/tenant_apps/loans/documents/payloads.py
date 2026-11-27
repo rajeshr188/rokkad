@@ -5,6 +5,7 @@ Renderers receive typed values and never calculate loan-domain facts.
 """
 
 from dataclasses import dataclass
+from datetime import date
 import hashlib
 import json
 from .display import collateral_description
@@ -151,6 +152,12 @@ class PawnLoanDocumentProjectionBuilder:
         "Interest recovered": "amounts.interest_recovered",
         "Fees recovered": "amounts.fees_recovered",
         "Total recovery": "amounts.total_recovery",
+        "Gross proceeds": "amounts.gross_proceeds",
+        "Sale costs": "amounts.sale_costs",
+        "Surplus payable": "amounts.surplus",
+        "Signed sale reference": "auction.sale_reference",
+        "Sale-cost evidence": "auction.sale_cost_reference",
+        "Remitted by": "auction.paid_by",
         "Renewal source ID": "renewal.source_id",
         "Collection basis": "auction.collection_basis",
         "Paper coverage review": "auction.paper_coverage_review",
@@ -1216,14 +1223,16 @@ class PawnLoanDocumentProjectionBuilder:
 
     @classmethod
     def auction_recovery_memo(cls, auction):
-        if not auction.loan_event_id:
+        if not auction.loan_event_id and not auction.current_state_sale:
             raise DocumentProjectionError(
                 "Auction recovery memo is available only after completion."
             )
         loan, event = auction.loan, auction.loan_event
+        sale = auction.current_state_sale
+        fingerprint = cls.auction_recovery_source_fingerprint(auction)
         reversal = cls._related_or_none(auction, "reversal")
         verification = cls._verification(
-            loan, f"auction-recovery:{auction.pk}:{event.payload_fingerprint}"
+            loan, f"auction-recovery:{auction.pk}:{fingerprint}"
         )
         details = cls._identity_rows(loan) + (
             ("Document", "Pawn loan auction recovery memo"),
@@ -1237,7 +1246,7 @@ class PawnLoanDocumentProjectionBuilder:
                     else "Completed"
                 ),
             ),
-            ("Effective date", event.effective_date),
+            ("Effective date", date.fromisoformat(sale["effective_date"]) if sale else event.effective_date),
             ("Buyer", auction.buyer_name),
             ("Buyer reference", auction.buyer_reference or "Not recorded"),
             ("Principal recovered", cls._money(auction.principal_amount)),
@@ -1245,6 +1254,15 @@ class PawnLoanDocumentProjectionBuilder:
             ("Fees recovered", cls._money(auction.fee_amount)),
             ("Total recovery", cls._money(auction.recovery_amount)),
         )
+        if sale:
+            details += (
+                ("Gross proceeds", cls._money(Decimal(sale["gross_proceeds"]))),
+                ("Sale costs", cls._money(Decimal(sale["sale_costs"]))),
+                ("Surplus payable", cls._money(Decimal(sale["surplus"]))),
+                ("Signed sale reference", sale["sale_reference"]),
+                ("Sale-cost evidence", sale["sale_cost_reference"] or "No sale costs"),
+                ("Remitted by", sale["paid_by"]),
+            )
         collection = (
             getattr(event, "payload", {}).get("auction", {}).get("recorded_collection")
         )
@@ -1265,7 +1283,7 @@ class PawnLoanDocumentProjectionBuilder:
                     ),
                     ("Paper coverage review", str(coverage["review_id"])),
                 )
-        opening_collection = event.payload.get("opening_collection")
+        opening_collection = event.payload.get("opening_collection") if event else None
         if opening_collection:
             details += (
                 (
@@ -1294,6 +1312,14 @@ class PawnLoanDocumentProjectionBuilder:
             details,
             (("Collateral disposed", rows),),
         )
+
+    @staticmethod
+    def auction_recovery_source_fingerprint(auction):
+        if auction.current_state_sale:
+            return hashlib.sha256(
+                json.dumps(auction.current_state_sale, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            ).hexdigest()
+        return auction.loan_event.payload_fingerprint
 
     @staticmethod
     def renewal_source_fingerprint(renewal):

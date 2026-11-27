@@ -54,5 +54,17 @@ of the handover list manually. For legacy releases, follow the existing
 separate cancellation workflow. Sale start and completion still check statutory
 and financial readiness, including active current-state release holds.
 
+For a current-state sale, prepare the auction after the redemption period and
+grace days expire. Record the statutory notice and review, then start the
+auction on the advertised date. After the sale, record the actual date, signed
+auctioneer sale reference, buyer, remitter, gross proceeds and documented
+permitted costs. Use this workflow when the proceeds were received on the sale
+date and net proceeds cover the accepted debt. The matched debt recovery
+closes the loan alongside the custody change. Any excess is retained as a
+separate surplus amount. Keep external originals. The sale memo shows the
+breakdown and its evidence references. Shortfalls, later remittance,
+surplus payment or deposit, and corrections after a recorded sale need
+their own reviewed workflows.
+
 See [statutory notices](statutory-auction-notices.md) and
 [the architecture decision](../adr/2026-09-30-auctioneer-handover-reconciliation.md).

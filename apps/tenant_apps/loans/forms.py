@@ -1183,6 +1183,26 @@ class PawnAuctionCompletionForm(forms.Form):
             field.widget.attrs["class"] = "form-control"
 
 
+class CurrentPawnAuctionSaleForm(PawnAuctionCompletionForm):
+    recovery_amount = None
+    effective_date = forms.DateField(label="Actual sale date", widget=forms.DateInput(attrs={"type": "date"}))
+    gross_proceeds = forms.DecimalField(label="Gross sale proceeds", max_digits=18, decimal_places=2, min_value=Decimal("0.01"))
+    sale_costs = forms.DecimalField(label="Permitted sale costs and sale charges", max_digits=18, decimal_places=2, min_value=0, initial=0)
+    sale_cost_reference = forms.CharField(label="Sale-cost evidence reference", max_length=255, required=False)
+    sale_reference = forms.CharField(label="Signed auctioneer sale record reference", max_length=255)
+    paid_by = forms.CharField(label="Who remitted the proceeds", max_length=255)
+    pawnbroker_is_buyer = forms.BooleanField(label="The pawnbroker was the buyer", required=False)
+    confirmed = forms.BooleanField(
+        label="I checked the signed auctioneer record and confirmed that the collateral was handed over and the proceeds were received on the sale date. I checked the prescribed charges."
+    )
+    expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("pawnbroker_is_buyer", "confirmed"):
+            self.fields[name].widget.attrs["class"] = "form-check-input"
+
+
 class PawnRenewalForm(forms.Form):
     successor_product_version = forms.ModelChoiceField(
         queryset=LoanProductVersion.objects.none(), label="New loan product"

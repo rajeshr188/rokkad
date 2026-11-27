@@ -1275,6 +1275,107 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
+    def test_current_state_auction_records_actual_sale_recovery_and_surplus(self):
+        from apps.tenancy.testing import set_workspace_trial_end
+        from apps.tenant_apps.loans.services.auctioneer_handover import rows_for
+        from apps.tenant_apps.loans.services.pawn_auctions import (
+            PawnAuctionError, initiate_pawn_loan_auction, start_pawn_loan_auction,
+        )
+        from apps.tenant_apps.loans.services.statutory_notices import prepare_catalogue, record_handling
+        from .test_statutory_notices import on_day, upload
+
+        self.start_active_trial()
+        set_workspace_trial_end(self.tenant, ends_at=native.timezone.now() + timedelta(days=600))
+        loan = originate_current_state_loan(self.command(), actor=self.actor, initial_interest=20)
+        notice_date = self.today + timedelta(days=400)
+        sale_date = notice_date + timedelta(days=60)
+        with self.assertRaisesMessage(PawnAuctionError, "redemption and grace period"):
+            initiate_pawn_loan_auction(
+                loan.pk, scheduled_date=sale_date, request_key="early-sale", actor=self.actor
+            )
+        with on_day(notice_date):
+            row = rows_for(self.tenant, loan.license_id, [loan.pk])[0]
+            self.assertTrue(row["eligible"], row["holds"])
+            self.assertEqual(Decimal(row["principal"]), Decimal("500.00"))
+            auction = initiate_pawn_loan_auction(
+                loan.pk, scheduled_date=sale_date, request_key="actual-sale", actor=self.actor
+            )
+            notice = prepare_catalogue(auction.pk, actor=self.actor, data={
+                "request_key": "sale-catalogue", "business_name": "Fictional lender",
+                "business_address": "1 Business Road, Tamil Nadu", "borrower_address": "2 Home Road, Tamil Nadu",
+                "auctioneer_name": "Fictional auctioneer", "auctioneer_reference": "Auctioneer approval A-1",
+                "sale_time": "10:00", "sale_place": "Fictional auction hall", "reviewed": True,
+            })
+
+        def event(kind, offset, **facts):
+            occurred_on = notice_date + timedelta(days=offset)
+            with on_day(occurred_on):
+                record_handling(
+                    auction.pk, kind=kind, actor=self.actor,
+                    data={"request_key": kind, "occurred_on": occurred_on, "notes": "Fictional evidence", **facts},
+                    attachment=None if kind == "PRINTED" else upload(),
+                )
+
+        event("PRINTED", 0)
+        event("POSTED", 0, article_number="TEST123456IN", postal_service="SPEED_REGISTERED_POD", posted_by="Auctioneer")
+        event("ACKNOWLEDGED", 3, delivered_on=notice_date + timedelta(days=2))
+        event("REVIEWED", 15,
+              authority_reference="Sale permission", permission_expires_on=sale_date,
+              first_publication_on=notice_date + timedelta(days=7),
+              second_publication_on=notice_date + timedelta(days=10),
+              police_sent_on=notice_date + timedelta(days=7), legal_review_reference="Rule review",
+              permission_checked=True, publication_checked=True, authority_checked=True,
+              valuation_checked=True, service_checked=True)
+        with on_day(sale_date):
+            start_pawn_loan_auction(auction.pk, actor=self.actor)
+        client = self.make_workspace_client()
+        completion_url = reverse("workspace_loans:pawn_loan_auction_complete", args=[self.tenant.slug, auction.pk])
+        data = {
+            "effective_date": sale_date.isoformat(), "buyer_name": "Buyer on sale sheet",
+            "buyer_reference": "Buyer-1", "gross_proceeds": "650.00", "sale_costs": "25.00",
+            "sale_cost_reference": "Signed charges C-1", "sale_reference": "Signed catalogue S-1",
+            "paid_by": "Auctioneer remittance", "confirmed": "on", "expected_revision": loan.current_balance.revision,
+        }
+        with on_day(sale_date + timedelta(days=1)):
+            client.force_login(self.actor)
+            detail_url = reverse("workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk])
+            self.assertContains(client.get(detail_url), completion_url)
+            self.assertContains(client.get(completion_url), "Actual sale date")
+            self.assertContains(client.post(completion_url, data | {"gross_proceeds": "500.00"}), "shortfall needs review")
+            self.assertFalse(loan.current_state_payments.exists())
+            self.assertEqual(client.post(completion_url, data).status_code, 302)
+            self.assertEqual(client.post(completion_url, data).status_code, 302)
+            auction.refresh_from_db()
+            self.assertEqual(auction.state, "COMPLETED")
+            self.assertIsNone(auction.loan_event_id)
+            self.assertEqual(auction.recovery_amount, Decimal("520.00"))
+            self.assertEqual(auction.current_state_sale["surplus"], "105.00")
+            self.assertEqual(auction.statutory_notice.pk, notice.pk)
+            self.assertIsNone(auction.items.get().disposed_at)
+            payment = loan.current_state_payments.get()
+            self.assertEqual(payment.payment_date, sale_date)
+            self.assertEqual(payment.paid_by, "Auctioneer remittance")
+            loan.refresh_from_db()
+            self.assertEqual(loan.state, "CLOSED")
+            self.assertEqual(loan.current_balance.total_due, 0)
+            self.assertEqual(loan.collateral_items.get().custody_state, "AUCTION_DISPOSED")
+            self.assertContains(client.get(detail_url), "Surplus")
+            memo_url = reverse("workspace_loans:pawn_loan_auction_recovery_pdf", args=[self.tenant.slug, auction.pk])
+            memo = client.get(memo_url)
+            self.assertEqual(memo.status_code, 200)
+            self.assertTrue(memo.content.startswith(b"%PDF"))
+            import fitz
+
+            with fitz.open(stream=memo.content, filetype="pdf") as pdf:
+                text = " ".join(" ".join(page.get_text() for page in pdf).split())
+            self.assertIn("Surplus payable INR 105", text)
+            self.assertIn("Signed catalogue S-1", text)
+            self.assertEqual(client.get(memo_url).content, memo.content)
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
     def test_owner_redeems_an_unsold_pledge_during_an_open_auction(self):
         from apps.tenant_apps.loans.models import PawnLoanAuction, StatutoryAuctionNotice
         from apps.tenant_apps.loans.services.current_state_closure import set_current_state_release_hold
