@@ -163,6 +163,28 @@ Enter any known original payout deductions in the same disclosure and use
 zero only when the payout record confirms no deduction. Outstanding interest
 and fees belong in Accepted balance.
 
+### Estimate interest after a part-payment
+
+Use the original loan date to anchor the monthly periods. The issue date
+through the first anniversary is the first period, inclusive. A payment
+reduces principal immediately and changes the interest basis from the next
+period. Within the open period, use its starting item principal and add the
+difference between the rounded charges at the two calculation dates.
+
+The ordinary digital principal allocation applies cash to the highest-rate
+item first. Equal rates follow stable item order. An advance is used against
+the item it prepaid. The calculation retains a sub-paise rounding remainder
+while the accepted balance stays in paise. For example, two items with
+principal of ₹300 at 2% and ₹200 at 4% have ₹14 of full-month interest. A
+₹100 principal payment in that month goes to the 4% item. The month's full
+charge remains ₹14 and the next month's full charge is ₹10.
+
+The counter currently uses this calculation for a loan at its original
+balance. To continue after a payment, the writer must retain the recognition
+date, open-period item bases, remaining principal and advance per item in the
+accepted position. Earlier paper loans need confirmed opening facts for
+those values when the existing records cannot establish them.
+
 ### Edit current lending defaults
 
 In Lending rules, choose Current defaults and the scope to edit. The screen

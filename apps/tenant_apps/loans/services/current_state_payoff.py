@@ -1,14 +1,14 @@
 """Read-only payoff suggestions for supported accepted positions."""
 
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 
-from apps.tenant_apps.loans.domain.interest import (
-    calculate_period_interest,
-    partial_period_fraction,
+from apps.tenant_apps.loans.domain.current_state_interest import (
+    InterestTranche,
+    SimpleInterestPosition,
+    project_simple_interest,
 )
-from apps.tenant_apps.loans.domain.monthly_contract import charge_count, period_dates
-
+from apps.tenant_apps.loans.domain.interest import calculate_period_interest
 from apps.tenant_apps.loans.selectors.servicing_contract import get_servicing_position
 
 
@@ -37,37 +37,36 @@ def _opening_interest(loan, payoff_date):
 
     quantum = Decimal(terms["currency_quantum"]).normalize()
 
-    def item_interest(fraction):
-        return sum(
-            calculate_period_interest(
-                calculation_base=principal,
-                monthly_interest_rate=rate,
-                period_fraction=fraction,
-                currency_quantum=quantum,
-            )[1]
-            for principal, rate in items
+    tranches = tuple(
+        InterestTranche(
+            principal=principal,
+            monthly_rate=rate,
+            period_principal=principal,
+            advance_remaining=(
+                terms["advance_interest_periods"]
+                * calculate_period_interest(
+                    calculation_base=principal,
+                    monthly_interest_rate=rate,
+                    period_fraction=Decimal("1"),
+                    currency_quantum=quantum,
+                )[1]
+                if advance
+                else Decimal("0")
+            ),
         )
-
-    monthly = item_interest(Decimal("1"))
-    if advance and advance != monthly * terms["advance_interest_periods"]:
+        for principal, rate in items
+    )
+    if advance != sum(item.advance_remaining for item in tranches):
         raise ValueError(
             "The recorded advance does not match the agreed periods. Confirm interest separately."
         )
-    complete = charge_count(loan.loan_date, payoff_date)
-    number = complete + 1
-    start, finish = period_dates(loan.loan_date, number)
-    fraction = partial_period_fraction(
-        method=terms["partial_month_method"],
-        elapsed_days=(payoff_date - start).days + 1,
-        period_days=(finish - start).days + 1,
-        minimum_first_month=terms["minimum_first_month"],
-        period_number=number,
-        cutoff_days=terms.get("partial_month_cutoff_days", 15),
-        lower_fraction=terms.get("partial_month_lower_fraction", "0.5"),
+    amount, _ = project_simple_interest(
+        loan_date=loan.loan_date,
+        payoff_date=payoff_date,
+        terms=terms,
+        position=SimpleInterestPosition(through=None, tranches=tranches),
     )
-    return max(
-        Decimal("0"), complete * monthly + item_interest(fraction) - advance
-    ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return amount
 
 
 def suggest_current_state_interest(loan, balance, *, payoff_date):
