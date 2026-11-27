@@ -188,6 +188,24 @@ media checkpoint supplies the files those references identify.
 
 Acceptance: export → import → export round trip, no silent loss or duplication, invalid batch rollback, prior/current records, mixed rates/terms, series chronology, closed loans, payment and custody integrity, reconciled totals, documented backups and successful restoration in a safe test environment.
 
+### Representative workbook rehearsal
+
+The fictional round trip uses two borrowers and four loans across two registers,
+including two equal printed numbers, gold and silver, two agreed rates, partial
+receipts, a dated release and a closed position with an unknown original date.
+It compares all five sheets after remapping generated row IDs to their business
+references. The restored chronological register suggests ticket 9 after tickets
+7 and 8. The importer rejects the missing issue date in a chronological register
+before writing any loans or borrowers. The original legacy register retains that
+record and its unknown date. Reapplying into the populated destination is refused.
+The 37-test Business Data suite passed. The fixture reconciled Rs 925 outstanding
+principal and Rs 575 in recorded principal payments across both exports.
+
+For real pilot onboarding, prepare each matching licence, register and product
+before applying the workbook. Review chronology per register and retain legacy
+mode where original dates cannot yet be verified. Use full recovery for issued
+PDFs, auction evidence and private attachments.
+
 ### Local recovery evidence
 
 The fictional `drill02` rehearsal at `32211b65` migrated a fresh local PostgreSQL
@@ -201,8 +219,8 @@ A restricted reader saw two document issues, one catalogue and four handling
 records in the owning Workspace and zero in the other tested contexts.
 
 The rehearsal used a local filesystem and separate databases in one local
-PostgreSQL service. The pilot still requires a representative workbook and a
-restore from the intended backup location with matching private media.
+PostgreSQL service. An owner-supplied workbook and a restore from the intended
+pilot backup location with matching private media remain open.
 
 ## Phase 8 — Product UX, navigation and usability
 
@@ -275,7 +293,7 @@ working tree at intake. Production revision was not independently verified.
 | 4. Pawn workflows | Ready for review | Ordinary servicing and supported exceptions have local verification. Sales retain actual disposal and remittance dates. Shortfalls stay payable and settle without a collateral release. Surplus follow-up retains payment and unclaimed deposit evidence. Remaining enhancements move to [future work](#work-deferred-after-the-essential-phase-4-checkpoint). |
 | 5. Documents, registers and cashbook | In progress | Matched A4 samples passed digital review and 15 focused tests passed. Confirm physical printing, signing and the operating method for each applicable obligation, including cashbook and returns. |
 | 6. Monitoring and reporting | In progress | Existing search, overdue review and balance reporting passed in a 24-test PostgreSQL run covering Phases 5 and 6. Reconcile selected balances and dates to the accepted pilot register. |
-| 7. Exchange and recovery | In progress | Nine PostgreSQL workbook tests passed. The [local restore](#local-recovery-evidence) recovered original PDFs and auction evidence. Rehearse a representative workbook and the pilot backup location. |
+| 7. Exchange and recovery | In progress | [Fictional workbook round trip](#representative-workbook-rehearsal) and [local recovery](#local-recovery-evidence) passed. Verify an owner-supplied workbook and the pilot backup location. |
 | 8. UX consolidation | In progress | Mobile counter walkthrough and first-time setup through HTTP passed. Setup links to current defaults and optional fees. First-time browser setup, owner walkthrough and print review remain open. |
 | 9. Integrated acceptance | Pending | Requires verified product, migration, recovery, statutory and owner acceptance evidence. |
 | 10. Final cleanup | Pending | Starts after explicit owner acceptance in Phase 9. |

@@ -1191,6 +1191,254 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         )
         self.assertEqual(len({row["loan_id"] for row in exported.rows["Loans"]}), 2)
 
+    def test_representative_workbook_round_trips_between_prepared_workspaces(self):
+        from apps.orgs.models import Company, Membership
+        from apps.tenant_apps.loans.selectors.series_chronology import (
+            read_ticket_register,
+        )
+        from apps.tenancy.context import without_workspace_context, workspace_context
+
+        def prepare_registers(workspace, license):
+            for code in ("A", "B"):
+                series, _ = LoanSeries.objects.get_or_create(
+                    workspace=workspace,
+                    license=license,
+                    code=code,
+                    defaults={"name": f"Register {code}"},
+                )
+                for kind, prefix in (("PAWN_LOAN", "PL-"), ("PAWN_LOAN_RELEASE", "R-")):
+                    LoanNumberSequence.objects.update_or_create(
+                        workspace=workspace,
+                        series=series,
+                        document_kind=kind,
+                        defaults={
+                            "prefix": prefix,
+                            "width": 5,
+                            "maximum_number": 10000,
+                            "chronological": kind == "PAWN_LOAN" and code == "B",
+                        },
+                    )
+
+        def append(sheet, values):
+            workbook[sheet].append([values.get(field) for field in SHEETS[sheet]])
+
+        prepare_registers(self.tenant, self.license)
+        workbook = load_workbook(BytesIO(self.workbook()))
+
+        def first_row(sheet):
+            return dict(
+                zip(
+                    SHEETS[sheet],
+                    next(workbook[sheet].iter_rows(min_row=2, values_only=True)),
+                )
+            )
+
+        append(
+            "Customers",
+            first_row("Customers")
+            | {
+                "customer_id": "C-2",
+                "customer_code": "C-2",
+                "display_name": "Second borrower",
+                "primary_phone": "9999999998",
+            },
+        )
+        active = first_row("Loans") | {
+            "license_number": self.license.license_number,
+            "series_code": "A",
+            "product_code": self.product.product.code,
+            "product_version": self.product.version,
+        }
+        workbook["Loans"].delete_rows(2)
+        append("Loans", active)
+        earlier = self.today - timedelta(days=3)
+        append(
+            "Loans",
+            active
+            | {
+                "loan_id": "L-2",
+                "series_code": "B",
+                "customer_id": "C-2",
+                "loan_date": earlier,
+                "monthly_interest_rate": 3,
+                "principal_outstanding": 475,
+            },
+        )
+        append(
+            "Loans",
+            active
+            | {
+                "loan_id": "L-3",
+                "series_code": "B",
+                "loan_number": "PL-00008",
+                "status": "CLOSED",
+                "principal_outstanding": 0,
+                "interest_outstanding": 0,
+                "fees_outstanding": 0,
+                "release_number": "R-00002",
+                "release_date": self.today,
+                "release_is_full_release": True,
+                "release_settlement_amount": 500,
+                "release_principal_amount": 500,
+                "release_interest_amount": 0,
+                "release_fee_amount": 0,
+            },
+        )
+        append(
+            "Loans",
+            {
+                "loan_id": "L-4",
+                "license_number": self.license.license_number,
+                "series_code": "A",
+                "loan_number": "PL-00006",
+                "status": "CLOSED",
+                "customer_id": "C-1",
+                "principal_outstanding": 0,
+                "interest_outstanding": 0,
+                "fees_outstanding": 0,
+                "position_date": self.today,
+                "imported_closed_position": True,
+            },
+        )
+        item = first_row("Collateral")
+        append(
+            "Collateral",
+            item
+            | {
+                "collateral_id": str(uuid.uuid4()),
+                "loan_id": "L-2",
+                "description": "Silver ring",
+                "metal": "SILVER",
+            },
+        )
+        append(
+            "Collateral",
+            item
+            | {
+                "collateral_id": str(uuid.uuid4()),
+                "loan_id": "L-3",
+                "custody_state": "WITH_CUSTOMER",
+                "release_item_number": "R-00002",
+            },
+        )
+        payment = first_row("Payments")
+        append(
+            "Payments",
+            payment
+            | {
+                "payment_id": str(uuid.uuid4()),
+                "loan_id": "L-2",
+                "principal_paid": 25,
+            },
+        )
+        append(
+            "Payments",
+            payment
+            | {
+                "payment_id": str(uuid.uuid4()),
+                "loan_id": "L-3",
+                "principal_paid": 500,
+            },
+        )
+        buffer = BytesIO()
+        workbook.save(buffer)
+        apply_simple_business_data(
+            buffer.getvalue(), config=self.config, actor=self.actor
+        )
+
+        def exported(workspace):
+            return export_simple_business_data(
+                workspace_id=workspace.pk, as_of_date=self.today
+            )
+
+        source = exported(self.tenant)
+        owner_role = self.actor.memberships.get(company=self.tenant).role
+        with without_workspace_context():
+            target = Company.objects.create(
+                name="Workbook rehearsal target",
+                owner=self.actor,
+                creator=self.actor,
+                schema_name="workbook-rehearsal-target",
+            )
+            Membership.objects.create(user=self.actor, company=target, role=owner_role)
+            with workspace_context(target.pk):
+                license = LoanLicense.objects.create(
+                    workspace=target,
+                    name="Main",
+                    license_number=self.license.license_number,
+                    issued_on=earlier,
+                    expires_on=self.today + timedelta(days=365),
+                )
+                prepare_registers(target, license)
+                product = _seed_default_loan_products()[0]
+                type(product).objects.filter(pk=product.pk).update(status="ACTIVE")
+                config = SimpleBusinessImportConfig(workspace_id=target.pk)
+                legacy_sequence = LoanNumberSequence.objects.get(
+                    workspace=target, series__code="A", document_kind="PAWN_LOAN"
+                )
+                legacy_sequence.chronological = True
+                legacy_sequence.save(update_fields=("chronological",))
+                with self.assertRaisesMessage(
+                    SimpleBusinessImportError,
+                    "The original issue date is required in a chronological register.",
+                ):
+                    apply_simple_business_data(source, config=config, actor=self.actor)
+                self.assertFalse(PawnLoan.objects.filter(workspace=target).exists())
+                self.assertFalse(Party.objects.filter(workspace=target).exists())
+                legacy_sequence.chronological = False
+                legacy_sequence.save(update_fields=("chronological",))
+                apply_simple_business_data(source, config=config, actor=self.actor)
+                restored = exported(target)
+                with self.assertRaises(SimpleBusinessImportError):
+                    apply_simple_business_data(source, config=config, actor=self.actor)
+                self.assertEqual(PawnLoan.objects.filter(workspace=target).count(), 4)
+                records = PawnLoan.objects.filter(workspace=target)
+                self.assertIsNone(records.get(loan_number="PL-00006").loan_date)
+                earlier_loan = records.get(series__code="B", loan_number="PL-00007")
+                self.assertEqual(earlier_loan.sequence_number, 7)
+                register = read_ticket_register(
+                    workspace_id=target.pk, series_id=earlier_loan.series_id
+                )
+                self.assertEqual(register.availability()["next_number"], 9)
+
+        def normalized(content):
+            rows = preview_simple_business_data(content).rows
+            borrowers = {
+                r["customer_id"]: r["customer_code"] for r in rows["Customers"]
+            }
+            loans = {
+                r["loan_id"]: (r["license_number"], r["series_code"], r["loan_number"])
+                for r in rows["Loans"]
+            }
+            for row in rows["Customers"]:
+                row.pop("customer_id")
+            for row in rows["Loans"]:
+                row["loan_id"] = loans[row["loan_id"]]
+                row["customer_id"] = borrowers[row["customer_id"]]
+            for sheet, key in (
+                ("Collateral", "collateral_id"),
+                ("Payments", "payment_id"),
+                ("Rates", "rate_id"),
+            ):
+                for row in rows[sheet]:
+                    row.pop(key)
+                    if "loan_id" in row:
+                        row["loan_id"] = loans[row["loan_id"]]
+            return {sheet: sorted(records, key=repr) for sheet, records in rows.items()}
+
+        source_rows = normalized(source)
+        self.assertEqual(
+            {sheet: len(records) for sheet, records in source_rows.items()},
+            {"Customers": 2, "Loans": 4, "Collateral": 3, "Payments": 3, "Rates": 1},
+        )
+        self.assertEqual(
+            sum(row["principal_outstanding"] for row in source_rows["Loans"]), 925
+        )
+        self.assertEqual(
+            sum(row["principal_paid"] for row in source_rows["Payments"]), 575
+        )
+        self.assertEqual(source_rows, normalized(restored))
+
     def test_restore_continues_after_the_highest_issued_live_number(self):
         sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
         sequence.starting_number = sequence.next_number = 5
