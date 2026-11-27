@@ -38,4 +38,16 @@ under a series lock and reject stale conflicts with the entered values intact.
    legacy readers within their existing contracts. Review physical retirement
    separately under the roadmap's acceptance gate.
 
-The initial inventory implements only step 1. It adds no schema or write path.
+The inventory implements step 1. Migration `0114` begins step 2 with a nullable
+numeric identity and database constraints. Existing rows stay null until a
+reviewed mapping and compatible writers are available. The migration preserves
+printed references, issue dates and counters.
+
+The new mutation boundary must cover New Loan, successor issuance in renewal,
+date corrections, series settings and workbook apply. Existing origination
+locks the series before allocating the counter. Correction and renewal already
+lock the affected loan and balance; they must keep their stale-balance checks.
+Direct sequence configuration currently locks the sequence row, and workbook
+apply locks the Workspace before its sequence changes. Reconcile those lock
+paths in the write slice. Validate against neighbours under the series lock
+without acquiring locks on unrelated loans.

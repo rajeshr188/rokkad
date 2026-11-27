@@ -22,15 +22,23 @@ def historical_migration_database(test_case, before, sources):
     @contextmanager
     def isolated():
         if connection.vendor != "postgresql" or connection.in_atomic_block:
-            raise ValueError("Historical migration rehearsal requires an owner test connection outside a transaction.")
+            raise ValueError(
+                "Historical migration rehearsal requires an owner test connection outside a transaction."
+            )
         if not connection.settings_dict["NAME"].startswith("test_"):
-            raise ValueError("Historical migration rehearsal is confined to Django test databases.")
+            raise ValueError(
+                "Historical migration rehearsal is confined to Django test databases."
+            )
         alias = "migration_rehearsal_" + uuid4().hex
         database = "test_" + alias
         configuration = deepcopy(connection.settings_dict)
         configuration["NAME"] = database
         with connection.cursor() as cursor:
-            cursor.execute(sql.SQL("CREATE DATABASE {} TEMPLATE template0").format(sql.Identifier(database)))
+            cursor.execute(
+                sql.SQL("CREATE DATABASE {} TEMPLATE template0").format(
+                    sql.Identifier(database)
+                )
+            )
         connections.databases[alias] = configuration
         target = connections[alias]
         case_class = type(test_case)
@@ -56,44 +64,93 @@ def historical_migration_database(test_case, before, sources):
                 mapped[key] = pk
                 fields = list(model._meta.concrete_fields)
                 with connection.cursor() as cursor:
-                    cursor.execute("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=%s", [model._meta.db_table])
+                    cursor.execute(
+                        "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=%s",
+                        [model._meta.db_table],
+                    )
                     available = {row[0] for row in cursor.fetchall()}
                 present = [field for field in fields if field.column in available]
-                columns = [field.column for field in present]
+                columns = [
+                    (
+                        sql.SQL("{}::text").format(sql.Identifier(field.column))
+                        if isinstance(field, JSONField)
+                        else sql.Identifier(field.column)
+                    )
+                    for field in present
+                ]
                 query = sql.SQL("SELECT {} FROM {} WHERE {}=%s").format(
-                    sql.SQL(",").join(map(sql.Identifier, columns)),
-                    sql.Identifier(model._meta.db_table), sql.Identifier(model._meta.pk.column),
+                    sql.SQL(",").join(columns),
+                    sql.Identifier(model._meta.db_table),
+                    sql.Identifier(model._meta.pk.column),
                 )
                 with connection.cursor() as cursor:
                     cursor.execute(query, [pk])
                     values = cursor.fetchone()
                 if values is None:
                     raise ValueError("Historical fixture prerequisite is missing.")
-                retained = dict(zip(columns, values, strict=True))
-                values = [retained[field.column] if field.column in retained else field.get_default() for field in fields]
+                # Adapt PostgreSQL's JSON text as-is. This also keeps a JSON
+                # null distinct from a SQL NULL.
+                retained = {
+                    field.column: (
+                        Json(value, dumps=lambda text: text)
+                        if isinstance(field, JSONField) and value is not None
+                        else value
+                    )
+                    for field, value in zip(present, values, strict=True)
+                }
+                values = [
+                    (
+                        retained[field.column]
+                        if field.column in retained
+                        else field.get_default()
+                    )
+                    for field in fields
+                ]
                 if model._meta.label_lower == "orgs.role":
                     # Ownership migrations seed global roles in the empty DB.
-                    existing = model.objects.using(alias).filter(name=retained["name"]).first()
+                    existing = (
+                        model.objects.using(alias).filter(name=retained["name"]).first()
+                    )
                     if existing is not None:
                         mapped[key] = existing.pk
                         return existing.pk
-                for index, (field, value) in enumerate(zip(fields, values, strict=True)):
+                for index, (field, value) in enumerate(
+                    zip(fields, values, strict=True)
+                ):
                     if field.is_relation and value is not None:
                         values[index] = collect(field.related_model, value)
                 ordered.append((model, fields, values))
                 return pk
 
             for source in sources:
-                collect(historical_apps.get_model(source._meta.app_label, source._meta.model_name), source.pk)
+                collect(
+                    historical_apps.get_model(
+                        source._meta.app_label, source._meta.model_name
+                    ),
+                    source.pk,
+                )
             with transaction.atomic(using=alias), target.cursor() as cursor:
                 for model, fields, values in ordered:
                     query = sql.SQL("INSERT INTO {} ({}) VALUES ({})").format(
                         sql.Identifier(model._meta.db_table),
-                        sql.SQL(",").join(sql.Identifier(field.column) for field in fields),
+                        sql.SQL(",").join(
+                            sql.Identifier(field.column) for field in fields
+                        ),
                         sql.SQL(",").join(sql.Placeholder() for field in fields),
                     )
-                    cursor.execute(query, [Json(value) if isinstance(field, JSONField) and value is not None else value
-                        for field, value in zip(fields, values, strict=True)])
+                    cursor.execute(
+                        query,
+                        [
+                            (
+                                Json(value)
+                                if isinstance(field, JSONField)
+                                and value is not None
+                                and not isinstance(value, Json)
+                                else value
+                            )
+                            for field, value in zip(fields, values, strict=True)
+                        ],
+                    )
             yield target, historical_apps
         finally:
             target.close()
@@ -102,7 +159,9 @@ def historical_migration_database(test_case, before, sources):
             case_class.databases = allowed
             # Only the uniquely named database created above is ever removed.
             with connection.cursor() as cursor:
-                cursor.execute(sql.SQL("DROP DATABASE {}").format(sql.Identifier(database)))
+                cursor.execute(
+                    sql.SQL("DROP DATABASE {}").format(sql.Identifier(database))
+                )
 
     return isolated()
 

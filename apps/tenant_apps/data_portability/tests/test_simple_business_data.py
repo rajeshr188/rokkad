@@ -398,6 +398,10 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(sequence.next_number, 8)
 
     def test_restore_keeps_imported_closed_positions_without_agreement_or_release(self):
+        from apps.tenant_apps.loans.selectors.series_chronology import (
+            inventory_series_chronology,
+        )
+
         workbook = load_workbook(BytesIO(self.workbook()))
         sheet = workbook["Loans"]
         archived = dict.fromkeys(SHEETS["Loans"])
@@ -424,6 +428,16 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertTrue(loan.is_imported_closed_position)
         self.assertIsNone(loan.product_version_id)
         self.assertIsNone(loan.loan_date)
+        inventory = inventory_series_chronology(self.tenant.pk)
+        self.assertEqual(inventory["counts"]["missing_issue_date"], 1)
+        self.assertIn(
+            {
+                "kind": "missing_issue_date",
+                "series_id": loan.series_id,
+                "loan_id": loan.pk,
+            },
+            inventory["issues"],
+        )
         self.assertIsNone(loan.principal_amount)
         self.assertIsNone(loan.monthly_interest_rate)
         self.assertIsNone(loan.tenure_months)

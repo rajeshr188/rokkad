@@ -704,6 +704,10 @@ class PawnLoan(models.Model):
         related_name="pawn_loans",
     )
     loan_number = models.CharField(max_length=64, null=True, blank=True, default=None)
+    # Populated only when a register's existing identities have been reconciled.
+    sequence_number = models.PositiveBigIntegerField(
+        null=True, blank=True, editable=False
+    )
     state = models.CharField(
         max_length=16,
         choices=enum_choices(PawnLoanState),
@@ -753,6 +757,23 @@ class PawnLoan(models.Model):
             models.UniqueConstraint(
                 fields=("workspace", "loan_number"),
                 name="loans_pawn_workspace_number_uniq",
+            ),
+            models.UniqueConstraint(
+                fields=("series", "sequence_number"),
+                condition=Q(sequence_number__isnull=False),
+                name="loans_pawn_series_sequence_uniq",
+            ),
+            models.CheckConstraint(
+                condition=Q(sequence_number__isnull=True)
+                | (
+                    Q(
+                        sequence_number__gt=0,
+                        loan_date__isnull=False,
+                        loan_number__isnull=False,
+                    )
+                    & ~Q(loan_number="")
+                ),
+                name="loans_pawn_sequence_has_issue",
             ),
             models.CheckConstraint(
                 condition=Q(loan_number__isnull=True, state__in=("DRAFT", "CANCELLED"))
