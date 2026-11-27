@@ -37,7 +37,9 @@ def policy_source(policy):
     return f"{scope}; from {policy.effective_from:%d/%m/%Y}{end}; revision {getattr(policy, 'revision', 1)}"
 
 
-def calculation_terms(values, *, recorded=False, original_date=None):
+def calculation_terms(
+    values, *, recorded=False, original_date=None, include_context=True
+):
     """Presentation of known captured rules only; no financial calculation."""
     partial = values.get("partial_month_method")
     partial_label = {
@@ -64,7 +66,7 @@ def calculation_terms(values, *, recorded=False, original_date=None):
         ),
         ("Part-month charging", partial_label),
         (
-            "Interest deducted upfront",
+            "Interest deducted upfront" if include_context else "Agreed upfront periods",
             (
                 f"{advance} month(s)"
                 if advance is not None
@@ -125,15 +127,16 @@ def calculation_terms(values, *, recorded=False, original_date=None):
                 f"{values.get('capitalization_interval_periods', 'Unknown')} month(s)",
             )
         )
-    notes = capability_notes(values)
-    if notes:
-        result.append(("Capability limits", " ".join(notes)))
-    result.append(
-        (
-            "Monitoring",
-            "Current monitoring uses its separate policy; these are agreement terms",
+    if include_context:
+        notes = capability_notes(values)
+        if notes:
+            result.append(("Capability limits", " ".join(notes)))
+        result.append(
+            (
+                "Monitoring",
+                "Current monitoring uses its separate policy; these are agreement terms",
+            )
         )
-    )
     return result
 
 

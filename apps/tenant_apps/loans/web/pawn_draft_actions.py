@@ -2,6 +2,7 @@ from .counter_navigation import preserve_counter_return
 
 """Ordinary Django adapters for PawnLoan draft origination."""
 
+from dataclasses import replace
 from decimal import Decimal
 
 from django.contrib import messages
@@ -364,7 +365,10 @@ def pawn_loan_create(request):
             recorded_terms=form.recorded_terms,
             initial={
                 name: request.POST.get(name)
-                for name in PawnCurrentStateConfirmationForm.balance_fields
+                for name in (
+                    PawnCurrentStateConfirmationForm.balance_fields
+                    + PawnCurrentStateConfirmationForm.calculation_fields
+                )
             }
             if form.recorded_terms and completion_data is None
             else None,
@@ -411,6 +415,13 @@ def pawn_loan_create(request):
                 )
             elif request.POST.get("action") == "complete":
                 if completion_form.is_valid():
+                    if form.recorded_terms:
+                        command = replace(
+                            command,
+                            agreed_interest_terms=completion_form.cleaned_data.get(
+                                "agreed_interest_terms"
+                            ),
+                        )
                     loan, created = submit_and_complete_new_loan(
                         command,
                         photos=_draft_photo_inputs(formset),

@@ -121,6 +121,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             maximum_number=10000,
         )
         enable_chronological_tickets(series, minimum=51, actor=self.actor)
+        from apps.tenant_apps.loans.models import PawnLendingSettings
+
+        PawnLendingSettings.objects.create(
+            workspace=self.tenant,
+            license=source.license,
+            series=series,
+            overrides={"partial_month_method": "STARTED_WEEKS"},
+        )
+        source_terms = source.agreed_interest_terms.copy()
         item = source.collateral_items.get()
         client = self.make_workspace_client()
         client.force_login(self.actor)
@@ -186,6 +195,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(successor.series_id, series.pk)
         self.assertEqual(successor.sequence_number, 51)
         self.assertEqual(successor.loan_number, "RN-00051")
+        self.assertEqual(source.agreed_interest_terms, source_terms)
+        self.assertEqual(
+            successor.agreed_interest_terms["partial_month_method"], "STARTED_WEEKS"
+        )
         self.assertEqual(LoanNumberSequence.objects.get(series=series).next_number, 1)
         self.assertNotEqual(source.loan_number, successor.loan_number)
         self.assertEqual(
@@ -1543,6 +1556,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
 
         preview = client.post(url, data | {"action": "entry_change"})
         self.assertContains(preview, "Accepted balance")
+        self.assertContains(preview, "Original interest calculation rules")
         self.assertContains(preview, 'name="collateral-1-agreed_monthly_rate"')
         self.assertNotContains(preview, "data-valuation-preflight=")
         self.assertEqual(preview.context["form"]["tenure_months"].value(), "15")
@@ -1555,6 +1569,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "accepted_principal": "375",
                 "initial_interest": "12.35",
                 "initial_fees": "0",
+                "interest_method": "COMPOUND",
+                "minimum_first_month": "no",
+                "partial_month_method": "SLAB",
+                "partial_month_cutoff_days": "12",
+                "partial_month_lower_fraction": "0.5",
+                "capitalization_interval_periods": "6",
+                "currency_quantum": "0.01",
+                "advance_interest_periods": "0",
             }
         )
         rechecked = client.post(url, data | {"action": "entry_change"})
@@ -1564,10 +1586,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(
             rechecked.context["formset"][1]["agreed_monthly_rate"].value(), "0"
         )
+        self.assertEqual(
+            rechecked.context["completion_form"]["interest_method"].value(), "COMPOUND"
+        )
         for invalid, message in (
             ({"collateral-1-agreed_monthly_rate": ""}, "Agreed monthly interest"),
             ({"initial_fees": ""}, "Fees outstanding"),
             ({"accepted_principal": "525"}, "cannot exceed original principal"),
+            ({"capitalization_interval_periods": ""}, "Capitalization interval must be"),
         ):
             self.assertContains(client.post(url, data | invalid), message)
             self.assertFalse(PawnLoan.objects.filter(series=series).exists())
@@ -1588,6 +1614,21 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertEqual(loan.principal_amount, 500)
         self.assertEqual(loan.monthly_interest_rate, Decimal("0.987654"))
+        self.assertContains(client.get(saved.url), "Agreed interest calculation rules")
+        self.assertEqual(
+            loan.agreed_interest_terms,
+            {
+                "interest_method": "COMPOUND",
+                "minimum_first_month": False,
+                "partial_month_method": "SLAB",
+                "partial_month_cutoff_days": 12,
+                "partial_month_lower_fraction": "0.5",
+                "capitalization_interval_periods": 6,
+                "rounding_method": "PER_ACCRUAL_PERIOD",
+                "currency_quantum": "0.01",
+                "advance_interest_periods": 0,
+            },
+        )
         self.assertEqual(
             list(
                 loan.collateral_items.order_by("pk").values_list(
@@ -1635,6 +1676,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
 
         self.start_active_trial()
         existing = originate_current_state_loan(self.command(), actor=self.actor)
+        existing_terms = existing.agreed_interest_terms.copy()
         client = self.make_workspace_client()
         client.force_login(self.actor)
         url = reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug])
@@ -1672,6 +1714,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             minimum_first_month="yes",
             advance_interest_periods=1,
             gold_monthly_interest_rate="2",
+            silver_monthly_interest_rate="1.234567",
         )
         save(url, workspace_values)
         save(
@@ -1738,7 +1781,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "loan_date": self.today.isoformat(),
                 "tenure_months": "9",
                 "submission_token": entry.context["submission_token"],
-                "collateral-TOTAL_FORMS": "1",
+                "collateral-TOTAL_FORMS": "2",
                 "collateral-INITIAL_FORMS": "0",
                 "collateral-0-description": "Gold chain",
                 "collateral-0-metal": "GOLD",
@@ -1746,7 +1789,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "collateral-0-net_weight": "1",
                 "collateral-0-purity_percentage": "100",
                 "collateral-0-latest_appraised_value": "1000",
-                "collateral-0-allocated_principal": "500",
+                "collateral-0-allocated_principal": "400",
+                "collateral-1-description": "Silver bracelet",
+                "collateral-1-metal": "SILVER",
+                "collateral-1-gross_weight": "1",
+                "collateral-1-net_weight": "1",
+                "collateral-1-purity_percentage": "100",
+                "collateral-1-latest_appraised_value": "1000",
+                "collateral-1-allocated_principal": "100",
             },
         )
         self.assertEqual(
@@ -1755,11 +1805,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             getattr(saved.context and saved.context.get("form"), "errors", None),
         )
         new_loan = PawnLoan.objects.get(borrower=borrower)
-        self.assertEqual(new_loan.monthly_interest_rate, 0)
-        self.assertEqual(new_loan.collateral_items.get().monthly_interest_rate, 0)
-        self.assertIsNone(new_loan.collateral_items.get().interest_rate_policy_id)
+        self.assertEqual(new_loan.monthly_interest_rate, Decimal("0.246913"))
+        self.assertEqual(new_loan.principal_amount, 500)
+        self.assertIs(new_loan.agreed_interest_terms["minimum_first_month"], False)
+        self.assertEqual(new_loan.agreed_interest_terms["advance_interest_periods"], 0)
+        gold = new_loan.collateral_items.get(metal="GOLD")
+        silver = new_loan.collateral_items.get(metal="SILVER")
+        self.assertEqual(gold.monthly_interest_rate, 0)
+        self.assertEqual(silver.monthly_interest_rate, Decimal("1.234567"))
+        self.assertIsNone(gold.interest_rate_policy_id)
         existing.refresh_from_db()
         self.assertEqual(existing.monthly_interest_rate, 2)
+        self.assertEqual(existing.agreed_interest_terms, existing_terms)
         self.assertEqual(existing.current_balance.total_due, 500)
 
         save(register_url, {}, page=page)

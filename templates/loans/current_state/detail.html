@@ -83,6 +83,16 @@
         <dt class="col-sm-5">Recorded in Rokkad</dt><dd class="col-sm-7">{{ loan.created_at|date:'d/m/Y H:i' }} &middot; {{ loan.created_by|actor_label }}</dd>
         <dt class="col-sm-5">Collateral</dt><dd class="col-sm-7"><a href="?tab=collateral">{{ collateral_rows|length }} item{{ collateral_rows|length|pluralize }}</a></dd>
       </dl>
+      {% if agreed_calculation_rules %}
+      <details class="mt-2">
+        <summary>Agreed interest calculation rules</summary>
+        <dl class="row small mt-2 mb-0">
+          {% for label, value in agreed_calculation_rules %}<dt class="col-sm-5">{{ label }}</dt><dd class="col-sm-7">{{ value }}</dd>{% endfor %}
+        </dl>
+      </details>
+      {% elif not loan.policy_snapshot_id %}
+      <p class="small text-body-secondary mt-2 mb-0">Original interest calculation rules are unavailable.</p>
+      {% endif %}
     </div></section>
   </div>
   {% if loan.state == 'ACTIVE' %}

@@ -573,6 +573,65 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(row["allocated_principal"], 300)
         self.assertEqual(row["monthly_interest_rate"], 3)
 
+    def test_workbook_validates_and_restores_agreed_interest_rules(self):
+        workbook = load_workbook(BytesIO(self.workbook()))
+        sheet = workbook["Loans"]
+        columns = SHEETS["Loans"]
+        terms = {
+            "interest_method": "COMPOUND",
+            "minimum_first_month": False,
+            "partial_month_method": "SLAB",
+            "partial_month_cutoff_days": 12,
+            "partial_month_lower_fraction": "0.5",
+            "capitalization_interval_periods": 6,
+            "rounding_method": "PER_ACCRUAL_PERIOD",
+            "currency_quantum": "0.01",
+            "advance_interest_periods": 0,
+        }
+        for key, value in terms.items():
+            sheet.cell(row=2, column=columns.index(key) + 1).value = value
+        period_cell = sheet.cell(
+            row=2, column=columns.index("advance_interest_periods") + 1
+        )
+        period_cell.value = 1.5
+        invalid = BytesIO()
+        workbook.save(invalid)
+        with self.assertRaisesMessage(
+            SimpleBusinessImportError, "must be a whole number"
+        ):
+            preview_simple_business_data(invalid.getvalue())
+        self.assertFalse(PawnLoan.objects.exists())
+
+        period_cell.value = 0
+        content = BytesIO()
+        workbook.save(content)
+        apply_simple_business_data(
+            content.getvalue(), config=self.config, actor=self.actor
+        )
+        self.assertEqual(PawnLoan.objects.get().agreed_interest_terms, terms)
+        exported = preview_simple_business_data(
+            export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+        )
+        self.assertEqual({key: exported.rows["Loans"][0][key] for key in terms}, terms)
+
+    def test_previous_workbook_leaves_calculation_rules_unknown(self):
+        from apps.tenant_apps.loans.domain.agreed_interest import INTEREST_TERM_FIELDS
+
+        workbook = load_workbook(BytesIO(self.workbook()))
+        sheet = workbook["Loans"]
+        sheet.delete_cols(
+            len(SHEETS["Loans"]) - len(INTEREST_TERM_FIELDS) + 1,
+            len(INTEREST_TERM_FIELDS),
+        )
+        content = BytesIO()
+        workbook.save(content)
+        apply_simple_business_data(
+            content.getvalue(), config=self.config, actor=self.actor
+        )
+        self.assertIsNone(PawnLoan.objects.get().agreed_interest_terms)
+
     def test_restore_can_save_a_release_with_no_valuation_snapshot(self):
         self._assert_release_round_trip(returned_at=native.timezone.now())
 

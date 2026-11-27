@@ -34,7 +34,27 @@ explicit zero and No, reset and stale edit rejection. It also covered
 renewal, matching-schema recovery, the restricted-role scope guard and
 tenant registry coverage. Migration drift and documentation links passed.
 
-Earlier entries and existing loans retain their recorded facts. The current
-servicing balance remains authoritative. Capturing the remaining agreed
-calculation parameters on the loan and carrying them through the workbook are
-separate acceptance items in the [MVP roadmap](../rokkad-mvp-unified-goal.md).
+## Agreed interest calculation rules
+
+New current-state loans and renewal successors carry the calculation rules
+used at entry on the loan row. The saved rules include the interest method,
+first-month minimum, partial-month method, rounding and agreed advance periods.
+Slab and compound agreements also carry the applicable cutoff, fraction or
+capitalization interval. The item allocations and rates yield the principal
+and the weighted monthly percentage. Currency rounding applies to charges.
+
+Earlier entry accepts a complete set of original rules when available and
+can leave the rules unknown. The Loans sheet carries named columns for these
+values. Blank columns and older workbooks preserve unknown rules. The validator
+rejects incomplete supplied rules and invalid values before applying the workbook.
+Exact native recovery continues to require the matching schema.
+
+The 130-test PostgreSQL run passed the authenticated issue, earlier-entry,
+renewal and payment journeys, mixed-metal weighting, workbook validation and
+restore, matching-schema recovery and restricted-role isolation. Migration
+drift, application boundaries and documentation links passed.
+
+The current servicing balance remains authoritative. An agreed advance period
+records a loan term. Phase 3 still needs to reconcile actual advance coverage
+and payments against the accepted balance when estimating payoff. Retained
+legacy contracts keep their saved evidence. See the [MVP roadmap](../rokkad-mvp-unified-goal.md).

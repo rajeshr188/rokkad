@@ -1,3 +1,4 @@
+from copy import deepcopy
 from decimal import Decimal
 
 from django import forms
@@ -14,6 +15,11 @@ from apps.tenant_apps.loans.domain import (
     PawnLoanNoticeChannel,
     PawnLoanNoticeKind,
     PawnLoanRenewalMode,
+    RoundingMethod,
+)
+from apps.tenant_apps.loans.domain.agreed_interest import (
+    INTEREST_TERM_FIELDS,
+    normalize_agreed_interest_terms,
 )
 from apps.tenant_apps.loans.models import (
     LoanLicense,
@@ -791,6 +797,9 @@ class PawnCurrentStateConfirmationForm(forms.Form):
         "initial_interest",
         "initial_fees",
     )
+    calculation_fields = tuple(
+        name for name in INTEREST_TERM_FIELDS if name != "rounding_method"
+    )
 
     def __init__(self, *args, recorded_terms=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -799,9 +808,30 @@ class PawnCurrentStateConfirmationForm(forms.Form):
             self.fields["confirmed"].label = _(
                 "I confirm the original agreement, payout and balance entered above."
             )
+            for name in self.calculation_fields:
+                if name == "minimum_first_month":
+                    field = forms.TypedChoiceField(
+                        label=_("Minimum first month"),
+                        choices=(("", _("Choose")), ("yes", _("Yes")), ("no", _("No"))),
+                        coerce={"yes": True, "no": False}.get,
+                        empty_value=None,
+                    )
+                else:
+                    field = deepcopy(PawnEconomicConfigurationForm.base_fields[name])
+                    if isinstance(field, forms.ChoiceField):
+                        field.choices = [("", _("Choose")), *field.choices]
+                field.initial = None
+                field.required = False
+                self.fields[name] = field
         else:
             for name in self.balance_fields:
                 del self.fields[name]
+
+    def accepted_balance_controls(self):
+        return (self[name] for name in self.balance_fields)
+
+    def calculation_controls(self):
+        return (self[name] for name in self.calculation_fields)
 
     def clean(self):
         data = super().clean()
@@ -810,13 +840,27 @@ class PawnCurrentStateConfirmationForm(forms.Form):
             "paper_loan_number",
         )
         if not self.recorded_terms:
-            historical_fields += self.balance_fields
+            historical_fields += self.balance_fields + self.calculation_fields
         if self.data.get("numbering_lane") == "earlier" or any(
             self.data.get(field) for field in historical_fields
         ):
             raise forms.ValidationError(
                 "Use historical import for existing numbers or opening balances."
             )
+        if self.recorded_terms and not self.errors:
+            terms = {
+                name: data[name]
+                for name in self.calculation_fields
+                if data.get(name) not in (None, "")
+            }
+            if terms:
+                terms["rounding_method"] = RoundingMethod.PER_ACCRUAL_PERIOD.value
+                try:
+                    data["agreed_interest_terms"] = normalize_agreed_interest_terms(
+                        terms
+                    )
+                except ValueError as exc:
+                    raise forms.ValidationError(str(exc)) from exc
         return data
 
 

@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from apps.tenant_apps.loans.domain.collateral_economics import weighted_monthly_rate
 from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
@@ -345,9 +346,9 @@ def _edit_items(loan, rows):
         principal = sum(item.allocated_principal for item in items)
         if principal <= 0:
             raise CurrentStateCorrectionError("Loan principal must be positive.")
-        rate = (
-            sum(item.allocated_principal * item.monthly_interest_rate for item in items)
-            / principal
+        rate = weighted_monthly_rate(
+            ((item.allocated_principal, item.monthly_interest_rate) for item in items),
+            principal=principal,
         )
     return before, after, principal, rate
 

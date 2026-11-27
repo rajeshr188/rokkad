@@ -47,6 +47,7 @@ from apps.tenant_apps.loans.services.economic_policies import (
 from apps.tenant_apps.loans.services.current_state_payoff import (
     suggest_current_state_interest,
 )
+from apps.tenant_apps.loans.services.origination_summary import calculation_terms
 from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.party.selectors import party_identification
 
@@ -384,6 +385,11 @@ def detail(request, pk):
         {
             "loan": loan,
             "borrower_identity": party_identification(loan.borrower),
+            "agreed_calculation_rules": (
+                calculation_terms(loan.agreed_interest_terms, include_context=False)
+                if loan.agreed_interest_terms
+                else ()
+            ),
             "series_navigation": get_pawn_loan_series_navigation(loan),
             "tabs": tabs,
             "active_tab": active_tab,

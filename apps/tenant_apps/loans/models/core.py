@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from apps.tenancy.context import current_workspace_id
 from apps.tenancy.models import WorkspaceOwnedModel
+from apps.tenant_apps.loans.domain.agreed_interest import normalize_agreed_interest_terms
 from apps.tenant_apps.loans.domain import (
     CollateralCustodyState,
     CollateralMetal,
@@ -737,6 +738,7 @@ class PawnLoan(models.Model):
     )
     loan_date = models.DateField(default=timezone.localdate, db_index=True, null=True)
     tenure_months = models.PositiveIntegerField(default=3, null=True)
+    agreed_interest_terms = models.JSONField(null=True, blank=True, editable=False)
     ltv_override_ratio = models.DecimalField(
         max_digits=7, decimal_places=6, null=True, blank=True
     )
@@ -859,6 +861,12 @@ class PawnLoan(models.Model):
         super().clean()
         errors = {}
         tenant_workspace_id = current_tenant_workspace_id()
+        try:
+            self.agreed_interest_terms = normalize_agreed_interest_terms(
+                self.agreed_interest_terms
+            )
+        except ValueError as exc:
+            errors["agreed_interest_terms"] = str(exc)
         for name in ("policy_snapshot", "disbursal_snapshot"):
             if getattr(self, name + "_id", None):
                 snapshot = getattr(self, name)
@@ -897,6 +905,7 @@ class PawnLoan(models.Model):
                     "policy_snapshot_id",
                     "disbursal_snapshot_id",
                     "license_revision_id",
+                    "agreed_interest_terms",
                 )
             ):
                 errors["state"] = (
