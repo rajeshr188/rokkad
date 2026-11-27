@@ -1190,6 +1190,12 @@ class CurrentPawnAuctionSaleForm(PawnAuctionCompletionForm):
     sale_costs = forms.DecimalField(label="Permitted sale costs and sale charges", max_digits=18, decimal_places=2, min_value=0, initial=0)
     sale_cost_reference = forms.CharField(label="Sale-cost evidence reference", max_length=255, required=False)
     sale_reference = forms.CharField(label="Signed auctioneer sale record reference", max_length=255)
+    principal_applied = forms.DecimalField(
+        label="Principal recovered", max_digits=18, decimal_places=2, min_value=0, required=False,
+        help_text="If the sale falls short, enter how the net proceeds were applied. Leave these three fields blank for full recovery.",
+    )
+    interest_applied = forms.DecimalField(label="Interest recovered", max_digits=18, decimal_places=2, min_value=0, required=False)
+    fees_applied = forms.DecimalField(label="Loan fees recovered", max_digits=18, decimal_places=2, min_value=0, required=False)
     received_on = forms.DateField(
         label="Date net proceeds received", required=False, widget=forms.DateInput(attrs={"type": "date"}),
     )

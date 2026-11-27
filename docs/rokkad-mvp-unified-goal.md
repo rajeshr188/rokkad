@@ -95,7 +95,29 @@ For unredeemed pledges, implement or complete eligible auction workflow accordin
 
 Acceptance: each workflow demonstrated with fictional records via its normal UI entry point, including exception and failure cases, permissions, correct balances/custody and applicable outputs. Where a legally material path is unresolved, track it explicitly and do not claim that the product supports it fully.
 
+### Work deferred after the essential Phase 4 checkpoint
+
+Proceed to Phase 5 while keeping the missing workflows below as future work.
+The essential pilot path is setup, origination and earlier entry, accepted
+balances and payments, ordinary release, and monitoring. Keep completed
+exceptional paths in the integrated regression checks.
+
+- Partial ownership claims and partial auction remittances.
+- Cross-sale deficit offsets and corrections after a completed auction sale.
+- Multi-pledge auction catalogue and additional in-app automation for externally prepared notices and declarations.
+
+The statutory traceability matrix still governs the pilot. Confirm the actual
+documentation and operational method for each applicable obligation before
+release. A deferred in-app workflow can use a verified external process if the
+pilot explicitly accepts it. Any requirement without a verified method remains
+a release gate. Preserve auction records through full recovery. Phase 7 must
+verify that recovery path and identify any workbook limitation before rollout.
+
 ## Phase 5 — Statutory documents, registers and cashbook
+
+Start by reconciling the existing pledge book to current-state loans and
+payments. Then verify the ordinary pawn ticket, payment and redemption
+documents and the minimum cashbook and required reporting for the pilot.
 
 Implement and verify the current requirements from phase 0 against existing statutory forms/notice plan. Candidate inventory (verify current authoritative wording and applicability):
 - Licence application (Form A) and authority-issued licence (Form B; record/attach actual issued licence).
@@ -176,8 +198,8 @@ working tree at intake. Production revision was not independently verified.
 | 1. Numbering and chronology | Ready for review | The populated synthetic rehearsal and 14 focused tests passed through `0118`, including conflict refusal, register conversion, date suggestion, loan and release preservation and custom PDF reprints. Earlier PostgreSQL coverage includes equal printed numbers across registers and workbook restore. Keep physical print, deployed layout assignments and a production-shaped review on the rollout checklist. |
 | 2. Lending settings and terms | In progress | Current defaults inherit field by field. New Loan, earlier entry and renewal preserve original calculation rules and payout deductions where supported, and Business Data carries both through XLSX. New Loan checks the reviewed quote before recording payout. Six focused PostgreSQL journeys and seven JavaScript tests passed. The isolated 24 November restore passed conversion and rollback for 6,235 active legacy loans across all three Workspaces, matching original deductions on 1,688 and calculation terms on 869. Missing evidence stayed unknown. The [fee and rate review](domain/pawn-mvp-statutory-traceability.md#phase-2-fee-and-rate-review) records the scope exclusion, outstanding pawn-specific instruments, and configuration of advance interest and deducted fees in all eight active registers under valid licences on the copy. The [database deploy check](implementation/postgresql-runtime-role.md#postgresql-runtime-role) passed under the restored runtime role after the grants were repaired. |
 | 3. Calculation and servicing | In progress | Payments and Business Data preserve calculation inputs and pending review after a void. Earlier simple-interest loans can start from confirmed item balances and advance. Receipts support exact reprints and marked VOID copies. Targeted runs covered payment and workbook restore (35 tests), release and rollback (12), and calculation conventions and counter journeys (14). The [worked calculation review](domain/pawn-mvp-calculation-review.md) includes the read-only comparison of 6,235 active loans from the rehearsal copy. Owner review, physical signing and remaining release variants are open. |
-| 4. Pawn workflows | In progress | Individual release covers ordinary and supported exceptional redemption. An auction sale records the disposal date separately from the receipt date. For sales that cover the debt, staff can close the loan and add the full remittance when it arrives. Surplus follow-up records money order, return, demand and payment, or unclaimed deposit and licensing-authority intimation. Shortfall and partial remittance, prior-deficit offsets, prescribed forms, partial ownership and auction workbook restore remain open. |
-| 5. Documents, registers and cashbook | Pending | Obtain authoritative forms, language, signing, retention and cashbook directions. |
+| 4. Pawn workflows | Ready for review | Ordinary servicing and supported exceptions have local verification. Sales retain actual disposal and remittance dates. Shortfalls stay payable and settle without a collateral release. Surplus follow-up retains payment and unclaimed deposit evidence. Remaining enhancements move to [future work](#work-deferred-after-the-essential-phase-4-checkpoint). |
+| 5. Documents, registers and cashbook | In progress | Start with the existing Form E projection. Its selection currently requires legacy origination events and misses native current-state loans. Reconcile the current register, payment and release facts before adding new outputs. |
 | 6. Monitoring and reporting | Pending | Reconcile canonical positions, dates and cash totals before performance changes. |
 | 7. Exchange and recovery | Pending | Prove workbook chronology, known terms and separate attachment recovery. |
 | 8. UX consolidation | Pending | Use the [screen and journey sketch](domain/pawn-mvp-workflows.md#navigation-and-journey-sketch) during each slice. |

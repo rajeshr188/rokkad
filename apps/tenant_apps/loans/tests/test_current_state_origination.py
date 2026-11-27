@@ -1285,7 +1285,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
     def test_current_state_auction_records_pending_and_later_remittance(self):
         self._current_state_auction_records_sale_and_remittance(pending=True)
 
-    def _current_state_auction_records_sale_and_remittance(self, *, pending):
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
+    def test_current_state_auction_shortfall_remains_payable_after_disposal(self):
+        self._current_state_auction_records_sale_and_remittance(pending=True, shortfall=True)
+
+    def _current_state_auction_records_sale_and_remittance(self, *, pending, shortfall=False):
         from django.db import DatabaseError, transaction
 
         from apps.tenancy.testing import set_workspace_trial_end
@@ -1358,8 +1365,23 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             detail_url = reverse("workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk])
             self.assertContains(client.get(detail_url), completion_url)
             self.assertContains(client.get(completion_url), "Actual sale date")
-            self.assertContains(client.post(completion_url, data | {"gross_proceeds": "500.00"}), "shortfall needs review")
+            self.assertContains(
+                client.post(completion_url, data | {"gross_proceeds": "500.00"}),
+                "Enter how the net proceeds were split",
+            )
             self.assertFalse(loan.current_state_payments.exists())
+            recovery = Decimal("475.00") if shortfall else Decimal("520.00")
+            if shortfall:
+                data.update(gross_proceeds="500.00", principal_applied="455.00", interest_applied="20.00")
+                remittance["received_amount"] = "475.00"
+                self.assertContains(
+                    client.post(completion_url, data | {"principal_applied": "454.00"}),
+                    "The split must match",
+                )
+                self.assertContains(
+                    client.post(completion_url, data | {"pawnbroker_is_buyer": "on"}),
+                    "highest bid must exceed",
+                )
             if not pending:
                 self.assertContains(
                     client.post(completion_url, data | remittance | {"received_on": notice_date.isoformat()}),
@@ -1371,15 +1393,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             auction.refresh_from_db()
             self.assertEqual(auction.state, "COMPLETED")
             self.assertIsNone(auction.loan_event_id)
-            self.assertEqual(auction.recovery_amount, Decimal("520.00"))
-            self.assertEqual(auction.current_state_sale["surplus"], "105.00")
+            self.assertEqual(auction.recovery_amount, recovery)
+            self.assertEqual(auction.current_state_sale["surplus"], "0.00" if shortfall else "105.00")
             self.assertEqual(auction.statutory_notice.pk, notice.pk)
             self.assertIsNone(auction.items.get().disposed_at)
             if pending:
                 self.assertFalse(loan.current_state_payments.exists())
             loan.refresh_from_db()
-            self.assertEqual(loan.state, "CLOSED")
-            self.assertEqual(loan.current_balance.total_due, 0)
+            self.assertEqual(loan.state, "ACTIVE" if shortfall else "CLOSED")
+            self.assertEqual(loan.current_balance.total_due, 45 if shortfall else 0)
             self.assertEqual(loan.current_balance.position_date, sale_date)
             self.assertEqual(loan.collateral_items.get().custody_state, "AUCTION_DISPOSED")
             self.assertContains(client.get(detail_url), "Surplus")
@@ -1391,13 +1413,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
 
             with fitz.open(stream=memo.content, filetype="pdf") as pdf:
                 text = " ".join(" ".join(page.get_text() for page in pdf).split())
-            self.assertIn("Surplus payable INR 105", text)
+            self.assertIn("Shortfall at sale INR 45" if shortfall else "Surplus payable INR 105", text)
             self.assertIn("Signed catalogue S-1", text)
             if pending:
                 self.assertIn("Pending at sale recording", text)
                 remittance_url = reverse("workspace_loans:pawn_loan_auction_remittance", args=[self.tenant.slug, auction.pk])
                 self.assertContains(client.get(detail_url), remittance_url)
-                self.assertContains(client.get(remittance_url), "₹625.00")
+                self.assertContains(client.get(remittance_url), "₹475.00" if shortfall else "₹625.00")
                 self.assertContains(
                     client.post(remittance_url, remittance | {"received_amount": "600.00", "confirmed": "on"}),
                     "amount received must match net proceeds",
@@ -1419,8 +1441,41 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             payment = loan.current_state_payments.get()
             self.assertEqual(payment.payment_date, receipt_date)
             self.assertEqual(payment.paid_by, "Auctioneer remittance")
-            self.assertEqual(payment.total_paid, Decimal("520.00"))
+            self.assertEqual(payment.total_paid, recovery)
             self.assertEqual(client.get(memo_url).content, memo.content)
+            if shortfall:
+                from apps.tenant_apps.loans.services.current_state_payments import (
+                    CurrentStatePaymentError, void_current_state_payment,
+                )
+
+                loan.refresh_from_db()
+                self.assertEqual(loan.current_balance.total_due, Decimal("45.00"))
+                self.assertContains(client.get(detail_url), "Collateral sold at auction")
+                self.assertNotContains(client.get(detail_url), "Renew with a top-up")
+                self.assertNotContains(client.get(detail_url), "Collect and release")
+                reminders_url = reverse("workspace_loans:pawn_loan_selected_action", args=[self.tenant.slug])
+                self.assertContains(
+                    client.post(reminders_url, {"action": "reminders", "loans": [loan.pk]}),
+                    "Remove these loans from the selection",
+                    status_code=400,
+                )
+                with self.assertRaisesMessage(CurrentStatePaymentError, "Review the auction evidence"):
+                    void_current_state_payment(
+                        payment.pk, actor=self.actor, reason="Test", expected_revision=loan.current_balance.revision,
+                    )
+                debtor_payment = {
+                    "action": "payment", "payment-payment_date": receipt_date.isoformat(),
+                    "payment-principal_paid": "45.00", "payment-interest_paid": "0.00",
+                    "payment-fees_paid": "0.00", "payment-paid_by": "Borrower",
+                    "payment-expected_revision": loan.current_balance.revision,
+                }
+                self.assertEqual(client.post(detail_url, debtor_payment).status_code, 302)
+                loan.refresh_from_db()
+                self.assertEqual(loan.state, "CLOSED")
+                self.assertEqual(loan.current_balance.total_due, 0)
+                self.assertEqual(loan.collateral_items.get().custody_state, "AUCTION_DISPOSED")
+                self.assertFalse(loan.releases.exists())
+                return
             surplus_url = reverse("workspace_loans:pawn_loan_auction_surplus", args=[self.tenant.slug, auction.pk])
             self.assertContains(client.get(detail_url), surplus_url)
             self.assertContains(client.get(surplus_url), "Money order due by")

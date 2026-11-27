@@ -1,7 +1,6 @@
 """Ordinary Django adapters for PawnLoan auction actions."""
 
 import uuid
-from decimal import Decimal
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -211,7 +210,7 @@ def pawn_loan_auction_complete(request, auction_pk):
 def pawn_loan_auction_remittance(request, auction_pk):
     auction = _pawn_auction_for_workspace(request, auction_pk)
     sale = auction.current_state_sale or {}
-    if auction.state != "COMPLETED" or not sale or sale.get("payment_id"):
+    if auction.state != "COMPLETED" or not sale or sale.get("payment_id") or not auction.net_sale_proceeds:
         raise Http404
     if auction.current_state_remittance and request.method == "GET":
         return redirect("workspace_loans:pawn_loan_detail", request.workspace.slug, auction.loan_id)
@@ -226,10 +225,9 @@ def pawn_loan_auction_remittance(request, auction_pk):
         else:
             messages.success(request, "Auction remittance recorded.")
             return redirect("workspace_loans:pawn_loan_detail", request.workspace.slug, auction.loan_id)
-    net_proceeds = Decimal(sale["gross_proceeds"]) - Decimal(sale["sale_costs"])
     return _render_action(
         request, auction.loan, form, "Record auction remittance",
-        f"Expected net proceeds: ₹{net_proceeds:,.2f}. Use the actual date and amount from the remittance evidence.",
+        f"Expected net proceeds: ₹{auction.net_sale_proceeds:,.2f}. Use the actual date and amount from the remittance evidence.",
         {"auction": auction},
     )
 
