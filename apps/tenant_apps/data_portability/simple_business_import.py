@@ -62,6 +62,7 @@ from .simple_business_data import (
     LOAN_INTEREST_POSITION_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     LOAN_RELEASE_COLUMNS,
+    PAYMENT_PAYER_COLUMNS,
     SHEETS,
 )
 
@@ -120,6 +121,8 @@ def _preflight(content):
 
 def _sheet_rows(sheet, headers):
     actual = tuple(cell.value for cell in sheet[1])
+    if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
+        headers = actual
     if sheet.title == "Loans":
         before_position = headers[: -len(LOAN_INTEREST_POSITION_COLUMNS)]
         before_payout = before_position[: -len(LOAN_PAYOUT_COLUMNS)]
@@ -904,6 +907,7 @@ def _payment_from_row(row, workspace_id, actor, loan):
         ),
         status=status,
         note=_text(row["note"], f"Payment {payment_id} note", maximum=500),
+        paid_by=_text(row.get("paid_by"), f"Payment {payment_id} payer", maximum=255),
         recorded_by=actor,
         void_reason=void_reason,
         voided_by=actor if status == "VOID" else None,

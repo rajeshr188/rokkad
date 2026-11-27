@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
@@ -308,7 +309,14 @@ def detail(request, pk):
                         loan.pk, actor=request.user, **form.cleaned_data
                     )
                     messages.success(request, "Payment recorded.")
-                    return _detail_url(request, loan)
+                    return redirect(
+                        reverse(
+                            "workspace_loans:current_state_detail",
+                            args=[request.loans_workspace.slug, loan.pk],
+                            query={"tab": "payments"},
+                            fragment="payments",
+                        )
+                    )
             elif action == "position-correction":
                 form = CurrentStatePositionCorrectionForm(
                     request.POST, prefix="position"
@@ -348,6 +356,7 @@ def detail(request, pk):
                         expected_custody_revision=form.cleaned_data[
                             "expected_custody_revision"
                         ],
+                        paid_by=form.cleaned_data["paid_by"],
                         request_key=f"current-state-close:{loan.pk}",
                     )
                     messages.success(request, "Loan closed and collateral returned.")

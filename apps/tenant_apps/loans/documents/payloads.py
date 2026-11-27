@@ -119,6 +119,7 @@ class PawnLoanDocumentProjectionBuilder:
         "Borrower correction": "borrower.correction",
         "Collateral correction": "collateral.correction",
         "Repayment source ID": "repayment.source_id",
+        "Payment received from": "repayment.paid_by",
         "Event fingerprint": "event.fingerprint",
         "Record basis": "record.basis",
         "Paper receipt reference": "repayment.paper_reference",
@@ -784,6 +785,33 @@ class PawnLoanDocumentProjectionBuilder:
             verification,
             details,
             sections,
+        )
+
+    @classmethod
+    def current_state_payment_receipt(cls, payment):
+        loan = payment.loan
+        voided = payment.status == "VOID"
+        fields = cls._identity_rows(loan) + (
+            ("Document status", "VOID — payment reversed" if voided else "Recorded"),
+            ("Repayment source ID", str(payment.public_id)),
+            ("Effective date", payment.payment_date),
+            ("Register", f"{loan.series.name} ({loan.series.code})"),
+            ("Official loan number", loan.loan_number),
+            ("Borrower", f"{loan.borrower.display_name} ({loan.borrower.party_code})"),
+            ("Payment received from", payment.paid_by or "Unrecorded"),
+            ("Amount received", cls._money(payment.total_paid)),
+            ("Principal", cls._money(payment.principal_paid)),
+            ("Total interest", cls._money(payment.interest_paid)),
+            ("Fees", cls._money(payment.fees_paid)),
+        )
+        return cls._payload(
+            "repayment_receipt",
+            "VOID — Pawn Loan Repayment Receipt"
+            if voided
+            else "Pawn Loan Repayment Receipt",
+            f"pawn_payment_{payment.public_id}{'_void' if voided else ''}.pdf",
+            cls._verification(loan, f"payment:{payment.public_id}:{payment.status}"),
+            fields,
         )
 
     @classmethod

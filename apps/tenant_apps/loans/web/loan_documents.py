@@ -3,6 +3,7 @@
 import hashlib
 from types import SimpleNamespace
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_GET
@@ -13,6 +14,7 @@ from apps.tenant_apps.loans.documents import PawnLoanDocumentProjectionBuilder
 from apps.tenant_apps.loans.models import (
     PawnLoan,
     PawnLoanEvent,
+    PawnLoanPayment,
     PawnLoanAuction,
     PawnLoanRelease,
     PawnLoanRenewal,
@@ -319,6 +321,39 @@ def pawn_repayment_receipt_pdf(request, pk, event_pk):
     return PawnLoanDocumentService.build_pdf_response(
         PawnLoanDocumentService.render_repayment_receipt(event)
     )
+
+
+@loans_workspace_required
+@require_GET
+@transaction.atomic
+def current_state_payment_receipt_pdf(request, pk, payment_pk):
+    workspace = request.loans_workspace
+    loan = get_object_or_404(
+        PawnLoan.objects.select_for_update(of=("self",)),
+        pk=pk,
+        workspace=workspace,
+    )
+    payment = get_object_or_404(
+        PawnLoanPayment, pk=payment_pk, loan=loan, workspace=workspace
+    )
+    payload = PawnLoanDocumentProjectionBuilder.current_state_payment_receipt(payment)
+    try:
+        result = issue_configurable_document(
+            workspace=workspace,
+            payload=payload,
+            loan=loan,
+            source_type="PawnLoanPayment",
+            source_id=payment.pk,
+            source_fingerprint=hashlib.sha256(
+                payload.verification_id.encode()
+            ).hexdigest(),
+            actor=request.user,
+            request=request,
+            use_fixed_layout=True,
+        )
+    except (ValueError, ValidationError, DocumentLayoutServiceError) as exc:
+        return HttpResponse(str(exc), status=409, content_type="text/plain")
+    return _issued_document_response(result.issue, payload)
 
 
 @loans_workspace_required
