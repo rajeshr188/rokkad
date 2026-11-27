@@ -167,10 +167,6 @@ def _business_key(prefix, value):
     return f"{prefix}:{value}"
 
 
-def _loan_key(loan):
-    return loan.loan_number or _business_key("draft", loan.pk)
-
-
 def _customer_rows(workspace_id):
     addresses = {}
     for row in PartyAddress.objects.filter(workspace_id=workspace_id).order_by(
@@ -252,7 +248,7 @@ def _loan_rows(workspace_id, as_of_date):
             fees = balance.fees_outstanding
             position_date = balance.position_date
         yield (
-            _loan_key(loan),
+            _business_key("loan", loan.pk),
             loan.loan_number or "",
             loan.borrower.party_code,
             loan.state,
@@ -289,7 +285,6 @@ def _collateral_rows(workspace_id):
     ).order_by()
     rows = (
         PawnCollateralItem.objects.filter(workspace_id=workspace_id)
-        .select_related("loan")
         .annotate(workbook_latest_release_id=Subquery(latest_releases.values("pk")[:1]))
         .annotate(
             workbook_item_release_number=Subquery(
@@ -302,7 +297,7 @@ def _collateral_rows(workspace_id):
     for item in rows:
         yield (
             str(item.public_id),
-            _loan_key(item.loan),
+            _business_key("loan", item.loan_id),
             item.description,
             item.quantity,
             item.metal,
@@ -325,15 +320,11 @@ def _collateral_rows(workspace_id):
 
 
 def _payment_rows(workspace_id):
-    rows = (
-        PawnLoanPayment.objects.filter(workspace_id=workspace_id)
-        .select_related("loan")
-        .order_by("id")
-    )
+    rows = PawnLoanPayment.objects.filter(workspace_id=workspace_id).order_by("id")
     for payment in rows:
         yield (
             str(payment.public_id),
-            _loan_key(payment.loan),
+            _business_key("loan", payment.loan_id),
             payment.payment_date,
             payment.principal_paid,
             payment.interest_paid,
