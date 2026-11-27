@@ -18,6 +18,32 @@ INTEREST_TERM_FIELDS = (
 )
 
 
+def validate_payout_deductions(principal, terms, advance, fees):
+    try:
+        amounts = tuple(
+            Decimal(value) for value in (advance, fees) if value is not None
+        )
+    except (TypeError, InvalidOperation) as exc:
+        raise ValueError("Payout deductions must be nonnegative amounts.") from exc
+    if not amounts:
+        return
+    if any(not value.is_finite() or value < 0 for value in amounts):
+        raise ValueError("Payout deductions must be nonnegative amounts.")
+    if principal is None or sum(amounts) >= principal:
+        raise ValueError("Payout deductions must leave positive loan proceeds.")
+    if any(value != value.quantize(Decimal("0.0001")) for value in amounts):
+        raise ValueError("Payout deductions allow up to four decimal places.")
+    if (
+        advance is not None
+        and Decimal(advance) > 0
+        and terms
+        and terms.get("advance_interest_periods") == 0
+    ):
+        raise ValueError(
+            "Advance interest conflicts with the agreed zero advance periods."
+        )
+
+
 def _integer(value, label, *, minimum, maximum):
     if type(value) is not int or not minimum <= value <= maximum:
         raise ValueError(f"{label} must be a whole number from {minimum} to {maximum}.")

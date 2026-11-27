@@ -12,6 +12,7 @@ from django.test import override_settings
 from django.urls import reverse
 
 from apps.tenant_apps.data_portability.simple_business_data import (
+    LOAN_PAYOUT_COLUMNS,
     SHEETS,
     export_simple_business_data,
 )
@@ -104,6 +105,14 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
         self.assertEqual(preview.counts["Collateral"], 1)
         self.assertEqual(preview.counts["Payments"], 0)
         self.assertEqual(preview.counts["Rates"], 1)
+        self.loan.refresh_from_db()
+        self.assertIsNone(self.loan.agreed_interest_terms)
+        self.assertIsNone(self.loan.advance_interest_deducted)
+        row = preview.rows["Loans"][0]
+        self.assertEqual(row["interest_method"], self.loan.policy_snapshot.interest_method)
+        self.assertEqual(row["advance_interest_periods"], self.loan.disbursal_snapshot.advance_interest_periods)
+        self.assertEqual(row["advance_interest_deducted"], self.loan.disbursal_snapshot.advance_interest)
+        self.assertEqual(row["fees_deducted_at_payout"], self.loan.disbursal_snapshot.deducted_fees)
 
     def test_preview_rejects_formulas_and_missing_references(self):
         workbook = Workbook()
@@ -590,6 +599,12 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         }
         for key, value in terms.items():
             sheet.cell(row=2, column=columns.index(key) + 1).value = value
+        sheet.cell(
+            row=2, column=columns.index("advance_interest_deducted") + 1
+        ).value = 0
+        sheet.cell(
+            row=2, column=columns.index("fees_deducted_at_payout") + 1
+        ).value = 1.2345
         period_cell = sheet.cell(
             row=2, column=columns.index("advance_interest_periods") + 1
         )
@@ -608,23 +623,26 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         apply_simple_business_data(
             content.getvalue(), config=self.config, actor=self.actor
         )
-        self.assertEqual(PawnLoan.objects.get().agreed_interest_terms, terms)
+        loan = PawnLoan.objects.get()
+        self.assertEqual(loan.agreed_interest_terms, terms)
+        self.assertEqual(loan.advance_interest_deducted, 0)
+        self.assertEqual(loan.fees_deducted_at_payout, Decimal("1.2345"))
         exported = preview_simple_business_data(
             export_simple_business_data(
                 workspace_id=self.tenant.pk, as_of_date=self.today
             )
         )
         self.assertEqual({key: exported.rows["Loans"][0][key] for key in terms}, terms)
+        self.assertEqual(exported.rows["Loans"][0]["advance_interest_deducted"], 0)
+        self.assertEqual(exported.rows["Loans"][0]["fees_deducted_at_payout"], 1.2345)
 
     def test_previous_workbook_leaves_calculation_rules_unknown(self):
         from apps.tenant_apps.loans.domain.agreed_interest import INTEREST_TERM_FIELDS
 
         workbook = load_workbook(BytesIO(self.workbook()))
         sheet = workbook["Loans"]
-        sheet.delete_cols(
-            len(SHEETS["Loans"]) - len(INTEREST_TERM_FIELDS) + 1,
-            len(INTEREST_TERM_FIELDS),
-        )
+        added_columns = len(INTEREST_TERM_FIELDS) + len(LOAN_PAYOUT_COLUMNS)
+        sheet.delete_cols(len(SHEETS["Loans"]) - added_columns + 1, added_columns)
         content = BytesIO()
         workbook.save(content)
         apply_simple_business_data(

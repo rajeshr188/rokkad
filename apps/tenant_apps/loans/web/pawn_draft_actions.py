@@ -368,6 +368,7 @@ def pawn_loan_create(request):
                 for name in (
                     PawnCurrentStateConfirmationForm.balance_fields
                     + PawnCurrentStateConfirmationForm.calculation_fields
+                    + PawnCurrentStateConfirmationForm.payout_fields
                 )
             }
             if form.recorded_terms and completion_data is None
@@ -420,6 +421,12 @@ def pawn_loan_create(request):
                             command,
                             agreed_interest_terms=completion_form.cleaned_data.get(
                                 "agreed_interest_terms"
+                            ),
+                            advance_interest_deducted=completion_form.cleaned_data.get(
+                                "advance_interest_deducted"
+                            ),
+                            fees_deducted_at_payout=completion_form.cleaned_data.get(
+                                "fees_deducted_at_payout"
                             ),
                         )
                     loan, created = submit_and_complete_new_loan(

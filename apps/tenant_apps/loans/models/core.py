@@ -11,7 +11,10 @@ from django.utils import timezone
 
 from apps.tenancy.context import current_workspace_id
 from apps.tenancy.models import WorkspaceOwnedModel
-from apps.tenant_apps.loans.domain.agreed_interest import normalize_agreed_interest_terms
+from apps.tenant_apps.loans.domain.agreed_interest import (
+    normalize_agreed_interest_terms,
+    validate_payout_deductions,
+)
 from apps.tenant_apps.loans.domain import (
     CollateralCustodyState,
     CollateralMetal,
@@ -739,6 +742,12 @@ class PawnLoan(models.Model):
     loan_date = models.DateField(default=timezone.localdate, db_index=True, null=True)
     tenure_months = models.PositiveIntegerField(default=3, null=True)
     agreed_interest_terms = models.JSONField(null=True, blank=True, editable=False)
+    advance_interest_deducted = models.DecimalField(
+        max_digits=20, decimal_places=4, null=True, blank=True, editable=False
+    )
+    fees_deducted_at_payout = models.DecimalField(
+        max_digits=20, decimal_places=4, null=True, blank=True, editable=False
+    )
     ltv_override_ratio = models.DecimalField(
         max_digits=7, decimal_places=6, null=True, blank=True
     )
@@ -867,6 +876,16 @@ class PawnLoan(models.Model):
             )
         except ValueError as exc:
             errors["agreed_interest_terms"] = str(exc)
+        if "agreed_interest_terms" not in errors:
+            try:
+                validate_payout_deductions(
+                    self.principal_amount,
+                    self.agreed_interest_terms,
+                    self.advance_interest_deducted,
+                    self.fees_deducted_at_payout,
+                )
+            except ValueError as exc:
+                errors["advance_interest_deducted"] = str(exc)
         for name in ("policy_snapshot", "disbursal_snapshot"):
             if getattr(self, name + "_id", None):
                 snapshot = getattr(self, name)
@@ -906,6 +925,8 @@ class PawnLoan(models.Model):
                     "disbursal_snapshot_id",
                     "license_revision_id",
                     "agreed_interest_terms",
+                    "advance_interest_deducted",
+                    "fees_deducted_at_payout",
                 )
             ):
                 errors["state"] = (

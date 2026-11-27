@@ -84,6 +84,8 @@ class CreatePawnDraftCommand:
     confirm_ltv_exception: bool = False
     current_settings: bool = False
     agreed_interest_terms: dict | None = None
+    advance_interest_deducted: Decimal | None = None
+    fees_deducted_at_payout: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -271,11 +273,18 @@ def _create_pawn_draft(
     interest_terms = (
         command.agreed_interest_terms if command.use_recorded_terms else None
     )
+    advance_interest_deducted = fees_deducted_at_payout = None
+    if command.use_recorded_terms:
+        advance_interest_deducted = command.advance_interest_deducted
+        fees_deducted_at_payout = command.fees_deducted_at_payout
     if command.current_settings and resolved is not None:
         interest_terms = {
             name: getattr(resolved.economic_policy, name)
             for name in INTEREST_TERM_FIELDS
         }
+        if command.loan_date == timezone.localdate():
+            advance_interest_deducted = resolved.economics.advance_interest
+            fees_deducted_at_payout = resolved.economics.deducted_fees
     if command.use_recorded_terms:
         allocations = [item.allocated_principal for item in command.collateral]
         if not allocations or any(
@@ -317,6 +326,8 @@ def _create_pawn_draft(
         loan_date=command.loan_date,
         tenure_months=command.tenure_months,
         agreed_interest_terms=normalize_agreed_interest_terms(interest_terms),
+        advance_interest_deducted=advance_interest_deducted,
+        fees_deducted_at_payout=fees_deducted_at_payout,
         created_by=actor,
         updated_by=actor,
         ltv_override_ratio=command.ltv_override_ratio,

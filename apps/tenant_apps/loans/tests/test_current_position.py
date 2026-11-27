@@ -439,6 +439,20 @@ class CurrentStateActivationTests(WorkspaceTestCase):
             accepted_interest_outstanding=position.collection_interest_outstanding,
         )
         self.assertEqual(activated.source, "CURRENT_STATE")
+        self.loan.refresh_from_db()
+        payout = self.loan.disbursal_snapshot
+        self.assertEqual(
+            self.loan.agreed_interest_terms["interest_method"],
+            self.loan.policy_snapshot.interest_method,
+        )
+        self.assertEqual(self.loan.advance_interest_deducted, payout.advance_interest)
+        self.assertEqual(self.loan.fees_deducted_at_payout, payout.deducted_fees)
+        self.assertEqual(
+            self.loan.change_log.get(event_kind="CURRENT_STATE_ACTIVATED").metadata[
+                "retained_payout_snapshot_id"
+            ],
+            payout.pk,
+        )
         from apps.tenant_apps.loans.services.pawn_release import (
             release_pawn_loan_in_full,
         )

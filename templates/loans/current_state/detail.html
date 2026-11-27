@@ -93,6 +93,15 @@
       {% elif not loan.policy_snapshot_id %}
       <p class="small text-body-secondary mt-2 mb-0">Original interest calculation rules are unavailable.</p>
       {% endif %}
+      {% if advance_interest_deducted != None or fees_deducted_at_payout != None %}
+      <details class="mt-2">
+        <summary>Original payout deductions</summary>
+        <dl class="row small mt-2 mb-0">
+          <dt class="col-sm-5">Advance interest</dt><dd class="col-sm-7">{% if advance_interest_deducted != None %}{{ advance_interest_deducted|indian_money }}{% else %}Unavailable{% endif %}</dd>
+          <dt class="col-sm-5">Fees</dt><dd class="col-sm-7">{% if fees_deducted_at_payout != None %}{{ fees_deducted_at_payout|indian_money }}{% else %}Unavailable{% endif %}</dd>
+        </dl>
+      </details>
+      {% endif %}
     </div></section>
   </div>
   {% if loan.state == 'ACTIVE' %}
