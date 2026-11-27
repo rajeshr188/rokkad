@@ -27,7 +27,7 @@
 {% for task in journey.tasks %}{% if task.group == 'business' and can_choose_workflow %}<a class="btn btn-outline-primary align-self-start" href="{{ task.action_url }}">{% translate "Edit business details" %}</a>{% endif %}{% endfor %}
 {% elif journey.step == 'starting' %}
 {% if single_loan_entry %}
-<p>Import earlier loans through Business Data. Use New Loan when you start live lending. Rokkad assigns the next number from the selected series.</p>
+<p>{% translate "Use New Loan to record a payout or enter an earlier loan with its actual date and agreed terms. Use Business Data to import loans from a workbook." %}</p>
 <a class="btn btn-primary align-self-start" href="{{ journey.following.url }}">{% translate "Continue to licence and numbering" %}</a>
 {% else %}
 <p>{% translate "Choose how you want to begin. You can keep using paper books and bring older records in gradually." %}</p>
@@ -61,11 +61,11 @@
 {% endif %}
 <p class="small text-muted mb-0">{% translate "Working alone is supported. Inviting staff does not change your chosen workflow." %}</p>{% endif %}
 {% elif journey.step == 'terms' %}
-<p>{% translate "Set your monthly interest, loan tenure, upfront collections and collateral valuation. Review the date from which each setting applies." %}</p>
+{% if single_loan_entry %}<p>{% translate "Set the interest, tenure and valuation defaults for new loans. Earlier loans use the terms originally agreed with the borrower." %}</p>{% else %}<p>{% translate "Set your monthly interest, loan tenure, upfront collections and collateral valuation. Review the date from which each setting applies." %}</p>{% endif %}
 {% if not single_loan_entry %}{% if journey.path == 'paper' or journey.path == 'import' %}<p class="small text-muted">{% translate "For earlier loans, configure the dates when these terms actually applied. A policy starting today does not supply an earlier loan's agreement. This setup choice does not change a series's standing entry purpose." %}</p>{% endif %}{% endif %}
 {% for task in journey.tasks %}{% if task.group == 'terms' %}<div class="border rounded p-3 mb-3"><div class="d-flex flex-wrap justify-content-between gap-2"><h3 class="h6 mb-1">{{ task.title }}</h3><span class="badge {% if task.complete %}text-bg-success{% else %}text-bg-warning{% endif %}">{% if task.complete %}{% translate "Available" %}{% else %}{% translate "Needs setup" %}{% endif %}</span></div><p class="small text-muted">{{ task.description }}</p><a href="{{ task.action_url }}">{{ task.action_label }}</a></div>{% endif %}{% endfor %}
 {% include 'components/setup/monitoring_readiness.html' %}
-<details><summary>Optional fees and collateral settings</summary><div class="d-flex flex-wrap gap-3 mt-2"><a href="{% url 'workspace_loans:pawn_economics_setup' company.slug %}?setup_step=terms&amp;setup_path={{ journey.path }}#fee-policy">{% translate "Review fees" %}</a><a href="{% url 'workspace_loans:origination_settings' company.slug %}?setup_step=terms&amp;setup_path={{ journey.path }}">Photos and price freshness</a></div></details>
+<details><summary>Optional fees and collateral settings</summary><div class="d-flex flex-wrap gap-3 mt-2"><a href="{% url 'workspace_loans:pawn_economics_setup' company.slug %}?section=lending&amp;setup_step=terms&amp;setup_path={{ journey.path }}#fee-policy">{% translate "Review fees" %}</a><a href="{% url 'workspace_loans:origination_settings' company.slug %}?setup_step=terms&amp;setup_path={{ journey.path }}">Photos and price freshness</a></div></details>
 {% elif journey.step == 'review' %}
 <p>{% translate "Review what is saved for today. A loan checks its own series, product, date, collateral and agreement before approval." %}</p>
 {% include 'components/setup/begin_actions.html' %}

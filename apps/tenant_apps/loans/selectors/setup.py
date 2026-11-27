@@ -109,9 +109,15 @@ def _setup_requirement_steps(
             "title": _("Lending rules and monthly interest"),
             "complete": economics_ready,
             "description": _(
+                "Save defaults for new loans, including a monthly interest rate for the metals you accept."
+            )
+            if current
+            else _(
                 "Set policies effective today, including monthly interest, for the metals you lend against in at least one usable series. Review fees if your business charges them."
             ),
-            "action_label": _("Set up lending rules"),
+            "action_label": _("Set lending defaults")
+            if current
+            else _("Set up lending rules"),
             "action_url": url("pawn_economics_setup"),
         },
         {
