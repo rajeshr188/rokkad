@@ -762,7 +762,7 @@ class PawnImmediateCompletionForm(PawnDisbursalForm):
 
 class PawnCurrentStateConfirmationForm(forms.Form):
     confirmed = forms.BooleanField(
-        label=_("I confirm the loan was paid out and the entered facts are correct."),
+        label=_("I paid the borrower the net payout shown."),
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
     )
     accepted_balance_date = forms.DateField(

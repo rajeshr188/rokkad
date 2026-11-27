@@ -86,6 +86,7 @@ class CreatePawnDraftCommand:
     agreed_interest_terms: dict | None = None
     advance_interest_deducted: Decimal | None = None
     fees_deducted_at_payout: Decimal | None = None
+    payout_review: str | None = None
 
 
 @dataclass(frozen=True)
@@ -263,6 +264,18 @@ def _create_pawn_draft(
             current_settings=command.current_settings,
         )
     )
+    if command.payout_review is not None:
+        from .current_state_payout_review import require_payout_review
+
+        require_payout_review(
+            command.payout_review,
+            resolved,
+            workspace_id=workspace_id,
+            series_id=series.pk,
+            loan_date=command.loan_date,
+            actor_id=actor.pk,
+            submission_id=submission_id,
+        )
     if resolved and resolved.confirmed_ltv_exception:
         command = replace(
             command,

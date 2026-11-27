@@ -1,6 +1,7 @@
 {% load loans_display %}
 <div data-amounts-result data-request-key="{{ request_key }}" data-state="{% if economics_preview %}calculated{% else %}{{ amounts_state|default:'incomplete' }}{% endif %}">
 {% if economics_preview %}
+  {% if payout_review %}<input type="hidden" name="payout_review" value="{{ payout_review }}">{% endif %}
   <p class="small">Normal policy LTV: {{ economics_preview.economic_policy.maximum_ltv_ratio|ratio_percent }}%. Applied loan limit: <strong>{{ economics_preview.effective_ltv_ratio|ratio_percent }}%</strong>.{% if economics_preview.effective_ltv_ratio != economics_preview.economic_policy.maximum_ltv_ratio %} {% if current_state_entry %}LTV exception confirmed for this entry.{% else %}Exception requires an authorized final approval.{% endif %}{% endif %}</p>
   <p class="small text-success mb-2">Calculated estimate</p>
   <dl class="row mb-0">

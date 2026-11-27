@@ -1238,7 +1238,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertFalse(
             PawnLoanCurrentBalance.objects.filter(loan__borrower=borrower).exists()
         )
-        confirmed = client.post(url, payload | {"confirm_ltv_exception": "on"})
+        payload["confirm_ltv_exception"] = "on"
+        payload["payout_review"] = self._live_payout_review(client, payload)
+        confirmed = client.post(url, payload)
         self.assertEqual(
             confirmed.status_code, 302, getattr(confirmed, "context", None)
         )
@@ -1800,33 +1802,68 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         create_url = reverse("workspace_slug_loan_create", args=[self.tenant.slug])
         entry = client.get(create_url, {"series": self.loan.series_id})
         self.assertEqual(str(entry.context["form"]["tenure_months"].value()), "9")
+        payload = {
+            "action": "complete",
+            "confirmed": "on",
+            "borrower": borrower.pk,
+            "series": self.loan.series_id,
+            "loan_date": self.today.isoformat(),
+            "tenure_months": "9",
+            "submission_token": entry.context["submission_token"],
+            "collateral-TOTAL_FORMS": "2",
+            "collateral-INITIAL_FORMS": "0",
+            "collateral-0-description": "Gold chain",
+            "collateral-0-metal": "GOLD",
+            "collateral-0-gross_weight": "1",
+            "collateral-0-net_weight": "1",
+            "collateral-0-purity_percentage": "100",
+            "collateral-0-latest_appraised_value": "1000",
+            "collateral-0-allocated_principal": "400",
+            "collateral-1-description": "Silver bracelet",
+            "collateral-1-metal": "SILVER",
+            "collateral-1-gross_weight": "1",
+            "collateral-1-net_weight": "1",
+            "collateral-1-purity_percentage": "100",
+            "collateral-1-latest_appraised_value": "1000",
+            "collateral-1-allocated_principal": "100",
+        }
+        review_page = client.post(create_url, payload | {"action": "preview"})
+        self.assertContains(review_page, 'name="payout_review"')
+        from apps.tenant_apps.loans.models import PawnLoanFeePolicy
+
+        self.assertFalse(PawnLoan.objects.filter(borrower=borrower).exists())
+        PawnLoanFeePolicy.objects.create(
+            workspace=self.tenant,
+            license=self.loan.license,
+            code="REVIEWED",
+            name="Illustrative fee",
+            calculation_type="FIXED",
+            value=Decimal("15"),
+            effective_from=self.today,
+        )
+        stale = client.post(
+            create_url, payload | {"payout_review": review_page.context["payout_review"]}
+        )
+        self.assertContains(
+            stale, "Review the current loan amounts and confirm the payout."
+        )
+        self.assertFalse(stale.context["completion_form"]["confirmed"].value())
+        self.assertEqual(
+            stale.context["economics_preview"].economics.net_disbursed, 485
+        )
+        self.assertFalse(PawnLoan.objects.filter(borrower=borrower).exists())
+        other_entry = client.get(create_url)
+        other_review = self._live_payout_review(
+            client,
+            payload | {"submission_token": other_entry.context["submission_token"]},
+        )
+        cross_form = client.post(create_url, payload | {"payout_review": other_review})
+        self.assertContains(
+            cross_form, "Review the current loan amounts and confirm the payout."
+        )
+        self.assertFalse(PawnLoan.objects.filter(borrower=borrower).exists())
         saved = client.post(
-            create_url,
-            {
-                "action": "complete",
-                "confirmed": "on",
-                "borrower": borrower.pk,
-                "series": self.loan.series_id,
-                "loan_date": self.today.isoformat(),
-                "tenure_months": "9",
-                "submission_token": entry.context["submission_token"],
-                "collateral-TOTAL_FORMS": "2",
-                "collateral-INITIAL_FORMS": "0",
-                "collateral-0-description": "Gold chain",
-                "collateral-0-metal": "GOLD",
-                "collateral-0-gross_weight": "1",
-                "collateral-0-net_weight": "1",
-                "collateral-0-purity_percentage": "100",
-                "collateral-0-latest_appraised_value": "1000",
-                "collateral-0-allocated_principal": "400",
-                "collateral-1-description": "Silver bracelet",
-                "collateral-1-metal": "SILVER",
-                "collateral-1-gross_weight": "1",
-                "collateral-1-net_weight": "1",
-                "collateral-1-purity_percentage": "100",
-                "collateral-1-latest_appraised_value": "1000",
-                "collateral-1-allocated_principal": "100",
-            },
+            create_url, payload | {"payout_review": stale.context["payout_review"]}
         )
         self.assertEqual(
             saved.status_code,
@@ -1836,6 +1873,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         new_loan = PawnLoan.objects.get(borrower=borrower)
         self.assertEqual(new_loan.monthly_interest_rate, Decimal("0.246913"))
         self.assertEqual(new_loan.principal_amount, 500)
+        self.assertEqual(new_loan.fees_deducted_at_payout, 15)
         self.assertIs(new_loan.agreed_interest_terms["minimum_first_month"], False)
         self.assertEqual(new_loan.agreed_interest_terms["advance_interest_periods"], 0)
         gold = new_loan.collateral_items.get(metal="GOLD")
@@ -1867,6 +1905,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             ).pk,
             legacy.pk,
         )
+
+    def _live_payout_review(self, client, payload):
+        url = reverse("workspace_loans:pawn_draft_amounts", args=[self.tenant.slug])
+        result = client.post(url, payload | {"request_key": 1})
+        self.assertContains(result, 'name="payout_review"')
+        return result.context["payout_review"]
 
     def _owner_ui_completes_loan_journey(self, *, sequence_number=None):
         self.start_active_trial()
@@ -1921,6 +1965,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "collateral-0-allocated_principal": "500",
         }
         photo_bytes = bytes([255, 216, 255, 224]) + b"fixture"
+        missing_quote = client.post(create_url, payload)
+        self.assertContains(missing_quote, "Review the current loan amounts and confirm the payout.")
+        self.assertFalse(PawnLoan.objects.filter(borrower=borrower).exists())
+        payload["payout_review"] = self._live_payout_review(client, payload)
         if sequence_number is not None:
             self.assertContains(entry, 'name="sequence_number"')
             self.assertContains(entry, "Check ticket and date")
@@ -2110,14 +2158,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         sequence.refresh_from_db()
         self.assertEqual(sequence.next_number, counter_before)
         payload.pop("sequence_number", None)
-        paper_response = client.post(
-            create_url,
-            {
-                **payload,
-                "borrower": paper_borrower.pk,
-                "submission_token": client.get(create_url).context["submission_token"],
-            },
-        )
+        paper_payload = payload | {
+            "borrower": paper_borrower.pk,
+            "submission_token": client.get(create_url).context["submission_token"],
+        }
+        paper_payload["payout_review"] = self._live_payout_review(client, paper_payload)
+        paper_response = client.post(create_url, paper_payload)
         self.assertEqual(paper_response.status_code, 302)
         paper = PawnLoanCurrentBalance.objects.get(loan__borrower=paper_borrower)
         self.assertEqual(paper.loan.loan_number, reference)

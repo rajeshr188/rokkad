@@ -1,4 +1,4 @@
-/* Advisory server quote only; Save/Review keep their own authoritative checks. */
+/* Live loan amounts and the review token for current-state payout. */
 function initPawnDraftAmounts() {
   const form = document.querySelector('form[data-live-amounts]');
   if (!form || form.dataset.amountsInitialized) return;
@@ -6,11 +6,17 @@ function initPawnDraftAmounts() {
   const content = form.querySelector('[data-amounts-content]');
   const button = form.querySelector('[data-recalculate]');
   const rows = form.querySelector('#collateral-formset');
+  const isCurrent = form.dataset.payoutReview === 'true';
   const fields = ['metal', 'gross_weight', 'net_weight', 'purity_percentage',
     'latest_appraised_value', 'allocated_principal', 'quantity',
     'interest_rate_override', 'interest_override_reason', 'collateral_item_id'];
   let revision = 0, timer, controller, previous;
   const value = name => form.elements.namedItem(name)?.value || '';
+  function resetConfirmation() {
+    if (!isCurrent) return;
+    const confirmed = form.elements.namedItem('confirmed');
+    if (confirmed) confirmed.checked = false;
+  }
 
   function snapshot() {
     const data = new URLSearchParams({
@@ -20,6 +26,7 @@ function initPawnDraftAmounts() {
       'collateral-INITIAL_FORMS': value('collateral-INITIAL_FORMS') || '0',
     });
     if (form.elements.namedItem('confirm_ltv_exception')?.checked) data.set('confirm_ltv_exception', 'on');
+    if (isCurrent) data.set('submission_token', value('submission_token'));
     let complete = !!data.get('series') && !!data.get('loan_date'), active = 0;
     rows.querySelectorAll('[data-collateral-form]').forEach(row => {
       const field = key => row.querySelector(`[name$="-${key}"]`);
@@ -29,8 +36,7 @@ function initPawnDraftAmounts() {
       const deleted = !!field('DELETE')?.checked;
       if (deleted) { data.set(prefix + 'DELETE', 'on'); return; }
       active++;
-      // Descriptions, customer/contact details, photos and submission tokens
-      // are irrelevant to economics and are never uploaded by this request.
+      // Customer/contact details, descriptions and photos stay on the form.
       data.set(prefix + 'description', `Item ${active}`);
       fields.forEach(key => data.set(prefix + key, field(key)?.value || ''));
       if (['metal', 'gross_weight', 'net_weight', 'purity_percentage', 'allocated_principal']
@@ -72,7 +78,11 @@ function initPawnDraftAmounts() {
         || !['calculated', 'incomplete', 'attention'].includes(result.dataset.state)) {
         throw new Error('Calculation unavailable');
       }
-      if (current()) { content.replaceChildren(result); content.setAttribute('aria-busy', 'false'); }
+      if (current()) {
+        resetConfirmation();
+        content.replaceChildren(result);
+        content.setAttribute('aria-busy', 'false');
+      }
     } catch (error) {
       if (current()) status('attention', 'Needs attention · calculation unavailable. Check your connection and select Recalculate. Your entries and photos are retained.');
     } finally { clearTimeout(timeout); }
@@ -83,6 +93,7 @@ function initPawnDraftAmounts() {
     const signature = data.toString();
     if (!force && signature === previous) return;
     previous = signature;
+    resetConfirmation();
     const key = ++revision;
     clearTimeout(timer);
     controller?.abort();
@@ -103,7 +114,8 @@ function initPawnDraftAmounts() {
   form.addEventListener('loan-valuation:checked', () => { previous = null; refresh(); });
   new MutationObserver(() => refresh()).observe(rows, {childList: true});
   if (window.jQuery) window.jQuery(form).on('change', 'select', () => refresh());
-  refresh();
+  if (isCurrent && value('payout_review')) previous = snapshot().data.toString();
+  else refresh();
 }
 document.addEventListener('DOMContentLoaded', initPawnDraftAmounts);
 document.addEventListener('loan-entry:ready', initPawnDraftAmounts);
