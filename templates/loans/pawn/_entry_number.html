@@ -6,8 +6,8 @@
       <span>Next loan number preview</span>
         <strong id="expected-loan-number" data-select-message="Select a series" data-unavailable-message="Number unavailable">{% if selected_number_preview.value %}{{ selected_number_preview.value }}{% elif selected_number_preview.error %}{{ selected_number_preview.error }}{% else %}Select a series{% endif %}</strong>
     </div>
-    <p class="text-body-secondary mb-0">Rokkad assigns the next available number in this series when you save.</p>
     {% if form.sequence_number %}
+      <p class="text-body-secondary mb-0">Leave the ticket number blank to use the suggestion, or enter the actual number.</p>
       {% include "components/forms/accessible.html#field" with field=form.sequence_number %}
       <button class="btn btn-sm btn-outline-secondary" name="action" value="entry_change" formnovalidate>Check ticket and date</button>
       {% if chronological_preview %}
@@ -16,9 +16,12 @@
             Issue-date range for {{ chronological_preview.value }}
             {% if chronological_preview.earliest %}from {{ chronological_preview.earliest|date:"d/m/Y" }}{% endif %}
             through {{ chronological_preview.latest|date:"d/m/Y" }}.
+            {% if chronological_preview.suggested_date %}Suggested issue date: {{ chronological_preview.suggested_date|date:"d/m/Y" }}.{% endif %}
           {% endif %}
         </p>
       {% endif %}
+    {% else %}
+      <p class="text-body-secondary mb-0">Rokkad assigns the next available number in this series when you save.</p>
     {% endif %}
     {{ number_previews|json_script:"loan-number-previews" }}
   {% else %}

@@ -53,6 +53,278 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         self.workspace = self._workspace("Browser Counter")
         self._setup_loans()
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_populated_pawn_register_conversion(self):
+        from dataclasses import replace
+        from datetime import timedelta
+        from decimal import Decimal
+        from io import StringIO
+
+        import fitz
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from django.db import IntegrityError, transaction
+        from playwright.sync_api import expect, sync_playwright
+
+        from apps.tenancy.context import workspace_context
+        from apps.tenant_apps.loans.documents.layouts import starter_layout
+        from apps.tenant_apps.loans.models import (
+            LoanNumberSequence,
+            PawnCollateralItem,
+            PawnLoan,
+            PawnLoanCurrentBalance,
+            PawnLoanPayment,
+            PawnLoanRelease,
+        )
+        from apps.tenant_apps.loans.services.current_state_closure import (
+            close_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.current_state_payments import (
+            record_current_state_payment,
+        )
+        from apps.tenant_apps.loans.services.document_layouts import (
+            LoanDocumentLayoutService,
+        )
+        from apps.tenant_apps.loans.services.license_series import (
+            reserve_sequence_through,
+        )
+        from apps.tenant_apps.loans.services.pawn_drafts import (
+            CollateralDraftInput,
+            CreatePawnDraftCommand,
+        )
+        from apps.tenant_apps.party.models import Party
+
+        def reconcile(*arguments):
+            output = StringIO()
+            call_command(
+                "reconcile_pawn_ticket_register",
+                "--workspace-id",
+                str(self.workspace.pk),
+                "--series-id",
+                str(self.series.pk),
+                "--minimum",
+                "1",
+                *arguments,
+                stdout=output,
+            )
+            return json.loads(output.getvalue())
+
+        def read_pdf(url):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200, response.content[:300])
+            return response.content
+
+        def servicing_rows():
+            return {
+                model.__name__: list(model.objects.order_by("pk").values())
+                for model in (
+                    PawnLoanCurrentBalance,
+                    PawnLoanPayment,
+                    PawnLoanRelease,
+                    PawnCollateralItem,
+                )
+            }
+
+        with workspace_context(self.workspace.pk):
+            borrower = Party.objects.create(display_name="Rehearsal borrower")
+            command = CreatePawnDraftCommand(
+                workspace_id=self.workspace.pk,
+                borrower_id=borrower.pk,
+                license_id=self.series.license_id,
+                series_id=self.series.pk,
+                product_version_id=self.product.pk,
+                loan_date=self.today,
+                principal_amount=Decimal("10000"),
+                monthly_interest_rate=Decimal("2"),
+                tenure_months=6,
+                collateral=(
+                    CollateralDraftInput(
+                        description="Fictional gold chain",
+                        metal="GOLD",
+                        gross_weight=Decimal("10"),
+                        net_weight=Decimal("9"),
+                        purity_percentage=Decimal("90"),
+                        latest_appraised_value=Decimal("50000"),
+                        allocated_principal=Decimal("10000"),
+                    ),
+                ),
+            )
+            first = originate_current_state_loan(command, actor=self.owner)
+            released = originate_current_state_loan(command, actor=self.owner)
+            record_current_state_payment(
+                released.pk,
+                actor=self.owner,
+                payment_date=self.today,
+                principal_paid=10000,
+                expected_revision=released.current_balance.revision,
+            )
+            balance = PawnLoanCurrentBalance.objects.get(loan=released)
+            release = close_current_state_loan(
+                released.pk,
+                actor=self.owner,
+                effective_date=self.today,
+                request_key="rehearsal-release",
+                expected_revision=balance.revision,
+            ).release
+            reserve_sequence_through(
+                series=self.series,
+                document_kind="PAWN_LOAN",
+                last_used_number=6,
+                evidence_reference="Fictional retained paper register",
+                actor=self.owner,
+            )
+            later = originate_current_state_loan(command, actor=self.owner)
+
+            definition = starter_layout(
+                "loan_ticket", schema_version=4, layout_mode="ABSOLUTE_OVERLAY"
+            ).canonical_dict()
+            definition["blocks"][0]["text"] = "Sample pawn ticket - fictional"
+            definition["blocks"].append(
+                {
+                    "type": "field",
+                    "binding": "loan.register",
+                    "field_label": "Register",
+                    "x_mm": 10,
+                    "y_mm": 75,
+                    "width_mm": 90,
+                    "height_mm": 8,
+                    "font_size_pt": 9,
+                }
+            )
+            layout = LoanDocumentLayoutService.create_layout(
+                workspace=self.workspace,
+                document_type="loan_ticket",
+                name="Fictional register ticket",
+                definition=definition,
+                actor=self.owner,
+            )
+            layout = LoanDocumentLayoutService.publish(
+                revision=layout, actor=self.owner
+            )
+            LoanDocumentLayoutService.assign(
+                revision=layout,
+                workspace=self.workspace,
+                series=self.series,
+                actor=self.owner,
+            )
+
+        ticket_url = self._loan_url("pawn_loan_ticket_pdf", released.pk)
+        memo_url = self._loan_url("pawn_release_memo_pdf", release.pk)
+        original_ticket = read_pdf(ticket_url)
+        original_memo = read_pdf(memo_url)
+        inverted_date = self.today - timedelta(days=1)
+        with workspace_context(self.workspace.pk):
+            PawnLoan.objects.filter(pk=later.pk).update(loan_date=inverted_date)
+        with self.assertRaisesMessage(CommandError, "Reconcile tickets 2 and 7"):
+            reconcile()
+        with workspace_context(self.workspace.pk):
+            self.assertEqual(PawnLoan.objects.get(pk=later.pk).loan_date, inverted_date)
+            self.assertFalse(
+                PawnLoan.objects.filter(sequence_number__isnull=False).exists()
+            )
+            PawnLoan.objects.filter(pk=later.pk).update(loan_date=self.today)
+            before = servicing_rows()
+        review = reconcile()
+        self.assertEqual([row["number"] for row in review["tickets"]], [1, 2, 7])
+        self.assertEqual(review["next_suggestion"], 8)
+        result = reconcile(
+            "--apply",
+            "--expected-digest",
+            review["digest"],
+            "--actor-id",
+            str(self.owner.pk),
+        )
+        self.assertEqual(result["mapped_count"], 3)
+        with workspace_context(self.workspace.pk):
+            self.assertEqual(servicing_rows(), before)
+            self.assertEqual(
+                list(
+                    PawnLoan.objects.order_by("sequence_number").values_list(
+                        "sequence_number", flat=True
+                    )
+                ),
+                [1, 2, 7],
+            )
+            for loan in (first, released):
+                with (
+                    self.assertRaisesMessage(
+                        IntegrityError, "identity cannot be changed"
+                    ),
+                    transaction.atomic(),
+                ):
+                    PawnLoan.objects.filter(pk=loan.pk).update(sequence_number=None)
+                with (
+                    self.assertRaisesMessage(IntegrityError, "cannot be deleted"),
+                    transaction.atomic(),
+                    connection.cursor() as cursor,
+                ):
+                    cursor.execute(
+                        "DELETE FROM loans_pawnloan WHERE id = %s", [loan.pk]
+                    )
+
+        self.assertEqual(read_pdf(ticket_url), original_ticket)
+        self.assertEqual(read_pdf(memo_url), original_memo)
+
+        with sync_playwright() as playwright, playwright.chromium.launch() as browser:
+            context = browser.new_context(
+                viewport={"width": 390, "height": 844}, java_script_enabled=False
+            )
+            context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": self.client.cookies["sessionid"].value,
+                        "url": self.live_server_url,
+                    }
+                ]
+            )
+            page = context.new_page()
+            page.goto(
+                self.live_server_url
+                + self._loan_url("pawn_loan_create")
+                + f"?series={self.series.pk}",
+                wait_until="domcontentloaded",
+            )
+            expect(page.locator("#expected-loan-number")).to_have_text("PL-A-00008")
+            page.locator('[name="sequence_number"]').fill("4")
+            page.get_by_role("button", name="Check ticket and date").click()
+            expect(
+                page.get_by_text("Issue-date range for PL-A-00004", exact=False)
+            ).to_be_visible()
+            expect(
+                page.get_by_text("Suggested issue date:", exact=False)
+            ).to_be_visible()
+            expect(page.locator('[name="sequence_number"]')).to_have_value("4")
+            context.close()
+
+        with workspace_context(self.workspace.pk):
+            new = originate_current_state_loan(
+                command, actor=self.owner, sequence_number=12
+            )
+            self.assertEqual(new.loan_number, "PL-A-00012")
+            sequences = dict(
+                LoanNumberSequence.objects.filter(series=self.series).values_list(
+                    "document_kind", "next_number"
+                )
+            )
+            self.assertEqual(sequences, {"PAWN_LOAN": 8, "PAWN_LOAN_RELEASE": 2})
+        self.assertEqual(reconcile()["next_suggestion"], 13)
+        new_ticket = read_pdf(self._loan_url("pawn_loan_ticket_pdf", new.pk))
+        with fitz.open(stream=new_ticket, filetype="pdf") as pdf:
+            text = " ".join(page.get_text() for page in pdf)
+        self.assertIn("Counter A (A)", text)
+        self.assertIn(new.loan_number, text)
+        if destination := os.environ.get("ROKKAD_BROWSER_ARTIFACTS"):
+            artifacts = Path(destination)
+            artifacts.mkdir(parents=True, exist_ok=True)
+            (artifacts / "converted-register-sample.pdf").write_bytes(new_ticket)
+
     def test_collateral_appraisal_prefill_and_manual_override(self):
         from playwright.sync_api import sync_playwright, expect
         from apps.tenancy.context import workspace_context

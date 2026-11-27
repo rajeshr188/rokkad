@@ -93,3 +93,14 @@ repeat printed numbers do not collide. Previously issued references remain intac
 The old Workspace-wide constraint cannot be restored after repeat printed
 numbers are recorded. Keep the forward schema and preserve post-release writes
 when preparing rollback or recovery.
+
+Migration `0118` prevents updates to an assigned numeric ticket's identity and
+deletion of its loan row, including after release. The reviewed backfill can
+still fill an unassigned numeric identity. Permitted date corrections continue
+to use the series chronology checks.
+
+Current-state tickets supply the collateral columns expected by precision
+layouts. A custom layout can bind `loan.register` to identify the book. The
+populated rehearsal issued a custom ticket and verified byte-identical ticket
+and release reprints after conversion. The synthetic PDF passed digital review.
+Physical paper and deployed layout assignments still require rollout review.

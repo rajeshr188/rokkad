@@ -35,6 +35,19 @@ Artifacts default to `%TEMP%\rokkad-browser-acceptance`; set
 `ROKKAD_BROWSER_ARTIFACTS` to choose another output directory. Each run overwrites
 matching screenshots, downloaded PDFs, and `report.json` in that directory.
 
+## Pawn register conversion rehearsal
+
+Run `django_project.browser_acceptance.BrowserAcceptanceTests.test_populated_pawn_register_conversion`
+under the same test settings. It uses the ordinary restricted role and a fictional
+register with active and released loans, earlier gaps and a custom precision
+ticket. It verifies conflict refusal, reviewed backfill, retained balances,
+payment and collateral rows, byte-identical ticket and release reprints, and
+immutability of issued identities. Chromium exercises the number/date preview
+at 390 px with JavaScript disabled. A subsequent issue confirms that a deliberate
+paper jump advances the suggestion and does not consume legacy counter values.
+Set `ROKKAD_BROWSER_ARTIFACTS` to keep the fictional `converted-register-sample.pdf`.
+The generated A5 pages are an input to physical print review.
+
 ## September 8 findings
 
 Chromium 151.0.7922.34 completed the following at 1440x1000 and 390x844:
