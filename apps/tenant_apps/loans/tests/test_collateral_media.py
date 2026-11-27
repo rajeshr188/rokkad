@@ -668,6 +668,51 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
             assert_physical_verification_clear(
                 (self.item.pk,), operation="PawnLoan release"
             )
+        from apps.tenant_apps.loans.models import (
+            PawnLoanCurrentBalance,
+            PawnLoanPayment,
+        )
+        from apps.tenant_apps.loans.services.current_state_closure import (
+            close_current_state_loan,
+            release_custody_revision,
+        )
+        from apps.tenant_apps.loans.services.release_batches import (
+            preview_release_batch,
+        )
+
+        today = timezone.localdate()
+        self.loan.state = "ACTIVE"
+        self.loan.save(update_fields=("state",))
+        balance = PawnLoanCurrentBalance.objects.create(
+            workspace=self.tenant,
+            loan=self.loan,
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+            principal_outstanding=self.loan.principal_amount,
+            interest_outstanding=0,
+            fees_outstanding=0,
+            position_date=today,
+        )
+        preview = preview_release_batch(
+            workspace=self.tenant, actor=self.owner, loan_ids=[self.loan.pk]
+        )
+        self.assertFalse(preview["ready"])
+        self.assertIn("physical-verification", preview["rows"][0]["error"])
+        with self.assertRaisesMessage(
+            PawnPhysicalVerificationBlockerError, "physical-verification"
+        ):
+            close_current_state_loan(
+                self.loan.pk,
+                actor=self.owner,
+                effective_date=today,
+                request_key="blocked-physical-verification",
+                expected_revision=balance.revision,
+                settlement_amount=balance.total_due,
+                expected_custody_revision=release_custody_revision(
+                    self.loan.collateral_items.all()
+                ),
+            )
+        self.assertFalse(PawnLoanPayment.objects.filter(loan=self.loan).exists())
+        self.assertFalse(self.loan.releases.exists())
         with self.assertRaisesRegex(PawnStorageError, "physical-verification"):
             place_or_transfer_collateral(
                 self.item.pk,

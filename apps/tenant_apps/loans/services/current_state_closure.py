@@ -29,12 +29,19 @@ from apps.tenant_apps.loans.services.current_state_payments import (
 from apps.tenant_apps.loans.services.current_state_payoff import (
     project_managed_interest,
 )
+from apps.tenant_apps.loans.services.physical_verification import (
+    assert_physical_verification_clear,
+)
 from apps.tenant_apps.loans.services.storage_operations import (
     remove_collateral_from_storage,
 )
 
 
 class CurrentStateClosureError(ValueError):
+    pass
+
+
+class ReleaseInterestConfirmationRequired(CurrentStateClosureError):
     pass
 
 
@@ -51,6 +58,40 @@ def release_custody_revision(items):
         for item in sorted(items, key=lambda item: item.pk)
     )
     return hashlib.sha256(repr(facts).encode()).hexdigest()
+
+
+def check_current_state_release_readiness(loan, balance, items, *, effective_date):
+    if loan.state != "ACTIVE":
+        raise CurrentStateClosureError("Only an active loan can be closed.")
+    today = timezone.localdate()
+    if effective_date > today:
+        raise CurrentStateClosureError("Choose a settlement date no later than today.")
+    if effective_date < loan.loan_date or effective_date < balance.position_date:
+        raise CurrentStateClosureError(
+            "The settlement date cannot precede the loan or its recorded balance date."
+        )
+    if not items:
+        raise CurrentStateClosureError("Closure requires recorded collateral.")
+    if any(item.custody_state != "IN_VAULT" for item in items):
+        raise CurrentStateClosureError(
+            "All collateral must be in the vault before customer release."
+        )
+    assert_physical_verification_clear((item.pk for item in items), operation="Release")
+    if (
+        effective_date < today
+        and PawnCollateralCustodyEvent.objects.filter(
+            collateral_item__in=items, effective_date__gt=effective_date
+        ).exists()
+    ):
+        raise CurrentStateClosureError(
+            "The settlement date precedes a recorded collateral custody change."
+        )
+    if balance.interest_position is not None:
+        projected = project_managed_interest(loan, balance, payoff_date=effective_date)
+        if projected is not None and projected[0]:
+            raise ReleaseInterestConfirmationRequired(
+                "Confirm the outstanding interest through the release date before settling."
+            )
 
 
 def _item_snapshot(item):
@@ -103,10 +144,6 @@ def close_current_state_loan(
     if loan.state != "ACTIVE":
         raise CurrentStateClosureError("Only an active loan can be closed.")
     today = timezone.localdate()
-    if effective_date < loan.loan_date or effective_date > today:
-        raise CurrentStateClosureError(
-            "Closure date must be between the loan date and today."
-        )
     try:
         balance = PawnLoanCurrentBalance.objects.select_for_update().get(loan=loan)
     except PawnLoanCurrentBalance.DoesNotExist as exc:
@@ -127,44 +164,17 @@ def close_current_state_loan(
         raise CurrentStateClosureError(
             "The settlement amount changed. Review it again."
         )
-    if effective_date < balance.position_date:
-        raise CurrentStateClosureError(
-            "Release cannot precede the recorded balance date."
-        )
-    projected = (
-        project_managed_interest(loan, balance, payoff_date=effective_date)
-        if balance.interest_position is not None
-        else None
-    )
-    if projected is not None and projected[0]:
-        raise CurrentStateClosureError(
-            "Confirm the outstanding interest through the release date before settling."
-        )
-
     items = tuple(
         PawnCollateralItem.objects.select_for_update().filter(loan=loan).order_by("pk")
     )
-    if not items:
-        raise CurrentStateClosureError("Closure requires recorded collateral.")
-    if any(item.custody_state != "IN_VAULT" for item in items):
-        raise CurrentStateClosureError(
-            "All collateral must be in the vault before customer release."
-        )
+    check_current_state_release_readiness(
+        loan, balance, items, effective_date=effective_date
+    )
     if (
         settlement_amount is not None
         and expected_custody_revision != release_custody_revision(items)
     ):
         raise CurrentStateClosureError("Collateral changed. Review the handover again.")
-
-    if (
-        effective_date < today
-        and PawnCollateralCustodyEvent.objects.filter(
-            collateral_item__in=items, effective_date__gt=effective_date
-        ).exists()
-    ):
-        raise CurrentStateClosureError(
-            "The settlement date precedes a recorded collateral custody change."
-        )
 
     principal = balance.principal_outstanding
     interest = balance.interest_outstanding
