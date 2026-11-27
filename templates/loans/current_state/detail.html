@@ -203,7 +203,13 @@
     </div>
   </details>
   {% if can_record_payment %}
-  <details class="card mb-4" {% if selected_action == 'payment' or posted_action == 'payment' %}open{% endif %}><summary id="payment-action" class="card-header fw-semibold">Record payment</summary><div class="card-body"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="payment">{{ payment_form.as_p }}<button class="btn btn-primary" type="submit">Record payment</button></form></div></details>
+  <details class="card mb-4" {% if selected_action == 'payment' or posted_action == 'payment' %}open{% endif %}>
+    <summary id="payment-action" class="card-header fw-semibold">Record payment</summary>
+    <div class="card-body">
+      <p class="small text-muted"><a href="?tab=payments&amp;action=payoff#payoff-action">Check interest for the payment date</a> before collecting. Enter what the customer paid toward each amount.</p>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="payment">{{ payment_form.as_p }}<button class="btn btn-primary" type="submit">Record payment</button></form>
+    </div>
+  </details>
   {% endif %}
   {% if can_close %}
   <details class="card mb-4" {% if selected_action == 'close' or posted_action == 'close' %}open{% endif %}>

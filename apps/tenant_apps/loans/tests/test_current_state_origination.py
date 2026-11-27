@@ -52,9 +52,11 @@ from apps.tenant_apps.loans.services.current_state_origination import (
 from apps.tenant_apps.loans.services.current_state_closure import (
     CurrentStateClosureError,
     close_current_state_loan,
+    release_custody_revision,
 )
 from apps.tenant_apps.loans.services.current_state_corrections import (
     CurrentStateCorrectionError,
+    confirm_current_state_interest,
     correct_current_state_collateral,
     correct_current_state_position,
 )
@@ -1754,6 +1756,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "default_tenure_months": 9,
                 "minimum_first_month": "no",
                 "advance_interest_periods": 0,
+                "partial_month_method": "FULL_MONTH",
             },
         )
         revision = save(register_url, {"gold_monthly_interest_rate": "0"})
@@ -1894,6 +1897,61 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         new_loan.current_balance.refresh_from_db()
         self.assertEqual(new_loan.current_balance.interest_outstanding, 0)
         self.assertEqual(new_loan.current_balance.revision, 1)
+        record_current_state_payment(
+            new_loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=50,
+            interest_paid=Decimal("0.23"),
+            expected_revision=1,
+        )
+        new_loan.current_balance.refresh_from_db()
+        balance = new_loan.current_balance
+        self.assertEqual(balance.principal_outstanding, 450)
+        self.assertEqual(balance.interest_outstanding, Decimal("1.00"))
+        self.assertEqual(
+            Decimal(balance.interest_position["items"][str(silver.pk)]["principal"]),
+            50,
+        )
+        self.assertEqual(new_loan.current_state_payments.get().total_paid, Decimal("50.23"))
+        same_day = client.get(detail_url, {"payoff_date": self.today.isoformat()})
+        self.assertEqual(same_day.context["suggested_interest"], 0)
+        self.assertEqual(same_day.context["estimated_payoff"], Decimal("451.00"))
+        quote = client.get(detail_url, {"payoff_date": quote_date.isoformat()})
+        self.assertEqual(quote.context["suggested_interest"], Decimal("0.62"))
+        self.assertEqual(quote.context["estimated_payoff"], Decimal("451.62"))
+        with patch("django.utils.timezone.localdate", return_value=quote_date):
+            settlement = {
+                "actor": self.actor,
+                "effective_date": quote_date,
+                "request_key": "reviewed-mixed-metal-release",
+                "expected_custody_revision": release_custody_revision(
+                    new_loan.collateral_items.all()
+                ),
+            }
+            with self.assertRaisesMessage(CurrentStateClosureError, "Confirm the outstanding interest"):
+                close_current_state_loan(
+                    new_loan.pk,
+                    expected_revision=balance.revision,
+                    settlement_amount=balance.total_due,
+                    **settlement,
+                )
+            accepted = confirm_current_state_interest(
+                new_loan.pk,
+                actor=self.actor,
+                reason="Reviewed payoff interest",
+                expected_revision=balance.revision,
+                interest_outstanding=Decimal("1.62"),
+                position_date=quote_date,
+            )
+            closed = close_current_state_loan(
+                new_loan.pk,
+                expected_revision=accepted.revision,
+                settlement_amount=Decimal("451.62"),
+                **settlement,
+            )
+        self.assertEqual(closed.release.settlement_amount, Decimal("451.62"))
+        self.assertEqual(closed.loan.loan_number, new_loan.loan_number)
         existing.refresh_from_db()
         self.assertEqual(existing.monthly_interest_rate, 2)
         self.assertEqual(existing.agreed_interest_terms, existing_terms)

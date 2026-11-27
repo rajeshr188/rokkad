@@ -24,6 +24,10 @@ from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.loans.services.current_state_payments import (
     current_balance_fingerprint,
 )
+from apps.tenant_apps.loans.services.current_state_payoff import (
+    project_managed_interest,
+    store_interest_position,
+)
 from apps.tenant_apps.loans.services.risk_scheduling import invalidate_risk_snapshots
 
 
@@ -205,6 +209,23 @@ def correct_current_state_position(
             "Principal outstanding cannot exceed the corrected principal amount."
         )
 
+    if (
+        loan_date != loan.loan_date
+        or principal != loan.principal_amount
+        or rate != loan.monthly_interest_rate
+        or outstanding != balance.principal_outstanding
+        or interest != balance.interest_outstanding
+        or position_date != balance.position_date
+        or (
+            collateral is not None
+            and any(
+                old[field] != new[field]
+                for old, new in zip(original["collateral"], revised_items, strict=True)
+                for field in ("allocated_principal", "monthly_interest_rate")
+            )
+        )
+    ):
+        balance.interest_position = None
     loan.loan_date = loan_date
     loan.principal_amount = principal
     loan.monthly_interest_rate = rate
@@ -268,7 +289,8 @@ def confirm_current_state_interest(
         raise CurrentStateCorrectionError(
             "Interest confirmation cannot precede the recorded balance date."
         )
-    return correct_current_state_position(
+    projected = project_managed_interest(loan, balance, payoff_date=position_date)
+    updated = correct_current_state_position(
         loan_id,
         actor=actor,
         reason=reason,
@@ -282,6 +304,12 @@ def confirm_current_state_interest(
         fees_outstanding=balance.fees_outstanding,
         position_date=position_date,
     )
+    if projected is not None:
+        _, next_position, item_ids = projected
+        updated.interest_position = store_interest_position(next_position, item_ids)
+        updated.source_fingerprint = current_balance_fingerprint(updated, loan)
+        updated.save(update_fields=("interest_position", "source_fingerprint"))
+    return updated
 
 
 def _edit_items(loan, rows):
