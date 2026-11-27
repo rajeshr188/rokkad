@@ -77,6 +77,7 @@ class CreatePawnDraftCommand:
     defer_approval_checks: bool = False
     use_recorded_terms: bool = False
     confirm_ltv_exception: bool = False
+    current_settings: bool = False
 
 
 @dataclass(frozen=True)
@@ -251,6 +252,7 @@ def _create_pawn_draft(
             ltv_override_reason=command.ltv_override_reason,
             for_preparation=command.defer_approval_checks,
             confirm_ltv_exception=command.confirm_ltv_exception,
+            current_settings=command.current_settings,
         )
     )
     if resolved and resolved.confirmed_ltv_exception:
@@ -682,7 +684,9 @@ def _validated_collateral(loan, inputs, *, resolved=None, use_recorded_terms=Fal
                         tranche.monthly_interest_rate if tranche is not None else None
                     )
                 ),
-                interest_rate_policy=rate_policy,
+                interest_rate_policy=rate_policy
+                if rate_policy and rate_policy.pk
+                else None,
             )
             if model.pk is not None:
                 model._state.adding = False
@@ -706,6 +710,7 @@ def _resolve_new_economics(
     ltv_override_reason="",
     for_preparation=False,
     confirm_ltv_exception=False,
+    current_settings=False,
 ):
     allocations = [item.allocated_principal for item in collateral]
     if not any(value is not None for value in allocations):
@@ -734,6 +739,7 @@ def _resolve_new_economics(
         ltv_override_reason=ltv_override_reason,
         for_preparation=for_preparation,
         confirm_ltv_exception=confirm_ltv_exception,
+        current_settings=current_settings,
     )
 
 

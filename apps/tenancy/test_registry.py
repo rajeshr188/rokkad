@@ -10,7 +10,7 @@ class WorkspaceModelRegistryTests(SimpleTestCase):
     def test_registry_accounts_for_every_surviving_business_model(self):
         models = workspace_owned_models()
 
-        self.assertEqual(len(models), 168)
+        self.assertEqual(len(models), 169)
         self.assertIn(
             "party.partysandboxkycusage", {model._meta.label_lower for model in models}
         )
@@ -48,7 +48,7 @@ class WorkspaceModelRegistryTests(SimpleTestCase):
     def test_rls_rollout_registry_covers_every_surviving_model(self):
         labels = {model._meta.label_lower for model in rls_protected_models()}
 
-        self.assertEqual(len(labels), 168)
+        self.assertEqual(len(labels), 169)
         self.assertIn("party.partysandboxkycusage", labels)
         self.assertIn("party.partysandboxkycsession", labels)
         self.assertIn("loans.loanreportjob", labels)
@@ -71,6 +71,7 @@ class WorkspaceModelRegistryTests(SimpleTestCase):
         self.assertIn("orgs.workspacestorageusage", labels)
         self.assertIn("loans.loanoriginationsettings", labels)
         self.assertIn("loans.loanentrypreference", labels)
+        self.assertIn("loans.pawnlendingsettings", labels)
         self.assertEqual(
             {label.split(".", 1)[0] for label in labels},
             {

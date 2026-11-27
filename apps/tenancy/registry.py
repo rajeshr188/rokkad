@@ -33,6 +33,7 @@ RLS_MIGRATION_BY_APP = {
 }
 # Models introduced after their app's original RLS rollout have their own gate.
 RLS_MIGRATION_BY_MODEL = {
+    "loans.pawnlendingsettings": "0119_pawn_lending_settings",
     "loans.pawnloancurrentbalance": "0102_pawnloancurrentbalance",
     "loans.pawnloanpayment": "0103_pawnloanpayment",
     "party.partyphonechallenge": "0008_phone_evidence_guards",

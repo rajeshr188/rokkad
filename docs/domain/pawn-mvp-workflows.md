@@ -157,3 +157,13 @@ balance date and confirm the original payout. Servicing starts from that
 balance. Previous payments remain absent unless they were actually recorded.
 Agreed calculation conventions beyond these fields and original charges still
 require the remaining Phase 2 work.
+
+### Edit current lending defaults
+
+In Lending rules, choose Current defaults and the scope to edit. The screen
+shows the effective value and source for each field. A blank licence or register
+field follows its broader default. Zero and No are explicit values. The first
+save at a scope uses the entered values and clears any previous local overrides
+you leave blank. New Loan and renewal use the current defaults for prospective
+calculations. Dated rules and fees remain available from their separate tab.
+See the [current lending defaults decision](../adr/2026-11-27-current-pawn-lending-defaults.md).

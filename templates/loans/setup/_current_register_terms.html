@@ -1,6 +1,6 @@
 {% load loans_display %}
 <h3 class="h6">What applies by register today</h3>
-<p class="small text-body-secondary">As of {{ loan_setup.as_of_date|date:"d/m/Y" }}. An earlier payout uses the terms applicable on its payout date.</p>
+<p class="small text-body-secondary">As of {{ loan_setup.as_of_date|date:"d/m/Y" }}. When recording an earlier agreement, enter the terms agreed with the borrower.</p>
 {% for row in loan_setup.series_rows %}
   <div class="border rounded p-3 mb-3">
     <h4 class="h6"><a href="{% url 'workspace_loans:license_detail' request.workspace.slug row.series.license_id %}">{{ row.series.pawn_display_name }} · {{ row.series.license.license_number }}</a></h4>

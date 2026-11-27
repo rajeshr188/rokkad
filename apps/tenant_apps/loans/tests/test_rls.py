@@ -8,7 +8,7 @@ from django.test import TransactionTestCase
 from apps.orgs.models import Company
 from apps.tenancy.context import workspace_context
 
-from apps.tenant_apps.loans.models import LoanLicense, LoanSeries, PawnMetalInterestRatePolicy, LoanOriginationSettings
+from apps.tenant_apps.loans.models import LoanLicense, LoanSeries, PawnMetalInterestRatePolicy, LoanOriginationSettings, PawnLendingSettings
 
 
 class LoansRLSIsolationTests(TransactionTestCase):
@@ -19,7 +19,7 @@ class LoansRLSIsolationTests(TransactionTestCase):
         quoted_role = connection.ops.quote_name(cls.runtime_role)
         tables = ", ".join(
             connection.ops.quote_name(model._meta.db_table)
-            for model in (LoanLicense, LoanSeries, PawnMetalInterestRatePolicy, LoanOriginationSettings)
+            for model in (LoanLicense, LoanSeries, PawnMetalInterestRatePolicy, LoanOriginationSettings, PawnLendingSettings)
         )
         with connection.cursor() as cursor:
             cursor.execute(
@@ -67,6 +67,49 @@ class LoansRLSIsolationTests(TransactionTestCase):
                 license_number="RLS-SECOND",
                 issued_on=date(2026, 1, 1),
                 expires_on=date(2027, 1, 1),
+            )
+
+    def test_lending_defaults_guard_workspace_and_parent_scope(self):
+        with workspace_context(self.first_workspace.pk):
+            self._assume_runtime_role()
+            settings = PawnLendingSettings.objects.create(
+                workspace=self.first_workspace,
+                license=self.first_license,
+                series_id=self.first_series_id,
+                overrides={"minimum_first_month": False},
+            )
+            with transaction.atomic():
+                alternative = LoanLicense.objects.create(
+                    workspace=self.first_workspace,
+                    name="Another licence",
+                    license_number="RLS-OTHER",
+                    issued_on=self.first_license.issued_on,
+                    expires_on=self.first_license.expires_on,
+                )
+                for workspace, license, series_id in (
+                    (self.second_workspace, self.second_license, None),
+                    (self.first_workspace, self.second_license, None),
+                    (self.first_workspace, alternative, self.first_series_id),
+                ):
+                    with self.assertRaises(DatabaseError), transaction.atomic():
+                        PawnLendingSettings.objects.bulk_create(
+                            [
+                                PawnLendingSettings(
+                                    workspace=workspace,
+                                    license=license,
+                                    series_id=series_id,
+                                )
+                            ]
+                        )
+                transaction.set_rollback(True)
+        with workspace_context(self.second_workspace.pk):
+            self._assume_runtime_role()
+            self.assertFalse(
+                PawnLendingSettings.objects.filter(pk=settings.pk).exists()
+            )
+            self.assertEqual(
+                PawnLendingSettings.objects.filter(pk=settings.pk).update(overrides={}),
+                0,
             )
 
     def test_photo_settings_are_forced_workspace_scoped(self):

@@ -1026,7 +1026,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         economics = client.get(
             reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug])
         )
-        self.assertContains(economics, "Applicable lending rules")
+        self.assertContains(economics, "Defaults for new loans")
+        self.assertContains(economics, "Dated rules and fees")
         self.assertNotContains(economics, workflow_url)
         self.assertNotContains(economics, "#workspace-entry-path")
         self.assertEqual(client.get(workflow_url).status_code, 404)
@@ -1618,6 +1619,167 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(PawnLoanPayment.objects.get(loan=loan).principal_paid, 25)
         self.assertEqual(
             PawnLoanCurrentBalance.objects.get(loan=loan).total_due, Decimal("362.35")
+        )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
+    def test_current_lending_defaults_inherit_reset_and_preserve_saved_agreements(self):
+        from apps.tenant_apps.loans.services.current_lending_settings import (
+            POLICY_FIELDS,
+        )
+        from apps.tenant_apps.loans.services.economic_policies import (
+            resolve_pawn_loan_economic_policy,
+        )
+
+        self.start_active_trial()
+        existing = originate_current_state_loan(self.command(), actor=self.actor)
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug])
+        license_url = f"{url}?license={self.loan.license_id}"
+        register_url = f"{url}?series={self.loan.series_id}"
+
+        def save(scope_url, overrides, page=None):
+            if page is None:
+                page = client.get(scope_url)
+            self.assertContains(page, "Defaults for new loans")
+            revision = page.context["current_defaults_form"]["revision"].value()
+            response = client.post(
+                scope_url,
+                {"action": "current_defaults", "revision": revision, **overrides},
+            )
+            self.assertEqual(
+                response.status_code,
+                302,
+                getattr(
+                    response.context and response.context.get("current_defaults_form"),
+                    "errors",
+                    None,
+                ),
+            )
+            return revision
+
+        legacy = resolve_pawn_loan_economic_policy(
+            workspace_id=self.tenant.pk,
+            license_id=self.loan.license_id,
+            as_of_date=self.today,
+        )
+        workspace_values = {name: getattr(legacy, name) for name in POLICY_FIELDS}
+        workspace_values.update(
+            default_tenure_months=6,
+            minimum_first_month="yes",
+            advance_interest_periods=1,
+            gold_monthly_interest_rate="2",
+        )
+        save(url, workspace_values)
+        save(
+            license_url,
+            {
+                "default_tenure_months": 9,
+                "minimum_first_month": "no",
+                "advance_interest_periods": 0,
+            },
+        )
+        revision = save(register_url, {"gold_monthly_interest_rate": "0"})
+
+        page = client.get(register_url)
+        rows = {
+            row["field"].name: (row["value"], row["source"])
+            for row in page.context["current_settings_rows"]
+        }
+        self.assertEqual(rows["default_tenure_months"], (9, "Licence"))
+        self.assertEqual(rows["minimum_first_month"], ("No", "Licence"))
+        self.assertEqual(rows["advance_interest_periods"], (0, "Licence"))
+        self.assertEqual(rows["gold_monthly_interest_rate"], (0, "Register"))
+        self.assertEqual(rows["maximum_ltv_ratio"], (Decimal("0.800000"), "Workspace"))
+        checklist = client.get(
+            reverse("workspace_loans:license_list", args=[self.tenant.slug]),
+        )
+        self.assertContains(checklist, "9 months")
+        self.assertContains(checklist, "Gold: 0% monthly interest")
+        stale = client.post(
+            register_url,
+            {
+                "action": "current_defaults",
+                "revision": revision,
+                "gold_monthly_interest_rate": "4",
+            },
+        )
+        self.assertContains(stale, "Lending defaults changed")
+
+        readiness_url = reverse(
+            "workspace_loans:pawn_valuation_readiness", args=[self.tenant.slug]
+        )
+        preview = client.get(
+            readiness_url,
+            {
+                "series": self.loan.series_id,
+                "as_of": self.today.isoformat(),
+                "metals": "GOLD",
+                "request_key": 0,
+            },
+        )
+        self.assertEqual(preview.context["interest_rates"][0].monthly_interest_rate, 0)
+        borrower = Party.objects.create(
+            display_name="Customer under the saved defaults"
+        )
+        create_url = reverse("workspace_slug_loan_create", args=[self.tenant.slug])
+        entry = client.get(create_url, {"series": self.loan.series_id})
+        self.assertEqual(str(entry.context["form"]["tenure_months"].value()), "9")
+        saved = client.post(
+            create_url,
+            {
+                "action": "complete",
+                "confirmed": "on",
+                "borrower": borrower.pk,
+                "series": self.loan.series_id,
+                "loan_date": self.today.isoformat(),
+                "tenure_months": "9",
+                "submission_token": entry.context["submission_token"],
+                "collateral-TOTAL_FORMS": "1",
+                "collateral-INITIAL_FORMS": "0",
+                "collateral-0-description": "Gold chain",
+                "collateral-0-metal": "GOLD",
+                "collateral-0-gross_weight": "1",
+                "collateral-0-net_weight": "1",
+                "collateral-0-purity_percentage": "100",
+                "collateral-0-latest_appraised_value": "1000",
+                "collateral-0-allocated_principal": "500",
+            },
+        )
+        self.assertEqual(
+            saved.status_code,
+            302,
+            getattr(saved.context and saved.context.get("form"), "errors", None),
+        )
+        new_loan = PawnLoan.objects.get(borrower=borrower)
+        self.assertEqual(new_loan.monthly_interest_rate, 0)
+        self.assertEqual(new_loan.collateral_items.get().monthly_interest_rate, 0)
+        self.assertIsNone(new_loan.collateral_items.get().interest_rate_policy_id)
+        existing.refresh_from_db()
+        self.assertEqual(existing.monthly_interest_rate, 2)
+        self.assertEqual(existing.current_balance.total_due, 500)
+
+        save(register_url, {}, page=page)
+        restored = client.get(
+            readiness_url,
+            {
+                "series": self.loan.series_id,
+                "as_of": self.today.isoformat(),
+                "metals": "GOLD",
+                "request_key": 1,
+            },
+        )
+        self.assertEqual(restored.context["interest_rates"][0].monthly_interest_rate, 2)
+        self.assertEqual(
+            resolve_pawn_loan_economic_policy(
+                workspace_id=self.tenant.pk,
+                license_id=self.loan.license_id,
+                as_of_date=self.today,
+            ).pk,
+            legacy.pk,
         )
 
     def _owner_ui_completes_loan_journey(self, *, sequence_number=None):

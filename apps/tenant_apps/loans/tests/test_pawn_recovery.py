@@ -132,6 +132,13 @@ class PawnRecoveryTests(WorkspaceTestCase):
         set_maximum_quote_age(workspace=self.tenant, days=0, actor=self.actor)
         self.data["events"] = [self.row(amount="2000")]
         loan, _, _ = self.admit()
+        lending_settings = m.PawnLendingSettings.objects.create(
+            workspace=self.tenant,
+            license=loan.license,
+            series=loan.series,
+            overrides={"minimum_first_month": False, "gold_monthly_interest_rate": "0"},
+            updated_by=self.actor,
+        )
         from apps.tenant_apps.loans.services.recorded_contract_corrections import (
             preview_contract_correction,
             record_contract_correction,
@@ -169,6 +176,10 @@ class PawnRecoveryTests(WorkspaceTestCase):
         ):
             self.assertEqual(original[key], new[key], key)
         loan.refresh_from_db()
+        self.assertEqual(
+            m.PawnLendingSettings.objects.get(pk=lending_settings.pk).overrides,
+            lending_settings.overrides,
+        )
         self.assertEqual(
             m.LoanOriginationSettings.objects.get(
                 workspace=self.tenant

@@ -86,6 +86,7 @@ def collateral_appraisal_suggestion(request):
                     license_id=series.license_id,
                     series_id=series.pk,
                     as_of_date=data["as_of"],
+                    current_settings=new_current_loan,
                 )
             except ValueError as exc:
                 context["ltv_message"] = str(exc)

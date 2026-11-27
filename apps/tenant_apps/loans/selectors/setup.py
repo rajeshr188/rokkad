@@ -15,6 +15,10 @@ from apps.tenant_apps.loans.services.product_catalog import (
 from apps.tenant_apps.loans.services.economic_policies import (
     resolve_pawn_loan_fee_policies,
 )
+from apps.tenant_apps.loans.services.current_lending_settings import (
+    RATE_FIELDS,
+    resolve_current_lending_defaults,
+)
 from apps.tenant_apps.loans.services.origination_summary import policy_source
 from .rate_readiness import get_metal_rate_readiness
 from .monitoring_policy import LoanRiskAssessmentError, resolve_monitoring_policy
@@ -157,6 +161,7 @@ def get_pawn_setup_requirements(workspace):
                 license_id=series.license_id,
                 series_id=series.pk,
                 as_of_date=today,
+                current_settings=current,
             )
         except ValueError:
             continue
@@ -168,6 +173,7 @@ def get_pawn_setup_requirements(workspace):
                     series_id=series.pk,
                     metal=metal,
                     as_of_date=today,
+                    current_settings=current,
                 )
             except ValueError:
                 continue
@@ -252,11 +258,24 @@ def get_pawn_setup_checklist(workspace):
         except (NumberAllocationError, ValueError) as exc:
             row["release_error"] = str(exc)
         try:
-            policy = resolve_pawn_loan_economic_policy(
-                workspace_id=workspace.pk,
-                license_id=series.license_id,
-                series_id=series.pk,
-                as_of_date=today,
+            defaults = (
+                resolve_current_lending_defaults(
+                    workspace_id=workspace.pk,
+                    license_id=series.license_id,
+                    series_id=series.pk,
+                )
+                if current
+                else None
+            )
+            policy = (
+                defaults.policy()
+                if defaults
+                else resolve_pawn_loan_economic_policy(
+                    workspace_id=workspace.pk,
+                    license_id=series.license_id,
+                    series_id=series.pk,
+                    as_of_date=today,
+                )
             )
         except ValueError as exc:
             row["error"] = str(exc)
@@ -264,7 +283,11 @@ def get_pawn_setup_checklist(workspace):
             continue
         row["policy"] = policy
         if current:
-            row["source"] = policy_source(policy)
+            row["source"] = (
+                _("Current lending defaults")
+                if defaults.has_settings
+                else policy_source(policy)
+            )
             row["fees"] = resolve_pawn_loan_fee_policies(
                 workspace_id=workspace.pk,
                 license_id=series.license_id,
@@ -272,12 +295,16 @@ def get_pawn_setup_checklist(workspace):
             )
         for metal in ("GOLD", "SILVER", "BRONZE"):
             try:
-                rate = resolve_pawn_metal_interest_rate_policy(
-                    workspace_id=workspace.pk,
-                    license_id=series.license_id,
-                    series_id=series.pk,
-                    metal=metal,
-                    as_of_date=today,
+                rate = (
+                    defaults.rate(metal)
+                    if defaults
+                    else resolve_pawn_metal_interest_rate_policy(
+                        workspace_id=workspace.pk,
+                        license_id=series.license_id,
+                        series_id=series.pk,
+                        metal=metal,
+                        as_of_date=today,
+                    )
                 )
             except ValueError:
                 continue
@@ -285,6 +312,13 @@ def get_pawn_setup_checklist(workspace):
                 policy.valuation_method == ValuationMethod.LATEST_APPRAISAL.value
             )
             usable = appraisal_only or quotes[metal]["usable" if current else "fresh"]
+            source = ""
+            if defaults:
+                source = (
+                    defaults.sources[RATE_FIELDS[metal]]
+                    if defaults.has_settings
+                    else policy_source(rate)
+                )
             row["metals"].append(
                 {
                     "metal": metal,
@@ -293,7 +327,7 @@ def get_pawn_setup_checklist(workspace):
                     "quote": quotes[metal],
                     "ready": usable,
                     "appraisal_only": appraisal_only,
-                    "source": policy_source(rate) if current else "",
+                    "source": source,
                 }
             )
         economics_ready |= bool(row["metals"])
