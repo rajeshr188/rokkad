@@ -21,6 +21,11 @@ from apps.tenant_apps.loans.models import (
     PawnLoanReleaseItem,
 )
 from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
+from apps.tenant_apps.loans.selectors.retained_agreement import (
+    original_payout_deductions,
+    retained_agreed_interest,
+    retained_payout,
+)
 from apps.tenant_apps.party.models import Party, PartyAddress
 from apps.tenant_apps.rates.models import Rate
 
@@ -39,6 +44,7 @@ LOAN_RELEASE_FIELDS = (
     "fee_amount",
 )
 LOAN_RELEASE_COLUMNS = tuple(f"release_{field}" for field in LOAN_RELEASE_FIELDS)
+LOAN_PAYOUT_COLUMNS = ("advance_interest_deducted", "fees_deducted_at_payout")
 
 COLLATERAL_RELEASE_COLUMNS = ("release_item_number", "returned_at")
 
@@ -92,6 +98,7 @@ SHEETS = {
         *LOAN_DESTINATION_COLUMNS,
         *LOAN_RELEASE_COLUMNS,
         *INTEREST_TERM_FIELDS,
+        *LOAN_PAYOUT_COLUMNS,
     ),
     "Collateral": (
         "collateral_id",
@@ -219,7 +226,14 @@ def _loan_rows(workspace_id, as_of_date):
     ).order_by("-effective_date", "-id")
     loans = (
         PawnLoan.objects.filter(workspace_id=workspace_id)
-        .select_related("borrower", "license", "series", "product_version__product")
+        .select_related(
+            "borrower",
+            "license",
+            "series",
+            "product_version__product",
+            "policy_snapshot",
+            "disbursal_snapshot__loan_event__reversed_by_event",
+        )
         .annotate(
             workbook_release_number=Subquery(releases.values("release_number")[:1]),
             workbook_release_date=Subquery(releases.values("effective_date")[:1]),
@@ -231,6 +245,11 @@ def _loan_rows(workspace_id, as_of_date):
         .order_by("id")
     )
     for loan in loans.iterator(chunk_size=1000):
+        payout = retained_payout(loan)
+        terms = (
+            loan.agreed_interest_terms or retained_agreed_interest(loan, payout) or {}
+        )
+        advance, deducted = original_payout_deductions(loan, payout)
         balance = balances.get(loan.pk)
         if balance is None and loan.state == "CLOSED":
             principal = interest = fees = Decimal("0")
@@ -273,10 +292,9 @@ def _loan_rows(workspace_id, as_of_date):
                 getattr(loan, f"workbook_release_{field}")
                 for field in LOAN_RELEASE_FIELDS
             ),
-            *(
-                (loan.agreed_interest_terms or {}).get(field)
-                for field in INTEREST_TERM_FIELDS
-            ),
+            *(terms.get(field) for field in INTEREST_TERM_FIELDS),
+            advance,
+            deducted,
         )
 
 

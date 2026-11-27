@@ -59,6 +59,9 @@
               <summary class="fw-semibold">Original interest calculation rules</summary>
               <p class="small mt-2">Use the rules from the original agreement. Leave this section blank if you cannot verify the rules. Rounding applies to each accrual period.</p>
               <div class="row">{% for field in completion_form.calculation_controls %}<div class="col-md-6">{% include "components/forms/accessible.html#field" %}</div>{% endfor %}</div>
+              <h3 class="h6 mt-3">Original payout deductions</h3>
+              <p class="small">Enter zero when the payout record shows no deduction. Leave any unknown amount blank.</p>
+              <div class="row">{% for field in completion_form.payout_controls %}<div class="col-md-6">{% include "components/forms/accessible.html#field" %}</div>{% endfor %}</div>
             </details>
             <h2 class="h5">Accepted balance</h2>
             <p class="small">Enter what was outstanding on the balance date. Enter zero for amounts already settled.</p>

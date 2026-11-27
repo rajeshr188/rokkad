@@ -27,6 +27,11 @@ from apps.tenant_apps.loans.selectors.monitoring_inputs import (
     resolve_monitoring_valuation_inputs,
 )
 from apps.tenant_apps.loans.selectors.navigation import get_pawn_loan_series_navigation
+from apps.tenant_apps.loans.selectors.retained_agreement import (
+    original_payout_deductions,
+    retained_agreed_interest,
+    retained_payout,
+)
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.services.current_state_closure import (
     close_current_state_loan,
@@ -379,6 +384,9 @@ def detail(request, pk):
         active_tab = "payments"
     elif request.POST.get("action") == "position-correction":
         active_tab = "overview"
+    payout = retained_payout(loan)
+    interest_terms = loan.agreed_interest_terms or retained_agreed_interest(loan, payout)
+    advance_deducted, fees_deducted = original_payout_deductions(loan, payout)
     return render(
         request,
         "loans/current_state/detail.html",
@@ -386,10 +394,12 @@ def detail(request, pk):
             "loan": loan,
             "borrower_identity": party_identification(loan.borrower),
             "agreed_calculation_rules": (
-                calculation_terms(loan.agreed_interest_terms, include_context=False)
-                if loan.agreed_interest_terms
+                calculation_terms(interest_terms, include_context=False)
+                if interest_terms
                 else ()
             ),
+            "advance_interest_deducted": advance_deducted,
+            "fees_deducted_at_payout": fees_deducted,
             "series_navigation": get_pawn_loan_series_navigation(loan),
             "tabs": tabs,
             "active_tab": active_tab,

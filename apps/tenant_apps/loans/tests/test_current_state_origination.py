@@ -196,6 +196,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(successor.sequence_number, 51)
         self.assertEqual(successor.loan_number, "RN-00051")
         self.assertEqual(source.agreed_interest_terms, source_terms)
+        self.assertEqual(successor.advance_interest_deducted, renewal.successor_advance_interest)
+        self.assertEqual(successor.fees_deducted_at_payout, renewal.successor_deducted_fees)
         self.assertEqual(
             successor.agreed_interest_terms["partial_month_method"], "STARTED_WEEKS"
         )
@@ -431,6 +433,23 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertEqual(PawnLoanCurrentBalance.objects.get(loan=loan).total_due, 0)
 
     def test_origination_creates_current_rows_without_lifecycle_evidence(self):
+        from apps.tenant_apps.loans.models import PawnLendingSettings, PawnLoanFeePolicy
+
+        PawnLendingSettings.objects.create(
+            workspace=self.tenant,
+            license=self.loan.license,
+            series=self.loan.series,
+            overrides={"advance_interest_periods": 1},
+        )
+        PawnLoanFeePolicy.objects.create(
+            workspace=self.tenant,
+            license=self.loan.license,
+            code="DOC",
+            name="Document fee",
+            calculation_type="FIXED",
+            value=Decimal("15"),
+            effective_from=self.today,
+        )
         loan = originate_current_state_loan(
             self.command(), actor=self.actor, initial_interest=20, initial_fees=5
         )
@@ -441,6 +460,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(balance.principal_outstanding, 500)
         self.assertEqual(balance.interest_outstanding, 20)
         self.assertEqual(balance.fees_outstanding, 5)
+        loan.refresh_from_db()
+        self.assertEqual(loan.advance_interest_deducted, 10)
+        self.assertEqual(loan.fees_deducted_at_payout, 15)
         self.assertFalse(PawnLoanEvent.objects.filter(loan=loan).exists())
         self.assertFalse(PawnLoanApprovalSnapshot.objects.filter(loan=loan).exists())
         self.assertFalse(PawnLoanDisbursalSnapshot.objects.filter(loan=loan).exists())
@@ -1577,6 +1599,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "capitalization_interval_periods": "6",
                 "currency_quantum": "0.01",
                 "advance_interest_periods": "0",
+                "advance_interest_deducted": "0",
+                "fees_deducted_at_payout": "17.25",
             }
         )
         rechecked = client.post(url, data | {"action": "entry_change"})
@@ -1594,6 +1618,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             ({"initial_fees": ""}, "Fees outstanding"),
             ({"accepted_principal": "525"}, "cannot exceed original principal"),
             ({"capitalization_interval_periods": ""}, "Capitalization interval must be"),
+            ({"advance_interest_deducted": "1"}, "agreed zero advance periods"),
+            ({"fees_deducted_at_payout": "500"}, "positive loan proceeds"),
         ):
             self.assertContains(client.post(url, data | invalid), message)
             self.assertFalse(PawnLoan.objects.filter(series=series).exists())
@@ -1614,6 +1640,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertEqual(loan.principal_amount, 500)
         self.assertEqual(loan.monthly_interest_rate, Decimal("0.987654"))
+        self.assertEqual(loan.advance_interest_deducted, 0)
+        self.assertEqual(loan.fees_deducted_at_payout, Decimal("17.25"))
+        self.assertContains(client.get(saved.url), "Original payout deductions")
         self.assertContains(client.get(saved.url), "Agreed interest calculation rules")
         self.assertEqual(
             loan.agreed_interest_terms,

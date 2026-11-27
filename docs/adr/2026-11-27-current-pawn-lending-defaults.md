@@ -55,6 +55,21 @@ restore, matching-schema recovery and restricted-role isolation. Migration
 drift, application boundaries and documentation links passed.
 
 The current servicing balance remains authoritative. An agreed advance period
-records a loan term. Phase 3 still needs to reconcile actual advance coverage
-and payments against the accepted balance when estimating payoff. Retained
-legacy contracts keep their saved evidence. See the [MVP roadmap](../rokkad-mvp-unified-goal.md).
+records a loan term. New Loan and renewal also save the advance interest and
+fees deducted from proceeds. Earlier entry can record either known amount.
+A blank amount retains unknown, while an explicit zero records no deduction.
+The Loans sheet carries both amounts. Outstanding fees and interest are
+accepted balance figures with their own dates.
+
+For older Rokkad loans, workbook export can read the original deductions from
+a matching unreversed disbursal. It carries calculation rules forward only
+from a matching native version 2 policy and payout. Reviewed activation can
+store the same verified facts and records the source snapshot ID. Earlier
+calculation profiles retain their original servicing path and evidence.
+Phase 3 still needs to apply advance coverage and payments against the
+accepted balance when estimating payoff. See the [MVP roadmap](../rokkad-mvp-unified-goal.md).
+
+The 98-test synthetic PostgreSQL regression run and 16 focused tests passed.
+The focused run verified reviewed activation from actual legacy disbursal
+snapshots, historical entry, workbook export and restore, and positive upfront
+deductions alongside independently recorded outstanding balances.

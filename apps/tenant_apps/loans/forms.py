@@ -790,7 +790,21 @@ class PawnCurrentStateConfirmationForm(forms.Form):
         decimal_places=2,
         widget=forms.NumberInput(attrs={"class": "form-control"}),
     )
+    advance_interest_deducted = forms.DecimalField(
+        label=_("Advance interest deducted (INR)"),
+        min_value=0, max_digits=20, decimal_places=4, required=False,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
+    fees_deducted_at_payout = forms.DecimalField(
+        label=_("Fees deducted from proceeds (INR)"),
+        min_value=0,
+        max_digits=20,
+        decimal_places=4,
+        required=False,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
 
+    payout_fields = ("advance_interest_deducted", "fees_deducted_at_payout")
     balance_fields = (
         "accepted_balance_date",
         "accepted_principal",
@@ -824,7 +838,7 @@ class PawnCurrentStateConfirmationForm(forms.Form):
                 field.required = False
                 self.fields[name] = field
         else:
-            for name in self.balance_fields:
+            for name in self.balance_fields + self.payout_fields:
                 del self.fields[name]
 
     def accepted_balance_controls(self):
@@ -833,6 +847,9 @@ class PawnCurrentStateConfirmationForm(forms.Form):
     def calculation_controls(self):
         return (self[name] for name in self.calculation_fields)
 
+    def payout_controls(self):
+        return (self[name] for name in self.payout_fields)
+
     def clean(self):
         data = super().clean()
         historical_fields = (
@@ -840,7 +857,9 @@ class PawnCurrentStateConfirmationForm(forms.Form):
             "paper_loan_number",
         )
         if not self.recorded_terms:
-            historical_fields += self.balance_fields + self.calculation_fields
+            historical_fields += (
+                self.balance_fields + self.calculation_fields + self.payout_fields
+            )
         if self.data.get("numbering_lane") == "earlier" or any(
             self.data.get(field) for field in historical_fields
         ):

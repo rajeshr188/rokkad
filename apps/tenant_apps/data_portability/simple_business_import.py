@@ -17,6 +17,7 @@ from apps.orgs.models import Company
 from apps.tenant_apps.loans.domain.agreed_interest import (
     INTEREST_TERM_FIELDS,
     normalize_agreed_interest_terms,
+    validate_payout_deductions,
 )
 from apps.tenant_apps.loans.domain.series_numbering import (
     TicketNumberError,
@@ -51,6 +52,7 @@ from .simple_business_data import (
     COLLATERAL_TERMS_COLUMNS,
     COLLATERAL_RELEASE_COLUMNS,
     LOAN_DESTINATION_COLUMNS,
+    LOAN_PAYOUT_COLUMNS,
     LOAN_RELEASE_COLUMNS,
     SHEETS,
 )
@@ -110,10 +112,17 @@ def _preflight(content):
 def _sheet_rows(sheet, headers):
     actual = tuple(cell.value for cell in sheet[1])
     if sheet.title == "Loans":
-        before_interest = headers[: -len(INTEREST_TERM_FIELDS)]
+        before_payout = headers[: -len(LOAN_PAYOUT_COLUMNS)]
+        before_interest = before_payout[: -len(INTEREST_TERM_FIELDS)]
         before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
-        if actual in (before_interest, before_release, previous, previous[:-1]):
+        if actual in (
+            before_payout,
+            before_interest,
+            before_release,
+            previous,
+            previous[:-1],
+        ):
             headers = actual
     if sheet.title == "Collateral":
         before_release = headers[: -len(COLLATERAL_RELEASE_COLUMNS)]
@@ -154,7 +163,11 @@ def _sheet_rows(sheet, headers):
         record[headers[0]] = identifier
         if sheet.title == "Loans":
             terms = _worksheet_interest_terms(record)
-            if terms is not None and _boolean(
+            deductions = _worksheet_payout(record, terms)
+            if (
+                terms is not None
+                or any(value is not None for value in deductions.values())
+            ) and _boolean(
                 record.get("imported_closed_position") or "",
                 f"Loans row {row_number} imported closed position",
             ):
@@ -316,6 +329,31 @@ def _worksheet_interest_terms(row):
         return normalize_agreed_interest_terms(terms)
     except ValueError as exc:
         raise SimpleBusinessImportError(f"{label}: {exc}") from exc
+
+
+def _worksheet_payout(row, terms):
+    label = f"Loan {row['loan_id']} payout"
+    amounts = {
+        name: _decimal(
+            row.get(name),
+            f"{label} {name.replace('_', ' ')}",
+            minimum=0,
+            required=False,
+        )
+        for name in LOAN_PAYOUT_COLUMNS
+    }
+    if any(value is not None for value in amounts.values()):
+        principal = _decimal(row.get("principal_amount"), f"{label} principal")
+        try:
+            validate_payout_deductions(
+                principal,
+                terms,
+                amounts["advance_interest_deducted"],
+                amounts["fees_deducted_at_payout"],
+            )
+        except ValueError as exc:
+            raise SimpleBusinessImportError(f"{label}: {exc}") from exc
+    return amounts
 
 
 def _uuid(value, label):
@@ -775,6 +813,7 @@ def _loan_from_row(row, config, actor, license_, series, product, borrower):
         raise SimpleBusinessImportError(
             f"Loan {loan_id}: imported closed positions require a closed loan in a Workspace restore."
         )
+    terms = _worksheet_interest_terms(row)
     return PawnLoan(
         workspace_id=config.workspace_id,
         license=license_,
@@ -802,7 +841,8 @@ def _loan_from_row(row, config, actor, license_, series, product, borrower):
         tenure_months=_integer(
             row["tenure_months"], f"Loan {loan_id} tenure", required=not closed_position
         ),
-        agreed_interest_terms=_worksheet_interest_terms(row),
+        agreed_interest_terms=terms,
+        **_worksheet_payout(row, terms),
         created_by=actor,
         updated_by=actor,
     )

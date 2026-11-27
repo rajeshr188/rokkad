@@ -159,6 +159,9 @@ Open Original interest calculation rules to enter a supported set of rules
 from the agreement. Leave the disclosure blank when the rules are unavailable.
 Loan agreement displays the saved rules. A Business Data workbook preserves
 the same rules as named columns on the Loans sheet.
+Enter any known original payout deductions in the same disclosure and use
+zero only when the payout record confirms no deduction. Outstanding interest
+and fees belong in Accepted balance.
 
 ### Edit current lending defaults
 
