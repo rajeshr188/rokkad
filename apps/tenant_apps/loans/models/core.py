@@ -2642,6 +2642,7 @@ class PawnLoanAuction(models.Model):
     cancellation_reason = models.TextField(blank=True)
     buyer_name = models.CharField(max_length=255, blank=True)
     buyer_reference = models.CharField(max_length=120, blank=True)
+    current_state_sale = models.JSONField(null=True, blank=True, editable=False)
     recovery_amount = models.DecimalField(
         max_digits=18, decimal_places=4, null=True, blank=True
     )
@@ -2726,10 +2727,11 @@ class PawnLoanAuction(models.Model):
                 "principal_amount": self.principal_amount,
                 "interest_amount": self.interest_amount,
                 "fee_amount": self.fee_amount,
-                "loan_event": self.loan_event_id,
                 "completed_at": self.completed_at,
                 "buyer_name": self.buyer_name,
             }
+            if not self.current_state_sale:
+                required["loan_event"] = self.loan_event_id
             for field, value in required.items():
                 if value in (None, ""):
                     errors[field] = (
@@ -2770,7 +2772,7 @@ class PawnLoanAuctionItem(WorkspaceOwnedModel):
         PawnCollateralItem, on_delete=models.PROTECT, related_name="auction_items"
     )
     snapshot = models.JSONField(default=dict)
-    disposed_at = models.DateTimeField(default=timezone.now)
+    disposed_at = models.DateTimeField(default=timezone.now, null=True, blank=True)
 
     class Meta:
         ordering = ("auction_id", "id")

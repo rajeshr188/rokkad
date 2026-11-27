@@ -32,6 +32,28 @@
     {% if renewed_from %}<p class="mb-0">Renewed from <a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug renewed_from.source_loan_id %}">{{ renewed_from.source_loan.loan_number }}</a>. <a href="{% url 'workspace_loans:pawn_loan_renewal_pdf' request.workspace.slug renewed_from.pk %}">Print renewal agreement</a></p>{% endif %}
   </div>
   {% endif %}
+  {% if auctions or can_prepare_auction %}
+  <details class="card mb-3">
+    <summary class="card-header fw-semibold">Auction</summary>
+    <div class="card-body">
+      {% if can_prepare_auction %}<a class="btn btn-sm btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_auction_initiate' request.workspace.slug loan.pk %}">Prepare auction</a>{% endif %}
+      {% for auction in auctions %}
+        <div class="py-2">
+          <strong>{{ auction.auction_number }}</strong> · {{ auction.get_state_display }} · {{ auction.scheduled_date|date:"d/m/Y" }}
+          {% if can_manage_release_hold and auction.state == "INITIATED" or can_manage_release_hold and auction.state == "IN_PROGRESS" %}
+            <a class="ms-2" href="{% url 'workspace_loans:statutory_auction_notice' request.workspace.slug auction.pk %}">Notice and readiness</a>
+            {% if not balance.release_hold_reference and auction.state == "INITIATED" %}<form class="d-inline" method="post" action="{% url 'workspace_loans:pawn_loan_auction_start' request.workspace.slug auction.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit">Start auction</button></form>{% endif %}
+            {% if not balance.release_hold_reference and auction.state == "IN_PROGRESS" %}<a class="ms-2" href="{% url 'workspace_loans:pawn_loan_auction_complete' request.workspace.slug auction.pk %}">Record sale</a>{% endif %}
+            <a class="ms-2" href="{% url 'workspace_loans:pawn_loan_auction_cancel' request.workspace.slug auction.pk %}">Cancel auction</a>
+          {% elif auction.state == "COMPLETED" %}
+            <a class="ms-2" href="{% url 'workspace_loans:pawn_loan_auction_recovery_pdf' request.workspace.slug auction.pk %}">Sale memo</a>
+            {% if auction.current_state_sale %}<p class="small mb-0">Gross {{ auction.current_state_sale.gross_proceeds|indian_money }} · Applied to debt {{ auction.recovery_amount|indian_money }} · Surplus {{ auction.current_state_sale.surplus|indian_money }}</p>{% endif %}
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
   {% if action_error %}<div class="alert alert-danger">{{ action_error }}</div>{% endif %}
   <nav class="btn-group btn-group-sm mb-3" aria-label="Loans in this series">
     {% if series_navigation.previous %}<a class="btn btn-outline-secondary" rel="prev" href="{% url 'workspace_slug_loan_detail' request.workspace.slug series_navigation.previous.pk %}">&larr; Previous: {{ series_navigation.previous.loan_number }}</a>{% else %}<span class="btn btn-outline-secondary disabled">No previous loan</span>{% endif %}

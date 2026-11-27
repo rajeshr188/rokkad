@@ -10,12 +10,13 @@ from django.views.decorators.http import require_POST
 from apps.tenant_apps.loans.access import loans_setup_required
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.forms import (
+    CurrentPawnAuctionSaleForm,
     PawnAuctionCompletionForm,
     PawnAuctionInitiateForm,
     PawnReversalForm,
     PawnTransitionReasonForm,
 )
-from apps.tenant_apps.loans.models import PawnLoanAuction
+from apps.tenant_apps.loans.models import PawnLoanAuction, PawnLoanCurrentBalance
 from apps.tenant_apps.loans.services import (
     PawnAuctionError,
     cancel_pawn_loan_auction,
@@ -29,7 +30,7 @@ from apps.tenant_apps.loans.services import (
 def _pawn_auction_for_workspace(request, pk):
     return get_object_or_404(
         PawnLoanAuction.objects.select_related(
-            "loan", "loan__workspace", "loan_event"
+            "loan", "loan__workspace", "loan__current_balance", "loan_event"
         ).prefetch_related("items__collateral_item"),
         pk=pk,
         workspace=request.loans_workspace,
@@ -142,15 +143,31 @@ def pawn_loan_auction_cancel(request, auction_pk):
 @loans_setup_required
 def pawn_loan_auction_complete(request, auction_pk):
     auction = _pawn_auction_for_workspace(request, auction_pk)
-    form = PawnAuctionCompletionForm(request.POST or None)
+    balance = getattr(auction.loan, "current_balance", None)
+    current = auction.current_state_sale or (
+        balance and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE and not auction.loan_event_id
+    )
+    if current:
+        form = CurrentPawnAuctionSaleForm(
+            request.POST or None,
+            initial={"expected_revision": balance.revision, "effective_date": auction.scheduled_date},
+        )
+    else:
+        form = PawnAuctionCompletionForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data.copy()
+        buyer = {key: data.pop(key) for key in ("buyer_name", "buyer_reference")}
+        sale = None
+        if current:
+            data.pop("confirmed")
+            sale = data
         try:
             complete_pawn_loan_auction(
                 auction.pk,
-                recovery_amount=form.cleaned_data["recovery_amount"],
-                buyer_name=form.cleaned_data["buyer_name"],
-                buyer_reference=form.cleaned_data["buyer_reference"],
+                recovery_amount=data.get("recovery_amount"),
+                current_sale=sale,
                 actor=request.user,
+                **buyer,
             )
         except (PawnAuctionError, ValidationError, ValueError) as exc:
             form.add_error(None, str(exc))
@@ -168,8 +185,12 @@ def pawn_loan_auction_complete(request, auction_pk):
         request,
         auction.loan,
         form,
-        "Complete auction recovery",
-        "Recovery must exactly clear the canonical debt. Shortfall and surplus workflows fail closed.",
+        "Record auction sale" if current else "Complete auction recovery",
+        (
+            f"Recorded debt: ₹{balance.total_due:,.2f}. Check interest through the sale date before posting. "
+            "Sale proceeds first cover documented sale costs and recorded debt. The remaining surplus is recorded separately."
+            if current else "Recovery must exactly clear the canonical debt."
+        ),
         {"auction": auction},
     )
 

@@ -439,7 +439,8 @@ def pawn_loan_auction_recovery_pdf(request, auction_pk):
             loan=auction.loan,
             source_type="PawnLoanAuction",
             source_id=auction.pk,
-            source_fingerprint=auction.loan_event.payload_fingerprint,
+            source_fingerprint=PawnLoanDocumentProjectionBuilder.auction_recovery_source_fingerprint(auction),
+            use_fixed_layout=bool(auction.current_state_sale),
         )
         if response is not None:
             return response

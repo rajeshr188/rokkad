@@ -293,15 +293,18 @@ class AuctionReadiness:
         return not self.issues
 
 
-def auction_readiness(auction):
+def auction_readiness(auction, *, as_of_date=None):
     from .pawn_auctions import pawn_auction_on_hold
 
+    day = as_of_date or timezone.localdate()
     hold_issue = ('Auction is on hold. Resolve the release hold on the loan first.',) if pawn_auction_on_hold(auction.loan) else ()
     notice = StatutoryAuctionNotice.objects.filter(auction=auction, workspace_id=auction.workspace_id).first()
     if not notice:
         return AuctionReadiness(hold_issue + ('Prepare and review the statutory auction catalogue.',), None)
     events = _evidence(notice)
     issues = [*hold_issue, *service_issues(notice, events)]
+    if as_of_date and any(row.occurred_on > day for row in events.values()):
+        issues.append('The notice handling and readiness review must be in place by the actual sale date.')
     if auction.state not in {'INITIATED', 'IN_PROGRESS'}:
         issues.append('This auction attempt is no longer open; its evidence is retained for reference.')
     if notice.snapshot['scheduled_date'] != auction.scheduled_date.isoformat():
@@ -312,21 +315,21 @@ def auction_readiness(auction):
     else:
         if any(row.pk > review.pk and row.kind != K.REVIEWED for row in events.values()):
             issues.append('Handling evidence changed after review; review the current evidence again.')
-        if _date(review.details['permission_expires_on']) < timezone.localdate():
+        if _date(review.details['permission_expires_on']) < day:
             issues.append('The recorded auction permission has expired.')
     eligible = events[K.POSTED].occurred_on + timedelta(days=45) if K.POSTED in events else None
-    if timezone.localdate() < auction.scheduled_date:
+    if day < auction.scheduled_date:
         issues.append('Wait until the scheduled auction date.')
-    elif timezone.localdate() > auction.scheduled_date:
+    elif day > auction.scheduled_date:
         issues.append('The advertised sale date has passed. Cancel and prepare a newly scheduled auction.')
     if auction.loan.state != 'ACTIVE':
         issues.append('The loan is no longer active.')
     return AuctionReadiness(tuple(issues), eligible, notice)
 
 
-def require_statutory_readiness(auction):
+def require_statutory_readiness(auction, *, as_of_date=None):
     from .pawn_auctions import PawnAuctionError
-    readiness = auction_readiness(auction)
+    readiness = auction_readiness(auction, as_of_date=as_of_date)
     if not readiness.ready:
         raise PawnAuctionError('Statutory notice review needs attention: ' + ' '.join(readiness.issues))
     return readiness
