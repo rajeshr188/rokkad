@@ -8,7 +8,18 @@
 <section class="setup-entry" hx-history="false">
   <a {% url 'workspace_loans:license_detail' request.workspace.slug license.pk as setup_target %}href="{% setup_url setup_target %}">&larr; {{ license.name }}</a>
   <h1 class="h3 mt-3">{% if series %}{% translate "Configure series" %}: {{ series.code }}{% else %}{% translate "Add numbering series" %}{% endif %}</h1>
-  {% if single_loan_entry %}
+  {% if form.minimum_number %}
+    <p>Choose the ticket range for this register. New Loan suggests numbers from saved tickets and checks the number against the issue date. Releases have their own numbering settings.</p>
+    {% if availability %}
+      <div class="card card-body mb-3">
+        {% if availability.error %}<p class="mb-0">{{ availability.error }}</p>
+        {% else %}
+          <p class="mb-1">Tickets used: {{ availability.used }} of {{ availability.capacity }}. Earlier gaps: {{ availability.earlier_gaps }}.</p>
+          <p class="mb-0">{% if availability.status == "locked" %}This register is closed to new loans.{% elif availability.status == "fully_exhausted" %}Every ticket number has been used.{% elif availability.status == "sequentially_exhausted" %}No next sequential ticket. Earlier gaps may still be used with a compatible issue date.{% else %}Next sequential number: {{ availability.next_number }}.{% endif %}</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  {% elif single_loan_entry %}
     <p>New Loan always assigns the next live number. Import earlier loans through Business Data.</p>
     <p>To continue a paper register, set the starting number to the first number after its last issued loan. To start a new register for live lending, use a separate series.</p>
   {% else %}
@@ -21,15 +32,25 @@
       {% include "components/forms/accessible.html#field" with field=form.is_active %}
     </fieldset>
     <fieldset class="card card-body mb-3"><legend class="h5">{% translate "2. Number format and limit" %}</legend>
+      {% if form.minimum_number %}
+        <div class="row"><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.pawn_loan_prefix %}</div><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.number_width %}</div></div>
+        <div class="row"><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.minimum_number %}</div><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.maximum_number %}</div></div>
+      {% else %}
       <p class="small">{% translate "Example only: prefix PL-A- with 5 digits produces PL-A-00001 for counter 1. Check the saved previews on the license page for your actual next numbers." %}</p>
       <div class="row"><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.pawn_loan_prefix %}</div><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.release_prefix %}</div></div>
       <div class="row"><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.number_width %}</div><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.maximum_number %}</div></div>
-      {% if form.starting_number %}<div class="row"><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.starting_number %}</div><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.live_start_date %}</div></div><p class="form-text">The starting number is fixed for this series. Existing loans below it belong in historical import.</p>{% endif %}
       <p class="mb-0">{% translate "Existing numbers stay unchanged. Editing this form does not reset either counter or reserve historical numbers." %}</p>
+      {% endif %}
     </fieldset>
+    {% if form.minimum_number %}
+      <fieldset class="card card-body mb-3"><legend class="h5">3. Release numbers</legend>
+        {% include "components/forms/accessible.html#field" with field=form.release_prefix %}
+        <div class="row"><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.release_number_width %}</div><div class="col-md-6">{% include "components/forms/accessible.html#field" with field=form.release_maximum_number %}</div></div>
+      </fieldset>
+    {% endif %}
     <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" type="submit">{% if setup_journey %}{% translate "Save and continue" %}{% else %}{% translate "Save series setup" %}{% endif %}</button><a class="btn btn-outline-secondary" {% url 'workspace_loans:license_detail' request.workspace.slug license.pk as setup_target %}href="{% setup_url setup_target %}">{% translate "Cancel" %}</a></div>
   </form>
-  {% if series and not single_loan_entry %}<p class="mt-3"><a href="{% url 'workspace_loans:series_reserve_register' request.workspace.slug series.pk %}">Use an existing register and reserve its earlier numbers</a></p>{% endif %}
+  {% if series and not single_loan_entry and not form.minimum_number %}<p class="mt-3"><a href="{% url 'workspace_loans:series_reserve_register' request.workspace.slug series.pk %}">Use an existing register and reserve its earlier numbers</a></p>{% endif %}
 </section>
 {% endblock %}
 {% block extra_js %}{{ block.super }}<script src="{% static 'js/form-errors.js' %}"></script>{% endblock %}

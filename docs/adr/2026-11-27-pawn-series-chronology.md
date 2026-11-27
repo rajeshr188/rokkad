@@ -69,3 +69,10 @@ assignment and relevant register settings. Apply uses the Workspace → series
 → sequence lock order, then fails promptly if an issued loan is busy. This
 avoids waiting on a loan already locked by a correction. It maps and enables
 in one transaction and records the reviewed digest in the setup audit.
+
+New registers created in a current-state Workspace start in chronological mode.
+Existing registers keep their mode. Setup edits the ticket range and release
+sequence separately, displays availability, and protects issued formatting
+and both edges of the used range. Migration `0116` lets a converted register
+retain its old counter and cutoff as historical settings even when its new
+maximum is lower, provided all issued numeric tickets fit.

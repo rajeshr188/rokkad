@@ -131,3 +131,9 @@ Ordinary registers remain on the previous path until reconciliation and
 rollout. Keep Workspace-wide printed reference uniqueness while existing
 readers depend on it. Review workbook loan keys and number-scoped lookup paths
 before allowing duplicate printed references across registers.
+
+Loan Setup creates new chronological registers in current-state Workspaces
+without a paper cutoff. Edit shows used capacity, gaps and the next sequential
+ticket. After first issue, the prefix and padding stay fixed and the range
+must still contain every used number. The release range and formatting are
+edited independently of loan tickets.
