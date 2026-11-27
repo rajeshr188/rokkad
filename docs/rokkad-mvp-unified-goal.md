@@ -343,8 +343,16 @@ The digest-checked switch on a separate JCL rehearsal copy failed when
 PostgreSQL's closed-position guard rejected filling a numeric ticket identity
 on an accepted closed loan. The copy verified rollback. All 831 printed
 tickets remained, zero numeric identities were added and chronological
-numbering stayed disabled. Resolve this compatibility issue and repeat the
-rehearsal before switching JCL's numbering.
+numbering stayed disabled. Migration `0130` permits the exact numeric identity
+derived from an accepted closed loan's existing printed ticket and preserves
+the remainder of the record. The repeat rehearsal under the restricted
+runtime role mapped all 831 tickets, including 239 accepted closed positions.
+Every other loan field, all 583 retained origin records and all saved counters
+matched the pre-switch copy. Only `LINODE-11` switched numbering mode and its
+next suggestion matched the reviewed preview. Database digests also matched
+for the 869 JCL document issue records and 1,065 loan events in the register.
+The current register and
+latest paper ticket still require owner verification before a live switch.
 
 #### Evidence to review
 
