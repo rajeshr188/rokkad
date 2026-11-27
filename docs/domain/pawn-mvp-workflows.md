@@ -93,10 +93,10 @@ Current-state corrections retain an assigned numeric ticket's printed number.
 Issue-date changes validate the reconciled neighbours under a series lock.
 An unreconciled register reports the problem instead of supplying a date bound.
 An enabled chronological register uses the configured minimum and maximum.
-New Loan accepts an optional numeric ticket and previews its date bounds and
-a suggested date. The preview leaves the entered date intact. A blank number
-selects the next sequential ticket for today or the lowest compatible unused
-ticket for an earlier date. Renewal
+New Loan prefills one editable ticket number. It suggests the next sequential
+ticket for today or the lowest compatible unused ticket for an earlier date.
+Checking a manually entered number shows its date bounds and a suggested
+date. The entered date remains in the form. Renewal
 issues its successor through the same rule. The legacy counter remains stored
 for compatibility but does not move on these writes.
 
@@ -125,8 +125,10 @@ setup and business-write authority. Apply recomputes the digest under locks,
 fails if the register changed or a ticket is busy, and fills only missing
 numeric identities before enabling the new writer. The audit records the
 digest and mapped count. The original references, dates, balances, release
-numbering and counter are preserved. A live switch also requires separate
-release acceptance.
+numbering and counter are preserved. Accepted closed positions can receive the
+numeric identity derived from their original printed ticket. The original
+issue date must be known and the rest of the row remains immutable.
+A live switch also requires separate release acceptance.
 
 Existing registers remain on their previous path until reconciliation and
 rollout. Chronological registers can issue the same printed number in different
