@@ -185,10 +185,14 @@ The accepted balance keeps the recognition date, open-period item bases,
 remaining principal and advance per item. The Payments tab can estimate
 payoff from that position. When a tracked balance has additional interest
 through the release or renewal date, confirm that interest before settling.
-Confirmation updates the balance without recording a payment. A void that
-restores principal or a correction to the calculation facts returns to
-manual interest confirmation. Earlier loans need confirmed opening facts
-where the existing records cannot establish them.
+Confirmation updates the balance without recording a payment. When the
+balance still matches the latest recorded principal payment, voiding it
+restores the actual principal amounts applied to each item. Interest
+recognized through the payment date remains due and the cash attributed to
+the voided receipt returns to the balance. An older or restored receipt
+without a matching allocation, or a correction to the calculation facts,
+returns to manual interest confirmation. Earlier loans need confirmed
+opening facts where the existing records cannot establish them.
 
 Business Data preserves the recognition date and rounding carry on the
 Loans sheet. The Collateral sheet carries each item's principal allocation
