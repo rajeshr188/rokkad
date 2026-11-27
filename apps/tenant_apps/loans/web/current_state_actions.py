@@ -365,6 +365,7 @@ def detail(request, pk):
                         expected_custody_revision=form.cleaned_data[
                             "expected_custody_revision"
                         ],
+                        confirmed_borrower_id=form.cleaned_data["expected_borrower_id"],
                         paid_by=form.cleaned_data["paid_by"],
                         request_key=f"current-state-close:{loan.pk}",
                     )
@@ -587,6 +588,7 @@ def _forms(loan, balance):
                 "expected_revision": balance.revision,
                 "settlement_amount": balance.total_due,
                 "expected_custody_revision": release_custody_revision(items),
+                "expected_borrower_id": loan.borrower_id,
             },
         ),
         "action_error": "",

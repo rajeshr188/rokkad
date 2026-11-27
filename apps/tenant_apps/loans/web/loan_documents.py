@@ -36,7 +36,14 @@ from apps.tenant_apps.loans.web.pawn_read_helpers import (
 
 
 def _configurable_document_response(
-    request, *, payload, loan, source_type, source_id, source_fingerprint
+    request,
+    *,
+    payload,
+    loan,
+    source_type,
+    source_id,
+    source_fingerprint,
+    use_fixed_layout=False,
 ):
     use_fixed = request.GET.get("renderer") == "fixed"
     if use_fixed and not _can_administer(request):
@@ -64,6 +71,7 @@ def _configurable_document_response(
             request=request,
             fixed_recovery=use_fixed,
             legacy_profile_recovery=use_legacy_profile,
+            use_fixed_layout=use_fixed_layout,
         )
     except DocumentAddressSelectionRequired as exc:
         return address_selection_response(request, exc)
@@ -386,6 +394,7 @@ def pawn_release_memo_pdf(request, release_pk):
         source_type="PawnLoanRelease",
         source_id=release.pk,
         source_fingerprint=release_document_fingerprint(release),
+        use_fixed_layout=bool((release.valuation_snapshot or {}).get("borrower_handover")),
     )
     if response is not None:
         return response

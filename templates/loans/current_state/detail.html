@@ -262,6 +262,8 @@
       <p class="fw-semibold mb-1">Amount to collect {{ balance.total_due|indian_money }}</p>
       <p class="mb-2">Principal {{ balance.principal_outstanding|indian_money }} &middot; Interest {{ balance.interest_outstanding|indian_money }} &middot; Fees {{ balance.fees_outstanding|indian_money }}</p>
       <p class="small text-muted">Review any interest due through the release date. <a href="?tab=payments&amp;action=payoff#payoff-action">Check payoff or confirm interest</a> before collecting.</p>
+      <p>Borrower collecting <strong>{{ loan.borrower.display_name }}</strong></p>
+      <p class="small text-muted">Refer another collector, a missing ticket, or a disputed claim to the owner before release.</p>
       <form method="post">{% csrf_token %}<input type="hidden" name="action" value="close">{{ closure_form.as_p }}<button class="btn btn-primary" type="submit">{% if balance.total_due %}Confirm payment and release{% else %}Confirm release{% endif %}</button></form>
     </div>
   </details>

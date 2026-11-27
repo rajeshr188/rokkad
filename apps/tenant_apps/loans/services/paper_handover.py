@@ -92,6 +92,9 @@ def release_document_fingerprint(release):
 
     event = getattr(release, "loan_event", None)
     if event is None:
+        borrower_handover = (getattr(release, "valuation_snapshot", None) or {}).get(
+            "borrower_handover"
+        )
         fingerprint = _digest(
             {
                 "profile": "current-state-release/1",
@@ -99,6 +102,11 @@ def release_document_fingerprint(release):
                 "number": release.release_number,
                 "date": release.effective_date.isoformat(),
                 "loan": release.loan_id,
+                **(
+                    {"borrower_handover": borrower_handover}
+                    if borrower_handover
+                    else {}
+                ),
                 "items": list(
                     release.items.order_by("pk").values_list(
                         "collateral_item_id", flat=True

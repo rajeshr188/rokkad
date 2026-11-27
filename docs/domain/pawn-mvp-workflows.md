@@ -226,6 +226,15 @@ decision to lift it. Both actions record the actor and time in loan history.
 Keep the source order and lifting evidence with the business records.
 Business Data carries the active reference and reason to a restored Workspace.
 
+### Record an ordinary borrower handover
+
+In **Collect and release**, check the borrower and the pawn ticket. Confirm
+the displayed settlement and actual return of all collateral. The release
+stores the borrower's name and customer code as confirmed at handover.
+The fixed release memo carries the recorded collector, and Business Data
+preserves the same facts after restore. A missing ticket, another collector
+or a disputed claim goes to the owner for review before handover.
+
 ### Edit current lending defaults
 
 In Lending rules, choose Current defaults and the scope to edit. The screen

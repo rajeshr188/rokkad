@@ -2558,8 +2558,22 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "close-expected_custody_revision": release_form.initial[
                 "expected_custody_revision"
             ],
-            "close-confirmed": "on",
+            "close-expected_borrower_id": release_form.initial["expected_borrower_id"],
+            "close-borrower_handover_confirmed": "on",
         }
+        missing_handover = release_data.copy()
+        del missing_handover["close-borrower_handover_confirmed"]
+        self.assertContains(
+            client.post(detail_url, missing_handover), "This field is required."
+        )
+        self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
+        self.assertContains(
+            client.post(
+                detail_url,
+                {**release_data, "close-expected_borrower_id": loan.borrower_id + 1},
+            ),
+            "The borrower changed.",
+        )
         stale = client.post(
             detail_url, {**release_data, "close-settlement_amount": "414.99"}
         )
@@ -2641,6 +2655,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(ticket["Content-Type"], "application/pdf")
         release = PawnLoanRelease.objects.get(loan=loan)
         self.assertEqual(release.settlement_amount, 415)
+        self.assertEqual(
+            release.valuation_snapshot["borrower_handover"],
+            {"name": loan.borrower.display_name, "party_code": loan.borrower.party_code},
+        )
         self.assertEqual(release.effective_date, self.today)
         final_payment = PawnLoanPayment.objects.get(
             pk=release.valuation_snapshot["payment_id"]
@@ -2659,6 +2677,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         memo = client.get(release_url)
         self.assertEqual(memo.status_code, 200)
         self.assertEqual(memo["Content-Type"], "application/pdf")
+        import fitz
+
+        with fitz.open(stream=memo.content, filetype="pdf") as pdf:
+            memo_text = "".join(page.get_text() for page in pdf)
+        self.assertIn("Collected by", memo_text)
+        self.assertIn("Borrower identity and pawn ticket checked", memo_text)
+        self.assertEqual(client.get(release_url).content, memo.content)
         from apps.tenant_apps.loans.selectors.reports import (
             get_pawn_loan_reports,
             get_pawn_party_statement,

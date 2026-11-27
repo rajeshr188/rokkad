@@ -13,6 +13,7 @@ from django.urls import reverse
 
 from apps.tenant_apps.data_portability.simple_business_data import (
     LOAN_INTEREST_POSITION_COLUMNS,
+    LOAN_BORROWER_HANDOVER_COLUMNS,
     LOAN_RELEASE_HOLD_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     SHEETS,
@@ -681,6 +682,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             + len(LOAN_PAYOUT_COLUMNS)
             + len(LOAN_INTEREST_POSITION_COLUMNS)
             + len(LOAN_RELEASE_HOLD_COLUMNS)
+            + len(LOAN_BORROWER_HANDOVER_COLUMNS)
         )
         sheet.delete_cols(len(SHEETS["Loans"]) - added_columns + 1, added_columns)
         workbook["Payments"].delete_cols(len(SHEETS["Payments"]))
@@ -828,6 +830,11 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             "release_interest_amount": 13,
             "release_fee_amount": 5,
         }
+        if returned_at is None:
+            values |= {
+                "release_borrower_collector_name": "Borrower when released",
+                "release_borrower_collector_code": "C-1",
+            }
         for field, value in values.items():
             workbook["Loans"].cell(
                 row=2, column=loan_columns.index(field) + 1
@@ -867,6 +874,10 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 else {
                     "profile": "simple-business-data-release/1",
                     "date_precision": "DAY",
+                    "borrower_handover": {
+                        "name": "Borrower when released",
+                        "party_code": "C-1",
+                    },
                 }
             ),
         )
@@ -884,6 +895,10 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(row["release_principal_amount"], 450)
         self.assertEqual(row["release_interest_amount"], 13)
         self.assertEqual(row["release_fee_amount"], 5)
+        self.assertEqual(
+            row.get("release_borrower_collector_name"),
+            "Borrower when released" if returned_at is None else None,
+        )
         collateral_row = exported.rows["Collateral"][0]
         self.assertEqual(collateral_row["release_item_number"], "R-00002")
         self.assertEqual(
