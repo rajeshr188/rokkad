@@ -66,7 +66,7 @@ def check_current_state_release_readiness(loan, balance, items, *, effective_dat
         raise CurrentStateClosureError("Only an active loan can be closed.")
     if balance.release_hold_reference:
         raise CurrentStateClosureError(
-            "Release is on hold. Review the authority reference on the loan."
+            "Release is on hold. Review the hold reference on the loan."
         )
     today = timezone.localdate()
     if effective_date > today:
@@ -145,7 +145,7 @@ def set_current_state_release_hold(
     reference = str(reference or "").strip()
     reason = str(reason or "").strip()
     if not reference or len(reference) > 255 or not reason or len(reason) > 500:
-        raise CurrentStateClosureError("Enter the authority reference and a reason.")
+        raise CurrentStateClosureError("Enter the hold reference and a reason.")
     before = balance.release_hold_reference
     balance.release_hold_reference = reference if held else ""
     balance.release_hold_reason = reason if held else ""
@@ -194,6 +194,8 @@ def close_current_state_loan(
     paid_by="",
     agent_name="",
     agent_declaration_reference="",
+    lost_ticket_declaration_reference="",
+    lost_ticket_security_reference="",
 ) -> CurrentStateClosureResult:
     if actor is None:
         raise CurrentStateClosureError("Closure requires an authorized actor.")
@@ -210,6 +212,21 @@ def close_current_state_loan(
     agent_name = str(agent_name or "").strip()
     agent_declaration_reference = str(agent_declaration_reference or "").strip()
     agent_handover = bool(agent_name or agent_declaration_reference)
+    lost_ticket_declaration_reference = str(lost_ticket_declaration_reference or "").strip()
+    lost_ticket_security_reference = str(lost_ticket_security_reference or "").strip()
+    lost_ticket = bool(lost_ticket_declaration_reference or lost_ticket_security_reference)
+    if lost_ticket:
+        require_loan_action(loan, actor, "workspace.settings.manage")
+        if (
+            agent_handover
+            or not lost_ticket_declaration_reference
+            or len(lost_ticket_declaration_reference) > 255
+            or len(lost_ticket_security_reference) > 255
+            or confirmed_borrower_id is None
+        ):
+            raise CurrentStateClosureError(
+                "A lost-ticket handover requires the borrower and their signed declaration reference."
+            )
     if agent_handover:
         require_loan_action(loan, actor, "workspace.settings.manage")
         if (
@@ -302,6 +319,14 @@ def close_current_state_loan(
                 "party_code": loan.borrower.party_code,
             }
         }
+        if lost_ticket:
+            handover["borrower_handover"]["lost_ticket_declaration_reference"] = (
+                lost_ticket_declaration_reference
+            )
+            if lost_ticket_security_reference:
+                handover["borrower_handover"]["lost_ticket_security_reference"] = (
+                    lost_ticket_security_reference
+                )
     release = PawnLoanRelease.objects.create(
         workspace_id=loan.workspace_id,
         loan=loan,

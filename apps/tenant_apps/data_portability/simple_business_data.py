@@ -61,6 +61,10 @@ LOAN_AGENT_HANDOVER_COLUMNS = (
     "release_agent_name",
     "release_agent_declaration_reference",
 )
+LOAN_LOST_TICKET_HANDOVER_COLUMNS = (
+    "release_lost_ticket_declaration_reference",
+    "release_lost_ticket_security_reference",
+)
 
 COLLATERAL_RELEASE_COLUMNS = ("release_item_number", "returned_at")
 COLLATERAL_INTEREST_POSITION_COLUMNS = (
@@ -125,6 +129,7 @@ SHEETS = {
         *LOAN_RELEASE_HOLD_COLUMNS,
         *LOAN_BORROWER_HANDOVER_COLUMNS,
         *LOAN_AGENT_HANDOVER_COLUMNS,
+        *LOAN_LOST_TICKET_HANDOVER_COLUMNS,
     ),
     "Collateral": (
         "collateral_id",
@@ -279,6 +284,16 @@ def _loan_rows(workspace_id, as_of_date, balances):
                     "valuation_snapshot__agent_handover__declaration_reference"
                 )[:1]
             ),
+            workbook_lost_ticket_declaration=Subquery(
+                releases.values(
+                    "valuation_snapshot__borrower_handover__lost_ticket_declaration_reference"
+                )[:1]
+            ),
+            workbook_lost_ticket_security=Subquery(
+                releases.values(
+                    "valuation_snapshot__borrower_handover__lost_ticket_security_reference"
+                )[:1]
+            ),
             **{
                 f"workbook_release_{field}": Subquery(releases.values(field)[:1])
                 for field in LOAN_RELEASE_FIELDS
@@ -349,6 +364,8 @@ def _loan_rows(workspace_id, as_of_date, balances):
             loan.workbook_collector_code,
             loan.workbook_agent_name,
             loan.workbook_agent_declaration,
+            loan.workbook_lost_ticket_declaration,
+            loan.workbook_lost_ticket_security,
         )
 
 

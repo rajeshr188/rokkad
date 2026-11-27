@@ -912,8 +912,16 @@ class PawnLoanDocumentProjectionBuilder:
             details += (
                 ("Collected by", f"{borrower_handover['name']} ({borrower_handover['party_code']})"),
                 ("Collector relationship", "Borrower"),
-                ("Collection authorization", "Borrower identity and pawn ticket checked by staff"),
             )
+            lost_ticket_reference = borrower_handover.get("lost_ticket_declaration_reference")
+            if lost_ticket_reference:
+                authorization = f"Signed lost-ticket declaration {lost_ticket_reference}"
+                security_reference = borrower_handover.get("lost_ticket_security_reference")
+                if security_reference:
+                    authorization += f"\nSecurity reference {security_reference}"
+            else:
+                authorization = "Borrower identity and pawn ticket checked by staff"
+            details += (("Collection authorization", authorization),)
         elif agent_handover and batch_line is None:
             details += (
                 ("Collected by", agent_handover["name"]),
