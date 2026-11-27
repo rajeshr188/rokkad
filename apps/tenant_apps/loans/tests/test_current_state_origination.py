@@ -1327,6 +1327,58 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             self.assertIsNone(receipts_only["totals"][4])
 
+    def test_overdue_queue_uses_the_accepted_balance_and_contractual_maturity(self):
+        from dateutil.relativedelta import relativedelta
+        from apps.tenant_apps.loans.selectors.counter_work import (
+            get_workspace_counter_work,
+        )
+        from apps.tenancy.testing import set_workspace_trial_end
+        from .test_statutory_notices import on_day
+
+        self.start_active_trial()
+        set_workspace_trial_end(
+            self.tenant, ends_at=native.timezone.now() + timedelta(days=365)
+        )
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=loan.current_balance.revision,
+            recognize_interest=False,
+        )
+        maturity = self.today + relativedelta(months=loan.tenure_months)
+        for day, expected in (
+            (maturity - timedelta(days=1), None),
+            (maturity, "due"),
+            (maturity + timedelta(days=1), "overdue"),
+        ):
+            with self.subTest(day=day):
+                queues = get_workspace_counter_work(
+                    workspace=self.tenant, as_of_date=day
+                )["queues"]
+                matches = [
+                    (key, row)
+                    for key, queue in queues.items()
+                    for row in queue["rows"]
+                    if row["loan"].pk == loan.pk
+                ]
+                self.assertEqual(
+                    [key for key, _ in matches], [expected] if expected else []
+                )
+                if expected:
+                    self.assertEqual(matches[0][1]["amount"], 400)
+                    self.assertEqual(matches[0][1]["date"], maturity)
+        with on_day(maturity + timedelta(days=1)):
+            client = self.make_workspace_client()
+            client.force_login(self.actor)
+            page = client.get(
+                reverse("workspace_loans:overdue_payments", args=[self.tenant.slug])
+            )
+            self.assertContains(page, loan.loan_number)
+            self.assertContains(page, "Recorded balance at maturity")
+
     def test_form_e_includes_current_pledge_and_dated_activity(self):
         from types import SimpleNamespace
 
