@@ -361,6 +361,8 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 create_url + f"?series={self.series.pk}&party={borrower.pk}",
                 wait_until="domcontentloaded",
             )
+            borrower_balance = page.locator(f'[data-borrower-result="{borrower.pk}"]')
+            expect(borrower_balance).to_be_visible()
             description = page.locator('[name="collateral-0-description"]')
             description.fill("Original ring")
             page.locator("[data-direct-date] summary").click()
@@ -371,6 +373,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             expect(
                 page.locator('[name="collateral-0-agreed_monthly_rate"]')
             ).to_be_visible()
+            expect(borrower_balance).to_be_visible()
             expect(description).to_have_value("Original ring")
             accepted = page.locator('[name="accepted_principal"]')
             accepted.fill("320")
@@ -386,6 +389,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             )
             expect(accepted).to_have_value("320")
             expect(page.locator("[data-valuation-preflight]")).to_have_count(0)
+            expect(borrower_balance).to_be_visible()
             context.close()
 
     @override_settings(

@@ -261,6 +261,33 @@ Run integrated acceptance against the current branch. Verify:
 
 Prepare a concise MVP acceptance report with evidence, remaining known limitations, release readiness, reconciliation and rollback/recovery considerations. Seek owner review and explicit agreement that the MVP scope and behavior are settled before final cleanup. If accepted, proceed to the final phase. Do not count incomplete statutory obligations as delivered.
 
+### Pilot acceptance review
+
+The local candidate at `233297be` passed 136 integrated Django and Chromium
+tests across current-state lending, reporting, Business Data, trial and access
+rules. A further 15 tests passed for simultaneous numbering, retry, first
+print, payments and interest. Nine browser-script tests passed for rate
+readiness. Django system checks, model/migration drift detection and the
+pending-migration check on the fictional recovery database also passed.
+These runs used the working checkout with the previously retained reminder copy
+edit. Exact-revision PR checks and pilot-scale response times remain open.
+The earlier-date Chromium check passed a focused rerun with assertions that
+the borrower balance finished rendering after each entry refresh.
+
+| Review with the owner | Local evidence available | Pilot evidence to record |
+| --- | --- | --- |
+| Setup and ticket numbering | Restricted-role HTTP journey from Workspace creation and trial through first issue. Chromium check for an earlier-date entry and populated register conversion. | Choose the pilot Workspace and registers. Review the saved flexible-bullet defaults, actual ticket sequence, and original dates for any uncertain historical records. |
+| Counter and monitoring | Chromium journey covers the ticket, part-payment, payoff, handover and exact ticket reprint. Tests cover earlier entries, renewals, dated payments, auctions, search and balances. | Walk the ordinary journeys in the pilot setup. Compare sample balances, maturity dates and custody to the accepted register and verify the owner can recover from a rejected submission. |
+| Documents and cashbook | Matched A4 sample PDFs, Form E register checks and fictional till/return reconciliation. The loan cash reports disclose current-state coverage gaps. | Select the applicable local-language forms and signing procedure, review a physical print, reconcile an actual business day, and confirm prescribed cashbook, filing and retention. Confirm the operative rate and payout treatment before recording live pilot loans. |
+| Onboarding and recovery | Five-sheet fictional workbook round trip and separate database/private-media restore with matching file hashes and restricted reads. Earlier conversion rehearsal used a restored legacy copy. | Rehearse the owner-supplied workbook and restore a matching backup and private-media checkpoint from the intended pilot location using the selected reader. Record the rollback point and preserve transactions made after reopening. |
+| Review and rollout | All automated verification here runs on local test or rehearsal data. | Record explicit owner acceptance and any remaining release gates. Integrate through an exact-revision PR with checks. Review the intended pilot configuration and deployment separately. |
+
+Use [the statutory traceability record](domain/pawn-mvp-statutory-traceability.md)
+for form and operating evidence. Use the [recovery procedure](flows/loan-candidate-recovery-lo06.md#consistent-recovery-checkpoint)
+and [release flow](flows/development-to-production.md) to preserve a compatible
+reader and a matching database/media pair. Phase 10 begins after explicit owner
+acceptance.
+
 ## Phase 10 — Thorough post-acceptance cleanup
 
 After owner acceptance of the integrated MVP, establish a fresh baseline and do a repository-wide cleanup with the accepted product contract as the reference.
@@ -295,7 +322,7 @@ working tree at intake. Production revision was not independently verified.
 | 6. Monitoring and reporting | In progress | Existing search, overdue review and balance reporting passed in a 24-test PostgreSQL run covering Phases 5 and 6. Reconcile selected balances and dates to the accepted pilot register. |
 | 7. Exchange and recovery | In progress | [Fictional workbook round trip](#representative-workbook-rehearsal) and [local recovery](#local-recovery-evidence) passed. Verify an owner-supplied workbook and the pilot backup location. |
 | 8. UX consolidation | In progress | Mobile counter walkthrough and first-time setup through HTTP passed. Setup links to current defaults and optional fees. First-time browser setup, owner walkthrough and print review remain open. |
-| 9. Integrated acceptance | Pending | Requires verified product, migration, recovery, statutory and owner acceptance evidence. |
+| 9. Integrated acceptance | In progress | [Pilot review](#pilot-acceptance-review) records the local checks and the evidence still needed from the pilot. |
 | 10. Final cleanup | Pending | Starts after explicit owner acceptance in Phase 9. |
 
 Maintain one roadmap with each phase's status (pending / in progress / blocked / ready for review / accepted), target acceptance scenarios, actual evidence (commit/PR, tests and walkthroughs), dependencies, outstanding issues and next concrete action. Use small reviewable vertical slices. Record decisions once in the canonical domain/architecture docs. Keep focus on useful business outcomes and avoid repeated sweeping architecture reviews once a decision is settled. Report any new material trade-off and continue independent work when possible.
