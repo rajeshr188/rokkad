@@ -1267,6 +1267,88 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 actor=self.actor,
             )
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
+    def test_chronological_setup_configures_ticket_and_release_ranges_independently(
+        self,
+    ):
+        from dataclasses import replace
+
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        create_url = reverse(
+            "workspace_loans:series_create",
+            args=[self.tenant.slug, self.loan.license_id],
+        )
+        page = client.get(create_url)
+        self.assertContains(page, "First ticket number")
+        self.assertNotContains(page, 'name="live_start_date"')
+        payload = {
+            "name": "New chronological register",
+            "code": "C",
+            "is_active": "on",
+            "pawn_loan_prefix": "C-",
+            "number_width": 4,
+            "minimum_number": 105,
+            "maximum_number": 110,
+            "release_prefix": "CR-",
+            "release_number_width": 6,
+            "release_maximum_number": 300,
+        }
+        invalid = client.post(create_url, payload | {"minimum_number": 111})
+        self.assertContains(invalid, "First ticket number cannot exceed")
+        self.assertFalse(LoanSeries.objects.filter(code="C").exists())
+        self.assertEqual(client.post(create_url, payload).status_code, 302)
+        series = LoanSeries.objects.get(code="C")
+        sequence = series.number_sequences.get(document_kind="PAWN_LOAN")
+        release = series.number_sequences.get(document_kind="PAWN_LOAN_RELEASE")
+        self.assertTrue(sequence.chronological)
+        self.assertEqual((sequence.minimum_number, sequence.maximum_number), (105, 110))
+        self.assertIsNone(sequence.starting_number)
+        self.assertEqual((release.width, release.maximum_number), (6, 300))
+        loan = originate_current_state_loan(
+            replace(self.command(), series_id=series.pk), actor=self.actor
+        )
+        self.assertEqual((loan.loan_number, loan.sequence_number), ("C-0105", 105))
+        edit_url = reverse(
+            "workspace_loans:series_update", args=[self.tenant.slug, series.pk]
+        )
+        page = client.get(edit_url)
+        self.assertContains(page, "Tickets used: 1 of 6")
+        self.assertTrue(page.context["form"].fields["pawn_loan_prefix"].disabled)
+        self.assertTrue(page.context["form"].fields["number_width"].disabled)
+        denied = client.post(edit_url, payload | {"minimum_number": 106})
+        self.assertContains(denied, "minimum would exclude an issued ticket")
+        denied = client.post(
+            edit_url, payload | {"minimum_number": 1, "maximum_number": 104}
+        )
+        self.assertContains(denied, "maximum would exclude an issued ticket")
+
+        # An old paper boundary remains evidence and does not own the new range.
+        LoanNumberSequence.objects.filter(pk=sequence.pk).update(
+            starting_number=500, live_start_date=self.today, next_number=550
+        )
+        self.assertEqual(
+            client.post(
+                edit_url, payload | {"maximum_number": 108, "is_active": ""}
+            ).status_code,
+            302,
+        )
+        sequence.refresh_from_db()
+        release.refresh_from_db()
+        loan.refresh_from_db()
+        self.assertEqual((sequence.maximum_number, sequence.next_number), (108, 550))
+        self.assertEqual(
+            (release.width, release.maximum_number, release.next_number), (6, 300, 1)
+        )
+        self.assertEqual(loan.loan_number, "C-0105")
+        self.assertContains(
+            client.get(edit_url), "This register is closed to new loans."
+        )
+
     def _owner_ui_completes_loan_journey(self, *, sequence_number=None):
         self.start_active_trial()
         LoanEntryPreference.objects.update_or_create(

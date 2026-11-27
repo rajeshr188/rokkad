@@ -618,7 +618,10 @@ class LoanNumberSequence(WorkspaceOwnedModel):
                         live_start_date__isnull=False,
                         starting_number__gt=0,
                         starting_number__lte=models.F("next_number"),
-                        maximum_number__gte=models.F("starting_number"),
+                    )
+                    & (
+                        Q(chronological=True)
+                        | Q(maximum_number__gte=models.F("starting_number"))
                     )
                 ),
                 name="loans_sequence_live_boundary_valid",
@@ -647,7 +650,7 @@ class LoanNumberSequence(WorkspaceOwnedModel):
 
     def clean(self):
         super().clean()
-        if self.next_number > self.maximum_number + 1:
+        if not self.chronological and self.next_number > self.maximum_number + 1:
             raise ValidationError(
                 {
                     "next_number": (
