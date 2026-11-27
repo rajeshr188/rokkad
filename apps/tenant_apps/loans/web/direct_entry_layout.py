@@ -53,6 +53,7 @@ def direct_entry_layout_context(request, form):
         license_id=series.license_id,
         series_id=series.pk,
         as_of_date=day,
+        current_settings=form.automatic_product,
     )
     try:
         policy = resolve_pawn_loan_economic_policy(**values)

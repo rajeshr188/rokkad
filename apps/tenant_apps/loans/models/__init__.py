@@ -159,7 +159,7 @@ from .release_batch import (
     PawnReleaseBatchLine,
     PaperClosureTransition,
 )
-from .origination import LoanOriginationSettings, LoanEntryPreference
+from .origination import LoanOriginationSettings, LoanEntryPreference, PawnLendingSettings
 
 __all__ += ["PawnReleaseBatch", "PawnReleaseBatchLine"]
 

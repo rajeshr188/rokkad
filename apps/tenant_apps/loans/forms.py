@@ -366,6 +366,7 @@ class PawnDraftForm(forms.Form):
                     license_id=series.license_id,
                     series_id=series.pk,
                     as_of_date=loan_date,
+                    current_settings=self.automatic_product,
                 )
             except PawnEconomicPolicyError:
                 return

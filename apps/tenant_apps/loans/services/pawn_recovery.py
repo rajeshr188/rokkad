@@ -27,6 +27,7 @@ FORMAT = "ordinary-loans-native-recovery/1"
 MODEL_NAMES = (
     "LoanLicense",
     "LoanSeries",
+    "PawnLendingSettings",
     "PawnLoanEconomicPolicy",
     "PawnMetalInterestRatePolicy",
     "PawnLoanFeePolicy",

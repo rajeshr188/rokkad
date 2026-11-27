@@ -217,6 +217,7 @@ def pawn_draft_amounts(request):
                 confirm_ltv_exception=form.cleaned_data.get(
                     "confirm_ltv_exception", False
                 ),
+                current_settings=current_entry,
             )
         except (ValueError, ValidationError) as exc:
             context.update(amounts_state="attention", amounts_errors=[str(exc)])
@@ -315,6 +316,7 @@ def pawn_loan_create(request):
                         license_id=series.license_id,
                         series_id=series.pk,
                         as_of_date=loan_date,
+                        current_settings=current_state,
                     )
                 except PawnEconomicPolicyError:
                     pass
@@ -405,6 +407,7 @@ def pawn_loan_create(request):
                     ltv_override_ratio=command.ltv_override_ratio,
                     ltv_override_reason=command.ltv_override_reason,
                     confirm_ltv_exception=command.confirm_ltv_exception,
+                    current_settings=current_state,
                 )
             elif request.POST.get("action") == "complete":
                 if completion_form.is_valid():

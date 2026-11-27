@@ -104,7 +104,7 @@ def prepare_current_state_draft(command, *, paper_loan_number):
                 for item in command.collateral
             ),
         )
-    return replace(command, defer_approval_checks=False)
+    return replace(command, defer_approval_checks=False, current_settings=True)
 
 
 def _activate_new_current_state_loan(

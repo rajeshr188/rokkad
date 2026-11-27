@@ -15,16 +15,8 @@
   <section class="card card-body mb-4" id="lending-rules">
     <h2 class="h5">Lending rules</h2>
     {% include "loans/setup/_current_register_terms.html" %}
-    <details class="mb-3"><summary>Workspace defaults</summary>
-    <p>Workspace defaults as of {{ workspace_rules.day|date:"d/m/Y" }}. Series and licence exceptions take precedence for their effective dates.</p>
-    {% with rules=workspace_rules %}
-      {% if rules.policy %}<p>Usual tenure: {{ rules.policy.default_tenure_months|default:"Set on each loan" }}{% if rules.policy.default_tenure_months %} months{% endif %} &middot; {{ rules.policy.get_valuation_method_display }} &middot; Maximum LTV {{ rules.maximum_ltv_percent|compact_decimal }}%<br><span class="small text-body-secondary">{{ rules.source }}</span></p>
-      {% else %}<p>Workspace calculation defaults are missing. A licence or series can still have applicable rules.</p>{% endif %}
-      {% if rules.rates %}<ul>{% for rate in rules.rates %}<li>{{ rate.metal }} {{ rate.value|compact_decimal }}% per month <span class="small text-body-secondary">{{ rate.source }}</span></li>{% endfor %}</ul>{% else %}<p>No workspace monthly interest defaults are configured.</p>{% endif %}
-    {% endwith %}
-    </details>
     <div class="d-flex flex-wrap gap-3">
-      <a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}">Manage lending rules and exceptions</a>
+      <a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}">Manage lending defaults</a>
       <a href="{% url 'workspace_rates:rate_list' request.workspace.slug %}">Metal buying prices</a>
       <a href="{% url 'workspace_loans:pawn_risk_portfolio' request.workspace.slug %}">Loan Health</a>
     </div>

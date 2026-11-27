@@ -70,6 +70,7 @@ def pawn_valuation_readiness(request):
                 license_id=series.license_id,
                 series_id=series.pk,
                 as_of_date=values["as_of"],
+                current_settings=current_state_entry,
             )
         except ValueError:
             context["message"] = (
@@ -87,6 +88,7 @@ def pawn_valuation_readiness(request):
                         series_id=series.pk,
                         metal=metal,
                         as_of_date=values["as_of"],
+                        current_settings=current_state_entry,
                     )
                 except ValueError:
                     missing_interest.append(metal.title())

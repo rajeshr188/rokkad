@@ -7,6 +7,7 @@ import hashlib
 from django.db import transaction
 from django.utils import timezone
 
+from apps.orgs.models import Company
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanSeries,
@@ -130,6 +131,7 @@ def _review(
         as_of_date=today,
         collateral=collateral,
         require_fresh_rates=True,
+        current_settings=True,
     )
     amounts = resolved.economics
     opening_fees = sum(
@@ -147,6 +149,7 @@ def _review(
         loan_date=today,
         tenure_months=tenure_months,
         collateral=collateral,
+        current_settings=True,
     )
     revision = hashlib.sha256(
         repr(
@@ -158,6 +161,7 @@ def _review(
                 command,
                 amounts,
                 resolved.economic_policy.pk,
+                resolved.current_settings_values,
                 tuple(p.pk for p in resolved.rate_policies),
                 tuple(p.pk for p in resolved.fee_policies),
                 resolved.valuation_quotes,
@@ -201,8 +205,10 @@ def renew_current_state_loan(
     product_version_id,
     tenure_months,
 ):
-    loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
+    loan = PawnLoan.objects.select_related("workspace").get(pk=loan_id)
     require_loan_action(loan, actor, "loan.release", "loan.disburse", "data.create")
+    Company.objects.select_for_update(no_key=True).get(pk=loan.workspace_id)
+    loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
     existing = PawnLoanRenewal.objects.filter(
         source_loan=loan, is_current_state=True
     ).first()
