@@ -344,6 +344,10 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         )
         exported_loan = exported.rows["Loans"][0]
         self.assertEqual(exported_loan["loan_number"], loan.loan_number)
+        workbook_key = f"loan:{loan.pk}"
+        self.assertEqual(exported_loan["loan_id"], workbook_key)
+        self.assertEqual(exported.rows["Collateral"][0]["loan_id"], workbook_key)
+        self.assertEqual(exported.rows["Payments"][0]["loan_id"], workbook_key)
         self.assertEqual(exported_loan["loan_date"].date(), loan.loan_date)
         sequence.refresh_from_db()
         self.assertEqual(sequence.next_number, 1)
