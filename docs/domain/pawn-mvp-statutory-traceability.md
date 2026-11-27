@@ -70,6 +70,13 @@ For renewal, review the old-loan settlement separately from the new
 principal and any charge on the new loan. Keep earlier-loan records and
 their documented deductions intact during prospective changes.
 
+The read-only 27 November inventory of the retained 24 November backup clone
+found eight active registers under valid licences across the three legacy
+Workspaces. All eight effective setups configure advance interest and a
+positive deducted fee. No register has a positive non-deducted fee configured.
+This establishes that payout deductions affect the ordinary deployment review.
+Test non-deducted fees with fictional setup while their collection is reviewed.
+
 **Review items.** Obtain the current Gazette rate and charge instruments,
 commencement/applicability of relevant amendments, current rules and local
 directions. Prioritize full-principal payout, renewal deductions, claimant
