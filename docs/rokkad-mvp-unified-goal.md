@@ -52,6 +52,10 @@ An applicable statutory obligation remains a pilot release gate until its
 actual method is verified and accepted. Phase 10 remains subject to explicit
 owner acceptance of the integrated pilot.
 
+Continue monitoring, workbook onboarding and full recovery checks while the
+statutory procedures are being confirmed. Build a statutory feature during
+the MVP only if the verified operating method requires it.
+
 ## Phase 0 — Baseline, domain and statutory workflow definition
 
 Inspect the repository, current-state rollout, live and historical creation/servicing paths, models, settings, documents, reports, imports, permissions and tests. Produce a concise coverage matrix indicating verified working, partial, missing, blocked or deferred. Do not infer functionality from filenames alone.
@@ -131,6 +135,10 @@ Keep completed exceptional paths in the integrated regression checks.
 Start by reconciling the existing pledge book to current-state loans and
 payments. Then verify the ordinary pawn ticket, payment and redemption
 documents and the minimum cashbook and required reporting for the pilot.
+Use the inventory below to check acceptance. For each applicable obligation,
+record the in-app or external procedure, who performs it and a verified
+sample. Prescribed output automation and additional report layouts are future
+work when that procedure covers the obligation.
 
 Implement and verify the current requirements from phase 0 against existing statutory forms/notice plan. Candidate inventory (verify current authoritative wording and applicability):
 - Licence application (Form A) and authority-issued licence (Form B; record/attach actual issued licence).
@@ -212,9 +220,9 @@ working tree at intake. Production revision was not independently verified.
 | 2. Lending settings and terms | In progress | Current defaults inherit field by field. New Loan, earlier entry and renewal preserve original calculation rules and payout deductions where supported, and Business Data carries both through XLSX. New Loan checks the reviewed quote before recording payout. Six focused PostgreSQL journeys and seven JavaScript tests passed. The isolated 24 November restore passed conversion and rollback for 6,235 active legacy loans across all three Workspaces, matching original deductions on 1,688 and calculation terms on 869. Missing evidence stayed unknown. The [fee and rate review](domain/pawn-mvp-statutory-traceability.md#phase-2-fee-and-rate-review) records the scope exclusion, outstanding pawn-specific instruments, and configuration of advance interest and deducted fees in all eight active registers under valid licences on the copy. The [database deploy check](implementation/postgresql-runtime-role.md#postgresql-runtime-role) passed under the restored runtime role after the grants were repaired. |
 | 3. Calculation and servicing | In progress | Payments and Business Data preserve calculation inputs and pending review after a void. Earlier simple-interest loans can start from confirmed item balances and advance. Receipts support exact reprints and marked VOID copies. Targeted runs covered payment and workbook restore (35 tests), release and rollback (12), and calculation conventions and counter journeys (14). The [worked calculation review](domain/pawn-mvp-calculation-review.md) includes the read-only comparison of 6,235 active loans from the rehearsal copy. Owner review, physical signing and remaining release variants are open. |
 | 4. Pawn workflows | Ready for review | Ordinary servicing and supported exceptions have local verification. Sales retain actual disposal and remittance dates. Shortfalls stay payable and settle without a collateral release. Surplus follow-up retains payment and unclaimed deposit evidence. Remaining enhancements move to [future work](#work-deferred-after-the-essential-phase-4-checkpoint). |
-| 5. Documents, registers and cashbook | In progress | Form E includes current-state pledges and activity. Verify ordinary printouts and the actual operating method for each applicable obligation before building another statutory output. |
-| 6. Monitoring and reporting | Pending | Verify essential search, balances, overdue review and reconciliation using the existing screens. |
-| 7. Exchange and recovery | Pending | Rehearse representative workbook onboarding and full recovery, including issued documents and auction evidence. |
+| 5. Documents, registers and cashbook | In progress | Form E and the ordinary counter document journey passed local checks. Confirm physical samples, signing and the operating method for each applicable obligation, including cashbook and returns. |
+| 6. Monitoring and reporting | In progress | Existing search, overdue review and balance reporting passed in a 24-test PostgreSQL run covering Phases 5 and 6. Reconcile selected balances and dates to the accepted pilot register. |
+| 7. Exchange and recovery | In progress | Five PostgreSQL workbook tests passed for owner import/export, earlier closed records, missing historical terms and measurements, and equal ticket numbers across registers. Representative workbook rehearsal and full recovery with issued documents and auction evidence are open. |
 | 8. UX consolidation | Pending | Walk the pilot journeys and fix usability blockers on the existing screens. |
 | 9. Integrated acceptance | Pending | Requires verified product, migration, recovery, statutory and owner acceptance evidence. |
 | 10. Final cleanup | Pending | Starts after explicit owner acceptance in Phase 9. |

@@ -16,6 +16,20 @@ amendments before approving production forms or timelines. Read the Act scan's
 amendments with the earlier printed sections rather than relying on its table
 of contents or older section text alone.
 
+### Pilot operating evidence
+
+- Compare the current ticket and release memo with applicable Form F and H
+  requirements. Confirm the actual English/Tamil ticket, routing for signing
+  and delivery, and a physical sample. Review whether the native ticket's
+  borrower address, licensed premises and item particulars need supplementation
+  for the chosen method. Earlier original particulars need source evidence.
+- Reconcile one operating day from the opening and counted closing cash,
+  payouts, receipts and non-loan cash movements. Reconcile the applicable
+  return to the accepted register and confirm inspection and retention.
+- Capture the responsible operator, procedure and evidence for every applicable
+  obligation. An accepted external process can cover the pilot where permitted.
+  Defer in-app automation wherever that verified process covers the obligation.
+
 | Provision and trigger | Required facts and responsible actor | Output, service and retention | Repository evidence, gap and acceptance |
 | --- | --- | --- | --- |
 | §§3–5, 10-A; Rules 2–4 and Form B · open or renew premises | Owner confirms licence, premises, dates, responsible licensee and actual authority decision. | Form A supporting application, authority-issued B, required shop displays and premises handling. Retain actual originals/revisions. | Licence record/evidence exists. Prove setup, renewal and expiry scenarios. Confirm current fees, validity, signage, premises exceptions and local authority process. |
