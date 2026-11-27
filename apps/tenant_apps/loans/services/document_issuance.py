@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.utils import timezone
 from .action_access import require_loan_action
 
 from apps.tenant_apps.loans.documents import (
@@ -68,6 +69,24 @@ def issue_configurable_document(
     )
     if existing is not None:
         return ConfigurableDocumentIssueResult(existing)
+    source_snapshot = None
+    if (
+        payload.document_type == "loan_ticket" and source_type == "PawnLoan"
+        and source_fingerprint == f"current-state-ticket:{source_id}"
+    ):
+        source_snapshot = {
+            "schema_version": 2,
+            "workspace_id": workspace.pk,
+            "captured_at": timezone.now().isoformat(),
+            "verification_id": payload.verification_id,
+            "document_fingerprint": source_fingerprint,
+            "fields": {
+                field.key: str(field.value)
+                for field in payload.fields
+                if field.key in {"borrower.display", "borrower.name", "borrower.address"}
+                and field.value is not None
+            },
+        }
     revision = (
         None
         if use_fixed_layout
@@ -97,6 +116,7 @@ def issue_configurable_document(
             render_result=rendered,
             filename=payload.file_name,
             actor=actor,
+            source_snapshot=source_snapshot,
         )
         return ConfigurableDocumentIssueResult(issue)
     layout = DocumentLayoutValidator.load(revision.definition)
@@ -157,6 +177,7 @@ def issue_configurable_document(
         actor=actor,
         revision=revision,
         print_profile=print_profile,
+        source_snapshot=source_snapshot,
     )
     return ConfigurableDocumentIssueResult(issue)
 

@@ -1226,12 +1226,12 @@ class PawnLoanDocumentProjectionBuilder:
 
     @classmethod
     def auction_recovery_memo(cls, auction):
-        if not auction.loan_event_id and not auction.current_state_sale:
+        sale = getattr(auction, "current_state_sale", None)
+        if not auction.loan_event_id and not sale:
             raise DocumentProjectionError(
                 "Auction recovery memo is available only after completion."
             )
         loan, event = auction.loan, auction.loan_event
-        sale = auction.current_state_sale
         fingerprint = cls.auction_recovery_source_fingerprint(auction)
         reversal = cls._related_or_none(auction, "reversal")
         verification = cls._verification(
@@ -1325,9 +1325,10 @@ class PawnLoanDocumentProjectionBuilder:
 
     @staticmethod
     def auction_recovery_source_fingerprint(auction):
-        if auction.current_state_sale:
+        sale = getattr(auction, "current_state_sale", None)
+        if sale:
             return hashlib.sha256(
-                json.dumps(auction.current_state_sale, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                json.dumps(sale, sort_keys=True, separators=(",", ":")).encode("utf-8")
             ).hexdigest()
         return auction.loan_event.payload_fingerprint
 
