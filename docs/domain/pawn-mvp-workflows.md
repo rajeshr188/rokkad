@@ -188,8 +188,15 @@ through the release or renewal date, confirm that interest before settling.
 Confirmation updates the balance without recording a payment. A void that
 restores principal or a correction to the calculation facts returns to
 manual interest confirmation. Earlier loans need confirmed opening facts
-where the existing records cannot establish them. Workbook restore of the
-calculation inputs still needs to be implemented.
+where the existing records cannot establish them.
+
+Business Data preserves the recognition date and rounding carry on the
+Loans sheet. The Collateral sheet carries each item's principal allocation
+order, remaining principal, open-period starting principal and unused
+advance. Restore checks the item totals against the accepted loan balance,
+keeps the allocation order even when worksheet rows are moved, and uses the
+restored values for subsequent payoff estimates. Blank columns on earlier
+workbooks leave the calculation inputs unknown.
 
 ### Edit current lending defaults
 

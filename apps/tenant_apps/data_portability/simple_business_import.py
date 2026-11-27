@@ -19,6 +19,11 @@ from apps.tenant_apps.loans.domain.agreed_interest import (
     normalize_agreed_interest_terms,
     validate_payout_deductions,
 )
+from apps.tenant_apps.loans.domain.current_state_interest import (
+    InterestTranche,
+    SimpleInterestPosition,
+)
+from apps.tenant_apps.loans.domain.interest import calculate_period_interest
 from apps.tenant_apps.loans.domain.series_numbering import (
     TicketNumberError,
     TicketRegister,
@@ -37,6 +42,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanReleaseItem,
 )
 from apps.tenant_apps.loans.services.action_access import require_workspace_action
+from apps.tenant_apps.loans.services.current_state_payoff import store_interest_position
 from apps.tenant_apps.loans.services.recorded_numbers import (
     identity,
     ticket_reference_index,
@@ -51,7 +57,9 @@ from apps.tenant_apps.rates.models import Rate, RateSource
 from .simple_business_data import (
     COLLATERAL_TERMS_COLUMNS,
     COLLATERAL_RELEASE_COLUMNS,
+    COLLATERAL_INTEREST_POSITION_COLUMNS,
     LOAN_DESTINATION_COLUMNS,
+    LOAN_INTEREST_POSITION_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     LOAN_RELEASE_COLUMNS,
     SHEETS,
@@ -70,6 +78,7 @@ class SimpleBusinessImportError(ValueError):
 @dataclass(frozen=True)
 class SimpleBusinessPreview:
     rows: dict[str, tuple[dict, ...]]
+    interest_positions: dict
 
     @property
     def counts(self):
@@ -112,11 +121,13 @@ def _preflight(content):
 def _sheet_rows(sheet, headers):
     actual = tuple(cell.value for cell in sheet[1])
     if sheet.title == "Loans":
-        before_payout = headers[: -len(LOAN_PAYOUT_COLUMNS)]
+        before_position = headers[: -len(LOAN_INTEREST_POSITION_COLUMNS)]
+        before_payout = before_position[: -len(LOAN_PAYOUT_COLUMNS)]
         before_interest = before_payout[: -len(INTEREST_TERM_FIELDS)]
         before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
         if actual in (
+            before_position,
             before_payout,
             before_interest,
             before_release,
@@ -125,8 +136,13 @@ def _sheet_rows(sheet, headers):
         ):
             headers = actual
     if sheet.title == "Collateral":
-        before_release = headers[: -len(COLLATERAL_RELEASE_COLUMNS)]
-        if actual in (before_release, before_release[: -len(COLLATERAL_TERMS_COLUMNS)]):
+        before_position = headers[: -len(COLLATERAL_INTEREST_POSITION_COLUMNS)]
+        before_release = before_position[: -len(COLLATERAL_RELEASE_COLUMNS)]
+        if actual in (
+            before_position,
+            before_release,
+            before_release[: -len(COLLATERAL_TERMS_COLUMNS)],
+        ):
             headers = actual
     if actual != headers:
         raise SimpleBusinessImportError(
@@ -213,7 +229,9 @@ def preview_simple_business_data(content):
             for name, headers in SHEETS.items()
         }
         _require_references(rows)
-        return SimpleBusinessPreview(rows=rows)
+        return SimpleBusinessPreview(
+            rows=rows, interest_positions=_interest_positions(rows)
+        )
     except SimpleBusinessImportError:
         raise
     except Exception as exc:
@@ -354,6 +372,162 @@ def _worksheet_payout(row, terms):
         except ValueError as exc:
             raise SimpleBusinessImportError(f"{label}: {exc}") from exc
     return amounts
+
+
+def _interest_positions(rows):
+    loan_rows = {
+        row["loan_id"]: row
+        for row in rows["Loans"]
+        if any(
+            row.get(name) not in (None, "") for name in LOAN_INTEREST_POSITION_COLUMNS
+        )
+    }
+    collateral = defaultdict(list)
+    for row in rows["Collateral"]:
+        loan_id = row["loan_id"]
+        if loan_id in loan_rows:
+            collateral[loan_id].append(row)
+        elif any(
+            row.get(name) not in (None, "")
+            for name in COLLATERAL_INTEREST_POSITION_COLUMNS
+        ):
+            raise SimpleBusinessImportError(
+                f"Loan {loan_id} needs a recognition date for its collateral calculation inputs."
+            )
+
+    positions = {}
+    for loan_id, row in loan_rows.items():
+        label = f"Loan {loan_id} interest position"
+        terms = _worksheet_interest_terms(row)
+        if (
+            row["status"] != "ACTIVE"
+            or not terms
+            or terms["interest_method"] != "SIMPLE"
+        ):
+            raise SimpleBusinessImportError(
+                f"{label} requires an active simple-interest loan."
+            )
+        through = _date(
+            row.get("interest_recognized_through"), f"{label} recognition date"
+        )
+        opening = _date(row["loan_date"], f"{label} loan date")
+        position_date = _date(row["position_date"], f"{label} balance date")
+        if not opening <= through == position_date <= timezone.localdate():
+            raise SimpleBusinessImportError(
+                f"{label} recognition date must equal the accepted balance date."
+            )
+        carry = _position_decimal(
+            row.get("interest_rounding_carry"), f"{label} rounding carry", "0.0001"
+        )
+        if abs(carry) > Decimal("0.005"):
+            raise SimpleBusinessImportError(f"{label} has an invalid rounding carry.")
+        advance_paid = _worksheet_payout(row, terms)["advance_interest_deducted"]
+        if advance_paid is None:
+            raise SimpleBusinessImportError(
+                f"{label} requires the original advance deduction."
+            )
+
+        quantum = Decimal(terms["currency_quantum"]).normalize()
+        items = []
+        original_total = Decimal("0")
+        for item in collateral[loan_id]:
+            item_label = f"Collateral {item['collateral_id']}"
+            order = _integer(
+                item.get("principal_allocation_order"), f"{item_label} allocation order"
+            )
+            original = _position_decimal(
+                item.get("allocated_principal"),
+                f"{item_label} original principal",
+                "0.01",
+                minimum=0,
+            )
+            current = _position_decimal(
+                item.get("remaining_principal"),
+                f"{item_label} remaining principal",
+                "0.01",
+                minimum=0,
+            )
+            basis = _position_decimal(
+                item.get("period_start_principal"),
+                f"{item_label} period-start principal",
+                "0.01",
+                minimum=0,
+            )
+            advance = _position_decimal(
+                item.get("advance_interest_remaining"),
+                f"{item_label} remaining advance",
+                "0.0001",
+                minimum=0,
+            )
+            rate = _position_decimal(
+                item.get("monthly_interest_rate"),
+                f"{item_label} monthly rate",
+                "0.000001",
+                minimum=0,
+            )
+            if not current <= basis <= original or rate > 100:
+                raise SimpleBusinessImportError(
+                    f"{item_label} has inconsistent principal or rate."
+                )
+            _, monthly = calculate_period_interest(
+                calculation_base=original,
+                monthly_interest_rate=rate,
+                period_fraction=Decimal("1"),
+                currency_quantum=quantum,
+            )
+            if advance > monthly * terms["advance_interest_periods"]:
+                raise SimpleBusinessImportError(
+                    f"{item_label} remaining advance exceeds its original advance."
+                )
+            original_total += original
+            items.append(
+                (
+                    order,
+                    item["collateral_id"],
+                    InterestTranche(current, rate, basis, advance),
+                )
+            )
+        items.sort(key=lambda item: item[0])
+        if not items or [order for order, _, _ in items] != list(
+            range(1, len(items) + 1)
+        ):
+            raise SimpleBusinessImportError(
+                f"{label} requires consecutive, unique allocation order across its items."
+            )
+        tranches = tuple(tranche for _, _, tranche in items)
+        if (
+            original_total
+            != _decimal(row["principal_amount"], f"{label} original principal")
+            or sum(tranche.principal for tranche in tranches)
+            != _decimal(row["principal_outstanding"], f"{label} principal outstanding")
+            or sum(tranche.advance_remaining for tranche in tranches) > advance_paid
+        ):
+            raise SimpleBusinessImportError(
+                f"{label} item amounts do not reconcile to the loan."
+            )
+        positions[loan_id] = (
+            SimpleInterestPosition(through, tranches, carry),
+            tuple(item_id for _, item_id, _ in items),
+        )
+    for row in rows["Payments"]:
+        if row["loan_id"] in positions and row["status"] == "RECORDED":
+            position, _ = positions[row["loan_id"]]
+            paid_on = _date(row["payment_date"], f"Payment {row['payment_id']} date")
+            if paid_on > position.through:
+                raise SimpleBusinessImportError(
+                    f"Payment {row['payment_id']} is later than the loan's interest position."
+                )
+    return positions
+
+
+def _position_decimal(value, label, quantum, *, minimum=None):
+    amount = _decimal(value, label, minimum=minimum)
+    try:
+        if amount == amount.quantize(Decimal(quantum)):
+            return amount
+    except InvalidOperation:
+        pass
+    raise SimpleBusinessImportError(f"{label} has unsupported precision.")
 
 
 def _uuid(value, label):
@@ -1133,6 +1307,7 @@ def apply_simple_business_data(content, *, config, actor):
             _save(address, f"Customer {customer_id} address")
 
     loans = {}
+    balances = {}
     for row in loan_rows:
         loan_id = row["loan_id"]
         license_, series, product = destinations[loan_id]
@@ -1159,10 +1334,23 @@ def apply_simple_business_data(content, *, config, actor):
         }
         _save(loan, f"Loan {loan_id}", exclude=unknown_terms)
         loans[loan_id] = loan
-        _save(_balance_from_row(row, config, actor, loan), f"Loan {loan_id} balance")
+        balance = _save(
+            _balance_from_row(row, config, actor, loan), f"Loan {loan_id} balance"
+        )
+        if loan_id in preview.interest_positions:
+            balances[loan_id] = balance
 
     collateral = defaultdict(list)
-    for row in preview.rows["Collateral"]:
+    allocation_orders = {
+        item_id: order
+        for _, item_ids in preview.interest_positions.values()
+        for order, item_id in enumerate(item_ids, start=1)
+    }
+    restored_item_ids = {}
+    for row in sorted(
+        preview.rows["Collateral"],
+        key=lambda row: allocation_orders.get(row["collateral_id"], 0),
+    ):
         collateral_id = row["collateral_id"]
         loan = loans[row["loan_id"]]
         item = _collateral_from_row(
@@ -1175,6 +1363,15 @@ def apply_simple_business_data(content, *, config, actor):
         missing_gross = {"gross_weight"} if item.gross_weight is None else None
         _save(item, f"Collateral {collateral_id}", exclude=missing_gross)
         collateral[loan.pk].append((item, row))
+        if collateral_id in allocation_orders:
+            restored_item_ids[collateral_id] = item.pk
+
+    for loan_id, (position, item_ids) in preview.interest_positions.items():
+        balance = balances[loan_id]
+        balance.interest_position = store_interest_position(
+            position, (restored_item_ids[item_id] for item_id in item_ids)
+        )
+        balance.save(update_fields=("interest_position",))
 
     for row in preview.rows["Payments"]:
         _save(

@@ -12,8 +12,10 @@ from django.test import override_settings
 from django.urls import reverse
 
 from apps.tenant_apps.data_portability.simple_business_data import (
+    LOAN_INTEREST_POSITION_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     SHEETS,
+    SimpleBusinessExportError,
     export_simple_business_data,
 )
 from apps.tenant_apps.data_portability.models import SimpleBusinessWorkbookJob
@@ -87,6 +89,28 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
         self.assertEqual(row[values["fees_outstanding"]], 3)
         self.assertEqual(PawnLoanCurrentBalance.objects.get(pk=balance.pk).revision, 1)
 
+    def test_export_requests_retry_if_payment_changes_balance_during_export(self):
+        balance = sync_current_balance_shadow(
+            self.loan.pk, as_of_date=self.today, actor=self.actor
+        )
+
+        def change_balance(_workspace_id):
+            PawnLoanCurrentBalance.objects.filter(pk=balance.pk).update(
+                revision=balance.revision + 1,
+            )
+            return ()
+
+        with (
+            patch(
+                "apps.tenant_apps.data_portability.simple_business_data._payment_rows",
+                side_effect=change_balance,
+            ),
+            self.assertRaisesMessage(
+                SimpleBusinessExportError, "A loan balance changed"
+            ),
+        ):
+            self.workbook()
+
     def test_owner_text_cannot_become_a_spreadsheet_formula(self):
         self.loan.borrower.display_name = "=2+2"
         self.loan.borrower.save(update_fields=("display_name", "updated_at"))
@@ -109,10 +133,20 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
         self.assertIsNone(self.loan.agreed_interest_terms)
         self.assertIsNone(self.loan.advance_interest_deducted)
         row = preview.rows["Loans"][0]
-        self.assertEqual(row["interest_method"], self.loan.policy_snapshot.interest_method)
-        self.assertEqual(row["advance_interest_periods"], self.loan.disbursal_snapshot.advance_interest_periods)
-        self.assertEqual(row["advance_interest_deducted"], self.loan.disbursal_snapshot.advance_interest)
-        self.assertEqual(row["fees_deducted_at_payout"], self.loan.disbursal_snapshot.deducted_fees)
+        self.assertEqual(
+            row["interest_method"], self.loan.policy_snapshot.interest_method
+        )
+        self.assertEqual(
+            row["advance_interest_periods"],
+            self.loan.disbursal_snapshot.advance_interest_periods,
+        )
+        self.assertEqual(
+            row["advance_interest_deducted"],
+            self.loan.disbursal_snapshot.advance_interest,
+        )
+        self.assertEqual(
+            row["fees_deducted_at_payout"], self.loan.disbursal_snapshot.deducted_fees
+        )
 
     def test_preview_rejects_formulas_and_missing_references(self):
         workbook = Workbook()
@@ -641,7 +675,11 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
 
         workbook = load_workbook(BytesIO(self.workbook()))
         sheet = workbook["Loans"]
-        added_columns = len(INTEREST_TERM_FIELDS) + len(LOAN_PAYOUT_COLUMNS)
+        added_columns = (
+            len(INTEREST_TERM_FIELDS)
+            + len(LOAN_PAYOUT_COLUMNS)
+            + len(LOAN_INTEREST_POSITION_COLUMNS)
+        )
         sheet.delete_cols(len(SHEETS["Loans"]) - added_columns + 1, added_columns)
         content = BytesIO()
         workbook.save(content)
@@ -649,6 +687,94 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             content.getvalue(), config=self.config, actor=self.actor
         )
         self.assertIsNone(PawnLoan.objects.get().agreed_interest_terms)
+
+    def test_restored_part_paid_loan_keeps_payoff_and_item_priority(self):
+        from apps.tenant_apps.loans.domain.monthly_contract import anniversary
+        from apps.tenant_apps.loans.services.current_state_payoff import (
+            suggest_current_state_interest,
+        )
+
+        workbook = load_workbook(BytesIO(self.workbook()))
+        for key, value in {
+            "interest_method": "SIMPLE",
+            "minimum_first_month": True,
+            "partial_month_method": "FULL_MONTH",
+            "rounding_method": "PER_ACCRUAL_PERIOD",
+            "currency_quantum": "0.01",
+            "advance_interest_periods": 2,
+            "advance_interest_deducted": 28,
+            "interest_recognized_through": self.today,
+            "interest_rounding_carry": "0",
+        }.items():
+            workbook["Loans"].cell(2, SHEETS["Loans"].index(key) + 1, value)
+
+        sheet = workbook["Collateral"]
+        first = dict(
+            zip(
+                SHEETS["Collateral"],
+                next(sheet.iter_rows(min_row=2, values_only=True)),
+                strict=True,
+            )
+        )
+        gold = first | {
+            "allocated_principal": 300,
+            "monthly_interest_rate": 2,
+            "principal_allocation_order": 1,
+            "remaining_principal": 300,
+            "period_start_principal": 300,
+            "advance_interest_remaining": 6,
+        }
+        silver = gold | {
+            "collateral_id": str(uuid.uuid4()),
+            "description": "Silver chain",
+            "metal": "SILVER",
+            "allocated_principal": 200,
+            "monthly_interest_rate": 4,
+            "principal_allocation_order": 2,
+            "remaining_principal": 150,
+            "period_start_principal": 200,
+            "advance_interest_remaining": 8,
+        }
+        sheet.delete_rows(2)
+        for item in (silver, gold):
+            sheet.append([item[name] for name in SHEETS["Collateral"]])
+        remaining = sheet.cell(2, SHEETS["Collateral"].index("remaining_principal") + 1)
+        remaining.value = 149
+        invalid = BytesIO()
+        workbook.save(invalid)
+        with self.assertRaisesMessage(SimpleBusinessImportError, "do not reconcile"):
+            apply_simple_business_data(
+                invalid.getvalue(), config=self.config, actor=self.actor
+            )
+        self.assertFalse(PawnLoan.objects.exists())
+        remaining.value = 150
+        content = BytesIO()
+        workbook.save(content)
+        apply_simple_business_data(
+            content.getvalue(), config=self.config, actor=self.actor
+        )
+
+        loan = PawnLoan.objects.get()
+        self.assertEqual(
+            list(loan.collateral_items.order_by("pk").values_list("metal", flat=True)),
+            ["GOLD", "SILVER"],
+        )
+        balance = loan.current_balance
+        self.assertEqual(
+            suggest_current_state_interest(
+                loan, balance, payoff_date=anniversary(self.today, 3)
+            ),
+            Decimal("10"),
+        )
+        self.assertEqual(loan.current_state_payments.get().principal_paid, 50)
+        exported = preview_simple_business_data(
+            export_simple_business_data(workspace_id=self.tenant.pk)
+        )
+        original_position, _ = preview_simple_business_data(
+            content.getvalue()
+        ).interest_positions["L-1"]
+        restored_position, _ = exported.interest_positions[f"loan:{loan.pk}"]
+        self.assertEqual(restored_position, original_position)
 
     def test_restore_can_save_a_release_with_no_valuation_snapshot(self):
         self._assert_release_round_trip(returned_at=native.timezone.now())

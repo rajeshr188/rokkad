@@ -13,7 +13,7 @@ from apps.tenant_apps.loans.current_state_rollout import current_state_lending_e
 
 from .access import require_access
 from .models import SimpleBusinessWorkbookJob
-from .simple_business_data import export_simple_business_data
+from .simple_business_data import SimpleBusinessExportError, export_simple_business_data
 from .simple_business_import import (
     MAX_FILE_BYTES,
     SimpleBusinessImportConfig,
@@ -126,7 +126,11 @@ def process_workbook_pass(*, workspace_id):
             with transaction.atomic():
                 workbook, counts = _execute(job)
                 connection.check_constraints()
-        except (PermissionDenied, SimpleBusinessImportError) as exc:
+        except (
+            PermissionDenied,
+            SimpleBusinessImportError,
+            SimpleBusinessExportError,
+        ) as exc:
             job.status = job.Status.FAILED
             job.message = str(exc)
             job.workbook = b""
