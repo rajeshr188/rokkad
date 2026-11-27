@@ -15,6 +15,8 @@
     <div class="col-md-6">{% include "loans/pawn/_collateral_field.html" with field=item_form.allocated_principal %}</div>
     {% if editing_current_loan %}
       <div class="col-md-6">{% include "loans/pawn/_collateral_field.html" with field=item_form.monthly_interest_rate %}</div>
+    {% elif item_form.agreed_monthly_rate %}
+      <div class="col-md-6">{% include "loans/pawn/_collateral_field.html" with field=item_form.agreed_monthly_rate %}</div>
     {% elif entry_purpose == 'paper' %}<div class="col-md-6">{% include "loans/pawn/_collateral_field.html" with field=item_form.interest_rate_override show_help=True %}</div>{% endif %}
   </div></fieldset>
 </div>
@@ -26,6 +28,11 @@
 <details class="mt-3" data-direct-appraisal {% if item_form.appraised_value.value or item_form.appraised_value.errors %}open{% endif %}>
   <summary>Staff appraisal</summary>
   <div class="mt-2">{% include "components/forms/accessible.html#field" with field=item_form.appraised_value %}</div>
+</details>
+{% elif item_form.agreed_monthly_rate %}
+<details class="mt-3" {% if item_form.latest_appraised_value.value or item_form.latest_appraised_value.errors %}open{% endif %}>
+  <summary>Recorded appraisal (optional)</summary>
+  <div class="mt-2">{% include "components/forms/accessible.html#field" with field=item_form.latest_appraised_value %}</div>
 </details>
 {% elif entry_purpose != 'paper' %}
 <div class="small mt-2" data-item-policy-rate>Policy default: {% if item_form.metal.value == 'SILVER' and direct_silver_rate != None %}{{ direct_silver_rate|compact_decimal }}% / month{% elif item_form.metal.value == 'BRONZE' and direct_bronze_rate != None %}{{ direct_bronze_rate|compact_decimal }}% / month{% elif item_form.metal.value == 'GOLD' and direct_gold_rate != None %}{{ direct_gold_rate|compact_decimal }}% / month{% else %}check the selected series and date{% endif %}</div>

@@ -1470,6 +1470,156 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             2,
         )
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
+    def test_new_loan_records_older_agreement_and_explicit_balance(self):
+        from apps.tenant_apps.loans.services.license_series import (
+            create_configured_series,
+        )
+
+        self.start_active_trial()
+        day = self.today - timedelta(days=20)
+        license_ = self.loan.license
+        type(license_).objects.filter(pk=license_.pk).update(issued_on=day)
+        license_.refresh_from_db()
+        type(self.loan.product_version).objects.filter(
+            pk=self.loan.product_version_id
+        ).update(
+            available_from=self.today,
+            maximum_tenor_months=12,
+        )
+        series = create_configured_series(
+            license=license_,
+            name="Earlier book",
+            code="H",
+            is_active=True,
+            pawn_loan_prefix="H-",
+            release_prefix="HR-",
+            number_width=4,
+            minimum_number=1,
+            maximum_number=100,
+            actor=self.actor,
+        )
+        borrower = Party.objects.create(display_name="Earlier agreement borrower")
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse("workspace_slug_loan_create", args=[self.tenant.slug])
+        entry = client.get(url, {"series": series.pk})
+        self.assertNotContains(entry, 'name="collateral-0-agreed_monthly_rate"')
+        data = {
+            "borrower": borrower.pk,
+            "series": series.pk,
+            "loan_date": day.isoformat(),
+            "sequence_number": "7",
+            "tenure_months": "15",
+            "submission_token": entry.context["submission_token"],
+            "collateral-TOTAL_FORMS": "2",
+            "collateral-INITIAL_FORMS": "0",
+        }
+        for index, (metal, amount, rate) in enumerate(
+            (
+                ("GOLD", "400", "1.234567"),
+                ("SILVER", "100", "0"),
+            )
+        ):
+            data.update(
+                {
+                    f"collateral-{index}-{key}": value
+                    for key, value in {
+                        "description": f"{metal.title()} pledge",
+                        "quantity": "1",
+                        "metal": metal,
+                        "gross_weight": "2",
+                        "net_weight": "1.8",
+                        "purity_percentage": "90",
+                        "allocated_principal": amount,
+                        "agreed_monthly_rate": rate,
+                    }.items()
+                }
+            )
+
+        preview = client.post(url, data | {"action": "entry_change"})
+        self.assertContains(preview, "Accepted balance")
+        self.assertContains(preview, 'name="collateral-1-agreed_monthly_rate"')
+        self.assertNotContains(preview, "data-valuation-preflight=")
+        self.assertEqual(preview.context["form"]["tenure_months"].value(), "15")
+
+        data.update(
+            {
+                "action": "complete",
+                "confirmed": "on",
+                "accepted_balance_date": self.today.isoformat(),
+                "accepted_principal": "375",
+                "initial_interest": "12.35",
+                "initial_fees": "0",
+            }
+        )
+        rechecked = client.post(url, data | {"action": "entry_change"})
+        self.assertEqual(
+            rechecked.context["completion_form"]["accepted_principal"].value(), "375"
+        )
+        self.assertEqual(
+            rechecked.context["formset"][1]["agreed_monthly_rate"].value(), "0"
+        )
+        for invalid, message in (
+            ({"collateral-1-agreed_monthly_rate": ""}, "Agreed monthly interest"),
+            ({"initial_fees": ""}, "Fees outstanding"),
+            ({"accepted_principal": "525"}, "cannot exceed original principal"),
+        ):
+            self.assertContains(client.post(url, data | invalid), message)
+            self.assertFalse(PawnLoan.objects.filter(series=series).exists())
+
+        saved = client.post(url, data)
+        if saved.status_code != 302:
+            self.fail(
+                str(
+                    [
+                        saved.context[key].errors
+                        for key in ("form", "formset", "completion_form")
+                    ]
+                )
+            )
+        loan = PawnLoan.objects.get(series=series)
+        self.assertEqual(
+            (loan.loan_number, loan.loan_date, loan.tenure_months), ("H-0007", day, 15)
+        )
+        self.assertEqual(loan.principal_amount, 500)
+        self.assertEqual(loan.monthly_interest_rate, Decimal("0.987654"))
+        self.assertEqual(
+            list(
+                loan.collateral_items.order_by("pk").values_list(
+                    "allocated_principal", "monthly_interest_rate"
+                )
+            ),
+            [(Decimal("400"), Decimal("1.234567")), (Decimal("100"), Decimal("0"))],
+        )
+        self.assertEqual(loan.current_balance.total_due, Decimal("387.35"))
+        self.assertEqual(loan.current_balance.position_date, self.today)
+        self.assertFalse(PawnLoanEvent.objects.filter(loan=loan).exists())
+        self.assertFalse(PawnLoanPayment.objects.filter(loan=loan).exists())
+        self.assertTrue(
+            LoanChangeLog.objects.filter(
+                loan=loan, metadata__recorded_agreement=True
+            ).exists()
+        )
+        self.assertEqual(
+            client.post(url, data, follow=True).request["PATH_INFO"], saved.url
+        )
+        self.assertEqual(PawnLoan.objects.filter(series=series).count(), 1)
+        record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=25,
+            expected_revision=loan.current_balance.revision,
+        )
+        self.assertEqual(PawnLoanPayment.objects.get(loan=loan).principal_paid, 25)
+        self.assertEqual(
+            PawnLoanCurrentBalance.objects.get(loan=loan).total_due, Decimal("362.35")
+        )
+
     def _owner_ui_completes_loan_journey(self, *, sequence_number=None):
         self.start_active_trial()
         LoanEntryPreference.objects.update_or_create(

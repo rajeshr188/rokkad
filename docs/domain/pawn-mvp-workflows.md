@@ -140,3 +140,20 @@ without a paper cutoff. Edit shows used capacity, gaps and the next sequential
 ticket. After first issue, the prefix and padding stay fixed and the range
 must still contain every used number. The release range and formatting are
 edited independently of loan tickets.
+
+### Enter an earlier agreement through New Loan
+
+For an earlier-dated flexible loan in a chronological register, select the
+actual loan date and ticket. New Loan lets the operator enter the original
+tenure and each item's agreed principal and monthly interest rate. The loan
+principal is the sum of the allocations. The displayed loan rate is weighted
+by those allocations. Enter zero where the agreement specified a zero rate.
+Today's valuation and interest suggestions are for new lending. Recording the
+earlier agreement requires a register eligible for its date and an active
+flexible repayment type for current servicing.
+
+Enter the accepted principal, interest and fees outstanding at the stated
+balance date and confirm the original payout. Servicing starts from that
+balance. Previous payments remain absent unless they were actually recorded.
+Agreed calculation conventions beyond these fields and original charges still
+require the remaining Phase 2 work.

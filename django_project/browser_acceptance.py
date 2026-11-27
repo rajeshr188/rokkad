@@ -325,6 +325,69 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             artifacts.mkdir(parents=True, exist_ok=True)
             (artifacts / "converted-register-sample.pdf").write_bytes(new_ticket)
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_older_loan_date_shows_actual_terms_in_new_loan(self):
+        from datetime import timedelta
+
+        from playwright.sync_api import expect, sync_playwright
+
+        from apps.tenancy.context import workspace_context
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            enable_chronological_tickets,
+        )
+        from apps.tenant_apps.party.models import Party
+
+        with workspace_context(self.workspace.pk):
+            enable_chronological_tickets(self.series, minimum=1, actor=self.owner)
+            borrower = Party.objects.create(display_name="Earlier loan customer")
+
+        with sync_playwright() as playwright, playwright.chromium.launch() as browser:
+            context = browser.new_context(viewport={"width": 390, "height": 844})
+            context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": self.client.cookies["sessionid"].value,
+                        "url": self.live_server_url,
+                    }
+                ]
+            )
+            page = context.new_page()
+            create_url = self.live_server_url + self._loan_url("pawn_loan_create")
+            page.goto(
+                create_url + f"?series={self.series.pk}&party={borrower.pk}",
+                wait_until="domcontentloaded",
+            )
+            description = page.locator('[name="collateral-0-description"]')
+            description.fill("Original ring")
+            page.locator("[data-direct-date] summary").click()
+            page.locator('[name="loan_date"]').fill(
+                (self.today - timedelta(days=2)).isoformat()
+            )
+            expect(page.locator("[data-recorded-terms]")).to_be_visible()
+            expect(
+                page.locator('[name="collateral-0-agreed_monthly_rate"]')
+            ).to_be_visible()
+            expect(description).to_have_value("Original ring")
+            accepted = page.locator('[name="accepted_principal"]')
+            accepted.fill("320")
+            with page.expect_response(
+                lambda response: (
+                    response.request.method == "POST"
+                    and response.url.split("?", 1)[0] == create_url
+                )
+            ):
+                page.get_by_role("button", name="Check ticket and date").click()
+            expect(page.locator("#new-loan-form")).not_to_have_attribute(
+                "data-entry-changing", "true"
+            )
+            expect(accepted).to_have_value("320")
+            expect(page.locator("[data-valuation-preflight]")).to_have_count(0)
+            context.close()
+
     def test_collateral_appraisal_prefill_and_manual_override(self):
         from playwright.sync_api import sync_playwright, expect
         from apps.tenancy.context import workspace_context

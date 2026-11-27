@@ -3,6 +3,7 @@ from decimal import Decimal
 from django import forms
 from django.db.models import Q
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django_select2 import forms as s2forms
 
@@ -172,6 +173,7 @@ class PawnDraftForm(forms.Form):
     ):
         super().__init__(*args, **kwargs)
         self.automatic_product = automatic_product
+        self.recorded_terms = False
         self.product_workspace = workspace
         self.fields["borrower"].widget.data_url = reverse(
             "workspace_party:party_autocomplete", args=[workspace.slug]
@@ -231,12 +233,24 @@ class PawnDraftForm(forms.Form):
                         "For chronological registers, enter the numeric part to keep a specific ticket. Leave blank for a suggestion based on the loan date."
                     ),
                 )
+                try:
+                    selected = self.fields["series"].clean(self["series"].value())
+                    loan_date = self.fields["loan_date"].clean(
+                        self["loan_date"].value()
+                    )
+                except forms.ValidationError:
+                    pass
+                else:
+                    self.recorded_terms = loan_date < timezone.localdate() and any(
+                        sequence.chronological and sequence.is_active
+                        for sequence in selected.number_sequences.all()
+                    )
         for name in ("ltv_override_ratio", "ltv_override_reason"):
             if confirm_ltv:
                 del self.fields[name]
             else:
                 self.fields[name].disabled = not can_override_ltv
-        if confirm_ltv and can_override_ltv:
+        if confirm_ltv and can_override_ltv and not self.recorded_terms:
             self.fields["confirm_ltv_exception"] = forms.BooleanField(
                 label=_("Proceed above the LTV limit"),
                 required=False,
@@ -259,7 +273,10 @@ class PawnDraftForm(forms.Form):
 
             try:
                 values["product_version"] = current_state_product_version(
-                    self.product_workspace.pk, values["loan_date"]
+                    self.product_workspace.pk,
+                    timezone.localdate()
+                    if self.recorded_terms
+                    else values["loan_date"],
                 )
             except ValueError as exc:
                 self.add_error(None, str(exc))
@@ -400,13 +417,23 @@ class PawnCollateralDraftForm(forms.ModelForm):
             "interest_override_reason",
         )
 
-    def __init__(self, *args, can_override_interest=True, **kwargs):
+    def __init__(
+        self, *args, can_override_interest=True, recorded_terms=False, **kwargs
+    ):
         super().__init__(*args, **kwargs)
         self.fields["purity_percentage"].initial = Decimal("75")
         self.fields["interest_override_reason"].label = _(
             "Reason for interest override"
         )
-        if not can_override_interest:
+        if recorded_terms:
+            self.fields["agreed_monthly_rate"] = forms.DecimalField(
+                max_digits=9,
+                decimal_places=6,
+                min_value=0,
+                max_value=100,
+                label=_("Agreed monthly interest (%)"),
+            )
+        if not can_override_interest or recorded_terms:
             for name in ("interest_rate_override", "interest_override_reason"):
                 self.fields[name].disabled = True
         for name, label in {
@@ -660,6 +687,7 @@ def collateral_draft_inputs(formset):
             purity_percentage=row["purity_percentage"],
             latest_appraised_value=row.get("latest_appraised_value"),
             allocated_principal=row["allocated_principal"],
+            agreed_monthly_rate=row.get("agreed_monthly_rate"),
         )
         for row in formset.cleaned_data
         if row and not row.get("DELETE")
@@ -730,17 +758,58 @@ class PawnCurrentStateConfirmationForm(forms.Form):
         label=_("I confirm the loan was paid out and the entered facts are correct."),
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
     )
+    accepted_balance_date = forms.DateField(
+        label=_("Balance date"),
+        widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+    )
+    accepted_principal = forms.DecimalField(
+        label=_("Principal outstanding (INR)"),
+        min_value=0,
+        max_digits=18,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
+    initial_interest = forms.DecimalField(
+        label=_("Interest outstanding (INR)"),
+        min_value=0,
+        max_digits=18,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
+    initial_fees = forms.DecimalField(
+        label=_("Fees outstanding (INR)"),
+        min_value=0,
+        max_digits=18,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
+
+    balance_fields = (
+        "accepted_balance_date",
+        "accepted_principal",
+        "initial_interest",
+        "initial_fees",
+    )
+
+    def __init__(self, *args, recorded_terms=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.recorded_terms = recorded_terms
+        if recorded_terms:
+            self.fields["confirmed"].label = _(
+                "I confirm the original agreement, payout and balance entered above."
+            )
+        else:
+            for name in self.balance_fields:
+                del self.fields[name]
 
     def clean(self):
         data = super().clean()
         historical_fields = (
             "earlier_loan_number",
             "paper_loan_number",
-            "accepted_balance_date",
-            "accepted_principal",
-            "initial_interest",
-            "initial_fees",
         )
+        if not self.recorded_terms:
+            historical_fields += self.balance_fields
         if self.data.get("numbering_lane") == "earlier" or any(
             self.data.get(field) for field in historical_fields
         ):

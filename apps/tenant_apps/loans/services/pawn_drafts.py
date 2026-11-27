@@ -3,16 +3,18 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, replace
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 
 from apps.orgs.models import Company
 from .action_access import require_loan_action, require_workspace_action
 from apps.tenant_apps.loans.domain import (
     CollateralMetal,
     LoanProductVersionStatus,
+    LoanRepaymentStructure,
     PawnLoanEventKind,
     PawnLoanState,
 )
@@ -55,6 +57,7 @@ class CollateralDraftInput:
     quantity: int | None = 1
     interest_rate_override: Decimal | None = None
     interest_override_reason: str = ""
+    agreed_monthly_rate: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -210,6 +213,7 @@ def _create_pawn_draft(
         command.product_version_id,
         command.loan_date,
         command.tenure_months,
+        recorded_terms=command.use_recorded_terms,
     )
     assert_series_can_issue(
         series, as_of_date=command.loan_date if command.use_recorded_terms else None
@@ -270,7 +274,19 @@ def _create_pawn_draft(
             raise PawnDraftError(
                 "Use the agreed monthly rate and principal for earlier entry."
             )
+        rates = [item.agreed_monthly_rate for item in command.collateral]
+        if any(
+            rate is None or not rate.is_finite() or not 0 <= rate <= 100
+            for rate in rates
+        ):
+            raise PawnDraftError(
+                "Enter the agreed monthly interest rate for every collateral item, including zero when applicable."
+            )
         principal_amount = sum(allocations, Decimal("0"))
+        monthly_interest_rate = (
+            sum(amount * rate for amount, rate in zip(allocations, rates, strict=True))
+            / principal_amount
+        ).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
     loan = PawnLoan(
         creation_submission_id=submission_id,
         workspace_id=workspace_id,
@@ -588,7 +604,9 @@ def _setup_for_workspace(*, workspace_id, license_id, series_id):
     return license, series
 
 
-def _active_product_version(workspace_id, product_version_id, loan_date, tenure_months):
+def _active_product_version(
+    workspace_id, product_version_id, loan_date, tenure_months, *, recorded_terms=False
+):
     try:
         version = LoanProductVersion.objects.select_related("product").get(
             pk=product_version_id,
@@ -600,11 +618,22 @@ def _active_product_version(workspace_id, product_version_id, loan_date, tenure_
         raise PawnDraftError(
             "Product version must be active in the current workspace."
         ) from exc
-    if version.available_from and loan_date < version.available_from:
+    applicable_date = timezone.localdate() if recorded_terms else loan_date
+    if version.available_from and applicable_date < version.available_from:
         raise PawnDraftError("Product version is not yet available on the loan date.")
-    if version.available_until and loan_date > version.available_until:
+    if version.available_until and applicable_date > version.available_until:
         raise PawnDraftError("Product version is no longer available on the loan date.")
-    if (
+    if recorded_terms:
+        if (
+            version.repayment_structure
+            != LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value
+        ):
+            raise PawnDraftError("Earlier entry supports flexible pawn loans.")
+        if (
+            loan_date.year * 12 + loan_date.month - 1 + tenure_months
+        ) // 12 > date.max.year:
+            raise PawnDraftError("Enter an agreed tenure with a valid maturity date.")
+    elif (
         not version.minimum_tenor_months
         <= int(tenure_months)
         <= version.maximum_tenor_months
@@ -647,7 +676,7 @@ def _validated_collateral(loan, inputs, *, resolved=None, use_recorded_terms=Fal
                     else (tranche.allocated_principal if tranche is not None else None)
                 ),
                 monthly_interest_rate=(
-                    loan.monthly_interest_rate
+                    item.agreed_monthly_rate
                     if use_recorded_terms
                     else (
                         tranche.monthly_interest_rate if tranche is not None else None
