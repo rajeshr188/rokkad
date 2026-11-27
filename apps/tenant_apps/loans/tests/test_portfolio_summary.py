@@ -67,9 +67,10 @@ class PortfolioSummaryTests(WorkspaceTestCase):
         self.data["events"] = [self.row(amount="500")]
         self.admit()
         self.make_snapshot()
-        for on in (self.day, self.today, self.today + timedelta(days=150)):
-            with self.subTest(on=on):
-                self.assert_matches_bundle(on)
+        with patch("apps.tenant_apps.loans.selectors.portfolio_summary.SUMMARY_BATCH_SIZE", 1):
+            for on in (self.day, self.today, self.today + timedelta(days=150)):
+                with self.subTest(on=on):
+                    self.assert_matches_bundle(on)
 
     def test_unknown_closed_history_is_unavailable_before_the_checkpoint(self):
         self.admit_position()

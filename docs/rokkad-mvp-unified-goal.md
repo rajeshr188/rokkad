@@ -186,10 +186,18 @@ from `0121` to `0129`, with a restricted read-only connection. The largest
 Workspace had 2,441 active legacy loans and 29,953 ordinary records overall.
 One ticket search took 0.40 s and the overdue queue took 1.55 s. The
 portfolio balance selector took 60.24 s. Both reporting paths counted 1,528
-overdue loans, with no reported balance or schedule errors. These are
-selector timings from a single run on legacy data. Measure the current-state
-mix in the intended pilot and review the slow portfolio report before relying
-on it at comparable volume.
+overdue loans, with no reported balance or schedule errors. A profile traced
+most summary time to loading and validating archived closed-loan evidence.
+The Portfolio summary page offers Prepare report above 1,000 records and
+uses the existing worker for the full calculation. The preparation gate took
+1 ms on the clone, and a restricted worker pass returned a matching Ready
+result in 66.55 s on an uncapped worker. With the checked-in half-CPU and
+512 MiB limits, the previous selector reached the memory cap and the trial was
+stopped. Totalling one batch at a time finished in 82.55 s under those same
+limits with 286.1 MiB peak process memory. The completed report hashes matched.
+The interrupted job published an explicit failure with no partial result.
+These are local measurements on legacy data. Verify the report worker and
+current-state mix in the intended pilot.
 
 ## Phase 7 — Data portability and operational recovery
 
