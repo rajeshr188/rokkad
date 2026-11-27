@@ -74,6 +74,8 @@ def _review(
         raise ValueError("Renewal requires an active loan with an accepted balance.")
     if today < balance.position_date or balance.principal_outstanding <= 0:
         raise ValueError("Renewal requires outstanding principal as of today.")
+    if balance.interest_review_required:
+        raise ValueError("Confirm outstanding interest after the payment void before renewing.")
     projected = (
         project_managed_interest(loan, balance, payoff_date=today)
         if balance.interest_position is not None

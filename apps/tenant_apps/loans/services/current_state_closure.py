@@ -86,6 +86,10 @@ def check_current_state_release_readiness(loan, balance, items, *, effective_dat
         raise CurrentStateClosureError(
             "The settlement date precedes a recorded collateral custody change."
         )
+    if balance.interest_review_required:
+        raise ReleaseInterestConfirmationRequired(
+            "Confirm outstanding interest after the payment void before settling."
+        )
     if balance.interest_position is not None:
         projected = project_managed_interest(loan, balance, payoff_date=effective_date)
         if projected is not None and projected[0]:

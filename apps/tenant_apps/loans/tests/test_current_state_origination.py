@@ -62,6 +62,7 @@ from apps.tenant_apps.loans.services.current_state_corrections import (
 )
 from apps.tenant_apps.loans.services.current_state_payments import (
     record_current_state_payment,
+    void_current_state_payment,
 )
 from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.loans.services.pawn_drafts import (
@@ -2012,6 +2013,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         quote = client.get(detail_url, {"payoff_date": quote_date.isoformat()})
         self.assertEqual(quote.context["suggested_interest"], Decimal("0.62"))
         self.assertEqual(quote.context["estimated_payoff"], Decimal("451.62"))
+        extra_payment = record_current_state_payment(
+            new_loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=5,
+            expected_revision=balance.revision,
+        )
+        balance.refresh_from_db()
         void_response = client.post(
             reverse(
                 "workspace_loans:current_state_payment_void",
@@ -2035,12 +2044,20 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             ).exists()
         )
         balance.refresh_from_db()
-        self.assertEqual(balance.principal_outstanding, 500)
+        self.assertEqual(balance.principal_outstanding, 495)
         self.assertEqual(balance.interest_outstanding, Decimal("1.23"))
         self.assertEqual(
             Decimal(balance.interest_position["items"][str(silver.pk)]["principal"]),
-            100,
+            95,
         )
+        self.assertFalse(balance.interest_review_required)
+        void_current_state_payment(
+            extra_payment.pk,
+            actor=self.actor,
+            reason="Corrected second receipt",
+            expected_revision=balance.revision,
+        )
+        balance.refresh_from_db()
         after_void = client.get(detail_url, {"payoff_date": quote_date.isoformat()})
         self.assertEqual(after_void.context["estimated_payoff"], Decimal("502.46"))
         record_current_state_payment(

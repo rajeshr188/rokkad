@@ -111,6 +111,7 @@ def correct_current_state_position(
     collateral=None,
     use_suggested_principal=False,
     confirmed_interest_position=None,
+    interest_confirmed=False,
 ):
     reason = _reason(reason)
     if actor is None:
@@ -212,6 +213,9 @@ def correct_current_state_position(
         )
 
     original_interest_position = balance.interest_position
+    interest_review_cleared = interest_confirmed and balance.interest_review_required
+    if interest_confirmed:
+        balance.interest_review_required = False
     if confirmed_interest_position is not None:
         balance.interest_position = confirmed_interest_position
     elif (
@@ -272,6 +276,7 @@ def correct_current_state_position(
                 else {}
             ),
             "balance_revision": balance.revision,
+            **({"interest_review_cleared": True} if interest_review_cleared else {}),
         },
     )
     loan.save(
@@ -319,6 +324,8 @@ def confirm_current_state_interest(
         if projected is not None:
             _, next_position, item_ids = projected
             confirmed_position = store_interest_position(next_position, item_ids)
+    if confirmed_position is not None:
+        confirmed_position["confirmed_revision"] = balance.revision + 1
     return correct_current_state_position(
         loan_id,
         actor=actor,
@@ -333,6 +340,7 @@ def confirm_current_state_interest(
         fees_outstanding=balance.fees_outstanding,
         position_date=position_date,
         confirmed_interest_position=confirmed_position,
+        interest_confirmed=True,
     )
 
 

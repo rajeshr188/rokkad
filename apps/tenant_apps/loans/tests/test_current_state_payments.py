@@ -1,5 +1,8 @@
 """Simple current-state payments remain atomic, explicit and correctable."""
 
+from datetime import timedelta
+from unittest.mock import patch
+
 from django.test import override_settings
 
 from apps.tenancy.testing import WorkspaceTestCase
@@ -7,7 +10,13 @@ from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     PawnLoanCurrentBalance,
     PawnLoanPayment,
+    PawnLoan,
 )
+from apps.tenant_apps.loans.domain.monthly_contract import anniversary
+from apps.tenant_apps.loans.services.current_state_corrections import (
+    confirm_current_state_interest,
+)
+from apps.tenant_apps.loans.services.release_batches import preview_release_batch
 from apps.tenant_apps.loans.services.current_balance_shadow import (
     sync_current_balance_shadow,
 )
@@ -144,3 +153,83 @@ class CurrentStatePaymentTests(WorkspaceTestCase):
         snapshot = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
         self.assertEqual(snapshot.status, "CURRENT")
         self.assertEqual(snapshot.exposure, 925)
+
+    def test_cross_period_principal_void_requires_interest_review(self):
+        balance = self.activate_balance()
+        PawnLoan.objects.filter(pk=self.loan.pk).update(
+            agreed_interest_terms={
+                "interest_method": "SIMPLE",
+                "minimum_first_month": True,
+                "partial_month_method": "FULL_MONTH",
+                "rounding_method": "PER_ACCRUAL_PERIOD",
+                "currency_quantum": "0.01",
+                "advance_interest_periods": 0,
+            },
+            advance_interest_deducted=0,
+        )
+        accepted = confirm_current_state_interest(
+            self.loan.pk,
+            actor=self.actor,
+            reason="Confirmed opening interest",
+            expected_revision=balance.revision,
+            interest_outstanding=20,
+            position_date=self.today,
+            opening_items={self.item.pk: (1000, 1000, 0)},
+        )
+        first = record_current_state_payment(
+            self.loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=accepted.revision,
+        )
+        later_date = anniversary(self.loan.loan_date, 4) + timedelta(days=1)
+        with patch("django.utils.timezone.localdate", return_value=later_date):
+            balance.refresh_from_db()
+            record_current_state_payment(
+                self.loan.pk,
+                actor=self.actor,
+                payment_date=later_date,
+                interest_paid=1,
+                expected_revision=balance.revision,
+            )
+            balance.refresh_from_db()
+            void_current_state_payment(
+                first.pk,
+                actor=self.actor,
+                reason="Incorrect principal payment",
+                expected_revision=balance.revision,
+            )
+            balance.refresh_from_db()
+            self.assertEqual(balance.principal_outstanding, 1000)
+            self.assertTrue(balance.interest_review_required)
+            self.assertIsNone(balance.interest_position)
+            with self.assertRaisesMessage(
+                CurrentStatePaymentError, "Confirm outstanding interest"
+            ):
+                record_current_state_payment(
+                    self.loan.pk,
+                    actor=self.actor,
+                    payment_date=later_date,
+                    interest_paid=1,
+                    expected_revision=balance.revision,
+                )
+            preview = preview_release_batch(
+                workspace=self.tenant, actor=self.actor, loan_ids=[self.loan.pk]
+            )
+            self.assertFalse(preview["ready"])
+            self.assertTrue(preview["rows"][0]["needs_interest_confirmation"])
+            reviewed = confirm_current_state_interest(
+                self.loan.pk,
+                actor=self.actor,
+                reason="Reviewed interest after correcting the receipt",
+                expected_revision=balance.revision,
+                interest_outstanding=30,
+                position_date=later_date,
+            )
+            self.assertFalse(reviewed.interest_review_required)
+            self.assertTrue(
+                preview_release_batch(
+                    workspace=self.tenant, actor=self.actor, loan_ids=[self.loan.pk]
+                )["ready"]
+            )

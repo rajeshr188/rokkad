@@ -185,14 +185,16 @@ The accepted balance keeps the recognition date, open-period item bases,
 remaining principal and advance per item. The Payments tab can estimate
 payoff from that position. When a tracked balance has additional interest
 through the release or renewal date, confirm that interest before settling.
-Confirmation updates the balance without recording a payment. When the
-balance still matches the latest recorded principal payment, voiding it
-restores the actual principal amounts applied to each item. Interest
-recognized through the payment date remains due and the cash attributed to
-the voided receipt returns to the balance. An older or restored receipt
-without a matching allocation, or a correction to the calculation facts,
-returns to manual interest confirmation. Earlier loans need confirmed
-opening facts where the existing records cannot establish them.
+Confirmation updates the balance without recording a payment. Voiding a
+tracked principal receipt restores its exact item amounts when it matches
+the latest balance or is still in the recognized interest month and follows
+the last manual confirmation. Interest already recognized stays due and
+the voided cash is restored to the accepted debt. When a later interest month
+has already been recognized or the receipt has no saved allocation, voiding
+requires the owner to confirm interest again before the next payment, release,
+or renewal. Business Data carries the pending review through restore.
+Earlier loans need confirmed opening facts where existing records cannot
+establish them.
 
 For an earlier simple-interest loan with known original item allocations,
 rates and advance, open **Check payoff** in Payments. Under **Confirm

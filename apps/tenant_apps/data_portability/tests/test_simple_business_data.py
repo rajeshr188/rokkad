@@ -783,6 +783,23 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(restored_position, original_position)
         self.assertEqual(exported.rows["Payments"][0]["paid_by"], "Recorded payer")
 
+    def test_restore_preserves_pending_interest_review(self):
+        workbook = load_workbook(BytesIO(self.workbook()))
+        index = SHEETS["Loans"].index("interest_review_required") + 1
+        workbook["Loans"].cell(2, index, True)
+        content = BytesIO()
+        workbook.save(content)
+        apply_simple_business_data(
+            content.getvalue(), config=self.config, actor=self.actor
+        )
+        balance = PawnLoanCurrentBalance.objects.get()
+        self.assertTrue(balance.interest_review_required)
+        self.assertIsNone(balance.interest_position)
+        exported = preview_simple_business_data(
+            export_simple_business_data(workspace_id=self.tenant.pk)
+        )
+        self.assertIs(exported.rows["Loans"][0]["interest_review_required"], True)
+
     def test_restore_can_save_a_release_with_no_valuation_snapshot(self):
         self._assert_release_round_trip(returned_at=native.timezone.now())
 
