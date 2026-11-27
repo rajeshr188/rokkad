@@ -343,7 +343,7 @@ def complete_release_batch(
         if "custody_revision" in row:
             if not collector["collector_is_borrower"]:
                 raise ValueError(
-                    f"Review agent collection for loan {loan.loan_number} on its individual release screen."
+                    f"Review exceptional collection for loan {loan.loan_number} on its individual release screen."
                 )
             result = close_current_state_loan(
                 loan.pk,

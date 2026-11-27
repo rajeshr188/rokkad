@@ -24,6 +24,9 @@ from apps.tenant_apps.loans.domain.current_state_interest import (
     SimpleInterestPosition,
 )
 from apps.tenant_apps.loans.domain.interest import calculate_period_interest
+from apps.tenant_apps.loans.domain.representative_handover import (
+    representative_handover_evidence,
+)
 from apps.tenant_apps.loans.domain.series_numbering import (
     TicketNumberError,
     TicketRegister,
@@ -66,7 +69,9 @@ from .simple_business_data import (
     LOAN_PAYOUT_COLUMNS,
     LOAN_RELEASE_COLUMNS,
     LOAN_RELEASE_HOLD_COLUMNS,
+    LOAN_REPRESENTATIVE_HANDOVER_COLUMNS,
     PAYMENT_PAYER_COLUMNS,
+    REPRESENTATIVE_HANDOVER_FIELDS,
     SHEETS,
 )
 
@@ -128,7 +133,8 @@ def _sheet_rows(sheet, headers):
     if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
         headers = actual
     if sheet.title == "Loans":
-        before_lost_ticket = headers[: -len(LOAN_LOST_TICKET_HANDOVER_COLUMNS)]
+        before_representative = headers[: -len(LOAN_REPRESENTATIVE_HANDOVER_COLUMNS)]
+        before_lost_ticket = before_representative[: -len(LOAN_LOST_TICKET_HANDOVER_COLUMNS)]
         before_agent = before_lost_ticket[: -len(LOAN_AGENT_HANDOVER_COLUMNS)]
         before_handover = before_agent[: -len(LOAN_BORROWER_HANDOVER_COLUMNS)]
         before_hold = before_handover[: -len(LOAN_RELEASE_HOLD_COLUMNS)]
@@ -139,6 +145,7 @@ def _sheet_rows(sheet, headers):
         before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
         if actual in (
+            before_representative,
             before_lost_ticket,
             before_agent,
             before_handover,
@@ -1158,6 +1165,18 @@ def _worksheet_handover(row):
         f"{label} security reference",
         maximum=255,
     )
+    try:
+        representative = representative_handover_evidence(
+            **{field: row.get(f"release_representative_{field}") for field in REPRESENTATIVE_HANDOVER_FIELDS}
+        )
+    except ValueError as exc:
+        raise SimpleBusinessImportError(f"{label}: {exc}") from exc
+    if representative:
+        if any((name, code, agent, reference, declaration, security)):
+            raise SimpleBusinessImportError(f"{label} records more than one collector.")
+        if not row.get("release_number") or not row.get("release_date"):
+            raise SimpleBusinessImportError(f"{label} requires a recorded release.")
+        return {"representative_handover": representative}
     if (declaration or security) and (
         agent or reference or not declaration or not name or not code
     ):

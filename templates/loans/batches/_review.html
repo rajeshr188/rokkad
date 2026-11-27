@@ -36,7 +36,7 @@
   <input type="hidden" name="{{ row.collector_form.collector_type.html_name }}" value="borrower">
   {{ row.collector_form.collector_type.errors }}
   <p class="small">Borrower collecting <strong>{{ row.loan.borrower.display_name }}</strong>. Check their identity and pawn ticket.</p>
-  <p class="small"><a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug row.loan.pk %}?tab=payments&amp;action=agent#agent-handover">Review agent collection individually</a></p>
+  <p class="small"><a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug row.loan.pk %}?tab=payments&amp;action=close#close-action">Review an agent, missing ticket or other exception individually</a></p>
   {% if not closing_single_path %}<p>{{ row.collector_form.handover_confirmed }} {{ row.collector_form.handover_confirmed.label_tag }}{{ row.collector_form.handover_confirmed.errors }}</p>{% endif %}
 {% else %}
 {% if closing_single_path %}<details {% if row.collector_form.collector_type.value == 'other' or row.collector_form.errors %}open{% endif %}>

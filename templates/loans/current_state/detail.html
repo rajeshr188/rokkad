@@ -256,14 +256,14 @@
   </details>
   {% endif %}
   {% if can_close %}
-  <details class="card mb-4" {% if selected_action == 'close' or selected_action == 'agent' or posted_action == 'close' or posted_action == 'close-agent' or posted_action == 'close-lost-ticket' %}open{% endif %}>
+  <details class="card mb-4" {% if selected_action == 'close' or selected_action == 'agent' or posted_action == 'close' or posted_action == 'close-agent' or posted_action == 'close-lost-ticket' or posted_action == 'close-representative' %}open{% endif %}>
     <summary id="close-action" class="card-header fw-semibold">{% if balance.total_due %}Collect and release{% else %}Close and return collateral{% endif %}</summary>
     <div class="card-body">
       <p class="fw-semibold mb-1">Amount to collect {{ balance.total_due|indian_money }}</p>
       <p class="mb-2">Principal {{ balance.principal_outstanding|indian_money }} &middot; Interest {{ balance.interest_outstanding|indian_money }} &middot; Fees {{ balance.fees_outstanding|indian_money }}</p>
       <p class="small text-muted">Review any interest due through the release date. <a href="?tab=payments&amp;action=payoff#payoff-action">Check payoff or confirm interest</a> before collecting.</p>
       <p>Borrower collecting <strong>{{ loan.borrower.display_name }}</strong></p>
-      <p class="small text-muted">Refer agent collection, a missing ticket, or a disputed claim to the owner.</p>
+      <p class="small text-muted">Refer agent collection, a deceased borrower, a missing ticket, or a disputed claim to the owner.</p>
       <form method="post">{% csrf_token %}<input type="hidden" name="action" value="close">{{ closure_form.as_p }}<button class="btn btn-primary" type="submit">{% if balance.total_due %}Confirm payment and release{% else %}Confirm release{% endif %}</button></form>
       {% if can_manage_release_hold %}
         <details id="agent-handover" class="mt-3" {% if selected_action == 'agent' or agent_closure_form.is_bound %}open{% endif %}>
@@ -284,6 +284,16 @@
             <input type="hidden" name="action" value="close-lost-ticket">
             {{ lost_ticket_closure_form.as_p }}
             <button class="btn btn-primary" type="submit">Confirm borrower handover</button>
+          </form>
+        </details>
+        <details class="mt-3" {% if representative_closure_form.is_bound %}open{% endif %}>
+          <summary>Release to a legal representative after the borrower’s death</summary>
+          <p class="small text-muted mt-2">Check the pawn ticket and keep the supporting documents with the business records. Record either the competent civil court’s order authorizing redemption or both the prescribed declaration made before a magistrate or judge and the executed indemnity bond with at least one accepted surety.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="close-representative">
+            {{ representative_closure_form.as_p }}
+            <button class="btn btn-primary" type="submit">Confirm representative handover</button>
           </form>
         </details>
       {% endif %}
