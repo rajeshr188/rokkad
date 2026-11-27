@@ -393,15 +393,29 @@ class PawnLoanDocumentProjectionBuilder:
             ("Monthly interest rate", f"{loan.monthly_interest_rate}%"),
             ("Tenure", f"{loan.tenure_months} months"),
         )
-        rows = [("Description", "Metal", "Net weight", "Purity", "Custody")]
+        rows = [
+            (
+                "Item ID",
+                "Description",
+                "Metal",
+                "Net weight",
+                "Purity",
+                "Appraisal",
+                "Custody",
+            )
+        ]
         rows.extend(
             (
+                str(item.pk),
                 collateral_description(
                     {"description": item.description, "quantity": item.quantity}
                 ),
                 item.get_metal_display(),
                 item.net_weight,
                 f"{item.purity_percentage}%",
+                cls._money(item.latest_appraised_value)
+                if item.latest_appraised_value is not None
+                else "—",
                 item.get_custody_state_display(),
             )
             for item in loan.collateral_items.order_by("pk")

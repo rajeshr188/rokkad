@@ -1228,6 +1228,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
     def test_owner_ui_issues_chronological_ticket_and_releases_loan(self):
+        from django.db import IntegrityError, transaction
+
         from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
         from apps.tenant_apps.loans.services.chronological_issuance import (
             enable_chronological_tickets,
@@ -1239,9 +1241,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
 
         with self.assertRaisesMessage(TicketNumberError, "Reconcile"):
             enable_chronological_tickets(self.loan.series, minimum=1, actor=self.actor)
-        PawnLoan.objects.filter(pk=self.loan.pk).update(sequence_number=2)
-        with self.assertRaisesMessage(TicketNumberError, "existing printed tickets"):
-            enable_chronological_tickets(self.loan.series, minimum=1, actor=self.actor)
+        with transaction.atomic():
+            PawnLoan.objects.filter(pk=self.loan.pk).update(sequence_number=2)
+            with self.assertRaisesMessage(
+                TicketNumberError, "existing printed tickets"
+            ):
+                enable_chronological_tickets(
+                    self.loan.series, minimum=1, actor=self.actor
+                )
+            transaction.set_rollback(True)
         PawnLoan.objects.filter(pk=self.loan.pk).update(sequence_number=1)
         sequence = enable_chronological_tickets(
             self.loan.series, minimum=1, actor=self.actor
@@ -1250,9 +1258,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self._owner_ui_completes_loan_journey(sequence_number=4)
         sequence.refresh_from_db()
         self.assertEqual(sequence.next_number, before)
-        self.assertTrue(
-            PawnLoan.objects.filter(sequence_number=4, state="CLOSED").exists()
-        )
+        released = PawnLoan.objects.get(sequence_number=4, state="CLOSED")
+        with (
+            self.assertRaisesMessage(IntegrityError, "identity cannot be changed"),
+            transaction.atomic(),
+        ):
+            PawnLoan.objects.filter(pk=released.pk).update(sequence_number=None)
         with patch(
             "django.utils.timezone.localdate",
             return_value=self.today + timedelta(days=1),
@@ -1480,7 +1491,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertNotContains(entry, 'name="product_version"')
         self.assertContains(
             entry,
-            "Rokkad assigns the next available number in this series when you save.",
+            "Rokkad assigns the next available number in this series when you save."
+            if sequence_number is None
+            else "Leave the ticket number blank to use the suggestion",
         )
         self.assertNotContains(entry, "Official number assigned at approval.")
         self.assertNotContains(entry, 'name="effective_date"')
@@ -1519,8 +1532,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 | {"action": "entry_change", "sequence_number": sequence_number},
             )
             self.assertContains(preview, f"PL-{sequence_number:05d}")
+            self.assertContains(preview, "Suggested issue date:")
             self.assertEqual(
                 preview.context["form"]["sequence_number"].value(), str(sequence_number)
+            )
+            self.assertEqual(
+                preview.context["form"]["loan_date"].value(), self.today.isoformat()
             )
             duplicate = client.post(create_url, payload | {"sequence_number": 1})
             self.assertContains(duplicate, "This ticket number is already in use.")

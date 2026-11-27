@@ -949,6 +949,7 @@ def _pawn_number_preview_context(form, *, current_state=False):
                     "value": f"{sequence.prefix}{number:0{sequence.width}d}",
                     "earliest": bounds.earliest,
                     "latest": bounds.latest,
+                    "suggested_date": bounds.latest if day is None else None,
                 }
     return {
         "number_previews": previews,

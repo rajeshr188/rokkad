@@ -93,9 +93,10 @@ Current-state corrections retain an assigned numeric ticket's printed number.
 Issue-date changes validate the reconciled neighbours under a series lock.
 An unreconciled register reports the problem instead of supplying a date bound.
 An enabled chronological register uses the configured minimum and maximum.
-New Loan accepts an optional numeric ticket and previews the date bounds
-without reserving it. A blank number selects the next sequential ticket for
-today or the lowest compatible unused ticket for an earlier date. Renewal
+New Loan accepts an optional numeric ticket and previews its date bounds and
+a suggested date. The preview leaves the entered date intact. A blank number
+selects the next sequential ticket for today or the lowest compatible unused
+ticket for an earlier date. Renewal
 issues its successor through the same rule. The legacy counter remains stored
 for compatibility but does not move on these writes.
 

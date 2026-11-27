@@ -136,13 +136,23 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
                 for label, key in TICKET_FIELD_KEYS.items()
             ),
         )
-        fields, *_ = ConfigurableDocumentRenderer._validated_context(
+        fields, sections, _ = ConfigurableDocumentRenderer._validated_context(
             payload, layout, ()
         )
         self.assertEqual(fields["loan.source_id"].value, "PawnLoan:19")
         self.assertEqual(fields["loan.register"].value, "Main register (A)")
         self.assertEqual(fields["borrower.source_id"].value, "Party:13")
         self.assertNotIn("approval.fingerprint", fields)
+        self.assertEqual(
+            sections["collateral.items"].rows[0][1:6],
+            (
+                "Description",
+                "Metal",
+                "Net weight",
+                "Purity",
+                "Appraisal",
+            ),
+        )
 
     def test_loan_ticket_contains_stable_source_verification_fixture(self):
         result = PawnLoanDocumentService.render_loan_ticket(self.loan)
