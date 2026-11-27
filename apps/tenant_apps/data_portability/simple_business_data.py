@@ -53,6 +53,10 @@ LOAN_INTEREST_POSITION_COLUMNS = (
     "interest_review_required",
 )
 LOAN_RELEASE_HOLD_COLUMNS = ("release_hold_reference", "release_hold_reason")
+LOAN_BORROWER_HANDOVER_COLUMNS = (
+    "release_borrower_collector_name",
+    "release_borrower_collector_code",
+)
 
 COLLATERAL_RELEASE_COLUMNS = ("release_item_number", "returned_at")
 COLLATERAL_INTEREST_POSITION_COLUMNS = (
@@ -115,6 +119,7 @@ SHEETS = {
         *LOAN_PAYOUT_COLUMNS,
         *LOAN_INTEREST_POSITION_COLUMNS,
         *LOAN_RELEASE_HOLD_COLUMNS,
+        *LOAN_BORROWER_HANDOVER_COLUMNS,
     ),
     "Collateral": (
         "collateral_id",
@@ -255,6 +260,12 @@ def _loan_rows(workspace_id, as_of_date, balances):
         .annotate(
             workbook_release_number=Subquery(releases.values("release_number")[:1]),
             workbook_release_date=Subquery(releases.values("effective_date")[:1]),
+            workbook_collector_name=Subquery(
+                releases.values("valuation_snapshot__borrower_handover__name")[:1]
+            ),
+            workbook_collector_code=Subquery(
+                releases.values("valuation_snapshot__borrower_handover__party_code")[:1]
+            ),
             **{
                 f"workbook_release_{field}": Subquery(releases.values(field)[:1])
                 for field in LOAN_RELEASE_FIELDS
@@ -321,6 +332,8 @@ def _loan_rows(workspace_id, as_of_date, balances):
             True if balance and balance.interest_review_required else None,
             balance.release_hold_reference if balance else "",
             balance.release_hold_reason if balance else "",
+            loan.workbook_collector_name,
+            loan.workbook_collector_code,
         )
 
 

@@ -249,8 +249,9 @@ class CurrentStateClosureForm(forms.Form):
         max_length=64,
         widget=forms.HiddenInput,
     )
-    confirmed = forms.BooleanField(
-        label="I confirm the displayed amount has been collected and all collateral is being returned."
+    expected_borrower_id = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    borrower_handover_confirmed = forms.BooleanField(
+        label="I checked the borrower's identity and pawn ticket, confirmed the displayed settlement, and handed all collateral to the borrower."
     )
 
     def __init__(self, *args, **kwargs):

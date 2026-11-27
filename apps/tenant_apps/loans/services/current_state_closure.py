@@ -190,6 +190,7 @@ def close_current_state_loan(
     expected_revision: int,
     settlement_amount: Decimal | None = None,
     expected_custody_revision: str | None = None,
+    confirmed_borrower_id: int | None = None,
     paid_by="",
 ) -> CurrentStateClosureResult:
     if actor is None:
@@ -213,6 +214,10 @@ def close_current_state_loan(
         )
     if loan.state != "ACTIVE":
         raise CurrentStateClosureError("Only an active loan can be closed.")
+    if confirmed_borrower_id is not None and confirmed_borrower_id != loan.borrower_id:
+        raise CurrentStateClosureError(
+            "The borrower changed. Review the handover again."
+        )
     today = timezone.localdate()
     try:
         balance = PawnLoanCurrentBalance.objects.select_for_update().get(loan=loan)
@@ -265,6 +270,14 @@ def close_current_state_loan(
         )
         balance.refresh_from_db()
     release_number = allocate_release_number(series=loan.series, actor=actor).value
+    borrower_handover = {}
+    if confirmed_borrower_id is not None:
+        borrower_handover = {
+            "borrower_handover": {
+                "name": loan.borrower.display_name,
+                "party_code": loan.borrower.party_code,
+            }
+        }
     release = PawnLoanRelease.objects.create(
         workspace_id=loan.workspace_id,
         loan=loan,
@@ -281,6 +294,7 @@ def close_current_state_loan(
             "balance_revision": balance.revision,
             **({"date_precision": "DAY"} if effective_date < today else {}),
             "payment_id": payment.pk if payment else None,
+            **borrower_handover,
         },
         loan_event=None,
         created_by=actor,
