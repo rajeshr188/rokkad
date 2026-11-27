@@ -210,6 +210,12 @@ class ReleaseBatchTests(WorkspaceTestCase):
         self.assertTrue(current_row["current_state"])
         self.assertEqual(current_row["amount"], loan.principal_amount - 100 + 20)
         command = self.command()
+        other_collector = command["collectors"][1] | {"loan_id": loan.pk}
+        with self.assertRaisesMessage(ValueError, "Review agent collection"):
+            complete_release_batch(
+                **(command | {"collectors": [other_collector, command["collectors"][1]]})
+            )
+        self.assertFalse(PawnLoanRelease.objects.exists())
         with patch(
             "apps.tenant_apps.loans.services.release_batches.release_pawn_loan_in_full",
             side_effect=ValueError("Second loan blocked"),

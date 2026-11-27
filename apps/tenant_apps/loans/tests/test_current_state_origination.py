@@ -1296,7 +1296,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.loan.series, minimum=1, actor=self.actor
         )
         before = sequence.next_number
-        self._owner_ui_completes_loan_journey(sequence_number=4)
+        self._owner_ui_completes_loan_journey(sequence_number=4, collect_as_agent=True)
         sequence.refresh_from_db()
         self.assertEqual(sequence.next_number, before)
         released = PawnLoan.objects.get(sequence_number=4, state="CLOSED")
@@ -2160,7 +2160,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(result, 'name="payout_review"')
         return result.context["payout_review"]
 
-    def _owner_ui_completes_loan_journey(self, *, sequence_number=None):
+    def _owner_ui_completes_loan_journey(self, *, sequence_number=None, collect_as_agent=False):
         self.start_active_trial()
         LoanEntryPreference.objects.update_or_create(
             workspace=self.tenant,
@@ -2635,7 +2635,27 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             loan.change_log.filter(metadata__authority_reference=lift["hold-reference"]).exists()
         )
         release_data["close-expected_revision"] = created.revision
-        response = client.post(detail_url, release_data)
+        if collect_as_agent:
+            agent_page = client.get(detail_url, {"tab": "payments", "action": "agent"})
+            self.assertContains(agent_page, "Release to an agent with a signed declaration")
+            agent_data = {
+                key.replace("close-", "agent-", 1): value
+                for key, value in release_data.items()
+                if key.startswith("close-") and key != "close-borrower_handover_confirmed"
+            }
+            agent_data.update({
+                "action": "close-agent",
+                "agent-agent_name": "Authorized agent",
+                "agent-agent_handover_confirmed": "on",
+            })
+            self.assertContains(
+                client.post(detail_url, agent_data), "This field is required."
+            )
+            self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
+            agent_data["agent-agent_declaration_reference"] = "Signed declaration A-20"
+            response = client.post(detail_url, agent_data)
+        else:
+            response = client.post(detail_url, release_data)
         self.assertRedirects(response, detail_url)
         loan.refresh_from_db()
         item.refresh_from_db()
@@ -2655,10 +2675,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(ticket["Content-Type"], "application/pdf")
         release = PawnLoanRelease.objects.get(loan=loan)
         self.assertEqual(release.settlement_amount, 415)
-        self.assertEqual(
-            release.valuation_snapshot["borrower_handover"],
-            {"name": loan.borrower.display_name, "party_code": loan.borrower.party_code},
-        )
+        if collect_as_agent:
+            self.assertEqual(
+                release.valuation_snapshot["agent_handover"],
+                {"name": "Authorized agent", "declaration_reference": "Signed declaration A-20"},
+            )
+        else:
+            self.assertEqual(
+                release.valuation_snapshot["borrower_handover"],
+                {"name": loan.borrower.display_name, "party_code": loan.borrower.party_code},
+            )
         self.assertEqual(release.effective_date, self.today)
         final_payment = PawnLoanPayment.objects.get(
             pk=release.valuation_snapshot["payment_id"]
@@ -2682,7 +2708,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         with fitz.open(stream=memo.content, filetype="pdf") as pdf:
             memo_text = "".join(page.get_text() for page in pdf)
         self.assertIn("Collected by", memo_text)
-        self.assertIn("Borrower identity and pawn ticket checked", memo_text)
+        if collect_as_agent:
+            self.assertIn("Authorized agent", memo_text)
+            self.assertIn("Signed declaration A-20", memo_text)
+        else:
+            self.assertIn("Borrower identity and pawn ticket checked", memo_text)
         self.assertEqual(client.get(release_url).content, memo.content)
         from apps.tenant_apps.loans.selectors.reports import (
             get_pawn_loan_reports,

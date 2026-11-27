@@ -192,6 +192,8 @@ def close_current_state_loan(
     expected_custody_revision: str | None = None,
     confirmed_borrower_id: int | None = None,
     paid_by="",
+    agent_name="",
+    agent_declaration_reference="",
 ) -> CurrentStateClosureResult:
     if actor is None:
         raise CurrentStateClosureError("Closure requires an authorized actor.")
@@ -205,6 +207,21 @@ def close_current_state_loan(
 
     loan = PawnLoan.objects.select_for_update().select_related("series").get(pk=loan_id)
     require_loan_action(loan, actor, "loan.release")
+    agent_name = str(agent_name or "").strip()
+    agent_declaration_reference = str(agent_declaration_reference or "").strip()
+    agent_handover = bool(agent_name or agent_declaration_reference)
+    if agent_handover:
+        require_loan_action(loan, actor, "workspace.settings.manage")
+        if (
+            not agent_name
+            or len(agent_name) > 255
+            or not agent_declaration_reference
+            or len(agent_declaration_reference) > 255
+            or confirmed_borrower_id is None
+        ):
+            raise CurrentStateClosureError(
+                "Enter the agent name and signed declaration reference."
+            )
     existing = PawnLoanRelease.objects.filter(
         loan=loan, request_key=request_key, loan_event__isnull=True
     ).first()
@@ -270,9 +287,16 @@ def close_current_state_loan(
         )
         balance.refresh_from_db()
     release_number = allocate_release_number(series=loan.series, actor=actor).value
-    borrower_handover = {}
-    if confirmed_borrower_id is not None:
-        borrower_handover = {
+    handover = {}
+    if agent_handover:
+        handover = {
+            "agent_handover": {
+                "name": agent_name,
+                "declaration_reference": agent_declaration_reference,
+            }
+        }
+    elif confirmed_borrower_id is not None:
+        handover = {
             "borrower_handover": {
                 "name": loan.borrower.display_name,
                 "party_code": loan.borrower.party_code,
@@ -294,7 +318,7 @@ def close_current_state_loan(
             "balance_revision": balance.revision,
             **({"date_precision": "DAY"} if effective_date < today else {}),
             "payment_id": payment.pk if payment else None,
-            **borrower_handover,
+            **handover,
         },
         loan_event=None,
         created_by=actor,

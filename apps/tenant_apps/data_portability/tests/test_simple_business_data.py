@@ -14,6 +14,7 @@ from django.urls import reverse
 from apps.tenant_apps.data_portability.simple_business_data import (
     LOAN_INTEREST_POSITION_COLUMNS,
     LOAN_BORROWER_HANDOVER_COLUMNS,
+    LOAN_AGENT_HANDOVER_COLUMNS,
     LOAN_RELEASE_HOLD_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     SHEETS,
@@ -683,6 +684,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             + len(LOAN_INTEREST_POSITION_COLUMNS)
             + len(LOAN_RELEASE_HOLD_COLUMNS)
             + len(LOAN_BORROWER_HANDOVER_COLUMNS)
+            + len(LOAN_AGENT_HANDOVER_COLUMNS)
         )
         sheet.delete_cols(len(SHEETS["Loans"]) - added_columns + 1, added_columns)
         workbook["Payments"].delete_cols(len(SHEETS["Payments"]))
@@ -814,7 +816,10 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
     def test_restore_preserves_date_only_collateral_return(self):
         self._assert_release_round_trip(returned_at=None)
 
-    def _assert_release_round_trip(self, *, returned_at):
+    def test_restore_preserves_agent_declaration_reference(self):
+        self._assert_release_round_trip(returned_at=None, agent=True)
+
+    def _assert_release_round_trip(self, *, returned_at, agent=False):
         workbook = load_workbook(BytesIO(self.workbook()))
         loan_columns = SHEETS["Loans"]
         values = {
@@ -830,7 +835,12 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             "release_interest_amount": 13,
             "release_fee_amount": 5,
         }
-        if returned_at is None:
+        if agent:
+            values |= {
+                "release_agent_name": "Recorded agent",
+                "release_agent_declaration_reference": "Paper declaration 22",
+            }
+        elif returned_at is None:
             values |= {
                 "release_borrower_collector_name": "Borrower when released",
                 "release_borrower_collector_code": "C-1",
@@ -874,10 +884,11 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 else {
                     "profile": "simple-business-data-release/1",
                     "date_precision": "DAY",
-                    "borrower_handover": {
-                        "name": "Borrower when released",
-                        "party_code": "C-1",
-                    },
+                    **(
+                        {"agent_handover": {"name": "Recorded agent", "declaration_reference": "Paper declaration 22"}}
+                        if agent
+                        else {"borrower_handover": {"name": "Borrower when released", "party_code": "C-1"}}
+                    ),
                 }
             ),
         )
@@ -897,7 +908,11 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(row["release_fee_amount"], 5)
         self.assertEqual(
             row.get("release_borrower_collector_name"),
-            "Borrower when released" if returned_at is None else None,
+            "Borrower when released" if returned_at is None and not agent else None,
+        )
+        self.assertEqual(
+            row.get("release_agent_declaration_reference"),
+            "Paper declaration 22" if agent else None,
         )
         collateral_row = exported.rows["Collateral"][0]
         self.assertEqual(collateral_row["release_item_number"], "R-00002")

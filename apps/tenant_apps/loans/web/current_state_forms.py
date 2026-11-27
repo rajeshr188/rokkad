@@ -261,6 +261,17 @@ class CurrentStateClosureForm(forms.Form):
         _style(self)
 
 
+class CurrentStateAgentClosureForm(CurrentStateClosureForm):
+    borrower_handover_confirmed = None
+    agent_name = forms.CharField(label="Agent's name", max_length=255)
+    agent_declaration_reference = forms.CharField(
+        label="Signed declaration reference", max_length=255
+    )
+    agent_handover_confirmed = forms.BooleanField(
+        label="I checked the pawn ticket, the agent's identity and authority, and their signed declaration. I confirmed the settlement and handed all collateral to this agent."
+    )
+
+
 class CurrentStateVoidPaymentForm(forms.Form):
     reason = forms.CharField(max_length=500)
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)

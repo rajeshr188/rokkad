@@ -60,6 +60,7 @@ from .simple_business_data import (
     COLLATERAL_INTEREST_POSITION_COLUMNS,
     LOAN_DESTINATION_COLUMNS,
     LOAN_BORROWER_HANDOVER_COLUMNS,
+    LOAN_AGENT_HANDOVER_COLUMNS,
     LOAN_INTEREST_POSITION_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     LOAN_RELEASE_COLUMNS,
@@ -126,7 +127,8 @@ def _sheet_rows(sheet, headers):
     if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
         headers = actual
     if sheet.title == "Loans":
-        before_handover = headers[: -len(LOAN_BORROWER_HANDOVER_COLUMNS)]
+        before_agent = headers[: -len(LOAN_AGENT_HANDOVER_COLUMNS)]
+        before_handover = before_agent[: -len(LOAN_BORROWER_HANDOVER_COLUMNS)]
         before_hold = before_handover[: -len(LOAN_RELEASE_HOLD_COLUMNS)]
         before_review = before_hold[:-1]
         before_position = before_hold[: -len(LOAN_INTEREST_POSITION_COLUMNS)]
@@ -135,6 +137,7 @@ def _sheet_rows(sheet, headers):
         before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
         if actual in (
+            before_agent,
             before_handover,
             before_hold,
             before_review,
@@ -242,7 +245,7 @@ def preview_simple_business_data(content):
         _require_references(rows)
         for row in rows["Loans"]:
             _worksheet_release_hold(row)
-            _worksheet_borrower_handover(row)
+            _worksheet_handover(row)
         return SimpleBusinessPreview(
             rows=rows, interest_positions=_interest_positions(rows)
         )
@@ -1128,17 +1131,43 @@ def _address_from_row(row, config, party):
     return None
 
 
-def _worksheet_borrower_handover(row):
-    label = f"Loan {row['loan_id']} borrower handover"
+def _worksheet_handover(row):
+    label = f"Loan {row['loan_id']} handover"
     name = _text(
         row.get("release_borrower_collector_name"), f"{label} name", maximum=255
     )
     code = _text(
         row.get("release_borrower_collector_code"), f"{label} code", maximum=32
     )
+    agent = _text(row.get("release_agent_name"), f"{label} agent name", maximum=255)
+    reference = _text(
+        row.get("release_agent_declaration_reference"),
+        f"{label} signed declaration",
+        maximum=255,
+    )
+    if agent or reference:
+        if name or code:
+            raise SimpleBusinessImportError(
+                f"{label} records both a borrower and agent as collector."
+            )
+        if (
+            not agent
+            or not reference
+            or not row.get("release_number")
+            or not row.get("release_date")
+        ):
+            raise SimpleBusinessImportError(
+                f"{label} requires a named agent, signed declaration reference and recorded release."
+            )
+        return {"agent_handover": {"name": agent, "declaration_reference": reference}}
     if not name and not code:
         return {}
-    if not name or not code or not row.get("release_number") or not row.get("release_date"):
+    if (
+        not name
+        or not code
+        or not row.get("release_number")
+        or not row.get("release_date")
+    ):
         raise SimpleBusinessImportError(
             f"{label} requires a named borrower and recorded release."
         )
@@ -1192,7 +1221,7 @@ def _release_from_row(row, config, actor, loan):
         ),
         is_full_release=_boolean(full_release, "Full release") if has_amounts else True,
         **amounts,
-        valuation_snapshot=_worksheet_borrower_handover(row),
+        valuation_snapshot=_worksheet_handover(row),
         created_by=actor,
     )
 

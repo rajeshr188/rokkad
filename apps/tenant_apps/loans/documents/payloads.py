@@ -823,9 +823,9 @@ class PawnLoanDocumentProjectionBuilder:
 
         release = restated_release(release)
         loan, event = release.loan, release.loan_event
-        borrower_handover = (getattr(release, "valuation_snapshot", None) or {}).get(
-            "borrower_handover"
-        )
+        release_facts = getattr(release, "valuation_snapshot", None) or {}
+        borrower_handover = release_facts.get("borrower_handover")
+        agent_handover = release_facts.get("agent_handover")
         paper = (
             (getattr(event, "payload", {}) or {})
             .get("release", {})
@@ -862,7 +862,7 @@ class PawnLoanDocumentProjectionBuilder:
             f"release:{release.pk}:{release.release_number}:{release_document_fingerprint(release)}",
         )
         details = cls._identity_rows(loan) + (
-            ("Document", "Release memo" if borrower_handover else "Release memo / Form H equivalent"),
+            ("Document", "Release memo" if borrower_handover or agent_handover else "Release memo / Form H equivalent"),
             ("Release source ID", f"PawnLoanRelease:{release.pk}"),
             (
                 "Document status",
@@ -913,6 +913,12 @@ class PawnLoanDocumentProjectionBuilder:
                 ("Collected by", f"{borrower_handover['name']} ({borrower_handover['party_code']})"),
                 ("Collector relationship", "Borrower"),
                 ("Collection authorization", "Borrower identity and pawn ticket checked by staff"),
+            )
+        elif agent_handover and batch_line is None:
+            details += (
+                ("Collected by", agent_handover["name"]),
+                ("Collector relationship", "Agent of the borrower"),
+                ("Collection authorization", f"Signed agent declaration {agent_handover['declaration_reference']}"),
             )
         if paper.get("profile") == "recorded-history-closure/1":
             details += (

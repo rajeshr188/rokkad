@@ -394,7 +394,10 @@ def pawn_release_memo_pdf(request, release_pk):
         source_type="PawnLoanRelease",
         source_id=release.pk,
         source_fingerprint=release_document_fingerprint(release),
-        use_fixed_layout=bool((release.valuation_snapshot or {}).get("borrower_handover")),
+        use_fixed_layout=any(
+            (release.valuation_snapshot or {}).get(key)
+            for key in ("borrower_handover", "agent_handover")
+        ),
     )
     if response is not None:
         return response
