@@ -101,6 +101,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
     def test_top_up_renewal_reviews_cash_retains_pledge_and_retries_once(self):
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            enable_chronological_tickets,
+        )
+
         self.start_active_trial()
         source = originate_current_state_loan(
             self.command(), actor=self.actor, initial_interest=20, initial_fees=5
@@ -116,6 +120,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             width=5,
             maximum_number=10000,
         )
+        enable_chronological_tickets(series, minimum=51, actor=self.actor)
         item = source.collateral_items.get()
         client = self.make_workspace_client()
         client.force_login(self.actor)
@@ -179,6 +184,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(source.current_balance.total_due, 0)
         self.assertEqual(successor.current_balance.total_due, 590)
         self.assertEqual(successor.series_id, series.pk)
+        self.assertEqual(successor.sequence_number, 51)
+        self.assertEqual(successor.loan_number, "RN-00051")
+        self.assertEqual(LoanNumberSequence.objects.get(series=series).next_number, 1)
         self.assertNotEqual(source.loan_number, successor.loan_number)
         self.assertEqual(
             renewal.valuation_snapshot["net_cash_paid_to_customer"], "75.00"
@@ -1213,6 +1221,53 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
     def test_owner_ui_completes_current_state_loan_journey(self):
+        self._owner_ui_completes_loan_journey()
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
+    def test_owner_ui_issues_chronological_ticket_and_releases_loan(self):
+        from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            enable_chronological_tickets,
+        )
+        from apps.tenant_apps.loans.services.license_series import (
+            LicenseSeriesError,
+            configure_sequence,
+        )
+
+        with self.assertRaisesMessage(TicketNumberError, "Reconcile"):
+            enable_chronological_tickets(self.loan.series, minimum=1, actor=self.actor)
+        PawnLoan.objects.filter(pk=self.loan.pk).update(sequence_number=2)
+        with self.assertRaisesMessage(TicketNumberError, "existing printed tickets"):
+            enable_chronological_tickets(self.loan.series, minimum=1, actor=self.actor)
+        PawnLoan.objects.filter(pk=self.loan.pk).update(sequence_number=1)
+        sequence = enable_chronological_tickets(
+            self.loan.series, minimum=1, actor=self.actor
+        )
+        before = sequence.next_number
+        self._owner_ui_completes_loan_journey(sequence_number=4)
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, before)
+        self.assertTrue(
+            PawnLoan.objects.filter(sequence_number=4, state="CLOSED").exists()
+        )
+        with patch(
+            "django.utils.timezone.localdate",
+            return_value=self.today + timedelta(days=1),
+        ):
+            earlier = originate_current_state_loan(self.command(), actor=self.actor)
+        self.assertEqual(earlier.sequence_number, 2)
+        with self.assertRaisesMessage(LicenseSeriesError, "prefix and padding"):
+            configure_sequence(
+                series=self.loan.series,
+                document_kind="PAWN_LOAN",
+                prefix="OTHER-",
+                actor=self.actor,
+            )
+
+    def _owner_ui_completes_loan_journey(self, *, sequence_number=None):
         self.start_active_trial()
         LoanEntryPreference.objects.update_or_create(
             workspace=self.tenant,
@@ -1263,6 +1318,22 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "collateral-0-allocated_principal": "500",
         }
         photo_bytes = bytes([255, 216, 255, 224]) + b"fixture"
+        if sequence_number is not None:
+            self.assertContains(entry, 'name="sequence_number"')
+            self.assertContains(entry, "Check ticket and date")
+            preview = client.post(
+                create_url,
+                payload
+                | {"action": "entry_change", "sequence_number": sequence_number},
+            )
+            self.assertContains(preview, f"PL-{sequence_number:05d}")
+            self.assertEqual(
+                preview.context["form"]["sequence_number"].value(), str(sequence_number)
+            )
+            duplicate = client.post(create_url, payload | {"sequence_number": 1})
+            self.assertContains(duplicate, "This ticket number is already in use.")
+            self.assertFalse(PawnLoan.objects.filter(borrower=borrower).exists())
+            payload["sequence_number"] = sequence_number
         response = client.post(
             create_url,
             {
@@ -1287,6 +1358,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             .get()
         )
         loan = created.loan
+        if sequence_number is not None:
+            self.assertEqual(loan.sequence_number, sequence_number)
+            self.assertEqual(loan.loan_number, f"PL-{sequence_number:05d}")
         detail_url = reverse(
             "workspace_loans:current_state_detail",
             kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},
@@ -1403,7 +1477,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         sequence = LoanNumberSequence.objects.get(
             series=loan.series, document_kind="PAWN_LOAN"
         )
-        next_number = sequence.next_number
+        counter_before = sequence.next_number
+        next_number = counter_before if sequence_number is None else sequence_number + 1
         reference = f"{sequence.prefix}{next_number:0{sequence.width}d}"
         paper_response = client.post(
             create_url,
@@ -1426,7 +1501,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             ).exists()
         )
         sequence.refresh_from_db()
-        self.assertEqual(sequence.next_number, next_number)
+        self.assertEqual(sequence.next_number, counter_before)
+        payload.pop("sequence_number", None)
         paper_response = client.post(
             create_url,
             {
@@ -1448,14 +1524,17 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(from_first, 'rel="next"')
         self.assertFalse(PawnLoanEvent.objects.filter(loan=paper.loan).exists())
         sequence.refresh_from_db()
-        self.assertEqual(sequence.next_number, next_number + 1)
+        expected_counter = (
+            next_number + 1 if sequence_number is None else counter_before
+        )
+        self.assertEqual(sequence.next_number, expected_counter)
         preview = client.get(create_url, {"series": loan.series_id})
         self.assertEqual(
             preview.context["selected_number_preview"]["value"],
             f"{sequence.prefix}{next_number + 1:0{sequence.width}d}",
         )
         sequence.refresh_from_db()
-        self.assertEqual(sequence.next_number, next_number + 1)
+        self.assertEqual(sequence.next_number, expected_counter)
 
         response = client.post(
             detail_url,

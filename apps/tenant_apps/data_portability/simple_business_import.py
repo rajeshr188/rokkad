@@ -374,6 +374,10 @@ def _advance_sequence(
         raise SimpleBusinessImportError(
             f"An active {document_kind} number sequence is required."
         ) from exc
+    if sequence.chronological:
+        raise SimpleBusinessImportError(
+            "Workbook restore into a chronological register is not available yet."
+        )
     largest = 0
     pattern = re.compile(rf"^{re.escape(sequence.prefix)}(\d{{{sequence.width}}})$")
     for reference in references:
@@ -414,6 +418,10 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
     if lock:
         sequences = sequences.select_for_update()
     sequence = sequences.first()
+    if sequence and sequence.chronological:
+        raise SimpleBusinessImportError(
+            "Workbook restore into a chronological register is not available yet."
+        )
     if (
         sequence is None
         or sequence.starting_number is None

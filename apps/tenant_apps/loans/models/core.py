@@ -576,6 +576,8 @@ class LoanNumberSequence(WorkspaceOwnedModel):
     )
     prefix = models.CharField(max_length=24, blank=True)
     width = models.PositiveSmallIntegerField(default=5)
+    minimum_number = models.PositiveBigIntegerField(default=1)
+    chronological = models.BooleanField(default=False, editable=False)
     next_number = models.PositiveBigIntegerField(default=1)
     starting_number = models.PositiveBigIntegerField(null=True, blank=True)
     live_start_date = models.DateField(null=True, blank=True)
@@ -624,6 +626,16 @@ class LoanNumberSequence(WorkspaceOwnedModel):
             models.CheckConstraint(
                 condition=Q(maximum_number__gt=0),
                 name="loans_sequence_max_positive",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    minimum_number__gt=0, maximum_number__gte=models.F("minimum_number")
+                ),
+                name="loans_sequence_minimum_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(chronological=False) | Q(document_kind="PAWN_LOAN"),
+                name="loans_chronological_ticket_only",
             ),
         ]
         indexes = [

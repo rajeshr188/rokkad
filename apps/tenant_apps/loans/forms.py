@@ -217,6 +217,20 @@ class PawnDraftForm(forms.Form):
             self._select_single_options()
         if automatic_product:
             del self.fields["product_version"]
+            if (
+                self.fields["series"]
+                .queryset.filter(number_sequences__chronological=True)
+                .exists()
+            ):
+                self.fields["sequence_number"] = forms.IntegerField(
+                    label=_("Ticket number"),
+                    min_value=1,
+                    max_value=9223372036854775807,
+                    required=False,
+                    help_text=_(
+                        "For chronological registers, enter the numeric part to keep a specific ticket. Leave blank for a suggestion based on the loan date."
+                    ),
+                )
         for name in ("ltv_override_ratio", "ltv_override_reason"):
             if confirm_ltv:
                 del self.fields[name]
@@ -270,7 +284,10 @@ class PawnDraftForm(forms.Form):
         from django.core.exceptions import ValidationError
         from django.db.models import Q
         from django.utils import timezone
-        from .services.number_allocation import preview_number
+        from .services.number_allocation import (
+            EarlierTicketGapsOnlyError,
+            preview_number,
+        )
         from .domain import LoanDocumentKind
 
         try:
@@ -291,6 +308,8 @@ class PawnDraftForm(forms.Form):
                     preview_number(
                         series=series, document_kind=LoanDocumentKind.PAWN_LOAN
                     )
+                except EarlierTicketGapsOnlyError:
+                    pass
                 except ValueError:
                     continue
                 candidates.append(series.pk)

@@ -5,6 +5,7 @@
   <div class="border rounded p-3 mb-3">
     <h4 class="h6"><a href="{% url 'workspace_loans:license_detail' request.workspace.slug row.series.license_id %}">{{ row.series.pawn_display_name }} · {{ row.series.license.license_number }}</a></h4>
     {% if row.loan_number %}<p>Next ticket preview: <strong>{{ row.loan_number }}</strong></p>{% endif %}
+    {% if row.numbering_note %}<p>{{ row.numbering_note }}</p>{% endif %}
     {% if row.error %}<p class="text-danger mb-0">{{ row.error }}</p>{% endif %}
     {% if row.policy %}
       <p>

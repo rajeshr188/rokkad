@@ -81,6 +81,8 @@ def claim_number(series, number, *, kind, actor, archive_ids=(), existing_loan_i
     # Check after obtaining the locks: a current-date allocator may just have
     # committed a number while this admission was waiting for its sequence.
     if kind == "PAWN_LOAN":
+        if any(seq.series_id == series.pk and seq.chronological for seq in sequences):
+            raise ValueError("Use chronological New Loan for this register.")
         if _claims is None:
             reject_existing_source(series.workspace_id, number, archive_ids=archive_ids, existing_loan_id=existing_loan_id)
         else:

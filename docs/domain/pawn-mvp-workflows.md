@@ -92,11 +92,16 @@ review-approved records. These previews cannot reserve a ticket.
 Current-state corrections retain an assigned numeric ticket's printed number.
 Issue-date changes validate the reconciled neighbours under a series lock.
 An unreconciled register reports the problem instead of supplying a date bound.
-The preview currently uses the existing range of 1 through the configured
-maximum. The new configurable minimum and the issuance path are separate work.
+An enabled chronological register uses the configured minimum and maximum.
+New Loan accepts an optional numeric ticket and previews the date bounds
+without reserving it. A blank number selects the next sequential ticket for
+today or the lowest compatible unused ticket for an earlier date. Renewal
+issues its successor through the same rule. The legacy counter remains stored
+for compatibility but does not move on these writes.
 
-Next prove a reviewed backfill, then route issuance, series
-configuration and workbook validation through one lock order and chronology
-contract. Preserve release numbering and scoped lookups and reprints while
-reviewing workspace-wide uniqueness consumers. Switch suggestions only once
-the new write boundaries are covered.
+Next implement reviewed mapping and workbook preview/apply against the shared
+chronology rule. The legacy workbook path refuses enabled chronological
+registers rather than creating incomplete numeric identities. Preserve release
+numbering, scoped lookups and reprints while reviewing workspace-wide printed
+reference uniqueness. Ordinary registers remain on the previous path until
+their reconciliation and rollout.
