@@ -135,20 +135,20 @@ def record_current_state_payment(
         if paid > outstanding:
             raise CurrentStatePaymentError(f"Payment exceeds outstanding {label}.")
 
+    allocation = None
     if projected is not None:
         balance.interest_position = store_interest_position(
             next_position, item_ids, principal_paid=principal
         )
-    payment = PawnLoanPayment.objects.create(
-        workspace_id=loan.workspace_id,
-        loan=loan,
-        payment_date=payment_date,
-        principal_paid=principal,
-        interest_paid=interest,
-        fees_paid=fees,
-        note=str(note).strip(),
-        recorded_by=actor,
-    )
+        if principal:
+            allocation = {}
+            for item_id, tranche in zip(item_ids, next_position.tranches, strict=True):
+                key = str(item_id)
+                remaining = Decimal(
+                    balance.interest_position["items"][key]["principal"]
+                )
+                if tranche.principal != remaining:
+                    allocation[key] = format(tranche.principal - remaining, "f")
     balance.principal_outstanding -= principal
     balance.interest_outstanding -= interest
     balance.fees_outstanding -= fees
@@ -156,6 +156,21 @@ def record_current_state_payment(
     balance.revision += 1
     balance.updated_by = actor
     balance.source_fingerprint = current_balance_fingerprint(balance, loan)
+    payment = PawnLoanPayment.objects.create(
+        workspace_id=loan.workspace_id,
+        loan=loan,
+        payment_date=payment_date,
+        principal_paid=principal,
+        interest_paid=interest,
+        fees_paid=fees,
+        principal_allocation=(
+            {"after": balance.source_fingerprint, "items": allocation}
+            if allocation is not None
+            else None
+        ),
+        note=str(note).strip(),
+        recorded_by=actor,
+    )
     balance.save()
     LoanChangeLog.objects.create(
         workspace_id=loan.workspace_id,
@@ -190,15 +205,16 @@ def void_current_state_payment(
     reason = str(reason).strip()
     if not reason:
         raise CurrentStatePaymentError("Voiding a payment requires a reason.")
-    payment = (
-        PawnLoanPayment.objects.select_for_update()
-        .select_related("loan")
-        .get(pk=payment_id)
+    loan_id = PawnLoanPayment.objects.values_list("loan_id", flat=True).get(
+        pk=payment_id
     )
+    loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
+    require_loan_action(loan, actor, "workspace.settings.manage")
+    if loan.state != "ACTIVE":
+        raise CurrentStatePaymentError("Only an active loan payment can be voided.")
+    payment = PawnLoanPayment.objects.select_for_update().get(pk=payment_id, loan=loan)
     if payment.status != PawnLoanPayment.Status.RECORDED:
         raise CurrentStatePaymentError("This payment is already void.")
-    loan = PawnLoan.objects.select_for_update().get(pk=payment.loan_id)
-    require_loan_action(loan, actor, "workspace.settings.manage")
     balance = _locked_current_balance(loan)
     if balance.revision != expected_revision:
         raise CurrentStatePaymentError(
@@ -206,8 +222,20 @@ def void_current_state_payment(
         )
 
     before = _values(balance)
+    interest_position_retained = None
     if payment.principal_paid and balance.interest_position is not None:
-        balance.interest_position = None
+        allocation = payment.principal_allocation
+        interest_position_retained = bool(
+            allocation and allocation["after"] == balance.source_fingerprint
+        )
+        if interest_position_retained:
+            for item_id, amount in allocation["items"].items():
+                item = balance.interest_position["items"][item_id]
+                item["principal"] = format(
+                    Decimal(item["principal"]) + Decimal(amount), "f"
+                )
+        else:
+            balance.interest_position = None
     balance.principal_outstanding += payment.principal_paid
     balance.interest_outstanding += payment.interest_paid
     balance.fees_outstanding += payment.fees_paid
@@ -232,6 +260,11 @@ def void_current_state_payment(
             "profile": "current-state-payment-void/1",
             "payment_id": payment.pk,
             "before": before,
+            **(
+                {"interest_position_retained": interest_position_retained}
+                if interest_position_retained is not None
+                else {}
+            ),
             "after": _values(balance),
         },
     )

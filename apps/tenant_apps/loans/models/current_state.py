@@ -106,6 +106,7 @@ class PawnLoanPayment(WorkspaceOwnedModel):
     principal_paid = models.DecimalField(max_digits=18, decimal_places=2, default=0)
     interest_paid = models.DecimalField(max_digits=18, decimal_places=2, default=0)
     fees_paid = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    principal_allocation = models.JSONField(null=True, blank=True, editable=False)
     note = models.CharField(max_length=500, blank=True, default="")
     status = models.CharField(
         max_length=10,

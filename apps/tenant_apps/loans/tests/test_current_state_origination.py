@@ -1897,7 +1897,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         new_loan.current_balance.refresh_from_db()
         self.assertEqual(new_loan.current_balance.interest_outstanding, 0)
         self.assertEqual(new_loan.current_balance.revision, 1)
-        record_current_state_payment(
+        mixed_payment = record_current_state_payment(
             new_loan.pk,
             actor=self.actor,
             payment_date=self.today,
@@ -1920,6 +1920,34 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         quote = client.get(detail_url, {"payoff_date": quote_date.isoformat()})
         self.assertEqual(quote.context["suggested_interest"], Decimal("0.62"))
         self.assertEqual(quote.context["estimated_payoff"], Decimal("451.62"))
+        void_response = client.post(
+            reverse(
+                "workspace_loans:current_state_payment_void",
+                args=[self.tenant.slug, new_loan.pk, mixed_payment.pk],
+            ),
+            {"reason": "Wrong receipt", "expected_revision": balance.revision},
+        )
+        self.assertEqual(void_response.status_code, 302)
+        mixed_payment.refresh_from_db()
+        self.assertEqual(mixed_payment.status, "VOID")
+        balance.refresh_from_db()
+        self.assertEqual(balance.principal_outstanding, 500)
+        self.assertEqual(balance.interest_outstanding, Decimal("1.23"))
+        self.assertEqual(
+            Decimal(balance.interest_position["items"][str(silver.pk)]["principal"]),
+            100,
+        )
+        after_void = client.get(detail_url, {"payoff_date": quote_date.isoformat()})
+        self.assertEqual(after_void.context["estimated_payoff"], Decimal("502.46"))
+        record_current_state_payment(
+            new_loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=50,
+            interest_paid=Decimal("0.23"),
+            expected_revision=balance.revision,
+        )
+        balance.refresh_from_db()
         with patch("django.utils.timezone.localdate", return_value=quote_date):
             settlement = {
                 "actor": self.actor,
