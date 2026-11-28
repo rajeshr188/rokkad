@@ -287,11 +287,36 @@ separate directories for the baseline and the updated run.
 Counts exclude typing, photo selection, test navigation and PDF machine
 reads. The test checks keyboard focus and viewport overflow for the loan
 journey. Live counter timing, touch behavior and screen-reader output
-remain to be verified. The next sample starts at the loan search and
-compares the route from a found ticket to payoff, receipts and release.
+remain to be verified.
 
 Both baseline journeys and all seven final PostgreSQL and Chromium checks
 passed. On each updated viewport the full error summary was in view.
 Tab selected its link and Enter focused the invalid principal input. The
 ledger kept only valid payments and the existing void. The failed entry
 recorded no receipt.
+
+The next sample starts with the exact ticket in Loans. Search, open the
+result, choose Check payoff for a date and submit it. The mobile baseline
+lost the ticket filter on submit and required opening Documents & history
+after the handover to find the memo. The payoff form now carries the
+Workspace-scoped return link. A successful handover opens Documents &
+history at the release memo and the matching receipt when money was
+collected. Back to results preserves the search and status filter. Closed
+loans appear under All statuses or Closed. Captures
+and navigation assertions are in
+`.tmp/pawn-product-simplification-20261129/ticket-search/`.
+
+The corrected-release case now distinguishes a repeat of the same reviewed
+handover from a fresh handover after a correction. The new release receives
+its own number. The reversed release and receipt remain in history. The
+regression covers an earlier saved release and handovers both with and
+without a payment. Twenty-one PostgreSQL checks passed, including the
+positive payoff estimate, ordinary and exceptional handovers, and the
+bulk-release suite.
+
+Both final Chromium journeys passed at 390 and 1440 pixels. The memo and
+receipt were visible immediately after saving. Focus landed on the release
+confirmation and Tab reached the memo. The receipt PDF showed INR 400
+for the released ticket. Back to results kept the number and the All
+statuses filter. The next counter sample covers historical loan entry
+and a selected bulk release.

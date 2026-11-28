@@ -25,6 +25,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanCurrentBalance,
     PawnLoanPayment,
 )
+from apps.tenant_apps.loans.selectors.loan_cash import current_release_payment
 from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
 from apps.tenant_apps.loans.selectors.monitoring_inputs import (
     resolve_monitoring_valuation_inputs,
@@ -500,7 +501,7 @@ def detail(request, pk):
                                 notice for notice in claimants.cleaned_data if notice
                             ],
                         }
-                    close_current_state_loan(
+                    result = close_current_state_loan(
                         loan.pk,
                         actor=request.user,
                         effective_date=form.cleaned_data["effective_date"],
@@ -530,10 +531,17 @@ def detail(request, pk):
                         auction_clearance_reference=form.cleaned_data.get(
                             "auction_clearance_reference", ""
                         ),
-                        request_key=f"current-state-close:{loan.pk}",
+                        request_key=None,
                     )
                     messages.success(request, "Loan closed and collateral returned.")
-                    return _detail_url(request, loan)
+                    return redirect(
+                        reverse(
+                            "workspace_loans:current_state_detail",
+                            args=[request.loans_workspace.slug, loan.pk],
+                            query={"tab": "documents", "release": result.release.pk},
+                            fragment="release-complete",
+                        )
+                    )
             elif action in {"place-release-hold", "lift-release-hold"}:
                 form = CurrentStateReleaseHoldForm(request.POST, prefix="hold")
                 forms["release_hold_form"] = form
@@ -620,6 +628,19 @@ def detail(request, pk):
         active_tab = "payments"
     elif request.POST.get("action") == "position-correction":
         active_tab = "overview"
+    releases = loan.releases.order_by("-pk").select_related("reversal")
+    completed_release = None
+    release_id = request.GET.get("release")
+    if active_tab == "documents" and loan.state == "CLOSED" and release_id:
+        completed_release = next(
+            (
+                release for release in releases
+                if str(release.pk) == release_id
+                and release.loan_event_id is None
+                and not getattr(release, "reversal", None)
+            ),
+            None,
+        )
     payout = retained_payout(loan)
     interest_terms = loan.agreed_interest_terms or retained_agreed_interest(
         loan, payout
@@ -707,7 +728,11 @@ def detail(request, pk):
             "can_view_loan_health": request.loans_workspace_access.can(
                 LOANS_SETUP_ACTION
             ),
-            "releases": loan.releases.order_by("-pk"),
+            "releases": releases,
+            "completed_release": completed_release,
+            "completed_release_payment": (
+                current_release_payment(completed_release) if completed_release else None
+            ),
             "recent_changes": _recent_changes(loan),
             "issued_tickets": (
                 LoanDocumentIssue.objects.filter(

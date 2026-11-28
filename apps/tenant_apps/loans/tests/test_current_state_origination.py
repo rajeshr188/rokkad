@@ -1343,6 +1343,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 balance.refresh_from_db()
                 previous_position = balance.interest_position
                 due = balance.total_due
+                loan_url = reverse(
+                    "workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk]
+                )
+                handover = client.get(loan_url, {"tab": "payments", "action": "close"})
+                handover_data = {
+                    f"close-{field}": value
+                    for field, value in handover.context["closure_form"].initial.items()
+                } | {"action": "close", "close-borrower_handover_confirmed": "on"}
+
                 def create_release(**fields):
                     if older_release:
                         fields["valuation_snapshot"].pop("position_before")
@@ -1351,11 +1360,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 with patch.object(PawnLoanRelease.objects, "create", side_effect=create_release):
                     release = close_current_state_loan(
                         loan.pk, actor=self.actor, effective_date=self.today,
-                        request_key=f"false-release-{loan.pk}", expected_revision=balance.revision,
+                        request_key=f"current-state-close:{loan.pk}" if due else None,
+                        expected_revision=balance.revision,
                         settlement_amount=due,
                         expected_custody_revision=release_custody_revision(loan.collateral_items.all()),
                         confirmed_borrower_id=loan.borrower_id,
                     ).release
+                self.assertRedirects(
+                    client.post(loan_url, handover_data),
+                    f"{loan_url}?tab=documents&release={release.pk}#release-complete",
+                )
                 args = [self.tenant.slug, release.pk]
                 detail_url = reverse("workspace_loans:pawn_release_detail", args=args)
                 url = reverse("workspace_loans:pawn_release_correct", args=args)
@@ -1388,6 +1402,33 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 report = get_owner_report(section="cash_daybook", as_of_date=self.today, start_date=self.today, query=loan.loan_number)
                 self.assertIn("Release recorded by mistake", str(report["rows"]))
                 self.assertEqual(report["totals"][4], previous_payment, report["warnings"])
+                if not older_release:
+                    self.assertContains(
+                        client.post(loan_url, handover_data),
+                        "The loan balance changed" if due else "That release was corrected",
+                    )
+                    handover = client.get(loan_url, {"tab": "payments", "action": "close"})
+                    new_data = handover_data | {
+                        f"close-{field}": value
+                        for field, value in handover.context["closure_form"].initial.items()
+                    }
+                    completed = client.post(loan_url, new_data)
+                    new_release = loan.releases.exclude(pk=release.pk).get()
+                    completed_url = f"{loan_url}?tab=documents&release={new_release.pk}#release-complete"
+                    self.assertRedirects(completed, completed_url)
+                    self.assertRedirects(client.post(loan_url, new_data), completed_url)
+                    self.assertNotEqual(new_release.release_number, release.release_number)
+                    self.assertEqual(loan.releases.count(), 2)
+                    self.assertContains(client.get(detail_url), "Reversed")
+                    completed_page = client.get(completed_url)
+                    if due:
+                        self.assertContains(completed_page, "Open payment receipt")
+                    else:
+                        self.assertContains(completed_page, "No payment was recorded at handover.")
+                    self.assertNotContains(
+                        client.get(loan_url, {"tab": "documents", "release": release.pk}),
+                        "Open release memo",
+                    )
 
     def test_owner_can_correct_current_position_and_collateral_with_one_revision(self):
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
@@ -3416,8 +3457,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertFalse(loan.current_state_payments.exists())
         auction.refresh_from_db()
         self.assertEqual(auction.state, "IN_PROGRESS")
-        self.assertRedirects(client.post(detail_url, data), detail_url)
+        finished = client.post(detail_url, data)
         release = loan.releases.get()
+        self.assertRedirects(
+            finished, f"{detail_url}?tab=documents&release={release.pk}#release-complete"
+        )
         auction.refresh_from_db()
         self.assertEqual(auction.state, "CANCELLED")
         self.assertEqual(auction.cancellation_reason, "Redeemed before sale")
@@ -3495,8 +3539,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             data["ownership-others-0-expected_delivery_on"] = (
                 self.today + timedelta(days=7)
             ).isoformat()
-            self.assertRedirects(client.post(url, data), url)
+            finished = client.post(url, data)
             release = loan.releases.get()
+            self.assertRedirects(
+                finished, f"{url}?tab=documents&release={release.pk}#release-complete"
+            )
             snapshot = release.valuation_snapshot["ownership_handover"]
             self.assertEqual(
                 snapshot["borrower_notice"]["registered_post_reference"], "Post O-22"
@@ -4340,9 +4387,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             args=[self.tenant.slug, new_loan.pk],
         )
         quote_date = anniversary(self.today, 2)
-        quote = client.get(detail_url, {"payoff_date": quote_date.isoformat()})
+        results_url = reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
+        origin = f"{results_url}?q={new_loan.loan_number}"
+        quote = client.get(
+            detail_url, {"payoff_date": quote_date.isoformat(), "return_to": origin}
+        )
         self.assertEqual(quote.context["suggested_interest"], Decimal("2.46"))
         self.assertEqual(quote.context["estimated_payoff"], Decimal("502.46"))
+        self.assertContains(quote, f'name="return_to" value="{origin}"', html=False)
         new_loan.current_balance.refresh_from_db()
         self.assertEqual(new_loan.current_balance.interest_outstanding, 0)
         self.assertEqual(new_loan.current_balance.revision, 1)
@@ -5190,7 +5242,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             response = client.post(detail_url, lost_ticket_data)
         else:
             response = client.post(detail_url, release_data)
-        self.assertRedirects(response, detail_url)
+        release = PawnLoanRelease.objects.get(loan=loan)
+        self.assertRedirects(
+            response, f"{detail_url}?tab=documents&release={release.pk}#release-complete"
+        )
         loan.refresh_from_db()
         item.refresh_from_db()
         self.assertEqual(loan.state, "CLOSED")
@@ -5207,7 +5262,6 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         ticket = client.get(ticket_url)
         self.assertEqual(ticket.status_code, 200)
         self.assertEqual(ticket["Content-Type"], "application/pdf")
-        release = PawnLoanRelease.objects.get(loan=loan)
         self.assertEqual(release.settlement_amount, 415)
         if assignment:
             self.assertEqual(
