@@ -22,6 +22,12 @@ from original principal, flag unconfirmed earlier cash and report net
 renewal top-ups. Twenty-two PostgreSQL tests passed for the pledge book,
 cross-report cash reconciliation, and saved reprint preservation.
 
+The loan cash daybook provides period reconciliation for one selected
+licence and date range, with advances, receipt allocations and renewal
+cash separated in the screen and export. Tests verify missing amounts,
+licence scope and business dates. Thirty-six focused PostgreSQL tests
+passed.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

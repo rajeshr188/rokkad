@@ -335,6 +335,50 @@ class OwnerReportTests(WorkspaceTestCase):
             loan.pk, [r["loan_id"] for r in self.report("cash_daybook")["rows"]]
         )
 
+    def test_daybook_reconciles_licence_period_on_screen_and_in_export(self):
+        self.data["events"] = [self.row(amount="500")]
+        loan, _, _ = self.admit()
+        other_licence = self.make_snapshot(number="OTHER-1").loan
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        screen = reverse("workspace_loans:pawn_loan_reports", args=[self.tenant.slug])
+        export = reverse(
+            "workspace_loans:pawn_loan_report_export",
+            args=[self.tenant.slug, "cash_daybook", "csv"],
+        )
+        filters = dict(
+            license=loan.license_id,
+            from_date=(self.day - timedelta(days=45)).isoformat(),
+            as_of=self.today.isoformat(),
+        )
+        response = client.get(screen, dict(section="cash_daybook", **filters))
+        self.assertContains(response, "Period reconciliation")
+        self.assertNotContains(response, other_licence.loan_number)
+        report = response.context["owner_report"]
+        self.assertEqual({row["loan_id"] for row in report["rows"]} & {loan.pk, other_licence.pk}, {loan.pk})
+        figures = {label: (amount, missing) for label, amount, missing in report["details"]}
+        advances = "Known original principal backed by a confirmed payout (INR)"
+        # prepare_history retains the original source event as well as the admitted pledge.
+        self.assertEqual(figures[advances], (20000, 0))
+        self.assertEqual(figures["Known principal received (INR)"], (300, 0))
+        self.assertEqual(figures["Known interest received (INR)"], (200, 0))
+        exported = client.get(export, filters)
+        self.assertEqual(exported.status_code, 200)
+        rows = list(csv.reader(io.StringIO(exported.content.decode("utf-8-sig"))))
+        self.assertEqual(
+            [Decimal(row[1]) for row in rows if row[0] == advances], [Decimal("20000")]
+        )
+        receipts = client.get(
+            screen,
+            dict(section="cash_daybook", **(filters | {"from_date": self.row()["date"]})),
+        )
+        figures = {
+            label: (amount, missing)
+            for label, amount, missing in receipts.context["owner_report"]["details"]
+        }
+        self.assertEqual(figures[advances], (0, 0))
+        self.assertEqual(figures["Known principal received (INR)"], (300, 0))
+
     def test_ageing_uses_existing_collection_reader_and_keeps_both_month_columns(self):
         loan, _, _ = self.admit()
         report = self.report("interest_ageing")
@@ -357,6 +401,9 @@ class OwnerReportTests(WorkspaceTestCase):
             row["cells"][4] for row in report["rows"] if row["cells"][4] is not None
         )
         self.assertEqual(cash_in, 2000, report["rows"])
+        figures = {label: (amount, missing) for label, amount, missing in report["details"]}
+        self.assertEqual(figures["Known cash received at renewal (INR)"], (2000, 0))
+        self.assertEqual(figures["Known principal received (INR)"], (0, 1))
         metrics = {
             r["cells"][0]: r["cells"][1]
             for r in self.report("monthly_business")["rows"]

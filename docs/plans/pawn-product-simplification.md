@@ -115,8 +115,19 @@ cash totals unavailable. The renewal case separates ₹490 carried principal
 from ₹75 net cash. The tests include the working report, generated PDF,
 saved reprint hash and physical page mapping.
 
-Continue with a by-licence period reconciliation using the underlying
-advances and receipts. Keep net renewal cash, missing allocations, and
-voids awaiting cash confirmation visible at review. Use those sample
-results to select an output while the authority confirms the prescribed
-cashbook, return format and deadline.
+The loan cash daybook now shows **Period reconciliation** for the selected
+licence and date range. It reuses the source rows and carries confirmed
+advance principal, known principal and interest receipts, and renewal cash
+into the same export. In the fictional cross-month fixture the selected
+licence showed ₹20,000 in advances and a ₹500 receipt split into ₹300
+principal and ₹200 interest. Another licence was excluded. Moving the
+start date past the advances retained the receipt and excluded the
+payouts. Separate cases verified unconfirmed earlier cash, missing renewal
+allocations, voids and renewal cash recorded once across two series.
+Thirty-six PostgreSQL tests passed for owner reports and current-state
+sources. The report supports reconciliation against the underlying records
+while the prescribed cashbook, return format and deadline await review.
+
+Next, trace the particulars and source evidence available for a scoped
+redemption receipt. Keep the existing issued release PDFs and physical
+handover evidence protected while the prescribed output is reviewed.

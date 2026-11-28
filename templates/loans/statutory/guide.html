@@ -55,7 +55,7 @@
 <section id="cash-and-returns" class="card mb-4"><div class="card-body">
 <h2 class="h5">Cash reconciliation and half-yearly returns</h2>
 <ol>
-  <li>Open the <a href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}?section=cash_daybook">loan cash daybook</a> and select the licence and business dates. Check payouts and receipts against their source records. Investigate unresolved entries and voids before using the totals.</li>
+  <li>Open the <a href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}?section=cash_daybook">loan cash daybook</a> and select the licence and business dates. Use <strong>Period reconciliation</strong> to compare advances, receipts and renewal cash with the source records. Investigate unresolved entries and voids before using the totals.</li>
   <li>In the licence’s cashbook, reconcile the opening cash, actual cash movements including non-loan items, and counted closing cash. Check bank and UPI movements against their statements.</li>
   <li>Cross-check available figures in the <a href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}?section=monthly_business">monthly business statement</a> against the pledge book and receipts. Review renewals and missing amounts before preparing a return. Confirm the reporting period, form and filing procedure with the licensing authority.</li>
 </ol>
