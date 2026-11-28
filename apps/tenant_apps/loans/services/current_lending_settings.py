@@ -25,7 +25,6 @@ from .economic_policies import (
     _require_scope_ids,
 )
 
-
 POLICY_FIELDS = (
     "default_tenure_months",
     "valuation_method",
@@ -158,9 +157,7 @@ def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id
         source = (
             "Register"
             if scope[1] is not None
-            else "Licence"
-            if scope[0] is not None
-            else "Workspace"
+            else "Licence" if scope[0] is not None else "Workspace"
         )
         row = settings.get(scope)
         local_values = {}

@@ -87,9 +87,12 @@ def _execute(job):
         auction_evidence=auction_evidence,
     )
     if job.operation == job.Operation.EXPORT:
-        return export_simple_business_data(
-            workspace_id=job.workspace_id, include_auction_evidence=auction_evidence
-        ), {}
+        return (
+            export_simple_business_data(
+                workspace_id=job.workspace_id, include_auction_evidence=auction_evidence
+            ),
+            {},
+        )
     config = SimpleBusinessImportConfig(**job.parameters)
     if config.workspace_id != job.workspace_id:
         raise PermissionDenied("Workbook destination does not match its Workspace.")

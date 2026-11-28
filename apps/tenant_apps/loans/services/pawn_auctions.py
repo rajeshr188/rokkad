@@ -65,9 +65,16 @@ class PawnAuctionError(ValueError):
 
 
 def open_pawn_loan_auction(loan):
-    return loan.auctions.filter(
-        state__in=(PawnLoanAuctionState.INITIATED.value, PawnLoanAuctionState.IN_PROGRESS.value)
-    ).order_by("-attempt_number").first()
+    return (
+        loan.auctions.filter(
+            state__in=(
+                PawnLoanAuctionState.INITIATED.value,
+                PawnLoanAuctionState.IN_PROGRESS.value,
+            )
+        )
+        .order_by("-attempt_number")
+        .first()
+    )
 
 
 def _current_balance(loan):
@@ -83,11 +90,17 @@ def pawn_auction_on_hold(loan):
 
 
 def completed_auction_shortfall(loan):
-    return loan.auctions.filter(state="COMPLETED", current_state_sale__shortfall__isnull=False).first()
+    return loan.auctions.filter(
+        state="COMPLETED", current_state_sale__shortfall__isnull=False
+    ).first()
 
 
 def current_pawn_auction_eligible_on(loan):
-    return loan.loan_date + relativedelta(months=max(12, loan.tenure_months)) + timedelta(days=8)
+    return (
+        loan.loan_date
+        + relativedelta(months=max(12, loan.tenure_months))
+        + timedelta(days=8)
+    )
 
 
 @dataclass(frozen=True)
@@ -129,14 +142,21 @@ def initiate_pawn_loan_auction(
     if loan.state != PawnLoanState.ACTIVE.value:
         raise PawnAuctionError("Only an active PawnLoan can enter auction recovery.")
     if pawn_auction_on_hold(loan):
-        raise PawnAuctionError("Auction is on hold. Resolve the release hold on the loan first.")
+        raise PawnAuctionError(
+            "Auction is on hold. Resolve the release hold on the loan first."
+        )
     notice_date = timezone.localdate()
     if scheduled_date <= notice_date:
         raise PawnAuctionError("Auction date must be after the notice date.")
     current_balance = _current_balance(loan)
     if current_balance:
-        if not current_balance.total_due or notice_date < current_pawn_auction_eligible_on(loan):
-            raise PawnAuctionError("The pledge is not eligible for auction after its redemption and grace period.")
+        if (
+            not current_balance.total_due
+            or notice_date < current_pawn_auction_eligible_on(loan)
+        ):
+            raise PawnAuctionError(
+                "The pledge is not eligible for auction after its redemption and grace period."
+            )
     else:
         _servicing_coverage(loan, notice_date)
         try:
@@ -150,7 +170,9 @@ def initiate_pawn_loan_auction(
         except ObjectDoesNotExist as exc:
             raise PawnAuctionError(str(exc)) from exc
         if not balance.is_overdue:
-            raise PawnAuctionError("Only an overdue PawnLoan can enter auction recovery.")
+            raise PawnAuctionError(
+                "Only an overdue PawnLoan can enter auction recovery."
+            )
     if open_pawn_loan_auction(loan):
         raise PawnAuctionError("This PawnLoan already has an active auction process.")
     collateral = tuple(PawnCollateralItem.objects.select_for_update().filter(loan=loan))
@@ -208,8 +230,13 @@ def start_pawn_loan_auction(auction_id: int, *, actor) -> PawnLoanAuction:
     _require_administrator(actor, auction.workspace)
     balance = _current_balance(auction.loan)
     if balance:
-        if not balance.total_due or timezone.localdate() < current_pawn_auction_eligible_on(auction.loan):
-            raise PawnAuctionError("The pledge is not eligible for auction after its redemption and grace period.")
+        if (
+            not balance.total_due
+            or timezone.localdate() < current_pawn_auction_eligible_on(auction.loan)
+        ):
+            raise PawnAuctionError(
+                "The pledge is not eligible for auction after its redemption and grace period."
+            )
     else:
         _servicing_coverage(auction.loan, timezone.localdate())
     from .statutory_notices import require_statutory_readiness
@@ -267,7 +294,13 @@ def _cancel_auction(auction, *, reason, actor, metadata=None):
     auction.save(
         update_fields=["state", "cancelled_at", "cancellation_reason", "updated_at"]
     )
-    _audit(auction, PawnLoanEventKind.AUCTION_CANCELLED, actor, reason=reason, metadata=metadata)
+    _audit(
+        auction,
+        PawnLoanEventKind.AUCTION_CANCELLED,
+        actor,
+        reason=reason,
+        metadata=metadata,
+    )
     return auction
 
 
@@ -288,15 +321,27 @@ def complete_pawn_loan_auction(
     buyer_reference = str(buyer_reference or "").strip()
     if not buyer_name:
         raise PawnAuctionError("Auction completion requires the buyer name.")
-    if auction.current_state_sale or (_current_balance(loan) and not auction.loan_event_id):
-        if auction.state not in (PawnLoanAuctionState.COMPLETED.value, PawnLoanAuctionState.IN_PROGRESS.value):
+    if auction.current_state_sale or (
+        _current_balance(loan) and not auction.loan_event_id
+    ):
+        if auction.state not in (
+            PawnLoanAuctionState.COMPLETED.value,
+            PawnLoanAuctionState.IN_PROGRESS.value,
+        ):
             raise PawnAuctionError("Only an auction in progress can be completed.")
         if pawn_auction_on_hold(loan):
-            raise PawnAuctionError("Auction is on hold. Resolve the release hold on the loan first.")
+            raise PawnAuctionError(
+                "Auction is on hold. Resolve the release hold on the loan first."
+            )
         if current_sale is None:
-            raise PawnAuctionError("Record the actual sale and signed auctioneer evidence.")
+            raise PawnAuctionError(
+                "Record the actual sale and signed auctioneer evidence."
+            )
         return _complete_current_state_sale(
-            auction, buyer_name=buyer_name, buyer_reference=buyer_reference, actor=actor,
+            auction,
+            buyer_name=buyer_name,
+            buyer_reference=buyer_reference,
+            actor=actor,
             **current_sale,
         )
     if auction.state == PawnLoanAuctionState.COMPLETED.value:
@@ -453,7 +498,9 @@ def complete_pawn_loan_auction(
     auction.loan_event = event
     auction.catch_up_accrual = catch_up
     auction.save()
-    _dispose_auction_collateral(auction, collateral, effective_date=effective_date, actor=actor)
+    _dispose_auction_collateral(
+        auction, collateral, effective_date=effective_date, actor=actor
+    )
     loan.state = PawnLoanState.CLOSED.value
     loan.updated_by = actor
     loan.save(update_fields=["state", "updated_by", "updated_at"])
@@ -484,13 +531,32 @@ def complete_pawn_loan_auction(
 
 
 def _complete_current_state_sale(
-    auction, *, buyer_name, buyer_reference, effective_date, gross_proceeds,
-    sale_costs, sale_cost_reference, sale_reference, paid_by, expected_revision, actor,
-    pawnbroker_is_buyer=False, received_on=None, received_amount=None, remittance_reference="",
-    principal_applied=None, interest_applied=None, fees_applied=None,
+    auction,
+    *,
+    buyer_name,
+    buyer_reference,
+    effective_date,
+    gross_proceeds,
+    sale_costs,
+    sale_cost_reference,
+    sale_reference,
+    paid_by,
+    expected_revision,
+    actor,
+    pawnbroker_is_buyer=False,
+    received_on=None,
+    received_amount=None,
+    remittance_reference="",
+    principal_applied=None,
+    interest_applied=None,
+    fees_applied=None,
 ):
     from .current_state_closure import check_current_state_release_readiness
-    from .current_state_payments import _invalidate_monitoring, current_balance_fingerprint, record_current_state_payment
+    from .current_state_payments import (
+        _invalidate_monitoring,
+        current_balance_fingerprint,
+        record_current_state_payment,
+    )
     from .statutory_notices import require_statutory_readiness
 
     loan = auction.loan
@@ -503,21 +569,37 @@ def _complete_current_state_sale(
     sale_reference = str(sale_reference or "").strip()
     sale_cost_reference = str(sale_cost_reference or "").strip()
     if gross <= 0 or costs > gross:
-        raise PawnAuctionError("Gross proceeds must be positive and cover the sale costs.")
+        raise PawnAuctionError(
+            "Gross proceeds must be positive and cover the sale costs."
+        )
     if not sale_reference or (costs and not sale_cost_reference):
-        raise PawnAuctionError("Record the signed sale reference and any sale-cost evidence.")
-    if max(map(len, (sale_reference, sale_cost_reference, buyer_name))) > 255 or len(buyer_reference) > 120:
+        raise PawnAuctionError(
+            "Record the signed sale reference and any sale-cost evidence."
+        )
+    if (
+        max(map(len, (sale_reference, sale_cost_reference, buyer_name))) > 255
+        or len(buyer_reference) > 120
+    ):
         raise PawnAuctionError("One of the sale references or names is too long.")
     remittance = None
     previous = auction.current_state_sale or {}
     legacy_receipt = bool(
-        previous.get("payment_id") and "receipt_at_sale_entry" not in previous
-        and not received_on and received_amount is None and not remittance_reference
+        previous.get("payment_id")
+        and "receipt_at_sale_entry" not in previous
+        and not received_on
+        and received_amount is None
+        and not remittance_reference
     )
-    if not legacy_receipt and (received_on or received_amount is not None or paid_by or remittance_reference):
+    if not legacy_receipt and (
+        received_on or received_amount is not None or paid_by or remittance_reference
+    ):
         remittance = _remittance_evidence(
-            sale_date=effective_date, net_proceeds=gross - costs, received_on=received_on,
-            received_amount=received_amount, paid_by=paid_by, remittance_reference=remittance_reference,
+            sale_date=effective_date,
+            net_proceeds=gross - costs,
+            received_on=received_on,
+            received_amount=received_amount,
+            paid_by=paid_by,
+            remittance_reference=remittance_reference,
         )
     evidence = {
         "effective_date": effective_date.isoformat(),
@@ -534,7 +616,11 @@ def _complete_current_state_sale(
     if any(value is not None for value in amounts):
         allocation = tuple(
             _sale_amount(value if value is not None else 0, label)
-            for value, label in zip(amounts, ("Principal applied", "Interest applied", "Fees applied"), strict=True)
+            for value, label in zip(
+                amounts,
+                ("Principal applied", "Interest applied", "Fees applied"),
+                strict=True,
+            )
         )
         evidence["allocation"] = [str(amount) for amount in allocation]
     if legacy_receipt:
@@ -546,41 +632,67 @@ def _complete_current_state_sale(
             or auction.buyer_name != buyer_name
             or auction.buyer_reference != buyer_reference
         ):
-            raise PawnAuctionError("Completed auction instructions do not match recorded evidence.")
+            raise PawnAuctionError(
+                "Completed auction instructions do not match recorded evidence."
+            )
         return PawnAuctionCompletionResult(loan, auction, None, True)
     if auction.state != PawnLoanAuctionState.IN_PROGRESS.value:
         raise PawnAuctionError("Only an auction in progress can be completed.")
     require_statutory_readiness(auction, as_of_date=effective_date)
     if effective_date < current_pawn_auction_eligible_on(loan):
-        raise PawnAuctionError("The sale date falls within the redemption or grace period.")
+        raise PawnAuctionError(
+            "The sale date falls within the redemption or grace period."
+        )
     balance = PawnLoanCurrentBalance.objects.select_for_update().get(loan=loan)
     if balance.revision != expected_revision:
         raise PawnAuctionError("The recorded debt changed. Review the sale again.")
-    collateral = tuple(PawnCollateralItem.objects.select_for_update().filter(loan=loan).order_by("pk"))
-    check_current_state_release_readiness(loan, balance, collateral, effective_date=effective_date)
+    collateral = tuple(
+        PawnCollateralItem.objects.select_for_update().filter(loan=loan).order_by("pk")
+    )
+    check_current_state_release_readiness(
+        loan, balance, collateral, effective_date=effective_date
+    )
     debt = balance.total_due
     if not debt:
-        raise PawnAuctionError("The recorded debt is already settled. Review redemption before sale.")
+        raise PawnAuctionError(
+            "The recorded debt is already settled. Review redemption before sale."
+        )
     if pawnbroker_is_buyer and gross <= debt:
-        raise PawnAuctionError("The pawnbroker’s highest bid must exceed the amount due.")
+        raise PawnAuctionError(
+            "The pawnbroker’s highest bid must exceed the amount due."
+        )
     net = gross - costs
     recovery = min(net, debt)
     shortfall = debt - recovery
-    accepted = (balance.principal_outstanding, balance.interest_outstanding, balance.fees_outstanding)
+    accepted = (
+        balance.principal_outstanding,
+        balance.interest_outstanding,
+        balance.fees_outstanding,
+    )
     if shortfall and allocation is None:
-        raise PawnAuctionError("Enter how the net proceeds were split between principal, interest and fees to record the shortfall.")
+        raise PawnAuctionError(
+            "Enter how the net proceeds were split between principal, interest and fees to record the shortfall."
+        )
     if allocation is not None and (
         sum(allocation) != recovery
         or any(applied > due for applied, due in zip(allocation, accepted, strict=True))
     ):
-        raise PawnAuctionError("The split must match the applied proceeds and fit the recorded debt in each category.")
+        raise PawnAuctionError(
+            "The split must match the applied proceeds and fit the recorded debt in each category."
+        )
     principal, interest, fees = allocation if allocation is not None else accepted
     payment = None
     if remittance and recovery:
         payment = record_current_state_payment(
-            loan.pk, actor=actor, payment_date=received_on, principal_paid=principal,
-            interest_paid=interest, fees_paid=fees, recognize_interest=False,
-            expected_revision=expected_revision, paid_by=remittance["paid_by"],
+            loan.pk,
+            actor=actor,
+            payment_date=received_on,
+            principal_paid=principal,
+            interest_paid=interest,
+            fees_paid=fees,
+            recognize_interest=False,
+            expected_revision=expected_revision,
+            paid_by=remittance["paid_by"],
             note=f"Auction proceeds applied to debt ({auction.auction_number})",
         )
         balance.refresh_from_db()
@@ -605,43 +717,84 @@ def _complete_current_state_sale(
         **({"shortfall": str(shortfall)} if shortfall else {}),
     }
     auction.save()
-    _dispose_auction_collateral(auction, collateral, effective_date=effective_date, actor=actor)
+    _dispose_auction_collateral(
+        auction, collateral, effective_date=effective_date, actor=actor
+    )
     loan.state = PawnLoanState.ACTIVE.value if shortfall else PawnLoanState.CLOSED.value
     loan.updated_by = actor
     loan.save(update_fields=["state", "updated_by", "updated_at"])
     balance.position_date = effective_date
     balance.interest_position = None
     balance.source_fingerprint = current_balance_fingerprint(balance, loan)
-    balance.save(update_fields=[
-        "principal_outstanding", "interest_outstanding", "fees_outstanding", "position_date",
-        "revision", "updated_by", "interest_position", "source_fingerprint", "updated_at",
-    ])
+    balance.save(
+        update_fields=[
+            "principal_outstanding",
+            "interest_outstanding",
+            "fees_outstanding",
+            "position_date",
+            "revision",
+            "updated_by",
+            "interest_position",
+            "source_fingerprint",
+            "updated_at",
+        ]
+    )
     _invalidate_monitoring(loan)
     _audit(
-        auction, PawnLoanEventKind.AUCTION_COMPLETED, actor,
-        from_state=PawnLoanState.ACTIVE.value, to_state=loan.state,
-        metadata={"payment_id": payment.pk if payment else None, "sale_date": effective_date.isoformat()},
+        auction,
+        PawnLoanEventKind.AUCTION_COMPLETED,
+        actor,
+        from_state=PawnLoanState.ACTIVE.value,
+        to_state=loan.state,
+        metadata={
+            "payment_id": payment.pk if payment else None,
+            "sale_date": effective_date.isoformat(),
+        },
     )
     return PawnAuctionCompletionResult(loan, auction, None)
 
 
-def _remittance_evidence(*, sale_date, net_proceeds, received_on, received_amount, paid_by, remittance_reference):
-    if type(received_on) is not date or not sale_date <= received_on <= timezone.localdate():
-        raise PawnAuctionError("Enter the actual receipt date between the sale date and today.")
+def _remittance_evidence(
+    *,
+    sale_date,
+    net_proceeds,
+    received_on,
+    received_amount,
+    paid_by,
+    remittance_reference,
+):
+    if (
+        type(received_on) is not date
+        or not sale_date <= received_on <= timezone.localdate()
+    ):
+        raise PawnAuctionError(
+            "Enter the actual receipt date between the sale date and today."
+        )
     amount = _sale_amount(received_amount, "Net amount received")
     if net_proceeds <= 0:
         raise PawnAuctionError("This sale has no net proceeds to remit.")
     if amount != net_proceeds:
-        raise PawnAuctionError("The amount received must match net proceeds. Review any difference separately.")
+        raise PawnAuctionError(
+            "The amount received must match net proceeds. Review any difference separately."
+        )
     paid_by = str(paid_by or "").strip()
     reference = str(remittance_reference or "").strip()
     if not paid_by or not reference or max(len(paid_by), len(reference)) > 255:
-        raise PawnAuctionError("Record the remitter and receipt reference, up to 255 characters each.")
-    return {"received_on": received_on.isoformat(), "amount": str(amount), "paid_by": paid_by, "reference": reference}
+        raise PawnAuctionError(
+            "Record the remitter and receipt reference, up to 255 characters each."
+        )
+    return {
+        "received_on": received_on.isoformat(),
+        "amount": str(amount),
+        "paid_by": paid_by,
+        "reference": reference,
+    }
 
 
 @transaction.atomic
-def record_auction_remittance(auction_id, *, actor, received_on, received_amount, paid_by, remittance_reference):
+def record_auction_remittance(
+    auction_id, *, actor, received_on, received_amount, paid_by, remittance_reference
+):
     from .action_access import require_loan_action
 
     auction = _locked_auction(auction_id)
@@ -649,8 +802,13 @@ def record_auction_remittance(auction_id, *, actor, received_on, received_amount
     loan = auction.loan
     require_loan_action(loan, actor, "loan.repay")
     sale = auction.current_state_sale
-    if auction.state != "COMPLETED" or not sale or (
-        loan.state != "CLOSED" and not (loan.state == "ACTIVE" and sale.get("shortfall"))
+    if (
+        auction.state != "COMPLETED"
+        or not sale
+        or (
+            loan.state != "CLOSED"
+            and not (loan.state == "ACTIVE" and sale.get("shortfall"))
+        )
     ):
         raise PawnAuctionError("Record the completed current-state sale first.")
     if sale.get("payment_id"):
@@ -658,22 +816,36 @@ def record_auction_remittance(auction_id, *, actor, received_on, received_amount
     remittance = _remittance_evidence(
         sale_date=date.fromisoformat(sale["effective_date"]),
         net_proceeds=Decimal(sale["gross_proceeds"]) - Decimal(sale["sale_costs"]),
-        received_on=received_on, received_amount=received_amount, paid_by=paid_by,
+        received_on=received_on,
+        received_amount=received_amount,
+        paid_by=paid_by,
         remittance_reference=remittance_reference,
     )
     if existing := auction.current_state_remittance:
         if any(existing.get(key) != value for key, value in remittance.items()):
-            raise PawnAuctionError("The proceeds already have different recorded receipt evidence.")
+            raise PawnAuctionError(
+                "The proceeds already have different recorded receipt evidence."
+            )
         return auction
     payment = PawnLoanPayment.objects.create(
-        workspace=auction.workspace, loan=loan, payment_date=received_on,
-        principal_paid=auction.principal_amount, interest_paid=auction.interest_amount,
-        fees_paid=auction.fee_amount, recorded_by=actor, paid_by=remittance["paid_by"],
+        workspace=auction.workspace,
+        loan=loan,
+        payment_date=received_on,
+        principal_paid=auction.principal_amount,
+        interest_paid=auction.interest_amount,
+        fees_paid=auction.fee_amount,
+        recorded_by=actor,
+        paid_by=remittance["paid_by"],
         note=f"Auction proceeds applied to debt ({auction.auction_number})",
     )
     auction.current_state_remittance = {**remittance, "payment_id": payment.pk}
     auction.save(update_fields=["current_state_remittance", "updated_at"])
-    _audit(auction, PawnLoanEventKind.REPAYMENT_RECORDED, actor, metadata=auction.current_state_remittance)
+    _audit(
+        auction,
+        PawnLoanEventKind.REPAYMENT_RECORDED,
+        actor,
+        metadata=auction.current_state_remittance,
+    )
     return auction
 
 
@@ -683,8 +855,15 @@ def _sale_amount(value, label):
         cents = amount.quantize(Decimal("0.01"))
     except (ValueError, TypeError, InvalidOperation) as exc:
         raise PawnAuctionError(f"{label} must be a valid amount.") from exc
-    if not amount.is_finite() or amount != cents or cents < 0 or cents >= Decimal("10000000000000000"):
-        raise PawnAuctionError(f"{label} must be a nonnegative amount with up to two decimal places.")
+    if (
+        not amount.is_finite()
+        or amount != cents
+        or cents < 0
+        or cents >= Decimal("10000000000000000")
+    ):
+        raise PawnAuctionError(
+            f"{label} must be a nonnegative amount with up to two decimal places."
+        )
     return cents
 
 
@@ -739,7 +918,9 @@ def reverse_pawn_loan_auction(
     if not reason:
         raise PawnAuctionError("Auction reversal requires a reason.")
     if auction.current_state_sale:
-        raise PawnAuctionError("Review the recorded sale and actual custody before correcting this auction.")
+        raise PawnAuctionError(
+            "Review the recorded sale and actual custody before correcting this auction."
+        )
     try:
         existing = auction.reversal
     except ObjectDoesNotExist:

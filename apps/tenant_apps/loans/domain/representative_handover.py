@@ -9,12 +9,16 @@ def representative_handover_evidence(
         "bond_reference": bond_reference,
     }
     evidence = {
-        field: value for field, raw in fields.items() if (value := str(raw or "").strip())
+        field: value
+        for field, raw in fields.items()
+        if (value := str(raw or "").strip())
     }
     if not evidence:
         return {}
     if not evidence.get("name") or any(len(value) > 255 for value in evidence.values()):
-        raise ValueError("Enter the representative’s name and references up to 255 characters.")
+        raise ValueError(
+            "Enter the representative’s name and references up to 255 characters."
+        )
     references = evidence.keys() - {"name"}
     if references not in (
         {"court_order_reference"},

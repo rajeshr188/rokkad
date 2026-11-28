@@ -14,10 +14,7 @@ from apps.tenant_apps.loans.domain.interest import calculate_period_interest
 from apps.tenant_apps.loans.domain.monthly_contract import charge_count
 from apps.tenant_apps.loans.selectors.servicing_contract import get_servicing_position
 
-
-COMPOUND_PAYOFF_MESSAGE = (
-    "Confirm outstanding interest from the compound agreement before using this balance to settle."
-)
+COMPOUND_PAYOFF_MESSAGE = "Confirm outstanding interest from the compound agreement before using this balance to settle."
 
 
 def _opening_position(loan, items, *, require_full_advance=True):

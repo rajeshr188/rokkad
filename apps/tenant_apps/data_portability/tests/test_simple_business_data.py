@@ -643,9 +643,9 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         sheet.cell(
             row=2, column=columns.index("advance_interest_deducted") + 1
         ).value = 0
-        sheet.cell(
-            row=2, column=columns.index("fees_deducted_at_payout") + 1
-        ).value = 1.2345
+        sheet.cell(row=2, column=columns.index("fees_deducted_at_payout") + 1).value = (
+            1.2345
+        )
         period_cell = sheet.cell(
             row=2, column=columns.index("advance_interest_periods") + 1
         )
@@ -801,8 +801,12 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         workbook = load_workbook(BytesIO(self.workbook()))
         index = SHEETS["Loans"].index("interest_review_required") + 1
         workbook["Loans"].cell(2, index, True)
-        workbook["Loans"].cell(2, SHEETS["Loans"].index("release_hold_reference") + 1, "Authority order 17")
-        workbook["Loans"].cell(2, SHEETS["Loans"].index("release_hold_reason") + 1, "Delivery restricted")
+        workbook["Loans"].cell(
+            2, SHEETS["Loans"].index("release_hold_reference") + 1, "Authority order 17"
+        )
+        workbook["Loans"].cell(
+            2, SHEETS["Loans"].index("release_hold_reason") + 1, "Delivery restricted"
+        )
         content = BytesIO()
         workbook.save(content)
         apply_simple_business_data(
@@ -816,7 +820,9 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             export_simple_business_data(workspace_id=self.tenant.pk)
         )
         self.assertIs(exported.rows["Loans"][0]["interest_review_required"], True)
-        self.assertEqual(exported.rows["Loans"][0]["release_hold_reason"], "Delivery restricted")
+        self.assertEqual(
+            exported.rows["Loans"][0]["release_hold_reason"], "Delivery restricted"
+        )
 
     def test_restore_can_save_a_release_with_no_valuation_snapshot(self):
         self._assert_release_round_trip(returned_at=native.timezone.now())
@@ -833,7 +839,10 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
     def test_restore_preserves_representative_court_order(self):
         self._assert_release_round_trip(
             returned_at=None,
-            representative={"name": "Legal collector", "court_order_reference": "Order R-23"},
+            representative={
+                "name": "Legal collector",
+                "court_order_reference": "Order R-23",
+            },
         )
 
     def test_restore_preserves_representative_declaration_and_bond(self):
@@ -877,20 +886,32 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 "borrower_notice": {
                     "registered_post_reference": "Post O-22",
                     "posted_on": (self.today - timedelta(days=24)).isoformat(),
-                    "expected_delivery_on": (self.today - timedelta(days=22)).isoformat(),
+                    "expected_delivery_on": (
+                        self.today - timedelta(days=22)
+                    ).isoformat(),
                 },
-                "claimant_notices": [{
-                    "recipient": "Other claimant",
-                    "registered_post_reference": "Post O-23",
-                    "posted_on": (self.today - timedelta(days=17)).isoformat(),
-                    "expected_delivery_on": (self.today - timedelta(days=15)).isoformat(),
-                }],
+                "claimant_notices": [
+                    {
+                        "recipient": "Other claimant",
+                        "registered_post_reference": "Post O-23",
+                        "posted_on": (self.today - timedelta(days=17)).isoformat(),
+                        "expected_delivery_on": (
+                            self.today - timedelta(days=15)
+                        ).isoformat(),
+                    }
+                ],
             },
         )
 
     def _assert_release_round_trip(
-        self, *, returned_at, agent=False, lost_ticket=False, representative=None,
-        assignment=None, ownership=None,
+        self,
+        *,
+        returned_at,
+        agent=False,
+        lost_ticket=False,
+        representative=None,
+        assignment=None,
+        ownership=None,
     ):
         import json
 
@@ -910,18 +931,26 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             "release_fee_amount": 5,
         }
         if ownership:
-            values.update({
-                LOAN_OWNERSHIP_HANDOVER_COLUMN: json.dumps(ownership),
-                "loan_date": self.today - timedelta(days=25),
-            })
+            values.update(
+                {
+                    LOAN_OWNERSHIP_HANDOVER_COLUMN: json.dumps(ownership),
+                    "loan_date": self.today - timedelta(days=25),
+                }
+            )
         elif assignment:
-            values.update({
-                f"release_assignment_{field}": value for field, value in assignment.items()
-            })
+            values.update(
+                {
+                    f"release_assignment_{field}": value
+                    for field, value in assignment.items()
+                }
+            )
         elif representative:
-            values.update({
-                f"release_representative_{field}": value for field, value in representative.items()
-            })
+            values.update(
+                {
+                    f"release_representative_{field}": value
+                    for field, value in representative.items()
+                }
+            )
         elif agent:
             values |= {
                 "release_agent_name": "Recorded agent",
@@ -976,7 +1005,9 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             )
         snapshot = {}
         if returned_at is None:
-            snapshot.update(profile="simple-business-data-release/1", date_precision="DAY")
+            snapshot.update(
+                profile="simple-business-data-release/1", date_precision="DAY"
+            )
             if ownership:
                 snapshot["ownership_handover"] = ownership
             elif assignment:
@@ -1021,7 +1052,10 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             row.get("release_lost_ticket_security_reference"),
             "Security L-21" if lost_ticket else None,
         )
-        for column in (*LOAN_REPRESENTATIVE_HANDOVER_COLUMNS, *LOAN_ASSIGNMENT_HANDOVER_COLUMNS):
+        for column in (
+            *LOAN_REPRESENTATIVE_HANDOVER_COLUMNS,
+            *LOAN_ASSIGNMENT_HANDOVER_COLUMNS,
+        ):
             self.assertEqual(row.get(column), values.get(column))
         if ownership:
             self.assertEqual(json.loads(row[LOAN_OWNERSHIP_HANDOVER_COLUMN]), ownership)

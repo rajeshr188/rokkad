@@ -8,7 +8,13 @@ from django.test import TransactionTestCase
 from apps.orgs.models import Company
 from apps.tenancy.context import workspace_context
 
-from apps.tenant_apps.loans.models import LoanLicense, LoanSeries, PawnMetalInterestRatePolicy, LoanOriginationSettings, PawnLendingSettings
+from apps.tenant_apps.loans.models import (
+    LoanLicense,
+    LoanSeries,
+    PawnMetalInterestRatePolicy,
+    LoanOriginationSettings,
+    PawnLendingSettings,
+)
 
 
 class LoansRLSIsolationTests(TransactionTestCase):
@@ -19,12 +25,16 @@ class LoansRLSIsolationTests(TransactionTestCase):
         quoted_role = connection.ops.quote_name(cls.runtime_role)
         tables = ", ".join(
             connection.ops.quote_name(model._meta.db_table)
-            for model in (LoanLicense, LoanSeries, PawnMetalInterestRatePolicy, LoanOriginationSettings, PawnLendingSettings)
+            for model in (
+                LoanLicense,
+                LoanSeries,
+                PawnMetalInterestRatePolicy,
+                LoanOriginationSettings,
+                PawnLendingSettings,
+            )
         )
         with connection.cursor() as cursor:
-            cursor.execute(
-                f"CREATE ROLE {quoted_role} NOLOGIN NOSUPERUSER NOBYPASSRLS"
-            )
+            cursor.execute(f"CREATE ROLE {quoted_role} NOLOGIN NOSUPERUSER NOBYPASSRLS")
             cursor.execute(f"GRANT USAGE ON SCHEMA public TO {quoted_role}")
             cursor.execute(
                 f"GRANT SELECT, INSERT, UPDATE, DELETE ON {tables} TO {quoted_role}"
@@ -34,7 +44,9 @@ class LoansRLSIsolationTests(TransactionTestCase):
             )
 
         suffix = uuid.uuid4().hex[:12]
-        owner = get_user_model().objects.create_user(username=f"loans-rls-owner-{suffix}")
+        owner = get_user_model().objects.create_user(
+            username=f"loans-rls-owner-{suffix}"
+        )
         cls.first_workspace = Company.objects.create(
             schema_name=f"loans-rls-one-{suffix}",
             name=f"Loans RLS One {suffix}",
@@ -115,13 +127,22 @@ class LoansRLSIsolationTests(TransactionTestCase):
     def test_photo_settings_are_forced_workspace_scoped(self):
         with workspace_context(self.first_workspace.pk):
             self._assume_runtime_role()
-            row = LoanOriginationSettings.objects.create(workspace=self.first_workspace, require_collateral_photos=True)
+            row = LoanOriginationSettings.objects.create(
+                workspace=self.first_workspace, require_collateral_photos=True
+            )
             with self.assertRaises(DatabaseError), transaction.atomic():
-                LoanOriginationSettings.objects.bulk_create([LoanOriginationSettings(workspace=self.second_workspace)])
+                LoanOriginationSettings.objects.bulk_create(
+                    [LoanOriginationSettings(workspace=self.second_workspace)]
+                )
         with workspace_context(self.second_workspace.pk):
             self._assume_runtime_role()
             self.assertFalse(LoanOriginationSettings.objects.filter(pk=row.pk).exists())
-            self.assertEqual(LoanOriginationSettings.objects.filter(pk=row.pk).update(require_collateral_photos=False), 0)
+            self.assertEqual(
+                LoanOriginationSettings.objects.filter(pk=row.pk).update(
+                    require_collateral_photos=False
+                ),
+                0,
+            )
         with transaction.atomic():
             self._assume_runtime_role()
             self.assertEqual(LoanOriginationSettings.objects.count(), 0)
@@ -129,20 +150,38 @@ class LoansRLSIsolationTests(TransactionTestCase):
     def test_bulk_series_rate_scope_guard_and_rls(self):
         with transaction.atomic():
             self._assume_runtime_role()
-            self.assertEqual(PawnMetalInterestRatePolicy.objects.count(),0)
+            self.assertEqual(PawnMetalInterestRatePolicy.objects.count(), 0)
         with workspace_context(self.first_workspace.pk):
             self._assume_runtime_role()
-            for workspace, license in ((self.first_workspace,self.second_license),
-                                       (self.second_workspace,self.first_license)):
+            for workspace, license in (
+                (self.first_workspace, self.second_license),
+                (self.second_workspace, self.first_license),
+            ):
                 with self.assertRaises(DatabaseError), transaction.atomic():
-                    PawnMetalInterestRatePolicy.objects.bulk_create([PawnMetalInterestRatePolicy(
-                        workspace=workspace, license=license, series_id=self.first_series_id,
-                        metal="GOLD", monthly_interest_rate="1.1", effective_from=date(2026,9,25))])
+                    PawnMetalInterestRatePolicy.objects.bulk_create(
+                        [
+                            PawnMetalInterestRatePolicy(
+                                workspace=workspace,
+                                license=license,
+                                series_id=self.first_series_id,
+                                metal="GOLD",
+                                monthly_interest_rate="1.1",
+                                effective_from=date(2026, 9, 25),
+                            )
+                        ]
+                    )
             with transaction.atomic():
-                row=PawnMetalInterestRatePolicy.objects.create(workspace=self.first_workspace,
-                    license=self.first_license, series_id=self.first_series_id,
-                    metal="GOLD",monthly_interest_rate="1.1",effective_from=date(2026,9,25))
-                self.assertTrue(PawnMetalInterestRatePolicy.objects.filter(pk=row.pk).exists())
+                row = PawnMetalInterestRatePolicy.objects.create(
+                    workspace=self.first_workspace,
+                    license=self.first_license,
+                    series_id=self.first_series_id,
+                    metal="GOLD",
+                    monthly_interest_rate="1.1",
+                    effective_from=date(2026, 9, 25),
+                )
+                self.assertTrue(
+                    PawnMetalInterestRatePolicy.objects.filter(pk=row.pk).exists()
+                )
                 transaction.set_rollback(True)
 
     @classmethod

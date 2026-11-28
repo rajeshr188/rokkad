@@ -393,16 +393,18 @@ def pawn_loan_create(request):
         PawnCurrentStateConfirmationForm(
             completion_data,
             recorded_terms=form.recorded_terms,
-            initial={
-                name: request.POST.get(name)
-                for name in (
-                    PawnCurrentStateConfirmationForm.balance_fields
-                    + PawnCurrentStateConfirmationForm.calculation_fields
-                    + PawnCurrentStateConfirmationForm.payout_fields
-                )
-            }
-            if form.recorded_terms and completion_data is None
-            else None,
+            initial=(
+                {
+                    name: request.POST.get(name)
+                    for name in (
+                        PawnCurrentStateConfirmationForm.balance_fields
+                        + PawnCurrentStateConfirmationForm.calculation_fields
+                        + PawnCurrentStateConfirmationForm.payout_fields
+                    )
+                }
+                if form.recorded_terms and completion_data is None
+                else None
+            ),
         )
         if current_state
         else PawnImmediateCompletionForm(
@@ -1038,9 +1040,7 @@ def _pawn_number_preview_context(form, *, current_state=False, entry_changing=Fa
                     form.data = form.data.copy()
                     form.data["sequence_number"] = ""
             try:
-                number = form.fields["sequence_number"].clean(
-                    entered_number
-                )
+                number = form.fields["sequence_number"].clean(entered_number)
                 day = (
                     None
                     if number is not None

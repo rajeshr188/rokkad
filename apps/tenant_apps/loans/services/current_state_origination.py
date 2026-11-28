@@ -260,7 +260,11 @@ def _activate_new_current_state_loan(
             "balance_id": balance.pk,
             "position_date": balance_date.isoformat(),
             "principal": format(balance.principal_outstanding, "f"),
-            **({"original_appraisals": original_appraisals} if original_appraisals else {}),
+            **(
+                {"original_appraisals": original_appraisals}
+                if original_appraisals
+                else {}
+            ),
             "interest": format(balance.interest_outstanding, "f"),
             "fees": format(balance.fees_outstanding, "f"),
             **payout,

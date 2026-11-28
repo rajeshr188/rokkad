@@ -112,15 +112,25 @@ def _current_release_particulars(release):
     snapshot = release.valuation_snapshot or {}
     batch_line = getattr(release, "batch_line", None)
     collector = next(
-        (snapshot[key]["name"] for key in (
-            "borrower_handover", "agent_handover", "representative_handover",
-            "assignment_handover", "ownership_handover",
-        ) if snapshot.get(key)),
+        (
+            snapshot[key]["name"]
+            for key in (
+                "borrower_handover",
+                "agent_handover",
+                "representative_handover",
+                "assignment_handover",
+                "ownership_handover",
+            )
+            if snapshot.get(key)
+        ),
         batch_line.collector_name if batch_line else UNKNOWN,
     )
     label = "Redemption" if release.is_full_release else "Partial collateral release"
     day = display_date(release.effective_date)
-    return f"{day} {label}; release {release.release_number}", f"{day} {collector}; address {UNKNOWN}"
+    return (
+        f"{day} {label}; release {release.release_number}",
+        f"{day} {collector}; address {UNKNOWN}",
+    )
 
 
 def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None):
@@ -222,7 +232,9 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         principal = loan.principal_amount
         loan_day, number = loan.loan_date, loan.loan_number
         tenure = (
-            f"{loan.tenure_months} months" if loan.tenure_months is not None else UNKNOWN
+            f"{loan.tenure_months} months"
+            if loan.tenure_months is not None
+            else UNKNOWN
         )
         source_label = f"Imported closed position {opening.pk}"
         warnings.append(
@@ -260,7 +272,11 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         warnings.append(
             "Imported opening: complete earlier payments and dated original valuation are not established. Reconcile the legacy pledge book."
         )
-    elif not origins and current_balance and current_balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE:
+    elif (
+        not origins
+        and current_balance
+        and current_balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE
+    ):
         current_origin = True
         source = {"monthly_interest_rate": loan.monthly_interest_rate}
         origin = next(iter(loan.register_current_origins), None)
@@ -282,7 +298,9 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         loan_day, number = loan.loan_date, loan.loan_number
         tenure = f"{loan.tenure_months} months"
         source_label = f"Accepted current-state agreement {loan.pk}"
-        warnings.append("Review the accepted agreement and article particulars against the source. Earlier receipts may be incomplete.")
+        warnings.append(
+            "Review the accepted agreement and article particulars against the source. Earlier receipts may be incomplete."
+        )
     else:
         # Retain an explicit row for legacy/native contracts lacking snapshots.
         source = {}
@@ -304,7 +322,11 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         None,
     )
     fields = (ticket.source_snapshot or {}).get("fields", {}) if ticket else {}
-    borrower = fields.get("borrower.name") or (fields.get("borrower.display") if current_origin else None) or UNKNOWN
+    borrower = (
+        fields.get("borrower.name")
+        or (fields.get("borrower.display") if current_origin else None)
+        or UNKNOWN
+    )
     address = fields.get("borrower.address") or UNKNOWN
     if opening and not snapshot and imported_particulars:
         borrower = imported_particulars["borrower"] or UNKNOWN
@@ -370,7 +392,9 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
     if any(i.get("latest_appraised_value") is None for i in items) or not items:
         warnings.append("Original article valuation is missing for one or more items.")
     payments = [
-        (e.effective_date, _event_line(e, reversed_ids)) for e in events if e.event_kind in COLLECTIONS
+        (e.effective_date, _event_line(e, reversed_ids))
+        for e in events
+        if e.event_kind in COLLECTIONS
     ]
     payments.extend(
         (payment.payment_date, _current_payment_line(payment, cutoff))
@@ -418,9 +442,12 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
 
                 warnings.append(correction_label(e))
             if e.event_kind == "RENEWAL_SETTLEMENT" and cash:
-                payments.append((e.effective_date,
-                    f"{display_date(e.effective_date)} Renewal receipt: {_money(cash['cash_received'])}; cash paid {_money(cash['cash_paid'])}; principal paid {_money(cash['principal_paid'])}; interest settled {_money(cash['interest_settled'])} including offset {_money(cash['interest_offset'])}; principal carried {_money(cash['principal_carried'])}; gross new advance {_money(cash['gross_advance'])}"
-                ))
+                payments.append(
+                    (
+                        e.effective_date,
+                        f"{display_date(e.effective_date)} Renewal receipt: {_money(cash['cash_received'])}; cash paid {_money(cash['cash_paid'])}; principal paid {_money(cash['principal_paid'])}; interest settled {_money(cash['interest_settled'])} including offset {_money(cash['interest_offset'])}; principal carried {_money(cash['principal_carried'])}; gross new advance {_money(cash['gross_advance'])}",
+                    )
+                )
                 if cash["custody"] == "RETURNED_REPLEDGED":
                     closures.append(
                         f"{display_date(e.effective_date)} Returned and repledged to successor loan; event {e.pk}"
@@ -436,9 +463,12 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
             if e.event_kind == "RENEWAL_SETTLEMENT" and e.payload.get(
                 "recorded_admission"
             ):
-                payments.append((e.effective_date,
-                    f"{display_date(e.effective_date)} Renewal receipt: {_money(renewal['amount_received'])} (principal {_money(renewal['principal_paid'])}, interest {_money(e.payload['values']['interest'])}); principal carried {_money(renewal['successor_principal'])}"
-                ))
+                payments.append(
+                    (
+                        e.effective_date,
+                        f"{display_date(e.effective_date)} Renewal receipt: {_money(renewal['amount_received'])} (principal {_money(renewal['principal_paid'])}, interest {_money(e.payload['values']['interest'])}); principal carried {_money(renewal['successor_principal'])}",
+                    )
+                )
             warnings.append(
                 f"{display_date(e.effective_date)} {e.event_kind.replace('_', ' ').lower()} event {e.pk}; not treated as a cash receipt or physical redemption."
             )
@@ -496,7 +526,9 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         )
         recipients.append(f"{display_date(e.effective_date)} {name}; address {UNKNOWN}")
     for release in loan.register_releases:
-        if release.loan_event_id is not None or not getattr(release, "register_has_returned_items", False):
+        if release.loan_event_id is not None or not getattr(
+            release, "register_has_returned_items", False
+        ):
             continue
         detail, recipient = _current_release_particulars(release)
         closures.append(detail)
@@ -509,7 +541,9 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
             recipients.append(f"{sold} {auction.buyer_name}; address {UNKNOWN}")
     successor = getattr(loan, "renewal_as_source", None) if current_balance else None
     if successor and successor.is_current_state and successor.renewal_date <= cutoff:
-        closures.append(f"{display_date(successor.renewal_date)} Renewal {successor.renewal_number}; collateral retained in successor pledge")
+        closures.append(
+            f"{display_date(successor.renewal_date)} Renewal {successor.renewal_number}; collateral retained in successor pledge"
+        )
     preceding = getattr(loan, "origin_renewal", None) if current_origin else None
     if preceding and preceding.is_current_state:
         payout = preceding.valuation_snapshot.get("net_cash_paid_to_customer")
@@ -522,7 +556,9 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
     )
     blockers = []
     if closed_position is not None:
-        blockers.append("Original article particulars require paper-book reconciliation.")
+        blockers.append(
+            "Original article particulars require paper-book reconciliation."
+        )
     elif not snapshot and not opening and not recorded_renewal and not current_origin:
         blockers.append("Unsupported origination or renewal evidence.")
     if snapshot and (len(native) > 1 or snapshot.loan_event_id in reversed_ids):
@@ -544,7 +580,9 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         tenure=tenure,
         descriptions="\n".join(descriptions) or UNKNOWN,
         valuations="\n".join(valuations) or UNKNOWN,
-        payments="\n".join(line for _, line in sorted(payments, key=lambda entry: entry[0])),
+        payments="\n".join(
+            line for _, line in sorted(payments, key=lambda entry: entry[0])
+        ),
         closures="\n".join(closures),
         owner=UNKNOWN,
         recipients="\n".join(recipients),
@@ -596,10 +634,12 @@ def pledge_book_report(
     )
     opening = origins.filter(event_kind="MIGRATION_OPENING", effective_date__lte=cutoff)
     selected = base.filter(
-        Exists(native) | (Exists(opening) & Q(loan_date__range=(start, end)))
+        Exists(native)
+        | (Exists(opening) & Q(loan_date__range=(start, end)))
         | Q(
             current_balance__source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
-            state__in=("ACTIVE", "CLOSED"), loan_date__range=(start, end),
+            state__in=("ACTIVE", "CLOSED"),
+            loan_date__range=(start, end),
         )
     )
     eligible_ids = selected.values("pk")
@@ -673,9 +713,9 @@ def check_working_report_unchanged(report, *, workspace):
         or PawnLoanEvent.objects.filter(
             workspace=workspace, loan_id__in=ids, created_at__gte=started
         ).exists()
-        or PawnLoanPayment.objects.filter(workspace=workspace, loan_id__in=ids).filter(
-            Q(recorded_at__gte=started) | Q(voided_at__gte=started)
-        ).exists()
+        or PawnLoanPayment.objects.filter(workspace=workspace, loan_id__in=ids)
+        .filter(Q(recorded_at__gte=started) | Q(voided_at__gte=started))
+        .exists()
         or LoanChangeLog.objects.filter(
             workspace=workspace,
             loan_id__in=ids,
@@ -704,7 +744,13 @@ def _entry_batches(workspace, ids, *, start, end, cutoff):
 def _load_entries(workspace, ids, *, start, end, cutoff):
     loans = list(
         PawnLoan.objects.filter(workspace=workspace, pk__in=ids)
-        .select_related("series__license", "disbursal_snapshot", "current_balance", "origin_renewal", "renewal_as_source")
+        .select_related(
+            "series__license",
+            "disbursal_snapshot",
+            "current_balance",
+            "origin_renewal",
+            "renewal_as_source",
+        )
         .prefetch_related(
             "series__number_sequences",
             Prefetch(
@@ -727,17 +773,25 @@ def _load_entries(workspace, ids, *, start, end, cutoff):
                 "releases",
                 queryset=PawnLoanRelease.objects.select_related("batch_line")
                 .filter(effective_date__lte=cutoff)
-                .annotate(register_has_returned_items=Exists(PawnLoanReleaseItem.objects.filter(release_id=OuterRef("pk")))),
+                .annotate(
+                    register_has_returned_items=Exists(
+                        PawnLoanReleaseItem.objects.filter(release_id=OuterRef("pk"))
+                    )
+                ),
                 to_attr="register_releases",
             ),
             Prefetch(
                 "current_state_payments",
-                queryset=PawnLoanPayment.objects.filter(payment_date__lte=cutoff).order_by("payment_date", "pk"),
+                queryset=PawnLoanPayment.objects.filter(
+                    payment_date__lte=cutoff
+                ).order_by("payment_date", "pk"),
                 to_attr="register_current_payments",
             ),
             Prefetch(
                 "auctions",
-                queryset=PawnLoanAuction.objects.filter(state="COMPLETED", current_state_sale__isnull=False),
+                queryset=PawnLoanAuction.objects.filter(
+                    state="COMPLETED", current_state_sale__isnull=False
+                ),
                 to_attr="register_current_auctions",
             ),
             Prefetch(
@@ -750,7 +804,8 @@ def _load_entries(workspace, ids, *, start, end, cutoff):
         )
     )
     current = [
-        loan for loan in loans
+        loan
+        for loan in loans
         if getattr(loan, "current_balance", None)
         and loan.current_balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE
     ]

@@ -96,8 +96,11 @@ def release_document_fingerprint(release):
         handover = {
             key: snapshot[key]
             for key in (
-                "borrower_handover", "agent_handover", "representative_handover",
-                "assignment_handover", "ownership_handover",
+                "borrower_handover",
+                "agent_handover",
+                "representative_handover",
+                "assignment_handover",
+                "ownership_handover",
             )
             if snapshot.get(key)
         }

@@ -21,7 +21,9 @@ from .release_batches import MAX_BATCH_LOANS
 MAX_SELECTED_LOANS = MAX_BATCH_LOANS
 
 
-def loan_selection_actions(loan, *, has_items, has_outstanding_items, pledge_sold=False):
+def loan_selection_actions(
+    loan, *, has_items, has_outstanding_items, pledge_sold=False
+):
     """Shared coarse eligibility, never a replacement for command validation."""
     actions = set()
     if loan.state == "ACTIVE" and has_outstanding_items and not pledge_sold:

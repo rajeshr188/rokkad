@@ -184,7 +184,9 @@ def get_owner_report(
         raise ValueError("Unknown owner report.")
     if type(horizon) is not int or horizon not in (7, 30, 60):
         raise ValueError("Choose a maturity horizon of 7, 30 or 60 days.")
-    start = as_of_date if section == "daily" else start_date or as_of_date.replace(day=1)
+    start = (
+        as_of_date if section == "daily" else start_date or as_of_date.replace(day=1)
+    )
     if (
         type(start) is not date
         or not start <= as_of_date
@@ -204,7 +206,9 @@ def get_owner_report(
             raise ValueError("Choose a valid monthly statement cutoff.")
         return _monthly(loans, as_of_date, cutoff=cutoff)
     if section in {"cash_daybook", "daily"}:
-        return _daybook(loans, start, as_of_date, page, export, daily=section == "daily")
+        return _daybook(
+            loans, start, as_of_date, page, export, daily=section == "daily"
+        )
     if section == "interest_ageing":
         return _ageing(loans, as_of_date, page, export)
     if section == "collateral_exposure":
@@ -1111,7 +1115,10 @@ def _ageing(loans, on, page, export):
             last_receipt = max(
                 filter(
                     None,
-                    (current_receipts.get(loan.pk), _last_retained_interest_receipt(loan, on)),
+                    (
+                        current_receipts.get(loan.pk),
+                        _last_retained_interest_receipt(loan, on),
+                    ),
                 ),
                 default=None,
             )
@@ -1119,7 +1126,9 @@ def _ageing(loans, on, page, export):
             summary = get_loan_summary(loan, as_of_date=on)
             balance, months = summary.balance, summary.unpaid_interest_months
             age, balance_basis, months_basis = (
-                summary.age_months, summary.balance_basis, summary.months_basis
+                summary.age_months,
+                summary.balance_basis,
+                summary.months_basis,
             )
             last_receipt = _last_retained_interest_receipt(loan, on)
         band = (

@@ -66,7 +66,11 @@ def calculation_terms(
         ),
         ("Part-month charging", partial_label),
         (
-            "Interest deducted upfront" if include_context else "Agreed upfront periods",
+            (
+                "Interest deducted upfront"
+                if include_context
+                else "Agreed upfront periods"
+            ),
             (
                 f"{advance} month(s)"
                 if advance is not None

@@ -52,6 +52,7 @@ def license_list(request):
     from apps.tenant_apps.loans.current_state_rollout import (
         current_state_lending_enabled,
     )
+
     current_setup = current_state_lending_enabled(request.loans_workspace)
     register_rows = get_loan_license_register(request.loans_workspace.pk)
     checklist = get_pawn_setup_checklist(request.loans_workspace)

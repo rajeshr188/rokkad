@@ -56,7 +56,9 @@ def current_payout_cash(origin):
             note="Original cash payout and deductions are unconfirmed",
         )
     return LoanCash(
-        paid=paid, withheld_interest=advance, withheld_fees=fees,
+        paid=paid,
+        withheld_interest=advance,
+        withheld_fees=fees,
         note="Confirmed net payout; upfront deductions recorded separately",
     )
 

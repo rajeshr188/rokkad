@@ -153,8 +153,12 @@ def _sheet_rows(sheet, headers):
     if sheet.title == "Loans":
         before_ownership = headers[:-1]
         before_assignment = before_ownership[: -len(LOAN_ASSIGNMENT_HANDOVER_COLUMNS)]
-        before_representative = before_assignment[: -len(LOAN_REPRESENTATIVE_HANDOVER_COLUMNS)]
-        before_lost_ticket = before_representative[: -len(LOAN_LOST_TICKET_HANDOVER_COLUMNS)]
+        before_representative = before_assignment[
+            : -len(LOAN_REPRESENTATIVE_HANDOVER_COLUMNS)
+        ]
+        before_lost_ticket = before_representative[
+            : -len(LOAN_LOST_TICKET_HANDOVER_COLUMNS)
+        ]
         before_agent = before_lost_ticket[: -len(LOAN_AGENT_HANDOVER_COLUMNS)]
         before_handover = before_agent[: -len(LOAN_BORROWER_HANDOVER_COLUMNS)]
         before_hold = before_handover[: -len(LOAN_RELEASE_HOLD_COLUMNS)]
@@ -220,9 +224,11 @@ def _sheet_rows(sheet, headers):
         key = (
             (identifier, values[1])
             if sheet.title == "Auction items"
-            else (identifier, values[2])
-            if sheet.title == "Auction surplus"
-            else identifier
+            else (
+                (identifier, values[2])
+                if sheet.title == "Auction surplus"
+                else identifier
+            )
         )
         if key in seen:
             if key == identifier:
@@ -296,7 +302,8 @@ def preview_simple_business_data(content):
             _worksheet_release_hold(row)
             _worksheet_handover(row)
         return SimpleBusinessPreview(
-            rows=rows, interest_positions=_interest_positions(rows),
+            rows=rows,
+            interest_positions=_interest_positions(rows),
             auctions=_auction_positions(rows),
         )
     except SimpleBusinessImportError:
@@ -722,9 +729,11 @@ def _restore_auctions(auctions, *, config, actor, loans, items, payments):
                     auction=auction,
                     collateral_item=items[row["collateral_id"]],
                     snapshot=snapshot,
-                    disposed_at=_datetime(disposed_at, f"{label} disposal time")
-                    if disposed_at
-                    else None,
+                    disposed_at=(
+                        _datetime(disposed_at, f"{label} disposal time")
+                        if disposed_at
+                        else None
+                    ),
                 ),
                 f"{label} item {row['collateral_id']}",
             )
@@ -1566,11 +1575,15 @@ def _worksheet_ownership(value, *, label, loan_date, effective_date):
             or notice.keys() != expected
             or not all(isinstance(field, str) for field in notice.values())
         ):
-            raise ValueError("Each ownership notice requires a registered-post reference and both dates.")
+            raise ValueError(
+                "Each ownership notice requires a registered-post reference and both dates."
+            )
         return {
             **notice,
             "posted_on": _date(notice["posted_on"], "posting date"),
-            "expected_delivery_on": _date(notice["expected_delivery_on"], "expected delivery date"),
+            "expected_delivery_on": _date(
+                notice["expected_delivery_on"], "expected delivery date"
+            ),
         }
 
     try:
@@ -1590,7 +1603,8 @@ def _worksheet_ownership(value, *, label, loan_date, effective_date):
             declaration_reference=evidence["declaration_reference"],
             borrower_notice=parse_notice(evidence["borrower_notice"]),
             claimant_notices=[
-                parse_notice(notice, other_claimant=True) for notice in evidence["claimant_notices"]
+                parse_notice(notice, other_claimant=True)
+                for notice in evidence["claimant_notices"]
             ],
         )
     except (TypeError, ValueError, RecursionError) as exc:
@@ -1623,17 +1637,25 @@ def _worksheet_handover(row):
     )
     try:
         representative = representative_handover_evidence(
-            **{field: row.get(f"release_representative_{field}") for field in REPRESENTATIVE_HANDOVER_FIELDS}
+            **{
+                field: row.get(f"release_representative_{field}")
+                for field in REPRESENTATIVE_HANDOVER_FIELDS
+            }
         )
     except ValueError as exc:
         raise SimpleBusinessImportError(f"{label}: {exc}") from exc
     assignment_cells = {
-        field: row.get(f"release_assignment_{field}") for field in ASSIGNMENT_HANDOVER_FIELDS
+        field: row.get(f"release_assignment_{field}")
+        for field in ASSIGNMENT_HANDOVER_FIELDS
     }
     has_assignment = any(value not in (None, "") for value in assignment_cells.values())
     ownership = row.get(LOAN_OWNERSHIP_HANDOVER_COLUMN)
     if ownership not in (None, ""):
-        if has_assignment or representative or any((name, code, agent, reference, declaration, security)):
+        if (
+            has_assignment
+            or representative
+            or any((name, code, agent, reference, declaration, security))
+        ):
             raise SimpleBusinessImportError(f"{label} records more than one collector.")
         if not row.get("release_number") or not row.get("release_date"):
             raise SimpleBusinessImportError(f"{label} requires a recorded release.")
@@ -1641,7 +1663,9 @@ def _worksheet_handover(row):
             "ownership_handover": _worksheet_ownership(
                 ownership,
                 label=label,
-                loan_date=_date(row.get("loan_date"), f"{label} loan date", required=False),
+                loan_date=_date(
+                    row.get("loan_date"), f"{label} loan date", required=False
+                ),
                 effective_date=_date(row["release_date"], f"{label} release date"),
             )
         }
@@ -1658,7 +1682,10 @@ def _worksheet_handover(row):
         try:
             assignment = assignment_handover_evidence(
                 effective_date=effective_date,
-                **{field: assignment_cells[field] for field in ASSIGNMENT_REFERENCE_FIELDS},
+                **{
+                    field: assignment_cells[field]
+                    for field in ASSIGNMENT_REFERENCE_FIELDS
+                },
                 **postal_dates,
             )
         except ValueError as exc:
@@ -1767,7 +1794,9 @@ def _release_from_row(row, config, actor, loan):
 def preview_historical_business_data(content, *, config, actor):
     preview = preview_simple_business_data(content)
     if preview.auctions:
-        raise SimpleBusinessImportError("Import completed auctions only into an empty prepared Workspace.")
+        raise SimpleBusinessImportError(
+            "Import completed auctions only into an empty prepared Workspace."
+        )
     license_, series, product = _configured_objects(config)
     require_workspace_action(license_.workspace, actor, "data.import")
     errors = _historical_boundary_errors(preview, config, series)
@@ -1840,8 +1869,12 @@ def apply_simple_business_data(content, *, config, actor):
     require_workspace_action(workspace, actor, "data.import")
     if preview.auctions:
         if config.historical:
-            raise SimpleBusinessImportError("Import completed auctions only into an empty prepared Workspace.")
-        require_workspace_action(workspace, actor, "workspace.settings.manage", "data.edit")
+            raise SimpleBusinessImportError(
+                "Import completed auctions only into an empty prepared Workspace."
+            )
+        require_workspace_action(
+            workspace, actor, "workspace.settings.manage", "data.edit"
+        )
     Company.objects.select_for_update().get(pk=config.workspace_id)
     loan_rows = preview.rows["Loans"]
     if config.historical:
@@ -2019,7 +2052,14 @@ def apply_simple_business_data(content, *, config, actor):
         if preview.auctions:
             payments[row["payment_id"]] = payment
     if preview.auctions:
-        _restore_auctions(preview.auctions, config=config, actor=actor, loans=loans, items=auction_items, payments=payments)
+        _restore_auctions(
+            preview.auctions,
+            config=config,
+            actor=actor,
+            loans=loans,
+            items=auction_items,
+            payments=payments,
+        )
 
     for row in preview.rows["Loans"]:
         loan = loans[row["loan_id"]]

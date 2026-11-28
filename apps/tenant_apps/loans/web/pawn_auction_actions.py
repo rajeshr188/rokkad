@@ -156,12 +156,17 @@ def pawn_loan_auction_complete(request, auction_pk):
     auction = _pawn_auction_for_workspace(request, auction_pk)
     balance = getattr(auction.loan, "current_balance", None)
     current = auction.current_state_sale or (
-        balance and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE and not auction.loan_event_id
+        balance
+        and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE
+        and not auction.loan_event_id
     )
     if current:
         form = CurrentPawnAuctionSaleForm(
             request.POST or None,
-            initial={"expected_revision": balance.revision, "effective_date": auction.scheduled_date},
+            initial={
+                "expected_revision": balance.revision,
+                "effective_date": auction.scheduled_date,
+            },
         )
     else:
         form = PawnAuctionCompletionForm(request.POST or None)
@@ -200,7 +205,8 @@ def pawn_loan_auction_complete(request, auction_pk):
         (
             f"Recorded debt: ₹{balance.total_due:,.2f}. Check interest through the sale date before posting. "
             "Enter the receipt details only if the net proceeds have arrived. Record the sale now and add the remittance when received."
-            if current else "Recovery must exactly clear the canonical debt."
+            if current
+            else "Recovery must exactly clear the canonical debt."
         ),
         {"auction": auction},
     )
@@ -210,10 +216,17 @@ def pawn_loan_auction_complete(request, auction_pk):
 def pawn_loan_auction_remittance(request, auction_pk):
     auction = _pawn_auction_for_workspace(request, auction_pk)
     sale = auction.current_state_sale or {}
-    if auction.state != "COMPLETED" or not sale or sale.get("payment_id") or not auction.net_sale_proceeds:
+    if (
+        auction.state != "COMPLETED"
+        or not sale
+        or sale.get("payment_id")
+        or not auction.net_sale_proceeds
+    ):
         raise Http404
     if auction.current_state_remittance and request.method == "GET":
-        return redirect("workspace_loans:pawn_loan_detail", request.workspace.slug, auction.loan_id)
+        return redirect(
+            "workspace_loans:pawn_loan_detail", request.workspace.slug, auction.loan_id
+        )
     form = PawnAuctionRemittanceForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data.copy()
@@ -224,9 +237,16 @@ def pawn_loan_auction_remittance(request, auction_pk):
             form.add_error(None, str(exc))
         else:
             messages.success(request, "Auction remittance recorded.")
-            return redirect("workspace_loans:pawn_loan_detail", request.workspace.slug, auction.loan_id)
+            return redirect(
+                "workspace_loans:pawn_loan_detail",
+                request.workspace.slug,
+                auction.loan_id,
+            )
     return _render_action(
-        request, auction.loan, form, "Record auction remittance",
+        request,
+        auction.loan,
+        form,
+        "Record auction remittance",
         f"Expected net proceeds: ₹{auction.net_sale_proceeds:,.2f}. Use the actual date and amount from the remittance evidence.",
         {"auction": auction},
     )
@@ -253,10 +273,20 @@ def pawn_loan_auction_surplus(request, auction_pk):
             form.add_error(None, str(exc))
         else:
             messages.success(request, "Surplus evidence recorded.")
-            return redirect("workspace_loans:pawn_loan_auction_surplus", request.workspace.slug, auction.pk)
+            return redirect(
+                "workspace_loans:pawn_loan_auction_surplus",
+                request.workspace.slug,
+                auction.pk,
+            )
     return render(
-        request, "loans/pawn/auction_surplus.html",
-        {"auction": auction, "position": position, "form": form, "can_record": available or form.is_bound},
+        request,
+        "loans/pawn/auction_surplus.html",
+        {
+            "auction": auction,
+            "position": position,
+            "form": form,
+            "can_record": available or form.is_bound,
+        },
     )
 
 

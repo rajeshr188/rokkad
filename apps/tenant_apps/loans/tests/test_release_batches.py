@@ -213,7 +213,10 @@ class ReleaseBatchTests(WorkspaceTestCase):
         other_collector = command["collectors"][1] | {"loan_id": loan.pk}
         with self.assertRaisesMessage(ValueError, "Review exceptional collection"):
             complete_release_batch(
-                **(command | {"collectors": [other_collector, command["collectors"][1]]})
+                **(
+                    command
+                    | {"collectors": [other_collector, command["collectors"][1]]}
+                )
             )
         self.assertFalse(PawnLoanRelease.objects.exists())
         with patch(

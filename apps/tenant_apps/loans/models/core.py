@@ -2683,7 +2683,9 @@ class PawnLoanAuction(models.Model):
     @property
     def net_sale_proceeds(self):
         sale = self.current_state_sale or {}
-        return Decimal(sale.get("gross_proceeds", "0")) - Decimal(sale.get("sale_costs", "0"))
+        return Decimal(sale.get("gross_proceeds", "0")) - Decimal(
+            sale.get("sale_costs", "0")
+        )
 
     class Meta:
         ordering = ("loan_id", "attempt_number")

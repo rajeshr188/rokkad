@@ -76,7 +76,9 @@ class CurrentStateInterestTests(SimpleTestCase):
 
     def test_round_each_item_before_adding_the_full_month(self):
         items = (
-            InterestTranche(Decimal("123"), Decimal("1.5"), Decimal("123"), Decimal("0")),
+            InterestTranche(
+                Decimal("123"), Decimal("1.5"), Decimal("123"), Decimal("0")
+            ),
             InterestTranche(Decimal("84"), Decimal("2.5"), Decimal("84"), Decimal("0")),
         )
         opening = SimpleInterestPosition(None, items)

@@ -71,7 +71,8 @@ def issue_configurable_document(
         return ConfigurableDocumentIssueResult(existing)
     source_snapshot = None
     if (
-        payload.document_type == "loan_ticket" and source_type == "PawnLoan"
+        payload.document_type == "loan_ticket"
+        and source_type == "PawnLoan"
         and source_fingerprint == f"current-state-ticket:{source_id}"
     ):
         source_snapshot = {
@@ -83,7 +84,8 @@ def issue_configurable_document(
             "fields": {
                 field.key: str(field.value)
                 for field in payload.fields
-                if field.key in {"borrower.display", "borrower.name", "borrower.address"}
+                if field.key
+                in {"borrower.display", "borrower.name", "borrower.address"}
                 and field.value is not None
             },
         }

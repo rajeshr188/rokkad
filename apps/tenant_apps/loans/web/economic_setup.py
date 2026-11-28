@@ -136,8 +136,10 @@ def pawn_economics_setup(request):
     ):
         return _monitoring_setup(request, action)
     if current_state_lending_enabled(request.loans_workspace) and (
-        action == "current_defaults" or (
-            request.method == "GET" and not request.GET.get("copy_economics")
+        action == "current_defaults"
+        or (
+            request.method == "GET"
+            and not request.GET.get("copy_economics")
             and request.GET.get("section", "defaults") == "defaults"
         )
     ):

@@ -363,7 +363,9 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         suggested_number = entry.context["form"]["sequence_number"].value()
         self.assertEqual(suggested_number, 1)
         with workspace_context(self.workspace.pk):
-            source = RateSource.objects.create(name="Fictional buying rate", location="Local")
+            source = RateSource.objects.create(
+                name="Fictional buying rate", location="Local"
+            )
             Rate.objects.create(
                 rate_source=source,
                 metal="Gold",

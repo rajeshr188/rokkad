@@ -126,20 +126,42 @@ class DashboardViewsLayoutTests(DashboardHttpTests):
                     if view == "today":
                         if width < 992:
                             page.locator('[aria-controls="sidebarOffcanvas"]').click()
-                        nav = page.locator('nav[aria-label="Workspace navigation"]:visible')
-                        self.assertEqual(
-                            nav.locator(":scope > a, :scope > details > summary").all_inner_texts(),
-                            ["Home", "Loans", "Borrowers", "Monitoring", "Cashbook", "Reports", "Settings"],
+                        nav = page.locator(
+                            'nav[aria-label="Workspace navigation"]:visible'
                         )
                         self.assertEqual(
-                            nav.get_by_role("link", name="Home").get_attribute("aria-current"),
+                            nav.locator(
+                                ":scope > a, :scope > details > summary"
+                            ).all_inner_texts(),
+                            [
+                                "Home",
+                                "Loans",
+                                "Borrowers",
+                                "Monitoring",
+                                "Cashbook",
+                                "Reports",
+                                "Settings",
+                            ],
+                        )
+                        self.assertEqual(
+                            nav.get_by_role("link", name="Home").get_attribute(
+                                "aria-current"
+                            ),
                             "page",
                         )
                         if width < 992:
-                            page.locator('#sidebarOffcanvas [data-bs-dismiss="offcanvas"]').click()
+                            page.locator(
+                                '#sidebarOffcanvas [data-bs-dismiss="offcanvas"]'
+                            ).click()
                             nav.wait_for(state="hidden")
-                        self.assertTrue(page.get_by_role("link", name="Release pledge").is_visible())
-                        self.assertTrue(page.get_by_role("link", name="Print pledge book").is_visible())
+                        self.assertTrue(
+                            page.get_by_role("link", name="Release pledge").is_visible()
+                        )
+                        self.assertTrue(
+                            page.get_by_role(
+                                "link", name="Print pledge book"
+                            ).is_visible()
+                        )
                     page.screenshot(
                         path=str(output / f"{view}-{width}.png"), full_page=True
                     )
