@@ -355,8 +355,8 @@ Every other loan field, all 583 retained origin records and all saved counters
 matched the pre-switch copy. Only `LINODE-11` switched numbering mode and its
 next suggestion matched the reviewed preview. Database digests also matched
 for the 869 JCL document issue records and 1,065 loan events in the register.
-The current register and latest paper ticket still require owner verification
-before a live switch.
+The current register and latest paper ticket still require owner verification.
+Wait for the owner's explicit approval before switching JCL live.
 
 The `4bc030da` rehearsal used authenticated New Loan routes on the restored
 JCL copy with current-state lending enabled for the Workspace and only
@@ -368,6 +368,15 @@ zero, issued the next ticket with Rs 750 principal, preserved the agreed
 source terms, and kept the collateral in custody. Recorded cash matched the
 review, and a confirmation retry returned the same successor. The rehearsal
 rolled back all writes and verified the pre-test loan count and counters.
+
+A restricted-role Form E comparison before and after the numbering switch
+covered all 831 issued LINODE-11 tickets, including 239 accepted closed
+positions. The projections matched apart from the displayed register label.
+Form E now displays the accepted facts for those closed positions and flags
+the missing original article particulars for paper-book reconciliation.
+All 869 JCL document issue records carry an artifact reference and stored
+SHA-256. The matching private-media checkpoint and its bytes are still
+required for JCL recovery acceptance.
 
 #### Evidence to review
 
