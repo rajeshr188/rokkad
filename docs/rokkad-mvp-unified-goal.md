@@ -507,8 +507,12 @@ release on one representative existing loan, returning the collateral.
 Current-state runs first reconciled the sampled loan's accepted position.
 Each scenario rolled back. An independent check matched the pre-test loan,
 active, balance, payment, release and issue counts in all three Workspaces.
-New Loan was checked through entry on the restored data. Actual origination
-submission is covered separately by the fictional Chromium journey.
+Six further authenticated submissions on the same restored data passed
+preview, confirmation, ticket assignment and detail display. Current-state
+New Loan recorded the reviewed payout in JCL, JSK and Lakshmi. With
+current-state lending disabled, JCL and JSK passed direct origination and
+payout. Lakshmi passed its configured paper-record entry and retained its
+disbursal history. Each submission used a fictional borrower and rolled back.
 
 The fictional private-media archive still matched all seven restored files.
 The local media paths checked contained none of the 869 issued JCL PDFs
