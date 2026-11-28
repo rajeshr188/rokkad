@@ -40,6 +40,11 @@ from apps.tenant_apps.loans.services.current_state_closure import (
     release_custody_revision,
     set_current_state_release_hold,
 )
+from apps.tenant_apps.loans.services.current_state_cancellation import (
+    cancel_mistaken_current_issuance,
+    current_issuance_to_cancel,
+    issuance_cancellations,
+)
 from apps.tenant_apps.loans.services.current_state_corrections import (
     confirm_current_state_interest,
     correct_current_state_collateral,
@@ -74,6 +79,7 @@ from .current_state_forms import (
     CurrentStateOwnershipClosureForm,
     CurrentStateRepresentativeClosureForm,
     CurrentStateCollateralCorrectionForm,
+    CurrentStateCancellationForm,
     CurrentStateCollateralEditFormSet,
     CurrentStateLoanEditForm,
     CurrentStateInterestConfirmationForm,
@@ -132,6 +138,7 @@ def _recent_changes(loan):
         "REPAYMENT_RECORDED": "Payment recorded",
         "REVERSAL_RECORDED": "Reversal recorded",
         "RELEASE_COMPLETED": "Collateral returned",
+        "CANCELLED": "Mistaken issuance cancelled",
     }
     changes = (
         loan.change_log.filter(event_kind__in=labels)
@@ -643,6 +650,8 @@ def detail(request, pk):
             "can_edit_borrower": access.can("contact.edit") or access.can("data.edit"),
             "can_manage_storage": access.can(LOANS_OWNER_ACTION),
             "balance": balance,
+            "can_cancel_issuance": access.can("workspace.settings.manage") and current_issuance_to_cancel(loan, balance) is not None,
+            "issuance_cancellation": issuance_cancellations().filter(loan=loan).first() if loan.state == "CANCELLED" else None,
             "risk": risk,
             "risk_is_current": risk_is_current,
             "monitoring_inputs": monitoring_inputs,
@@ -697,6 +706,32 @@ def detail(request, pk):
             **forms,
         },
     )
+
+
+@loans_action_required("workspace.settings.manage")
+@never_cache
+@require_http_methods(["GET", "POST"])
+@preserve_counter_return
+def cancel_issuance(request, pk):
+    loan, balance = _loan(request, pk)
+    if request.method == "GET" and current_issuance_to_cancel(loan, balance) is None:
+        raise Http404("This loan does not support mistaken issuance cancellation.")
+    items = list(loan.collateral_items.order_by("pk"))
+    form = CurrentStateCancellationForm(
+        request.POST if request.method == "POST" else None,
+        initial={"expected_revision": balance.revision, "expected_custody_revision": release_custody_revision(items)},
+    )
+    if form.is_valid():
+        try:
+            cancel_mistaken_current_issuance(loan.pk, actor=request.user, **form.cleaned_data)
+        except (ValueError, ValidationError) as exc:
+            form.add_error(None, exc.messages if isinstance(exc, ValidationError) else str(exc))
+        else:
+            messages.success(request, "Mistaken issuance cancelled. The ticket number is retained.")
+            return _detail_url(request, loan)
+    return render(request, "loans/current_state/issuance_cancellation.html", {
+        "loan": loan, "balance": balance, "items": items, "form": form,
+    })
 
 
 @loans_action_required("workspace.settings.manage")

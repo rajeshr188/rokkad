@@ -40,6 +40,8 @@ def _unknown(note):
 
 
 def current_payout_cash(origin):
+    if getattr(origin, "issuance_cancelled", False):
+        return LoanCash(note="Issuance cancelled. No money was paid and no pledge was received")
     """Only the payout facts saved by the native current-state writer count as cash."""
     try:
         payout = origin.metadata["payout"]

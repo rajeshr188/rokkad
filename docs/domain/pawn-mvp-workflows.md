@@ -41,7 +41,10 @@ dedicated current-state writers, and the current-state loan editor
 records reviewed corrections. For a current-state release recorded by
 mistake, an owner can restore the loan when no settlement was received and
 the items stayed in custody. Earlier genuine receipts are retained.
-Cancellation of a mistakenly issued loan is a separate pending workflow.
+For a mistaken issuance, the operator can confirm that no payout or
+pledge acceptance took place. The system cancels the loan, clears the
+accepted balance and keeps its reserved number, entered terms and any
+already issued ticket. Earlier reports and saved prints remain retained.
 An older paper batch correction applies only where the original receipt
 evidence is supported.
 

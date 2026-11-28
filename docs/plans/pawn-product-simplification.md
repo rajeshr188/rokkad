@@ -232,7 +232,7 @@ recorded and that cash reports reconcile the retained void.
 | Agreement and collateral | The current-state editor handles active records through one reviewed revision. Test date bounds, later transactions and document effects together, and make remaining unsupported corrections clear. |
 | Payment | The original receipt can be voided and actual receipt recorded through the existing payment actions. Verify older receipts, manual interest review and safe retries, and assess a linked replacement if the existing two operations leave material ambiguity. |
 | Release | An owner can correct an individual false current-state release from its record, including a release from a batch. The command restores accepted debt and custody, retains earlier receipts and preserves the reversed record. Older whole-closure correction still uses its original source evidence. A real later return or cash refund needs separate reconciliation. |
-| Cancellation | Draft cancellation remains supported where its lifecycle applies. Mistaken current-state issuance requires an explicit workflow that preserves the ticket, issued copy, payment facts and custody. |
+| Cancellation | Current-state loan detail offers a reviewed cancellation for an unchanged mistaken issuance with no actual payout or pledge. The ticket stays reserved, the accepted balance is cleared, and the issued artifact is retained. Loans with real transactions or later activity require separate reconciliation. |
 
 The [release correction decision](../adr/2026-11-29-current-state-release-correction.md)
 records the review conditions and retained evidence. New releases retain
@@ -243,5 +243,12 @@ Twenty-eight focused checks passed, including a mobile release review and
 authenticated correction for a linked receipt, a zero-cash handover and an
 older release that requires interest review. A final mixed-batch test
 verified the correction leaves the other loan and its custody intact.
-Next, implement cancellation of a mistaken current-state issuance with
-its original ticket and collateral evidence preserved.
+The [issuance cancellation decision](../adr/2026-11-29-current-state-issuance-cancellation.md)
+records the zero-cash and custody conditions, report treatment, and the
+original ticket and number retention. Next, complete the integrated
+correction review and measure ordinary counter journeys for Milestone D.
+The mobile journey opened the cancellation review and kept the valid
+loan. Thirty-eight PostgreSQL checks passed for the final cancellation
+and workbook paths. They verified a byte-for-byte reprint, refusal to
+generate an unissued ticket, a reserved number, zero cash in reports,
+retention in Business Data, and rejection after a payment.

@@ -12,15 +12,17 @@
     <div class="d-flex flex-wrap gap-2">
       {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="btn btn-primary" href="{% counter_link '?tab=payments&action=payment#payment-action' %}">Record payment</a>{% endif %}
       {% if loan.state == 'ACTIVE' and can_close %}<a class="btn {% if can_record_payment %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% counter_link '?tab=payments&action=close#close-action' %}">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
-      {% if loan.loan_number %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}"><i class="bi bi-printer" aria-hidden="true"></i> Print loan ticket</a>{% endif %}
+      {% if loan.loan_number %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">{% if issuance_cancellation %}View original issued ticket{% else %}<i class="bi bi-printer" aria-hidden="true"></i> Print loan ticket{% endif %}</a>{% endif %}
     </div>
   </header>
+  {% if issuance_cancellation %}<p class="alert alert-warning">This issuance was cancelled. No payout or pledge took place. The ticket number remains reserved. {{ issuance_cancellation.reason }}</p>{% endif %}
   {% if loan.state == 'ACTIVE' and can_confirm_interest or can_correct_payments or releases or can_renew or loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall %}
   <details class="mb-3">
     <summary>More loan actions</summary>
     <div class="d-flex flex-wrap gap-2 mt-2">
       {% if loan.state == 'ACTIVE' and can_confirm_interest %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Edit Loan</a>{% endif %}
       {% if can_correct_payments %}<a class="btn btn-outline-secondary" href="{% counter_link '?tab=payments&action=correct-payment#payments' %}">Correct a payment</a>{% endif %}
+      {% if can_cancel_issuance %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:current_state_cancel_issuance' request.workspace.slug loan.pk %}">Cancel mistaken issuance</a>{% endif %}
       {% if releases %}<a class="btn btn-outline-secondary" href="{% counter_link '?tab=documents#release-records' %}">Review release records</a>{% endif %}
       <a class="btn btn-outline-secondary" href="{% counter_link '?tab=documents&action=history#change-history' %}">View changes</a>
       {% if can_renew %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:pawn_loan_renew' request.workspace.slug loan.pk %}">Renew with a top-up</a>{% endif %}
@@ -147,7 +149,7 @@
       {% endif %}
       {% if advance_interest_deducted != None or fees_deducted_at_payout != None %}
       <details class="mt-2">
-        <summary>Original payout deductions</summary>
+        <summary>{% if issuance_cancellation %}Deductions entered before cancellation{% else %}Original payout deductions{% endif %}</summary>
         <dl class="row small mt-2 mb-0">
           <dt class="col-sm-5">Advance interest</dt><dd class="col-sm-7">{% if advance_interest_deducted != None %}{{ advance_interest_deducted|indian_money }}{% else %}Unavailable{% endif %}</dd>
           <dt class="col-sm-5">Fees</dt><dd class="col-sm-7">{% if fees_deducted_at_payout != None %}{{ fees_deducted_at_payout|indian_money }}{% else %}Unavailable{% endif %}</dd>
@@ -197,7 +199,7 @@
 
     <section id="documents" class="mb-4" aria-labelledby="loan-documents-heading" {% if active_tab != 'documents' %}hidden{% endif %}>
       <h2 class="h5" id="loan-documents-heading">Documents &amp; history</h2>
-      {% if loan.loan_number %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">Loan ticket</a>{% endif %}
+      {% if loan.loan_number %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">{% if issuance_cancellation %}View original issued ticket{% else %}Loan ticket{% endif %}</a>{% endif %}
       {% if releases %}
       <h3 class="h6 mt-3" id="release-records">Release records</h3>
       {% for release in releases %}
