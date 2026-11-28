@@ -14,7 +14,7 @@ from apps.orgs.models import Company
 from apps.tenancy.context import workspace_context, without_workspace_context
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans import models as m
-from apps.tenant_apps.loans.selectors.loan_cash import event_cash
+from apps.tenant_apps.loans.selectors.loan_cash import current_payout_cash, event_cash
 from apps.tenant_apps.loans.selectors.owner_reports import (
     get_owner_report,
     OWNER_REPORT_SECTIONS,
@@ -54,6 +54,23 @@ class LoanCashTests(SimpleTestCase):
             (0, 9700, 200, 100),
         )
         self.assertEqual(cash.interest, 0)
+
+    def test_current_payout_requires_reconciled_saved_evidence(self):
+        saved = {
+            "principal": "500",
+            "net_cash": "475",
+            "advance_interest": "10",
+            "deducted_fees": "15",
+        }
+        for payout in ({}, {"payout": saved | {"net_cash": "480"}}):
+            with self.subTest(payout=payout):
+                self.assertIsNone(
+                    current_payout_cash(SimpleNamespace(metadata=payout)).paid
+                )
+        cash = current_payout_cash(SimpleNamespace(metadata={"payout": saved}))
+        self.assertEqual(
+            (cash.paid, cash.withheld_interest, cash.withheld_fees), (475, 10, 15)
+        )
 
     def test_proceeds_unknown_or_bad_payout_never_invents_cash(self):
         for values, extra in (

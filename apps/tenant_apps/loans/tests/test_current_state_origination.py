@@ -436,7 +436,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertEqual(PawnLoanCurrentBalance.objects.get(loan=loan).total_due, 0)
 
     def test_origination_creates_current_rows_without_lifecycle_evidence(self):
+        from django.db import DatabaseError, connection, transaction
+
         from apps.tenant_apps.loans.models import PawnLendingSettings, PawnLoanFeePolicy
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
 
         PawnLendingSettings.objects.create(
             workspace=self.tenant,
@@ -473,6 +476,35 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         audit = LoanChangeLog.objects.get(loan=loan)
         self.assertEqual(audit.event_kind, "CURRENT_STATE_ORIGINATED")
         self.assertEqual(audit.metadata["profile"], "current-state-origination/1")
+        cash = get_owner_report(
+            section="cash_daybook", as_of_date=self.today, query=loan.loan_number
+        )
+        self.assertEqual(cash["totals"][4:11], (0, 475, 0, 0, 0, 10, 15))
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(
+                "CREATE ROLE payout_guard_test NOLOGIN NOSUPERUSER NOBYPASSRLS"
+            )
+            cursor.execute("GRANT USAGE ON SCHEMA public TO payout_guard_test")
+            cursor.execute(
+                "GRANT SELECT, UPDATE, DELETE ON loans_loanchangelog TO payout_guard_test"
+            )
+            cursor.execute("SET LOCAL ROLE payout_guard_test")
+            with (
+                self.assertRaisesMessage(
+                    DatabaseError, "payout evidence is append only"
+                ),
+                transaction.atomic(),
+            ):
+                LoanChangeLog.objects.filter(pk=audit.pk).update(metadata={})
+            with (
+                self.assertRaisesMessage(
+                    DatabaseError, "payout evidence is append only"
+                ),
+                transaction.atomic(),
+            ):
+                LoanChangeLog.objects.filter(pk=audit.pk).delete()
+            cursor.execute("RESET ROLE")
+            transaction.set_rollback(True)
 
         position = get_current_loan_position(loan.pk, as_of_date=self.today)
         self.assertEqual(position.recorded_total_due, 525)
@@ -738,6 +770,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
 
     def test_owner_can_correct_current_position_and_collateral_with_one_revision(self):
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+
         loan = originate_current_state_loan(self.command(), actor=self.actor)
         balance = loan.current_balance
         corrected = correct_current_state_position(
@@ -745,7 +779,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             actor=self.actor,
             reason="Corrected the counter entry",
             expected_revision=balance.revision,
-            loan_date=self.today,
+            loan_date=self.today - timedelta(days=1),
             principal_amount=600,
             monthly_interest_rate="1.5",
             tenure_months=8,
@@ -761,6 +795,17 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(loan.principal_amount, 600)
         self.assertEqual(loan.monthly_interest_rate, Decimal("1.500000"))
         self.assertEqual(loan.tenure_months, 8)
+        original_net = (
+            500 - loan.advance_interest_deducted - loan.fees_deducted_at_payout
+        )
+        report = get_owner_report(
+            section="cash_daybook",
+            as_of_date=self.today,
+            start_date=self.today,
+            query=loan.loan_number,
+        )
+        self.assertEqual(report["rows"][0]["cells"][1], self.today)
+        self.assertEqual(report["totals"][5], original_net)
 
         item = loan.collateral_items.get()
         original_terms = (
@@ -1345,9 +1390,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
     def test_owner_ui_releases_to_borrower_after_ticket_loss(self):
         self._owner_ui_completes_loan_journey(lost_ticket=True)
 
-    def test_cash_reports_withhold_totals_when_current_state_cash_is_outside_their_scope(
-        self,
-    ):
+    def test_cash_reports_reconcile_current_state_payout_receipt_and_void(self):
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from .test_statutory_notices import on_day
 
@@ -1357,13 +1400,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             as_of_date=self.today, start_date=self.today, query=loan.loan_number
         )
         daybook = get_owner_report(section="cash_daybook", **options)
-        self.assertFalse(daybook["rows"])
-        self.assertEqual(daybook["totals"][4:11], (None,) * 7)
-        self.assertIn("Current-state loan activity", " ".join(daybook["warnings"]))
+        advance = loan.advance_interest_deducted
+        fees = loan.fees_deducted_at_payout
+        net = 500 - advance - fees
+        self.assertEqual(daybook["totals"][4:11], (0, net, 0, 0, 0, advance, fees))
+        self.assertIn("Loan payout", daybook["rows"][0]["cells"][3])
         month = get_owner_report(section="monthly_business", **options)
         amounts = {row["cells"][0]: row["cells"][1] for row in month["rows"]}
-        self.assertIsNone(amounts["Actual cash paid"])
-        self.assertIsNone(amounts["New loan payouts recorded"])
+        self.assertEqual(amounts["Actual cash paid"], net)
+        self.assertEqual(amounts["New loan payouts recorded"], 1)
         self.assertEqual(
             get_owner_report(
                 section="cash_daybook", **(options | {"query": "missing"})
@@ -1379,9 +1424,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         response = client.get(
             url, {"q": loan.loan_number, "as_of": self.today, "from_date": self.today}
         )
-        self.assertContains(
-            response, "Current-state loan activity falls in this period."
-        )
+        self.assertContains(response, "Loan payout")
         next_day = (self.today.replace(day=28) + timedelta(days=4)).replace(day=1)
         with on_day(next_day):
             payment = record_current_state_payment(
@@ -2292,6 +2335,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
     def test_new_loan_records_older_agreement_and_explicit_balance(self):
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from apps.tenant_apps.loans.services.license_series import (
             create_configured_series,
         )
@@ -2449,6 +2493,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(loan.monthly_interest_rate, Decimal("0.987654"))
         self.assertEqual(loan.advance_interest_deducted, 0)
         self.assertEqual(loan.fees_deducted_at_payout, Decimal("17.25"))
+        report = get_owner_report(
+            section="cash_daybook",
+            as_of_date=day,
+            start_date=day,
+            query=loan.loan_number,
+        )
+        self.assertIsNone(report["totals"][5])
+        self.assertIn(
+            "payout and deductions are unconfirmed", report["rows"][0]["cells"][-1]
+        )
         self.assertContains(client.get(saved.url), "Original payout deductions")
         self.assertContains(client.get(saved.url), "Agreed interest calculation rules")
         self.assertEqual(
