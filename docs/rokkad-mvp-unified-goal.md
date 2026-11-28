@@ -292,8 +292,13 @@ with zero deductions pays the full Rs 500 principal and saves zero advance
 interest and zero deducted fees. The operative rate and payout treatment for
 the pilot are still part of the statutory review.
 First-time setup and physical printing remain part of the owner walkthrough.
-First-time browser setup and legacy draft validation recovery are also
-part of expanded browser acceptance.
+First-time browser setup and legacy draft validation recovery passed in
+Chromium against the restricted PostgreSQL role. The first journey creates a
+workspace, explicitly starts its trial, saves a licence and chronological
+register, sets lending defaults, enables flexible-bullet lending, adds the
+borrower and downloads the first issued ticket. The legacy check verified
+desktop and mobile recovery after invalid net weight and saved the corrected
+draft with its borrower, register and collateral intact.
 
 New Loan prefills one editable ticket number for chronological registers.
 Changing the issue date refreshes an untouched suggestion. Explicit ticket
@@ -470,7 +475,7 @@ working tree at intake. Production revision was not independently verified.
 | 5. Documents, registers and cashbook | In progress | Matched A4 samples passed digital review and 15 focused tests passed. Confirm physical printing, signing and the operating method for each applicable obligation, including cashbook and returns. |
 | 6. Monitoring and reporting | In progress | Existing search, overdue review and balance reporting passed in a 24-test PostgreSQL run covering Phases 5 and 6. Reconcile selected balances and dates to the accepted pilot register. |
 | 7. Exchange and recovery | In progress | [Fictional workbook round trip](#representative-workbook-rehearsal) and [local recovery](#local-recovery-evidence) passed. Verify an owner-supplied workbook and the pilot backup location. |
-| 8. UX consolidation | In progress | Mobile counter walkthrough and first-time setup through HTTP passed. Setup links to current defaults and optional fees. Verify first-time setup and physical print in the owner walkthrough. |
+| 8. UX consolidation | In progress | Mobile counter, first-time browser setup and legacy draft recovery passed. Complete the remaining navigation work and verify first-time setup and physical print in the owner walkthrough. |
 | 9. Integrated acceptance | In progress | [Pilot review](#pilot-acceptance-review) records the local checks and the evidence still needed from the pilot. |
 | 10. Final cleanup | Pending | Starts after explicit owner acceptance in Phase 9. |
 
