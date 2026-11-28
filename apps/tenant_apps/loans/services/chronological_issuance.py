@@ -137,7 +137,11 @@ def apply_chronological_backfill(series, *, minimum, expected_digest, actor):
             series, minimum=minimum, sequence=sequence, lock=True
         )
     except OperationalError as exc:
-        if getattr(exc.__cause__, "pgcode", None) == "55P03":
+        driver_error = exc.__cause__
+        if (
+            getattr(driver_error, "sqlstate", None)
+            or getattr(driver_error, "pgcode", None)
+        ) == "55P03":
             raise TicketNumberError(
                 "The register is busy. Run a fresh review and try again."
             ) from exc

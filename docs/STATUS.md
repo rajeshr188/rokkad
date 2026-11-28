@@ -125,6 +125,13 @@ whole payout before writing and preserves it separately from corrected
 loan terms. All 53 workbook and cash-reader checks passed, including
 older header layouts and the restored daybook.
 
+The retained pilot copy passed chronological numbering preflight only for
+JCL LINODE-11. Seven other active registers need paper date reconciliation.
+One JSK register also has a ticket outside its configured format, and its
+frozen active agreements include two interest conventions. The roadmap
+records per-register findings. Eleven focused checks and the Chromium
+conversion and reprint rehearsal passed.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

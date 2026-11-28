@@ -80,7 +80,7 @@ assessment in H using comparison evidence from these milestones.
 | B. Settings and first use | In progress | Owner can complete desktop and mobile setup from business to first issued ticket. Verify effective-value sources, overrides, individual reset, and unchanged terms on earlier loans. |
 | C. Editing and corrections | In progress | Common mistakes have contextual actions. Test date chronology, payment and release reconciliation, genuine-vs-mistaken issuance, identity retention, authorization, retries and concurrent corrections. |
 | D. Counter operations and usability | In progress | Test setup, search, ordinary and historical loans, payoff, servicing, bulk work, reports and exceptional actions on desktop and mobile. Capture clicks, material decisions and validation/recovery before and after. |
-| E. Numbering and lending rules | Pending | Reconcile real register-shaped copies, preserve original dates, labels, PDFs and calculations, verify concurrent issue and workbook recovery, then retire dependencies with no remaining caller. |
+| E. Numbering and lending rules | In progress | Reconcile real register-shaped copies, preserve original dates, labels, PDFs and calculations, verify concurrent issue and workbook recovery, then retire dependencies with no remaining caller. |
 | F. Architecture | Pending | Document one ordinary read/write path per operation. Reconcile monitoring, reports and workbook outputs. Use representative workloads before changing assessment infrastructure. |
 | G. Repository cleanup | Pending | Verify dependency and historical value before retirement. Refresh the inventory and canonical document links. Preserve migration history and verify any proposed forward migration and restore. |
 | H. Integrated review | Pending | Run regression, browser, migration, access, performance and recovery checks. Obtain owner review of sample prints, financial calculations and counter workflows. Publish the evidence, remaining limits and a commercial readiness assessment. |
@@ -370,3 +370,45 @@ Partial amounts, mismatches and future dates fail before any writes.
 Unknown payouts stay blank and older header layouts still load.
 All 53 focused checks passed, including a restore into a separately
 prepared Workspace and comparison of the re-exported rows.
+
+## Milestone E progress
+
+A restricted read-only review on 29 November checked the retained local
+pilot copy at Loans migration `0129`. It checked 38,082 issued tickets
+in eight active registers with a current licence. The results describe
+the retained copy, queried in a read-only transaction.
+
+| Workspace | Register | Issued tickets | Numbering preflight |
+| --- | --- | ---: | --- |
+| JCL | LINODE-10 | 8,155 | 5 date-order boundaries |
+| JCL | LINODE-11 | 831 | Pass. Next suggestion matches the saved counter. |
+| JCL | LINODE-4 | 7,042 | 87 date-order boundaries |
+| JCL | LINODE-8 | 5,101 | 6 date-order boundaries |
+| JSK | LINODE-1 | 3,371 | 19 date-order boundaries |
+| JSK | LINODE-2 | 2,517 | 2 date-order boundaries and 1 ticket outside the configured format |
+| Lakshmi | LINODE-3 | 8,582 | 1 date-order boundary |
+| Lakshmi | LINODE-4 | 2,483 | 4 date-order boundaries |
+
+A date-order boundary is an adjacent pair in numeric order where the
+higher ticket has an earlier recorded issue date. Paper evidence must
+establish which date is correct. All eight registers still used their saved
+counters on this copy. LINODE-11 remains the first pilot candidate. Its
+latest paper ticket and physical print sample remain owner review items.
+
+Seven registers inherited the Workspace full-month default. JSK
+LINODE-2 used its register's started-weeks default. Its 825 active
+loans included 587 full-month agreements and 238 started-weeks agreements,
+all with frozen simple-interest policies. Preserve that split when
+changing defaults or converting numbering.
+
+Separate PostgreSQL connections competed for one suggested ticket. Exactly
+one loan issued, the retry took the next valid number, and the legacy
+counter held its value. A busy issued loan made conversion return a
+fresh-review message before changing the register. Applying a fresh
+review after releasing the lock mapped the original and left the
+unnumbered draft intact.
+
+Eleven PostgreSQL and domain checks passed, including saved lending
+terms and the same printed number in distinct registers. A Chromium
+conversion rehearsal also passed and compared the original ticket and
+release memo byte for byte.
