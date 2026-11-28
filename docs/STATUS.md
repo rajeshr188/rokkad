@@ -40,6 +40,14 @@ numbering series, and puts ticket samples beside the first-loan action.
 Lending defaults now return to guided setup after saving. All 31 checks
 passed, including complete desktop and mobile Chromium first-loan journeys.
 
+Lending defaults now put common rates, tenure, interest, valuation and
+lending limits first. The form shows each saved effective value and its
+source. Licence and register overrides can be cleared one field at a time.
+Additional calculation settings appear under More lending defaults, with
+slab and compounding fields shown for the relevant calculation method.
+All 28 targeted PostgreSQL and Chromium checks passed, including the
+individual override reset and the desktop and mobile first-loan journeys.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

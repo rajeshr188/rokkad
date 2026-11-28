@@ -168,7 +168,18 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             lending_tab = steps.get_by_role("link", name="Lending rules")
             expect(lending_tab).to_have_attribute("aria-current", "step")
             capture("03-lending")
-            page.get_by_role("link", name="Set lending defaults", exact=True).click()
+            lending_defaults = page.get_by_role(
+                "link", name="Set lending defaults", exact=True
+            )
+            lending_defaults.click()
+            more_defaults = page.locator("summary", has_text="More lending defaults")
+            gold_rate = page.locator('[name="gold_monthly_interest_rate"]')
+            partial_cutoff = page.locator('[name="partial_month_cutoff_days"]')
+            capitalization = page.locator('[name="capitalization_interval_periods"]')
+            expect(gold_rate).to_be_visible()
+            expect(partial_cutoff).to_be_hidden()
+            capture("03a-defaults")
+            more_defaults.click()
             for name, value in {
                 "valuation_method": "LATEST_APPRAISAL",
                 "minimum_first_month": "no",
@@ -191,6 +202,36 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 }
             )
             defaults = page.get_by_role("button", name="Save defaults", exact=True)
+            defaults.click()
+            expect(lending_tab).to_have_attribute("aria-current", "step")
+            lending_defaults.click()
+            more_defaults.click()
+            expect(partial_cutoff).to_be_hidden()
+            expect(capitalization).to_be_hidden()
+            page.locator('[name="partial_month_method"]').select_option("SLAB")
+            expect(partial_cutoff).to_have_value("15")
+            expect(partial_cutoff).to_be_visible()
+            page.locator('[name="interest_method"]').select_option("COMPOUND")
+            expect(capitalization).to_have_value("12")
+            expect(capitalization).to_be_visible()
+
+            page.locator('[name="series"]').select_option(index=1)
+            page.get_by_role("button", name="View scope", exact=True).click()
+            register_defaults = page.get_by_role(
+                "heading", name="Defaults for new loans · Register"
+            )
+            expect(register_defaults).to_be_visible()
+            reset_gold = page.get_by_role(
+                "button", name=re.compile("Use parent default for Gold")
+            )
+            expect(gold_rate).to_have_value("")
+            expect(reset_gold).to_be_hidden()
+            gold_rate.fill("0")
+            expect(reset_gold).to_be_visible()
+            reset_gold.click()
+            expect(gold_rate).to_have_value("")
+            expect(gold_rate).to_be_focused()
+            capture("03b-register-defaults")
             defaults.click()
             expect(lending_tab).to_have_attribute("aria-current", "step")
             page.get_by_role("link", name="Review repayment type", exact=True).click()

@@ -109,8 +109,42 @@ class CurrentLendingScopeForm(LendingScopeForm):
 
 class CurrentLendingDefaultsForm(forms.Form):
     revision = forms.CharField(widget=forms.HiddenInput)
+    common_settings = (
+        "gold_monthly_interest_rate",
+        "silver_monthly_interest_rate",
+        "default_tenure_months",
+        "interest_method",
+        "valuation_method",
+        "maximum_ltv_ratio",
+    )
+    additional_settings = (
+        "bronze_monthly_interest_rate",
+        "advance_interest_periods",
+        "minimum_first_month",
+        "partial_month_method",
+        "partial_month_cutoff_days",
+        "partial_month_lower_fraction",
+        "capitalization_interval_periods",
+        "rounding_method",
+        "currency_quantum",
+    )
+    current_help = {
+        "gold_monthly_interest_rate": _("Enter 2 for 2% per month."),
+        "silver_monthly_interest_rate": _("Enter 2 for 2% per month."),
+        "bronze_monthly_interest_rate": _("Enter 2 for 2% per month."),
+        "default_tenure_months": _("Suggested tenure for new loans, in months."),
+        "partial_month_method": _("Choose how to charge interest for part of a month."),
+    }
+    current_labels = {
+        "gold_monthly_interest_rate": _("Gold monthly interest (%)"),
+        "silver_monthly_interest_rate": _("Silver monthly interest (%)"),
+        "bronze_monthly_interest_rate": _("Bronze monthly interest (%)"),
+        "default_tenure_months": _("Standard tenure (months)"),
+        "maximum_ltv_ratio": _("Maximum loan-to-value ratio"),
+        "advance_interest_periods": _("Months of interest collected upfront"),
+    }
 
-    def __init__(self, *args, defaults, **kwargs):
+    def __init__(self, *args, defaults, can_inherit, **kwargs):
         initial = dict(defaults.local_values, revision=defaults.revision)
         if "minimum_first_month" in initial:
             initial["minimum_first_month"] = (
@@ -121,14 +155,17 @@ class CurrentLendingDefaultsForm(forms.Form):
             if name == "minimum_first_month":
                 field = forms.TypedChoiceField(
                     label="Minimum first month",
-                    choices=(("", "Inherit"), ("yes", "Yes"), ("no", "No")),
+                    choices=(("yes", "Yes"), ("no", "No")),
                     coerce={"yes": True, "no": False}.get,
                     empty_value=None,
                 )
             else:
                 field = deepcopy(PawnEconomicConfigurationForm.base_fields[name])
-                if isinstance(field, forms.ChoiceField):
-                    field.choices = [("", "Inherit"), *field.choices]
+            if isinstance(field, forms.ChoiceField):
+                empty_label = "Inherit" if can_inherit else "Select a value"
+                field.choices = [("", empty_label), *field.choices]
+            field.help_text = self.current_help.get(name, field.help_text)
+            field.label = self.current_labels.get(name, field.label)
             field.initial = None
             field.required = False
             field.widget.attrs["class"] = (
@@ -138,8 +175,8 @@ class CurrentLendingDefaultsForm(forms.Form):
             )
             self.fields[name] = field
 
-    def setting_rows(self, defaults):
-        for name in SETTING_FIELDS:
+    def setting_rows(self, names, defaults):
+        for name in names:
             field = self[name]
             value = defaults.values.get(name)
             if isinstance(value, bool):
