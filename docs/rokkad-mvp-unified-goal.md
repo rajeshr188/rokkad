@@ -395,6 +395,9 @@ record at 390 px and 1440 px. Filters and both More menus opened with the
 keyboard and let focus move into their controls. The Loans destination stays
 highlighted on current-state loan detail. The owner walkthrough still needs
 the actual counter device and includes physical printing.
+A navigation follow-up keeps Loans selected when staff open New Loan in a
+current-state workspace. The mobile Chromium journey checks the public New
+Loan route and continues through payment, release, and document download.
 The 47-test counter batch found one stale assertion for the old ticket
 preview wording. The corrected test checks the automatic register label and
 assignment on save. It passed a five-test rerun with both Chromium layouts
@@ -736,7 +739,7 @@ production at `0db72152`.
 | 5. Documents, registers and cashbook | In progress | Matched A4 samples passed digital review and 15 focused tests passed. Confirm physical printing, signing and the operating method for each applicable obligation, including cashbook and returns. |
 | 6. Monitoring and reporting | In progress | Existing search, overdue review and balance reporting passed in a 24-test PostgreSQL run covering Phases 5 and 6. Reconcile selected balances and dates to the accepted pilot register. |
 | 7. Exchange and recovery | In progress | [Fictional workbook round trip](#representative-workbook-rehearsal) and [local recovery](#local-recovery-evidence) passed. Verify an owner-supplied workbook and the pilot backup location. |
-| 8. UX consolidation | In progress | Mobile counter, first-time browser setup and legacy draft recovery passed. Complete the remaining navigation work and verify first-time setup and physical print in the owner walkthrough. |
+| 8. UX consolidation | Ready for review | Desktop and mobile navigation, mobile counter, first-time browser setup and legacy draft recovery passed. Verify the navigation, first-time setup and physical print on the owner's actual counter device. |
 | 9. Integrated acceptance | In progress | [Pilot review](#pilot-acceptance-review) records the local checks and the evidence still needed from the pilot. |
 | 10. Final cleanup | Pending | Starts after explicit owner acceptance in Phase 9. |
 
