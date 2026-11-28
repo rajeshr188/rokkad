@@ -392,6 +392,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(row[0], source.loan_number)
         self.assertEqual(source_report["totals"], combined["totals"])
         self.assertEqual(successor_report["totals"][4:11], (0,) * 7)
+        self.assertIn(("Known cash paid at renewal (INR)", Decimal("75"), 0), combined["details"])
+        self.assertIn(("Known cash paid at renewal (INR)", Decimal("0"), 0), successor_report["details"])
         book = pledge_book_report(
             workspace=self.tenant,
             actor=self.actor,
@@ -771,6 +773,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             section="cash_daybook", as_of_date=self.today, query=loan.loan_number
         )
         self.assertEqual(cash["totals"][4:11], (0, 475, 0, 0, 0, 10, 15))
+        self.assertIn(
+            ("Known original principal backed by a confirmed payout (INR)", Decimal("500"), 0),
+            cash["details"],
+        )
         month = get_owner_report(
             section="monthly_business", as_of_date=self.today, query=loan.loan_number
         )
@@ -2050,6 +2056,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             self.assertIsNone(unresolved["totals"][4])
             self.assertIsNone(unresolved["totals"][5])
+            self.assertIn(("Known principal received (INR)", Decimal("0"), 2), unresolved["details"])
             month = get_owner_report(
                 section="monthly_business",
                 as_of_date=void_day,
@@ -3698,6 +3705,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             query=loan.loan_number,
         )
         self.assertIsNone(report["totals"][5])
+        self.assertIn(
+            ("Known original principal backed by a confirmed payout (INR)", Decimal("0"), 1),
+            report["details"],
+        )
         self.assertIn(
             "payout and deductions are unconfirmed", report["rows"][0]["cells"][-1]
         )

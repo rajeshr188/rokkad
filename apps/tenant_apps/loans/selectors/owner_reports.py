@@ -63,6 +63,16 @@ CASH_FIELDS = (
     "withheld_interest",
     "withheld_fees",
 )
+PERIOD_RECONCILIATION = (
+    (
+        "advance_principal",
+        "Known original principal backed by a confirmed payout (INR)",
+    ),
+    ("principal", "Known principal received (INR)"),
+    ("interest", "Known interest received (INR)"),
+    ("renewal_paid", "Known cash paid at renewal (INR)"),
+    ("renewal_received", "Known cash received at renewal (INR)"),
+)
 CURRENT_CASH_WARNING = (
     "Current-state loan activity falls in this period. Some sources still need "
     "cash reconciliation. Use the agreements, settlement records and the reconciled "
@@ -242,18 +252,29 @@ def _cash_totals(
     daybook_sources=None,
     include_recorded_date=False,
 ):
-    totals = dict.fromkeys(CASH_FIELDS, ZERO)
-    missing = dict.fromkeys(CASH_FIELDS, 0)
+    fields = (*CASH_FIELDS, "advance_principal", "renewal_paid", "renewal_received")
+    totals = dict.fromkeys(fields, ZERO)
+    missing = dict.fromkeys(fields, 0)
     counts = dict(new_loans=0, closures=0, renewals=0, openings=0)
     unconfirmed_payout = False
 
-    def add(cash):
+    def accumulate(field, amount):
+        if amount is None:
+            missing[field] += 1
+        else:
+            totals[field] += amount
+
+    def add(cash, kind=None):
         for field in CASH_FIELDS:
-            amount = getattr(cash, field)
-            if amount is None:
-                missing[field] += 1
-            else:
-                totals[field] += amount
+            accumulate(field, getattr(cash, field))
+        if kind == "DISBURSAL":
+            components = (cash.paid, cash.withheld_interest, cash.withheld_fees)
+            accumulate(
+                "advance_principal", None if None in components else sum(components, ZERO)
+            )
+        elif kind == "RENEWAL_SETTLEMENT":
+            accumulate("renewal_paid", cash.paid)
+            accumulate("renewal_received", cash.received)
 
     def append(loan, day, label, cash, order, pk, recorded_at):
         row = _daybook_row(loan, day, label, cash)
@@ -265,7 +286,7 @@ def _cash_totals(
 
     for origin in payouts:
         cash = current_payout_cash(origin)
-        add(cash)
+        add(cash, "DISBURSAL")
         if cash.paid is not None:
             counts["new_loans"] += 1
         else:
@@ -305,7 +326,7 @@ def _cash_totals(
         if renewal.source_in_scope:
             counts["renewals"] += 1
             cash = current_renewal_cash(renewal)
-            add(cash)
+            add(cash, "RENEWAL_SETTLEMENT")
             loan = renewal.source_loan
         else:
             cash = LoanCash(
@@ -318,7 +339,7 @@ def _cash_totals(
             append(loan, day, label, cash, 3, renewal.pk, renewal.created_at)
     for event in events:
         cash = event_cash(event)
-        add(cash)
+        add(cash, event.event_kind)
         if daybook_sources is not None:
             day = event.effective_date
             label = f"{event.get_event_kind_display()} #{event.pk}"
@@ -792,9 +813,7 @@ def _month_metrics(loans, start, end, *, position=None):
         key: value if not missing_balances.get(key, movements_unavailable) else None
         for key, value in balances.items()
     }
-    metrics.update(
-        {key: value if not missing[key] else None for key, value in totals.items()}
-    )
+    metrics.update({key: totals[key] if not missing[key] else None for key in CASH_FIELDS})
     metrics.update(counts)
     metrics["net_cash"] = (
         totals["received"] - totals["paid"]
@@ -1015,6 +1034,23 @@ def _daybook(loans, start, end, page, export, *, daily=False):
     complete = lambda field: (
         totals[field] if not current_state_activity and not missing[field] else None
     )
+    reconciliation = (
+        []
+        if daily
+        else [
+            (label, totals[field], missing[field])
+            for field, label in PERIOD_RECONCILIATION
+        ]
+    )
+    other_subtotals = (
+        [
+            (f"Known {key.replace('_', ' ')} subtotal (INR)", totals[key], missing[key])
+            for key in CASH_FIELDS
+            if daily or key not in {"principal", "interest"}
+        ]
+        if any(missing.values())
+        else []
+    )
     return _result(
         "daily" if daily else "cash_daybook",
         (
@@ -1040,6 +1076,11 @@ def _daybook(loans, start, end, page, export, *, daily=False):
                 else f"{start} to {end}, inclusive. "
             )
             + f"Knowledge date {timezone.localdate()}. Corrected historical facts restate their original date; superseded sources remain visible without duplicate cash. Upfront deductions are not cash inflows. Ordinary loans only; excludes Khata, business expenses and funding accounts. No opening/closing cash balance is asserted."
+            + (
+                " Reconciliation uses known source amounts. Original principal is separate from cash paid, and renewal cash excludes carried principal and non-cash offsets."
+                if not daily
+                else ""
+            )
         ),
         totals=(
             "Complete totals",
@@ -1052,18 +1093,7 @@ def _daybook(loans, start, end, page, export, *, daily=False):
         ),
         warnings=warnings,
         page_obj=page_obj,
-        details=(
-            [
-                (
-                    f"Known {key.replace('_', ' ')} subtotal (INR)",
-                    totals[key],
-                    missing[key],
-                )
-                for key in CASH_FIELDS
-            ]
-            if any(missing.values())
-            else []
-        ),
+        details=reconciliation + other_subtotals,
     )
 
 

@@ -51,6 +51,13 @@ records when the reports mark totals unavailable. The prescribed cashbook,
 non-loan movements, counted closing cash and filing remain part of the
 branch's operating procedure.
 
+For a period reconciliation, select the licence and both business dates
+in the daybook. The summary and export separate principal backed by
+confirmed new-loan payouts, principal and interest received, and cash
+paid or received at renewal. The figures are known subtotals. Check
+unavailable source amounts, imported gaps, refunds, and the external
+cashbook before using them for a return.
+
 The Form E source notes show confirmed net payout and each upfront deduction
 separately from original principal. Earlier entries without confirmed cash
 show that gap. For a retained-pledge renewal, the notes distinguish carried
