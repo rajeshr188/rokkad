@@ -607,6 +607,83 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(loan.sequence_number, 2)
         self.assertEqual(loan.current_balance.revision, balance.revision + 1)
 
+    @override_settings(CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"])
+    def test_date_correction_preserves_payout_and_issued_ticket_revisions(self):
+        import fitz
+        from apps.tenant_apps.loans.models import LoanDocumentIssue
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        balance = loan.current_balance
+        earlier = self.today - timedelta(days=2)
+        ticket = reverse("workspace_loans:pawn_loan_ticket_pdf", args=[self.tenant.slug, loan.pk])
+        original = client.get(ticket)
+        self.assertEqual(original.status_code, 200)
+        original_id = original["X-Rokkad-Document-Issue"]
+        changes = dict(
+            actor=self.actor, reason="Date verified against the customer ticket",
+            expected_revision=balance.revision, loan_date=earlier,
+            principal_amount=loan.principal_amount, monthly_interest_rate=loan.monthly_interest_rate,
+            tenure_months=loan.tenure_months, principal_outstanding=balance.principal_outstanding,
+            interest_outstanding=balance.interest_outstanding, fees_outstanding=balance.fees_outstanding,
+            position_date=balance.position_date,
+        )
+        from .test_statutory_notices import on_day
+
+        tomorrow = self.today + timedelta(days=1)
+        with on_day(tomorrow), self.assertRaisesMessage(
+            CurrentStateCorrectionError, "cannot follow its recorded payout"
+        ):
+            correct_current_state_position(loan.pk, **(changes | {"loan_date": tomorrow, "position_date": tomorrow}))
+        correct_current_state_position(loan.pk, **changes)
+        loan.refresh_from_db()
+        self.assertEqual(loan.loan_date, earlier)
+        revised = client.get(ticket)
+        self.assertEqual(revised.status_code, 200)
+        revised_id = revised["X-Rokkad-Document-Issue"]
+        self.assertNotEqual(original_id, revised_id)
+        self.assertNotEqual(original.content, revised.content)
+        with fitz.open(stream=revised.content, filetype="pdf") as corrected_pdf:
+            self.assertIn(earlier.strftime("%d/%m/%Y"), corrected_pdf[0].get_text())
+        self.assertEqual(client.get(ticket, {"issued": original_id}).content, original.content)
+        revised_issue = LoanDocumentIssue.objects.get(pk=revised_id)
+        self.assertIn(":correction:", revised_issue.source_fingerprint)
+        detail = reverse("workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk])
+        self.assertContains(client.get(detail, {"tab": "documents"}), f"?issued={original_id}")
+        other = originate_current_state_loan(self.command(), actor=self.actor)
+        other_ticket = reverse("workspace_loans:pawn_loan_ticket_pdf", args=[self.tenant.slug, other.pk])
+        self.assertEqual(client.get(other_ticket, {"issued": original_id}).status_code, 404)
+
+        paid = self.today - timedelta(days=1)
+        record_current_state_payment(loan.pk, actor=self.actor, payment_date=paid,
+                                     principal_paid=100, expected_revision=loan.current_balance.revision)
+        loan.current_balance.refresh_from_db()
+        self.assertEqual(client.get(ticket)["X-Rokkad-Document-Issue"], revised_id)
+        correct_current_state_position(loan.pk, **(changes | {
+            "expected_revision": loan.current_balance.revision,
+            "principal_outstanding": loan.current_balance.principal_outstanding,
+            "interest_outstanding": loan.current_balance.interest_outstanding + 1,
+        }))
+        loan.current_balance.refresh_from_db()
+        self.assertEqual(client.get(ticket)["X-Rokkad-Document-Issue"], revised_id)
+        with self.assertRaisesMessage(CurrentStateCorrectionError, "cannot follow an existing payment"):
+            correct_current_state_position(loan.pk, **(changes | {
+                "loan_date": self.today,
+                "principal_outstanding": loan.current_balance.principal_outstanding,
+                "interest_outstanding": loan.current_balance.interest_outstanding,
+                "expected_revision": loan.current_balance.revision,
+            }))
+        loan.refresh_from_db()
+        self.assertEqual(loan.loan_date, earlier)
+        payout = loan.change_log.get(event_kind="CURRENT_STATE_ORIGINATED").metadata["payout"]
+        self.assertEqual(payout["date"], self.today.isoformat())
+        report = get_owner_report(section="cash_daybook", as_of_date=self.today,
+                                  start_date=self.today, query=loan.loan_number)
+        self.assertEqual(report["totals"][5], Decimal(payout["net_cash"]))
+
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],

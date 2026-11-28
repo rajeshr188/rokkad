@@ -73,7 +73,10 @@ def issue_configurable_document(
     if (
         payload.document_type == "loan_ticket"
         and source_type == "PawnLoan"
-        and source_fingerprint == f"current-state-ticket:{source_id}"
+        and (
+            source_fingerprint == f"current-state-ticket:{source_id}"
+            or source_fingerprint.startswith(f"current-state-ticket:{source_id}:correction:")
+        )
     ):
         source_snapshot = {
             "schema_version": 2,

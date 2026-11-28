@@ -759,6 +759,22 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 capture("02a-review-issuance-cancellation")
                 page.get_by_role("link", name="Keep loan", exact=True).click()
 
+                page.get_by_text("More loan actions", exact=True).click()
+                page.get_by_role("link", name="Edit Loan", exact=True).click()
+                page.locator('[name="collateral-0-description"]').fill("Fictional gold bracelet")
+                page.locator('[name="reason"]').fill("Checked the item against the original record")
+                capture("02b-agreement-correction")
+                page.get_by_role("button", name="Save Changes", exact=True).click()
+                expect(ticket).to_be_visible()
+                corrected_ticket = read_pdf(ticket.get_attribute("href"))
+                self.assertNotEqual(corrected_ticket, issued_ticket)
+                page.get_by_role("link", name="Documents & history", exact=True).click()
+                page.get_by_text("Previously issued loan tickets", exact=True).click()
+                prior_tickets = page.get_by_role("link", name=re.compile(r"^Ticket issued "))
+                expect(prior_tickets).to_have_count(2)
+                self.assertEqual(read_pdf(prior_tickets.last.get_attribute("href")), issued_ticket)
+                capture("02c-issued-ticket-history")
+
                 page.get_by_role(
                     "link", name="Record payment", exact=True
                 ).first.click()
@@ -808,7 +824,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 confirmation.check()
                 capture("04-release-review")
                 page.get_by_role("button", name="Confirm payment and release").click()
-                self.assertEqual(read_pdf(ticket.get_attribute("href")), issued_ticket)
+                self.assertEqual(read_pdf(ticket.get_attribute("href")), corrected_ticket)
                 page.get_by_role("link", name="Documents & history", exact=True).click()
                 expect(
                     page.get_by_role("link", name=re.compile(r"^Release (?!memo )"))
@@ -868,6 +884,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             self.assertEqual(loan.releases.count(), 1)
         for name, content in (
             ("01-pawn-ticket.pdf", issued_ticket),
+            ("01b-corrected-pawn-ticket.pdf", corrected_ticket),
             ("02-payment-receipt.pdf", issued_receipt),
             ("03-release-memo.pdf", release_memo),
             ("04-form-e.pdf", register),

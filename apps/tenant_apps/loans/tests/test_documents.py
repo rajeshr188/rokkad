@@ -27,6 +27,9 @@ class _Manager:
     def all(self):
         return self.values
 
+    def values_list(self, *fields):
+        return [tuple(getattr(row, field) for field in fields) for row in self.values]
+
     def __iter__(self):
         return iter(self.values)
 

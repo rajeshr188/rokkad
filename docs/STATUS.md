@@ -82,6 +82,13 @@ The mobile review passed. Thirty-eight final checks passed for
 cancellation, retained tickets and workbook operations. Migration drift
 checks passed.
 
+The integrated correction review now checks loan-date changes against
+recorded payout, payment and release dates. Loan corrections that affect
+printed facts get a fresh ticket copy. Documents & history opens the
+earlier issued artifacts, and cash reports retain the original payout date.
+Twenty integrated PostgreSQL and Chromium checks passed. A final PDF
+check verified the corrected date in the rendered ticket.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
