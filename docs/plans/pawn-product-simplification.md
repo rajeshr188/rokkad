@@ -79,7 +79,7 @@ assessment in H using comparison evidence from these milestones.
 | A. Statutory and functional completeness | In progress | Align the application guide with actual statutory workflows, reconcile sample outputs and the cashbook, and map licence, pledge, claimant, auction, inspection and filing coverage. Record each supported manual process and qualified review requirement. |
 | B. Settings and first use | In progress | Owner can complete desktop and mobile setup from business to first issued ticket. Verify effective-value sources, overrides, individual reset, and unchanged terms on earlier loans. |
 | C. Editing and corrections | In progress | Common mistakes have contextual actions. Test date chronology, payment and release reconciliation, genuine-vs-mistaken issuance, identity retention, authorization, retries and concurrent corrections. |
-| D. Counter operations and usability | Pending | Test setup, search, ordinary and historical loans, payoff, servicing, bulk work, reports and exceptional actions on desktop and mobile. Capture clicks, material decisions and validation/recovery before and after. |
+| D. Counter operations and usability | In progress | Test setup, search, ordinary and historical loans, payoff, servicing, bulk work, reports and exceptional actions on desktop and mobile. Capture clicks, material decisions and validation/recovery before and after. |
 | E. Numbering and lending rules | Pending | Reconcile real register-shaped copies, preserve original dates, labels, PDFs and calculations, verify concurrent issue and workbook recovery, then retire dependencies with no remaining caller. |
 | F. Architecture | Pending | Document one ordinary read/write path per operation. Reconcile monitoring, reports and workbook outputs. Use representative workloads before changing assessment infrastructure. |
 | G. Repository cleanup | Pending | Verify dependency and historical value before retirement. Refresh the inventory and canonical document links. Preserve migration history and verify any proposed forward migration and restore. |
@@ -266,3 +266,32 @@ payment correction through release. A final PDF read verified the changed
 business date on the new ticket, with the original payout date preserved
 in cash reporting. The next checkpoint measures ordinary counter actions
 and validation recovery on desktop and mobile.
+
+## Milestone D progress
+
+The counter sample uses one fictional gold pledge in Chromium at 390×844
+and 1440×1000. Entry starts with a borrower and register selected. It issues
+a ticket, deliberately submits a principal amount above the accepted balance,
+records a valid receipt, corrects it and completes a release. The harness
+uses the same steps at both widths. Captures and focus readings are saved
+under `.tmp/pawn-product-simplification-20261129/counter-audit/`, with
+separate directories for the baseline and the updated run.
+
+| Step | Control actions in the sample | Observed result |
+| --- | --- | --- |
+| 1. Record the loan | Confirm payout and save, two actions after filling the loan | The saved loan exposes the ticket action and current balance. |
+| 2. Record or retry a payment | Open payment and submit, two actions after filling the values. On rejection, use the error link and resubmit after editing. | Both widths retained the payer and entered amount. Baseline focus landed on the payment section heading, and the error sat outside its form. The updated form focuses the error summary and links to the amount. |
+| 3. Correct a payment | Open More, select correction, select the receipt, confirm void, open replacement and submit, six actions excluding reason and amounts | The receipt changes to void and a replacement remains available from the same loan. |
+| 4. Release and find the memo | Open release, confirm handover and submit, three actions. Open Documents & history to see the memo link. | The release review displays the amount and custody confirmation. On a narrow screen, the receipt remains in the first payment column and status may require horizontal scrolling. |
+
+Counts exclude typing, photo selection, test navigation and PDF machine
+reads. The test checks keyboard focus and viewport overflow for the loan
+journey. Live counter timing, touch behavior and screen-reader output
+remain to be verified. The next sample starts at the loan search and
+compares the route from a found ticket to payoff, receipts and release.
+
+Both baseline journeys and all seven final PostgreSQL and Chromium checks
+passed. On each updated viewport the full error summary was in view.
+Tab selected its link and Enter focused the invalid principal input. The
+ledger kept only valid payments and the existing void. The failed entry
+recorded no receipt.

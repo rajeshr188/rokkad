@@ -647,6 +647,16 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
     )
     def test_current_state_counter_records_pays_and_releases(self):
+        self._current_state_counter_records_pays_and_releases(390, 844)
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_current_state_counter_records_pays_and_releases_on_desktop(self):
+        self._current_state_counter_records_pays_and_releases(1440, 1000)
+
+    def _current_state_counter_records_pays_and_releases(self, width, height):
         import fitz
         from playwright.sync_api import expect, sync_playwright
 
@@ -670,11 +680,11 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     Path(gettempdir()) / "rokkad-browser-acceptance",
                 )
             )
-            / "current-state-counter"
+            / f"current-state-counter-{width}"
         )
         artifacts.mkdir(parents=True, exist_ok=True)
         with sync_playwright() as playwright, playwright.chromium.launch() as browser:
-            context = browser.new_context(viewport={"width": 390, "height": 844})
+            context = browser.new_context(viewport={"width": width, "height": height})
             context.add_cookies(
                 [
                     {
@@ -688,14 +698,14 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
 
-            def capture(name):
+            def capture(name, *, full_page=True):
                 self.assertTrue(
                     page.evaluate(
                         "document.documentElement.scrollWidth <= innerWidth + 1"
                     ),
                     name,
                 )
-                page.screenshot(path=artifacts / f"{name}.png", full_page=True)
+                page.screenshot(path=artifacts / f"{name}.png", full_page=full_page)
 
             def read_pdf(path, **kwargs):
                 response = page.request.get(self.live_server_url + path, **kwargs)
@@ -781,7 +791,32 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.locator('[name="payment-paid_by"]').fill(
                     "Counter journey borrower"
                 )
-                page.locator('[name="payment-principal_paid"]').fill("110")
+                page.locator('[name="payment-principal_paid"]').fill("900")
+                page.get_by_role("button", name="Record payment", exact=True).click()
+                failed_payment = page.get_by_text("Payment exceeds outstanding principal.", exact=False)
+                expect(failed_payment.first).to_be_visible()
+                expect(page.locator('[name="payment-paid_by"]')).to_have_value("Counter journey borrower")
+                principal_paid = page.locator('[name="payment-principal_paid"]')
+                expect(principal_paid).to_have_value("900")
+                expect(principal_paid).to_have_attribute("aria-invalid", "true")
+                summary = page.locator("[data-form-errors]")
+                expect(summary).to_be_focused()
+                expect(summary).to_be_in_viewport(ratio=1)
+                recovery = failed_payment.first.evaluate("""label => {
+                    const bounds = label.getBoundingClientRect();
+                    return {
+                        error_in_viewport: bounds.top >= 0 && bounds.bottom <= innerHeight,
+                        focused_control: document.activeElement?.id || document.activeElement?.tagName,
+                    };
+                }""")
+                (artifacts / "payment-error.json").write_text(json.dumps(recovery, indent=2), encoding="utf-8")
+                self.assertTrue(recovery["error_in_viewport"], recovery)
+                capture("02d-payment-error", full_page=False)
+                page.keyboard.press("Tab")
+                expect(summary.get_by_role("link")).to_be_focused()
+                page.keyboard.press("Enter")
+                expect(principal_paid).to_be_focused()
+                principal_paid.fill("110")
                 page.get_by_role("button", name="Record payment", exact=True).click()
                 receipt = page.get_by_role("link", name="Receipt", exact=True)
                 expect(receipt).to_be_visible()

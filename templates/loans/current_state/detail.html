@@ -296,12 +296,20 @@
     </div>
   </details>
   {% endif %}
-  {% if can_record_payment %}
+  {% if can_record_payment or payment_form.is_bound and payment_form.errors %}
   <details class="card mb-4" {% if selected_action == 'payment' or posted_action == 'payment' %}open{% endif %}>
     <summary id="payment-action" class="card-header fw-semibold">Record payment</summary>
     <div class="card-body">
       <p class="small text-muted">{% if auction_shortfall %}Record what the customer paid toward the remaining auction debt.{% else %}<a href="?tab=payments&amp;action=payoff#payoff-action">Check interest for the payment date</a> before collecting. Enter what the customer paid toward each amount.{% endif %}</p>
-      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="payment">{{ payment_form.as_p }}<button class="btn btn-primary" type="submit">Record payment</button></form>
+      {% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk as payment_target %}
+      <form method="post" action="{% counter_link payment_target %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="payment">
+        {% include 'components/forms/accessible.html#errors' with form=payment_form %}
+        {% for field in payment_form.hidden_fields %}{{ field }}{% endfor %}
+        {% for field in payment_form.visible_fields %}{% include 'components/forms/accessible.html#field' %}{% endfor %}
+        {% if can_record_payment %}<button class="btn btn-primary" type="submit">Record payment</button>{% endif %}
+      </form>
     </div>
   </details>
   {% endif %}
@@ -466,4 +474,4 @@
   </div>
 </div>
 {% endblock %}
-{% block extra_js %}{{ block.super }}<script src="{% static 'js/current-loan-detail.js' %}" defer></script>{% endblock %}
+{% block extra_js %}{{ block.super }}<script src="{% static 'js/current-loan-detail.js' %}" defer></script><script src="{% static 'js/form-errors.js' %}" defer></script>{% endblock %}
