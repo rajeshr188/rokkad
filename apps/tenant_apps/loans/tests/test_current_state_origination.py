@@ -1959,7 +1959,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertContains(client.get(surplus_url), "Money order due by")
             money_order = {
                 "action": "MONEY_ORDER_SENT", "occurred_on": (sale_date + timedelta(days=1)).isoformat(),
-                "amount": "105.00", "reference": "Money order M-1", "confirmed": "on",
+                "amount": "105.00", "reference": "=M-1", "confirmed": "on",
             }
             self.assertRedirects(client.post(surplus_url, money_order), surplus_url)
             self.assertRedirects(client.post(surplus_url, money_order), surplus_url)
@@ -1967,8 +1967,65 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "action": "MONEY_ORDER_PAID", "reference": "Confirmed delivery D-1",
             }), surplus_url)
             self.assertContains(client.get(surplus_url), "Money order paid to borrower")
-            self.assertEqual(loan.change_log.filter(event_kind="AUCTION_SURPLUS_RECORDED").count(), 2)
+            self.assertEqual(
+                loan.change_log.filter(event_kind="AUCTION_SURPLUS_RECORDED").count(), 2
+            )
             self.assertEqual(client.get(memo_url).content, memo.content)
+            if pending:
+                from io import BytesIO
+                from openpyxl import load_workbook
+
+                from apps.tenant_apps.data_portability.simple_business_data import (
+                    SHEETS,
+                    export_simple_business_data,
+                )
+                from apps.tenant_apps.data_portability.simple_business_import import (
+                    SimpleBusinessImportError,
+                    preview_simple_business_data,
+                )
+
+                content = export_simple_business_data(
+                    workspace_id=self.tenant.pk,
+                    include_auction_evidence=True,
+                )
+                with self.assertRaisesMessage(
+                    SimpleBusinessImportError, "contains auction evidence"
+                ):
+                    preview_simple_business_data(content)
+                workbook = load_workbook(BytesIO(content))
+                self.addCleanup(workbook.close)
+
+                def first_row(sheet):
+                    rows = workbook[sheet].values
+                    keys, values = next(rows), next(rows)
+                    return dict(zip(keys, values, strict=True))
+
+                auction_row = first_row("Auctions")
+                self.assertEqual(auction_row["auction_number"], auction.auction_number)
+                self.assertEqual(auction_row["sale_date"], sale_date.isoformat())
+                self.assertEqual(
+                    auction_row["remittance_date"], receipt_date.isoformat()
+                )
+                self.assertEqual(auction_row["remittance_inr"], 625)
+                self.assertEqual(auction_row["recovery_applied_inr"], 520)
+                self.assertEqual(auction_row["surplus_inr"], 105)
+                self.assertEqual(
+                    auction_row["payment_id"], first_row("Payments")["payment_id"]
+                )
+                self.assertEqual(
+                    first_row("Auction items")["collateral_id"],
+                    str(loan.collateral_items.get().public_id),
+                )
+                self.assertEqual(first_row("Auction surplus")["reference"], "=M-1")
+                self.assertEqual(workbook["Auction surplus"]["F2"].data_type, "s")
+                for sheet in set(workbook.sheetnames) - set(SHEETS):
+                    del workbook[sheet]
+                stripped = BytesIO()
+                workbook.save(stripped)
+                with self.assertRaisesMessage(
+                    SimpleBusinessImportError, "was sold at auction"
+                ):
+                    preview_simple_business_data(stripped.getvalue())
 
     def test_auction_surplus_returns_demands_and_unclaimed_deposit(self):
         from uuid import uuid4

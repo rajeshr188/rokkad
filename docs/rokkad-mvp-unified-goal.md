@@ -275,6 +275,16 @@ before applying the workbook. Review chronology per register and retain legacy
 mode where original dates cannot yet be verified. Use full recovery for issued
 PDFs, auction evidence and private attachments.
 
+An administrator can export auction attempts, actual sale and remittance
+facts, linked payments, disposed items and surplus evidence alongside
+ordinary workbook data. The [workbook contract](implementation/simple-business-xlsx-20261121.md)
+documents units and relationships. The import refuses auction-bearing
+workbooks and auction-disposed collateral from older exports. Workbook
+restore for these records remains open. Thirty-eight PostgreSQL checks
+passed, including the original workbook round trip and the export of a
+completed sale with later remittance and surplus follow-up. The test
+reconciled INR 625 received, INR 520 applied to debt and INR 105 in surplus.
+
 ### Local recovery evidence
 
 The fictional `drill02` rehearsal at `32211b65` migrated a fresh local PostgreSQL
@@ -457,12 +467,12 @@ restricted database role and private media copy. Owner sign-in, Business setup,
 the loan list and the Rs 400 release review rendered successfully. The test
 account's temporary sign-in file is stored outside the repository.
 
-The separate `jcl-1` first-time review exposed two configuration gaps on
-this server. The review database has no eligible public trial plan, and
-`jcl-1` is outside the current-state rollout. Its owner has a verified
-email, no prior public trial and no workspace billing history. Use an
-isolated local run with a prepared public trial catalog and current-state
-enabled for new review workspaces to exercise the full signup journey.
+The separate `jcl-1` first-time review exposed a missing local trial plan
+and a current-state allowlist limited to the existing sample Workspace.
+The local server was restarted with the reviewed 30-day trial offer and
+`jcl-1` in the current-state allowlist. In the owner's browser, Plans
+rendered the trial terms and Start 30-day free trial button. The owner
+still needs to consent in that Workspace before recording a loan.
 On a server without self-service offers, Plans explains the missing offer
 and links to Business setup. The owner can save configuration before activation.
 The 58-test onboarding and billing run passed, including Chromium signup

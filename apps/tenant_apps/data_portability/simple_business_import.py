@@ -66,6 +66,7 @@ from apps.tenant_apps.party.models import Party, PartyAddress
 from apps.tenant_apps.rates.models import Rate, RateSource
 
 from .simple_business_data import (
+    AUCTION_EVIDENCE_SHEETS,
     COLLATERAL_TERMS_COLUMNS,
     COLLATERAL_RELEASE_COLUMNS,
     COLLATERAL_INTEREST_POSITION_COLUMNS,
@@ -256,6 +257,10 @@ def preview_simple_business_data(content):
         workbook = load_workbook(
             BytesIO(content), read_only=True, data_only=False, keep_links=False
         )
+        if AUCTION_EVIDENCE_SHEETS.keys() & set(workbook.sheetnames):
+            raise SimpleBusinessImportError(
+                "This workbook contains auction evidence. Restore the matching database and private media to recover these loans."
+            )
         if workbook.sheetnames != list(SHEETS):
             raise SimpleBusinessImportError(
                 "Workbook must contain only Customers, Loans, Collateral, Payments and Rates in that order."
@@ -267,6 +272,11 @@ def preview_simple_business_data(content):
             for name, headers in SHEETS.items()
         }
         _require_references(rows)
+        for row in rows["Collateral"]:
+            if row["custody_state"] == "AUCTION_DISPOSED":
+                raise SimpleBusinessImportError(
+                    f"Collateral {row['collateral_id']} was sold at auction. The matching database and private media are required to restore its auction evidence."
+                )
         for row in rows["Loans"]:
             _worksheet_release_hold(row)
             _worksheet_handover(row)
