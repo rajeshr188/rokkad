@@ -103,6 +103,65 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
+    def test_loan_record_navigation_and_release_search_feedback(self):
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        routes = {
+            "Loans": reverse("workspace_slug_loan_list", args=[self.tenant.slug]),
+            "Releases": reverse(
+                "workspace_loans:pawn_release_list", args=[self.tenant.slug]
+            ),
+            "Collateral": reverse(
+                "workspace_loans:pawn_collateral_list", args=[self.tenant.slug]
+            ),
+        }
+        for label, url in routes.items():
+            with self.subTest(view=label):
+                response = client.get(url)
+                self.assertContains(response, 'aria-label="Loan records"')
+                for tab, destination in routes.items():
+                    current = ' aria-current="page"' if tab == label else ""
+                    active = " active" if tab == label else ""
+                    self.assertContains(
+                        response,
+                        f'<a class="nav-link{active}"{current} href="{destination}">{tab}</a>',
+                        html=True,
+                    )
+        directory = client.get(routes["Loans"])
+        self.assertContains(directory, "Paper books and historical records")
+        self.assertContains(directory, "Retained source documents")
+        self.assertNotContains(directory, "Record completed loan")
+
+        releases = client.get(routes["Releases"])
+        self.assertContains(
+            releases, "Releases appear here after you record a pledge handover."
+        )
+        self.assertNotContains(releases, ">All releases</a>")
+        fragment = client.get(
+            routes["Releases"], {"q": "missing release"}, headers={"HX-Request": "true"}
+        )
+        self.assertContains(fragment, "No releases match these filters.")
+        self.assertNotContains(fragment, 'aria-label="Loan records"')
+        invalid = client.get(routes["Releases"], {"date_from": "invalid"})
+        self.assertContains(invalid, "Check the filters to see matching records.")
+        collateral = client.get(routes["Collateral"], {"q": "missing pledge"})
+        self.assertContains(collateral, "No collateral matches these filters.")
+
+        from .test_staff_completion import StaffCompletionTests
+
+        reader, _ = StaffCompletionTests.staff(
+            self, "loan-record-reader", ("data_view",)
+        )
+        client.force_login(reader)
+        read_only_releases = client.get(routes["Releases"])
+        self.assertContains(read_only_releases, 'aria-label="Loan records"')
+        self.assertNotContains(read_only_releases, ">Close / release loans</a>")
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
     def test_top_up_renewal_reviews_cash_retains_pledge_and_retries_once(self):
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from apps.tenant_apps.loans.services.chronological_issuance import (

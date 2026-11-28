@@ -208,12 +208,13 @@ class ReleaseTable(tables.Table):
         empty_text = "No releases match these filters."
 
 
-def _list(request, filterset, table_class, title, description):
+def _list(request, filterset, table_class, title, description, empty_message):
     for field in filterset.form.fields.values():
         field.widget.attrs["class"] = (
             "form-select" if isinstance(field.widget, forms.Select) else "form-control"
         )
-    queryset = filterset.qs if filterset.is_valid() else filterset.queryset.none()
+    valid_filters = filterset.is_valid()
+    queryset = filterset.qs if valid_filters else filterset.queryset.none()
     table = table_class(queryset)
     tables.RequestConfig(request, paginate=False).configure(table)
     table.paginate(per_page=25)
@@ -230,6 +231,12 @@ def _list(request, filterset, table_class, title, description):
             "table": table,
             "title": title,
             "description": description,
+            "empty_message": (
+                empty_message
+                if valid_filters and not any(filterset.form.cleaned_data.values())
+                else table.empty_text
+            ),
+            "valid_filters": valid_filters,
         },
     )
 
@@ -260,6 +267,7 @@ def collateral_list(request):
         CollateralTable,
         "Collateral",
         "Browse pledged items, their loan status and current custody. Weights are in grams; purity is a percentage.",
+        "Collateral appears here after you record a loan with pledged items.",
     )
 
 
@@ -278,6 +286,7 @@ def release_list(request):
         ReleaseTable,
         "Releases",
         "Find full and partial releases, including reversed records.",
+        "Releases appear here after you record a pledge handover.",
     )
 
 
