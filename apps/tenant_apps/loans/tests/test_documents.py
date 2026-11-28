@@ -106,10 +106,13 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
             workspace=workspace,
             workspace_id=workspace.pk,
             license=license,
-            series=SimpleNamespace(name="Main register", code="A"),
+            series=SimpleNamespace(
+                name="Main register", code="A", pawn_display_name="Main register (A)"
+            ),
             borrower=borrower,
             borrower_id=borrower.pk,
             loan_number="PL-A-00019",
+            sequence_number=None,
             state="ACTIVE",
             loan_date=date(2026, 7, 18),
             principal_amount=Decimal("10000"),
@@ -124,6 +127,9 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
         self,
     ):
         self.loan.collateral_items.first().quantity = 1
+        legacy = PawnLoanDocumentProjectionBuilder._current_state_ticket(self.loan)
+        self.assertNotIn("loan.register", {field.key for field in legacy.fields})
+        self.loan.sequence_number = 19
         payload = PawnLoanDocumentProjectionBuilder._current_state_ticket(self.loan)
         layout = starter_layout(
             "loan_ticket", schema_version=4, layout_mode="ABSOLUTE_OVERLAY"
@@ -144,13 +150,13 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
         self.assertEqual(fields["borrower.source_id"].value, "Party:13")
         self.assertNotIn("approval.fingerprint", fields)
         self.assertEqual(
-            sections["collateral.items"].rows[0][1:6],
+            sections["collateral.items"].rows[0],
             (
                 "Description",
                 "Metal",
                 "Net weight",
                 "Purity",
-                "Appraisal",
+                "Custody",
             ),
         )
 
