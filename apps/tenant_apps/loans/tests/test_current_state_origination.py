@@ -162,6 +162,62 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
+    def test_borrower_and_loan_screens_keep_counter_work_in_context(self):
+        from urllib.parse import urlencode
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=loan.current_balance.revision,
+            recognize_interest=False,
+        )
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        slug = self.tenant.slug
+        borrowers_url = reverse("workspace_slug_parties", args=[slug])
+        borrowers = client.get(borrowers_url, {"q": loan.borrower.display_name})
+        self.assertContains(borrowers, '<h1 id="directory-title">Borrowers</h1>', html=True)
+        self.assertContains(borrowers, "Add borrower")
+        borrower_url = reverse("workspace_slug_party_detail", args=[slug, loan.borrower_id])
+        borrower = client.get(borrower_url)
+        self.assertContains(borrower, "New loan")
+        self.assertContains(borrower, "View active and closed loans")
+        self.assertNotContains(borrower, "Prepare this customer")
+        history = client.get(borrower_url, {"tab": "loans"})
+        self.assertEqual(history.context["active_tab"], "loans")
+        self.assertContains(history, loan.loan_number)
+        self.assertEqual(client.get(borrower_url, {"tab": "unknown"}).context["active_tab"], "overview")
+
+        list_url = reverse("workspace_slug_loan_list", args=[slug])
+        filters = {"q": loan.loan_number, "state": "", "amounts": "1"}
+        directory = client.get(list_url, filters)
+        self.assertContains(directory, f'href="{borrower_url}"')
+        self.assertNotContains(directory, f'aria-label="Open {loan.loan_number}"')
+        self.assertContains(directory, "Recorded total")
+        self.assertContains(directory, "&#8377;400")
+        counter_target = reverse("workspace_loans:current_state_detail", args=[slug, loan.pk])
+        self.assertContains(directory, f'{counter_target}?tab=payments&amp;action=payment')
+        return_to = list_url + "?" + urlencode(filters)
+        detail_url = reverse("workspace_loans:pawn_loan_detail", args=[slug, loan.pk])
+        detail = client.get(detail_url, {"return_to": return_to}, follow=True)
+        self.assertContains(detail, f'href="{return_to.replace("&", "&amp;")}"')
+        self.assertContains(detail, "Back to results")
+        self.assertContains(detail, "More loan actions")
+        self.assertNotContains(detail, "Recommended next action")
+        payment = client.get(counter_target, {
+            "tab": "payments", "action": "payment", "return_to": return_to,
+        })
+        self.assertContains(payment, f'href="{return_to.replace("&", "&amp;")}"')
+        self.assertContains(payment, 'id="payment-action"')
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
     def test_top_up_renewal_reviews_cash_retains_pledge_and_retries_once(self):
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from apps.tenant_apps.loans.services.chronological_issuance import (

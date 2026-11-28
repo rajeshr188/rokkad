@@ -130,6 +130,18 @@ def pawn_loan_list(request):
         for row in page_obj.object_list
         if row["kind"] == "ordinary" and row["loan"].state == "ACTIVE"
     ]
+    accepted_balances = {
+        balance.loan_id: balance
+        for balance in PawnLoanCurrentBalance.objects.filter(
+            workspace=request.loans_workspace,
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+            loan_id__in=[row["loan"].pk for row in active_rows],
+        )
+    }
+    amounts_date = timezone.localdate()
+    for row in active_rows:
+        row["accepted_balance"] = accepted_balances.get(row["loan"].pk)
+        row["display_balance"] = row["accepted_balance"]
     show_amounts = (
         request.GET.get(
             "amounts",
@@ -142,7 +154,8 @@ def pawn_loan_list(request):
         )
         == "1"
     )
-    if show_amounts:
+    event_rows = [row for row in active_rows if row["accepted_balance"] is None]
+    if show_amounts and event_rows:
         from apps.tenant_apps.loans.selectors.accrual_evidence import (
             load_pawn_accrual_evidence,
         )
@@ -152,19 +165,20 @@ def pawn_loan_list(request):
 
         try:
             page_evidence = load_pawn_accrual_evidence(
-                [row["loan"] for row in active_rows]
+                [row["loan"] for row in event_rows]
             )
         except ObjectDoesNotExist, ValidationError, ValueError:
             # Preserve per-row validation/errors when one malformed source
             # prevents preparing the batch. Unknown balances stay unavailable.
             page_evidence = {}
-        for row in active_rows:
+        for row in event_rows:
             try:
                 row["collection_position"] = get_servicing_position(
                     row["loan"],
-                    as_of_date=timezone.localdate(),
+                    as_of_date=amounts_date,
                     _accrual_evidence=page_evidence.get(row["loan"].pk),
                 )
+                row["display_balance"] = row["collection_position"].balance
             except (ObjectDoesNotExist, ValidationError, ValueError) as exc:
                 row["collection_error"] = str(exc)
     from apps.tenant_apps.loans.services.directory_actions import (
@@ -195,7 +209,7 @@ def pawn_loan_list(request):
         "page_obj": page_obj,
         "can_export": request.loans_workspace_access.can("report.export"),
         "show_amounts": show_amounts,
-        "amounts_date": timezone.localdate(),
+        "amounts_date": amounts_date,
         "can_collect": workspace_activity(request.loans_workspace).can_write
         and request.loans_workspace_access.can("loan.repay"),
         "applied_scope_filters": [],
@@ -225,6 +239,9 @@ def pawn_loan_list(request):
         row["select_reminders"] = "reminders" in available
         row["selectable"] = row["select_close"] or row["select_labels"]
     state = loan_filter.form.cleaned_data.get("state") if valid else None
+    context["unfiltered_active_view"] = state == "ACTIVE" and not any(
+        value for key, value in loan_filter.form.cleaned_data.items() if key != "state"
+    )
     available_states = dict(loan_filter.form.fields["state"].choices)
     context["quick_views"] = [
         dict(value=value, label=label, active=valid and (state or "") == value)
@@ -249,6 +266,12 @@ def pawn_loan_list(request):
             "loan_date_to",
         ):
             value = loan_filter.form.cleaned_data.get(key)
+            if (
+                key == "state"
+                and context["unfiltered_active_view"]
+                and current_state_lending_enabled(request.loans_workspace)
+            ):
+                continue
             if value:
                 field = loan_filter.form.fields[key]
                 label = (
@@ -317,10 +340,16 @@ def pawn_loan_detail(request, pk):
     if PawnLoanCurrentBalance.objects.filter(
         loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
     ).exists():
+        from .counter_navigation import with_counter_return
+
         return redirect(
-            "workspace_loans:current_state_detail",
-            workspace_slug=request.loans_workspace.slug,
-            pk=loan.pk,
+            with_counter_return(
+                reverse(
+                    "workspace_loans:current_state_detail",
+                    args=[request.loans_workspace.slug, loan.pk],
+                ),
+                request,
+            )
         )
     if loan.is_imported_closed_position:
         from datetime import date
