@@ -7,6 +7,16 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Pawn product simplification (29 November 2026)
+
+The [simplification roadmap](plans/pawn-product-simplification.md) is active.
+The verified remote `main` is `4e90e0f1`. The local closeout and
+bulk-release fix are retained at `5dbdf513` and `8d4116e1`. The first
+statutory slice starts with the reports, books and external operating steps
+that an owner can use today. The statutory guide links to both cash reports
+and documents the existing surplus actions. Sixteen statutory-notice
+regression tests passed on a freshly migrated disposable PostgreSQL database.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

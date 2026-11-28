@@ -44,6 +44,13 @@ of contents or older section text alone.
 
 ### Cashbook and return rehearsal
 
+In the Workspace, open **Reports → Statutory forms and notices → Cash
+reconciliation and returns**. Follow the links to the loan cash daybook
+and monthly business statement. Use the underlying pledge and receipt
+records when the reports mark totals unavailable. The prescribed cashbook,
+non-loan movements, counted closing cash and filing remain part of the
+branch's operating procedure.
+
 Use the prescribed cashbook confirmed for the licence. At opening, carry
 forward the previous counted cash. Record each business date, amount,
 direction, payment method and source reference. Use the confirmed payout, paid
@@ -80,6 +87,23 @@ day, supporting records, and an accepted filing method remains open.
 [Cashbook amendment](https://www.indiacode.nic.in/bitstream/123456789/20521/1/1943tn23.pdf)
 [Rule 4B and Form M](https://indiankanoon.org/doc/140630045/)
 [Revenue Manual](https://cmdachennai.gov.in/pdfs/UsefulInformation-Planners-Engineers/RevenueManual.pdf)
+
+### First simplification review
+
+The Tamil Nadu e-Sevai service list provides the pawnbroker licence
+application entry and lists Form A among the required documents. Rokkad
+records the actual licence, premises and dates for lending operations.
+Staff apply for or renew the official licence outside Rokkad and retain
+the authority-issued document. The application service listing does not
+resolve allowable loan charges or filing dates.
+[Tamil Nadu e-Sevai service list](https://www.tnesevai.tn.gov.in/Pages/ServiceList.aspx)
+
+The original G.O. Ms. No. 427 rate order, later rate or charge instruments
+and the commencement instrument for the 1994 payout provision were not
+verified in the 29 November search. Obtain the original documents and
+their applicable dates for qualified review. The prescribed cashbook,
+Form M period and deadline, formal notice wording, and signing and
+retention procedures remain review items.
 
 ## Phase 2 fee and rate review
 
