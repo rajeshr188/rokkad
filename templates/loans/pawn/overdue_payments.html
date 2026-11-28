@@ -1,17 +1,24 @@
 {% extends 'base_tenant.html' %}
-{% load orgs_tags %}
+{% load orgs_tags loans_display %}
 {% block title %}Overdue payments | {{ workspace.name }}{% endblock %}
 {% block breadcrumbs %}
 {% include "components/navigation/breadcrumbs.html" with show_home=True workspace_name=workspace.name current_page="Overdue payments" %}
 {% endblock %}
 {% block workspace_content %}
 {% navigation_actions as dashboard_actions %}
+{% uses_single_loan_entry workspace as single_loan_entry %}
 <div class="app-heading mb-4">
   <div>
     <h1 class="h3">Overdue payments</h1>
     <p class="text-muted mb-0">{{ selected_queue.count }} loan{{ selected_queue.count|pluralize }} with unpaid amounts due before {{ counter_work.as_of_date }}.</p>
   </div>
-  <a class="btn btn-outline-secondary" href="{% url 'workspace_slug_dashboard' workspace_slug=workspace.slug %}{% if dashboard_query %}?{{ dashboard_query }}{% endif %}">Back to dashboard</a>
+  <div class="d-flex flex-wrap gap-2">
+    {% if single_loan_entry %}
+    <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_collateral_list' workspace.slug %}">Collateral custody</a>
+    {% if 'workspace.settings.manage' in dashboard_actions %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_risk_portfolio' workspace.slug %}">Loan Health</a>{% endif %}
+    {% endif %}
+    <a class="btn btn-outline-secondary" href="{% url 'workspace_slug_dashboard' workspace_slug=workspace.slug %}{% if dashboard_query %}?{{ dashboard_query }}{% endif %}">Back to {% if single_loan_entry %}Home{% else %}dashboard{% endif %}</a>
+  </div>
 </div>
 {% if counter_work.queues.review.count %}
 <div class="alert alert-warning" role="status">

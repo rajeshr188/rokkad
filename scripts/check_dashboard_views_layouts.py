@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.staticfiles import finders
+from django.test import override_settings
 from playwright.sync_api import sync_playwright
 
 from apps.tenant_apps.loans.tests.test_dashboard_views import DashboardHttpTests
@@ -13,6 +14,10 @@ from scripts.browser_fixtures import bootstrap_assets
 
 
 class DashboardViewsLayoutTests(DashboardHttpTests):
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["dashboard-task-views"],
+    )
     def test_review_views(self):
         output = Path("outputs/dashboard-task-views-20261021")
         output.mkdir(parents=True, exist_ok=True)
@@ -118,6 +123,23 @@ class DashboardViewsLayoutTests(DashboardHttpTests):
                     self.assertLessEqual(result["documentWidth"], width)
                     self.assertFalse(result["duplicateIds"])
                     self.assertFalse(errors)
+                    if view == "today":
+                        if width < 992:
+                            page.locator('[aria-controls="sidebarOffcanvas"]').click()
+                        nav = page.locator('nav[aria-label="Workspace navigation"]:visible')
+                        self.assertEqual(
+                            nav.locator(":scope > a, :scope > details > summary").all_inner_texts(),
+                            ["Home", "Loans", "Borrowers", "Monitoring", "Cashbook", "Reports", "Settings"],
+                        )
+                        self.assertEqual(
+                            nav.get_by_role("link", name="Home").get_attribute("aria-current"),
+                            "page",
+                        )
+                        if width < 992:
+                            page.locator('#sidebarOffcanvas [data-bs-dismiss="offcanvas"]').click()
+                            nav.wait_for(state="hidden")
+                        self.assertTrue(page.get_by_role("link", name="Release pledge").is_visible())
+                        self.assertTrue(page.get_by_role("link", name="Print pledge book").is_visible())
                     page.screenshot(
                         path=str(output / f"{view}-{width}.png"), full_page=True
                     )
