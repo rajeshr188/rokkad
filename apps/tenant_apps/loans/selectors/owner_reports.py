@@ -37,6 +37,7 @@ from .loan_cash import (
 )
 from .loan_summary import get_loan_summary, MONTHS_BASIS
 from .assessment_evidence import snapshot_coverage_usable
+from .portfolio_analysis import iter_recorded_portfolio_balances
 from .risk_portfolio import snapshot_is_current
 
 ZERO = Decimal("0")
@@ -1234,22 +1235,29 @@ def _coverage(loans, on, page, export):
 def _principal_reports(loans, section, on, horizon, page, export):
     rows, groups, unavailable = [], {}, 0
     limit = on + timedelta(days=horizon)
-    for loan in loans.filter(state="ACTIVE").iterator(chunk_size=BATCH_SIZE):
-        balance = _balance(loan, on)
+    active_loans = (
+        loans.filter(state="ACTIVE")
+        .prefetch_related(None)
+        .select_related(None)
+        .select_related("borrower")
+    )
+    for loan, balance in iter_recorded_portfolio_balances(
+        active_loans.iterator(chunk_size=BATCH_SIZE), as_of_date=on
+    ):
         if section == "upcoming_maturities":
-            if balance is None or balance.due_date is None:
+            if balance is None or balance.maturity is None:
                 unavailable += 1
-            elif on <= balance.due_date <= limit:
+            elif on <= balance.maturity <= limit:
                 rows.append(
                     _row(
                         (
                             loan.loan_number,
                             loan.borrower.display_name,
-                            balance.due_date,
-                            (balance.due_date - on).days,
-                            balance.principal_outstanding,
-                            balance.interest_outstanding,
-                            balance.total_due,
+                            balance.maturity,
+                            (balance.maturity - on).days,
+                            balance.principal,
+                            balance.interest,
+                            balance.total,
                         ),
                         loan,
                     )
@@ -1263,8 +1271,8 @@ def _principal_reports(loans, section, on, horizon, page, export):
                 group[4] += 1
                 unavailable += 1
             else:
-                group[2] += balance.principal_outstanding
-                group[3] += balance.interest_outstanding
+                group[2] += balance.principal
+                group[3] += balance.interest
     if section == "borrower_concentration":
         total = sum((g[2] for g in groups.values()), ZERO)
         for party_id, group in sorted(

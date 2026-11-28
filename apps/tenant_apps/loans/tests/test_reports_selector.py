@@ -36,14 +36,20 @@ class PawnLoanReportsSelectorTests(SimpleTestCase):
             loan.loan_date = date(2020, 12, 31)
             loan.created_at = date(2026, 9, 23)
         loans[-1].loan_date = date(2021, 1, 1)
+        undated = self._loan(state=PawnLoanState.CLOSED)
+        undated.loan_date = None
+        loans.append(undated)
         with patch("apps.tenant_apps.loans.selectors.portfolio_analysis.calculate_pawn_loan_balance",
-                   side_effect=[SimpleNamespace(principal_outstanding=Decimal("800")), ValueError("History unavailable")]):
+                   side_effect=[SimpleNamespace(principal_outstanding=Decimal("800"),
+                       interest_outstanding=Decimal("0"), total_due=Decimal("800"),
+                       due_date=None, is_overdue=False), ValueError("History unavailable")]):
             result = build_year_analysis(loans, as_of_date=self.as_of)
         self.assertEqual(result["rows"][0]["cells"], ["2020", 5, 1, 1, 1, 2, Decimal("800"), 0])
-        self.assertEqual(result["totals"], ["Total", 6, 2, 1, 1, 2, Decimal("800"), 1])
-        self.assertEqual(result["rows"][0]["filters"], {"loan_date_from": "2020-01-01", "loan_date_to": "2020-12-31"})
-        self.assertEqual(result["charts"][0]["labels"], ["2020", "2021"])
-        self.assertEqual(result["charts"][0]["values"], ["5", "1"])
+        self.assertEqual(result["rows"][-1]["cells"], ["Loan date unknown", 1, 0, 1, 0, 0, Decimal("0"), 0])
+        self.assertEqual(result["totals"], ["Total", 7, 2, 2, 1, 2, Decimal("800"), 1])
+        self.assertEqual(result["rows"][0]["filters"], {"loan_date_from": "2020-01-01", "loan_date_to": "2020-12-31", "state": "", "records": "ordinary"})
+        self.assertEqual(result["charts"][0]["labels"], ["2020", "2021", "Loan date unknown"])
+        self.assertEqual(result["charts"][0]["values"], ["5", "1", "1"])
 
     def test_grouped_active_totals_preserve_repayments_and_distinct_series(self):
         from apps.tenant_apps.loans.selectors.portfolio_analysis import build_active_loan_analysis
@@ -282,6 +288,7 @@ class PawnLoanReportsSelectorTests(SimpleTestCase):
         loan = SimpleNamespace(
             pk=71,
             policy_snapshot_id=None,
+            policy_snapshot=None,
             _prefetched_objects_cache={"transaction_reviews": (), "loan_events": events},
             loan_number="PL-A-00001",
             state=state.value,

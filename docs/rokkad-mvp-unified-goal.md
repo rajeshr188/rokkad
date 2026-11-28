@@ -245,6 +245,15 @@ repayment schedules remain the source for scheduled loans. Seven focused
 PostgreSQL and Chromium checks covered the due-date boundary, the overdue
 page, queue navigation and access.
 
+Licence, register, maturity, loan year and borrower reports now read
+accepted current-state balances for ordinary loans. Retained loans still
+use their recorded transaction evidence. Dates before an accepted balance
+show as unavailable. Loans with unknown issue dates are counted separately,
+and metal and custody totals link to the matching collateral inventory.
+Fifty-seven PostgreSQL tests passed, including a part payment, a maturity
+boundary, drill-down parity and CSV export. Monthly principal movements and
+interest ageing still need equivalent current-state reconciliation.
+
 A one-pass selector check on `96472c63` used a separate local clone upgraded
 from `0121` to `0129`, with a restricted read-only connection. The largest
 Workspace had 2,441 active legacy loans and 29,953 ordinary records overall.

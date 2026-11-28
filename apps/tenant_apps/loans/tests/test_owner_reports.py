@@ -369,6 +369,9 @@ class OwnerReportTests(WorkspaceTestCase):
         self.admit()
         with patch(
             "apps.tenant_apps.loans.selectors.owner_reports._balance", return_value=None
+        ), patch(
+            "apps.tenant_apps.loans.selectors.portfolio_analysis.calculate_pawn_loan_balance",
+            side_effect=ValueError("Unavailable balance"),
         ):
             monthly = self.report("monthly_business")
             concentration = self.report("borrower_concentration")
@@ -383,9 +386,10 @@ class OwnerReportTests(WorkspaceTestCase):
             principal_outstanding=Decimal("80"),
             interest_outstanding=Decimal("2"),
             total_due=Decimal("82"),
+            is_overdue=False,
         )
         with patch(
-            "apps.tenant_apps.loans.selectors.owner_reports._balance",
+            "apps.tenant_apps.loans.selectors.portfolio_analysis.calculate_pawn_loan_balance",
             return_value=actual,
         ):
             self.assertFalse(self.report("upcoming_maturities", horizon=7)["rows"])
