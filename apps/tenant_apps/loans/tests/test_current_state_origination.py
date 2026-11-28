@@ -1550,7 +1550,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertContains(response, "Loan payout")
         next_day = (self.today.replace(day=28) + timedelta(days=4)).replace(day=1)
-        with on_day(next_day):
+        entered_on = next_day + timedelta(days=1)
+        with on_day(entered_on):
             payment = record_current_state_payment(
                 loan.pk,
                 actor=self.actor,
@@ -1560,7 +1561,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 recognize_interest=False,
             )
             self.assertEqual(payment.total_paid, 100)
-            counter = get_daily_counter_activity(workspace=self.tenant)
+            counter = get_daily_counter_activity(
+                workspace=self.tenant, as_of_date=next_day
+            )
             self.assertEqual((counter["receipts_count"], counter["total"]), (1, 100))
             receipts_only = get_owner_report(
                 section="cash_daybook",
@@ -1581,7 +1584,36 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             amounts = {row["cells"][0]: row["cells"][1] for row in monthly["rows"]}
             self.assertEqual(amounts["Actual cash received"], 100)
             self.assertEqual(amounts["Actual cash paid"], 0)
-        void_day = next_day + timedelta(days=1)
+            with self.settings(
+                CURRENT_STATE_LENDING_ENABLED=True,
+                CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[self.tenant.slug],
+            ):
+                filters = {"section": "daily", "as_of": next_day, "q": loan.loan_number}
+                daily_url = reverse(
+                    "workspace_loans:pawn_loan_reports", args=[self.tenant.slug]
+                )
+                response = client.get(daily_url, filters)
+                self.assertContains(response, "Recorded date")
+                daily = response.context["owner_report"]
+                (row,) = daily["rows"]
+                self.assertEqual(row["cells"][1:3], (next_day, entered_on))
+                self.assertEqual(row["cells"][5], 100)
+                daily_export = reverse(
+                    "workspace_loans:pawn_loan_report_export",
+                    args=[self.tenant.slug, "daily", "csv"],
+                )
+                self.assertContains(
+                    client.get(daily_export, filters), f"{next_day},{entered_on}"
+                )
+                for format_, signature in (("xlsx", b"PK"), ("pdf", b"%PDF")):
+                    daily_export = reverse(
+                        "workspace_loans:pawn_loan_report_export",
+                        args=[self.tenant.slug, "daily", format_],
+                    )
+                    exported = client.get(daily_export, filters)
+                    self.assertEqual(exported.status_code, 200)
+                    self.assertTrue(exported.content.startswith(signature))
+        void_day = entered_on + timedelta(days=1)
         with on_day(void_day):
             loan.current_balance.refresh_from_db()
             void_current_state_payment(
@@ -1596,12 +1628,23 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 start_date=next_day,
                 query=loan.loan_number,
             )
-            self.assertEqual([row["cells"][1] for row in unresolved["rows"]], [next_day, void_day])
+            self.assertEqual(
+                [row["cells"][1] for row in unresolved["rows"]], [next_day, void_day]
+            )
             self.assertIsNone(unresolved["totals"][4])
             self.assertIsNone(unresolved["totals"][5])
-            self.assertIsNone(get_daily_counter_activity(workspace=self.tenant)["total"])
-            self.assertIsNone(get_daily_counter_activity(workspace=self.tenant, as_of_date=next_day)["total"])
-            self.assertIn("actual cash resolution is unconfirmed", unresolved["rows"][1]["cells"][-1])
+            self.assertIsNone(
+                get_daily_counter_activity(workspace=self.tenant)["total"]
+            )
+            self.assertIsNone(
+                get_daily_counter_activity(workspace=self.tenant, as_of_date=next_day)[
+                    "total"
+                ]
+            )
+            self.assertIn(
+                "actual cash resolution is unconfirmed",
+                unresolved["rows"][1]["cells"][-1],
+            )
 
     def test_overdue_queue_uses_the_accepted_balance_and_contractual_maturity(self):
         from dateutil.relativedelta import relativedelta
@@ -1930,6 +1973,20 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 query=loan.loan_number,
             )
             self.assertEqual(sale_day["totals"][4], 0)
+            daily_sale = get_owner_report(
+                section="daily", as_of_date=sale_date, query=loan.loan_number,
+            )
+            (disposal,) = daily_sale["rows"]
+            self.assertIn("Auction sale", disposal["cells"][4])
+            self.assertEqual(disposal["cells"][1:3], (sale_date, receipt_date))
+            self.assertEqual(disposal["cells"][5], 0)
+            daily_remittance = get_owner_report(
+                section="daily", as_of_date=receipt_date, query=loan.loan_number,
+            )
+            (remittance_activity,) = daily_remittance["rows"]
+            self.assertIn("Auction remittance", remittance_activity["cells"][4])
+            self.assertEqual(remittance_activity["cells"][1:3], (receipt_date, receipt_date))
+            self.assertEqual(remittance_activity["cells"][5], received)
             month = get_owner_report(
                 section="monthly_business",
                 as_of_date=receipt_date,
