@@ -322,6 +322,13 @@ before applying the workbook. Review chronology per register and retain legacy
 mode where original dates cannot yet be verified. Use full recovery for issued
 PDFs, original auction notices and private attachments.
 
+A production-size read-only rehearsal on the isolated JCL November 24 copy
+exported and previewed 29,953 loans, 5,919 customers and 3,331 collateral
+items with the candidate code. Its 2.78 MB workbook expanded to 31.01 MB,
+within both import limits. The preview ended before apply. The earlier JCL
+reconciliation worksheet is retained as review evidence. The owner-supplied
+pilot import sample still needs to be selected.
+
 An administrator can export auction attempts, actual sale and remittance
 facts, linked payments, disposed items and surplus evidence alongside
 ordinary workbook data. The [workbook contract](implementation/simple-business-xlsx-20261121.md)
