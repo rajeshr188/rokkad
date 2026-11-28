@@ -19,6 +19,7 @@ from .balances import (
 from .dashboard_health import get_dashboard_health_summary
 from .current_position import get_current_state_position_overrides
 from .khata_summary import portfolio_summary
+from .owner_reports import get_current_counter_cash
 from apps.tenant_apps.loans.models import KhataAccount
 
 ZERO = Decimal("0")
@@ -169,17 +170,23 @@ def get_business_overview(*, workspace, activity_start=None, activity_end=None):
         khata=khata,
     )
     if activity_start is not None:
-        result["activity"] = _activity(
-            workspace.pk, activity_start, activity_end, today
-        )
-        result["activity"]["receipts"] = _receipt_activity(
-            workspace.pk, activity_start, activity_end, today
+        result["activity"] = _period_activity(
+            loans, workspace.pk, activity_start, activity_end, today
         )
     result["health"] = get_dashboard_health_summary(workspace=workspace)
     return result
 
 
-def _activity(workspace_id, start, end, today):
+def _period_activity(loans, workspace_id, start, end, today):
+    current = get_current_counter_cash(loans=loans, start=start, end=end)
+    activity = _activity(workspace_id, start, end, today, current)
+    activity["receipts"] = _receipt_activity(
+        workspace_id, start, end, today, current["receipts"]
+    )
+    return activity
+
+
+def _activity(workspace_id, start, end, today, current):
     # Reversed issues are excluded using today's knowledge even when the reversal
     # falls outside the selected issue period. Closed loans remain historical issues.
     reversals = PawnLoanEvent.objects.filter(
@@ -196,8 +203,10 @@ def _activity(workspace_id, start, end, today):
         new_loans=Count("pk", filter=Q(event_kind="DISBURSAL")),
         renewals=Count("pk", filter=Q(event_kind="RENEWAL_OPENING")),
     )
-    cash = ZERO
-    unavailable = 0
+    counts["new_loans"] += current["new_loans"]
+    counts["renewals"] += current["renewals"]
+    cash = current["new_loan_cash"]
+    unavailable = current["unavailable_cash_count"]
     for payload in (
         openings.filter(event_kind="DISBURSAL")
         .values_list("payload", flat=True)
@@ -231,7 +240,7 @@ def _activity(workspace_id, start, end, today):
     )
 
 
-def _receipt_activity(workspace_id, start, end, today):
+def _receipt_activity(workspace_id, start, end, today, current):
     """Actual-date repayment/release receipts with existing reversal/component rules."""
     reversals = PawnLoanEvent.objects.filter(
         workspace_id=workspace_id,
@@ -243,8 +252,9 @@ def _receipt_activity(workspace_id, start, end, today):
         effective_date__range=(start, end),
         event_kind__in=("REPAYMENT", "RELEASE_RECEIPT"),
     ).filter(~Exists(reversals))
-    principal = interest = fees = ZERO
-    count = unavailable = 0
+    principal, interest, fees = (current[key] for key in ("principal", "interest", "fees"))
+    count = current["receipts_count"]
+    unavailable = current["unavailable_receipts"]
     for payload in receipts.values_list("payload", flat=True).iterator(chunk_size=250):
         count += 1
         try:
@@ -279,12 +289,12 @@ def get_daily_counter_activity(*, workspace, as_of_date=None):
     day = as_of_date or today
     if day > today:
         raise ValueError("Daily activity cannot include future dates.")
-    receipts = _receipt_activity(workspace.pk, day, day, today)
-    issues = _activity(workspace.pk, day, day, today)
+    loans = PawnLoan.objects.filter(workspace_id=workspace.pk)
+    issues = _period_activity(loans, workspace.pk, day, day, today)
     return dict(
         as_of_date=day,
         new_loans=issues["new_loans"],
         proceeds=issues["new_loan_cash"],
         unavailable_proceeds=issues["unavailable_cash_count"],
-        **receipts,
+        **issues["receipts"],
     )

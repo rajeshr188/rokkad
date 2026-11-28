@@ -218,6 +218,15 @@ Forty-two PostgreSQL regressions passed, including receipt entered with a
 sale, receipt entered later, partial recovery, paid claim, unclaimed deposit
 and money-order exceptions.
 
+Today and the Business dashboard now include current-state issues and
+ordinary receipts alongside retained event-backed records. The cards use
+business dates. A linked release payment counts once, and an unresolved
+void or release prevents a complete receipt total. Business counts
+renewals separately. Both screens link to the loan cash daybook for the
+selected dates, where renewal and auction cash are visible. Sixty-seven
+PostgreSQL and Chromium checks passed, including payout, payment, void,
+handover, renewal, auction exclusion and desktop and mobile dashboard views.
+
 The Today and Overdue payments queues use the accepted current-state balance
 at contractual maturity. A part-paid loan is due on its maturity date and
 overdue the next day. Unavailable historical balances go to review. Legacy

@@ -166,14 +166,15 @@ class BusinessOverviewTests(TestCase):
                 for _ in range(size):
                     loan = self.loan(self.workspace)
                     self.event(loan, "DISBURSAL", {"principal": 1000})
-                # Period receipts add one bounded stream, independent of loan count.
-                with self.assertNumQueries(10):
+                # Current-state payout, receipts, release checks and renewals add
+                # four queries independent of the number of loans.
+                with self.assertNumQueries(14):
                     self.overview()
             with patch(
                 "apps.tenant_apps.loans.selectors.business_overview.BALANCE_BATCH_SIZE",
                 4,
             ):
-                with self.assertNumQueries(12):
+                with self.assertNumQueries(16):
                     self.assertEqual(self.overview()["active_loans"], 11)
 
     def test_restricted_role_and_wrong_context(self):

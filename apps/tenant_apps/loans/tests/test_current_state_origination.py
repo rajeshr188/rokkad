@@ -293,6 +293,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             figures = {item["cells"][0]: item["cells"][1] for item in monthly["rows"]}
             self.assertEqual(figures["Renewals recorded"], count)
+        activity = get_business_overview(
+            workspace=self.tenant, activity_start=self.today, activity_end=self.today,
+        )["activity"]
+        self.assertEqual(activity["renewals"], 1)
+        self.assertEqual(activity["new_loans"], 2)
+        self.assertEqual(activity["new_loan_cash"], 1500)
         export = client.get(
             reverse(
                 "workspace_loans:pawn_loan_report_export",
@@ -789,6 +795,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(repeated.release.pk, result.release.pk)
 
     def test_owner_cash_reports_reconcile_release_with_or_without_payment(self):
+        from apps.tenant_apps.loans.selectors.business_overview import get_daily_counter_activity
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from .test_statutory_notices import on_day
 
@@ -815,6 +822,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     loan.current_balance.refresh_from_db()
                 amount = Decimal("0") if paid_before_release else Decimal("500")
                 with on_day(next_month):
+                    prior = get_daily_counter_activity(workspace=self.tenant)
                     release = close_current_state_loan(
                         loan.pk,
                         actor=self.actor,
@@ -833,6 +841,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     )
                     cells = [row["cells"] for row in report["rows"]]
                     self.assertEqual(report["totals"][4:9], (amount, 0, amount, 0, 0))
+                    counter = get_daily_counter_activity(workspace=self.tenant)
+                    self.assertEqual(counter["total"] - prior["total"], amount)
+                    self.assertEqual(counter["receipts_count"] - prior["receipts_count"], int(bool(amount)))
                     self.assertEqual(len(cells), 1 if paid_before_release else 2)
                     self.assertEqual(
                         cells[-1][3], f"Collateral release {release.release_number}"
@@ -1499,10 +1510,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self._owner_ui_completes_loan_journey(lost_ticket=True)
 
     def test_cash_reports_reconcile_current_state_payout_receipt_and_void(self):
+        from apps.tenant_apps.loans.selectors.business_overview import get_daily_counter_activity
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from .test_statutory_notices import on_day
 
         self.start_active_trial()
+        prior = get_daily_counter_activity(workspace=self.tenant)
         loan = originate_current_state_loan(self.command(), actor=self.actor)
         options = dict(
             as_of_date=self.today, start_date=self.today, query=loan.loan_number
@@ -1511,6 +1524,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         advance = loan.advance_interest_deducted
         fees = loan.fees_deducted_at_payout
         net = 500 - advance - fees
+        counter = get_daily_counter_activity(workspace=self.tenant)
+        self.assertEqual(counter["new_loans"], prior["new_loans"] + 1)
+        self.assertEqual(counter["proceeds"], prior["proceeds"] + net)
         self.assertEqual(daybook["totals"][4:11], (0, net, 0, 0, 0, advance, fees))
         self.assertIn("Loan payout", daybook["rows"][0]["cells"][3])
         month = get_owner_report(section="monthly_business", **options)
@@ -1544,6 +1560,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 recognize_interest=False,
             )
             self.assertEqual(payment.total_paid, 100)
+            counter = get_daily_counter_activity(workspace=self.tenant)
+            self.assertEqual((counter["receipts_count"], counter["total"]), (1, 100))
             receipts_only = get_owner_report(
                 section="cash_daybook",
                 as_of_date=next_day,
@@ -1581,6 +1599,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertEqual([row["cells"][1] for row in unresolved["rows"]], [next_day, void_day])
             self.assertIsNone(unresolved["totals"][4])
             self.assertIsNone(unresolved["totals"][5])
+            self.assertIsNone(get_daily_counter_activity(workspace=self.tenant)["total"])
+            self.assertIsNone(get_daily_counter_activity(workspace=self.tenant, as_of_date=next_day)["total"])
             self.assertIn("actual cash resolution is unconfirmed", unresolved["rows"][1]["cells"][-1])
 
     def test_overdue_queue_uses_the_accepted_balance_and_contractual_maturity(self):
@@ -1917,6 +1937,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             amounts = {row["cells"][0]: row["cells"][1] for row in month["rows"]}
             self.assertEqual(amounts["Actual cash received"], received)
+            from apps.tenant_apps.loans.selectors.business_overview import get_daily_counter_activity
+
+            counter = get_daily_counter_activity(workspace=self.tenant)
+            self.assertEqual((counter["receipts_count"], counter["total"]), (0, 0))
             book = SimpleNamespace(workspace=self.tenant, series=loan.series)
             sale_activity = daily_activity(book, actor=self.actor, start=sale_date, end=sale_date, basis="business")
             self.assertEqual(sum(f"Auction sale {auction.auction_number}" in row["detail"] for row in sale_activity), 1)
