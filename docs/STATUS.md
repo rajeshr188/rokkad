@@ -7,6 +7,24 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Pawn MVP closeout (28 November 2026)
+
+The owner accepted the MVP after reviewing JCL. PR #64 merged the Phase 10
+cleanup at `4e90e0f1` from tested release source `141bf44b`. Production
+runs that source with Loans migration `0131`. JCL, JSK and Lakshmi passed
+18 authenticated, read-only route checks after the switch. All eight ticket
+profiles matched the previous release, and one issued PDF per Workspace
+matched byte for byte.
+
+The off-server post-switch backup `20261128T121915Z` restored 48,015 loan
+records in isolation. The workstation recovery verified decryption, the
+dump and the configuration fingerprints, and loaded the exact runtime.
+The standard backup cycle completed at backup `20261128T122916Z`. Its
+timer remained active, backup health reported `OK`, and live release
+preflight passed.
+The [roadmap](rokkad-mvp-unified-goal.md#phase-10--thorough-post-acceptance-cleanup)
+records the tests, retained compatibility and deferred work.
+
 The [commercial readiness plan](plans/commercial-readiness.md) records the
 owner's product direction, initial source assessment and pilot acceptance
 gates. The local baseline at `50052d21` passed 33 targeted numbering and

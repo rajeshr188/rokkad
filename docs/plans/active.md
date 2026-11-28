@@ -7,15 +7,12 @@ tags: [plans, housekeeping, release, simplification]
 
 # Active work
 
-The [unified Rokkad Cloud MVP roadmap](../rokkad-mvp-unified-goal.md) owns
-Pawn implementation and acceptance. The owner accepted the deployed MVP after
-reviewing JCL on 28 November 2026. [Phase 10 cleanup](../rokkad-mvp-unified-goal.md#phase-10--thorough-post-acceptance-cleanup)
-is the active engineering work. [Status](../STATUS.md) records release identities
-and verification.
+The owner accepted the deployed MVP after reviewing JCL on 28 November 2026.
+The [unified Rokkad Cloud MVP roadmap](../rokkad-mvp-unified-goal.md) records
+the verified Phase 10 cleanup. [Status](../STATUS.md) records the production
+release and recovery evidence. No further MVP engineering work is selected.
 
-The cleanup starts from the accepted production release and separately tracks
-the bulk-release follow-up in [PR #63](https://github.com/rajeshr188/rokkad/pull/63).
-Use the existing workflow and recovery contracts when retiring replaced code.
+Use the primary checkout on `main` as the starting point for new work.
 The pre-acceptance sequence is preserved in Git at `1d3275fb` and the
 [17 November context archive](../archive/context/2026-11-17/INDEX.md).
 
