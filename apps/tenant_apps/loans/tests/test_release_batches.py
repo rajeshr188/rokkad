@@ -263,6 +263,28 @@ class ReleaseBatchTests(WorkspaceTestCase):
         self.assertEqual(review["total"], batch.total_amount)
         self.assertEqual(review["lines"][0].closure_basis, "RETURNED")
 
+        individual_url = reverse(
+            "workspace_loans:pawn_release_correct", args=[self.tenant.slug, release.pk]
+        )
+        form = self.client.get(individual_url).context["form"]
+        corrected = self.client.post(
+            individual_url,
+            form.initial | {
+                "reason": "Only this release was entered by mistake",
+                "no_payment_received": "on",
+                "collateral_never_left": "on",
+            },
+        )
+        self.assertEqual(corrected.status_code, 302)
+        self.assertContains(self.client.get(detail_url), "Reversed")
+        self.assertEqual(batch.lines.count(), 2)
+        sibling = self.loans[1]
+        sibling.refresh_from_db()
+        self.assertEqual(sibling.state, "CLOSED")
+        self.assertTrue(sibling.collateral_items.filter(custody_state="WITH_CUSTOMER").exists())
+        balance.refresh_from_db()
+        self.assertEqual(balance.total_due, current_row["amount"])
+
     def test_expired_and_tampered_quotes_fail_but_completed_retry_survives_expiry(self):
         command = self.command()
         with patch("django.core.signing.time.time", return_value=time.time() + 601):

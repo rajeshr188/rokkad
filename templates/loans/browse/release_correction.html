@@ -1,0 +1,27 @@
+{% extends 'base_tenant.html' %}
+{% load loans_display static %}
+{% block title %}Correct release {{ release.release_number }}{% endblock %}
+{% block workspace_content %}
+<div class="container py-3" style="max-width: 760px" hx-history="false">
+  <a href="{% url 'workspace_loans:pawn_release_detail' request.workspace.slug release.pk %}">&larr; Back to release</a>
+  <h1 class="h3 mt-2">Correct a mistaken release</h1>
+  <p>Release {{ release.release_number }} · Loan {{ release.loan.loan_number }} · {{ release.loan.borrower.display_name }}</p>
+  <p>Use this when the release was entered by mistake and all items stayed in your custody. Confirm the facts against your records and the physical pledge.</p>
+  <section class="card card-body mb-3" aria-labelledby="release-correction-effect">
+    <h2 class="h5" id="release-correction-effect">After correction</h2>
+    <p>The loan reopens with ₹{{ release.settlement_amount|indian_money }} outstanding. Any payment created by this release is marked void. Earlier payments stay on the loan.</p>
+    {% if needs_interest_review %}<p>Confirm outstanding interest from your records before the next payment or release.</p>{% endif %}
+    <p>These items will show as in the vault. Record their checked storage location on the loan.</p>
+    <ul class="mb-0">{% for item in items %}<li>{{ item.description }} · {{ item.net_weight|compact_decimal }} g</li>{% endfor %}</ul>
+  </section>
+  {% include 'components/forms/accessible.html#errors' %}
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    {% for field in form.visible_fields %}{% include 'components/forms/accessible.html#field' %}{% endfor %}
+    <button class="btn btn-danger" type="submit">Confirm correction</button>
+    <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_release_detail' request.workspace.slug release.pk %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}{{ block.super }}<script defer src="{% static 'js/form-errors.js' %}"></script>{% endblock %}

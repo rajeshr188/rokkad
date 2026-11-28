@@ -374,6 +374,10 @@ def close_current_state_loan(
     principal = balance.principal_outstanding
     interest = balance.interest_outstanding
     fees = balance.fees_outstanding
+    position_before = {
+        "date": balance.position_date.isoformat(),
+        "interest_position": balance.interest_position,
+    }
     payment = None
     if balance.total_due:
         payment = record_current_state_payment(
@@ -433,6 +437,7 @@ def close_current_state_loan(
         valuation_snapshot={
             "profile": "current-state-release/1",
             "balance_revision": balance.revision,
+            "position_before": position_before,
             **({"date_precision": "DAY"} if effective_date < today else {}),
             "payment_id": payment.pk if payment else None,
             **handover,

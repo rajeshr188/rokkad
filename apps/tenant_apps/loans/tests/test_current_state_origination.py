@@ -1166,6 +1166,73 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(loan.collateral_items.get().custody_state, "IN_VAULT")
         self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
 
+    @override_settings(CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"])
+    def test_mistaken_current_release_reopens_loan_and_retains_evidence(self):
+        from apps.tenant_apps.loans.models import LoanDocumentIssue
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from apps.tenant_apps.loans.selectors.recorded_custody import current_custody_history
+
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        original_create_release = PawnLoanRelease.objects.create
+        for previous_payment, older_release in ((100, False), (500, False), (100, True)):
+            with self.subTest(previous_payment=previous_payment, older_release=older_release):
+                loan = originate_current_state_loan(self.command(), actor=self.actor)
+                balance = loan.current_balance
+                prior = record_current_state_payment(
+                    loan.pk, actor=self.actor, payment_date=self.today,
+                    principal_paid=previous_payment, expected_revision=balance.revision,
+                )
+                balance.refresh_from_db()
+                previous_position = balance.interest_position
+                due = balance.total_due
+                def create_release(**fields):
+                    if older_release:
+                        fields["valuation_snapshot"].pop("position_before")
+                    return original_create_release(**fields)
+
+                with patch.object(PawnLoanRelease.objects, "create", side_effect=create_release):
+                    release = close_current_state_loan(
+                        loan.pk, actor=self.actor, effective_date=self.today,
+                        request_key=f"false-release-{loan.pk}", expected_revision=balance.revision,
+                        settlement_amount=due,
+                        expected_custody_revision=release_custody_revision(loan.collateral_items.all()),
+                        confirmed_borrower_id=loan.borrower_id,
+                    ).release
+                args = [self.tenant.slug, release.pk]
+                detail_url = reverse("workspace_loans:pawn_release_detail", args=args)
+                url = reverse("workspace_loans:pawn_release_correct", args=args)
+                memo_url = reverse("workspace_loans:pawn_release_memo_pdf", args=args)
+                memo = client.get(memo_url)
+                self.assertEqual(memo.status_code, 200)
+                self.assertContains(client.get(detail_url), "Correct a mistaken release")
+                review = client.get(url)
+                self.assertContains(review, "After correction")
+                data = dict(review.context["form"].initial, reason="Checked the false release", no_payment_received="on", collateral_never_left="on")
+                self.assertContains(client.post(url, data | {"no_payment_received": ""}), "This field is required")
+                self.assertContains(client.post(url, data | {"expected_revision": data["expected_revision"] - 1}), "latest closed loan")
+                self.assertRedirects(client.post(url, data), detail_url)
+                self.assertRedirects(client.post(url, data), detail_url)
+                loan.refresh_from_db()
+                balance.refresh_from_db()
+                prior.refresh_from_db()
+                item = loan.collateral_items.get()
+                self.assertEqual((loan.state, balance.total_due, item.custody_state), ("ACTIVE", due, "IN_VAULT"))
+                self.assertEqual(balance.interest_position, None if older_release else previous_position)
+                self.assertEqual(balance.interest_review_required, older_release)
+                self.assertEqual(prior.status, "RECORDED")
+                if due:
+                    self.assertEqual(loan.current_state_payments.exclude(pk=prior.pk).get().status, "VOID")
+                self.assertEqual(list(row.to_state for row in current_custody_history(item)), ["IN_VAULT"])
+                self.assertContains(client.get(detail_url), "Reversed")
+                revised = client.get(memo_url)
+                self.assertNotEqual(revised["X-Rokkad-Document-Issue"], memo["X-Rokkad-Document-Issue"])
+                self.assertTrue(LoanDocumentIssue.objects.filter(pk=memo["X-Rokkad-Document-Issue"]).exists())
+                report = get_owner_report(section="cash_daybook", as_of_date=self.today, start_date=self.today, query=loan.loan_number)
+                self.assertIn("Release recorded by mistake", str(report["rows"]))
+                self.assertEqual(report["totals"][4], previous_payment, report["warnings"])
+
     def test_owner_can_correct_current_position_and_collateral_with_one_revision(self):
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
 
