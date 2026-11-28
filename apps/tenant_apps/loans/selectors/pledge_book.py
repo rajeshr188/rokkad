@@ -311,7 +311,10 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
             )
         else:
             payout = current_payout_cash(origin)
-            if payout.paid is None:
+            if getattr(origin, "issuance_cancelled", False):
+                source_label = "Cancelled issuance. No payout or pledge"
+                warnings.append(payout.note + ".")
+            elif payout.paid is None:
                 warnings.append(payout.note + ".")
             else:
                 warnings.append(
@@ -641,6 +644,9 @@ def pledge_book_report(
         base = base.filter(series=series)
     # Legacy payouts and accepted current-state positions admit pledges.
     origins = PawnLoanEvent.objects.filter(workspace=workspace, loan_id=OuterRef("pk"))
+    from apps.tenant_apps.loans.services.current_state_cancellation import issuance_cancellations
+
+    cancelled_issuance = issuance_cancellations().filter(loan_id=OuterRef("pk"))
     native = origins.filter(
         event_kind__in=("DISBURSAL", "RENEWAL_OPENING"),
         effective_date__range=(start, end),
@@ -649,10 +655,9 @@ def pledge_book_report(
     selected = base.filter(
         Exists(native)
         | (Exists(opening) & Q(loan_date__range=(start, end)))
-        | Q(
-            current_balance__source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
-            state__in=("ACTIVE", "CLOSED"),
-            loan_date__range=(start, end),
+        | (
+            Q(current_balance__source=PawnLoanCurrentBalance.Source.CURRENT_STATE, loan_date__range=(start, end))
+            & (Q(state__in=("ACTIVE", "CLOSED")) | (Q(state="CANCELLED") & Exists(cancelled_issuance)))
         )
     )
     eligible_ids = selected.values("pk")
@@ -755,6 +760,8 @@ def _entry_batches(workspace, ids, *, start, end, cutoff):
 
 
 def _load_entries(workspace, ids, *, start, end, cutoff):
+    from apps.tenant_apps.loans.services.current_state_cancellation import issuance_cancellations
+
     loans = list(
         PawnLoan.objects.filter(workspace=workspace, pk__in=ids)
         .select_related(
@@ -834,7 +841,9 @@ def _load_entries(workspace, ids, *, start, end, cutoff):
                 "change_log",
                 queryset=LoanChangeLog.objects.filter(
                     event_kind="CURRENT_STATE_ORIGINATED"
-                ).order_by("pk"),
+                ).annotate(issuance_cancelled=Exists(issuance_cancellations().filter(
+                    loan_id=OuterRef("loan_id"), created_at__date__lte=cutoff,
+                ))).order_by("pk"),
                 to_attr="register_current_origins",
             ),
         )

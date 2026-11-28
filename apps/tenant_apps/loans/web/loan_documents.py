@@ -161,6 +161,18 @@ def pawn_loan_ticket_pdf(request, pk):
                 status=409,
                 content_type="text/plain",
             )
+        if loan.state == "CANCELLED" and not loan.approval_snapshots.exists():
+            source = PawnLoanDocumentProjectionBuilder.current_state_ticket_source(loan)
+            existing = LoanDocumentLayoutService.find_official_issue(
+                workspace=request.loans_workspace, document_type="loan_ticket",
+                source_type="PawnLoan", source_id=loan.pk, source_fingerprint=source,
+            )
+            if existing is None:
+                return HttpResponse("No issued ticket is available for this cancelled loan.", status=409, content_type="text/plain")
+            return _issued_document_response(existing, SimpleNamespace(
+                file_name=f"original_pawn_ticket_{loan.pk}.pdf",
+                verification_id=PawnLoanDocumentProjectionBuilder._verification(loan, source),
+            ))
         from apps.tenant_apps.loans.services.borrower_corrections import (
             borrower_document_fingerprint,
         )

@@ -85,6 +85,7 @@ urlpatterns = [
     path(
         "current/<int:pk>/", current_state_actions.detail, name="current_state_detail"
     ),
+    path("current/<int:pk>/cancel-issuance/", current_state_actions.cancel_issuance, name="current_state_cancel_issuance"),
     path(
         "current/<int:pk>/payments/<int:payment_pk>/void/",
         current_state_actions.void_payment,

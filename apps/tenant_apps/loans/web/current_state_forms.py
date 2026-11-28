@@ -418,6 +418,14 @@ class CurrentStateVoidPaymentForm(forms.Form):
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 
 
+class CurrentStateCancellationForm(forms.Form):
+    no_cash_paid = forms.BooleanField(label="No money was paid to the borrower", widget=forms.CheckboxInput(attrs={"class": "form-check-input"}))
+    no_pledge_received = forms.BooleanField(label="I checked each item and confirmed it was never taken into custody", widget=forms.CheckboxInput(attrs={"class": "form-check-input"}))
+    reason = forms.CharField(max_length=500, widget=forms.Textarea(attrs={"class": "form-control", "rows": 3}))
+    expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    expected_custody_revision = forms.CharField(max_length=64, widget=forms.HiddenInput)
+
+
 class CurrentStateReleaseHoldForm(forms.Form):
     reference = forms.CharField(
         label="Order, claim or resolution reference", max_length=255

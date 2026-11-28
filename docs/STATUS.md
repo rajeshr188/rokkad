@@ -73,6 +73,15 @@ Twenty-eight PostgreSQL and Chromium checks passed. A final mixed-batch
 case verified that its other member stayed closed, and migration drift
 checks passed.
 
+Loan details now offer cancellation of an unchanged current-state issuance
+that was entered by mistake. The operator confirms no payout and no pledge
+acceptance. The ticket stays reserved, accepted debt is cleared, and the
+original issued ticket can still be opened. Migration `0133` protects the
+linked cancellation audit used by the daybook and pledge book.
+The mobile review passed. Thirty-eight final checks passed for
+cancellation, retained tickets and workbook operations. Migration drift
+checks passed.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

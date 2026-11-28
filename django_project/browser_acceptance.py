@@ -752,6 +752,13 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         self.assertNotIn("Appraisal", printed)
                 capture("02-active-loan")
 
+                page.get_by_text("More loan actions", exact=True).click()
+                page.get_by_role("link", name="Cancel mistaken issuance").click()
+                expect(page.get_by_role("heading", name="After cancellation")).to_be_visible()
+                expect(page.get_by_role("checkbox", name="No money was paid to the borrower")).not_to_be_checked()
+                capture("02a-review-issuance-cancellation")
+                page.get_by_role("link", name="Keep loan", exact=True).click()
+
                 page.get_by_role(
                     "link", name="Record payment", exact=True
                 ).first.click()

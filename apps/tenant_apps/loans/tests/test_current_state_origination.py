@@ -954,6 +954,85 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
         self.assertEqual(self.tenant.pawn_loans.count(), before)
 
+    @override_settings(CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"])
+    def test_mistaken_issuance_cancels_unfunded_loan_and_retains_original_ticket(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+        from django.db import DatabaseError, transaction
+        from apps.tenant_apps.data_portability.simple_business_data import export_simple_business_data
+        from apps.tenant_apps.loans.models import LoanDocumentIssue
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from apps.tenant_apps.loans.services.current_state_cancellation import issuance_cancellations
+
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        original_number = loan.loan_number
+        origin = loan.change_log.get(event_kind="CURRENT_STATE_ORIGINATED")
+        original_evidence = origin.metadata
+        args = [self.tenant.slug, loan.pk]
+        detail_url = reverse("workspace_loans:current_state_detail", args=args)
+        ticket_url = reverse("workspace_loans:pawn_loan_ticket_pdf", args=args)
+        url = reverse("workspace_loans:current_state_cancel_issuance", args=args)
+        original = client.get(ticket_url)
+        self.assertEqual(original.status_code, 200)
+        self.assertContains(client.get(detail_url), "Cancel mistaken issuance")
+        review = client.get(url)
+        self.assertContains(review, "After cancellation")
+        data = dict(review.context["form"].initial, no_cash_paid="on", no_pledge_received="on", reason="Duplicate key entry checked against the cash drawer and pledge")
+        self.assertContains(client.post(url, data | {"no_cash_paid": ""}), "This field is required")
+        self.assertContains(client.post(url, data | {"expected_custody_revision": "stale"}), "Verify and reconcile")
+        self.assertRedirects(client.post(url, data), detail_url)
+        self.assertRedirects(client.post(url, data), detail_url)
+        loan.refresh_from_db()
+        origin.refresh_from_db()
+        self.assertEqual(origin.metadata, original_evidence)
+        self.assertEqual((loan.state, loan.loan_number, loan.current_balance.total_due), ("CANCELLED", original_number, 0))
+        self.assertEqual(loan.collateral_items.get().custody_state, "WITH_CUSTOMER")
+        self.assertFalse(loan.releases.exists())
+        self.assertEqual(issuance_cancellations().filter(loan=loan).count(), 1)
+        retained = client.get(ticket_url)
+        self.assertEqual(retained.content, original.content)
+        self.assertEqual(retained["X-Rokkad-Document-Issue"], original["X-Rokkad-Document-Issue"])
+        self.assertEqual(LoanDocumentIssue.objects.filter(source_type="PawnLoan", source_id=str(loan.pk)).count(), 1)
+        report = get_owner_report(section="cash_daybook", as_of_date=self.today, start_date=self.today, query=original_number)
+        self.assertIn("Cancelled issuance", str(report["rows"]))
+        self.assertEqual(report["totals"][5], 0)
+        with self.assertRaisesMessage(DatabaseError, "cancellation evidence is immutable"), transaction.atomic():
+            issuance_cancellations().filter(loan=loan).update(reason="Rewrite")
+        workbook = load_workbook(BytesIO(export_simple_business_data(workspace_id=self.tenant.pk)), read_only=True)
+        self.addCleanup(workbook.close)
+        sheet = workbook["Loans"]
+        columns = next(sheet.values)
+        rows = sheet.iter_rows(min_row=2, max_col=len(columns), values_only=True)
+        saved = next(dict(zip(columns, row, strict=True)) for row in rows if original_number in row)
+        self.assertEqual(saved["status"], "CANCELLED")
+        self.assertEqual(saved["principal_outstanding"], 0)
+        pledge_url = reverse("workspace_loans:pledge_book_preview", args=[self.tenant.slug])
+        printed_register = client.get(pledge_url, {"license": loan.license_id, "series": loan.series_id, "start": self.today, "end": self.today, "cutoff": self.today})
+        self.assertContains(printed_register, "Cancelled issuance. No payout or pledge")
+
+        unprinted = originate_current_state_loan(self.command(), actor=self.actor)
+        unprinted_args = [self.tenant.slug, unprinted.pk]
+        unprinted_url = reverse("workspace_loans:current_state_cancel_issuance", args=unprinted_args)
+        unprinted_review = client.get(unprinted_url)
+        self.assertEqual(client.post(unprinted_url, data | unprinted_review.context["form"].initial).status_code, 302)
+        self.assertContains(client.get(reverse("workspace_loans:pawn_loan_ticket_pdf", args=unprinted_args)), "No issued ticket is available", status_code=409)
+
+        genuine = originate_current_state_loan(self.command(), actor=self.actor)
+        self.assertNotEqual(genuine.loan_number, original_number)
+        genuine_url = reverse("workspace_loans:current_state_cancel_issuance", args=[self.tenant.slug, genuine.pk])
+        genuine_review = client.get(genuine_url)
+        record_current_state_payment(genuine.pk, actor=self.actor, payment_date=self.today, principal_paid=100, expected_revision=genuine.current_balance.revision)
+        genuine.current_balance.refresh_from_db()
+        genuine_due = genuine.current_balance.total_due
+        forged = data | genuine_review.context["form"].initial
+        self.assertContains(client.post(genuine_url, forged), "Review later activity separately")
+        genuine.refresh_from_db()
+        self.assertEqual((genuine.state, genuine.current_balance.total_due), ("ACTIVE", genuine_due))
+        self.assertEqual(genuine.current_balance.principal_outstanding, 400)
+
     def test_zero_balance_closure_releases_collateral_and_builds_document(self):
         loan = originate_current_state_loan(
             self.command(), actor=self.actor, initial_interest=20, initial_fees=5

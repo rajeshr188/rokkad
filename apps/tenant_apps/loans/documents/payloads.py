@@ -247,6 +247,8 @@ class PawnLoanDocumentProjectionBuilder:
             )
         approval = loan.approval_snapshots.order_by("-version").first()
         if approval is None:
+            if loan.state == PawnLoanState.CANCELLED.value:
+                raise DocumentProjectionError("A cancelled loan cannot issue a new ticket.")
             from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
 
             balance = PawnLoanCurrentBalance.objects.filter(

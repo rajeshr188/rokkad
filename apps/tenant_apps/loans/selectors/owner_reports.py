@@ -287,17 +287,18 @@ def _cash_totals(
     for origin in payouts:
         cash = current_payout_cash(origin)
         add(cash, "DISBURSAL")
-        if cash.paid is not None:
-            counts["new_loans"] += 1
-        else:
-            unconfirmed_payout = True
+        if not origin.issuance_cancelled:
+            if cash.paid is None:
+                unconfirmed_payout = True
+            else:
+                counts["new_loans"] += 1
         if daybook_sources is not None:
             day = (
                 date.fromisoformat(origin.payout_date)
                 if origin.payout_date is not None
                 else origin.loan.loan_date
             )
-            label = f"Loan payout #{origin.pk}"
+            label = f"Cancelled issuance #{origin.pk}" if origin.issuance_cancelled else f"Loan payout #{origin.pk}"
             append(origin.loan, day, label, cash, 0, origin.pk, origin.created_at)
     for payment, day, label, cash, recorded_at in payment_rows:
         add(cash)
@@ -387,6 +388,8 @@ def _cash_totals(
 
 
 def _current_payouts(loans, start, end):
+    from apps.tenant_apps.loans.services.current_state_cancellation import issuance_cancellations
+
     return (
         LoanChangeLog.objects.filter(
             workspace_id=current_tenant_workspace_id(),
@@ -395,7 +398,8 @@ def _current_payouts(loans, start, end):
         )
         .exclude(loan__origin_renewal__is_current_state=True)
         .annotate(
-            payout_date=KeyTextTransform("date", KeyTransform("payout", "metadata"))
+            payout_date=KeyTextTransform("date", KeyTransform("payout", "metadata")),
+            issuance_cancelled=Exists(issuance_cancellations().filter(loan_id=OuterRef("loan_id"))),
         )
         .filter(
             Q(payout_date__range=(start.isoformat(), end.isoformat()))
@@ -641,6 +645,8 @@ def get_current_counter_cash(*, loans, start, end):
     new_loans = unknown_payouts = 0
     paid = ZERO
     for origin in payouts.iterator(chunk_size=BATCH_SIZE):
+        if origin.issuance_cancelled:
+            continue
         new_loans += 1
         cash = current_payout_cash(origin)
         if cash.paid is None:
