@@ -19,6 +19,18 @@ current-state balance wins when it exists. Otherwise existing supported readers
 supply the recorded loan position. Draft, approved and cancelled loans export
 zero debt because they are not disbursed obligations.
 
+The Loans sheet can carry a confirmed payout in five columns:
+`confirmed_payout_date`, `confirmed_payout_principal`,
+`confirmed_payout_advance_interest`, `confirmed_payout_deducted_fees`
+and `confirmed_payout_net_cash`. They carry the original payout facts
+even after a correction changes the accepted agreement. Leave all five
+cells blank for an unknown payout. If any is present, supply the complete
+set. Principal must equal cash plus both deductions. The payout date
+must fall between the loan date and today. Older header layouts still
+load. The importer saves the confirmed facts as protected origination
+evidence with the importing operator and workbook source. The daybook
+uses the original payout date.
+
 An administrator's export appends three auction evidence sheets when the
 Workspace has auctions. The worker and download recheck the administrative
 permission for that workbook. Five-sheet workbooks remain supported.

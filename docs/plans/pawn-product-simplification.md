@@ -353,9 +353,6 @@ use the existing protected origination record and appear on the issue
 date in the daybook and in the pledge book. The mistaken-issuance action
 remains limited to new issuances.
 
-The current five-sheet workbook carries the two original deductions.
-Confirmed payout evidence remains with the database and needs its own
-round-trip coverage when the business-data paths are consolidated.
 The PostgreSQL sample reconciled INR 477.81 net cash, INR 4.94 advance
 interest and INR 17.25 fees against INR 500 original principal. The
 daybook placed the cash on the issue date and the pledge-book PDF showed
@@ -363,3 +360,13 @@ the same amount. The 19 checks covered unknown values, mismatches,
 duplicate submissions, today's payout, renewal and cancellation.
 Desktop and mobile Chromium journeys confirmed the saved amount on the
 loan and continued through payment and bulk release.
+
+The existing workbook now carries confirmed cash evidence in five
+optional Loans columns. A synthetic round trip uses an earlier payout
+date and INR 510 original principal alongside the corrected INR 500
+loan agreement. Restore rebuilds the protected payout evidence and
+the daybook places the INR 490 cash on its original business date.
+Partial amounts, mismatches and future dates fail before any writes.
+Unknown payouts stay blank and older header layouts still load.
+All 53 focused checks passed, including a restore into a separately
+prepared Workspace and comparison of the re-exported rows.

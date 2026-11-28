@@ -39,17 +39,26 @@ def _unknown(note):
     return LoanCash(None, None, None, None, None, None, None, note)
 
 
+def confirmed_payout_cash(payout):
+    paid = _amount(payout, "net_cash")
+    advance = _amount(payout, "advance_interest")
+    fees = _amount(payout, "deducted_fees")
+    if paid + advance + fees != _amount(payout, "principal"):
+        raise ValueError("Payout deductions do not reconcile")
+    return LoanCash(
+        paid=paid,
+        withheld_interest=advance,
+        withheld_fees=fees,
+        note="Confirmed net payout; upfront deductions recorded separately",
+    )
+
+
 def current_payout_cash(origin):
+    """Read reconciled cash from protected origination evidence."""
     if getattr(origin, "issuance_cancelled", False):
         return LoanCash(note="Issuance cancelled. No money was paid and no pledge was received")
-    """Only the payout facts saved by the native current-state writer count as cash."""
     try:
-        payout = origin.metadata["payout"]
-        paid = _amount(payout, "net_cash")
-        advance = _amount(payout, "advance_interest")
-        fees = _amount(payout, "deducted_fees")
-        if paid + advance + fees != _amount(payout, "principal"):
-            raise ValueError("Payout deductions do not reconcile")
+        return confirmed_payout_cash(origin.metadata["payout"])
     except KeyError, TypeError, ValueError, InvalidOperation, AttributeError:
         return LoanCash(
             paid=None,
@@ -57,12 +66,6 @@ def current_payout_cash(origin):
             withheld_fees=None,
             note="Original cash payout and deductions are unconfirmed",
         )
-    return LoanCash(
-        paid=paid,
-        withheld_interest=advance,
-        withheld_fees=fees,
-        note="Confirmed net payout; upfront deductions recorded separately",
-    )
 
 
 def current_release_payment(release):
