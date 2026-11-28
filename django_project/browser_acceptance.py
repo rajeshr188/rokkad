@@ -758,7 +758,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.locator('[name="payment-paid_by"]').fill(
                     "Counter journey borrower"
                 )
-                page.locator('[name="payment-principal_paid"]').fill("100")
+                page.locator('[name="payment-principal_paid"]').fill("110")
                 page.get_by_role("button", name="Record payment", exact=True).click()
                 receipt = page.get_by_role("link", name="Receipt", exact=True)
                 expect(receipt).to_be_visible()
@@ -770,6 +770,29 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 issued_receipt = read_pdf(receipt.get_attribute("href"))
                 capture("03-payment-recorded")
 
+                page.get_by_text("More loan actions", exact=True).click()
+                page.get_by_role("link", name="Correct a payment", exact=True).click()
+                page.get_by_role("link", name="Review correction", exact=True).click()
+                expect(
+                    page.get_by_role("heading", name="Correct payment")
+                ).to_be_visible()
+                expect(page.get_by_text("Recorded due after void")).to_be_visible()
+                page.get_by_label("Reason").fill("Mistyped principal from the receipt")
+                capture("03a-review-payment-correction")
+                page.get_by_role("button", name="Confirm void payment").click()
+                voided_receipt = page.get_by_role("link", name="Voided receipt", exact=True)
+                with fitz.open(
+                    stream=read_pdf(voided_receipt.get_attribute("href")), filetype="pdf"
+                ) as document:
+                    self.assertIn("VOID", document[0].get_text())
+                page.get_by_role("link", name="record the correct payment", exact=True).click()
+                page.locator('[name="payment-paid_by"]').fill("Counter journey borrower")
+                page.locator('[name="payment-principal_paid"]').fill("100")
+                page.get_by_role("button", name="Record payment", exact=True).click()
+                expect(receipt).to_be_visible()
+                replacement_receipt = read_pdf(receipt.get_attribute("href"))
+                self.assertNotEqual(replacement_receipt, issued_receipt)
+
                 page.get_by_role("link", name="Collect and release", exact=True).click()
                 confirmation = page.locator(
                     '[name="close-borrower_handover_confirmed"]'
@@ -780,6 +803,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.get_by_role("button", name="Confirm payment and release").click()
                 self.assertEqual(read_pdf(ticket.get_attribute("href")), issued_ticket)
                 page.get_by_role("link", name="Documents & history", exact=True).click()
+                expect(
+                    page.get_by_role("link", name=re.compile(r"^Release (?!memo )"))
+                ).to_be_visible()
                 memo = page.get_by_role("link", name=re.compile(r"^Release memo "))
                 expect(memo).to_be_visible()
                 release_memo = read_pdf(memo.get_attribute("href"))
@@ -820,10 +846,10 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             self.assertEqual(
                 list(
                     loan.current_state_payments.order_by("pk").values_list(
-                        "principal_paid", flat=True
+                        "principal_paid", "status"
                     )
                 ),
-                [100, 400],
+                [(110, "VOID"), (100, "RECORDED"), (400, "RECORDED")],
             )
             self.assertEqual(loan.collateral_items.get().custody_state, "WITH_CUSTOMER")
             self.assertEqual(loan.releases.count(), 1)

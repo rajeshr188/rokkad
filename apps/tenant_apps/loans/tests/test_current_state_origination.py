@@ -4679,12 +4679,20 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "payment_pk": payment.pk,
             },
         )
+        review = client.get(void_url)
+        self.assertContains(review, "Recorded due after void")
+        self.assertEqual(review.context["projected_total"], Decimal("500"))
+        stale = client.post(void_url, {"reason": "Wrong receipt", "expected_revision": "3"})
+        self.assertContains(stale, "The loan balance changed;")
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, "RECORDED")
         self.assertRedirects(
-            client.post(
-                void_url, {"reason": "Wrong receipt", "expected_revision": "4"}
-            ),
-            detail_url,
+            client.post(void_url, {"reason": "Wrong receipt", "expected_revision": "4"}),
+            detail_url + f"?tab=payments&action=correct-payment&voided_payment={payment.pk}#payment-{payment.pk}",
         )
+        completed_review = client.get(void_url)
+        self.assertContains(completed_review, "This payment is already voided.")
+        self.assertNotContains(completed_review, "Confirm void payment")
         response = client.post(
             detail_url,
             {

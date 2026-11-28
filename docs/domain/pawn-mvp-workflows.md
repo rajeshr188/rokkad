@@ -32,12 +32,16 @@ The initial findings above describe the pre-MVP implementation. The
 and [active simplification roadmap](../plans/pawn-product-simplification.md)
 record current work. New Loan supports earlier-loan entry and editable
 number/date suggestions in enabled chronological registers. Existing live
-registers retain legacy numbering. Ordinary Payments preserves issued
-receipts after voiding. Release and renewal have dedicated current-state
-writers, and the current-state loan editor records reviewed corrections.
-Payment replacement, cancellation of a mistakenly issued record and release
-correction need separate workflow verification. An older paper batch
-correction applies only where the original receipt evidence is supported.
+registers retain legacy numbering. To correct a current-state payment,
+review its effect on the balance, confirm the void with a reason, then
+record the actual receipt if it exists. The voided receipt and change
+history stay accessible. Some older payments require interest review
+before a replacement, release or renewal. Release and renewal have
+dedicated current-state writers, and the current-state loan editor
+records reviewed corrections. Cancellation of a mistakenly issued record
+and current-state release correction still need workflow verification.
+An older paper batch correction applies only where the original receipt
+evidence is supported.
 
 The owner report suite separates date-specific loan cash movements from
 balances and withheld deductions. The daybook cannot establish counted

@@ -412,7 +412,9 @@ class CurrentStateOwnershipClosureForm(CurrentStateClosureForm):
 
 
 class CurrentStateVoidPaymentForm(forms.Form):
-    reason = forms.CharField(max_length=500)
+    reason = forms.CharField(
+        max_length=500, widget=forms.Textarea(attrs={"class": "form-control", "rows": 2})
+    )
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 
 

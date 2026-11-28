@@ -55,6 +55,14 @@ resolution and legacy setup remain available for their existing callers.
 The 70-test run passed, including both first-loan Chromium journeys. Six
 final checks passed for the dated fee revision, setup routes and history.
 
+Current loan detail links to payment correction, release records and change
+history. Payment correction now opens a balance review before the existing
+void action. Confirmation returns to the receipt and offers the applicable
+next step for recording the correct payment or checking interest.
+Nine targeted checks passed, including stale-review rejection, receipt
+retention, cash reconciliation and a mobile Chromium correction through
+replacement payment and release.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

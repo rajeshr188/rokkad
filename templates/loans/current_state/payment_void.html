@@ -1,0 +1,42 @@
+{% extends 'base_tenant.html' %}
+{% load counter_navigation loans_display static %}
+{% block title %}Correct payment · {{ loan.loan_number }}{% endblock %}
+{% block workspace_content %}
+{% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk as loan_url %}
+<div class="container py-3" style="max-width: 760px" hx-history="false">
+  <a href="{% counter_link loan_url|add:'?tab=payments#payments' %}">&larr; Back to payments</a>
+  <h1 class="h3 mt-2">Correct payment</h1>
+  <p>{{ loan.loan_number }} · {{ loan.borrower.display_name }} · Payment dated {{ payment.payment_date|date:'d/m/Y' }}</p>
+  {% if blocked_reason %}<p class="alert alert-info">{{ blocked_reason }}</p>{% endif %}
+  <section class="card card-body mb-3" aria-labelledby="receipt-heading">
+    <h2 class="h5" id="receipt-heading">Recorded payment</h2>
+    <dl class="row mb-0">
+      <dt class="col-7">Principal</dt><dd class="col-5 text-end">₹{{ payment.principal_paid|indian_money }}</dd>
+      <dt class="col-7">Interest</dt><dd class="col-5 text-end">₹{{ payment.interest_paid|indian_money }}</dd>
+      <dt class="col-7">Fees</dt><dd class="col-5 text-end">₹{{ payment.fees_paid|indian_money }}</dd>
+      <dt class="col-7">Total</dt><dd class="col-5 text-end">₹{{ payment.total_paid|indian_money }}</dd>
+    </dl>
+    <a href="{% url 'workspace_loans:current_state_payment_receipt' request.workspace.slug loan.pk payment.pk %}">{% if payment.status == 'VOID' %}Open voided receipt{% else %}Open payment receipt{% endif %}</a>
+  </section>
+  {% if not blocked_reason %}
+    <section class="card card-body mb-3" aria-labelledby="effect-heading">
+      <h2 class="h5" id="effect-heading">What voiding changes</h2>
+      <dl class="row mb-2">
+        <dt class="col-7">Current recorded due</dt><dd class="col-5 text-end">₹{{ balance.total_due|indian_money }}</dd>
+        <dt class="col-7">Recorded due after void</dt><dd class="col-5 text-end">₹{{ projected_total|indian_money }}</dd>
+      </dl>
+      <p class="mb-0">Voiding restores these amounts to the loan balance and marks the receipt as void. No money moves. If a payment was actually received, record its correct details afterward. Interest may need to be reviewed before taking another payment.</p>
+    </section>
+    {% include "components/forms/accessible.html#errors" with form=form %}
+    {% if form.non_field_errors %}<p><a href="{{ request.get_full_path }}">Reload payment review</a></p>{% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {{ form.expected_revision }}
+      {% include 'components/forms/accessible.html#field' with field=form.reason %}
+      <button class="btn btn-danger" type="submit">Confirm void payment</button>
+      <a class="btn btn-outline-secondary" href="{% counter_link loan_url|add:'?tab=payments#payments' %}">Cancel</a>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}{{ block.super }}<script defer src="{% static 'js/form-errors.js' %}"></script>{% endblock %}

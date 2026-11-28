@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_http_methods
 
 from apps.tenant_apps.loans.access import (
     LOANS_SETUP_ACTION,
@@ -115,6 +115,15 @@ def _detail_url(request, loan):
     )
 
 
+def _auction_payment_ids(shortfall):
+    if shortfall is None:
+        return ()
+    return (
+        shortfall.current_state_sale.get("payment_id"),
+        (shortfall.current_state_remittance or {}).get("payment_id"),
+    )
+
+
 def _recent_changes(loan):
     labels = {
         "CURRENT_STATE_ORIGINATED": "Loan recorded",
@@ -135,7 +144,9 @@ def _recent_changes(loan):
     }
     return [
         (
-            hold_labels.get(change.metadata.get("action"), labels[change.event_kind]),
+            "Payment voided"
+            if change.metadata.get("profile") == "current-state-payment-void/1"
+            else hold_labels.get(change.metadata.get("action"), labels[change.event_kind]),
             change,
         )
         for change in changes
@@ -259,14 +270,7 @@ def detail(request, pk):
     loan, balance = _loan(request, pk)
     forms = _forms(loan, balance)
     shortfall = completed_auction_shortfall(loan)
-    auction_payment_ids = (
-        (
-            shortfall.current_state_sale.get("payment_id"),
-            (shortfall.current_state_remittance or {}).get("payment_id"),
-        )
-        if shortfall
-        else ()
-    )
+    auction_payment_ids = _auction_payment_ids(shortfall)
     can_confirm_interest = (
         request.loans_workspace_access.can("data.edit") and not shortfall
     )
@@ -605,6 +609,18 @@ def detail(request, pk):
         loan, payout
     )
     advance_deducted, fees_deducted = original_payout_deductions(loan, payout)
+    can_void_payment = access.can("workspace.settings.manage") and loan.state == "ACTIVE"
+    can_correct_payments = can_void_payment and any(
+        payment.status == PawnLoanPayment.Status.RECORDED
+        and payment.pk not in auction_payment_ids
+        for payment in forms["payments"]
+    )
+    voided_payment_key = request.GET.get("voided_payment")
+    replacement_available = can_void_payment and bool(voided_payment_key) and any(
+        str(payment.pk) == voided_payment_key
+        and payment.status == PawnLoanPayment.Status.VOID
+        for payment in forms["payments"]
+    )
     return render(
         request,
         "loans/current_state/detail.html",
@@ -661,7 +677,9 @@ def detail(request, pk):
             ),
             "renewed_to": getattr(loan, "renewal_as_source", None),
             "renewed_from": getattr(loan, "origin_renewal", None),
-            "can_void_payment": access.can("workspace.settings.manage"),
+            "can_void_payment": can_void_payment,
+            "can_correct_payments": can_correct_payments,
+            "replacement_available": replacement_available,
             "posted_action": request.POST.get("action"),
             "selected_action": request.GET.get("action"),
             "show_saved_confirmation": show_saved_confirmation,
@@ -679,28 +697,66 @@ def detail(request, pk):
 
 
 @loans_action_required("workspace.settings.manage")
-@require_POST
+@never_cache
+@require_http_methods(["GET", "POST"])
+@preserve_counter_return
 def void_payment(request, pk, payment_pk):
     loan, balance = _loan(request, pk)
     payment = get_object_or_404(PawnLoanPayment, pk=payment_pk, loan=loan)
-    form = CurrentStateVoidPaymentForm(request.POST)
-    if not form.is_valid():
-        messages.error(request, "Enter a reason before voiding the payment.")
-        return _detail_url(request, loan)
-    try:
-        void_current_state_payment(payment.pk, actor=request.user, **form.cleaned_data)
-    except (ValueError, ValidationError) as exc:
-        messages.error(request, str(exc))
-    else:
-        balance.refresh_from_db(fields=("interest_review_required",))
-        if balance.interest_review_required:
-            messages.warning(
-                request,
-                "Payment voided. Confirm outstanding interest before taking another payment or releasing collateral.",
-            )
+    form = CurrentStateVoidPaymentForm(
+        request.POST if request.method == "POST" else None,
+        initial={"expected_revision": balance.revision},
+    )
+    if form.is_valid():
+        try:
+            void_current_state_payment(payment.pk, actor=request.user, **form.cleaned_data)
+        except (ValueError, ValidationError) as exc:
+            errors = exc.messages if isinstance(exc, ValidationError) else [str(exc)]
+            for message in errors:
+                form.add_error(None, message)
+            payment.refresh_from_db()
+            balance.refresh_from_db()
+            loan.refresh_from_db()
         else:
-            messages.success(request, "Payment voided and accepted balance restored.")
-    return _detail_url(request, loan)
+            balance.refresh_from_db(fields=("interest_review_required",))
+            if balance.interest_review_required:
+                messages.warning(
+                    request,
+                    "Payment voided. Confirm outstanding interest before taking another payment or releasing collateral.",
+                )
+            else:
+                messages.success(request, "Payment voided and accepted balance restored.")
+            return redirect(
+                reverse(
+                    "workspace_loans:current_state_detail",
+                    args=[request.workspace.slug, loan.pk],
+                    query={
+                        "tab": "payments",
+                        "action": "correct-payment",
+                        "voided_payment": payment.pk,
+                    },
+                    fragment=f"payment-{payment.pk}",
+                )
+            )
+    blocked_reason = ""
+    if payment.status != PawnLoanPayment.Status.RECORDED:
+        blocked_reason = "This payment is already voided."
+    elif loan.state != "ACTIVE":
+        blocked_reason = "Only active loan payments can be voided here."
+    elif payment.pk in _auction_payment_ids(completed_auction_shortfall(loan)):
+        blocked_reason = "Review the auction record to correct its remittance."
+    return render(
+        request,
+        "loans/current_state/payment_void.html",
+        {
+            "loan": loan,
+            "payment": payment,
+            "balance": balance,
+            "form": form,
+            "blocked_reason": blocked_reason,
+            "projected_total": balance.total_due + payment.total_paid,
+        },
+    )
 
 
 def _forms(loan, balance):
