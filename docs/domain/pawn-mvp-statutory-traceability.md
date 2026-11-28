@@ -132,6 +132,24 @@ positive deducted fee. No register has a positive non-deducted fee configured.
 This establishes that payout deductions affect the ordinary deployment review.
 Test non-deducted fees with fictional setup while their collection is reviewed.
 
+The 28 November read-only production check confirmed the same effective
+configuration in all eight active registers with dated licences (JCL four,
+JSK two, Lakshmi two). Each has advance interest and a positive fee configured
+for deduction at disbursal. None has a positive fee configured for separate
+collection. These are saved rules. Actual amounts paid need the branch's
+cash or bank evidence.
+
+The published Revenue Manual's pawn-broker chapter, page 85, directs full
+payout without deductions and attributes the interest rate to G.O. Ms. No.
+427 of 15 September 1992. The original rate order, later changes and the
+commencement instrument for Act 1 of 1994 remain to be verified. For pilot
+sign-off, confirm the applicable payout treatment, allowed charges and rate
+with the licensing authority. Reconcile a new pledge and a retained-pledge
+renewal against actual cash, the ticket and the register under the approved
+setup. The verified zero-deduction New Loan path can pay the full principal.
+Apply any approved setup change prospectively.
+[Revenue Manual](https://cmdachennai.gov.in/pdfs/UsefulInformation-Planners-Engineers/RevenueManual.pdf)
+
 **Review items.** Obtain the current Gazette rate and charge instruments,
 commencement/applicability of relevant amendments, current rules and local
 directions. Prioritize full-principal payout, renewal deductions, claimant
