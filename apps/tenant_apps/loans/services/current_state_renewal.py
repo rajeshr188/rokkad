@@ -263,7 +263,9 @@ def renew_current_state_loan(
         new.renewed_from = old
         new.save(update_fields=("renewed_from", "updated_at"))
         _inherit_collateral_photos(old, new, actor=actor)
-    _activate_new_current_state_loan(successor, actor=actor, fees=review.opening_fees)
+    _activate_new_current_state_loan(
+        successor, actor=actor, fees=review.opening_fees, record_payout=False
+    )
     today = review.command.loan_date
     renewal = PawnLoanRenewal.objects.create(
         workspace_id=loan.workspace_id,

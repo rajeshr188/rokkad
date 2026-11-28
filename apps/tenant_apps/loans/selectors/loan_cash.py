@@ -61,6 +61,46 @@ def current_payout_cash(origin):
     )
 
 
+def current_renewal_cash(renewal):
+    """Use the confirmed net cash and keep carried principal outside cash totals."""
+    try:
+        snapshot = renewal.valuation_snapshot
+        if (
+            snapshot.get("profile") != "current-state-renewal/1"
+            or renewal.mode != "TOP_UP_RENEW"
+        ):
+            raise ValueError("Unknown renewal cash profile")
+        net = Decimal(snapshot["net_cash_paid_to_customer"])
+        advance = renewal.successor_advance_interest
+        deductions = renewal.successor_deducted_fees
+        if not net.is_finite() or net != (
+            renewal.top_up_amount
+            - renewal.interest_settled
+            - renewal.fees_settled
+            - advance
+            - deductions
+        ):
+            raise ValueError("Renewal cash does not reconcile")
+    except KeyError, TypeError, ValueError, InvalidOperation, AttributeError:
+        return _unknown("Confirmed renewal cash is unavailable or does not reconcile")
+    components = None if net < ZERO else ZERO
+    note = (
+        "Net renewal collection; principal, interest and fee split unavailable"
+        if net < ZERO
+        else "Net renewal payout; carried principal and offsets are non-cash"
+    )
+    return LoanCash(
+        received=max(-net, ZERO),
+        paid=max(net, ZERO),
+        principal=components,
+        interest=components,
+        fees=components,
+        withheld_interest=advance,
+        withheld_fees=deductions,
+        note=note,
+    )
+
+
 def _restatement(event):
     evidence = event.payload.get("history_correction") or event.payload.get(
         "agreement_correction"

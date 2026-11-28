@@ -26,7 +26,9 @@ from .balances import (
     prepare_pawn_balance_inputs,
     _optional_policy_snapshot,
 )
-from .loan_cash import CASH_KINDS, LoanCash, current_payout_cash, event_cash
+from .loan_cash import (
+    CASH_KINDS, LoanCash, current_payout_cash, current_renewal_cash, event_cash,
+)
 from .loan_summary import get_loan_summary, MONTHS_BASIS
 from .assessment_evidence import snapshot_coverage_usable
 from .risk_portfolio import snapshot_is_current
@@ -216,7 +218,13 @@ def _paged(values, page, export, limit=DETAIL_EXPORT_LIMIT):
 
 
 def _cash_totals(
-    events, payment_rows=(), releases=(), payouts=(), *, daybook_sources=None
+    events,
+    payment_rows=(),
+    releases=(),
+    payouts=(),
+    renewals=(),
+    *,
+    daybook_sources=None,
 ):
     totals = dict.fromkeys(CASH_FIELDS, ZERO)
     missing = dict.fromkeys(CASH_FIELDS, 0)
@@ -270,6 +278,23 @@ def _cash_totals(
                 LoanCash(note=note),
             )
             daybook_sources.append((day, 2, release.pk, row))
+    for renewal in renewals:
+        if renewal.source_in_scope:
+            counts["renewals"] += 1
+            cash = current_renewal_cash(renewal)
+            add(cash)
+            loan = renewal.source_loan
+        else:
+            cash = LoanCash(
+                note=f"Successor opened by renewal; cash is recorded on source loan {renewal.source_loan.loan_number}"
+            )
+            loan = renewal.successor_loan
+        if daybook_sources is not None:
+            day = renewal.renewal_date
+            label = f"Renewal {renewal.renewal_number}"
+            daybook_sources.append(
+                (day, 3, renewal.pk, _daybook_row(loan, day, label, cash))
+            )
     for event in events:
         cash = event_cash(event)
         add(cash)
@@ -303,6 +328,7 @@ def _current_payouts(loans, start, end):
             loan_id__in=loans.values("pk"),
             event_kind="CURRENT_STATE_ORIGINATED",
         )
+        .exclude(loan__origin_renewal__is_current_state=True)
         .annotate(
             payout_date=KeyTextTransform("date", KeyTransform("payout", "metadata"))
         )
@@ -398,6 +424,20 @@ def _current_releases(loans, start, end, payments):
     )
 
 
+def _current_renewals(loans, start, end):
+    loan_ids = loans.values("pk")
+    return (
+        PawnLoanRenewal.objects.filter(
+            workspace_id=current_tenant_workspace_id(),
+            is_current_state=True,
+            renewal_date__range=(start, end),
+        )
+        .filter(Q(source_loan_id__in=loan_ids) | Q(successor_loan_id__in=loan_ids))
+        .annotate(source_in_scope=Exists(loans.filter(pk=OuterRef("source_loan_id"))))
+        .select_related("source_loan__borrower", "successor_loan__borrower")
+    )
+
+
 RECONCILED_CURRENT_RELEASE = Q(
     valuation_snapshot__has_key="profile",
     valuation_snapshot__profile="current-state-release/1",
@@ -414,13 +454,6 @@ def _current_cash_outside_report(loans, start, end, payments, releases):
     return (
         payments.filter(from_auction=True).exists()
         or releases.exclude(RECONCILED_CURRENT_RELEASE).exists()
-        or PawnLoanRenewal.objects.filter(
-            workspace_id=workspace_id,
-            is_current_state=True,
-            renewal_date__range=window,
-        )
-        .filter(Q(source_loan_id__in=loan_ids) | Q(successor_loan_id__in=loan_ids))
-        .exists()
         or PawnLoanAuction.objects.filter(
             workspace_id=workspace_id,
             loan_id__in=loan_ids,
@@ -543,6 +576,7 @@ def _month_metrics(loans, start, end, *, position=None):
         _payment_cash_rows(payments.filter(from_auction=False), start, end),
         releases.filter(RECONCILED_CURRENT_RELEASE).iterator(chunk_size=BATCH_SIZE),
         _current_payouts(loans, start, end).iterator(chunk_size=BATCH_SIZE),
+        _current_renewals(loans, start, end).iterator(chunk_size=BATCH_SIZE),
     )
     counts["openings"] = events.filter(event_kind="MIGRATION_OPENING").count()
     # No complete rollforward is claimed for a loan with unavailable endpoints.
@@ -686,11 +720,13 @@ def _daybook(loans, start, end, page, export):
     releases = _current_releases(loans, start, end, payments)
     included_releases = releases.filter(RECONCILED_CURRENT_RELEASE)
     payouts = _current_payouts(loans, start, end)
+    renewals = _current_renewals(loans, start, end)
     if (
         events.count()
         + included_payments.count()
         + included_releases.count()
         + payouts.count()
+        + renewals.count()
         > DETAIL_EXPORT_LIMIT
     ):
         raise ValueError(
@@ -702,6 +738,7 @@ def _daybook(loans, start, end, page, export):
         _payment_cash_rows(included_payments, start, end),
         included_releases.iterator(chunk_size=BATCH_SIZE),
         payouts.iterator(chunk_size=BATCH_SIZE),
+        renewals.iterator(chunk_size=BATCH_SIZE),
         daybook_sources=sources,
     )
     if len(sources) > DETAIL_EXPORT_LIMIT:

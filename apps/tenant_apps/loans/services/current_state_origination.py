@@ -118,6 +118,7 @@ def _activate_new_current_state_loan(
     paper_loan_number="",
     sequence_number=None,
     recorded_terms=False,
+    record_payout=True,
 ):
     require_loan_action(loan, actor, "loan.disburse")
     if loan.loan_date > timezone.localdate():
@@ -227,7 +228,8 @@ def _activate_new_current_state_loan(
     LoanChangeLog.objects.filter(loan=loan, event_kind="DRAFT_CREATED").delete()
     payout = {}
     if (
-        not recorded_terms
+        record_payout
+        and not recorded_terms
         and not paper_loan_number
         and loan.loan_date == timezone.localdate()
         and loan.advance_interest_deducted is not None

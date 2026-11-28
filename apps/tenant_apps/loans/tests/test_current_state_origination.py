@@ -104,6 +104,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
     def test_top_up_renewal_reviews_cash_retains_pledge_and_retries_once(self):
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from apps.tenant_apps.loans.services.chronological_issuance import (
             enable_chronological_tickets,
         )
@@ -199,8 +200,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(successor.sequence_number, 51)
         self.assertEqual(successor.loan_number, "RN-00051")
         self.assertEqual(source.agreed_interest_terms, source_terms)
-        self.assertEqual(successor.advance_interest_deducted, renewal.successor_advance_interest)
-        self.assertEqual(successor.fees_deducted_at_payout, renewal.successor_deducted_fees)
+        self.assertEqual(
+            successor.advance_interest_deducted, renewal.successor_advance_interest
+        )
+        self.assertEqual(
+            successor.fees_deducted_at_payout, renewal.successor_deducted_fees
+        )
         self.assertEqual(
             successor.agreed_interest_terms["partial_month_method"], "STARTED_WEEKS"
         )
@@ -229,6 +234,109 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertEqual(memo.status_code, 200)
         self.assertEqual(memo["Content-Type"], "application/pdf")
+        options = dict(as_of_date=self.today, start_date=self.today)
+        source_report = get_owner_report(
+            section="cash_daybook",
+            series_id=source.series_id,
+            query=source.loan_number,
+            **options,
+        )
+        successor_report = get_owner_report(
+            section="cash_daybook",
+            series_id=successor.series_id,
+            query=successor.loan_number,
+            **options,
+        )
+        combined = get_owner_report(
+            section="cash_daybook",
+            query=source.borrower.display_name,
+            **options,
+        )
+        label = f"Renewal {renewal.renewal_number}"
+        (row,) = [
+            item["cells"] for item in combined["rows"] if item["cells"][3] == label
+        ]
+        self.assertEqual(row[4:9], (0, 75, 0, 0, 0))
+        self.assertEqual(row[0], source.loan_number)
+        self.assertEqual(source_report["totals"], combined["totals"])
+        self.assertEqual(successor_report["totals"][4:11], (0,) * 7)
+        self.assertIn(source.loan_number, successor_report["rows"][0]["cells"][-1])
+        origin = successor.change_log.get(event_kind="CURRENT_STATE_ORIGINATED")
+        self.assertNotIn("payout", origin.metadata)
+        LoanChangeLog.objects.create(
+            workspace=self.tenant,
+            loan=successor,
+            event_kind=origin.event_kind,
+            from_state=origin.from_state,
+            to_state=origin.to_state,
+            actor=self.actor,
+            metadata=origin.metadata
+            | {
+                "payout": {
+                    "date": self.today.isoformat(),
+                    "principal": "590",
+                    "net_cash": "590",
+                    "advance_interest": "0",
+                    "deducted_fees": "0",
+                }
+            },
+        )
+        self.assertEqual(
+            get_owner_report(
+                section="cash_daybook", query=source.borrower.display_name, **options
+            )["totals"],
+            combined["totals"],
+        )
+        for lookup, count in ((source.loan_number, 1), (successor.loan_number, 0)):
+            monthly = get_owner_report(
+                section="monthly_business", as_of_date=self.today, query=lookup
+            )
+            figures = {item["cells"][0]: item["cells"][1] for item in monthly["rows"]}
+            self.assertEqual(figures["Renewals recorded"], count)
+        export = client.get(
+            reverse(
+                "workspace_loans:pawn_loan_report_export",
+                args=[self.tenant.slug, "cash_daybook", "csv"],
+            ),
+            {"as_of": self.today, "from_date": self.today, "q": source.loan_number},
+        )
+        self.assertContains(export, label)
+
+    def test_owner_cash_report_records_net_renewal_collection(self):
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from apps.tenant_apps.loans.services.current_state_renewal import (
+            preview_current_state_renewal,
+            renew_current_state_loan,
+        )
+
+        self.start_active_trial()
+        source = originate_current_state_loan(
+            self.command(), actor=self.actor, initial_interest=30, initial_fees=5
+        )
+        terms = dict(
+            top_up=Decimal("10"),
+            series_id=source.series_id,
+            product_version_id=source.product_version_id,
+            tenure_months=6,
+        )
+        review = preview_current_state_renewal(source, actor=self.actor, **terms)
+        self.assertEqual(review.net_payout, -25)
+        renewal = renew_current_state_loan(
+            source.pk, actor=self.actor, expected_revision=review.revision, **terms
+        )
+        report = get_owner_report(
+            section="cash_daybook",
+            as_of_date=self.today,
+            start_date=self.today,
+            query=source.loan_number,
+        )
+        (row,) = [
+            item["cells"]
+            for item in report["rows"]
+            if item["cells"][3] == f"Renewal {renewal.renewal_number}"
+        ]
+        self.assertEqual(row[4:9], (25, 0, None, None, None))
+        self.assertEqual(report["totals"][4], 25)
 
     def command(self):
         borrower = Party.objects.create(display_name="Simple borrower")
