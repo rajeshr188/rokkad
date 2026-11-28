@@ -101,3 +101,10 @@ settings. Authorized requests queue workbook jobs. The worker checks access
 again before processing. Job status and downloads are scoped to the requesting
 operator and Workspace while the job is available. [Status](../STATUS.md)
 records the last verified production settings and recovery evidence.
+
+When Business Data and current-state lending both apply, older import entry
+URLs send staff to Business Data. Saved reviews still show source facts,
+saved reconciliation and links to imported records. Retained source
+documents, attachments and authorized exports are available through their
+existing routes. Older Workspaces with either setting off can still use
+their existing import workflow.

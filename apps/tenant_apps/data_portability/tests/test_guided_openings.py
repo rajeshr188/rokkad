@@ -267,6 +267,18 @@ class GuidedOpeningTests(OpeningImportFixture):
         response = client.post(detail, data)
         self.assertContains(response, 'Import 1 existing loans')
         approval = response.context['approval']
+        with override_settings(
+            SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
+            CURRENT_STATE_LENDING_ENABLED=True,
+            CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[self.a.slug],
+        ):
+            retained = client.get(detail)
+            self.assertContains(retained, "This import is available for reference")
+            self.assertContains(retained, "Reconciliation preview")
+            self.assertNotContains(retained, 'name="action" value="commit"')
+            self.assertNotContains(retained, "Save preparation for owner review")
+            self.assertNotContains(retained, "Cancel this unfinished import")
+            self.assertEqual(client.post(detail, {"csrfmiddlewaretoken": csrf}).status_code, 405)
         response = client.post(detail, {'action': 'commit', 'approval': approval, 'confirmed': 'yes', 'csrfmiddlewaretoken': csrf})
         self.assertEqual(response.status_code, 302)
         self.assertContains(client.get(detail), '1 existing loans imported.')

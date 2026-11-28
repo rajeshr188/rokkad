@@ -829,6 +829,15 @@ class LegacyOpeningTests(LegacyOpeningFixture):
         preview = client.post(url, {**csrf, "action": "preview"})
         self.assertContains(preview, "Import reviewed opening")
         token = preview.context["approval"]
+        with override_settings(
+            SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
+            CURRENT_STATE_LENDING_ENABLED=True,
+            CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[self.a.slug],
+        ):
+            retained = client.get(url)
+            self.assertContains(retained, "Destination preview")
+            self.assertNotContains(retained, "Validate destination and preview opening")
+            self.assertNotContains(retained, "Cancel preparation")
         with self.scoped():
             self.assertFalse(PawnLoan.objects.exists())
         self.assertContains(

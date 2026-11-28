@@ -2,6 +2,7 @@
 {% block title %}Review legacy opening{% endblock %}
 {% block workspace_content %}
 <h1 class="h3">Review legacy opening</h1><p>Status: {{ batch.state }}</p>
+{% include 'data_portability/_retained_import_notice.html' %}
 {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
 {% if review %}
 <p>Source loan <strong>{{ review.source.number }}</strong> · tenant {{ review.source.schema }} · original date {{ review.terms.original_date }}.</p>
@@ -28,10 +29,10 @@
 <h2 class="h5">Remaining obligations</h2><ul>{% for row in review.obligations %}<li>{{ row.due }}: principal {{ row.principal }}, interest {{ row.interest }} (recognized unpaid {{ row.recognized_interest }}). {{ row.evidence_reference }}</li>{% endfor %}</ul>
 <p>The selected source loan and its item/customer/series/licence facts were checked against the supplied dump. Balances, paid coverage and custody remain reviewed declarations; missing historical receipts are not recreated.</p>
 {% endif %}
-{% if unfinished and owner_review %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="preview"><button class="btn btn-primary">Validate destination and preview opening</button></form>{% endif %}
+{% if unfinished and owner_review and not request.legacy_import_read_only %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="preview"><button class="btn btn-primary">Validate destination and preview opening</button></form>{% endif %}
 {% if batch.preview %}<section class="card card-body mt-3"><h2 class="h5">Destination preview</h2><p>Borrower: {{ batch.preview.borrower_name }}. Local loan number: {{ batch.preview.loan_number }}.</p><p>{{ batch.preview.collateral }} items; one migration opening. No historical disbursal or receipts will be created.</p>
-{% if approval %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="commit"><input type="hidden" name="approval" value="{{ approval }}"><p>Preview created no loan. Approval expires in one hour.</p><label><input type="checkbox" name="confirmed" value="yes" required> I reviewed this source selection, destination, balances, original terms and collateral evidence and confirm importing this opening.</label><button class="btn btn-primary d-block mt-2">Import reviewed opening</button></form>{% endif %}</section>{% endif %}
+{% if approval and not request.legacy_import_read_only %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="commit"><input type="hidden" name="approval" value="{{ approval }}"><p>Preview created no loan. Approval expires in one hour.</p><label><input type="checkbox" name="confirmed" value="yes" required> I reviewed this source selection, destination, balances, original terms and collateral evidence and confirm importing this opening.</label><button class="btn btn-primary d-block mt-2">Import reviewed opening</button></form>{% endif %}</section>{% endif %}
 {% if batch.result_id %}<p><a href="{% url 'workspace_loans:pawn_loan_detail' workspace_slug=request.workspace.slug pk=batch.result.loan_id %}">Open imported loan</a></p>{% endif %}
-{% if unfinished and owner_review %}<form method="post" class="mt-3">{% csrf_token %}<input type="hidden" name="action" value="cancel"><label><input type="checkbox" name="confirmed" value="yes" required> Remove this staged review; source files stay intact.</label><button class="btn btn-outline-danger">Cancel preparation</button></form>{% endif %}
+{% if unfinished and owner_review and not request.legacy_import_read_only %}<form method="post" class="mt-3">{% csrf_token %}<input type="hidden" name="action" value="cancel"><label><input type="checkbox" name="confirmed" value="yes" required> Remove this staged review; source files stay intact.</label><button class="btn btn-outline-danger">Cancel preparation</button></form>{% endif %}
 <p><a href="{% url 'workspace_portability:opening_list' workspace_slug=request.workspace.slug %}">Legacy openings</a></p>
 {% endblock %}

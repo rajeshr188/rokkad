@@ -271,3 +271,13 @@ class LoanArchiveTests(PortabilityFixture):
             self.assertEqual(parse(client.post(export_url, csrf).content), value)
             listing = reverse("workspace_portability:archive_list", kwargs={"workspace_slug": self.a.slug})
             self.assertContains(client.get(listing, {"q": "L123"}), "L123")
+            with override_settings(
+                SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
+                CURRENT_STATE_LENDING_ENABLED=True,
+                CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[self.a.slug],
+            ):
+                retained = client.get(listing, {"q": "L123"})
+                self.assertContains(retained, "L123")
+                self.assertNotContains(retained, "Upload historical evidence for review")
+                self.assertContains(client.get(review_url), "Open accepted historical evidence")
+                self.assertEqual(parse(client.post(export_url, csrf).content), value)
