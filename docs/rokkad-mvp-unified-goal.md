@@ -484,16 +484,36 @@ payment, release and issued-document references, matched for JCL, JSK and
 Lakshmi. The copy contains 47,862 ordinary loans, of which 6,235 were active
 legacy loans at backup time. These figures describe the pre-cutover backup.
 
-The upgraded restore reproduced `tenancy.E021`: its migration owner had no
-default grants for the restricted runtime login on the new lending-settings
-table or its sequence. The [existing-role grant procedure](implementation/postgresql-runtime-role.md)
-repaired the local copy without changing the login. The database deployment
+On the upgraded restore, `tenancy.E021` flagged missing grants for the restricted
+runtime login on the new lending-settings table and its sequence. The
+[existing-role grant procedure](implementation/postgresql-runtime-role.md)
+repaired the local copy. The database deployment
 checks then passed. The restricted role saw zero unscoped loans and zero
 foreign loans when inspecting each of the three Workspace scopes. Verify the
 same check using the actual release runtime connection after migration and
 before reopening lending. The rehearsal covers database records and issued
 document references. The matching private-media backup remains part of pilot
 recovery acceptance.
+
+#### Local compatibility check across JCL, JSK and Lakshmi
+
+The committed application at `25b52500` passed six counter checks on the
+separate upgraded November 24 restore using that day's business date. The
+restricted runtime role and each Workspace's owner were used. With the
+current-state switch off and then on for each Workspace, the authenticated
+loan list, borrower list, New Loan entry screen, cash daybook and an imported
+closed loan opened. Each mode then recorded a payment and completed a full
+release on one representative existing loan, returning the collateral.
+Current-state runs first reconciled the sampled loan's accepted position.
+Each scenario rolled back. An independent check matched the pre-test loan,
+active, balance, payment, release and issue counts in all three Workspaces.
+New Loan was checked through entry on the restored data. Actual origination
+submission is covered separately by the fictional Chromium journey.
+
+The fictional private-media archive still matched all seven restored files.
+The local media paths checked contained none of the 869 issued JCL PDFs
+referenced in this database copy. The actual matching private-media checkpoint
+is still needed for pilot recovery and exact reprint acceptance.
 
 #### JCL pilot register
 
