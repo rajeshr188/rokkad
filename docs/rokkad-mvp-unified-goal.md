@@ -408,6 +408,25 @@ the actual counter device and includes physical printing.
 A navigation follow-up keeps Loans selected when staff open New Loan in a
 current-state workspace. The mobile Chromium journey checks the public New
 Loan route and continues through payment, release, and document download.
+
+On November 28, a read-only inventory checked ticket layout assignments for
+all seven active production Workspaces. All four JCL registers use the
+existing JCL A4 Side By Side profile on one landscape sheet. Both JSK
+registers use JSK A5 Both Simplex on two portrait sheets. Lakshmi's two
+registers use the built-in two-page A4 portrait ticket. The other four
+Workspaces have no active register assignment. One official PDF per
+lending Workspace matched its stored hash in private storage.
+
+The local comparison used the same restored setup in the deployed source
+and the candidate. It matched JSK's assigned sample and Lakshmi's built-in
+ticket pixel for pixel. The candidate restores the earlier built-in ticket
+fields and collateral table. The JCL layout revision and print profile
+matched production, and the current production renderer verified all four
+background assets and the landscape geometry. Those assets are absent
+from the local restore, so repeat the candidate render with the approved
+JCL media pair. Confirm alignment on the actual JCL and JSK printers before
+the release. Form E now prints a single item's rate without a leading item
+number, so the label cannot be mistaken for part of the percentage.
 The 47-test counter batch found one stale assertion for the old ticket
 preview wording. The corrected test checks the automatic register label and
 assignment on save. It passed a five-test rerun with both Chromium layouts
