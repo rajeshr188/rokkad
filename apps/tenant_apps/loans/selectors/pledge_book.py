@@ -149,6 +149,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
     approval_id = None
     current_balance = getattr(loan, "current_balance", None)
     current_origin = False
+    closed_position = None
     if snapshot:
         if snapshot.basis == "RECORDED":
             recording = snapshot.evidence["recording"]
@@ -214,6 +215,19 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
             warnings.append(
                 "Principal carried from the preceding loan; collateral remained held. No fresh cash payout or original digital approval is claimed."
             )
+    elif opening and loan.is_imported_closed_position:
+        closed_position = read_opening_evidence(loan, opening)["review"]["position"]
+        items = []
+        source = {}
+        principal = loan.principal_amount
+        loan_day, number = loan.loan_date, loan.loan_number
+        tenure = (
+            f"{loan.tenure_months} months" if loan.tenure_months is not None else UNKNOWN
+        )
+        source_label = f"Imported closed position {opening.pk}"
+        warnings.append(
+            "Accepted closed position. Check the original pledge book for article particulars and earlier receipts."
+        )
     elif opening:
         opening_evidence = read_opening_evidence(loan, opening)
         review = opening_evidence["review"]
@@ -338,6 +352,8 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
             + ". Original source particulars remain retained."
         )
     descriptions, valuations, rates = [], [], []
+    if closed_position is not None and loan.monthly_interest_rate is not None:
+        rates.append(f"Loan: {_number(loan.monthly_interest_rate)}% / month")
     for index, item in enumerate(items, 1):
         descriptions.append(
             f"{index}. {item['description']}; {item.get('metal', UNKNOWN)}; qty {_number(item.get('quantity'))}; gross {_number(item.get('gross_weight'))} g; net {_number(item.get('net_weight'))} g"
@@ -361,6 +377,12 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         for payment in getattr(loan, "register_current_payments", ())
     )
     closures, recipients = [], []
+    if closed_position is not None:
+        closed_on = closed_position["loan"]["closed_on"]
+        if closed_on:
+            closed_date = date.fromisoformat(closed_on)
+            if closed_date <= cutoff:
+                closures.append(f"{display_date(closed_date)} Recorded closed position")
     release_by_event = {r.loan_event_id: r for r in loan.register_releases}
     financial_restatements = {
         e.reversal_of_id
@@ -498,6 +520,11 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
     warnings.append(
         "Separate article owner and address not recorded; do not assume the pawner is the owner."
     )
+    blockers = []
+    if closed_position is not None:
+        blockers.append("Original article particulars require paper-book reconciliation.")
+    elif not snapshot and not opening and not recorded_renewal and not current_origin:
+        blockers.append("Unsupported origination or renewal evidence.")
     if recipients:
         warnings.append(
             "Redeemer/purchaser address requires source review; current customer address is not proof of recipient address."
@@ -520,11 +547,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         warnings=warnings,
         source=source_label,
         series=loan.series.pawn_display_name,
-        blockers=(
-            ["Unsupported origination or renewal evidence."]
-            if not snapshot and not opening and not recorded_renewal and not current_origin
-            else []
-        )
+        blockers=blockers,
         + (
             [
                 "Disbursal attempts/reversals require a dedicated original-entry reconciliation."

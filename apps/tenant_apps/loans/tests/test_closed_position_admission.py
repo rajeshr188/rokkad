@@ -308,6 +308,8 @@ class ClosedPositionAdmissionTests(RecordedOriginationTests):
         self.assertEqual(self.seq.next_number, 1)
 
     def test_known_original_terms_and_unknown_custody_remain_distinct(self):
+        from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
+
         self.document["loan"].update(
             original_date=self.day.isoformat(),
             closed_on=self.today.isoformat(),
@@ -330,6 +332,25 @@ class ClosedPositionAdmissionTests(RecordedOriginationTests):
                 collateral_item__loan=loan
             ).exists()
         )
+        report = pledge_book_report(
+            workspace=self.tenant,
+            actor=self.actor,
+            license_id=self.series.license_id,
+            series_id=self.series.pk,
+            start=self.day,
+            end=self.today,
+            cutoff=self.today,
+        )
+        (row,) = (row for row in report.entries if row["loan_id"] == loan.pk)
+        self.assertEqual(row["number"], "P-0010")
+        self.assertEqual(row["date"], self.day)
+        self.assertEqual(row["principal"], "Rs 10,000")
+        self.assertEqual(row["rates"], "Loan: 2% / month")
+        self.assertEqual(row["descriptions"], "Not recorded")
+        self.assertFalse(row["payments"])
+        self.assertFalse(row["recipients"])
+        self.assertIn("Recorded closed position", row["closures"])
+        self.assertTrue(row["blockers"])
 
     def test_stale_review_wrong_party_and_duplicate_number_roll_back(self):
         _, token = preview_closed_position(document=self.document, **self.mapping)

@@ -124,6 +124,7 @@ class PledgeBookTests(WorkspaceTestCase):
     def test_opening_principal_is_not_remaining_balance_or_cutover_valuation(self):
         from apps.tenant_apps.loans.tests.test_opening_evidence import loan_reference, opening_event
         loan=loan_reference(); origin=opening_event(loan); origin.reversal_of_id=None
+        loan.is_imported_closed_position = False
         loan.register_events=[origin]; loan.register_disbursals=[]; loan.register_releases=[]
         loan.loan_number='Source number'; loan.series=SimpleNamespace(pawn_display_name='No prefix')
         row=_entry(loan,{},start=date(2021,1,1),end=self.today)
