@@ -511,6 +511,19 @@ before reopening lending. The rehearsal covers database records and issued
 document references. The matching private-media backup remains part of pilot
 recovery acceptance.
 
+#### Pre-reopen rollback reader rehearsal
+
+An exact source export of the currently deployed `0db72152` passed its
+runtime startup guard against the isolated database already upgraded
+through Loans `0131`. With the installed lending and Business Data flags
+enabled and a read-only restricted database connection, each of JCL, JSK
+and Lakshmi opened the loan and borrower lists, New Loan, an active loan,
+an imported closed loan and Cashbook. The test used disposable application
+configuration. This covers 18 authenticated reads of pre-release records.
+The rollback decision still depends on a verified pre-reopen recovery point.
+Writes by the old release and reads of new candidate transactions were
+outside the rehearsal.
+
 #### Local compatibility check across JCL, JSK and Lakshmi
 
 The committed application at `25b52500` passed six counter checks on the
