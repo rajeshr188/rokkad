@@ -384,11 +384,9 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         rate = item.get("monthly_interest_rate")
         if rate is None:
             rate = source.get("monthly_interest_rate")
-        rates.append(
-            f"{index}. {_number(rate)}% / month"
-            if rate is not None
-            else f"{index}. {UNKNOWN}"
-        )
+        rate_label = f"Item {index}: " if len(items) > 1 or closed_position else ""
+        rate_value = f"{_number(rate)}% / month" if rate is not None else UNKNOWN
+        rates.append(f"{rate_label}{rate_value}")
     if any(i.get("latest_appraised_value") is None for i in items) or not items:
         warnings.append("Original article valuation is missing for one or more items.")
     payments = [

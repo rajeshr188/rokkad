@@ -657,6 +657,14 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 ticket = page.get_by_role("link", name="Print loan ticket")
                 expect(ticket).to_be_visible()
                 issued_ticket = read_pdf(ticket.get_attribute("href"))
+                with fitz.open(stream=issued_ticket, filetype="pdf") as document:
+                    self.assertEqual(len(document), 2)
+                    for number, copy in enumerate(("Original", "Duplicate")):
+                        printed = document[number].get_text().splitlines()
+                        self.assertIn(f"{copy} copy", printed)
+                        self.assertIn("Net weight", printed)
+                        self.assertNotIn("Item ID", printed)
+                        self.assertNotIn("Appraisal", printed)
                 capture("02-active-loan")
 
                 page.get_by_role(
@@ -710,6 +718,10 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         "format": "pdf",
                     },
                 )
+                with fitz.open(stream=register, filetype="pdf") as document:
+                    rates = document[0].get_text().splitlines()
+                    self.assertIn("2% / month", rates)
+                    self.assertNotIn("1. 2% / month", rates)
             except Exception:
                 page.screenshot(path=artifacts / "failure.png", full_page=True)
                 raise
