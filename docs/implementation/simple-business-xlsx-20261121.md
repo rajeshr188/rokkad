@@ -21,7 +21,7 @@ zero debt because they are not disbursed obligations.
 
 An administrator's export appends three auction evidence sheets when the
 Workspace has auctions. The worker and download recheck the administrative
-permission for that workbook. The ordinary import contract remains five sheets.
+permission for that workbook. Five-sheet workbooks remain supported.
 
 | Worksheet | Keys and values |
 | --- | --- |
@@ -29,11 +29,17 @@ permission for that workbook. The ordinary import contract remains five sheets.
 | `Auction items` | Auction number and collateral UUID identify the disposition. The sheet carries saved time, description, metal, weights in grams, purity in percent and appraisal in INR. A blank disposal time can accompany a known date on the auction. |
 | `Auction surplus` | Auction number, loan ID and action identify the saved step. It keeps the ISO business date, any amount in INR, original reference, recipient and recorded no-demand confirmation. |
 
-The importer refuses these sheets and collateral marked auction-disposed,
-including when an older workbook omits the sale. To recover an auction's
-operating and statutory records, restore the matching database and private
-media. Issued documents, notice handling and file attachments are retained
-by that recovery path.
+In an empty, prepared Workspace, an administrator can restore a completed
+current-state sale with the exact loan and item relationships, receipt
+allocation and recorded surplus actions. Remittance recorded with the
+sale and remittance recorded later retain their respective timing.
+A receipt in the first auction export format, which lacked
+`remittance_recording`, restores as a separate remittance fact.
+The importer rejects incomplete sheets, disposed collateral without
+its auction item, and open, cancelled or legacy auction attempts. Issued
+documents, notice handling and attachments require the matching database
+and private media. Imported sale records identify the source backup
+where the original memo can be recovered.
 
 Owner-entered text is serialized as an explicit string cell, including when it
 begins with a formula character. Dates and amounts remain typed values. Focused tests prove the exact

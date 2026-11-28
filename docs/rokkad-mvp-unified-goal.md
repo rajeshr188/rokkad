@@ -273,17 +273,23 @@ principal and Rs 575 in recorded principal payments across both exports.
 For real pilot onboarding, prepare each matching licence, register and product
 before applying the workbook. Review chronology per register and retain legacy
 mode where original dates cannot yet be verified. Use full recovery for issued
-PDFs, auction evidence and private attachments.
+PDFs, original auction notices and private attachments.
 
 An administrator can export auction attempts, actual sale and remittance
 facts, linked payments, disposed items and surplus evidence alongside
 ordinary workbook data. The [workbook contract](implementation/simple-business-xlsx-20261121.md)
-documents units and relationships. The import refuses auction-bearing
-workbooks and auction-disposed collateral from older exports. Workbook
-restore for these records remains open. Thirty-eight PostgreSQL checks
-passed, including the original workbook round trip and the export of a
-completed sale with later remittance and surplus follow-up. The test
+documents units and relationships. Thirty-eight PostgreSQL checks passed
+at the export checkpoint, including the original workbook round trip and
+export of a completed sale with later remittance and surplus follow-up. The test
 reconciled INR 625 received, INR 520 applied to debt and INR 105 in surplus.
+A prepared empty Workspace can restore completed current-state sales,
+their disposed items, linked payments and surplus follow-up. Existing
+issued documents, private attachments and unsupported auction history
+still require full recovery.
+Forty-one PostgreSQL checks passed. The destination re-export retained
+the auction number, remittance reference and money-order evidence.
+The restored daybook counted INR 625 once. Mismatched remittance and
+invalid surplus left the destination empty and its ticket sequence intact.
 
 ### Local recovery evidence
 

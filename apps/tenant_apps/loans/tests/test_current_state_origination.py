@@ -1980,18 +1980,29 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     export_simple_business_data,
                 )
                 from apps.tenant_apps.data_portability.simple_business_import import (
+                    SimpleBusinessImportConfig,
                     SimpleBusinessImportError,
+                    apply_simple_business_data,
                     preview_simple_business_data,
+                )
+                from apps.orgs.models import Company, Membership
+                from apps.tenancy.context import (
+                    without_workspace_context,
+                    workspace_context,
+                )
+                from apps.tenancy.testing import start_workspace_trial
+                from apps.tenant_apps.loans.services.product_catalog import (
+                    _seed_default_loan_products,
                 )
 
                 content = export_simple_business_data(
                     workspace_id=self.tenant.pk,
                     include_auction_evidence=True,
                 )
-                with self.assertRaisesMessage(
-                    SimpleBusinessImportError, "contains auction evidence"
-                ):
-                    preview_simple_business_data(content)
+                self.assertIn(
+                    auction.auction_number,
+                    preview_simple_business_data(content).auctions,
+                )
                 workbook = load_workbook(BytesIO(content))
                 self.addCleanup(workbook.close)
 
@@ -2018,6 +2029,131 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 )
                 self.assertEqual(first_row("Auction surplus")["reference"], "=M-1")
                 self.assertEqual(workbook["Auction surplus"]["F2"].data_type, "s")
+                bad = BytesIO()
+                headers = {cell.value: cell.column for cell in workbook["Auctions"][1]}
+                workbook["Auctions"].cell(2, headers["remittance_inr"], 624)
+                workbook.save(bad)
+                workbook["Auctions"].cell(2, headers["remittance_inr"], 625)
+                bad_surplus = BytesIO()
+                workbook["Auction surplus"]["C3"] = "CLAIM_PAID"
+                workbook["Auction surplus"]["G3"] = "Fictional claimant"
+                workbook.save(bad_surplus)
+                source_license = loan.license
+                source_series = loan.series
+                role = self.actor.memberships.get(company=self.tenant).role
+                with without_workspace_context():
+                    target = Company.objects.create(
+                        name="Auction exchange target",
+                        schema_name="auction-exchange-target",
+                        owner=self.actor,
+                        creator=self.actor,
+                    )
+                    Membership.objects.create(
+                        user=self.actor, company=target, role=role
+                    )
+                    start_workspace_trial(target)
+                    with workspace_context(target.pk):
+                        license = type(source_license).objects.create(
+                            workspace=target,
+                            name=source_license.name,
+                            license_number=source_license.license_number,
+                            issued_on=source_license.issued_on,
+                            expires_on=source_license.expires_on,
+                        )
+                        series = type(source_series).objects.create(
+                            license=license,
+                            name=source_series.name,
+                            code=source_series.code,
+                        )
+                        sequence = LoanNumberSequence.objects.create(
+                            series=series,
+                            document_kind="PAWN_LOAN",
+                            prefix="PL-",
+                            width=5,
+                            maximum_number=10000,
+                        )
+                        _seed_default_loan_products()
+                        config = SimpleBusinessImportConfig(workspace_id=target.pk)
+                        with self.assertRaisesMessage(
+                            SimpleBusinessImportError, "remittance does not match"
+                        ):
+                            apply_simple_business_data(
+                                bad.getvalue(), config=config, actor=self.actor
+                            )
+                        with self.assertRaisesMessage(
+                            SimpleBusinessImportError, "preceding evidence"
+                        ):
+                            apply_simple_business_data(
+                                bad_surplus.getvalue(), config=config, actor=self.actor
+                            )
+                        self.assertFalse(
+                            PawnLoan.objects.filter(workspace=target).exists()
+                        )
+                        self.assertFalse(
+                            Party.objects.filter(workspace=target).exists()
+                        )
+                        sequence.refresh_from_db()
+                        self.assertEqual(sequence.next_number, 1)
+                        apply_simple_business_data(
+                            content, config=config, actor=self.actor
+                        )
+                        restored = type(auction).objects.get(
+                            auction_number=auction.auction_number,
+                            workspace=target,
+                        )
+                        self.assertEqual(restored.loan.state, "CLOSED")
+                        self.assertEqual(
+                            restored.items.get().collateral_item.custody_state,
+                            "AUCTION_DISPOSED",
+                        )
+                        self.assertEqual(
+                            restored.current_state_remittance["payment_id"],
+                            restored.loan.current_state_payments.get().pk,
+                        )
+                        self.assertEqual(
+                            restored.current_state_remittance["reference"],
+                            "Remittance R-1",
+                        )
+                        restored_content = export_simple_business_data(
+                            workspace_id=target.pk, include_auction_evidence=True
+                        )
+                        restored_preview = preview_simple_business_data(
+                            restored_content
+                        )
+                        self.assertEqual(
+                            restored_preview.auctions[auction.auction_number][
+                                "receipt"
+                            ]["amount"],
+                            "625.00",
+                        )
+                        self.assertEqual(
+                            restored_preview.rows["Auction surplus"][0]["reference"],
+                            "=M-1",
+                        )
+                        restored_daybook = get_owner_report(
+                            section="cash_daybook",
+                            as_of_date=receipt_date,
+                            start_date=receipt_date,
+                            query=restored.loan.loan_number,
+                        )
+                        self.assertEqual(restored_daybook["totals"][4], 625)
+                        target_client = type(client)(target)
+                        target_client.force_login(self.actor)
+                        for route in (
+                            "pawn_loan_auction_notice_pdf",
+                            "pawn_loan_auction_recovery_pdf",
+                        ):
+                            response = target_client.get(
+                                reverse(
+                                    f"workspace_loans:{route}",
+                                    args=[target.slug, restored.pk],
+                                )
+                            )
+                            self.assertContains(
+                                response,
+                                "matching database and private media",
+                                status_code=409,
+                            )
                 for sheet in set(workbook.sheetnames) - set(SHEETS):
                     del workbook[sheet]
                 stripped = BytesIO()

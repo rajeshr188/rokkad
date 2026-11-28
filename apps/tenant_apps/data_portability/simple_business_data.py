@@ -231,6 +231,7 @@ AUCTION_EVIDENCE_SHEETS = {
         "remittance_reference",
         "payment_id",
         "legacy_recovery_event_id",
+        "remittance_recording",
     ),
     "Auction items": (
         "auction_number",
@@ -341,6 +342,13 @@ def _auction_rows(auctions):
             receipt.get("reference"),
             str(auction.allocation_key) if auction.allocation_key else None,
             auction.loan_event_id,
+            (
+                "WITH_SALE"
+                if sale.get("receipt_at_sale_entry")
+                else "LATER"
+                if auction.current_state_remittance
+                else None
+            ),
         )
 
 
