@@ -206,7 +206,17 @@ net payout. Reports use that record for the actual amount collected or paid.
 The source loan and its register carry the cash and renewal count. A
 successor-only view names the source loan. Carried principal and interest
 offsets stay outside cash totals. Collection components remain unresolved
-when the record provides only the net amount. Auction cash coverage remains open.
+when the record provides only the net amount. Auction remittance contributes
+the net proceeds actually received on the receipt date. The linked payment
+supplies the debt allocation and contributes no second receipt. Claims paid
+to pawn-ticket holders and deposits of unclaimed surplus contribute cash
+outflows on their recorded dates. Money order despatch and undelivered
+returns require reconciliation for the dates and amounts of funding and
+refunds. Earlier auction records without actual receipt evidence remain
+unresolved.
+Forty-two PostgreSQL regressions passed, including receipt entered with a
+sale, receipt entered later, partial recovery, paid claim, unclaimed deposit
+and money-order exceptions.
 
 The Today and Overdue payments queues use the accepted current-state balance
 at contractual maturity. A part-paid loan is due on its maturity date and

@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 from django.core.paginator import Paginator
 from django.db.models import Exists, F, OuterRef, Q, Subquery, TextField
 from django.db.models.fields.json import KeyTextTransform, KeyTransform
-from django.db.models.functions import Cast
+from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 
 from apps.tenant_apps.loans.models import (
@@ -27,7 +27,13 @@ from .balances import (
     _optional_policy_snapshot,
 )
 from .loan_cash import (
-    CASH_KINDS, LoanCash, current_payout_cash, current_renewal_cash, event_cash,
+    CASH_KINDS,
+    LoanCash,
+    current_auction_remittance_cash,
+    current_auction_surplus_cash,
+    current_payout_cash,
+    current_renewal_cash,
+    event_cash,
 )
 from .loan_summary import get_loan_summary, MONTHS_BASIS
 from .assessment_evidence import snapshot_coverage_usable
@@ -223,6 +229,8 @@ def _cash_totals(
     releases=(),
     payouts=(),
     renewals=(),
+    auction_remittances=(),
+    auction_surplus=(),
     *,
     daybook_sources=None,
 ):
@@ -316,6 +324,24 @@ def _cash_totals(
                 or event.payload.get("release", {}).get("is_full_release")
             ):
                 counts[key] += 1
+    for auction in auction_remittances:
+        cash = current_auction_remittance_cash(auction)
+        add(cash)
+        if daybook_sources is not None:
+            day = date.fromisoformat(auction.receipt_date)
+            label = f"Auction remittance {auction.auction_number}"
+            daybook_sources.append(
+                (day, 4, auction.pk, _daybook_row(auction.loan, day, label, cash))
+            )
+    for entry in auction_surplus:
+        cash = current_auction_surplus_cash(entry.metadata)
+        add(cash)
+        if daybook_sources is not None:
+            day = date.fromisoformat(entry.metadata["occurred_on"])
+            label = f"Auction surplus {entry.metadata['auction_number']}"
+            daybook_sources.append(
+                (day, 5, entry.pk, _daybook_row(entry.loan, day, label, cash))
+            )
     if unconfirmed_payout:
         counts["new_loans"] = None
     return totals, missing, counts
@@ -340,6 +366,15 @@ def _current_payouts(loans, start, end):
     )
 
 
+def _auction_receipt_date():
+    return Coalesce(
+        KeyTextTransform("received_on", "current_state_remittance"),
+        KeyTextTransform(
+            "received_on", KeyTransform("receipt_at_sale_entry", "current_state_sale")
+        ),
+    )
+
+
 def _current_payments(loans, start, end):
     workspace_id = current_tenant_workspace_id()
     loan_ids = loans.values("pk")
@@ -355,6 +390,7 @@ def _current_payments(loans, start, end):
             remittance_payment_id=KeyTextTransform(
                 "payment_id", "current_state_remittance"
             ),
+            receipt_date=_auction_receipt_date(),
         )
         .filter(
             Q(sale_payment_id=Cast(OuterRef("pk"), TextField()))
@@ -364,7 +400,57 @@ def _current_payments(loans, start, end):
     return (
         PawnLoanPayment.objects.filter(workspace_id=workspace_id, loan_id__in=loan_ids)
         .filter(Q(payment_date__range=window) | Q(voided_at__date__range=window))
-        .alias(from_auction=Exists(auction_payment))
+        .alias(
+            from_auction=Exists(auction_payment),
+            has_remittance=Exists(
+                auction_payment.filter(
+                    state="COMPLETED",
+                    loan_event__isnull=True,
+                    receipt_date=Cast(OuterRef("payment_date"), TextField()),
+                )
+            ),
+        )
+        .select_related("loan__borrower")
+    )
+
+
+def _current_auction_remittances(loans, start, end):
+    workspace_id = current_tenant_workspace_id()
+    linked_payment = (
+        PawnLoanPayment.objects.filter(
+            workspace_id=workspace_id,
+            loan_id=OuterRef("loan_id"),
+            status=PawnLoanPayment.Status.RECORDED,
+            principal_paid=OuterRef("principal_amount"),
+            interest_paid=OuterRef("interest_amount"),
+            fees_paid=OuterRef("fee_amount"),
+        )
+        .alias(
+            payment_id_text=Cast("pk", TextField()),
+            date_text=Cast("payment_date", TextField()),
+        )
+        .filter(
+            payment_id_text=OuterRef("receipt_payment_id"),
+            date_text=OuterRef("receipt_date"),
+        )
+    )
+    return (
+        PawnLoanAuction.objects.filter(
+            workspace_id=workspace_id,
+            loan_id__in=loans.values("pk"),
+            state="COMPLETED",
+            loan_event__isnull=True,
+        )
+        .alias(
+            receipt_payment_id=Coalesce(
+                KeyTextTransform("payment_id", "current_state_remittance"),
+                KeyTextTransform("payment_id", "current_state_sale"),
+            )
+        )
+        .annotate(
+            receipt_date=_auction_receipt_date(), matches_payment=Exists(linked_payment)
+        )
+        .filter(receipt_date__range=(start.isoformat(), end.isoformat()))
         .select_related("loan__borrower")
     )
 
@@ -447,30 +533,28 @@ RECONCILED_CURRENT_RELEASE = Q(
 )
 
 
-def _current_cash_outside_report(loans, start, end, payments, releases):
-    workspace_id = current_tenant_workspace_id()
-    loan_ids = loans.values("pk")
-    window = (start, end)
+def _current_auction_surplus(loans, start, end):
+    return LoanChangeLog.objects.filter(
+        workspace_id=current_tenant_workspace_id(),
+        loan_id__in=loans.values("pk"),
+        event_kind="AUCTION_SURPLUS_RECORDED",
+        metadata__action__in=(
+            "MONEY_ORDER_SENT",
+            "MONEY_ORDER_PAID",
+            "MONEY_ORDER_RETURNED",
+            "CLAIM_PAID",
+            "DEPOSITED",
+        ),
+        metadata__occurred_on__range=(start.isoformat(), end.isoformat()),
+    ).select_related("loan__borrower")
+
+
+def _current_cash_outside_report(start, end, payments, releases):
     return (
-        payments.filter(from_auction=True).exists()
-        or releases.exclude(RECONCILED_CURRENT_RELEASE).exists()
-        or PawnLoanAuction.objects.filter(
-            workspace_id=workspace_id,
-            loan_id__in=loan_ids,
-            current_state_remittance__received_on__range=(
-                start.isoformat(),
-                end.isoformat(),
-            ),
-        ).exists()
-        or LoanChangeLog.objects.filter(
-            workspace_id=workspace_id,
-            loan_id__in=loan_ids,
-            event_kind="AUCTION_SURPLUS_RECORDED",
-            metadata__amount__isnull=False,
-            metadata__occurred_on__range=(start.isoformat(), end.isoformat()),
-        )
-        .exclude(metadata__amount=None)
+        payments.filter(from_auction=True)
+        .filter(Q(has_remittance=False) | Q(voided_at__date__range=(start, end)))
         .exists()
+        or releases.exclude(RECONCILED_CURRENT_RELEASE).exists()
     )
 
 
@@ -577,6 +661,8 @@ def _month_metrics(loans, start, end, *, position=None):
         releases.filter(RECONCILED_CURRENT_RELEASE).iterator(chunk_size=BATCH_SIZE),
         _current_payouts(loans, start, end).iterator(chunk_size=BATCH_SIZE),
         _current_renewals(loans, start, end).iterator(chunk_size=BATCH_SIZE),
+        _current_auction_remittances(loans, start, end).iterator(chunk_size=BATCH_SIZE),
+        _current_auction_surplus(loans, start, end).iterator(chunk_size=BATCH_SIZE),
     )
     counts["openings"] = events.filter(event_kind="MIGRATION_OPENING").count()
     # No complete rollforward is claimed for a loan with unavailable endpoints.
@@ -641,7 +727,7 @@ def _monthly(loans, on, *, cutoff=None):
     ):
         payments = _current_payments(loans, first_day, last_day)
         releases = _current_releases(loans, first_day, last_day, payments)
-        if _current_cash_outside_report(loans, first_day, last_day, payments, releases):
+        if _current_cash_outside_report(first_day, last_day, payments, releases):
             current_state_activity = True
             for key in (*CASH_FIELDS, "net_cash", "new_loans", "closures", "renewals"):
                 metrics[key] = None
@@ -721,12 +807,16 @@ def _daybook(loans, start, end, page, export):
     included_releases = releases.filter(RECONCILED_CURRENT_RELEASE)
     payouts = _current_payouts(loans, start, end)
     renewals = _current_renewals(loans, start, end)
+    auction_remittances = _current_auction_remittances(loans, start, end)
+    auction_surplus = _current_auction_surplus(loans, start, end)
     if (
         events.count()
         + included_payments.count()
         + included_releases.count()
         + payouts.count()
         + renewals.count()
+        + auction_remittances.count()
+        + auction_surplus.count()
         > DETAIL_EXPORT_LIMIT
     ):
         raise ValueError(
@@ -739,6 +829,8 @@ def _daybook(loans, start, end, page, export):
         included_releases.iterator(chunk_size=BATCH_SIZE),
         payouts.iterator(chunk_size=BATCH_SIZE),
         renewals.iterator(chunk_size=BATCH_SIZE),
+        auction_remittances.iterator(chunk_size=BATCH_SIZE),
+        auction_surplus.iterator(chunk_size=BATCH_SIZE),
         daybook_sources=sources,
     )
     if len(sources) > DETAIL_EXPORT_LIMIT:
@@ -749,9 +841,7 @@ def _daybook(loans, start, end, page, export):
     selected, page_obj = _paged(sources, page, export)
     rows = [row for _, _, _, row in selected]
     warnings = []
-    current_state_activity = _current_cash_outside_report(
-        loans, start, end, payments, releases
-    )
+    current_state_activity = _current_cash_outside_report(start, end, payments, releases)
     if current_state_activity:
         warnings.append(CURRENT_CASH_WARNING)
     if any(missing.values()):
