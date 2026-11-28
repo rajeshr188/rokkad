@@ -7,6 +7,16 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Bulk release follow-up (28 November 2026)
+
+Batch detail offers staff **Start another bulk release** after completion.
+The paper receipt correction link appears only for eligible historical
+receipt evidence. Older bookmarks to the correction page for current-state
+batches show that the batch is unavailable for that kind of correction.
+Ordinary bulk release still opens the saved batch and its individual receipts.
+All 41 focused PostgreSQL tests passed, including completion, retry, the
+shortcut, unsupported correction URLs and historical receipt reconciliation.
+
 ## Pawn MVP closeout (28 November 2026)
 
 The owner accepted the MVP after reviewing JCL. PR #64 merged the Phase 10

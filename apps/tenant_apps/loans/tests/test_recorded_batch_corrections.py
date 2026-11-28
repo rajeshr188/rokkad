@@ -228,6 +228,12 @@ class RecordedBatchCorrectionTests(fixtures.RecordedOriginationTests):
         client = self.make_workspace_client()
         client.force_login(self.actor)
         url = reverse("workspace_loans:release_batch_correct_history", kwargs={"workspace_slug": self.tenant.slug, "batch_pk": self.batch.pk})
+        detail_url = reverse(
+            "workspace_loans:release_batch_detail", args=[self.tenant.slug, self.batch.pk]
+        )
+        self.assertContains(
+            client.get(detail_url), f'href="{url}">Correct recorded paper receipts</a>'
+        )
         self.assertContains(client.get(url), "Review release batch correction")
         standalone = reverse("workspace_loans:pawn_loan_correct_paper_history", kwargs={"workspace_slug": self.tenant.slug, "pk": self.loans[0].pk})
         self.assertRedirects(client.get(standalone), url)

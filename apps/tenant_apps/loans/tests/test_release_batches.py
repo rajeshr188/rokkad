@@ -230,9 +230,29 @@ class ReleaseBatchTests(WorkspaceTestCase):
         batch = complete_release_batch(**command)
         release = batch.lines.get(release__loan=loan).release
         self.assertEqual(release.settlement_amount, current_row["amount"])
+        self.assertIsNone(release.loan_event_id)
         self.assertEqual(PawnLoanPayment.objects.filter(loan=loan).count(), 2)
         balance.refresh_from_db()
         self.assertEqual(balance.total_due, 0)
+        detail_url = reverse(
+            "workspace_loans:release_batch_detail", args=[self.tenant.slug, batch.pk]
+        )
+        correction_url = reverse(
+            "workspace_loans:release_batch_correct_history",
+            args=[self.tenant.slug, batch.pk],
+        )
+        detail = self.client.get(detail_url)
+        self.assertNotContains(detail, correction_url)
+        correction = self.client.get(correction_url)
+        self.assertContains(
+            correction, "No loans in this batch are available for recorded paper receipt correction."
+        )
+        self.assertNotContains(correction, "Preview all batch corrections")
+        self.assertContains(correction, detail_url)
+        self.assertContains(
+            self.client.post(correction_url, {"changed_loans": [loan.pk]}),
+            "A selected loan is unavailable for this receipt correction.",
+        )
         self.assertEqual(complete_release_batch(**command).pk, batch.pk)
 
         from apps.tenant_apps.loans.selectors.recorded_batches import (
@@ -401,8 +421,10 @@ class ReleaseBatchTests(WorkspaceTestCase):
                 },
             ),
         )
-        self.assertContains(self.client.get(response.url), "Borrower 1")
-        self.assertNotContains(self.client.get(response.url), 'href="/loans/')
+        detail = self.client.get(response.url)
+        self.assertContains(detail, "Borrower 1")
+        self.assertContains(detail, f'href="{url}">Start another bulk release</a>')
+        self.assertNotContains(detail, 'href="/loans/')
         self.assertEqual(self.client.post(url, payload).status_code, 302)
         self.assertEqual(self.client.get(search_url).json()["results"], [])
         self.assertContains(

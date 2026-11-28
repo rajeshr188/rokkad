@@ -10,7 +10,10 @@ from django.views.decorators.http import require_http_methods
 
 from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans.access import LOANS_ADMIN_ACTION, loans_action_required
-from apps.tenant_apps.loans.selectors.recorded_batches import batch_financial_review
+from apps.tenant_apps.loans.selectors.recorded_batches import (
+    batch_financial_review,
+    supports_batch_receipt_correction,
+)
 from apps.tenant_apps.loans.services.recorded_corrections import dependencies
 from apps.tenant_apps.loans.services.recorded_batch_corrections import preview_batch_correction, record_batch_correction
 from .recorded_corrections import CorrectionForm
@@ -60,11 +63,22 @@ def correction(request, batch_pk):
     for line in financial["lines"]:
         loan = line.release.loan
         known_ids.add(str(loan.pk))
-        events, active, blockers = dependencies(loan, batch_id=batch.pk)
         selected = str(loan.pk) in selections
-        form = BatchReceiptForm(data if selected else None, prefix=f"loan_{loan.pk}",
-            receipts=[e for e in events if e.event_kind == "REPAYMENT"],
-            settlement=next((e for e in active if e.event_kind == "RELEASE_RECEIPT"), line.release.loan_event))
+        form = None
+        if supports_batch_receipt_correction(line.release):
+            events, active, blockers = dependencies(loan, batch_id=batch.pk)
+            if not blockers:
+                form = BatchReceiptForm(
+                    data if selected else None,
+                    prefix=f"loan_{loan.pk}",
+                    receipts=[event for event in events if event.event_kind == "REPAYMENT"],
+                    settlement=next(
+                        (event for event in active if event.event_kind == "RELEASE_RECEIPT"),
+                        line.release.loan_event,
+                    ),
+                )
+        else:
+            blockers = ["This release is outside the recorded paper receipt correction workflow."]
         rows.append(dict(loan=loan, line=line, form=form, selected=selected, blockers=blockers))
     review = None
     if data is not None:
@@ -74,7 +88,11 @@ def correction(request, batch_pk):
             valid = False
         for row in rows:
             if row["selected"]:
-                valid = row["form"].is_valid() and valid
+                if row["form"] is None:
+                    header.add_error(None, "A selected loan is unavailable for this receipt correction.")
+                    valid = False
+                else:
+                    valid = row["form"].is_valid() and valid
         if valid:
             values = {key: value for key, value in header.cleaned_data.items() if key not in ("review_token", "confirmed")}
             values["total_received"] = str(values["total_received"])
@@ -90,4 +108,7 @@ def correction(request, batch_pk):
                 header.data["review_token"] = token
             except (ValueError, ValidationError) as exc:
                 header.add_error(None, str(exc))
-    return render(request, "loans/batches/correction.html", dict(batch=batch, form=header, rows=rows, review=review))
+    return render(request, "loans/batches/correction.html", dict(
+        batch=batch, form=header, rows=rows, review=review,
+        can_review=any(row["form"] is not None for row in rows),
+    ))
