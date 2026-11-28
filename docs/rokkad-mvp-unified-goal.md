@@ -590,6 +590,13 @@ and [release flow](flows/development-to-production.md) to preserve a compatible
 reader and a matching database/media pair. Phase 10 begins after explicit owner
 acceptance.
 
+The November 28 pre-PR check confirmed GitHub main at `0db72152`.
+Formatting-only commit `be7a5269` resolved the Black failure for the changed
+Python files. Black's syntax-tree equivalence check passed for all 67
+formatted files. The local CI quality command then passed Ruff and Black
+for the candidate diff. The documentation, repository hygiene and supported
+app boundary checks passed. Exact-revision hosted checks remain pending.
+
 #### Fictional owner walkthrough
 
 The loopback review at `127.0.0.1:8015` runs the local candidate source on a
