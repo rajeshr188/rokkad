@@ -457,6 +457,18 @@ restricted database role and private media copy. Owner sign-in, Business setup,
 the loan list and the Rs 400 release review rendered successfully. The test
 account's temporary sign-in file is stored outside the repository.
 
+The separate `jcl-1` first-time review exposed two configuration gaps on
+this server. The review database has no eligible public trial plan, and
+`jcl-1` is outside the current-state rollout. Its owner has a verified
+email, no prior public trial and no workspace billing history. Use an
+isolated local run with a prepared public trial catalog and current-state
+enabled for new review workspaces to exercise the full signup journey.
+On a server without self-service offers, Plans explains the missing offer
+and links to Business setup. The owner can save configuration before activation.
+The 58-test onboarding and billing run passed, including Chromium signup
+through trial acceptance and the first issued ticket, workspace switching,
+and legacy draft recovery.
+
 An authenticated recheck of the restored sample loan returned both its ticket
 and its partial-payment receipt as PDFs. Two downloads of each document
 matched byte for byte. The ticket and receipt text matched the ticket number

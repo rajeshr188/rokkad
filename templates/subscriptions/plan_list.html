@@ -87,11 +87,17 @@
         <div class="col-12">
             <h1 class="mb-2">{% if has_current_agreement or paid_subscription_active %}Your subscription{% else %}Choose how to start {{ request.workspace.name }}{% endif %}</h1>
             {% if billing_agreement or current_subscription %}{% include 'subscriptions/_access_summary.html' %}{% endif %}
-            {% if not current_subscription and not billing_agreement %}<p>Choose a free trial or monthly subscription. You can also finish business setup first. Choosing a plan alone never charges you.</p>{% endif %}
+            {% if not current_subscription and not billing_agreement %}
+                {% if public_trial_plan or public_monthly_offer or billing_checkout_enabled and plans %}
+                <p>Review the access options below. You can finish business setup before activating access.</p>
+                {% else %}
+                <p>Self-service trial and subscription signup are currently unavailable. You can save business setup now. Recording loans requires active workspace access.</p>
+                {% endif %}
+            {% endif %}
             {% if not current_subscription and not has_current_agreement %}<div class="d-flex flex-wrap gap-2 mb-4" aria-label="Choose access">
                 {% if public_trial_plan and not public_trial_used and not trial_history_exists %}<a class="btn btn-outline-success" href="#public-trial-heading">Review 30-day free trial</a>{% endif %}
                 {% if public_monthly_offer %}{% url 'workspace_subscriptions:recurring' request.workspace.slug as monthly_url %}<a class="btn btn-primary" href="{% setup_url monthly_url %}">Review monthly subscription · ₹1,499</a>{% endif %}
-                {% if setup_journey %}<a class="btn btn-outline-secondary" href="{{ setup_journey.return_url }}">Set up first</a>{% endif %}
+                {% if setup_journey %}<a class="btn btn-outline-secondary" href="{{ setup_journey.return_url }}">Set up first</a>{% else %}<a class="btn btn-outline-secondary" href="{% url 'workspace_slug_settings_setup' request.workspace.slug %}">Continue business setup</a>{% endif %}
             </div>{% endif %}
             {% include "subscriptions/_public_trial.html" %}
             {% if billing_checkout_enabled %}
