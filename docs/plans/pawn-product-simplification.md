@@ -412,3 +412,32 @@ Eleven PostgreSQL and domain checks passed, including saved lending
 terms and the same printed number in distinct registers. A Chromium
 conversion rehearsal also passed and compared the original ticket and
 release memo byte for byte.
+
+Today's New Loan readiness, payout calculations and renewal reuse a
+single resolution of the current lending rules and metal rates per
+calculation. Dated records still supply unconverted scopes and earlier
+quotes. A restricted read-only comparison on the retained copy found
+the same eight dated policy records and sixteen gold and silver rate
+records through both readers. Bronze rates were absent through both
+readers on all eight registers.
+
+The authenticated two-metal readiness request now reads the defaults
+table once. The saved-agreement regression starts with a started-weeks
+loan, changes the defaults to full month, then issues and services a
+new loan. The original agreement stays on started weeks.
+All 52 focused checks and both desktop and mobile first-loan
+Chromium journeys passed.
+
+On the same copy, flexible bullet was the only product available for
+new loans in JCL, JSK and Lakshmi. The saved product bindings were:
+
+| Workspace | Active flexible-bullet loans | Active LINODE-LEGACY loans |
+| --- | ---: | ---: |
+| JCL | 686 | 1,755 |
+| JSK | 373 | 1,086 |
+| Lakshmi | 632 | 1,703 |
+
+Keep the legacy versions for servicing and recovery. Servicing
+eligibility, opening payoff and repayment obligations read the saved
+product terms. Business workbook restore also maps the saved product
+code and version. These are current dependencies for retirement review.

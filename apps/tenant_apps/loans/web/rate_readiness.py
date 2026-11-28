@@ -13,6 +13,9 @@ from apps.tenant_apps.loans.selectors.rate_readiness import get_metal_rate_readi
 from apps.tenant_apps.loans.selectors.origination_rates import (
     require_current_origination_date,
 )
+from apps.tenant_apps.loans.services.current_lending_settings import (
+    resolve_current_lending_defaults,
+)
 from apps.tenant_apps.loans.services.origination_settings import maximum_quote_age_days
 from apps.tenant_apps.loans.services.economic_policies import (
     resolve_pawn_loan_economic_policy,
@@ -64,13 +67,19 @@ def pawn_valuation_readiness(request):
         series = get_object_or_404(
             LoanSeries, pk=values["series"], workspace=request.loans_workspace
         )
+        scope = dict(
+            workspace_id=request.loans_workspace.pk,
+            license_id=series.license_id,
+            series_id=series.pk,
+        )
+        defaults = None
         try:
-            policy = resolve_pawn_loan_economic_policy(
-                workspace_id=request.loans_workspace.pk,
-                license_id=series.license_id,
-                series_id=series.pk,
-                as_of_date=values["as_of"],
-                current_settings=current_state_entry,
+            if current_state_entry and values["as_of"] == today:
+                defaults = resolve_current_lending_defaults(**scope)
+            policy = (
+                defaults.policy()
+                if defaults is not None and (defaults.has_settings or defaults.legacy_policy)
+                else resolve_pawn_loan_economic_policy(**scope, as_of_date=values["as_of"])
             )
         except ValueError:
             context["message"] = (
@@ -82,13 +91,12 @@ def pawn_valuation_readiness(request):
             missing_interest = []
             for metal in values["metals"]:
                 try:
-                    rate = resolve_pawn_metal_interest_rate_policy(
-                        workspace_id=request.loans_workspace.pk,
-                        license_id=series.license_id,
-                        series_id=series.pk,
-                        metal=metal,
-                        as_of_date=values["as_of"],
-                        current_settings=current_state_entry,
+                    rate = (
+                        defaults.rate(metal)
+                        if defaults is not None
+                        else resolve_pawn_metal_interest_rate_policy(
+                            **scope, metal=metal, as_of_date=values["as_of"]
+                        )
                     )
                 except ValueError:
                     missing_interest.append(metal.title())

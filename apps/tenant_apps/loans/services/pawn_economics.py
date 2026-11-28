@@ -71,18 +71,16 @@ def resolve_pawn_draft_economics(
     ):
         from .current_lending_settings import resolve_current_lending_defaults
 
-        candidate = resolve_current_lending_defaults(
+        defaults = resolve_current_lending_defaults(
             workspace_id=workspace_id, license_id=license_id, series_id=series_id
         )
-        if candidate.has_settings:
-            defaults = candidate
     if historical_context is not None:
         from .historical_origination import historical_policies
 
         policy, historical_rates, historical_fees = historical_policies(
             historical_context, collateral, license_id=license_id, series_id=series_id
         )
-    elif defaults is not None:
+    elif defaults is not None and (defaults.has_settings or defaults.legacy_policy):
         policy = defaults.policy()
     else:
         policy = resolve_pawn_loan_economic_policy(
@@ -173,6 +171,7 @@ def resolve_pawn_draft_economics(
                 rates_by_metal[metal_key] = (
                     defaults.rate(metal_key)
                     if defaults is not None
+                    and (defaults.has_settings or metal_key in defaults.legacy_rates)
                     else resolve_pawn_metal_interest_rate_policy(
                         series_id=series_id,
                         workspace_id=workspace_id,
@@ -268,7 +267,9 @@ def resolve_pawn_draft_economics(
         maximum_quote_age_days=quote_age,
         effective_ltv_ratio=applied_ltv,
         confirmed_ltv_exception=confirm_ltv_exception,
-        current_settings_values=defaults.values if defaults is not None else None,
+        current_settings_values=(
+            defaults.values if defaults is not None and defaults.has_settings else None
+        ),
     )
 
 
