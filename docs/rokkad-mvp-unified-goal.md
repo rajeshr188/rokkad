@@ -570,6 +570,17 @@ and `LINODE-8`. Keep those registers on their existing numbering rules until
 their dates are reconciled against the paper books. Current-state lending
 enables origination across a Workspace, while chronological numbering enables
 one register at a time.
+
+At 13:08 IST on 28 November, a read-only check of the live JCL register ran
+the candidate's printed-ticket parser and chronology rules against the
+saved ticket numbers and issue dates. With a review minimum of 1, all 850
+issued tickets in `LINODE-11` passed, including the register's 439 active
+loans. Its licence was within the saved dates and the calculated next
+suggestion agreed with the saved counter. `LINODE-10`, `LINODE-4` and
+`LINODE-8` still showed issue-date order conflicts. This check returned
+only aggregate results. The paper book comparison and a fresh digest from
+the migrated candidate are still required before changing numbering mode.
+
 Confirm `LINODE-11` against JCL's current register and latest paper ticket
 before any switch. JCL uses retained collateral renewal, so include renewal
 and actual cash reconciliation in the pilot walkthrough.
