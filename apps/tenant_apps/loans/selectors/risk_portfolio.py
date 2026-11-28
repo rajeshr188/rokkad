@@ -1,13 +1,16 @@
 from dataclasses import dataclass
 from decimal import Decimal
+import re
 
 from django.core.paginator import Paginator
 from django.db.models import (
     Case,
+    BooleanField,
     CharField,
     Count,
     DateTimeField,
     F,
+    Func,
     Q,
     Sum,
     Value,
@@ -15,7 +18,7 @@ from django.db.models import (
 )
 from django.db.models.fields.json import KeyTextTransform, KeyTransform
 from django.db.models.functions import Cast
-from django.db.models.lookups import GreaterThan, IsNull
+from django.db.models.lookups import Exact, GreaterThan, IsNull, Regex
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -27,12 +30,23 @@ from .assessment_evidence import (
 )
 
 SNAPSHOT_CONTRACT = "LOAN_RISK_SNAPSHOT_V13"
+EVIDENCE_DEADLINE_FORMAT = (
+    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
+    r"(\.[0-9]{1,6})?(Z|[+-](0[0-9]|1[0-5]):[0-5][0-9])$"
+)
 
 
 def snapshot_is_current(snapshot, as_of_date):
     provenance = getattr(snapshot, "source_provenance", {}) if snapshot else {}
-    deadline = provenance.get("valuation", {}).get("next_evidence_at")
+    if not isinstance(provenance, dict):
+        return False
+    valuation = provenance.get("valuation", {})
+    if not isinstance(valuation, dict):
+        return False
+    deadline = valuation.get("next_evidence_at")
     if deadline is not None:
+        if not isinstance(deadline, str) or not re.fullmatch(EVIDENCE_DEADLINE_FORMAT, deadline):
+            return False
         try:
             deadline = parse_datetime(deadline)
         except TypeError, ValueError:
@@ -52,12 +66,24 @@ def snapshot_is_current(snapshot, as_of_date):
 
 
 def current_snapshot_filter(as_of_date, prefix=""):
-    deadline = Cast(
-        KeyTextTransform(
-            "next_evidence_at",
-            KeyTransform("valuation", F(f"{prefix}source_provenance")),
+    valuation = KeyTransform("valuation", F(f"{prefix}source_provenance"))
+    deadline = KeyTextTransform("next_evidence_at", valuation)
+    valid_deadline = Q(Regex(deadline, Value(EVIDENCE_DEADLINE_FORMAT))) & Q(
+        Func(
+            deadline, Value("timestamp with time zone"),
+            function="pg_input_is_valid", output_field=BooleanField(),
+        )
+    )
+    # Keep casts inside CASE. PostgreSQL can reorder separate WHERE guards.
+    parsed_deadline = Case(
+        When(valid_deadline, then=Cast(deadline, DateTimeField())),
+        output_field=DateTimeField(),
+    )
+    valid_valuation = Q(IsNull(valuation, True)) | Q(
+        Exact(
+            Func(valuation, function="jsonb_typeof", output_field=CharField()),
+            Value("object"),
         ),
-        DateTimeField(),
     )
     return Q(
         **{
@@ -65,7 +91,9 @@ def current_snapshot_filter(as_of_date, prefix=""):
             f"{prefix}as_of_date": as_of_date,
             f"{prefix}source_provenance__calculation_contract": SNAPSHOT_CONTRACT,
         }
-    ) & (Q(IsNull(deadline, True)) | Q(GreaterThan(deadline, Value(timezone.now()))))
+    ) & valid_valuation & (
+        Q(IsNull(deadline, True)) | Q(GreaterThan(parsed_deadline, Value(timezone.now())))
+    )
 
 
 def _active_portfolio(as_of_date):
