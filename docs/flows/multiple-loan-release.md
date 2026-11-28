@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-31
+updated: 2026-11-28
 tags: [loans, releases, operator-guide]
 ---
 
@@ -16,26 +16,20 @@ the current loan state. **Print collateral labels** is a separate selected-loan
 action and does not release collateral.
 
 Open **Loans → Close / release loans**, or **Close / release loan** on an active
-loan to start with that loan selected. Explicitly choose **Collect payment and
-return collateral now** or **Record a settlement already completed**. Origination
-source and entry defaults do not choose for you. The same action is prominent in
-**Releases**, the single sidebar destination for closing and release history.
-Search official loan numbers, borrower names, Party codes or primary phone numbers
-in **Search and select loans**, then select a result. Keep typing to add more or
-remove a selected loan before review. Select up to 20 active loans with outstanding
-collateral in the current business. Different borrowers and licenses are supported.
-Selection uses Select2 with a paginated authorized endpoint; no Redis widget cache is
-needed. Choose **Continue to review** after selecting or changing loans/mode.
+loan to start with that loan selected. Search official loan numbers in
+**Search and select loans**. Results show the borrower and original loan amount.
+Select up to 20 active loans with outstanding collateral in the current business.
+Loans can belong to different borrowers and licences. Set **Actual settlement
+date** to the day payment and handover took place, then choose **Continue to
+review**. A same-day release of one current-state loan opens its individual
+release form.
 
-For completed activity, enter the actual settlement date and review up to 50
-independent settlements on that date. The date initially stays blank. Check each
-record's amount, payer, recipient and confirmed/unspecified handover basis. No
-money is collected again; unconfirmed customer handover retains last-known storage
-and PAPER_CLOSED. Saved full-month and started-week contracts use the same
-ordinary date-aware settlement calculator as current release. Later recorded
-activity and other actual blockers still need reconciliation. Single-loan current
-release retains its ordinary authorized interest concession. The remaining steps
-below describe a current combined payment covering several loans.
+The **Record a settlement already completed (legacy loans)** option is available
+where the legacy workflow is enabled. It reviews up to 50 independent
+settlements on one date and retains the recorded payer and recipient or
+unconfirmed custody. Unconfirmed handover retains the last-known storage and
+the paper-closed state. Current-state loans use the actual settlement date in
+the ordinary release review.
 
 For simple native loans, closing includes unsaved completed interest periods in
 the quote and finalizes them automatically only when the closing is confirmed.
@@ -49,18 +43,18 @@ prerequisites, financial integrity, physical verification or custody rules.
 Resolve the stated blocker, or remove the loan. No full batch total is presented
 while a selected loan is blocked.
 
-For each loan, select its borrower or another collector. For another collector, enter
-their name, relationship and how their authority to collect was confirmed. Confirm
-the collector is verified and all items are ready for handover. This is an operator
-attestation, not automatic proof that a relationship grants collection authority.
-Different people may collect their own loans during the same batch.
+For a current-state loan, verify the named borrower's identity and pawn ticket.
+Use the individual release link for an agent, missing ticket or other exception.
+Where a legacy release allows another collector, record their name, relationship
+and how you confirmed their authority to collect.
 
-Enter the payer and optional payment reference. Confirm collection of the exact
-combined settlement and choose **Complete selected releases**. The application
-rechecks everything; no loan completes if another selected release fails. A changed
-or expired quote requires reviewing the refreshed amounts and confirming again.
-Repeated identical submissions return the original batch. No separate repayment is
-created for money already included in the release settlements.
+Confirm receipt of the settlement and collateral handover, then choose
+**Complete selected releases**. On the simplified bulk form in PR #63, use
+**Add a payer name or payment reference (optional)** to record shared details
+when applicable. The application rechecks all selected loans and completes
+them together. A changed or expired review requires fresh confirmation. An
+identical retry returns the original batch. Each loan keeps its own release
+receipt.
 
 **All releases** includes standalone and grouped releases, including partial and
 reversed records. **Grouped submissions** shows only submissions saved as a group;

@@ -1,5 +1,5 @@
 ---
-status: active
+status: superseded
 owner: project
 updated: 2026-08-04
 tags: [loans, girvi, rewrite, roadmap, planning]
@@ -7,6 +7,11 @@ related: [../STATUS.md, ../adr/2026-07-15-loans-rewrite-domain-and-cutover-archi
 ---
 
 # Loans Rewrite Roadmap
+
+> Historical plan for the Girvi-to-Loans transition. The
+> [unified Pawn MVP roadmap](../rokkad-mvp-unified-goal.md) defines current work.
+> The original phases below preserve the source of earlier implementation
+> evidence and ADR references.
 
 This document is the implementation source of truth for replacing the current
 `girvi` loan module with a clean side-by-side `loans` app.
