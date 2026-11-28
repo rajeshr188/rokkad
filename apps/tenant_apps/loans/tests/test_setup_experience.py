@@ -166,6 +166,64 @@ class SetupExperienceTests(WorkspaceTestCase):
         )
         self.assertFalse(m.LoanMonitoringPolicy.objects.exists())
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_current_setup_separates_fees_and_keeps_dated_lending_available(self):
+        from apps.tenant_apps.loans.services.economic_policies import (
+            resolve_pawn_loan_fee_policies,
+        )
+
+        self.configure()
+        url = self.url("pawn_economics_setup")
+        fee = m.PawnLoanFeePolicy.objects.create(
+            workspace=self.tenant,
+            license=self.licence,
+            code="HANDLING",
+            name="Handling",
+            calculation_type="FIXED",
+            value=Decimal("7"),
+            effective_from=date(2026, 11, 1),
+        )
+        home = self.client.get(self.url("license_list"))
+        self.assertContains(home, f"{url}?section=fees")
+        self.assertContains(home, f"{url}?section=monitoring")
+        page = self.client.get(url, {"section": "fees", "revise_fee": fee.pk})
+        self.assertContains(page, "Deducted at payout")
+        self.assertNotContains(page, 'name="configuration-valuation_method"')
+        self.assertEqual(page.context["fee_form"]["code"].value(), fee.code)
+        self.assertIsNone(page.context["fee_form"]["value"].value())
+        self.assertEqual(m.PawnLoanFeePolicy.objects.count(), 1)
+        payload = {
+            "action": "fee",
+            "fee-license": self.licence.pk,
+            "fee-code": fee.code,
+            "fee-name": fee.name,
+            "fee-calculation_type": "FIXED",
+            "fee-value": "9",
+            "fee-deducted_at_disbursal": "on",
+            "fee-effective_from": "2026-11-16",
+        }
+        saved = self.client.post(f"{url}?section=fees", payload)
+        self.assertRedirects(saved, f"{url}?section=fees")
+        for day, amount in ((date(2026, 11, 15), 7), (date(2026, 11, 16), 9)):
+            (applicable_fee,) = resolve_pawn_loan_fee_policies(
+                workspace_id=self.tenant.pk,
+                license_id=self.licence.pk,
+                as_of_date=day,
+            )
+            self.assertEqual(applicable_fee.value, amount)
+        dated = self.client.get(
+            url, {"section": "lending", "effective_from": "2026-11-15"}
+        )
+        self.assertContains(dated, 'name="section" value="lending"')
+        self.assertNotContains(dated, 'name="fee-code"')
+        self.assertEqual(
+            dated.context["effective_lending_terms"]["day"], date(2026, 11, 15)
+        )
+        legacy = self.client.get(url, {"fee_page": "1"})
+        self.assertContains(legacy, 'name="fee-code"')
+
     def test_essential_form_reordering_preserves_service_fields_and_expands_override(
         self,
     ):

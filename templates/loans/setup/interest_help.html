@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block title %}{% translate "Interest policy guide" %}{% endblock %}
 {% block workspace_content %}
-<a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}#calculation-policy">&larr; {% translate "Calculation settings" %}</a>
+<a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}?section=lending#calculation-policy">&larr; {% translate "Calculation settings" %}</a>
 <h1 class="h3 mt-3">{% translate "Interest policy guide" %}</h1>
 <div class="row g-4"><div class="col-xl-5"><div class="card card-body">{% include "loans/setup/_interest_help.html" %}</div></div>
 <div class="col-xl-7"><section class="card card-body" aria-labelledby="example-heading">

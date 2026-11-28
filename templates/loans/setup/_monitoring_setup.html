@@ -16,7 +16,7 @@
       {% for field in monitoring_form %}{% if field.name == 'amendment_reason' %}{% include "components/forms/accessible.html#field" %}{% else %}{{ field.as_hidden }}{{ field.errors }}{% endif %}{% endfor %}
     {% else %}{% include "loans/setup/_policy_form.html#fields" with form=monitoring_form %}{% endif %}
     {% include "loans/setup/_monitoring_policy_review.html" %}
-    <div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-primary" type="submit">{% translate "Preview monitoring change" %}</button>{% if monitoring_review %}<button class="btn btn-primary" type="submit" name="monitoring_confirm" value="1">{% translate "Confirm policy version" %}</button>{% endif %}{% if monitoring_form.supersedes.value %}<a class="btn btn-outline-secondary" {% url 'workspace_loans:pawn_economics_setup' workspace_slug=request.workspace.slug as setup_target %}href="{% setup_url setup_target %}#monitoring-policy">{% translate "Cancel amendment" %}</a>{% endif %}</div>
+    <div class="d-flex flex-wrap gap-2"><button class="btn btn-outline-primary" type="submit">{% translate "Preview monitoring change" %}</button>{% if monitoring_review %}<button class="btn btn-primary" type="submit" name="monitoring_confirm" value="1">{% translate "Confirm policy version" %}</button>{% endif %}{% if monitoring_form.supersedes.value %}<a class="btn btn-outline-secondary" href="{% querystring section='monitoring' amend_monitoring=None cancel_monitoring=None new_monitoring=None %}#monitoring-policy">{% translate "Cancel amendment" %}</a>{% endif %}</div>
   </form>
 </details>
 <details data-policy-section id="policy-history" class="card card-body mb-3"{% if history_open %} open{% endif %}>

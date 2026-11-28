@@ -346,10 +346,10 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         self.assertContains(terms, "Set lending defaults")
         fee_url = (
             self._loan_url("pawn_economics_setup")
-            + "?section=defaults&setup_step=terms&setup_path=new"
+            + "?section=fees&setup_step=terms&setup_path=new"
         )
         self.assertContains(terms, fee_url.replace("&", "&amp;"))
-        self.assertContains(self._get(fee_url), "Defaults for new loans")
+        self.assertContains(self._get(fee_url), "Saved fees")
         self._setup_loans(current_defaults=True)
         review = self._get(setup + "?step=review&path=new")
         self.assertTrue(review.context["business_setup"]["ready"])

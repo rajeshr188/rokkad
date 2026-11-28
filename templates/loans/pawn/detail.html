@@ -117,7 +117,7 @@
 <div data-loan-block="attention">
 {% if balance_error %}<div class="alert alert-danger"><strong>Balance unavailable:</strong> {{ balance_error }}</div>{% endif %}
 {% if exposure_error %}<div class="alert alert-warning"><strong>Exposure unavailable:</strong> {{ exposure_error }}</div>{% endif %}
-{% if risk_error %}<div class="alert alert-warning"><strong>Risk assessment unavailable:</strong> {{ risk_error }} {% if can_administer %}<a class="alert-link" href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}#monitoring-policy">Configure monitoring policy</a>.{% endif %}</div>{% endif %}
+{% if risk_error %}<div class="alert alert-warning"><strong>Risk assessment unavailable:</strong> {{ risk_error }} {% if can_administer %}<a class="alert-link" href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}?section=monitoring#monitoring-policy">Configure monitoring policy</a>.{% endif %}</div>{% endif %}
 {% if accrual_error %}<div class="alert alert-warning"><strong>Accrual preview unavailable:</strong> {{ accrual_error }}</div>{% endif %}
 </div>
 <div data-loan-block="overview">

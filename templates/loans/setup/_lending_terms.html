@@ -25,7 +25,7 @@
   <h2 class="h5">Applicable lending rules</h2>
   <nav class="small mb-3" aria-label="Lending setup steps"><a href="{% url 'workspace_loans:license_list' request.workspace.slug %}">1. Licence and register</a> &middot; <a href="#effective-lending-terms">2. Rates, terms and lending value</a> &middot; {% if not single_loan_entry %}{% if can_manage_loan_workflow %}<a href="{% url 'workspace_loans:loan_workflow_settings' request.workspace.slug %}">3. Approval and payout</a>{% else %}<span>3. Approval and payout (owner)</span>{% endif %} &middot;{% endif %} <a href="{% url 'workspace_loans:origination_settings' request.workspace.slug %}">{% if single_loan_entry %}3{% else %}4{% endif %}. Photos and price freshness</a></nav>
   <p>Choose a register and agreement date to see which standing terms apply. This view changes nothing. Actual paper agreements still need source confirmation.</p>
-  <form method="get">{% include "components/setup/journey_fields.html" %}
+  <form method="get"><input type="hidden" name="section" value="lending">{% include "components/setup/journey_fields.html" %}
     {% include "components/forms/accessible.html#errors" with form=effective_terms_form %}
     {% include "loans/setup/_policy_form.html#fields" with form=effective_terms_form %}
     <button class="btn btn-outline-secondary" type="submit">View applicable terms</button>
