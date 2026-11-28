@@ -61,9 +61,9 @@
               <p class="small mt-2">Use the rules from the original agreement. Leave this section blank if you cannot verify the rules. Rounding applies to each accrual period.</p>
               <div class="row">{% for field in completion_form.calculation_controls %}<div class="col-md-6">{% include "components/forms/accessible.html#field" %}</div>{% endfor %}</div>
             </details>
-            <details class="mb-3" {% if completion_form.advance_interest_deducted.value or completion_form.fees_deducted_at_payout.value or completion_form.advance_interest_deducted.errors or completion_form.fees_deducted_at_payout.errors %}open{% endif %}>
-              <summary class="fw-semibold">Original payout deductions</summary>
-              <p class="small mt-2">Enter what was deducted when the loan was issued. Use zero when the record confirms there was no deduction. Leave unknown amounts blank.</p>
+            <details class="mb-3" {% if completion_form.historical_net_payout.value or completion_form.advance_interest_deducted.value or completion_form.fees_deducted_at_payout.value or completion_form.historical_net_payout.errors or completion_form.advance_interest_deducted.errors or completion_form.fees_deducted_at_payout.errors %}open{% endif %}>
+              <summary class="fw-semibold">Original payout</summary>
+              <p class="small mt-2">Use the recorded cash paid and both deductions to confirm the original payout in the daybook. Enter zero for a confirmed absence of a deduction. Leave unknown amounts blank.</p>
               <div class="row">{% for field in completion_form.payout_controls %}<div class="col-md-6">{% include "components/forms/accessible.html#field" %}</div>{% endfor %}</div>
             </details>
             <h2 class="h5">Accepted balance</h2>

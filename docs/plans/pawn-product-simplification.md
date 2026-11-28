@@ -342,6 +342,24 @@ opens an empty selection for the next batch. Captures are in
 Both Chromium journeys passed at 390 and 1440 pixels. Each batch receipt
 PDF matched its ticket and amount. Twelve PostgreSQL checks passed,
 including a mixed batch, rejected writes, retry, and reversal of one
-release while the other loan stayed closed. The next counter checkpoint
-will address explicit evidence for historical payout and trace the
-amounts into the cash daybook and pledge book.
+release while the other loan stayed closed.
+
+Earlier New Loan records can now include actual cash paid at issue.
+Staff enter the amount shown in the original record and both deductions,
+with zero for a confirmed absence. The amount plus deductions must equal
+original principal. If the cash amount is unknown, leave it blank and
+continue recording the agreement and accepted balance. Confirmed facts
+use the existing protected origination record and appear on the issue
+date in the daybook and in the pledge book. The mistaken-issuance action
+remains limited to new issuances.
+
+The current five-sheet workbook carries the two original deductions.
+Confirmed payout evidence remains with the database and needs its own
+round-trip coverage when the business-data paths are consolidated.
+The PostgreSQL sample reconciled INR 477.81 net cash, INR 4.94 advance
+interest and INR 17.25 fees against INR 500 original principal. The
+daybook placed the cash on the issue date and the pledge-book PDF showed
+the same amount. The 19 checks covered unknown values, mismatches,
+duplicate submissions, today's payout, renewal and cancellation.
+Desktop and mobile Chromium journeys confirmed the saved amount on the
+loan and continued through payment and bulk release.

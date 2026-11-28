@@ -3871,6 +3871,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
     def test_new_loan_records_older_agreement_and_explicit_balance(self):
+        import fitz
+
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from apps.tenant_apps.loans.services.license_series import (
             create_configured_series,
@@ -4014,6 +4016,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             ),
             ({"advance_interest_deducted": "1"}, "agreed zero advance periods"),
             ({"fees_deducted_at_payout": "500"}, "positive loan proceeds"),
+            (
+                {"historical_net_payout": "482.75", "advance_interest_deducted": ""},
+                "Enter both original deductions",
+            ),
+            (
+                {"historical_net_payout": "482.74"},
+                "must equal the original principal",
+            ),
         ):
             self.assertContains(client.post(url, data | invalid), message)
             self.assertFalse(PawnLoan.objects.filter(series=series).exists())
@@ -4122,24 +4132,62 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
 
         fresh = client.get(url, {"series": series.pk})
-        earlier_simple = client.post(
-            url,
-            data
-            | {
-                "submission_token": fresh.context["submission_token"],
-                "sequence_number": "8",
-                "interest_method": "SIMPLE",
-                "capitalization_interval_periods": "",
-                "advance_interest_periods": "1",
-                "advance_interest_deducted": "4.94",
-            },
-        )
+        confirmed = data | {
+            "submission_token": fresh.context["submission_token"],
+            "sequence_number": "8",
+            "interest_method": "SIMPLE",
+            "capitalization_interval_periods": "",
+            "advance_interest_periods": "1",
+            "advance_interest_deducted": "4.94",
+            "historical_net_payout": "477.81",
+        }
+        earlier_simple = client.post(url, confirmed)
         self.assertEqual(earlier_simple.status_code, 302)
         older = PawnLoan.objects.get(series=series, sequence_number=8)
         older_detail = reverse(
             "workspace_loans:current_state_detail",
             args=[self.tenant.slug, older.pk],
         )
+        replay = client.post(url, confirmed, follow=True)
+        self.assertEqual(replay.status_code, 200)
+        self.assertEqual(replay.request["PATH_INFO"], older_detail)
+        origin = older.change_log.get(event_kind="CURRENT_STATE_ORIGINATED")
+        self.assertEqual(origin.metadata["payout"]["date"], day.isoformat())
+        self.assertEqual(Decimal(origin.metadata["payout"]["net_cash"]), Decimal("477.81"))
+        self.assertEqual(older.change_log.filter(metadata__payout__isnull=False).count(), 1)
+        saved_loan = client.get(older_detail)
+        self.assertContains(saved_loan, "Actual cash paid at issue")
+        self.assertContains(saved_loan, "477.81")
+        self.assertNotContains(saved_loan, "Cancel mistaken issuance")
+        report = get_owner_report(
+            section="cash_daybook", as_of_date=day, start_date=day, query=older.loan_number
+        )
+        self.assertEqual(report["totals"][5], Decimal("477.81"))
+        self.assertEqual(report["rows"][0]["cells"][1], day)
+        today_report = get_owner_report(
+            section="cash_daybook",
+            as_of_date=self.today,
+            start_date=self.today,
+            query=older.loan_number,
+        )
+        self.assertFalse(today_report["rows"])
+        register_pdf = client.get(
+            reverse("workspace_loans:pledge_book_preview", args=[self.tenant.slug]),
+            {
+                "license": older.license_id,
+                "series": older.series_id,
+                "start": day,
+                "end": day,
+                "cutoff": self.today,
+                "layout": "facing_a4",
+                "format": "pdf",
+            },
+        )
+        self.assertEqual(register_pdf.status_code, 200)
+        with fitz.open(stream=register_pdf.content, filetype="pdf") as document:
+            printed = " ".join(" ".join(sheet.get_text().split()) for sheet in document)
+        self.assertIn("H-0008", printed)
+        self.assertRegex(printed, r"Original net cash paid.{0,18}477\.81")
         page = client.get(older_detail, {"tab": "payments"})
         self.assertContains(
             page, "Use the accepted balance for future payoff estimates"

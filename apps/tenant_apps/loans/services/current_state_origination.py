@@ -58,6 +58,7 @@ def originate_current_state_loan(
     initial_fees=None,
     accepted_principal=None,
     accepted_balance_date=None,
+    historical_net_payout=None,
     paper_loan_number="",
     sequence_number=None,
 ):
@@ -73,6 +74,7 @@ def originate_current_state_loan(
         fees=initial_fees,
         accepted_principal=accepted_principal,
         accepted_balance_date=accepted_balance_date,
+        historical_net_payout=historical_net_payout,
         paper_loan_number=paper_loan_number,
         sequence_number=sequence_number,
         recorded_terms=command.use_recorded_terms and not paper_loan_number,
@@ -115,6 +117,7 @@ def _activate_new_current_state_loan(
     fees=None,
     accepted_principal=None,
     accepted_balance_date=None,
+    historical_net_payout=None,
     paper_loan_number="",
     sequence_number=None,
     recorded_terms=False,
@@ -130,6 +133,36 @@ def _activate_new_current_state_loan(
         raise CurrentStateOriginationError(
             "Enter the accepted principal, interest, fees and balance date."
         )
+    paid_at_issue = None
+    advance = loan.advance_interest_deducted
+    withheld_fees = loan.fees_deducted_at_payout
+    if historical_net_payout is not None:
+        if not record_payout or not recorded_terms or loan.loan_date >= timezone.localdate():
+            raise CurrentStateOriginationError(
+                "Enter historical payout only for an earlier loan agreement."
+            )
+        if advance is None or withheld_fees is None:
+            raise CurrentStateOriginationError(
+                "Enter both original deductions to confirm the cash paid. Use zero for a confirmed absence of a deduction."
+            )
+        paid_at_issue = _money(historical_net_payout, "Actual cash paid")
+        if (
+            paid_at_issue <= 0
+            or paid_at_issue != Decimal(str(historical_net_payout))
+            or paid_at_issue + advance + withheld_fees != loan.principal_amount
+        ):
+            raise CurrentStateOriginationError(
+                "Actual cash paid plus the original deductions must equal the original principal."
+            )
+    elif (
+        record_payout
+        and not recorded_terms
+        and not paper_loan_number
+        and loan.loan_date == timezone.localdate()
+        and advance is not None
+        and withheld_fees is not None
+    ):
+        paid_at_issue = loan.principal_amount - advance - withheld_fees
     interest = _money(0 if interest is None else interest, "Interest outstanding")
     fees = _money(0 if fees is None else fees, "Fees outstanding")
     custom_balance = accepted_principal is not None or accepted_balance_date is not None
@@ -227,25 +260,14 @@ def _activate_new_current_state_loan(
         }
     LoanChangeLog.objects.filter(loan=loan, event_kind="DRAFT_CREATED").delete()
     payout = {}
-    if (
-        record_payout
-        and not recorded_terms
-        and not paper_loan_number
-        and loan.loan_date == timezone.localdate()
-        and loan.advance_interest_deducted is not None
-        and loan.fees_deducted_at_payout is not None
-    ):
+    if paid_at_issue is not None:
         payout = {
             "payout": {
                 "date": loan.loan_date.isoformat(),
                 "principal": str(loan.principal_amount),
-                "advance_interest": str(loan.advance_interest_deducted),
-                "deducted_fees": str(loan.fees_deducted_at_payout),
-                "net_cash": str(
-                    loan.principal_amount
-                    - loan.advance_interest_deducted
-                    - loan.fees_deducted_at_payout
-                ),
+                "advance_interest": str(advance),
+                "deducted_fees": str(withheld_fees),
+                "net_cash": str(paid_at_issue),
             }
         }
     LoanChangeLog.objects.create(

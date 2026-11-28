@@ -91,6 +91,7 @@ def submit_and_complete_new_loan(
     accepted_principal=None,
     initial_interest=0,
     initial_fees=0,
+    historical_net_payout=None,
     paper_loan_number="",
     sequence_number=None,
     payout_review="",
@@ -101,6 +102,8 @@ def submit_and_complete_new_loan(
     stored_files = []
     try:
         with transaction.atomic():
+            if historical_net_payout is not None and not current_state:
+                raise ValueError("Enter historical payout in current-state New Loan.")
             if current_state:
                 from .current_state_origination import prepare_current_state_draft
 
@@ -140,6 +143,7 @@ def submit_and_complete_new_loan(
                         accepted_principal=accepted_principal,
                         interest=initial_interest,
                         fees=initial_fees,
+                        historical_net_payout=historical_net_payout,
                         paper_loan_number=paper_loan_number,
                         sequence_number=sequence_number,
                         recorded_terms=command.use_recorded_terms
