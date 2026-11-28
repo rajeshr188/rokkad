@@ -304,8 +304,13 @@ Acceptance: owner can independently set up and complete ordinary workflows with 
 Workspace navigation now links directly to Overdue payments, Loan Health for
 users with Loan Setup access, and the existing loan cash daybook. Chromium
 verified the new destinations and active links alongside workspace switching
-and the mobile menu. The loan cash daybook is the existing partial cash
-report. Completing its coverage remains Phase 6 work.
+and the mobile menu. In current-state workspaces the sidebar now uses Home,
+Loans, Borrowers, Monitoring, Cashbook, Reports and Settings. Monitoring
+opens overdue work and links to custody and authorized Loan Health. Home
+links to release and pledge-book printing, with release limited to users
+who can record it. Cashbook opens the loan cash daybook described in Phase 6.
+Fifty-seven focused checks passed, including desktop and mobile Chromium
+navigation, read-only access and existing dashboard journeys.
 
 The fictional 390px Chromium counter walkthrough covers payout review,
 suggested number and ticket, partial principal payment and receipt, settlement

@@ -3,6 +3,7 @@
 {% navigation_actions as nav_actions %}
 {% with effective_workspace=request.workspace %}
 {% if effective_workspace %}
+{% uses_single_loan_entry effective_workspace as single_loan_entry %}
 {% setup_navigation_context as setup_journey %}
 {% if journey or setup_journey %}
 <nav class="workspace-nav p-3" aria-label="{% translate 'Business setup navigation' %}">
@@ -14,31 +15,34 @@
 <details class="mx-3 mb-3"><summary>{% translate "All workspace navigation" %}</summary>
 {% endif %}
 <nav class="workspace-nav p-3" aria-label="{% translate 'Workspace navigation' %}">
-  <div class="workspace-nav-group-label">{% translate "Work" %}</div>
-  <a class="workspace-nav-link {% if request.resolver_match.url_name == 'workspace_slug_dashboard' %}active{% endif %}" href="{% url 'workspace_slug_dashboard' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-speedometer2"></i> {% translate "Dashboard" %}</a>
+  {% if not single_loan_entry %}<div class="workspace-nav-group-label">{% translate "Work" %}</div>{% endif %}
+  <a class="workspace-nav-link{% if request.resolver_match.url_name == 'workspace_slug_dashboard' %} active{% endif %}"{% if request.resolver_match.url_name == 'workspace_slug_dashboard' %} aria-current="page"{% endif %} href="{% url 'workspace_slug_dashboard' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-speedometer2"></i> {% if single_loan_entry %}{% translate "Home" %}{% else %}{% translate "Dashboard" %}{% endif %}</a>
   {% if 'data.view' in nav_actions %}
-  {% if 'data.create' in nav_actions and workspace_can_write %}<a class="workspace-nav-link {% if '/internal/create/' in request.path or request.resolver_match.url_name == 'pawn_loan_create' or request.resolver_match.url_name == 'workspace_slug_loan_create' %}active{% endif %}" href="{% url 'workspace_slug_loan_create' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-plus-circle"></i> {% translate "New loan" %}</a>{% endif %}
+  {% if not single_loan_entry and 'data.create' in nav_actions and workspace_can_write %}<a class="workspace-nav-link {% if '/internal/create/' in request.path or request.resolver_match.url_name == 'pawn_loan_create' or request.resolver_match.url_name == 'workspace_slug_loan_create' %}active{% endif %}" href="{% url 'workspace_slug_loan_create' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-plus-circle"></i> {% translate "New loan" %}</a>{% endif %}
   <a class="workspace-nav-link {% if request.resolver_match.url_name == 'pawn_loan_list' or request.resolver_match.url_name == 'workspace_slug_loan_list' or '/loans/internal/' in request.path and '/create/' not in request.path and '/reports/' not in request.path and '/close/' not in request.path %}active{% endif %}" href="{% url 'workspace_slug_loan_list' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-cash-coin"></i> {% translate "Loans" %}</a>
+  {% if not single_loan_entry %}
   <a class="workspace-nav-link {% if '/loans/khata/' in request.path %}active{% endif %}" href="{% url 'workspace_loans:khata_list' effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-journal-text"></i> {% translate "Khata accounts" %}</a>
   <a class="workspace-nav-link {% if '/loans/collateral/' in request.path %}active{% endif %}" href="{% url 'workspace_loans:pawn_collateral_list' request.workspace.slug %}"><i aria-hidden="true" class="bi bi-gem"></i> {% translate "Collateral" %}</a>
   <a class="workspace-nav-link {% if '/loans/releases/' in request.path or request.resolver_match.url_name == 'pawn_loan_close' %}active{% endif %}" href="{% url 'workspace_loans:pawn_release_list' request.workspace.slug %}"><i aria-hidden="true" class="bi bi-box-arrow-up"></i> {% translate "Releases" %}</a>
   {% endif %}
+  {% endif %}
   {% if 'data.view' in nav_actions or 'contact.view' in nav_actions %}
-  <a class="workspace-nav-link {% if '/parties/' in request.path %}active{% endif %}" href="{% url 'workspace_slug_parties' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-person-vcard"></i> {% translate "Parties" %}</a>
+  <a class="workspace-nav-link {% if '/parties/' in request.path %}active{% endif %}" href="{% url 'workspace_slug_parties' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-person-vcard"></i> {% if single_loan_entry %}{% translate "Borrowers" %}{% else %}{% translate "Parties" %}{% endif %}</a>
   {% endif %}
   {% if 'data.view' in nav_actions %}
-  <div class="workspace-nav-group-label">{% translate "Monitoring" %}</div>
-  <a class="workspace-nav-link{% if request.resolver_match.url_name == 'overdue_payments' %} active{% endif %}"{% if request.resolver_match.url_name == 'overdue_payments' %} aria-current="page"{% endif %} href="{% url 'workspace_loans:overdue_payments' effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-calendar-event"></i> {% translate "Overdue payments" %}</a>
-  {% if 'workspace.settings.manage' in nav_actions %}
+  {% if not single_loan_entry %}<div class="workspace-nav-group-label">{% translate "Monitoring" %}</div>{% endif %}
+  <a class="workspace-nav-link{% if request.resolver_match.url_name == 'overdue_payments' %} active{% endif %}"{% if request.resolver_match.url_name == 'overdue_payments' %} aria-current="page"{% endif %} href="{% url 'workspace_loans:overdue_payments' effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-calendar-event"></i> {% if single_loan_entry %}{% translate "Monitoring" %}{% else %}{% translate "Overdue payments" %}{% endif %}</a>
+  {% if not single_loan_entry and 'workspace.settings.manage' in nav_actions %}
   <a class="workspace-nav-link{% if request.resolver_match.url_name == 'pawn_risk_portfolio' %} active{% endif %}"{% if request.resolver_match.url_name == 'pawn_risk_portfolio' %} aria-current="page"{% endif %} href="{% url 'workspace_loans:pawn_risk_portfolio' effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-heart-pulse"></i> {% translate "Loan Health" %}</a>
   {% endif %}
-  <div class="workspace-nav-group-label">{% translate "Records & reports" %}</div>
-  <a class="workspace-nav-link{% if request.resolver_match.url_name == 'pawn_loan_reports' and request.GET.section == 'cash_daybook' %} active{% endif %}"{% if request.resolver_match.url_name == 'pawn_loan_reports' and request.GET.section == 'cash_daybook' %} aria-current="page"{% endif %} href="{% url 'workspace_loans:pawn_loan_reports' effective_workspace.slug %}?section=cash_daybook"><i aria-hidden="true" class="bi bi-journal-text"></i> {% translate "Loan cash daybook" %}</a>
+  {% if not single_loan_entry %}<div class="workspace-nav-group-label">{% translate "Records & reports" %}</div>{% endif %}
+  <a class="workspace-nav-link{% if request.resolver_match.url_name == 'pawn_loan_reports' and request.GET.section == 'cash_daybook' %} active{% endif %}"{% if request.resolver_match.url_name == 'pawn_loan_reports' and request.GET.section == 'cash_daybook' %} aria-current="page"{% endif %} href="{% url 'workspace_loans:pawn_loan_reports' effective_workspace.slug %}?section=cash_daybook"><i aria-hidden="true" class="bi bi-journal-text"></i> {% if single_loan_entry %}{% translate "Cashbook" %}{% else %}{% translate "Loan cash daybook" %}{% endif %}</a>
   <a class="workspace-nav-link{% if request.resolver_match.url_name == 'pawn_loan_reports' and request.GET.section != 'cash_daybook' %} active{% endif %}"{% if request.resolver_match.url_name == 'pawn_loan_reports' and request.GET.section != 'cash_daybook' %} aria-current="page"{% endif %} href="{% url 'workspace_loans:pawn_loan_reports' effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-bar-chart"></i> {% translate "Reports" %}</a>
-  {% uses_single_loan_entry effective_workspace as single_loan_entry %}
-  <div class="workspace-nav-group-label">{% if single_loan_entry %}{% translate "Reference" %}{% else %}{% translate "Reference & communication" %}{% endif %}</div>
+  {% if not single_loan_entry %}
+  <div class="workspace-nav-group-label">{% translate "Reference & communication" %}</div>
   <a class="workspace-nav-link {% if '/rates/' in request.path %}active{% endif %}" href="{% url 'workspace_slug_rates' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-coin"></i> {% translate "Rates" %}</a>
-  {% if not single_loan_entry %}<a class="workspace-nav-link {% if '/notify/' in request.path or '/notifications/' in request.path %}active{% endif %}" href="{% url 'workspace_slug_notifications' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-envelope-paper"></i> {% translate "Notifications" %}</a>{% endif %}
+  <a class="workspace-nav-link {% if '/notify/' in request.path or '/notifications/' in request.path %}active{% endif %}" href="{% url 'workspace_slug_notifications' workspace_slug=effective_workspace.slug %}"><i aria-hidden="true" class="bi bi-envelope-paper"></i> {% translate "Notifications" %}</a>
+  {% endif %}
   {% endif %}
   {% if 'workspace.settings.manage' in nav_actions or 'workspace.view' in nav_actions or 'team.view' in nav_actions or 'billing.view' in nav_actions or 'data.import' in nav_actions %}
   <details class="workspace-settings-nav mt-3" {% if '/settings/' in request.path or '/loans/setup/' in request.path and request.resolver_match.url_name != 'pawn_risk_portfolio' %}open{% endif %}>
