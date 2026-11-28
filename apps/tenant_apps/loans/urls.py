@@ -332,6 +332,7 @@ urlpatterns = [
     path(
         "releases/<int:release_pk>/", browse.release_detail, name="pawn_release_detail"
     ),
+    path("releases/<int:release_pk>/correct/", browse.correct_release, name="pawn_release_correct"),
     path(
         "internal/appraisal-suggestion/",
         collateral_appraisal_suggestion,

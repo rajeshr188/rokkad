@@ -142,11 +142,14 @@ def _recent_changes(loan):
         "RELEASE_HOLD_PLACED": "Release hold recorded",
         "RELEASE_HOLD_LIFTED": "Release hold lifted",
     }
+    correction_labels = {
+        "current-state-payment-void/1": "Payment voided",
+        "current-state-release-correction/1": "Mistaken release corrected",
+    }
     return [
         (
-            "Payment voided"
-            if change.metadata.get("profile") == "current-state-payment-void/1"
-            else hold_labels.get(change.metadata.get("action"), labels[change.event_kind]),
+            correction_labels.get(change.metadata.get("profile"))
+            or hold_labels.get(change.metadata.get("action"), labels[change.event_kind]),
             change,
         )
         for change in changes

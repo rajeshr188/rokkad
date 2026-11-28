@@ -546,6 +546,10 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
             release, "register_has_returned_items", False
         ):
             continue
+        reversal = getattr(release, "reversal", None)
+        if reversal and timezone.localdate(reversal.created_at) <= cutoff:
+            warnings.append(f"Release {release.release_number} recorded by mistake. No handover took place.")
+            continue
         detail, recipient = _current_release_particulars(release)
         closures.append(detail)
         recipients.append(recipient)
@@ -780,7 +784,7 @@ def _load_entries(workspace, ids, *, start, end, cutoff):
             ),
             Prefetch(
                 "releases",
-                queryset=PawnLoanRelease.objects.select_related("batch_line")
+                queryset=PawnLoanRelease.objects.select_related("batch_line", "reversal")
                 .filter(effective_date__lte=cutoff)
                 .annotate(
                     register_has_returned_items=Exists(

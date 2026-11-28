@@ -63,6 +63,16 @@ Nine targeted checks passed, including stale-review rejection, receipt
 retention, cash reconciliation and a mobile Chromium correction through
 replacement payment and release.
 
+Owners can correct a current-state release entered by mistake when no
+payment was received at release and the items never left custody. The
+review restores the prior accepted balance and custody, preserves earlier
+payments, and marks only the linked false receipt void. Migration `0132`
+allows a guarded reversal without a legacy financial event. The original
+release, issued memo and batch records remain available.
+Twenty-eight PostgreSQL and Chromium checks passed. A final mixed-batch
+case verified that its other member stayed closed, and migration drift
+checks passed.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

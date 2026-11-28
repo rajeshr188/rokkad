@@ -241,7 +241,7 @@ def _source(loan, facts):
 
 
 def correction_for(release):
-    if not hasattr(release, "reversal"):
+    if not hasattr(release, "reversal") or not release.reversal.loan_event_id:
         return None
     detail = release.reversal.loan_event.payload.get("mistaken_closure")
     return detail if detail and detail.get("profile") == PROFILE else None

@@ -231,12 +231,17 @@ recorded and that cash reports reconcile the retained void.
 | --- | --- |
 | Agreement and collateral | The current-state editor handles active records through one reviewed revision. Test date bounds, later transactions and document effects together, and make remaining unsupported corrections clear. |
 | Payment | The original receipt can be voided and actual receipt recorded through the existing payment actions. Verify older receipts, manual interest review and safe retries, and assess a linked replacement if the existing two operations leave material ambiguity. |
-| Release | Documents links to the saved release and memo. Older whole-closure correction is tied to its source evidence. A current-state release correction needs its own verified cash and physical custody rules, including batch members. |
+| Release | An owner can correct an individual false current-state release from its record, including a release from a batch. The command restores accepted debt and custody, retains earlier receipts and preserves the reversed record. Older whole-closure correction still uses its original source evidence. A real later return or cash refund needs separate reconciliation. |
 | Cancellation | Draft cancellation remains supported where its lifecycle applies. Mistaken current-state issuance requires an explicit workflow that preserves the ticket, issued copy, payment facts and custody. |
 
-The current closure writer clears the per-item interest position at release.
-The saved release holds settlement components, item facts and the payment
-link where applicable. A correction of a false closure must establish
-the accepted balance and restore or explicitly review interest, and it
-must verify that the items remained in custody. A real subsequent return
-needs an actual custody record and its own business date.
+The [release correction decision](../adr/2026-11-29-current-state-release-correction.md)
+records the review conditions and retained evidence. New releases retain
+the pre-release balance date and per-item interest position. Older releases
+without those facts require the owner to confirm interest before further
+payments or release. The daybook and pledge book carry the correction.
+Twenty-eight focused checks passed, including a mobile release review and
+authenticated correction for a linked receipt, a zero-cash handover and an
+older release that requires interest review. A final mixed-batch test
+verified the correction leaves the other loan and its custody intact.
+Next, implement cancellation of a mistaken current-state issuance with
+its original ticket and collateral evidence preserved.

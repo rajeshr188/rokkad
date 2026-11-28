@@ -304,7 +304,8 @@ def _cash_totals(
         if daybook_sources is not None:
             append(payment.loan, day, label, cash, 1, payment.pk, recorded_at)
     for release in releases:
-        counts["closures"] += int(release.is_full_release)
+        corrected = getattr(release, "reversal", None)
+        counts["closures"] += int(release.is_full_release and not corrected)
         if daybook_sources is not None:
             day = release.effective_date
             payment_id = release.valuation_snapshot.get("payment_id")
@@ -313,6 +314,8 @@ def _cash_totals(
                 if payment_id
                 else "Collateral handover; no payment at release"
             )
+            if corrected:
+                note = "Release recorded by mistake; no new payment or physical handover"
             append(
                 release.loan,
                 day,
@@ -433,6 +436,18 @@ def _current_payments(loans, start, end):
             | Q(remittance_payment_id=Cast(OuterRef("pk"), TextField()))
         )
     )
+    false_release = PawnLoanRelease.objects.filter(
+        workspace_id=workspace_id,
+        loan_id=OuterRef("loan_id"),
+        reversal__isnull=False,
+        reversal__loan_event__isnull=True,
+        effective_date=OuterRef("payment_date"),
+        principal_amount=OuterRef("principal_paid"),
+        interest_amount=OuterRef("interest_paid"),
+        fee_amount=OuterRef("fees_paid"),
+    ).alias(
+        payment_id_text=KeyTextTransform("payment_id", "valuation_snapshot"),
+    ).filter(payment_id_text=Cast(OuterRef("pk"), TextField()))
     return (
         PawnLoanPayment.objects.filter(workspace_id=workspace_id, loan_id__in=loan_ids)
         .filter(Q(payment_date__range=window) | Q(voided_at__date__range=window))
@@ -446,6 +461,7 @@ def _current_payments(loans, start, end):
                 )
             ),
         )
+        .annotate(release_recording_error=Exists(false_release))
         .select_related("loan__borrower")
     )
 
@@ -506,6 +522,8 @@ def _payment_cash_rows(payments, start, end):
             fees=None,
             note="Voided receipt; actual cash resolution is unconfirmed",
         )
+        if payment.release_recording_error and payment.voided_at:
+            unresolved = LoanCash(note="Settlement was recorded by mistake; no money was received")
         if start <= payment.payment_date <= end:
             cash = (
                 unresolved
@@ -559,7 +577,7 @@ def _current_releases(loans, start, end, payments):
             settlement_payment_id=KeyTextTransform("payment_id", "valuation_snapshot"),
             matches_payment=Exists(matching_payment),
         )
-        .select_related("loan__borrower")
+        .select_related("loan__borrower", "reversal")
     )
 
 
@@ -582,7 +600,9 @@ RECONCILED_CURRENT_RELEASE = Q(
     valuation_snapshot__profile="current-state-release/1",
     settlement_amount=F("principal_amount") + F("interest_amount") + F("fee_amount"),
 ) & (
-    Q(settlement_amount=0, settlement_payment_id__isnull=True) | Q(matches_payment=True)
+    Q(settlement_amount=0, settlement_payment_id__isnull=True)
+    | Q(matches_payment=True)
+    | Q(reversal__isnull=False, reversal__loan_event__isnull=True)
 )
 
 
@@ -645,6 +665,8 @@ def get_current_counter_cash(*, loans, start, end):
     receipts = 0
     unresolved = set()
     for payment, _, _, cash, _ in _payment_cash_rows(ordinary, start, end):
+        if payment.release_recording_error and payment.voided_at:
+            continue
         if cash.received is None:
             unresolved.add(payment.pk)
             continue

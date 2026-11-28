@@ -38,8 +38,10 @@ record the actual receipt if it exists. The voided receipt and change
 history stay accessible. Some older payments require interest review
 before a replacement, release or renewal. Release and renewal have
 dedicated current-state writers, and the current-state loan editor
-records reviewed corrections. Cancellation of a mistakenly issued record
-and current-state release correction still need workflow verification.
+records reviewed corrections. For a current-state release recorded by
+mistake, an owner can restore the loan when no settlement was received and
+the items stayed in custody. Earlier genuine receipts are retained.
+Cancellation of a mistakenly issued loan is a separate pending workflow.
 An older paper batch correction applies only where the original receipt
 evidence is supported.
 

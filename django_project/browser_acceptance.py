@@ -816,6 +816,12 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     self.assertIn("Value at release", memo_text)
                     self.assertIn("Not recorded", memo_text)
                 capture("05-closed-documents")
+                page.get_by_role("link", name=re.compile(r"^Release (?!memo )")).click()
+                page.get_by_role("link", name="Correct a mistaken release").click()
+                expect(page.get_by_role("heading", name="After correction")).to_be_visible()
+                expect(page.get_by_role("checkbox", name=re.compile("^No payment"))).not_to_be_checked()
+                capture("06-mistaken-release-review")
+                page.get_by_role("link", name="Back to release", exact=False).click()
                 self.assertEqual(errors, [])
                 register = read_pdf(
                     self._loan_url("pledge_book_preview"),
