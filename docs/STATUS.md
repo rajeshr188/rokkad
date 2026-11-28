@@ -17,6 +17,11 @@ that an owner can use today. The statutory guide links to both cash reports
 and documents the existing surplus actions. Sixteen statutory-notice
 regression tests passed on a freshly migrated disposable PostgreSQL database.
 
+Form E source notes now distinguish confirmed net payout and deductions
+from original principal, flag unconfirmed earlier cash and report net
+renewal top-ups. Twenty-two PostgreSQL tests passed for the pledge book,
+cross-report cash reconciliation, and saved reprint preservation.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

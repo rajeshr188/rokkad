@@ -103,9 +103,20 @@ scoped report links, member visibility, notice evidence, frozen PDFs and
 cross-Workspace access. The documentation link, archive and application
 boundary checks passed.
 
-The next statutory check is a dated, fictional example that follows one
-advance and its repayments from the business records through the daybook,
-pledge book and period totals. Include an earlier entry, withheld deductions,
-a renewal and a void so that unavailable amounts and non-cash items stay
-visible. Use the reconciled sample to select the smallest useful output
-while the authority confirms the prescribed format and deadline.
+The Form E source notes now use the same confirmed payout reader as the loan
+cash reports. Original principal stays in its own column. The notes show
+net payout and withheld amounts, flag an earlier entry with unconfirmed cash
+and record the net top-up separately for a retained-pledge renewal.
+Twenty-two PostgreSQL tests passed. The fictional cases reconcile a
+₹500 principal and ₹475 payout with ₹10 withheld interest and ₹15 withheld
+fees. A late ₹100 principal payment appears on its business date. Voiding
+the receipt keeps its reference in the register and leaves the affected
+cash totals unavailable. The renewal case separates ₹490 carried principal
+from ₹75 net cash. The tests include the working report, generated PDF,
+saved reprint hash and physical page mapping.
+
+Continue with a by-licence period reconciliation using the underlying
+advances and receipts. Keep net renewal cash, missing allocations, and
+voids awaiting cash confirmation visible at review. Use those sample
+results to select an output while the authority confirms the prescribed
+cashbook, return format and deadline.
