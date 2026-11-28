@@ -293,6 +293,7 @@ def release_list(request):
 @loans_workspace_required
 @require_GET
 def release_detail(request, release_pk):
+    from apps.tenant_apps.loans.selectors.loan_cash import current_release_payment
     from apps.tenant_apps.loans.selectors.recorded_settlements import restated_release
     from apps.tenant_apps.loans.services.paper_handover import confirmation_record_for
 
@@ -308,6 +309,18 @@ def release_detail(request, release_pk):
 
     mistaken_closure = correction_for(release)
     release = restated_release(release)
+    snapshot = release.valuation_snapshot or {}
+    current_release = (
+        release.loan_event_id is None
+        and snapshot.get("profile") == "current-state-release/1"
+    )
+    payment = (
+        current_release_payment(release)
+        if current_release
+        and not mistaken_closure
+        and not getattr(release, "reversal", None)
+        else None
+    )
     return render(
         request,
         "loans/browse/release_detail.html",
@@ -315,5 +328,11 @@ def release_detail(request, release_pk):
             "release": release,
             "handover_confirmation": handover,
             "mistaken_closure": mistaken_closure,
+            "release_payment": payment,
+            "release_without_payment": (
+                current_release
+                and release.settlement_amount == 0
+                and snapshot.get("payment_id") is None
+            ),
         },
     )

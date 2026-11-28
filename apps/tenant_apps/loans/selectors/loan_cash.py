@@ -63,6 +63,34 @@ def current_payout_cash(origin):
     )
 
 
+def current_release_payment(release):
+    """Find the saved receipt that exactly matches a current-state release."""
+    from apps.tenant_apps.loans.models import PawnLoanPayment
+
+    snapshot = release.valuation_snapshot or {}
+    payment_id = snapshot.get("payment_id")
+    if (
+        release.loan_event_id is not None
+        or snapshot.get("profile") != "current-state-release/1"
+        or type(payment_id) is not int
+        or payment_id <= 0
+        or not release.settlement_amount
+        or release.settlement_amount
+        != release.principal_amount + release.interest_amount + release.fee_amount
+    ):
+        return None
+    return PawnLoanPayment.objects.filter(
+        workspace_id=release.workspace_id,
+        loan_id=release.loan_id,
+        pk=payment_id,
+        status=PawnLoanPayment.Status.RECORDED,
+        payment_date=release.effective_date,
+        principal_paid=release.principal_amount,
+        interest_paid=release.interest_amount,
+        fees_paid=release.fee_amount,
+    ).first()
+
+
 def current_renewal_cash(renewal):
     """Use the confirmed net cash and keep carried principal outside cash totals."""
     try:

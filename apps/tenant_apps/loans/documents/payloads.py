@@ -897,22 +897,7 @@ class PawnLoanDocumentProjectionBuilder:
             f"release:{release.pk}:{release.release_number}:{release_document_fingerprint(release)}",
         )
         details = cls._identity_rows(loan) + (
-            (
-                "Document",
-                (
-                    "Release memo"
-                    if any(
-                        (
-                            borrower_handover,
-                            agent_handover,
-                            representative,
-                            assignment,
-                            ownership,
-                        )
-                    )
-                    else "Release memo / Form H equivalent"
-                ),
-            ),
+            ("Document", "Release memo"),
             ("Release source ID", f"PawnLoanRelease:{release.pk}"),
             (
                 "Document status",

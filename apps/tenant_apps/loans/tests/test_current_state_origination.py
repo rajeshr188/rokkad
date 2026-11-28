@@ -1005,9 +1005,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(repeated.release.pk, result.release.pk)
 
     def test_owner_cash_reports_reconcile_release_with_or_without_payment(self):
+        from copy import copy
+        from dataclasses import replace
+
         from apps.tenant_apps.loans.selectors.business_overview import (
             get_daily_counter_activity,
         )
+        from apps.tenant_apps.loans.selectors.loan_cash import current_release_payment
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from .test_statutory_notices import on_day
 
@@ -1046,7 +1050,64 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                             loan.collateral_items.all()
                         ),
                         confirmed_borrower_id=loan.borrower_id,
+                        paid_by="Fictional payer",
                     ).release
+                    detail = client.get(
+                        reverse(
+                            "workspace_loans:pawn_release_detail",
+                            args=[self.tenant.slug, release.pk],
+                        )
+                    )
+                    self.assertContains(detail, "Records for the redemption receipt")
+                    if paid_before_release:
+                        self.assertContains(
+                            detail, "No new payment was recorded at handover"
+                        )
+                        self.assertNotContains(detail, "Open payment receipt PDF")
+                    else:
+                        self.assertContains(detail, "Paid by Fictional payer")
+                        payment = loan.current_state_payments.get()
+                        receipt_url = reverse(
+                            "workspace_loans:current_state_payment_receipt",
+                            args=[self.tenant.slug, loan.pk, payment.pk],
+                        )
+                        self.assertContains(detail, receipt_url)
+                        self.assertContains(
+                            client.get(receipt_url), b"%PDF",
+                        )
+                        disputed = copy(release)
+                        disputed.loan_id = self.loan.pk
+                        self.assertIsNone(current_release_payment(disputed))
+                        disputed = copy(release)
+                        disputed.effective_date = self.today
+                        self.assertIsNone(current_release_payment(disputed))
+                    memo_url = reverse(
+                        "workspace_loans:pawn_release_memo_pdf",
+                        args=[self.tenant.slug, release.pk],
+                    )
+                    payload = PawnLoanDocumentProjectionBuilder.release_memo(release)
+                    legacy_payload = replace(
+                        payload,
+                        fields=tuple(
+                            replace(field, value="Release memo / Form H equivalent")
+                            if field.label == "Document"
+                            else field
+                            for field in payload.fields
+                        ),
+                    )
+                    with patch.object(
+                        PawnLoanDocumentProjectionBuilder,
+                        "release_memo",
+                        return_value=legacy_payload,
+                    ):
+                        first_memo = client.get(memo_url)
+                    self.assertEqual(first_memo["Content-Type"], "application/pdf")
+                    reprinted = client.get(memo_url)
+                    self.assertEqual(
+                        reprinted["X-Rokkad-Document-Issue"],
+                        first_memo["X-Rokkad-Document-Issue"],
+                    )
+                    self.assertEqual(reprinted.content, first_memo.content)
                     options = dict(as_of_date=next_month, query=loan.loan_number)
                     report = get_owner_report(
                         section="cash_daybook", start_date=next_month, **options

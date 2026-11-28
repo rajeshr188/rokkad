@@ -209,7 +209,7 @@ def get_document_integrity_findings():
                 "PILOT_RELEASE_SIGNATURES",
                 "assignment",
                 assignment.pk,
-                "The active pilot release/Form H layout must provide borrower/customer and authorized staff signature labels.",
+                "The active pilot release memo layout must provide borrower/customer and authorized staff signature labels.",
             ))
     return tuple(findings)
 
