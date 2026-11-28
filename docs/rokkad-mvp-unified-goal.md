@@ -227,6 +227,17 @@ selected dates, where renewal and auction cash are visible. Sixty-seven
 PostgreSQL and Chromium checks passed, including payout, payment, void,
 handover, renewal, auction exclusion and desktop and mobile dashboard views.
 
+In current-state workspaces, Reports offers Daily activity for the
+selected business date. It uses the cash daybook sources with a separate
+recorded date column. Auction disposal appears at its business date.
+Remittance and its debt allocation contribute cash once on the receipt
+date. Licence, series and loan or borrower filters carry through to exports.
+The recorded date describes when a source row was saved in this Workspace,
+including records created by a workbook restore.
+Sixty-four PostgreSQL tests passed, covering a backdated receipt, separate
+auction sale and remittance dates, CSV/XLSX/PDF, and the legacy correction
+page used by workspaces outside the current-state rollout.
+
 The Today and Overdue payments queues use the accepted current-state balance
 at contractual maturity. A part-paid loan is due on its maturity date and
 overdue the next day. Unavailable historical balances go to review. Legacy

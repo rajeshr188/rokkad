@@ -66,13 +66,14 @@ CURRENT_CASH_WARNING = (
     "cash reconciliation. Use the agreements, settlement records and the reconciled "
     "cashbook for complete amounts."
 )
+DAILY_ACTIVITY_SECTION = ("daily", "Daily activity")
 
 
 def _result(
     section, columns, rows, *, scope, totals=(), warnings=(), page_obj=None, details=()
 ):
     return dict(
-        title=dict(OWNER_REPORT_SECTIONS)[section],
+        title=dict((*OWNER_REPORT_SECTIONS, DAILY_ACTIVITY_SECTION))[section],
         columns=columns,
         rows=rows,
         totals=totals,
@@ -177,11 +178,11 @@ def get_owner_report(
         raise ValueError(
             "Owner reports require an active Workspace and a report date through today."
         )
-    if section not in dict(OWNER_REPORT_SECTIONS):
+    if section != "daily" and section not in dict(OWNER_REPORT_SECTIONS):
         raise ValueError("Unknown owner report.")
     if type(horizon) is not int or horizon not in (7, 30, 60):
         raise ValueError("Choose a maturity horizon of 7, 30 or 60 days.")
-    start = start_date or as_of_date.replace(day=1)
+    start = as_of_date if section == "daily" else start_date or as_of_date.replace(day=1)
     if (
         type(start) is not date
         or not start <= as_of_date
@@ -200,8 +201,8 @@ def get_owner_report(
         ) <= cutoff <= _month_end(as_of_date):
             raise ValueError("Choose a valid monthly statement cutoff.")
         return _monthly(loans, as_of_date, cutoff=cutoff)
-    if section == "cash_daybook":
-        return _daybook(loans, start, as_of_date, page, export)
+    if section in {"cash_daybook", "daily"}:
+        return _daybook(loans, start, as_of_date, page, export, daily=section == "daily")
     if section == "interest_ageing":
         return _ageing(loans, as_of_date, page, export)
     if section == "collateral_exposure":
@@ -233,6 +234,7 @@ def _cash_totals(
     auction_surplus=(),
     *,
     daybook_sources=None,
+    include_recorded_date=False,
 ):
     totals = dict.fromkeys(CASH_FIELDS, ZERO)
     missing = dict.fromkeys(CASH_FIELDS, 0)
@@ -246,6 +248,14 @@ def _cash_totals(
                 missing[field] += 1
             else:
                 totals[field] += amount
+
+    def append(loan, day, label, cash, order, pk, recorded_at):
+        row = _daybook_row(loan, day, label, cash)
+        if include_recorded_date:
+            recorded = timezone.localdate(recorded_at) if recorded_at else None
+            cells = row["cells"]
+            row["cells"] = (*cells[:2], recorded, *cells[2:])
+        daybook_sources.append((day, order, pk, row))
 
     for origin in payouts:
         cash = current_payout_cash(origin)
@@ -261,14 +271,11 @@ def _cash_totals(
                 else origin.loan.loan_date
             )
             label = f"Loan payout #{origin.pk}"
-            row = _daybook_row(origin.loan, day, label, cash)
-            daybook_sources.append((day, 0, origin.pk, row))
-    for payment, day, label, cash in payment_rows:
+            append(origin.loan, day, label, cash, 0, origin.pk, origin.created_at)
+    for payment, day, label, cash, recorded_at in payment_rows:
         add(cash)
         if daybook_sources is not None:
-            daybook_sources.append(
-                (day, 1, payment.pk, _daybook_row(payment.loan, day, label, cash))
-            )
+            append(payment.loan, day, label, cash, 1, payment.pk, recorded_at)
     for release in releases:
         counts["closures"] += int(release.is_full_release)
         if daybook_sources is not None:
@@ -279,13 +286,15 @@ def _cash_totals(
                 if payment_id
                 else "Collateral handover; no payment at release"
             )
-            row = _daybook_row(
+            append(
                 release.loan,
                 day,
                 f"Collateral release {release.release_number}",
                 LoanCash(note=note),
+                2,
+                release.pk,
+                release.created_at,
             )
-            daybook_sources.append((day, 2, release.pk, row))
     for renewal in renewals:
         if renewal.source_in_scope:
             counts["renewals"] += 1
@@ -300,18 +309,14 @@ def _cash_totals(
         if daybook_sources is not None:
             day = renewal.renewal_date
             label = f"Renewal {renewal.renewal_number}"
-            daybook_sources.append(
-                (day, 3, renewal.pk, _daybook_row(loan, day, label, cash))
-            )
+            append(loan, day, label, cash, 3, renewal.pk, renewal.created_at)
     for event in events:
         cash = event_cash(event)
         add(cash)
         if daybook_sources is not None:
             day = event.effective_date
             label = f"{event.get_event_kind_display()} #{event.pk}"
-            daybook_sources.append(
-                (day, 0, event.pk, _daybook_row(event.loan, day, label, cash))
-            )
+            append(event.loan, day, label, cash, 0, event.pk, event.created_at)
         if not getattr(event, "reversed_by_event", None):
             key = {
                 "DISBURSAL": "new_loans",
@@ -330,8 +335,14 @@ def _cash_totals(
         if daybook_sources is not None:
             day = date.fromisoformat(auction.receipt_date)
             label = f"Auction remittance {auction.auction_number}"
-            daybook_sources.append(
-                (day, 4, auction.pk, _daybook_row(auction.loan, day, label, cash))
+            append(
+                auction.loan,
+                day,
+                label,
+                cash,
+                4,
+                auction.pk,
+                getattr(auction, "receipt_recorded_at", None),
             )
     for entry in auction_surplus:
         cash = current_auction_surplus_cash(entry.metadata)
@@ -339,9 +350,7 @@ def _cash_totals(
         if daybook_sources is not None:
             day = date.fromisoformat(entry.metadata["occurred_on"])
             label = f"Auction surplus {entry.metadata['auction_number']}"
-            daybook_sources.append(
-                (day, 5, entry.pk, _daybook_row(entry.loan, day, label, cash))
-            )
+            append(entry.loan, day, label, cash, 5, entry.pk, entry.created_at)
     if unconfirmed_payout:
         counts["new_loans"] = None
     return totals, missing, counts
@@ -414,7 +423,7 @@ def _current_payments(loans, start, end):
     )
 
 
-def _current_auction_remittances(loans, start, end):
+def _current_auction_remittances(loans, start, end, *, include_recorded_date=False):
     workspace_id = current_tenant_workspace_id()
     linked_payment = (
         PawnLoanPayment.objects.filter(
@@ -434,7 +443,7 @@ def _current_auction_remittances(loans, start, end):
             date_text=OuterRef("receipt_date"),
         )
     )
-    return (
+    auctions = (
         PawnLoanAuction.objects.filter(
             workspace_id=workspace_id,
             loan_id__in=loans.values("pk"),
@@ -453,6 +462,11 @@ def _current_auction_remittances(loans, start, end):
         .filter(receipt_date__range=(start.isoformat(), end.isoformat()))
         .select_related("loan__borrower")
     )
+    if include_recorded_date:
+        auctions = auctions.annotate(
+            receipt_recorded_at=Subquery(linked_payment.values("recorded_at")[:1])
+        )
+    return auctions
 
 
 def _payment_cash_rows(payments, start, end):
@@ -477,11 +491,23 @@ def _payment_cash_rows(payments, start, end):
                     note="Recorded payment receipt",
                 )
             )
-            yield payment, payment.payment_date, f"Payment receipt #{payment.pk}", cash
+            yield (
+                payment,
+                payment.payment_date,
+                f"Payment receipt #{payment.pk}",
+                cash,
+                payment.recorded_at,
+            )
         if payment.voided_at:
             void_date = timezone.localdate(payment.voided_at)
             if start <= void_date <= end:
-                yield payment, void_date, f"Payment void #{payment.pk}", unresolved
+                yield (
+                    payment,
+                    void_date,
+                    f"Payment void #{payment.pk}",
+                    unresolved,
+                    payment.voided_at,
+                )
 
 
 def _current_releases(loans, start, end, payments):
@@ -581,6 +607,7 @@ def get_current_counter_cash(*, loans, start, end):
         .select_related(None)
         .only(
             "payment_date",
+            "recorded_at",
             "voided_at",
             "principal_paid",
             "interest_paid",
@@ -590,7 +617,7 @@ def get_current_counter_cash(*, loans, start, end):
     principal = interest = fees = ZERO
     receipts = 0
     unresolved = set()
-    for payment, _, _, cash in _payment_cash_rows(ordinary, start, end):
+    for payment, _, _, cash, _ in _payment_cash_rows(ordinary, start, end):
         if cash.received is None:
             unresolved.add(payment.pk)
             continue
@@ -844,7 +871,7 @@ def _daybook_row(loan, day, label, cash):
     )
 
 
-def _daybook(loans, start, end, page, export):
+def _daybook(loans, start, end, page, export, *, daily=False):
     events = _events(loans, start, end).filter(
         event_kind__in=(
             "DISBURSAL",
@@ -863,8 +890,21 @@ def _daybook(loans, start, end, page, export):
     included_releases = releases.filter(RECONCILED_CURRENT_RELEASE)
     payouts = _current_payouts(loans, start, end)
     renewals = _current_renewals(loans, start, end)
-    auction_remittances = _current_auction_remittances(loans, start, end)
+    auction_remittances = _current_auction_remittances(
+        loans, start, end, include_recorded_date=daily
+    )
     auction_surplus = _current_auction_surplus(loans, start, end)
+    auction_sales = (
+        PawnLoanAuction.objects.filter(
+            workspace_id=current_tenant_workspace_id(),
+            loan_id__in=loans.values("pk"),
+            state="COMPLETED",
+            loan_event__isnull=True,
+            current_state_sale__effective_date=end.isoformat(),
+        ).select_related("loan__borrower")
+        if daily
+        else PawnLoanAuction.objects.none()
+    )
     if (
         events.count()
         + included_payments.count()
@@ -873,6 +913,7 @@ def _daybook(loans, start, end, page, export):
         + renewals.count()
         + auction_remittances.count()
         + auction_surplus.count()
+        + auction_sales.count()
         > DETAIL_EXPORT_LIMIT
     ):
         raise ValueError(
@@ -888,7 +929,20 @@ def _daybook(loans, start, end, page, export):
         auction_remittances.iterator(chunk_size=BATCH_SIZE),
         auction_surplus.iterator(chunk_size=BATCH_SIZE),
         daybook_sources=sources,
+        include_recorded_date=daily,
     )
+    for sale in auction_sales.iterator(chunk_size=BATCH_SIZE):
+        row = _daybook_row(
+            sale.loan,
+            end,
+            f"Auction sale {sale.auction_number}",
+            LoanCash(
+                note="Collateral disposal. See the auction remittance for the receipt."
+            ),
+        )
+        cells = row["cells"]
+        row["cells"] = (*cells[:2], timezone.localdate(sale.completed_at), *cells[2:])
+        sources.append((end, 6, sale.pk, row))
     if len(sources) > DETAIL_EXPORT_LIMIT:
         raise ValueError(
             "This cash daybook exceeds 10,000 source rows. Narrow the filters or date range."
@@ -897,7 +951,9 @@ def _daybook(loans, start, end, page, export):
     selected, page_obj = _paged(sources, page, export)
     rows = [row for _, _, _, row in selected]
     warnings = []
-    current_state_activity = _current_cash_outside_report(start, end, payments, releases)
+    current_state_activity = _current_cash_outside_report(
+        start, end, payments, releases
+    )
     if current_state_activity:
         warnings.append(CURRENT_CASH_WARNING)
     if any(missing.values()):
@@ -912,10 +968,11 @@ def _daybook(loans, start, end, page, export):
         totals[field] if not current_state_activity and not missing[field] else None
     )
     return _result(
-        "cash_daybook",
+        "daily" if daily else "cash_daybook",
         (
             "Loan",
             "Business date",
+            *(("Recorded date",) if daily else ()),
             "Borrower",
             "Source event",
             "Cash in (INR)",
@@ -928,10 +985,18 @@ def _daybook(loans, start, end, page, export):
             "Evidence",
         ),
         rows,
-        scope=f"{start} to {end}, inclusive. Knowledge date {timezone.localdate()}. Corrected historical facts restate their original date; superseded sources remain visible without duplicate cash. Upfront deductions are not cash inflows. Ordinary loans only; excludes Khata, business expenses and funding accounts. No opening/closing cash balance is asserted.",
+        scope=(
+            (
+                f"Business date {end}. Recorded date is when the source row was saved in this Workspace. "
+                if daily
+                else f"{start} to {end}, inclusive. "
+            )
+            + f"Knowledge date {timezone.localdate()}. Corrected historical facts restate their original date; superseded sources remain visible without duplicate cash. Upfront deductions are not cash inflows. Ordinary loans only; excludes Khata, business expenses and funding accounts. No opening/closing cash balance is asserted."
+        ),
         totals=(
             "Complete totals",
             "",
+            *(("",) if daily else ()),
             "",
             "",
             *(complete(key) for key in CASH_FIELDS),

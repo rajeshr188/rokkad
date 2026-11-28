@@ -35,6 +35,7 @@ from apps.tenant_apps.loans.selectors import (
 )
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.loans.selectors.owner_reports import (
+    DAILY_ACTIVITY_SECTION,
     OWNER_REPORT_SECTIONS,
     get_owner_report,
 )
@@ -43,7 +44,7 @@ from apps.tenant_apps.loans.services.loan_report_jobs import needs_preparation
 
 REPORT_EXPORT_SECTIONS = (
     ("active", "Active loans"),
-    ("daily", "Daily disbursals / repayments"),
+    DAILY_ACTIVITY_SECTION,
     ("interest_due", "Interest due"),
     ("overdue", "Overdue loans"),
     ("releases_renewals", "Releases / renewals"),
@@ -58,7 +59,7 @@ REPORT_EXPORT_FORMATS = (("csv", "CSV"), ("xlsx", "XLSX"), ("pdf", "PDF"))
 REPORT_SECTIONS = (
     ("portfolio", "Loan balances"),
     ("summary", "Portfolio summary"),
-    ("daily", "Daily activity"),
+    DAILY_ACTIVITY_SECTION,
     ("issues", "Integrity findings"),
     ("license_expiry", "License expiry"),
     ("accruals", "Finalized accruals"),
@@ -80,11 +81,12 @@ def pawn_loan_reports(request):
     section = request.GET.get("section", "portfolio")
     if section not in dict(REPORT_SECTIONS):
         raise Http404("Unknown report section.")
+    owner_section = _uses_owner_report(request, section)
     query = (
         (request.GET.get("q") or "").strip()[:200] if section == "statements" else ""
     )
     status = 200
-    if section in dict(OWNER_REPORT_SECTIONS):
+    if owner_section:
         form = OwnerReportForm(request.GET, workspace=request.loans_workspace)
         context = {"owner_form": form, "as_of_date": as_of_date}
         if form.is_valid():
@@ -142,7 +144,7 @@ def pawn_loan_reports(request):
             "query": query,
             "pagination_query": (
                 _owner_query(request, as_of_date)
-                if section in dict(OWNER_REPORT_SECTIONS)
+                if owner_section
                 else urlencode(
                     {"section": section, "as_of": as_of_date.isoformat(), "q": query}
                 )
@@ -157,7 +159,7 @@ def pawn_loan_reports(request):
             "report_export_formats": REPORT_EXPORT_FORMATS,
         }
     )
-    if section in dict(OWNER_REPORT_SECTIONS):
+    if owner_section:
         context["owner_downloads"] = [
             (
                 label,
@@ -191,7 +193,7 @@ def pawn_loan_reports(request):
 def pawn_loan_report_export(request, section, export_format):
     as_of_date = _report_as_of_date(request)
     try:
-        if section in dict(OWNER_REPORT_SECTIONS):
+        if _uses_owner_report(request, section):
             form = OwnerReportForm(request.GET, workspace=request.loans_workspace)
             if not form.is_valid():
                 return HttpResponse(
@@ -301,6 +303,13 @@ def _owner_query(request, on):
     values.pop("page", None)
     values["as_of"] = on.isoformat()
     return values.urlencode()
+
+
+def _uses_owner_report(request, section):
+    return section in dict(OWNER_REPORT_SECTIONS) or (
+        section == DAILY_ACTIVITY_SECTION[0]
+        and current_state_lending_enabled(request.loans_workspace)
+    )
 
 
 def _owner_scope(request, form, report):
