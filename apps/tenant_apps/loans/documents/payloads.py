@@ -74,11 +74,16 @@ class DocumentPayload:
     fields: tuple[DocumentField, ...]
     sections: tuple[DocumentSection, ...] = ()
     media: tuple[DocumentMedia, ...] = ()
+    fixed_layout_exclusions: tuple[str, ...] = ()
 
     @property
     def details(self):
         """Fixed-renderer compatibility view over the typed field registry."""
-        return tuple((field.label, field.value) for field in self.fields)
+        return tuple(
+            (field.label, field.value)
+            for field in self.fields
+            if field.key not in self.fixed_layout_exclusions
+        )
 
 
 class PawnLoanDocumentProjectionBuilder:
@@ -391,18 +396,13 @@ class PawnLoanDocumentProjectionBuilder:
 
     @classmethod
     def _current_state_ticket(cls, loan):
-        register = (
-            (("Register", loan.series.pawn_display_name),)
-            if loan.sequence_number is not None
-            else ()
-        )
         details = cls._identity_rows(loan) + (
             ("Document", "Current loan record"),
             ("Record basis", "Current-state loan"),
             ("Loan source ID", f"PawnLoan:{loan.pk}"),
             ("Borrower source ID", f"Party:{loan.borrower_id}"),
             ("Official loan number", loan.loan_number),
-            *register,
+            ("Register", loan.series.pawn_display_name),
             ("Loan date", loan.loan_date),
             ("Borrower", f"{loan.borrower.display_name} ({loan.borrower.party_code})"),
             ("Principal", cls._money(loan.principal_amount)),
@@ -429,6 +429,9 @@ class PawnLoanDocumentProjectionBuilder:
             cls._verification(loan, cls.current_state_ticket_source(loan)),
             details,
             (("Collateral", rows),),
+            fixed_layout_exclusions=(
+                ("loan.register",) if loan.sequence_number is None else ()
+            ),
         )
 
     @classmethod
@@ -1545,7 +1548,15 @@ class PawnLoanDocumentProjectionBuilder:
 
     @classmethod
     def _payload(
-        cls, document_type, title, file_name, verification, details, sections=()
+        cls,
+        document_type,
+        title,
+        file_name,
+        verification,
+        details,
+        sections=(),
+        *,
+        fixed_layout_exclusions=(),
     ):
         unknown_fields = [
             label for label, _value in details if label not in cls.FIELD_KEYS
@@ -1575,6 +1586,7 @@ class PawnLoanDocumentProjectionBuilder:
                 )
                 for heading, rows in sections
             ),
+            fixed_layout_exclusions=fixed_layout_exclusions,
         )
 
     @staticmethod

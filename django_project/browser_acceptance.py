@@ -625,12 +625,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(
                     page.get_by_role("button", name="Save Loan", exact=True)
                 ).to_be_visible()
-                nav = page.get_by_role(
-                    "navigation", name="Workspace navigation", include_hidden=True
-                )
-                loans_link = nav.get_by_role(
-                    "link", name="Loans", exact=True, include_hidden=True
-                )
+                loans_link = page.locator(
+                    "#sidebarOffcanvas a.workspace-nav-link"
+                ).filter(has_text=re.compile(r"^\s*Loans\s*$"))
                 expect(loans_link).to_have_class(re.compile(r"\bactive\b"))
                 for field, value in {
                     "description": "Fictional gold chain",
