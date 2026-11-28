@@ -132,7 +132,13 @@ def models(version=1):
         if version < 4 and label == "loans.LoanMonitoringPolicy":
             actual -= {"scope_action", "replaces_scheduled"}
         if label == "loans.LoanNumberSequence":
-            actual -= {"starting_number", "live_start_date", "skipped_earlier_numbers"}
+            actual -= {
+                "starting_number",
+                "live_start_date",
+                "skipped_earlier_numbers",
+                "chronological",
+                "minimum_number",
+            }
         require(
             actual == set(ROWS[label]),
             "Business setup schema changed; review the published profile before export/restore.",
@@ -142,6 +148,10 @@ def models(version=1):
 
 def encode_row(label, obj, version=1):
     if label == "loans.LoanNumberSequence":
+        require(
+            not obj.chronological and obj.minimum_number == 1,
+            "This package cannot preserve chronological ticket settings. Use Business Data or full recovery.",
+        )
         require(
             obj.starting_number is None,
             "This package cannot preserve a live starting boundary. Use Business Data and configure the destination series.",
@@ -218,6 +228,12 @@ def validate_tables(tables, version=1):
 
 
 def export_setup(*, workspace_id, actor, save_file, version=1):
+    from apps.tenant_apps.loans.models import PawnLendingSettings
+
+    require(
+        not PawnLendingSettings.objects.filter(workspace_id=workspace_id).exists(),
+        "This package cannot preserve saved current lending defaults. Use full recovery.",
+    )
     require(
         version >= 5 or not needs_version_five(workspace_id),
         "Independent entry preferences need business setup profile 5.",
@@ -318,6 +334,8 @@ def restore_setup(
                 values[key] = value
             if label == "loans.LoanLicense":
                 values["is_active"] = False
+            if label == "loans.LoanNumberSequence":
+                values.update(chronological=False, minimum_number=1)
             if version < 3 and label == "loans.LoanMonitoringPolicy":
                 # Older contracts mean preserve the saved loan method; do not
                 # let a later model default reinterpret that published meaning.
