@@ -1568,6 +1568,80 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
     def test_owner_ui_releases_to_borrower_after_ticket_loss(self):
         self._owner_ui_completes_loan_journey(lost_ticket=True)
 
+    def test_portfolio_breakdowns_follow_accepted_balance_and_inventory(self):
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from apps.tenant_apps.loans.selectors.portfolio_analysis import get_portfolio_analysis
+        from .test_statutory_notices import on_day
+
+        self.start_active_trial()
+        sections = {
+            "license_totals": 2,
+            "series_totals": 2,
+            "maturity": 2,
+            "year_totals": 6,
+        }
+
+        def principal(section, on=self.today):
+            report = get_portfolio_analysis(section=section, as_of_date=on)
+            return report["totals"][sections[section]], report["incomplete_count"]
+
+        before = {section: principal(section) for section in sections}
+        day_before = self.today - timedelta(days=1)
+        unavailable_before = principal("series_totals", day_before)[1]
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        self.assertEqual(principal("series_totals", day_before)[1], unavailable_before + 1)
+        record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=loan.current_balance.revision,
+            recognize_interest=False,
+        )
+        self.assertFalse(loan.loan_events.exists())
+        position = get_current_loan_position(loan.pk, as_of_date=self.today)
+        self.assertEqual(position.principal_outstanding, 400)
+        for section in sections:
+            with self.subTest(section=section):
+                self.assertEqual(
+                    principal(section),
+                    (before[section][0] + position.principal_outstanding, before[section][1]),
+                )
+        borrower = get_owner_report(
+            section="borrower_concentration",
+            as_of_date=self.today,
+            query=loan.loan_number,
+        )
+        self.assertEqual(borrower["rows"][0]["cells"][2:4], (400, position.recorded_interest_outstanding))
+        with on_day(position.maturity_date):
+            upcoming = get_owner_report(
+                section="upcoming_maturities",
+                as_of_date=position.maturity_date,
+                query=loan.loan_number,
+            )
+        self.assertEqual(upcoming["rows"][0]["cells"][2:5], (position.maturity_date, 0, 400))
+
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        report_url = reverse("workspace_loans:pawn_loan_reports", args=[self.tenant.slug])
+        inventory = client.get(report_url, {"section": "collateral_totals"})
+        self.assertEqual(inventory.status_code, 200)
+        group = next(row for row in inventory.context["analysis"]["rows"] if row["filters"] == {
+            "metal": "GOLD", "custody_state": "IN_VAULT", "loan_state": "ACTIVE",
+        })
+        listed = client.get(group["url"])
+        self.assertContains(listed, loan.loan_number)
+        self.assertEqual(listed.context["table"].paginator.count, group["cells"][1])
+        years = client.get(report_url, {"section": "year_totals"})
+        year = next(row for row in years.context["analysis"]["rows"] if row["cells"][0] == str(self.today.year))
+        directory = client.get(year["url"])
+        self.assertEqual(directory.context["page_obj"].paginator.count, year["cells"][1])
+        export_url = reverse(
+            "workspace_loans:pawn_loan_report_export",
+            args=[self.tenant.slug, "series_totals", "csv"],
+        )
+        self.assertContains(client.get(export_url), "Principal outstanding")
+
     def test_cash_reports_reconcile_current_state_payout_receipt_and_void(self):
         from apps.tenant_apps.loans.selectors.business_overview import get_daily_counter_activity
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
