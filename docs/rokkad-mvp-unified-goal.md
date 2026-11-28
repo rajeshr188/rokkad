@@ -427,6 +427,15 @@ fields and collateral table. Confirm alignment on the actual JCL and JSK
 printers before the release. Form E now prints a single item's rate without
 a leading item number. The separate JCL loan-media recovery rehearsal
 still needs its protected database and media pair.
+
+The authenticated New Loan journey on `3a0c6faa` issued a fictional ticket
+in each restored lending Workspace through the ordinary PDF route. JCL
+issued one A4 landscape page, JSK two A5 portrait pages, and Lakshmi two A4
+portrait pages under their saved layouts. Reprint returned the original PDF
+bytes with the same issue ID and stored hash in every case. All test writes
+rolled back. A separate query found the original 47,862 loans and no test
+borrower in the restored database.
+
 The 47-test counter batch found one stale assertion for the old ticket
 preview wording. The corrected test checks the automatic register label and
 assignment on save. It passed a five-test rerun with both Chromium layouts
