@@ -1308,7 +1308,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(
             response, "Current-state loan activity falls in this period."
         )
-        next_day = self.today + timedelta(days=1)
+        next_day = (self.today.replace(day=28) + timedelta(days=4)).replace(day=1)
         with on_day(next_day):
             payment = record_current_state_payment(
                 loan.pk,
@@ -1325,7 +1325,38 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 start_date=next_day,
                 query=loan.loan_number,
             )
-            self.assertIsNone(receipts_only["totals"][4])
+            self.assertEqual(receipts_only["totals"][4:9], (100, 0, 100, 0, 0))
+            self.assertIn("Payment receipt", receipts_only["rows"][0]["cells"][3])
+            self.assertFalse(receipts_only["warnings"])
+            export = client.get(
+                url, {"q": loan.loan_number, "as_of": next_day, "from_date": next_day}
+            )
+            self.assertContains(export, f"Payment receipt #{payment.pk}")
+            monthly = get_owner_report(
+                section="monthly_business", as_of_date=next_day, query=loan.loan_number
+            )
+            amounts = {row["cells"][0]: row["cells"][1] for row in monthly["rows"]}
+            self.assertEqual(amounts["Actual cash received"], 100)
+            self.assertEqual(amounts["Actual cash paid"], 0)
+        void_day = next_day + timedelta(days=1)
+        with on_day(void_day):
+            loan.current_balance.refresh_from_db()
+            void_current_state_payment(
+                payment.pk,
+                actor=self.actor,
+                reason="Receipt needs cash reconciliation",
+                expected_revision=loan.current_balance.revision,
+            )
+            unresolved = get_owner_report(
+                section="cash_daybook",
+                as_of_date=void_day,
+                start_date=next_day,
+                query=loan.loan_number,
+            )
+            self.assertEqual([row["cells"][1] for row in unresolved["rows"]], [next_day, void_day])
+            self.assertIsNone(unresolved["totals"][4])
+            self.assertIsNone(unresolved["totals"][5])
+            self.assertIn("actual cash resolution is unconfirmed", unresolved["rows"][1]["cells"][-1])
 
     def test_overdue_queue_uses_the_accepted_balance_and_contractual_maturity(self):
         from dateutil.relativedelta import relativedelta
@@ -1615,16 +1646,30 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertEqual(payment.total_paid, recovery)
             from types import SimpleNamespace
 
+            from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
             from apps.tenant_apps.loans.selectors.pledge_activity import daily_activity
             from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
 
             form_e = pledge_book_report(
-                workspace=self.tenant, actor=self.actor, license_id=loan.license_id, series_id=loan.series_id,
-                start=self.today, end=self.today, cutoff=sale_date,
+                workspace=self.tenant,
+                actor=self.actor,
+                license_id=loan.license_id,
+                series_id=loan.series_id,
+                start=self.today,
+                end=self.today,
+                cutoff=sale_date,
             )
-            register_row = next(row for row in form_e.entries if row["loan_id"] == loan.pk)
+            register_row = next(
+                row for row in form_e.entries if row["loan_id"] == loan.pk
+            )
             self.assertIn(f"Auction sale; {auction.auction_number}", register_row["closures"])
             self.assertFalse(register_row["payments"])
+            cash_daybook = get_owner_report(
+                section="cash_daybook", as_of_date=receipt_date, start_date=receipt_date,
+                query=loan.loan_number,
+            )
+            self.assertFalse(cash_daybook["rows"])
+            self.assertIsNone(cash_daybook["totals"][4])
             book = SimpleNamespace(workspace=self.tenant, series=loan.series)
             sale_activity = daily_activity(book, actor=self.actor, start=sale_date, end=sale_date, basis="business")
             self.assertEqual(sum(f"Auction sale {auction.auction_number}" in row["detail"] for row in sale_activity), 1)
@@ -1684,6 +1729,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from django.db import DatabaseError, connection, transaction
 
         from apps.tenant_apps.loans.models import PawnLoanAuction
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from apps.tenant_apps.loans.services.auction_surplus import auction_surplus_position, record_auction_surplus
         from apps.tenant_apps.loans.services.pawn_auctions import PawnAuctionError
 
@@ -1726,6 +1772,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         with self.assertRaisesMessage(PawnAuctionError, "Confirm the surplus is unpaid"):
             record(unclaimed, "DEPOSITED", next_day, amount=105)
         deposit = record(unclaimed, "DEPOSITED", next_day, amount=105, no_demand_confirmed=True)
+        with patch("django.utils.timezone.localdate", return_value=next_day):
+            cash_daybook = get_owner_report(
+                section="cash_daybook", as_of_date=next_day, start_date=next_day,
+                query=unclaimed.loan.loan_number,
+            )
+        self.assertIsNone(cash_daybook["totals"][5])
         self.assertEqual(auction_surplus_position(unclaimed)["outstanding"], 0)
         self.assertNotIn("AUTHORITY_NOTIFIED", auction_surplus_position(unclaimed)["events"])
         record(unclaimed, "AUTHORITY_NOTIFIED", next_day)
