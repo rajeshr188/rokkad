@@ -736,6 +736,15 @@ class LoanHistoryTests(LoanHistoryFixture):
             response = client.post(export, csrf)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(parse(response.content), document())
+            with override_settings(
+                SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
+                CURRENT_STATE_LENDING_ENABLED=True,
+                CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[self.a.slug],
+            ):
+                retained = client.get(url)
+                self.assertContains(retained, "Source timeline")
+                self.assertContains(retained, "Export canonical JSONL")
+                self.assertEqual(parse(client.post(export, csrf).content), document())
 
     def test_closed_history_exports_and_imports_into_other_workspace(self):
         from apps.tenant_apps.loans.services.history_export import export_history

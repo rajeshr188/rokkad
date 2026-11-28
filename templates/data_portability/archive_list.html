@@ -22,5 +22,5 @@
 <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
 {% if page.has_next %}<a class="btn btn-outline-secondary" href="?page={{ page.next_page_number }}&amp;q={{ query|urlencode }}">Next</a>{% endif %}
 </nav>{% endif %}
-{% if can_import %}<details class="mt-4"><summary>Historical import tools</summary><p class="mt-2 small">Existing migrated records are already retained. This tool adds a separately prepared closed-loan record for review.</p><a href="{% url 'workspace_portability:archive_upload' workspace_slug=request.workspace.slug %}">Upload historical evidence for review</a></details>{% endif %}
+{% if can_import and request.legacy_import_read_only %}<p>Import new records in <a href="{% url 'workspace_portability:simple_business_exchange' request.workspace.slug %}">Business Data</a>.</p>{% elif can_import %}<details class="mt-4"><summary>Historical import tools</summary><p class="mt-2 small">Existing migrated records are already retained. This tool adds a separately prepared closed-loan record for review.</p><a href="{% url 'workspace_portability:archive_upload' workspace_slug=request.workspace.slug %}">Upload historical evidence for review</a></details>{% endif %}
 {% endblock %}

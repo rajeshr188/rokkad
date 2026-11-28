@@ -169,6 +169,11 @@ overview were retired. Existing SQL guards and migration files are intact.
 All 45 focused PostgreSQL tests passed on a fresh database. The current
 documentation link scan, archive integrity and import boundaries passed.
 
+Older import reviews now display saved evidence without controls that
+the current-state Business Data rollout blocks. Retained source exports
+and the existing compatibility import paths remain available. All 60
+focused PostgreSQL checks passed.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

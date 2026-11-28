@@ -559,3 +559,25 @@ stashes. Nine branch tips are reachable from cached `origin/main`.
 The other tips require an integration or preservation decision before
 retirement. The primary checkout remains the development entry point.
 The compatibility checkout remains available for release recovery.
+
+The older guided import, staged archive, opening, history, file restore
+and Party bundle reviews now display reference information when the
+current-state workbook is enabled. They omit preparation, confirmation
+and cancellation controls that the server already rejects. The retained
+source document directory points eligible importers to Business Data.
+Saved reconciliation, original evidence and authorized exports remain
+available through their existing routes.
+
+All 60 focused PostgreSQL checks passed. The request journeys reopened
+saved import pages under the current-state settings and confirmed the old
+controls were hidden. The suite exercised the legacy import actions with
+the settings off, direct blocked requests, and retained archive and loan
+history exports with the settings on.
+
+The command audit distinguished ordinary workbook and worker operations
+from retained recovery. The reviewed Linode replay, source-media copy,
+source Party preparation and opening/servicing restore commands process
+formats or evidence outside the ordinary XLSX contract. Workspace-wide
+current-state conversion still serves the unconverted balance cohort.
+These entry points need evidence that their recovery and migration
+responsibilities are covered before they can be retired.

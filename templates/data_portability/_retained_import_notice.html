@@ -1,0 +1,3 @@
+{% if request.legacy_import_read_only %}
+<p class="alert alert-info">This import is available for reference. To import new records, open <a href="{% url 'workspace_portability:simple_business_exchange' request.workspace.slug %}">Business Data</a>.</p>
+{% endif %}

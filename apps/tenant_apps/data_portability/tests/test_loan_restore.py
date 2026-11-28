@@ -210,6 +210,15 @@ class LoanFileRestoreTests(OpeningRestoreTests):
             self.assertContains(page, 'Confirm loan import')
             self.assertFalse(m.PawnLoan.objects.exists())
             token = page.context['approval']
+            with override_settings(
+                SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
+                CURRENT_STATE_LENDING_ENABLED=True,
+                CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[self.b.slug],
+            ):
+                retained = self.client.get(response.url)
+                self.assertContains(retained, "Reconciliation")
+                self.assertContains(retained, "Customer source reference")
+                self.assertNotContains(retained, "Confirm loan import")
             done = self.client.post(response.url, {'action':'commit','approval':token,'confirmed':'yes'})
             self.assertEqual(done.status_code, 302)
             self.assertContains(self.client.get(done.url), 'The supported records were restored')

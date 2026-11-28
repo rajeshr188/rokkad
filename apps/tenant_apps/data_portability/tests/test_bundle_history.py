@@ -165,6 +165,15 @@ class BundleHistoryTests(PortabilityFixture):
         self.assertContains(response, "saved page can be reopened")
         self.assertIn("no-store", response["Cache-Control"])
         receipt = response.context["receipt"]
+        with override_settings(
+            SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
+            CURRENT_STATE_LENDING_ENABLED=True,
+            CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[self.b.slug],
+        ):
+            retained = client.get(url)
+            self.assertContains(retained, "Awaiting review")
+            self.assertNotContains(retained, "Generate combined preview")
+            self.assertNotContains(retained, "Cancel all unfinished profiles")
         self.assertEqual(client.post(url, {"action": "preview"}).status_code, 403)
         response = client.post(url, {"action": "preview", "receipt": receipt, "role_type_0": "CUSTOMER",
             "csrfmiddlewaretoken": client.cookies["csrftoken"].value})

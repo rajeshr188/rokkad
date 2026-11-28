@@ -82,7 +82,7 @@ urlpatterns = [
     ),
     path(
         "history-archive/",
-        workspace_view(loan_archive_views.listing),
+        legacy_import_view(loan_archive_views.listing),
         name="archive_list",
     ),
     path(
