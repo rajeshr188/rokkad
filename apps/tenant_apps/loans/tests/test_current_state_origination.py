@@ -236,6 +236,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
     )
     def test_top_up_renewal_reviews_cash_retains_pledge_and_retries_once(self):
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
         from apps.tenant_apps.loans.services.chronological_issuance import (
             enable_chronological_tickets,
         )
@@ -391,6 +392,23 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(row[0], source.loan_number)
         self.assertEqual(source_report["totals"], combined["totals"])
         self.assertEqual(successor_report["totals"][4:11], (0,) * 7)
+        book = pledge_book_report(
+            workspace=self.tenant,
+            actor=self.actor,
+            license_id=source.license_id,
+            start=self.today,
+            end=self.today,
+            cutoff=self.today,
+        )
+        entries = {entry["loan_id"]: entry for entry in book.entries}
+        self.assertIn(
+            "collateral retained in successor pledge", entries[source.pk]["closures"]
+        )
+        self.assertIn(
+            f"Renewal {renewal.renewal_number}; principal carried Rs 490, actual net top-up paid Rs 75.",
+            entries[successor.pk]["warnings"],
+        )
+        self.assertFalse(entries[successor.pk]["payments"])
         self.assertIn(source.loan_number, successor_report["rows"][0]["cells"][-1])
         origin = successor.change_log.get(event_kind="CURRENT_STATE_ORIGINATED")
         self.assertNotIn("payout", origin.metadata)
@@ -706,10 +724,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertEqual(PawnLoanCurrentBalance.objects.get(loan=loan).total_due, 0)
 
     def test_origination_creates_current_rows_without_lifecycle_evidence(self):
+        import fitz
         from django.db import DatabaseError, connection, transaction
 
+        from apps.tenant_apps.loans.documents.pledge_book import render_pledge_book
         from apps.tenant_apps.loans.models import PawnLendingSettings, PawnLoanFeePolicy
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
 
         PawnLendingSettings.objects.create(
             workspace=self.tenant,
@@ -750,6 +771,33 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             section="cash_daybook", as_of_date=self.today, query=loan.loan_number
         )
         self.assertEqual(cash["totals"][4:11], (0, 475, 0, 0, 0, 10, 15))
+        month = get_owner_report(
+            section="monthly_business", as_of_date=self.today, query=loan.loan_number
+        )
+        figures = {row["cells"][0]: row["cells"][1] for row in month["rows"]}
+        self.assertEqual(figures["Actual cash paid"], 475)
+        self.assertEqual(figures["Interest withheld at payout"], 10)
+        self.assertEqual(figures["Fees withheld at payout"], 15)
+        register = pledge_book_report(
+            workspace=self.tenant,
+            actor=self.actor,
+            license_id=loan.license_id,
+            start=self.today,
+            end=self.today,
+            cutoff=self.today,
+        )
+        entry = next(entry for entry in register.entries if entry["loan_id"] == loan.pk)
+        self.assertEqual(entry["principal"], "Rs 500")
+        self.assertIn(
+            "Original net cash paid Rs 475. The payout withheld Rs 10 in advance interest and Rs 15 in fees.",
+            entry["warnings"],
+        )
+        self.assertFalse(entry["payments"])
+        with fitz.open(stream=render_pledge_book(register), filetype="pdf") as pdf:
+            self.assertIn(
+                "Original net cash paid Rs 475",
+                "\n".join(page.get_text() for page in pdf),
+            )
         with transaction.atomic(), connection.cursor() as cursor:
             cursor.execute(
                 "CREATE ROLE payout_guard_test NOLOGIN NOSUPERUSER NOBYPASSRLS"
@@ -1867,6 +1915,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             get_daily_counter_activity,
         )
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
         from .test_statutory_notices import on_day
 
         self.start_active_trial()
@@ -1906,6 +1955,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(response, "Loan payout")
         next_day = (self.today.replace(day=28) + timedelta(days=4)).replace(day=1)
         entered_on = next_day + timedelta(days=1)
+        register_filters = dict(
+            workspace=self.tenant,
+            actor=self.actor,
+            license_id=loan.license_id,
+            start=self.today,
+            end=self.today,
+        )
         with on_day(entered_on):
             payment = record_current_state_payment(
                 loan.pk,
@@ -1939,6 +1995,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             amounts = {row["cells"][0]: row["cells"][1] for row in monthly["rows"]}
             self.assertEqual(amounts["Actual cash received"], 100)
             self.assertEqual(amounts["Actual cash paid"], 0)
+            register = pledge_book_report(**register_filters, cutoff=entered_on)
+            entry = next(entry for entry in register.entries if entry["loan_id"] == loan.pk)
+            self.assertIn(
+                f"{next_day:%d/%m/%Y} Payment: Rs 100 (principal Rs 100, interest Rs 0, fees Rs 0); receipt {payment.pk}",
+                entry["payments"],
+            )
             with self.settings(
                 CURRENT_STATE_LENDING_ENABLED=True,
                 CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[self.tenant.slug],
@@ -1988,6 +2050,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             self.assertIsNone(unresolved["totals"][4])
             self.assertIsNone(unresolved["totals"][5])
+            month = get_owner_report(
+                section="monthly_business",
+                as_of_date=void_day,
+                query=loan.loan_number,
+            )
+            figures = {row["cells"][0]: row["cells"][1] for row in month["rows"]}
+            self.assertIsNone(figures["Actual cash received"])
+            self.assertIsNone(figures["Net recorded cash movement"])
+            register = pledge_book_report(**register_filters, cutoff=void_day)
+            entry = next(entry for entry in register.entries if entry["loan_id"] == loan.pk)
+            self.assertTrue(entry["payments"].startswith(f"VOID {next_day:%d/%m/%Y}"))
+            self.assertIn(f"receipt {payment.pk}", entry["payments"])
             self.assertIsNone(
                 get_daily_counter_activity(workspace=self.tenant)["total"]
             )
@@ -3627,6 +3701,19 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertIn(
             "payout and deductions are unconfirmed", report["rows"][0]["cells"][-1]
         )
+        register = client.get(
+            reverse("workspace_loans:pledge_book_preview", args=[self.tenant.slug]),
+            {
+                "license": loan.license_id,
+                "series": loan.series_id,
+                "start": day,
+                "end": day,
+                "cutoff": self.today,
+            },
+        )
+        self.assertContains(register, "H-0007")
+        self.assertContains(register, "Original cash payout and deductions are unconfirmed")
+        self.assertNotContains(register, "Original net cash paid")
         self.assertContains(client.get(saved.url), "Original payout deductions")
         self.assertContains(client.get(saved.url), "Agreed interest calculation rules")
         self.assertEqual(

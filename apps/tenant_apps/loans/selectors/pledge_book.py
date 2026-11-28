@@ -38,6 +38,7 @@ from apps.tenant_apps.loans.models import (
 from apps.tenant_apps.loans.documents.display import display_date, display_money
 from apps.tenant_apps.loans.services.action_access import require_workspace_action
 from apps.tenant_apps.loans.services.opening_evidence import read_opening_evidence
+from .loan_cash import current_payout_cash
 
 MAX_ENTRIES = 100
 MAX_WORKING_ENTRIES = 10000
@@ -301,6 +302,23 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         warnings.append(
             "Review the accepted agreement and article particulars against the source. Earlier receipts may be incomplete."
         )
+        preceding = getattr(loan, "origin_renewal", None)
+        if preceding and preceding.is_current_state:
+            net = preceding.valuation_snapshot.get("net_cash_paid_to_customer")
+            warnings.append(
+                f"Renewal {preceding.renewal_number}; principal carried {_money(preceding.source_principal_amount)}, "
+                f"actual net top-up paid {_money(net)}."
+            )
+        else:
+            payout = current_payout_cash(origin)
+            if payout.paid is None:
+                warnings.append(payout.note + ".")
+            else:
+                warnings.append(
+                    f"Original net cash paid {_money(payout.paid)}. "
+                    f"The payout withheld {_money(payout.withheld_interest)} in advance interest "
+                    f"and {_money(payout.withheld_fees)} in fees."
+                )
     else:
         # Retain an explicit row for legacy/native contracts lacking snapshots.
         source = {}
@@ -541,13 +559,6 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
     if successor and successor.is_current_state and successor.renewal_date <= cutoff:
         closures.append(
             f"{display_date(successor.renewal_date)} Renewal {successor.renewal_number}; collateral retained in successor pledge"
-        )
-    preceding = getattr(loan, "origin_renewal", None) if current_origin else None
-    if preceding and preceding.is_current_state:
-        payout = preceding.valuation_snapshot.get("net_cash_paid_to_customer")
-        warnings.append(
-            f"Renewal {preceding.renewal_number}; principal carried {_money(preceding.source_principal_amount)}, "
-            f"actual net top-up paid {_money(payout)}."
         )
     warnings.append(
         "Separate article owner and address not recorded; do not assume the pawner is the owner."

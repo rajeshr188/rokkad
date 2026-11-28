@@ -51,6 +51,12 @@ records when the reports mark totals unavailable. The prescribed cashbook,
 non-loan movements, counted closing cash and filing remain part of the
 branch's operating procedure.
 
+The Form E source notes show confirmed net payout and each upfront deduction
+separately from original principal. Earlier entries without confirmed cash
+show that gap. For a retained-pledge renewal, the notes distinguish carried
+principal from the net top-up. Use the original source documents to resolve
+unavailable amounts before preparing a return.
+
 Use the prescribed cashbook confirmed for the licence. At opening, carry
 forward the previous counted cash. Record each business date, amount,
 direction, payment method and source reference. Use the confirmed payout, paid
