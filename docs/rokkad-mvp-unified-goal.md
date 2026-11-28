@@ -389,8 +389,16 @@ borrower once, displays accepted balances when requested, and opens the
 current-state payment form for accepted loans. Loan detail puts payment,
 release and ticket printing first. Back to results restores the validated
 Workspace search and filters, including after opening a payment form.
-The desktop walkthrough and 45 focused PostgreSQL checks passed. Verify
-these screens at the counter's mobile viewport during the owner walkthrough.
+The desktop walkthrough and 45 focused PostgreSQL checks passed. Chromium
+also checked the borrower list, record and history and the loan list and
+record at 390 px and 1440 px. Filters and both More menus opened with the
+keyboard and let focus move into their controls. The Loans destination stays
+highlighted on current-state loan detail. The owner walkthrough still needs
+the actual counter device and includes physical printing.
+The 47-test counter batch found one stale assertion for the old ticket
+preview wording. The corrected test checks the automatic register label and
+assignment on save. It passed a five-test rerun with both Chromium layouts
+and the filtered-return checks.
 
 The fictional 390px Chromium counter walkthrough covers payout review,
 suggested number and ticket, partial principal payment and receipt, settlement

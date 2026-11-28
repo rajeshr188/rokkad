@@ -1351,7 +1351,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         entry = client.get(
             url, {"series": self.loan.series_id, "numbering_lane": "earlier"}
         )
-        self.assertContains(entry, "Next loan number preview")
+        self.assertContains(entry, "Automatic ticket number")
+        self.assertContains(entry, "Rokkad assigns the next available number in this series when you save.")
+        self.assertNotContains(entry, 'name="sequence_number"')
         self.assertNotContains(entry, "Record an earlier loan")
         self.assertNotContains(entry, "Skip this number")
         setup = client.get(
