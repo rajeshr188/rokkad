@@ -17,6 +17,9 @@ each pledged item stayed in custody. On confirmation, the command locks the
 loan, balance and items. It checks the reviewed revisions, latest release,
 matching custody and exact settlement payment. The same confirmed request
 can be retried. A new closure can issue a new release number after correction.
+Individual handovers use the reviewed balance revision to identify a retry.
+Earlier unreversed handovers still recognize a repeat of their reviewed
+date and revision. A corrected handover requires a fresh review.
 
 Restore accepted principal, interest and fees from the matched settlement.
 Current releases preserve the previous balance date and interest position.

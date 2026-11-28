@@ -96,6 +96,14 @@ passed, including keyboard recovery through payment, correction and release
 in both viewports. The roadmap records the observed control actions and
 the scope of the browser evidence.
 
+The exact-ticket search is now preserved through payoff and ordinary
+release. Staff land on the release memo and any matched settlement receipt
+after saving. A fresh handover after a mistaken-release correction can issue
+a new release number. Repeating the same handover keeps one release.
+Twenty-one PostgreSQL checks and both Chromium journeys passed. Browser
+checks verified keyboard focus on the completion panel, the released
+ticket's receipt and return to the filtered loan list.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

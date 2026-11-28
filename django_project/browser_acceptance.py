@@ -785,6 +785,25 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 self.assertEqual(read_pdf(prior_tickets.last.get_attribute("href")), issued_ticket)
                 capture("02c-issued-ticket-history")
 
+                number = page.get_by_role("heading", level=1).inner_text().split()[0]
+                page.goto(self.live_server_url + self._loan_url("pawn_loan_list"))
+                page.get_by_role("link", name="All statuses", exact=True).click()
+                page.locator("#id_q").fill(number)
+                page.get_by_role("button", name="Search", exact=True).click()
+                result = page.locator("#loan-results").get_by_role("link", name=number, exact=True)
+                expect(result).to_be_visible()
+                expect(result).to_have_attribute("href", re.compile(r"return_to=.*q%3D"))
+                capture("02-search-result")
+                result.click()
+                page.get_by_role("link", name="Check payoff for a date", exact=True).click()
+                page.locator('[name="payoff_date"]').fill(self.today.isoformat())
+                page.get_by_role("button", name="Estimate payoff", exact=True).click()
+                expect(page.get_by_text("No suggestion available for this balance.", exact=False)).to_be_visible()
+                back = page.get_by_role("link", name="Back to results")
+                kept_search = number in back.get_attribute("href")
+                self.assertTrue(kept_search)
+                capture("02-payoff-result")
+
                 page.get_by_role(
                     "link", name="Record payment", exact=True
                 ).first.click()
@@ -860,12 +879,30 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 capture("04-release-review")
                 page.get_by_role("button", name="Confirm payment and release").click()
                 self.assertEqual(read_pdf(ticket.get_attribute("href")), corrected_ticket)
-                page.get_by_role("link", name="Documents & history", exact=True).click()
+                expect(page.get_by_role("heading", name="Release recorded")).to_be_visible()
+                memo = page.get_by_role("link", name="Open release memo", exact=True)
+                expect(memo).to_be_in_viewport()
+                settlement = page.get_by_role("link", name="Open payment receipt", exact=True)
+                expect(settlement).to_be_in_viewport()
+                expect(page.locator("#release-complete")).to_be_focused()
+                page.keyboard.press("Tab")
+                expect(memo).to_be_focused()
+                with fitz.open(
+                    stream=read_pdf(settlement.get_attribute("href")), filetype="pdf"
+                ) as document:
+                    receipt_text = document[0].get_text()
+                    self.assertIn("Amount received\nINR 400", receipt_text)
+                    self.assertIn(number, receipt_text)
+                self.assertIn(number, back.get_attribute("href"))
+                capture("05-after-release-submit")
+                (artifacts / "counter-navigation.json").write_text(json.dumps({
+                    "payoff_kept_ticket_search": kept_search,
+                    "release_memo_visible_after_submit": memo.is_visible(),
+                    "release_receipt_visible_after_submit": settlement.is_visible(),
+                }, indent=2), encoding="utf-8")
                 expect(
                     page.get_by_role("link", name=re.compile(r"^Release (?!memo )"))
                 ).to_be_visible()
-                memo = page.get_by_role("link", name=re.compile(r"^Release memo "))
-                expect(memo).to_be_visible()
                 release_memo = read_pdf(memo.get_attribute("href"))
                 with fitz.open(stream=release_memo, filetype="pdf") as document:
                     self.assertEqual(len(document), 1)
@@ -873,7 +910,11 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     self.assertIn("Authorized pawnbroker signature", memo_text)
                     self.assertIn("Value at release", memo_text)
                     self.assertIn("Not recorded", memo_text)
-                capture("05-closed-documents")
+                completed_url = page.url
+                back.click()
+                expect(page.locator("#id_q")).to_have_value(number)
+                expect(result).to_be_visible()
+                page.goto(completed_url)
                 page.get_by_role("link", name=re.compile(r"^Release (?!memo )")).click()
                 page.get_by_role("link", name="Correct a mistaken release").click()
                 expect(page.get_by_role("heading", name="After correction")).to_be_visible()

@@ -197,7 +197,7 @@ def close_current_state_loan(
     *,
     actor,
     effective_date: date,
-    request_key: str,
+    request_key: str | None,
     expected_revision: int,
     settlement_amount: Decimal | None = None,
     expected_custody_revision: str | None = None,
@@ -217,7 +217,11 @@ def close_current_state_loan(
         raise CurrentStateClosureError("Closure requires an authorized actor.")
     if type(effective_date) is not date:
         raise CurrentStateClosureError("Closure requires its business date.")
-    request_key = str(request_key).strip()
+    individual_handover = request_key is None
+    if individual_handover:
+        request_key = f"current-state-close:{loan_id}:{expected_revision}"
+    else:
+        request_key = str(request_key).strip()
     if not request_key or len(request_key) > 120:
         raise CurrentStateClosureError(
             "Closure requires a request key up to 120 characters."
@@ -315,10 +319,25 @@ def close_current_state_loan(
             raise CurrentStateClosureError(
                 "Enter the agent name and signed declaration reference."
             )
-    existing = PawnLoanRelease.objects.filter(
-        loan=loan, request_key=request_key, loan_event__isnull=True
-    ).first()
+    releases = PawnLoanRelease.objects.filter(loan=loan, loan_event__isnull=True)
+    existing = releases.filter(request_key=request_key).first()
+    if existing is None and individual_handover and loan.state == "CLOSED":
+        legacy = releases.filter(
+            request_key=f"current-state-close:{loan.pk}",
+            reversal__isnull=True,
+            effective_date=effective_date,
+        ).first()
+        if legacy is not None:
+            snapshot = legacy.valuation_snapshot
+            # A saved settlement advances the balance before the release is saved.
+            reviewed_revision = expected_revision + int(bool(snapshot.get("payment_id")))
+            if snapshot.get("balance_revision") == reviewed_revision:
+                existing = legacy
     if existing is not None:
+        if getattr(existing, "reversal", None) is not None:
+            raise CurrentStateClosureError(
+                "That release was corrected. Review the loan and try again."
+            )
         return CurrentStateClosureResult(
             loan=loan, release=existing, already_closed=True
         )
