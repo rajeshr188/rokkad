@@ -241,6 +241,16 @@ Sixty-four PostgreSQL tests passed, covering a backdated receipt, separate
 auction sale and remittance dates, CSV/XLSX/PDF, and the legacy correction
 page used by workspaces outside the current-state rollout.
 
+On the upgraded November 24 restore, an authenticated read-only check of
+`3a0c6faa` compared saved event amounts with each row and total on Cashbook,
+Daily activity and their CSV downloads. JCL matched 13 disbursals and two
+release receipts on November 23. JSK matched six disbursals and six release
+receipts on November 21. Lakshmi matched 13 release receipts on November 23.
+Its 17 disbursals on that day recorded proceeds only. Both reports preserved
+the known receipt amounts and marked the complete cash totals unavailable.
+The owner still needs to reconcile the selected JCL day to the actual till
+or paper cashbook.
+
 The Today and Overdue payments queues use the accepted current-state balance
 at contractual maturity. A part-paid loan is due on its maturity date and
 overdue the next day. Unavailable historical balances go to review. Legacy
