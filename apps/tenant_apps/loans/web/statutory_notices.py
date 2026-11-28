@@ -9,7 +9,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
-from apps.tenant_apps.loans.access import loans_setup_required, loans_workspace_required
+from apps.tenant_apps.loans.access import (
+    LOANS_ADMIN_ACTION,
+    loans_setup_required,
+    loans_workspace_required,
+)
 from apps.tenant_apps.loans.forms_statutory import CatalogueForm, FORMS
 from apps.tenant_apps.loans.documents.display import display_date
 from apps.tenant_apps.loans.models import PawnLoanAuction
@@ -40,7 +44,9 @@ def _style(form):
 @loans_workspace_required
 @require_GET
 def guide(request):
-    return _private(render(request, 'loans/statutory/guide.html'))
+    return _private(render(request, 'loans/statutory/guide.html', {
+        'can_manage_statutory': request.loans_workspace_access.can(LOANS_ADMIN_ACTION),
+    }))
 
 
 @loans_setup_required

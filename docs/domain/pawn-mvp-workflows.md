@@ -25,6 +25,34 @@ or its acceptance is incomplete.
 | Daily cash, returns and inspection · owner | Reconcile actual cash movements to loans and receipts with opening, counted closing and explained differences. Preserve records, requested account copies and required periodic outputs. | **Partial / missing.** Activity reports, Form E paths and workbook exist. The operational cashbook and reconciled Form M are not established by those features. Verify cash vs non-cash, late entry, non-loan movement, print and inspection access. |
 | Exchange, backup and restore · owner/operator | Validate a whole workbook into an empty prepared Workspace. Preserve identifiers/terms and report unknowns. Separately restore attachments and issued documents. | **Partial.** Five-sheet exchange, historical and mapped restore routes exist. Enabled chronological registers validate batch chronology. The `loan_id` column links the Loans, Collateral and Payments sheets. The `loan_number` column preserves the printed ticket. Existing workbooks can supply any unique loan key and use it consistently across those sheets. Verify complete recovery with separate files and settings. |
 
+## 29 November follow-on baseline
+
+The initial findings above describe the pre-MVP implementation. The
+[accepted MVP evidence](../rokkad-mvp-unified-goal.md#production-and-owner-review-on-28-november)
+and [active simplification roadmap](../plans/pawn-product-simplification.md)
+record current work. New Loan supports earlier-loan entry and editable
+number/date suggestions in enabled chronological registers. Existing live
+registers retain legacy numbering. Ordinary Payments preserves issued
+receipts after voiding. Release and renewal have dedicated current-state
+writers, and the current-state loan editor records reviewed corrections.
+Payment replacement, cancellation of a mistakenly issued record and release
+correction need separate workflow verification. An older paper batch
+correction applies only where the original receipt evidence is supported.
+
+The owner report suite separates date-specific loan cash movements from
+balances and withheld deductions. The daybook cannot establish counted
+cash or movements outside pawn lending. Form E has both direct preview
+and saved physical print batches. An administrator can record posted
+auction notices and actual surplus settlement steps. Branch procedures
+for signatures, external forms, filing and legal review are tracked in
+[statutory traceability](pawn-mvp-statutory-traceability.md).
+
+The current business workbook carries related records beyond the initial
+five sheets. Follow the [workbook and restore evidence](../rokkad-mvp-unified-goal.md)
+for supported records, original identifiers and separate private-media
+recovery. Existing import and recovery paths still require a caller and
+data-dependency review before retirement.
+
 Retain Workspace roles, action-specific checks and forced RLS. Keep historical
 readers, Khata, Funding, provider behavior and unrelated capabilities within
 their existing boundaries. Their retirement is not part of this baseline.

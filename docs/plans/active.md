@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-28
+updated: 2026-11-29
 tags: [plans, housekeeping, release, simplification]
 ---
 
@@ -9,10 +9,13 @@ tags: [plans, housekeeping, release, simplification]
 
 The owner accepted the deployed MVP after reviewing JCL on 28 November 2026.
 The [unified Rokkad Cloud MVP roadmap](../rokkad-mvp-unified-goal.md) records
-the verified Phase 10 cleanup. [Status](../STATUS.md) records the production
-release and recovery evidence. No further MVP engineering work is selected.
+the verified Phase 10 cleanup. The [pawn product simplification roadmap](pawn-product-simplification.md)
+tracks the next goal, from statutory completeness and corrections through
+architectural consolidation and integrated review. [Status](../STATUS.md)
+records source, release and recovery evidence.
 
-Use the primary checkout on `main` as the starting point for new work.
+Use the primary checkout on `work/pawn-product-simplification-20261129`
+for this goal. The bulk-release fix has its own local checkpoint.
 The pre-acceptance sequence is preserved in Git at `1d3275fb` and the
 [17 November context archive](../archive/context/2026-11-17/INDEX.md).
 

@@ -1,0 +1,111 @@
+---
+status: active
+owner: project
+updated: 2026-11-29
+tags: [plans, loans, usability, simplification]
+---
+
+# Pawn product simplification
+
+This is the active roadmap for turning the accepted pawn MVP into a product
+an owner can set up and run with minimal training. The [completed MVP roadmap](../rokkad-mvp-unified-goal.md)
+holds the earlier acceptance evidence. The [current-state architecture](../adr/2026-11-21-current-state-lending-architecture.md)
+and [lending defaults](../adr/2026-11-27-current-pawn-lending-defaults.md)
+remain the design contracts.
+
+## Starting baseline
+
+On 29 November 2026 remote `main` resolved to `4e90e0f1`. The last
+verified production release runs source `141bf44b` with Loans migration
+`0131`. Its read-only checks covered JCL, JSK and Lakshmi. The eight active
+registers kept their printed layouts and numbering. The isolated recovery
+restored 48,015 loan records and the exact runtime was recovered separately.
+[Release and recovery record](../STATUS.md#pawn-mvp-closeout-28-november-2026)
+
+Local source includes the closeout documentation at `5dbdf513` and the
+tested bulk-release fix at `8d4116e1`. The fix remains a separate release
+checkpoint. This work uses one branch in the primary checkout. Three
+pre-existing local edits and the separate release recovery checkout are
+retained.
+
+Tracked inventory at the starting revision counted 1,363 files under
+`docs/`, including 293 ADR files, 377 implementation files and 287 archive
+files. Loans has 872 tracked files and 476 Python files outside tests and
+migrations. There are 220 loan HTML templates and 134 migration scripts
+plus package initialization. Counts indicate where to investigate.
+
+| Classification | Current responsibility and evidence to check |
+| --- | --- |
+| Retain | Workspace RLS and authorization, licence/register identities, saved agreements, current balances, actual payments and custody, issued documents and recovery. |
+| Simplify | First-time setup, counter entry, statutory work and operator-facing labels. Compare desktop and mobile journeys with realistic records. |
+| Consolidate | Settings and quote resolution, ordinary correction entry points, portfolio calculations and workbook paths. Trace callers and reconcile outputs before replacing a duplicate. |
+| Complete | Statutory operating procedures and supported outputs, ordinary payment/release corrections, and safe cancellation. Confirm legal or physical dependencies explicitly. |
+| Migrate | Legacy numbered registers and remaining dated lending defaults one scope at a time. Compare dates, issued references, terms, publication and recovery on approved copies before activating. |
+| Retire | Verified unused routes, writers, settings, dependencies and stale guidance after checking dynamic dispatch, migration and recovery responsibilities. |
+| Defer | Irreversible retirement with outstanding dependencies, and prospective charging changes awaiting applicable instruments and qualified review. |
+
+Ordinary New Loan and servicing use the current-state origination, payment
+and closure services. Loan details also expose compatibility paths for
+earlier records. Canonical chronological issue is available per register.
+Legacy numbering remains live. Lending rules resolve Workspace, licence
+and series defaults field by field, while unconverted scopes and fee setup
+still use reviewed dated records. The loan cash daybook, pledge-book
+preview and saved print batches, exceptional-redemption actions, auction
+readiness and surplus recording already exist. Confirm exact coverage
+against the [workflow map](../domain/pawn-mvp-workflows.md) and
+[statutory traceability](../domain/pawn-mvp-statutory-traceability.md).
+
+## Milestones and acceptance
+
+The starting ratings are the owner's qualitative audit. Repeat the same
+assessment in H using comparison evidence from these milestones.
+
+| Area | Starting rating | Comparison evidence |
+| --- | ---: | --- |
+| Repository maintainability | 5/10 | Tracked footprint, live caller inventory and one developer walkthrough of an ordinary change. |
+| Architectural simplicity | 5/10 | Compare active writers, financial representations and compatibility dependencies per workflow. |
+| Loan editing and corrections | 6/10 | Compare successful corrections, actions taken, reconciliation results and error recovery. |
+| Statutory readiness | 6/10 | Traceable requirements, reconciled samples and signed-off external operating procedures. |
+| First-time onboarding | 7/10 | Desktop and mobile walkthroughs from new business to first ticket. |
+| Counter operations | 8/10 | Observed steps to record, find, collect, print and release using realistic fictional records. |
+| Lending terms and settings | 8/10 | Effective values and their origins, inheritance and saved terms after defaults change. |
+| Pawn lending functionality | 8/10 | Normal and exceptional workflows, including dates, custody, auctions and lender authority. |
+| Monitoring and reporting | 8/10 | Reconciled drill-down evidence and measured performance with representative portfolios. |
+| Data portability and recovery | 8/10 | Workbook round trips, failed import rollback and actual independent restore. |
+| Loan numbering | 9/10 | Neighbour bounds, earlier insertion, concurrent issue and parity of retained printed references. |
+
+| Milestone | Status | Acceptance and immediate work |
+| --- | --- | --- |
+| A. Statutory and functional completeness | In progress | Align the application guide with actual statutory workflows, reconcile sample outputs and the cashbook, and map licence, pledge, claimant, auction, inspection and filing coverage. Record each supported manual process and qualified review requirement. |
+| B. Settings and first use | Pending | Owner can complete desktop and mobile setup from business to first issued ticket. Verify effective-value sources, overrides, individual reset, and unchanged terms on earlier loans. |
+| C. Editing and corrections | Pending | Common mistakes have contextual actions. Test date chronology, payment and release reconciliation, genuine-vs-mistaken issuance, identity retention, authorization, retries and concurrent corrections. |
+| D. Counter operations and usability | Pending | Test setup, search, ordinary and historical loans, payoff, servicing, bulk work, reports and exceptional actions on desktop and mobile. Capture clicks, material decisions and validation/recovery before and after. |
+| E. Numbering and lending rules | Pending | Reconcile real register-shaped copies, preserve original dates, labels, PDFs and calculations, verify concurrent issue and workbook recovery, then retire dependencies with no remaining caller. |
+| F. Architecture | Pending | Document one ordinary read/write path per operation. Reconcile monitoring, reports and workbook outputs. Use representative workloads before changing assessment infrastructure. |
+| G. Repository cleanup | Pending | Verify dependency and historical value before retirement. Refresh the inventory and canonical document links. Preserve migration history and verify any proposed forward migration and restore. |
+| H. Integrated review | Pending | Run regression, browser, migration, access, performance and recovery checks. Obtain owner review of sample prints, financial calculations and counter workflows. Publish the evidence, remaining limits and a commercial readiness assessment. |
+
+Rate orders, permitted-charge instruments, the commencement question around
+the 1994 payout provision, and the operative cashbook and return procedure
+stay on the statutory matrix. Preserve original payout records. Product
+release and irreversible production operations require separate authority.
+
+## Milestone A progress
+
+The statutory guide now leads owners from the existing Form E and auction
+workflows to the cash daybook and monthly statement. It describes the
+surplus actions available on a completed sale and the external notice and
+filing steps that still need verification. Workspace members see the
+handover-list link only when they have the administrative permission.
+All 16 statutory-notice tests passed on a freshly migrated disposable
+PostgreSQL 16 database. The suite covers the authenticated guide, the
+scoped report links, member visibility, notice evidence, frozen PDFs and
+cross-Workspace access. The documentation link, archive and application
+boundary checks passed.
+
+The next statutory check is a dated, fictional example that follows one
+advance and its repayments from the business records through the daybook,
+pledge book and period totals. Include an earlier entry, withheld deductions,
+a renewal and a void so that unavailable amounts and non-cash items stay
+visible. Use the reconciled sample to select the smallest useful output
+while the authority confirms the prescribed format and deadline.
