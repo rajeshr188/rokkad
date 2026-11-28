@@ -1,5 +1,5 @@
 ---
-status: active
+status: superseded
 owner: project
 updated: 2026-11-24
 tags: [plans, loans, simplification, monitoring, portability]
@@ -7,6 +7,12 @@ related: [../adr/2026-11-21-current-state-lending-architecture.md, ../constituti
 ---
 
 # Current-state lending transition
+
+> Historical delivery sequence. The
+> [unified Pawn MVP roadmap](../rokkad-mvp-unified-goal.md) owns current
+> implementation and acceptance. The
+> [current-state lending ADR](../adr/2026-11-21-current-state-lending-architecture.md)
+> retains the accepted architecture.
 
 ## Outcome
 
