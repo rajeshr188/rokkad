@@ -391,12 +391,18 @@ class PawnLoanDocumentProjectionBuilder:
 
     @classmethod
     def _current_state_ticket(cls, loan):
+        register = (
+            (("Register", loan.series.pawn_display_name),)
+            if loan.sequence_number is not None
+            else ()
+        )
         details = cls._identity_rows(loan) + (
             ("Document", "Current loan record"),
             ("Record basis", "Current-state loan"),
             ("Loan source ID", f"PawnLoan:{loan.pk}"),
             ("Borrower source ID", f"Party:{loan.borrower_id}"),
             ("Official loan number", loan.loan_number),
+            *register,
             ("Loan date", loan.loan_date),
             ("Borrower", f"{loan.borrower.display_name} ({loan.borrower.party_code})"),
             ("Principal", cls._money(loan.principal_amount)),

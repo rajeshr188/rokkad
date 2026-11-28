@@ -327,6 +327,13 @@ record and its unknown date. Reapplying into the populated destination is refuse
 The 37-test Business Data suite passed. The fixture reconciled Rs 925 outstanding
 principal and Rs 575 in recorded principal payments across both exports.
 
+The separate legacy Business Package formats retain their published setup rows
+and restore legacy counters in their original mode. Their exporter detects
+chronological numbering and saved current lending defaults that the older
+formats cannot represent. Business Data remains available for workbook records
+with prepared destination setup. Full recovery retains the original settings
+and private files.
+
 For real pilot onboarding, prepare each matching licence, register and product
 before applying the workbook. Review chronology per register and retain legacy
 mode where original dates cannot yet be verified. Use full recovery for issued
@@ -433,7 +440,9 @@ Lakshmi's built-in ticket matched pixel for pixel. The four JCL background
 files came from the retained accepted cutover layout bundle. Its package
 hash matched the manifest and all four file hashes matched the published
 production layout. The candidate restores the earlier built-in ticket
-fields and collateral table. Confirm alignment on the actual JCL and JSK
+fields and collateral table. A ticket with an assigned chronological number
+includes the register to distinguish equal ticket numbers. Existing issued
+PDFs still use their archived bytes. Confirm alignment on the actual JCL and JSK
 printers before the release. Form E now prints a single item's rate without
 a leading item number. The separate JCL loan-media recovery rehearsal
 still needs its protected database and media pair.
