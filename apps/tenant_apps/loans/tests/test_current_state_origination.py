@@ -1671,6 +1671,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
 
     def test_ordinary_aggregates_prefer_accepted_current_rows(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
         loan = originate_current_state_loan(self.command(), actor=self.actor)
         PawnLoanCurrentBalance.objects.filter(loan=loan).update(
             principal_outstanding="321.00",
@@ -1689,7 +1692,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(history["active_loans"][0].principal_due, Decimal("321.00"))
         dashboard = get_workspace_pawn_loan_dashboard_summary(workspace=self.tenant)
         self.assertTrue(dashboard["totals_complete"])
-        portfolio = get_pawn_portfolio_summary(as_of_date=self.today)
+        with CaptureQueriesContext(connection) as queries:
+            portfolio = get_pawn_portfolio_summary(as_of_date=self.today)
+        event_reads = [
+            query["sql"] for query in queries
+            if f'FROM "{PawnLoanEvent._meta.db_table}"' in query["sql"]
+        ]
+        self.assertEqual(len(event_reads), 1)
+        self.assertIn(f'"loan_id" IN ({self.loan.pk})', event_reads[0])
         self.assertEqual(portfolio.balance_error_count, 0)
         overview = get_business_overview(workspace=self.tenant)
         self.assertEqual(overview["unavailable_balance_count"], 0)
