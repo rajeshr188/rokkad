@@ -34,7 +34,10 @@ copied into another runtime template directory. No database tables are dropped.
 
 ## Intentionally retained
 
-- django-render-block: active Workspace preference and HTMX rendering helpers.
+- Django renders the Workspace dashboard and its native HTMX partials.
+  During Phase 10, the final `django-render-block` caller switched to
+  Django's template loader in the dashboard test. The regenerated runtime
+  lock removes that package and keeps the other pins.
 - django-filter, django-tables2, django-select2 and HTMX: current application users.
 - django-redis/redis: optional configured cache backend, not a default requirement.
 - Other pinned/transitive packages, including reporting export formats: no broad

@@ -116,7 +116,7 @@ class PawnLoanDocumentService:
             details=payload.details,
             verification_id=payload.verification_id,
             sections=tuple(
-                (section.heading, section.rows) for section in payload.sections
+                (section.heading, section.fixed_rows) for section in payload.sections
             ),
             copy_labels=copy_labels,
             compact_release=payload.document_type == "release_memo",

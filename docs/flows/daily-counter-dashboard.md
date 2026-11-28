@@ -8,9 +8,11 @@ related: [first-loan-setup.md, ../domain/pawn-loan-financial-read-models.md]
 
 # Daily counter dashboard
 
-The explicit Workspace dashboard opens daily work for users with `data.view`.
-It defaults to the first nonempty queue in this order: overdue, due today,
-awaiting disbursal, drafts, schedule review. Every queue's count remains visible.
+The Workspace dashboard opens daily work for users with `data.view`.
+Current-state lending shows overdue payments, payments due today and schedule
+review in the daily queues. When drafts or approved loans remain from the
+previous workflow, open **Older unfinished loans** to review their records. Earlier
+Workspace workflows show the draft and disbursal queues directly.
 Selecting a queue opens its oldest items first, 20 loans per page.
 
 | Queue | Source | Next action |

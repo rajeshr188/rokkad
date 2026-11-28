@@ -20,7 +20,6 @@ django-invitations==2.1.0
 django-money==3.6.0
 django-phonenumber-field==8.0.0
 django-redis==5.4.0
-django-render-block==0.10
 django-select2==8.4.8
 django-storages[s3]==1.14.6
 django-tables2==2.7.0

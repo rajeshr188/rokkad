@@ -33,7 +33,7 @@ class SelectionForm(forms.Form):
 class ConfirmationForm(forms.Form):
     request_key = forms.UUIDField(widget=forms.HiddenInput)
     quote_token = forms.CharField(widget=forms.HiddenInput)
-    paid_by = forms.CharField(max_length=255, label="Paid by")
+    paid_by = forms.CharField(max_length=255, required=False, label="Paid by")
     payment_reference = forms.CharField(
         max_length=100, required=False, label="Payment reference (optional)"
     )
@@ -175,6 +175,7 @@ def create(request, *, closing_context=None):
             ids = [row["loan_id"] for row in evidence["rows"]]
             effective_date = date.fromisoformat(evidence["date"])
             context["closing_settlement_date"] = effective_date
+            header.fields["paid_by"].required = len(ids) == 1
             valid = header.is_valid()
             collector_forms = [
                 _style(
@@ -250,6 +251,7 @@ def create(request, *, closing_context=None):
         )
         header_data.pop("payment_confirmed", None)
         header = _style(ConfirmationForm(initial=header_data))
+        header.fields["paid_by"].required = len(preview["rows"]) == 1
         if confirming:
             context["confirmation_errors"] = (
                 "Review the loan details and confirm payment again."
@@ -268,7 +270,7 @@ def create(request, *, closing_context=None):
             )
         if simple_review:
             header.fields["payment_confirmed"].label = (
-                "I confirm the combined payment was received and all collateral was handed over to the borrowers or collectors listed above."
+                "I confirm any payment due was received and all collateral was handed over to the borrowers or collectors listed above."
             )
         context["confirmation_form"] = header
     selected = preview["rows"] if preview else []

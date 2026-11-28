@@ -7,14 +7,14 @@ tags: [loans, journey, product, operators, developers]
 
 # The loan journey
 
-**16 November:** production loan behavior is restored locally under the
-[restoration decision](../adr/2026-11-16-restore-production-loan-behavior.md).
-The pending application release is held; this is not a production deployment.
+For ordinary production lending, use the
+[current-state workflows](../domain/pawn-mvp-workflows.md) and
+[first-loan setup](first-loan-setup.md). This reference describes the
+retained draft, approval and disbursal workflow and its legacy loan records.
+The [16 November restoration decision](../adr/2026-11-16-restore-production-loan-behavior.md)
+records the compatibility baseline.
 
 Rokkad connects borrower debt, physical collateral and staff action history.
-This reference describes the implemented system, not a proposed feature list.
-This repository reference remains available for the legacy workflow. The
-transition branch removes the in-app handbook.
 
 ![Overall loan journey: preparation, draft, approval, disbursal, servicing and closure, with split, renewal, reviewed imports and corrections](../../static/images/loan-journey.png)
 
