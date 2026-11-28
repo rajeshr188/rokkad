@@ -55,9 +55,12 @@ Move the following to future work. Retain the existing verified capabilities.
 - In Phase 8, redesign desktop and mobile navigation around the primary destinations below. Keep counter actions easy to reach and verify which links are available to each role.
 - In Phases 8 and 9, automate the first-time Chromium walkthrough and the supported legacy draft validation recovery even where HTTP checks already cover the workflow. Reuse existing fixtures and include the mobile counter and desktop owner views in browser acceptance.
 
-An applicable statutory obligation remains a pilot release gate until its
-actual method is verified and accepted. Phase 10 remains subject to explicit
-owner acceptance of the integrated pilot.
+Verify the pilot's operating method for forms, signing, records and filing.
+On November 28 the owner confirmed that the existing advance interest and
+deducted fees are part of current operations. Preserve those settings for
+the switch and reconcile their recorded payout amounts. Keep research on
+the applicable rate and charges in the statutory record as a follow-up.
+Phase 10 remains subject to explicit owner acceptance of the integrated pilot.
 
 Use one pilot Workspace and collect the remaining evidence together in the
 [pilot acceptance review](#pilot-acceptance-review). Review the register,
@@ -417,8 +420,8 @@ current defaults, enabling flexible bullet, and issuing the first loan.
 The loan used the suggested number, saved rate and appraisal-based valuation.
 The focused PostgreSQL rerun also verified that a fictional loan configured
 with zero deductions pays the full Rs 500 principal and saves zero advance
-interest and zero deducted fees. The operative rate and payout treatment for
-the pilot are still part of the statutory review.
+interest and zero deducted fees. For the existing pilot setup, reconcile
+the configured deductions to the recorded net payout.
 First-time setup and physical printing remain part of the owner walkthrough.
 First-time browser setup and legacy draft validation recovery passed in
 Chromium against the restricted PostgreSQL role. The first journey creates a
@@ -555,6 +558,14 @@ current-state lending disabled, JCL and JSK passed direct origination and
 payout. Lakshmi passed its configured paper-record entry and retained its
 disbursal history. Each submission used a fictional borrower and rolled back.
 
+With the existing advance-interest and fee rules, the authenticated New
+Loan and top-up renewal journeys reconciled the saved deductions and
+actual cash totals in Cashbook for all three Workspaces on the local
+copy. The renewal recorded cash once and retained the collateral.
+Lakshmi's restored rates first produced the stale gold quote warning
+on renewal. The same review passed after recording a fresh fictional
+quote. All test loans, renewals and the quote were rolled back.
+
 A separate local replay covered servicing already accepted by the live
 revision. On an isolated November 24 restore copy at Loans `0113`, exact
 `0db72152` source accepted one existing active loan and recorded a
@@ -665,7 +676,7 @@ required for JCL recovery acceptance.
 | --- | --- | --- |
 | Setup and ticket numbering | Restricted-role first-loan journey and JCL rehearsal of both numbering modes. Chromium check for an earlier-date entry and populated register conversion. | Compare LINODE-11 to the current paper book. Review the saved flexible-bullet defaults, actual ticket sequence, and original dates for any uncertain historical records. |
 | Counter and monitoring | Chromium journey covers the ticket, part-payment, payoff, handover and exact ticket reprint. Tests cover earlier entries, renewals, dated payments, auctions, search and balances. | Walk the ordinary journeys in the pilot setup. Compare sample balances, maturity dates and custody to the accepted register and verify the owner can recover from a rejected submission. |
-| Documents and cashbook | Matched A4 sample PDFs, Form E register checks and fictional till/return reconciliation. The loan cash reports disclose current-state coverage gaps. | Select the applicable local-language forms and signing procedure, review a physical print, reconcile an actual business day, and confirm prescribed cashbook, filing and retention. Confirm the operative rate and payout treatment before recording live pilot loans. |
+| Documents and cashbook | Matched A4 sample PDFs, Form E register checks and fictional till/return reconciliation. The loan cash reports disclose current-state coverage gaps. | Select the applicable local-language forms and signing procedure, review a physical print, reconcile an actual business day using the existing payout setup, and confirm the cashbook, filing and retention method. |
 | Onboarding and recovery | Five-sheet fictional workbook round trip and separate database/private-media restore with matching file hashes and restricted reads. Earlier conversion rehearsal used a restored legacy copy. | Rehearse the owner-supplied workbook and restore a matching backup and private-media checkpoint from the intended pilot location using the selected reader. Record the rollback point and preserve transactions made after reopening. |
 | Review and rollout | All automated verification here runs on local test or rehearsal data. | Record explicit owner acceptance and any remaining release gates. Integrate through an exact-revision PR with checks. Review the intended pilot configuration and deployment separately. |
 
