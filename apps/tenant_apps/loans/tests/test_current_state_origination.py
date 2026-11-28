@@ -1698,6 +1698,80 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertContains(client.get(export_url), "Principal outstanding")
 
+    def test_monthly_statement_reads_accepted_balance_without_projecting_backwards(self):
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from .test_statutory_notices import on_day
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(
+            self.command(), actor=self.actor, initial_interest=20
+        )
+
+        def statement(on):
+            report = get_owner_report(
+                section="monthly_business",
+                as_of_date=on,
+                monthly_cutoff=on,
+                query=loan.loan_number,
+            )
+            return report, {
+                row["cells"][0]: row["cells"][1:] for row in report["rows"]
+            }
+
+        report, metrics = statement(self.today)
+        self.assertEqual(metrics["Principal outstanding at start"], (0, 0))
+        self.assertEqual(metrics["Principal outstanding at end"], (500, 0))
+        self.assertEqual(
+            metrics["Actual cash paid"][0],
+            500 - loan.advance_interest_deducted - loan.fees_deducted_at_payout,
+        )
+        self.assertIsNone(metrics["Principal opened, including renewals (net of reversals)"][0])
+        self.assertTrue(any("accepted balance" in warning for warning in report["warnings"]))
+
+        next_month = (self.today.replace(day=28) + timedelta(days=4)).replace(day=1)
+        with on_day(next_month):
+            payment = record_current_state_payment(
+                loan.pk,
+                actor=self.actor,
+                payment_date=next_month,
+                principal_paid=100,
+                interest_paid=5,
+                expected_revision=loan.current_balance.revision,
+                recognize_interest=False,
+            )
+            report, metrics = statement(next_month)
+            self.assertEqual(metrics["Principal outstanding at start"], (None, 0))
+            self.assertEqual(metrics["Principal outstanding at end"], (400, None))
+            self.assertEqual(metrics["Actual cash received"][0], 105)
+            self.assertIsNone(metrics["Principal settled, including renewals (net of reversals)"][0])
+            self.assertEqual(report["details"][1][1:], (400, 0))
+            client = self.make_workspace_client()
+            client.force_login(self.actor)
+            export_url = reverse(
+                "workspace_loans:pawn_loan_report_export",
+                args=[self.tenant.slug, "monthly_business", "csv"],
+            )
+            export = client.get(export_url, {"q": loan.loan_number, "as_of": next_month})
+            self.assertContains(export, "Principal outstanding at end,400.00,Unavailable")
+            ageing_options = dict(
+                section="interest_ageing", as_of_date=next_month, query=loan.loan_number
+            )
+            aged = get_owner_report(**ageing_options)["rows"][0]["cells"]
+            self.assertEqual(aged[2:5], (400, 15, 415))
+            self.assertIsNone(aged[6])
+            self.assertEqual(aged[8], next_month)
+            balance = loan.current_balance
+            balance.refresh_from_db()
+            void_current_state_payment(
+                payment.pk,
+                actor=self.actor,
+                reason="Correct the receipt",
+                expected_revision=balance.revision,
+            )
+            aged = get_owner_report(**ageing_options)["rows"][0]["cells"]
+            self.assertEqual(aged[2:5], (500, 20, 520))
+            self.assertEqual(aged[8], "No later interest receipt recorded")
+
     def test_cash_reports_reconcile_current_state_payout_receipt_and_void(self):
         from apps.tenant_apps.loans.selectors.business_overview import get_daily_counter_activity
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report

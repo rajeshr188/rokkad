@@ -5,13 +5,14 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.core.paginator import Paginator
-from django.db.models import Exists, F, OuterRef, Q, Subquery, TextField
+from django.db.models import Exists, F, Max, OuterRef, Q, Subquery, TextField
 from django.db.models.fields.json import KeyTextTransform, KeyTransform
 from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 
 from apps.tenant_apps.loans.models import (
     PawnLoan,
+    PawnLoanCurrentBalance,
     PawnLoanEvent,
     LoanChangeLog,
     PawnLoanAuction,
@@ -35,7 +36,7 @@ from .loan_cash import (
     current_renewal_cash,
     event_cash,
 )
-from .loan_summary import get_loan_summary, MONTHS_BASIS
+from .loan_summary import completed_months, get_loan_summary, MONTHS_BASIS
 from .assessment_evidence import snapshot_coverage_usable
 from .portfolio_analysis import iter_recorded_portfolio_balances
 from .risk_portfolio import snapshot_is_current
@@ -196,7 +197,7 @@ def get_owner_report(
         )
     loans = _loans(workspace_id, license_id, series_id, query)
     if section == "monthly_business":
-        cutoff = monthly_cutoff or _month_end(as_of_date)
+        cutoff = monthly_cutoff or min(_month_end(as_of_date), today)
         if type(cutoff) is not date or not as_of_date.replace(
             day=1
         ) <= cutoff <= _month_end(as_of_date):
@@ -654,6 +655,7 @@ def _monthly_balances(loans, windows):
                 ZERO,
             ),
             unavailable=0,
+            current_movements_unavailable=0,
             missing=dict(opening=0, closing=0),
         )
         for _ in windows
@@ -662,6 +664,37 @@ def _monthly_balances(loans, windows):
     # positions stay included and conservatively disclose unavailable history.
     end = max(end for _, end in windows)
     cohort = loans.filter(Q(loan_date__lte=end) | Q(loan_date__isnull=True))
+    accepted = PawnLoanCurrentBalance.objects.filter(
+        workspace_id=current_tenant_workspace_id(),
+        source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+    )
+    current_rows = accepted.filter(loan_id__in=cohort.values("pk")).values_list(
+        "loan__loan_date", "position_date", "principal_outstanding"
+    )
+    for original_date, position_date, principal in current_rows.iterator(
+        chunk_size=BATCH_SIZE
+    ):
+        for position, (start, window_end) in zip(positions, windows):
+            if original_date and original_date > window_end:
+                continue
+            opening_date = start - timedelta(days=1)
+            missing_endpoint = False
+            for key, endpoint in (("opening", opening_date), ("closing", window_end)):
+                if original_date and original_date > endpoint:
+                    continue  # The loan did not exist on this date.
+                if endpoint < position_date:
+                    position["missing"][key] += 1
+                    missing_endpoint = True
+                else:
+                    position["balances"][key] += principal
+            if missing_endpoint:
+                position["unavailable"] += 1
+            if position_date >= start:
+                # The latest observation supplies principal at the supported
+                # endpoint. It cannot account for every movement in the month.
+                position["current_movements_unavailable"] += 1
+
+    cohort = cohort.filter(~Exists(accepted.filter(loan_id=OuterRef("pk"))))
     opening_date = PawnLoanEvent.objects.filter(
         workspace_id=current_tenant_workspace_id(),
         loan_id=OuterRef("pk"),
@@ -675,8 +708,9 @@ def _monthly_balances(loans, windows):
             Q(loan_date__lte=window_end) | Q(loan_date__isnull=True),
             report_history_from__gt=window_end,
         ).count()
-        position["unavailable"] = future_openings
-        position["missing"] = dict.fromkeys(("opening", "closing"), future_openings)
+        position["unavailable"] += future_openings
+        for key in position["missing"]:
+            position["missing"][key] += future_openings
     readable = cohort.filter(
         Q(report_history_from__lte=end) | Q(report_history_from__isnull=True)
     )
@@ -749,9 +783,9 @@ def _month_metrics(loans, start, end, *, position=None):
         _current_auction_surplus(loans, start, end).iterator(chunk_size=BATCH_SIZE),
     )
     counts["openings"] = events.filter(event_kind="MIGRATION_OPENING").count()
-    # No complete rollforward is claimed for a loan with unavailable endpoints.
+    movements_unavailable = unavailable or position["current_movements_unavailable"]
     metrics = {
-        key: value if not missing_balances.get(key, unavailable) else None
+        key: value if not missing_balances.get(key, movements_unavailable) else None
         for key, value in balances.items()
     }
     metrics.update(
@@ -819,7 +853,16 @@ def _monthly(loans, on, *, cutoff=None):
         warnings.append(CURRENT_CASH_WARNING)
     if unavailable or previous_unavailable:
         warnings.append(
-            f"Unavailable paired balance histories: selected month {unavailable}; previous month {previous_unavailable}. Complete principal movement and concession totals are withheld."
+            f"One or both balance dates are unavailable for {unavailable} loans in the selected month and {previous_unavailable} in the previous month. Known principal subtotals appear below."
+        )
+    if (
+        current_position["current_movements_unavailable"]
+        or previous_position["current_movements_unavailable"]
+        or unavailable
+        or previous_unavailable
+    ):
+        warnings.append(
+            "Principal movements and interest concessions are shown where complete histories support them. An accepted balance supplies principal from its balance date. The cash rows use recorded transactions."
         )
     if any(missing.values()) or any(previous_missing.values()):
         warnings.append(
@@ -1024,6 +1067,25 @@ def _ageing(loans, on, page, export):
     selected, page_obj = _paged(
         loans.filter(state="ACTIVE"), page, export, AGEING_EXPORT_LIMIT
     )
+    selected = list(selected)
+    accepted = PawnLoanCurrentBalance.objects.filter(
+        workspace_id=current_tenant_workspace_id(),
+        source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+        loan_id__in=[loan.pk for loan in selected],
+    ).in_bulk(field_name="loan_id")
+    current_receipts = dict(
+        _current_payments(loans, date.min, on)
+        .filter(loan_id__in=accepted, payment_date__lte=on, interest_paid__gt=ZERO)
+        .filter(Q(from_auction=False) | Q(has_remittance=True))
+        .filter(
+            Q(status=PawnLoanPayment.Status.RECORDED)
+            | Q(status=PawnLoanPayment.Status.VOID, voided_at__date__gt=on)
+        )
+        .order_by()
+        .values("loan_id")
+        .annotate(last=Max("payment_date"))
+        .values_list("loan_id", "last")
+    )
     rows, unknown, known = [], 0, [ZERO, ZERO, ZERO]
     bands = dict.fromkeys(
         (
@@ -1037,8 +1099,29 @@ def _ageing(loans, on, page, export):
         0,
     )
     for loan in selected:
-        summary = get_loan_summary(loan, as_of_date=on)
-        balance, months = summary.balance, summary.unpaid_interest_months
+        current = accepted.get(loan.pk)
+        if current is not None:
+            age = completed_months(loan.loan_date, on)
+            balance = current if on >= current.position_date else None
+            months = None
+            balance_basis = (
+                "Recorded balance" if balance else "Unavailable before balance date"
+            )
+            months_basis = "Monthly attribution unavailable from accepted balance"
+            last_receipt = max(
+                filter(
+                    None,
+                    (current_receipts.get(loan.pk), _last_retained_interest_receipt(loan, on)),
+                ),
+                default=None,
+            )
+        else:
+            summary = get_loan_summary(loan, as_of_date=on)
+            balance, months = summary.balance, summary.unpaid_interest_months
+            age, balance_basis, months_basis = (
+                summary.age_months, summary.balance_basis, summary.months_basis
+            )
+            last_receipt = _last_retained_interest_receipt(loan, on)
         band = (
             "Monthly attribution unavailable"
             if months is None
@@ -1057,22 +1140,6 @@ def _ageing(loans, on, page, export):
             )
         )
         bands[band] += 1
-        events = tuple(loan.loan_events.all())
-        reversed_ids = {
-            e.reversal_of_id
-            for e in events
-            if e.effective_date <= on and e.reversal_of_id
-        }
-        payments = []
-        for event in events:
-            if (
-                event.effective_date <= on
-                and event.pk not in reversed_ids
-                and event.event_kind in {"REPAYMENT", "RELEASE_RECEIPT"}
-            ):
-                cash = event_cash(event)
-                if cash.interest is not None and cash.interest > ZERO:
-                    payments.append(event.effective_date)
         amounts = (
             (
                 balance.principal_outstanding,
@@ -1092,18 +1159,18 @@ def _ageing(loans, on, page, export):
                     loan.loan_number,
                     loan.borrower.display_name,
                     *amounts,
-                    summary.age_months,
+                    age,
                     months,
                     band,
-                    max(payments) if payments else "No later interest receipt recorded",
-                    summary.balance_basis,
-                    summary.months_basis,
+                    last_receipt or "No later interest receipt recorded",
+                    balance_basis,
+                    months_basis,
                 ),
                 loan,
             )
         )
     scope = (
-        f"Currently active ordinary loans; collection amounts as of {on}, including supported eligible unposted interest. "
+        f"Currently active ordinary loans as of {on}. Current-state loans use their recorded balances. Retained contracts include eligible unposted interest where available. Use the loan's payoff calculator for a settlement estimate. "
         + (
             "All matching loans in this download. "
             if export
@@ -1140,6 +1207,26 @@ def _ageing(loans, on, page, export):
         warnings=warnings,
         page_obj=page_obj,
         details=[(name, count, 0) for name, count in bands.items()],
+    )
+
+
+def _last_retained_interest_receipt(loan, on):
+    events = tuple(loan.loan_events.all())
+    reversed_ids = {
+        event.reversal_of_id
+        for event in events
+        if event.effective_date <= on and event.reversal_of_id
+    }
+    return max(
+        (
+            event.effective_date
+            for event in events
+            if event.effective_date <= on
+            and event.pk not in reversed_ids
+            and event.event_kind in {"REPAYMENT", "RELEASE_RECEIPT"}
+            and (event_cash(event).interest or ZERO) > ZERO
+        ),
+        default=None,
     )
 
 

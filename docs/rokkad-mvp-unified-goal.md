@@ -251,8 +251,23 @@ use their recorded transaction evidence. Dates before an accepted balance
 show as unavailable. Loans with unknown issue dates are counted separately,
 and metal and custody totals link to the matching collateral inventory.
 Fifty-seven PostgreSQL tests passed, including a part payment, a maturity
-boundary, drill-down parity and CSV export. Monthly principal movements and
-interest ageing still need equivalent current-state reconciliation.
+boundary, drill-down parity and CSV export.
+
+The monthly statement includes accepted current-state principal at supported
+opening and closing dates. Dates before the latest accepted balance remain
+unavailable for loans that had already been issued. Where complete movement
+history is unavailable, the statement preserves known principal subtotals
+and keeps actual cash rows available from their transaction sources.
+Interest ageing shows recorded principal, interest and fees for accepted
+loans. It uses valid receipts for the latest interest payment date and leaves
+monthly attribution unavailable when the accepted balance does not supply it.
+The per-loan payoff calculator remains available for settlement estimates.
+Sixty-two PostgreSQL regressions passed, including payment and void, CSV
+export, and prepared report jobs. The monthly selector reconciled the
+principal total for 2,500 synthetic accepted active loans in 1.07 seconds
+and 24 queries on the local test database. The synthetic cohort measures
+accepted-row reads. Each loan's actual transaction history still needs
+verification on the pilot data.
 
 A one-pass selector check on `96472c63` used a separate local clone upgraded
 from `0121` to `0129`, with a restricted read-only connection. The largest
