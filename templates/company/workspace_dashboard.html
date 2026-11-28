@@ -1,5 +1,5 @@
 {% extends 'base_tenant.html' %}
-{% load static humanize orgs_tags counter_navigation i18n %}
+{% load static humanize orgs_tags counter_navigation i18n loans_display %}
 {% block title %}{{ workspace.name }} Dashboard{% endblock %}
 {% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/management.css' %}">{% endblock %}
 {% block breadcrumbs %}
@@ -10,6 +10,7 @@
 {% partialdef overview %}{% include 'company/_business_overview.html' %}{% endpartialdef overview %}
 {% partialdef health %}{% include 'company/_dashboard_health.html' %}{% endpartialdef health %}
 {% navigation_actions as dashboard_actions %}
+{% uses_single_loan_entry workspace as single_loan_entry %}
 <div class="app-heading mb-4">
 <div>
 <h1 class="h3">{{ workspace.name }} Dashboard</h1>
@@ -31,9 +32,15 @@
 <form method="get" action="{% url 'workspace_slug_loan_list' workspace_slug=workspace.slug %}" class="d-flex flex-wrap gap-2">
 <label for="counter-search" class="visually-hidden">Borrower name, code, or loan number</label>
 <input id="counter-search" name="q" class="form-control flex-grow-1" style="width:auto;min-width:180px" placeholder="Borrower name, code, or loan number">
-<button class="btn btn-primary" type="submit">Find loan / repayment</button>
+<button class="btn btn-primary" type="submit">{% if single_loan_entry and 'loan.repay' in dashboard_actions and workspace_can_write %}Find loan for payment{% else %}Find loan / repayment{% endif %}</button>
 <a class="btn btn-outline-primary" href="{% url 'workspace_slug_parties' workspace_slug=workspace.slug %}">Browse borrowers</a>
 </form>
+{% if single_loan_entry %}
+<div class="d-flex flex-wrap gap-2 mt-3" aria-label="Counter shortcuts">
+  {% if 'loan.release' in dashboard_actions and workspace_can_write %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:loan_closing_create' workspace.slug from_page=True %}">Release pledge</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pledge_books' workspace.slug %}">Print pledge book</a>
+</div>
+{% endif %}
 </div>
 </section>
 {% endif %}

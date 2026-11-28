@@ -2,7 +2,7 @@
 <section class="card mb-4" aria-labelledby="queue-title">
 <div class="card-body">
 <h2 class="h5" id="queue-title">{{ queue_heading|default:selected_queue.title }}{% if overdue_preview %} &middot; first {{ work_page.paginator.count }}{% endif %}</h2>
-<p class="small text-muted">{% if selected_queue.key == 'due' or selected_queue.key == 'overdue' %}Oldest unpaid dates first. Amounts are scheduled principal and interest; confirm collection on the repayment screen. A loan may appear in both payment queues.{% elif selected_queue.key == 'draft' %}Oldest loan dates first. Complete draft details and review the loan for approval.{% elif selected_queue.key == 'approved' %}Review each approved loan before recording its disbursal.{% else %}Review missing or inconsistent schedules before relying on payment queues.{% endif %}</p>
+<p class="small text-muted">{% if selected_queue.key == 'due' or selected_queue.key == 'overdue' %}Oldest unpaid dates first. Amounts use the repayment schedule or the recorded balance at maturity. Check the payoff before collecting.{% elif selected_queue.key == 'draft' %}Oldest loan dates first. Complete draft details and review the loan for approval.{% elif selected_queue.key == 'approved' %}Review each approved loan before recording its disbursal.{% else %}Review unavailable loan balances or inconsistent schedules before relying on payment queues.{% endif %}</p>
 </div>
 <div class="table-responsive">
 <table class="table app-table align-middle mb-0">
@@ -10,7 +10,7 @@
 <tr>
 <th>Loan / borrower</th>
 <th>{% if selected_queue.key == 'due' or selected_queue.key == 'overdue' %}Payment date{% else %}Loan date{% endif %}</th>
-{% if selected_queue.key == 'due' or selected_queue.key == 'overdue' %}<th>Scheduled amount (&#8377;)</th>{% endif %}
+{% if selected_queue.key == 'due' or selected_queue.key == 'overdue' %}<th>Amount due (&#8377;)</th>{% endif %}
 <th>Next action</th>
 </tr>
 </thead>

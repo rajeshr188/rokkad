@@ -11,6 +11,10 @@ from django.utils import timezone
 
 from apps.tenancy.context import current_workspace_id
 from apps.tenancy.models import WorkspaceOwnedModel
+from apps.tenant_apps.loans.domain.agreed_interest import (
+    normalize_agreed_interest_terms,
+    validate_payout_deductions,
+)
 from apps.tenant_apps.loans.domain import (
     CollateralCustodyState,
     CollateralMetal,
@@ -182,6 +186,8 @@ class LoanSeries(WorkspaceOwnedModel):
             ),
             None,
         )
+        if sequence and sequence.chronological:
+            return f"{self.name} ({self.code})"
         return (sequence.prefix or gettext("No prefix")) if sequence else self.name
 
 
@@ -576,6 +582,8 @@ class LoanNumberSequence(WorkspaceOwnedModel):
     )
     prefix = models.CharField(max_length=24, blank=True)
     width = models.PositiveSmallIntegerField(default=5)
+    minimum_number = models.PositiveBigIntegerField(default=1)
+    chronological = models.BooleanField(default=False, editable=False)
     next_number = models.PositiveBigIntegerField(default=1)
     starting_number = models.PositiveBigIntegerField(null=True, blank=True)
     live_start_date = models.DateField(null=True, blank=True)
@@ -616,7 +624,10 @@ class LoanNumberSequence(WorkspaceOwnedModel):
                         live_start_date__isnull=False,
                         starting_number__gt=0,
                         starting_number__lte=models.F("next_number"),
-                        maximum_number__gte=models.F("starting_number"),
+                    )
+                    & (
+                        Q(chronological=True)
+                        | Q(maximum_number__gte=models.F("starting_number"))
                     )
                 ),
                 name="loans_sequence_live_boundary_valid",
@@ -624,6 +635,16 @@ class LoanNumberSequence(WorkspaceOwnedModel):
             models.CheckConstraint(
                 condition=Q(maximum_number__gt=0),
                 name="loans_sequence_max_positive",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    minimum_number__gt=0, maximum_number__gte=models.F("minimum_number")
+                ),
+                name="loans_sequence_minimum_range",
+            ),
+            models.CheckConstraint(
+                condition=Q(chronological=False) | Q(document_kind="PAWN_LOAN"),
+                name="loans_chronological_ticket_only",
             ),
         ]
         indexes = [
@@ -635,7 +656,7 @@ class LoanNumberSequence(WorkspaceOwnedModel):
 
     def clean(self):
         super().clean()
-        if self.next_number > self.maximum_number + 1:
+        if not self.chronological and self.next_number > self.maximum_number + 1:
             raise ValidationError(
                 {
                     "next_number": (
@@ -704,6 +725,10 @@ class PawnLoan(models.Model):
         related_name="pawn_loans",
     )
     loan_number = models.CharField(max_length=64, null=True, blank=True, default=None)
+    # Populated only when a register's existing identities have been reconciled.
+    sequence_number = models.PositiveBigIntegerField(
+        null=True, blank=True, editable=False
+    )
     state = models.CharField(
         max_length=16,
         choices=enum_choices(PawnLoanState),
@@ -716,6 +741,13 @@ class PawnLoan(models.Model):
     )
     loan_date = models.DateField(default=timezone.localdate, db_index=True, null=True)
     tenure_months = models.PositiveIntegerField(default=3, null=True)
+    agreed_interest_terms = models.JSONField(null=True, blank=True, editable=False)
+    advance_interest_deducted = models.DecimalField(
+        max_digits=20, decimal_places=4, null=True, blank=True, editable=False
+    )
+    fees_deducted_at_payout = models.DecimalField(
+        max_digits=20, decimal_places=4, null=True, blank=True, editable=False
+    )
     ltv_override_ratio = models.DecimalField(
         max_digits=7, decimal_places=6, null=True, blank=True
     )
@@ -752,7 +784,29 @@ class PawnLoan(models.Model):
             ),
             models.UniqueConstraint(
                 fields=("workspace", "loan_number"),
-                name="loans_pawn_workspace_number_uniq",
+                condition=Q(sequence_number__isnull=True),
+                name="loans_pawn_legacy_number_uniq",
+            ),
+            models.UniqueConstraint(
+                fields=("series", "loan_number"),
+                name="loans_pawn_series_printed_uniq",
+            ),
+            models.UniqueConstraint(
+                fields=("series", "sequence_number"),
+                condition=Q(sequence_number__isnull=False),
+                name="loans_pawn_series_sequence_uniq",
+            ),
+            models.CheckConstraint(
+                condition=Q(sequence_number__isnull=True)
+                | (
+                    Q(
+                        sequence_number__gt=0,
+                        loan_date__isnull=False,
+                        loan_number__isnull=False,
+                    )
+                    & ~Q(loan_number="")
+                ),
+                name="loans_pawn_sequence_has_issue",
             ),
             models.CheckConstraint(
                 condition=Q(loan_number__isnull=True, state__in=("DRAFT", "CANCELLED"))
@@ -816,6 +870,22 @@ class PawnLoan(models.Model):
         super().clean()
         errors = {}
         tenant_workspace_id = current_tenant_workspace_id()
+        try:
+            self.agreed_interest_terms = normalize_agreed_interest_terms(
+                self.agreed_interest_terms
+            )
+        except ValueError as exc:
+            errors["agreed_interest_terms"] = str(exc)
+        if "agreed_interest_terms" not in errors:
+            try:
+                validate_payout_deductions(
+                    self.principal_amount,
+                    self.agreed_interest_terms,
+                    self.advance_interest_deducted,
+                    self.fees_deducted_at_payout,
+                )
+            except ValueError as exc:
+                errors["advance_interest_deducted"] = str(exc)
         for name in ("policy_snapshot", "disbursal_snapshot"):
             if getattr(self, name + "_id", None):
                 snapshot = getattr(self, name)
@@ -854,6 +924,9 @@ class PawnLoan(models.Model):
                     "policy_snapshot_id",
                     "disbursal_snapshot_id",
                     "license_revision_id",
+                    "agreed_interest_terms",
+                    "advance_interest_deducted",
+                    "fees_deducted_at_payout",
                 )
             ):
                 errors["state"] = (
@@ -2569,6 +2642,8 @@ class PawnLoanAuction(models.Model):
     cancellation_reason = models.TextField(blank=True)
     buyer_name = models.CharField(max_length=255, blank=True)
     buyer_reference = models.CharField(max_length=120, blank=True)
+    current_state_sale = models.JSONField(null=True, blank=True, editable=False)
+    current_state_remittance = models.JSONField(null=True, blank=True, editable=False)
     recovery_amount = models.DecimalField(
         max_digits=18, decimal_places=4, null=True, blank=True
     )
@@ -2604,6 +2679,13 @@ class PawnLoanAuction(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def net_sale_proceeds(self):
+        sale = self.current_state_sale or {}
+        return Decimal(sale.get("gross_proceeds", "0")) - Decimal(
+            sale.get("sale_costs", "0")
+        )
 
     class Meta:
         ordering = ("loan_id", "attempt_number")
@@ -2653,10 +2735,11 @@ class PawnLoanAuction(models.Model):
                 "principal_amount": self.principal_amount,
                 "interest_amount": self.interest_amount,
                 "fee_amount": self.fee_amount,
-                "loan_event": self.loan_event_id,
                 "completed_at": self.completed_at,
                 "buyer_name": self.buyer_name,
             }
+            if not self.current_state_sale:
+                required["loan_event"] = self.loan_event_id
             for field, value in required.items():
                 if value in (None, ""):
                     errors[field] = (
@@ -2697,7 +2780,7 @@ class PawnLoanAuctionItem(WorkspaceOwnedModel):
         PawnCollateralItem, on_delete=models.PROTECT, related_name="auction_items"
     )
     snapshot = models.JSONField(default=dict)
-    disposed_at = models.DateTimeField(default=timezone.now)
+    disposed_at = models.DateTimeField(default=timezone.now, null=True, blank=True)
 
     class Meta:
         ordering = ("auction_id", "id")
@@ -2865,6 +2948,12 @@ class PawnLoanRenewal(models.Model):
                 name="loans_renewal_workspace_request_uniq",
             ),
         ]
+
+    @staticmethod
+    def number_for(source_loan):
+        if source_loan.sequence_number is not None:
+            return f"PAWN-RENEWAL-{source_loan.pk}"
+        return f"REN-{source_loan.loan_number}"
 
     def clean(self):
         super().clean()

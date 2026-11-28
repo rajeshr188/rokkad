@@ -4,7 +4,7 @@
 <p class="small text-muted">Work queues for {{ counter_work.as_of_date }}.</p>
 {% if counter_work.queues.review.count %}
 <div class="alert alert-warning" role="status">
-Payment queues are incomplete: {{ counter_work.queues.review.count }} active loan{{ counter_work.queues.review.count|pluralize }} could not be included because their repayment schedules need review.
+Payment queues are incomplete: {{ counter_work.queues.review.count }} active loan{{ counter_work.queues.review.count|pluralize }} need a balance or schedule review.
 <a href="?{{ dashboard_query }}&amp;queue=review" class="alert-link">Review affected loans</a> before relying on the payment counts and scheduled amounts.
 </div>
 {% endif %}

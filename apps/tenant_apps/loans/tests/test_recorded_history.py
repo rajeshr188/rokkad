@@ -26,8 +26,8 @@ class RecordedHistoryTests(fixtures.RecordedOriginationTests):
         super().setUp()
         self.prepare_history()
 
-    def prepare_history(self):
-        seed = self.make_snapshot(save=False)
+    def prepare_history(self, *, seed_number=None):
+        seed = self.make_snapshot(save=False, number=seed_number)
         self.series = seed.loan.series
         self.seq = m.LoanNumberSequence.objects.create(
             series=self.series,

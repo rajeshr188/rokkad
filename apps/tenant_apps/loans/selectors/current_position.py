@@ -233,6 +233,10 @@ def _current_state_position(balance, *, as_of_date, custody_states=None):
         raise CurrentLoanPositionError(
             "Current rows cannot reconstruct a position before their position date."
         )
+    if loan.loan_date is None:
+        raise CurrentLoanPositionError(
+            "The accepted position has no loan date for calculating maturity."
+        )
     zero = Decimal("0")
     total = balance.total_due
     maturity_date = loan.loan_date + relativedelta(months=loan.tenure_months)

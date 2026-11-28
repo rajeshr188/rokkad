@@ -1,0 +1,274 @@
+"""Issue a current-state ticket from the reconciled register, without a counter."""
+
+from hashlib import sha256
+import json
+
+from django.db import OperationalError, connection, transaction
+from django.utils import timezone
+
+from apps.orgs.audit import AuditLog
+from apps.orgs.models import Company
+from apps.tenancy.context import current_workspace_id
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+from apps.tenant_apps.loans.domain.series_numbering import (
+    TicketNumberError,
+    TicketRegister,
+)
+from apps.tenant_apps.loans.models import LoanNumberSequence, LoanSeries, PawnLoan
+from apps.tenant_apps.loans.selectors.series_chronology import (
+    number_from_current_format,
+    read_ticket_register,
+)
+from apps.tenant_apps.loans.services.action_access import require_setup_administration
+from apps.tenant_apps.loans.services.license_series import assert_series_can_issue
+from apps.tenant_apps.loans.services.recorded_numbers import (
+    identity,
+    ticket_reference_index,
+)
+
+
+def _locked_sequence(series):
+    LoanSeries.objects.select_for_update().get(
+        pk=series.pk, workspace_id=series.workspace_id
+    )
+    return (
+        LoanNumberSequence.objects.select_for_update()
+        .filter(
+            workspace_id=series.workspace_id,
+            series_id=series.pk,
+            document_kind="PAWN_LOAN",
+        )
+        .first()
+    )
+
+
+def review_chronological_backfill(series, *, minimum, sequence=None, lock=False):
+    """Produce a stable review of one register without updating historical facts."""
+    if current_workspace_id() != series.workspace_id:
+        raise TicketNumberError("Review requires the selected Workspace context.")
+    if sequence is None:
+        sequence = LoanNumberSequence.objects.filter(
+            workspace_id=series.workspace_id,
+            series_id=series.pk,
+            document_kind="PAWN_LOAN",
+        ).first()
+    if sequence is None or not sequence.is_active:
+        raise TicketNumberError("Configure an active pawn ticket sequence first.")
+    if type(minimum) is not int or not 1 <= minimum <= sequence.maximum_number:
+        raise TicketNumberError("Choose a minimum within the configured ticket range.")
+    issued = PawnLoan.objects.filter(
+        workspace_id=series.workspace_id, series_id=series.pk, loan_number__isnull=False
+    ).order_by("pk")
+    if lock:
+        # A correction can already hold a loan lock and be waiting for its series.
+        # Refuse a busy register rather than wait while holding that series lock.
+        issued = issued.select_for_update(nowait=True)
+    matches = []
+    records = []
+    for loan_id, reference, day, assigned in issued.values_list(
+        "pk", "loan_number", "loan_date", "sequence_number"
+    ):
+        number = number_from_current_format(reference, sequence.prefix, sequence.width)
+        if number is None or (assigned is not None and assigned != number):
+            raise TicketNumberError(
+                f"Loan {loan_id}: reconcile its printed and numeric ticket identity."
+            )
+        if day is None:
+            raise TicketNumberError(
+                f"Loan {loan_id}: the original issue date is missing."
+            )
+        records.append((number, day))
+        matches.append(
+            {
+                "loan_id": loan_id,
+                "reference": reference,
+                "issue_date": day.isoformat(),
+                "number": number,
+                "assigned": assigned,
+            }
+        )
+    register = TicketRegister(
+        records,
+        minimum=minimum,
+        maximum=sequence.maximum_number,
+        today=timezone.localdate(),
+        locked=not series.is_active,
+    )
+    review = {
+        "workspace_id": series.workspace_id,
+        "series_id": series.pk,
+        "sequence_id": sequence.pk,
+        "prefix": sequence.prefix,
+        "width": sequence.width,
+        "minimum": minimum,
+        "maximum": sequence.maximum_number,
+        "locked": not series.is_active,
+        "legacy_next_number": sequence.next_number,
+        "legacy_starting_number": sequence.starting_number,
+        "legacy_start_date": (
+            sequence.live_start_date.isoformat() if sequence.live_start_date else None
+        ),
+        "legacy_skipped_numbers": sequence.skipped_earlier_numbers,
+        "next_suggestion": register.availability()["next_number"],
+        "chronological": sequence.chronological,
+        "tickets": matches,
+    }
+    review["digest"] = sha256(
+        json.dumps(review, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    return review
+
+
+@transaction.atomic
+def apply_chronological_backfill(series, *, minimum, expected_digest, actor):
+    """Apply only the exact reviewed register and enable its new writer atomically."""
+    require_setup_administration(series.workspace_id, actor)
+    Company.objects.select_for_update(no_key=True).get(pk=series.workspace_id)
+    if not current_state_lending_enabled(series.license.workspace):
+        raise TicketNumberError(
+            "Enable current-state lending before switching this register."
+        )
+    sequence = _locked_sequence(series)
+    if sequence is None:
+        raise TicketNumberError("Configure an active pawn ticket sequence first.")
+    series.refresh_from_db(fields=("is_active",))
+    try:
+        review = review_chronological_backfill(
+            series, minimum=minimum, sequence=sequence, lock=True
+        )
+    except OperationalError as exc:
+        if getattr(exc.__cause__, "pgcode", None) == "55P03":
+            raise TicketNumberError(
+                "The register is busy. Run a fresh review and try again."
+            ) from exc
+        raise
+    if review["digest"] != expected_digest:
+        raise TicketNumberError(
+            "The register changed or the review does not match. Preview it again."
+        )
+    changes = [
+        PawnLoan(pk=ticket["loan_id"], sequence_number=ticket["number"])
+        for ticket in review["tickets"]
+        if ticket["assigned"] is None
+    ]
+    PawnLoan.objects.filter(
+        workspace_id=series.workspace_id, series_id=series.pk
+    ).bulk_update(changes, ["sequence_number"], batch_size=200)
+    enable_chronological_tickets(
+        series,
+        minimum=minimum,
+        actor=actor,
+        review_digest=review["digest"],
+        mapped_count=len(changes),
+    )
+    return {
+        "series_id": series.pk,
+        "mapped_count": len(changes),
+        "digest": review["digest"],
+    }
+
+
+@transaction.atomic
+def enable_chronological_tickets(
+    series, *, minimum, actor, review_digest=None, mapped_count=0
+):
+    """Switch an empty or already reconciled series after owner review."""
+    require_setup_administration(series.workspace_id, actor)
+    if not current_state_lending_enabled(series.license.workspace):
+        raise TicketNumberError(
+            "Enable current-state lending before switching this register."
+        )
+    Company.objects.select_for_update(no_key=True).get(pk=series.workspace_id)
+    sequence = _locked_sequence(series)
+    if sequence is None or not sequence.is_active:
+        raise TicketNumberError("Configure an active pawn ticket sequence first.")
+    if type(minimum) is not int or not 1 <= minimum <= sequence.maximum_number:
+        raise TicketNumberError("Choose a minimum within the configured ticket range.")
+    register = read_ticket_register(
+        workspace_id=series.workspace_id, series_id=series.pk
+    )
+    references = (
+        PawnLoan.objects.filter(workspace_id=series.workspace_id, series_id=series.pk)
+        .exclude(loan_number__isnull=True)
+        .values_list("sequence_number", "loan_number")
+    )
+    if any(
+        number is None or reference != f"{sequence.prefix}{number:0{sequence.width}d}"
+        for number, reference in references.iterator(chunk_size=2000)
+    ):
+        raise TicketNumberError(
+            "Reconcile numeric identities with the existing printed tickets."
+        )
+    if register.numbers and register.numbers[0] < minimum:
+        raise TicketNumberError("The minimum would exclude an issued ticket.")
+    if not sequence.chronological or sequence.minimum_number != minimum:
+        sequence.chronological = True
+        sequence.minimum_number = minimum
+        sequence.updated_by = actor
+        sequence.save(
+            update_fields=(
+                "chronological",
+                "minimum_number",
+                "updated_by",
+                "updated_at",
+            )
+        )
+        AuditLog.log(
+            "SETTINGS_UPDATE",
+            user=actor,
+            company=series.license.workspace,
+            description=f"Enabled chronological pawn tickets for series {series.code}.",
+            data={
+                "entity": "chronological_ticket_register",
+                "series_id": series.pk,
+                "minimum": minimum,
+                "review_digest": review_digest,
+                "mapped_count": mapped_count,
+            },
+            success=True,
+        )
+    return sequence
+
+
+def chronological_ticket_identity(loan, *, number=None, paper_reference=""):
+    """Return the validated identity while the caller's write holds the locks."""
+    if not connection.in_atomic_block:
+        raise ValueError("Ticket assignment requires an atomic loan write.")
+    sequence = _locked_sequence(loan.series)
+    if sequence is None or not sequence.chronological:
+        if number is not None:
+            raise TicketNumberError(
+                "Enter a ticket number only for a chronological register."
+            )
+        return None
+    if paper_reference:
+        raise TicketNumberError(
+            "Enter the numeric ticket in the chronological register."
+        )
+    assert_series_can_issue(loan.series, as_of_date=loan.loan_date)
+    number, _ = chronological_ticket_proposal(
+        loan.series, day=loan.loan_date, number=number
+    )
+    reference = f"{sequence.prefix}{number:0{sequence.width}d}"
+    if identity(reference) in ticket_reference_index(loan.workspace_id, loan.series_id):
+        raise TicketNumberError(
+            "This ticket is already recorded in the register or retained in historical evidence."
+        )
+    return number, reference
+
+
+def chronological_ticket_proposal(series, *, day=None, number=None):
+    register = read_ticket_register(
+        workspace_id=series.workspace_id, series_id=series.pk
+    )
+    if register.locked:
+        raise TicketNumberError("This register is locked for new loans.")
+    if number is None:
+        number = (
+            register.next_number()
+            if day is None or day == register.today
+            else register.first_number_for_date(day)
+        )
+    if day is not None:
+        register.validate(number, day)
+    return number, register.date_bounds(number)

@@ -7,18 +7,27 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from apps.tenant_apps.loans.domain.collateral_economics import weighted_monthly_rate
+from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
+    LoanSeries,
     LoanRiskSnapshot,
     PawnCollateralItem,
     PawnLoan,
     PawnLoanCurrentBalance,
     PawnLoanPayment,
 )
+from apps.tenant_apps.loans.selectors.series_chronology import read_ticket_register
 from apps.tenant_apps.loans.services.action_access import require_loan_action
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.loans.services.current_state_payments import (
     current_balance_fingerprint,
+)
+from apps.tenant_apps.loans.services.current_state_payoff import (
+    accepted_opening_interest_position,
+    project_managed_interest,
+    store_interest_position,
 )
 from apps.tenant_apps.loans.services.risk_scheduling import invalidate_risk_snapshots
 
@@ -101,6 +110,8 @@ def correct_current_state_position(
     loan_number=None,
     collateral=None,
     use_suggested_principal=False,
+    confirmed_interest_position=None,
+    interest_confirmed=False,
 ):
     reason = _reason(reason)
     if actor is None:
@@ -121,6 +132,23 @@ def correct_current_state_position(
             "Only an active current-state loan can be corrected."
         )
     balance = _locked_balance(loan, expected_revision)
+    if loan.sequence_number is not None:
+        if loan_number is not None and loan_number != loan.loan_number:
+            raise ValidationError(
+                {"loan_number": "An issued numeric ticket number cannot be changed."}
+            )
+        if loan_date != loan.loan_date:
+            LoanSeries.objects.select_for_update().get(
+                workspace_id=loan.workspace_id, pk=loan.series_id
+            )
+            try:
+                read_ticket_register(
+                    workspace_id=loan.workspace_id,
+                    series_id=loan.series_id,
+                    exclude_loan_id=loan.pk,
+                ).validate(loan.sequence_number, loan_date)
+            except TicketNumberError as exc:
+                raise CurrentStateCorrectionError(str(exc)) from exc
     latest_payment = (
         PawnLoanPayment.objects.filter(loan=loan).order_by("-payment_date").first()
     )
@@ -153,7 +181,8 @@ def correct_current_state_position(
         ).exists():
             raise CurrentStateCorrectionError("Choose a borrower in this workspace.")
         if (
-            PawnLoan.objects.filter(
+            loan_number != loan.loan_number
+            and PawnLoan.objects.filter(
                 workspace_id=loan.workspace_id, loan_number=loan_number
             )
             .exclude(pk=loan.pk)
@@ -183,6 +212,29 @@ def correct_current_state_position(
             "Principal outstanding cannot exceed the corrected principal amount."
         )
 
+    original_interest_position = balance.interest_position
+    interest_review_cleared = interest_confirmed and balance.interest_review_required
+    if interest_confirmed:
+        balance.interest_review_required = False
+    if confirmed_interest_position is not None:
+        balance.interest_position = confirmed_interest_position
+    elif (
+        loan_date != loan.loan_date
+        or principal != loan.principal_amount
+        or rate != loan.monthly_interest_rate
+        or outstanding != balance.principal_outstanding
+        or interest != balance.interest_outstanding
+        or position_date != balance.position_date
+        or (
+            collateral is not None
+            and any(
+                old[field] != new[field]
+                for old, new in zip(original["collateral"], revised_items, strict=True)
+                for field in ("allocated_principal", "monthly_interest_rate")
+            )
+        )
+    ):
+        balance.interest_position = None
     loan.loan_date = loan_date
     loan.principal_amount = principal
     loan.monthly_interest_rate = rate
@@ -215,7 +267,16 @@ def correct_current_state_position(
             ),
             "before": original,
             "after": current,
+            **(
+                {
+                    "interest_position_before": original_interest_position,
+                    "interest_position_after": balance.interest_position,
+                }
+                if original_interest_position != balance.interest_position
+                else {}
+            ),
             "balance_revision": balance.revision,
+            **({"interest_review_cleared": True} if interest_review_cleared else {}),
         },
     )
     loan.save(
@@ -237,15 +298,40 @@ def correct_current_state_position(
 
 @transaction.atomic
 def confirm_current_state_interest(
-    loan_id, *, actor, reason, expected_revision, interest_outstanding, position_date
+    loan_id,
+    *,
+    actor,
+    reason,
+    expected_revision,
+    interest_outstanding,
+    position_date,
+    opening_items=None,
 ):
+    from .pawn_auctions import completed_auction_shortfall
+
     loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
     require_loan_action(loan, actor, "data.edit")
+    if completed_auction_shortfall(loan):
+        raise CurrentStateCorrectionError(
+            "Review the recorded auction shortfall to correct the remaining debt."
+        )
     balance = _locked_balance(loan, expected_revision)
     if type(position_date) is not date or position_date < balance.position_date:
         raise CurrentStateCorrectionError(
             "Interest confirmation cannot precede the recorded balance date."
         )
+    confirmed_position = None
+    if opening_items is not None:
+        confirmed_position = accepted_opening_interest_position(
+            loan, balance, through=position_date, item_amounts=opening_items
+        )
+    else:
+        projected = project_managed_interest(loan, balance, payoff_date=position_date)
+        if projected is not None:
+            _, next_position, item_ids = projected
+            confirmed_position = store_interest_position(next_position, item_ids)
+    if confirmed_position is not None:
+        confirmed_position["confirmed_revision"] = balance.revision + 1
     return correct_current_state_position(
         loan_id,
         actor=actor,
@@ -259,6 +345,8 @@ def confirm_current_state_interest(
         interest_outstanding=interest_outstanding,
         fees_outstanding=balance.fees_outstanding,
         position_date=position_date,
+        confirmed_interest_position=confirmed_position,
+        interest_confirmed=True,
     )
 
 
@@ -324,9 +412,9 @@ def _edit_items(loan, rows):
         principal = sum(item.allocated_principal for item in items)
         if principal <= 0:
             raise CurrentStateCorrectionError("Loan principal must be positive.")
-        rate = (
-            sum(item.allocated_principal * item.monthly_interest_rate for item in items)
-            / principal
+        rate = weighted_monthly_rate(
+            ((item.allocated_principal, item.monthly_interest_rate) for item in items),
+            principal=principal,
         )
     return before, after, principal, rate
 

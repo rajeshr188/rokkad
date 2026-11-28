@@ -5,18 +5,20 @@ const vm = require('node:vm');
 const source = readFileSync('static/js/pawn-draft-amounts.js', 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-function harness() {
+function harness({payoutReview = false} = {}) {
   const node = () => ({dataset: {}, events: {}, attrs: {},
     addEventListener(name, fn) { this.events[name] = fn; },
     setAttribute(name, value) { this.attrs[name] = value; },
     replaceChildren(child) { this.child = child; }});
   const form = node(), content = node(), button = node(), container = node();
   form.dataset = {liveAmounts: '/w/demo/loans/internal/draft-amounts/', draftId: '42'};
+  if (payoutReview) form.dataset.payoutReview = 'true';
   form.isConnected = true;
   const values = {series: '1', loan_date: '2026-10-19',
     'collateral-TOTAL_FORMS': '1', 'collateral-INITIAL_FORMS': '1',
     csrfmiddlewaretoken: 'csrf', submission_token: 'never-send', borrower: 'private-party'};
   const inputs = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, {name, value}]));
+  inputs.confirmed = {checked: false};
   const fields = Object.fromEntries(Object.entries({metal: 'GOLD', gross_weight: '10',
     net_weight: '9', purity_percentage: '75', latest_appraised_value: '50000',
     allocated_principal: '10000', quantity: '1', interest_rate_override: '',
@@ -84,6 +86,21 @@ test('automatic quote is debounced, server-owned, and excludes files and borrowe
   h.inputs.borrower.value = 'other';
   h.change(); h.tick();
   assert.equal(h.pending.length, 0, 'nonfinancial edits do not request another quote');
+});
+
+test('current-state quote carries the form reference and clears stale payout confirmation', async () => {
+  const h = harness({payoutReview: true});
+  h.tick();
+  const call = h.pending.shift();
+  assert.equal(call.options.body.get('submission_token'), 'never-send');
+  assert.equal(call.options.body.has('borrower'), false);
+  h.inputs.confirmed.checked = true;
+  await h.complete(call);
+  assert.equal(h.inputs.confirmed.checked, false);
+  h.inputs.confirmed.checked = true;
+  h.fields.allocated_principal.value = '9500';
+  h.change();
+  assert.equal(h.inputs.confirmed.checked, false);
 });
 
 test('old response cannot restore figures after a required value is cleared', async () => {

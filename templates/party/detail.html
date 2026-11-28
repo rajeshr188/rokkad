@@ -4,13 +4,14 @@
 {% block title %}{{ party.display_name }}{% endblock %}
 
 {% block workspace_content %}
+{% uses_single_loan_entry request.workspace as single_loan_entry %}
 <div hx-history="false">
 <div class="app-heading">
     <div class="d-flex align-items-center gap-3">
         {% if party.profile_photo %}
             <img src="{% url 'workspace_party:party_photo' workspace_slug=request.workspace.slug pk=party.pk %}" alt="" class="rounded-circle border" style="width:72px;height:72px;object-fit:cover;">
         {% else %}
-            <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center" style="width:72px;height:72px;font-size:1.75rem;">
+            <div aria-hidden="true" class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center" style="width:72px;height:72px;font-size:1.75rem;">
                 {{ party.display_name|first|upper }}
             </div>
         {% endif %}
@@ -23,19 +24,31 @@
                 {% if party.credit_hold %}<span class="badge text-bg-warning">Credit Hold</span>{% endif %}
             </div>
             <div class="text-muted small mt-1">{{ party.party_code }} &middot; {{ party.get_party_type_display }}</div>
+            {% if single_loan_entry %}
+            <div class="small mt-1">
+                {% if party.primary_phone %}<a href="tel:{{ party.primary_phone }}">{{ party.primary_phone|phone_display }}</a>{% else %}{% translate "No phone recorded" %}{% endif %}
+                {% if party.primary_email %} &middot; <a href="mailto:{{ party.primary_email }}">{{ party.primary_email }}</a>{% endif %}
+            </div>
+            {% endif %}
         </div>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-        <a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?borrower={{ party.pk }}">View all loans</a>
+        {% if not single_loan_entry %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?borrower={{ party.pk }}">View all loans</a>{% endif %}
         <a class="btn btn-outline-secondary" href="{% if user_workspace %}{% url 'workspace_slug_parties' workspace_slug=user_workspace.slug %}{% else %}{% url 'party:party_list' %}{% endif %}">
-            <i class="bi bi-arrow-left"></i> Back
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> {% if single_loan_entry %}{% translate "Back to Borrowers" %}{% else %}Back{% endif %}
         </a>
-        {% if can_edit_customer %}<a class="btn btn-primary" href="{% if user_workspace %}{% url 'workspace_slug_party_update' workspace_slug=user_workspace.slug pk=party.pk %}{% else %}{% url 'party:party_update' party.pk %}{% endif %}">
-            <i class="bi bi-pencil"></i> Edit
+        {% if can_edit_customer %}<a class="btn {% if single_loan_entry %}btn-outline-secondary{% else %}btn-primary{% endif %}" href="{% if user_workspace %}{% url 'workspace_slug_party_update' workspace_slug=user_workspace.slug pk=party.pk %}{% else %}{% url 'party:party_update' party.pk %}{% endif %}">
+            <i class="bi bi-pencil" aria-hidden="true"></i> {% if single_loan_entry %}{% translate "Edit borrower" %}{% else %}Edit{% endif %}
         </a>{% endif %}
+        {% if single_loan_entry and can_start_customer_loan and party.status == 'ACTIVE' %}
+        <a class="btn btn-primary" href="{% url 'workspace_slug_loan_create' request.workspace.slug %}?party={{ party.pk }}">{% translate "New loan" %}</a>
+        {% endif %}
     </div>
 </div>
 
+{% if single_loan_entry %}
+{% include "party/_borrower_sections.html" %}
+{% else %}
 {% include "party/_customer_journey.html" %}
 <ul class="nav nav-tabs app-tabs" id="party-tabs" role="tablist">
     <li class="nav-item"><button class="nav-link {% if active_tab == 'overview' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab" id="tab-overview" aria-controls="overview" aria-selected="{% if active_tab == 'overview' %}true{% else %}false{% endif %}">{% translate "Overview" %}</button></li>
@@ -49,9 +62,16 @@
     <li class="nav-item"><button class="nav-link {% if active_tab == 'activity' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#activity" type="button" role="tab" id="tab-activity" aria-controls="activity" aria-selected="{% if active_tab == 'activity' %}true{% else %}false{% endif %}">{% translate "Notes / Activity" %}</button></li>
 {% if can_edit_customer %}    <li class="nav-item"><button class="nav-link {% if active_tab == 'merge' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#merge" type="button" role="tab" id="tab-merge" aria-controls="merge" aria-selected="{% if active_tab == 'merge' %}true{% else %}false{% endif %}">Merge</button></li>{% endif %}
 </ul>
+{% endif %}
 
-<div class="tab-content border border-top-0 rounded-bottom p-3 bg-white">
-    <div class="tab-pane fade {% if active_tab == 'overview' %}show active{% endif %}" id="overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+<div class="tab-content border {% if not single_loan_entry %}border-top-0 rounded-bottom{% else %}rounded{% endif %} p-3 bg-white">
+    <div class="tab-pane fade {% if active_tab == 'overview' %}show active{% endif %}" id="overview" role="{% if single_loan_entry %}region{% else %}tabpanel{% endif %}" aria-labelledby="tab-overview" tabindex="0">
+        {% if single_loan_entry %}
+        <section class="mb-3" aria-labelledby="borrower-loans-heading">
+            <h2 class="h6" id="borrower-loans-heading">{% translate "Loan history" %}</h2>
+            <p class="small mb-0"><a href="?tab=loans">{% translate "View active and closed loans" %}</a> &middot; {{ loan_history.counts.active_loans }} {% translate "active" %} &middot; {{ loan_history.counts.closed_loans }} {% translate "closed" %}</p>
+        </section>
+        {% endif %}
         <section class="mb-3" aria-label="Customer photos">
             <h2 class="h6">Customer photos</h2>
             <p class="small text-muted">One default photo is used for customer identification and new loan tickets.</p>
@@ -125,7 +145,7 @@
         </div>
     </div>
 
-    <div class="tab-pane fade {% if active_tab == 'roles' %}show active{% endif %}" id="roles" role="tabpanel" aria-labelledby="tab-roles" tabindex="0">
+    <div class="tab-pane fade {% if active_tab == 'roles' %}show active{% endif %}" id="roles" role="{% if single_loan_entry %}region{% else %}tabpanel{% endif %}" aria-labelledby="tab-roles" tabindex="0">
         <div class="row g-3">
             <div class="col-lg-7">
                 <div class="table-responsive">
@@ -172,7 +192,7 @@
         </div>
     </div>
 
-    <div class="tab-pane fade {% if active_tab == 'relationships' %}show active{% endif %}" id="relationships" role="tabpanel" aria-labelledby="tab-relationships" tabindex="0">
+    <div class="tab-pane fade {% if active_tab == 'relationships' %}show active{% endif %}" id="relationships" role="{% if single_loan_entry %}region{% else %}tabpanel{% endif %}" aria-labelledby="tab-relationships" tabindex="0">
         {% if can_edit_customer %}<form method="post" action="{% if edit_relationship %}{% url 'workspace_party:party_relationship_update' request.workspace.slug party.pk edit_relationship.pk %}{% else %}{% url 'workspace_party:party_relationship_add' request.workspace.slug party.pk %}{% endif %}" class="border rounded p-3 mb-3">
             {% csrf_token %}
             {{ relationship_form.non_field_errors }}
@@ -235,7 +255,7 @@
         </div>
     </div>
 
-    <div class="tab-pane fade {% if active_tab == 'contacts' %}show active{% endif %}" id="contacts" role="tabpanel" aria-labelledby="tab-contacts" tabindex="0">
+    <div class="tab-pane fade {% if active_tab == 'contacts' %}show active{% endif %}" id="contacts" role="{% if single_loan_entry %}region{% else %}tabpanel{% endif %}" aria-labelledby="tab-contacts" tabindex="0">
         {% if can_edit_customer %}<form method="post" action="{% if edit_contact %}{% url 'workspace_party:party_contact_update' request.workspace.slug party.pk edit_contact.pk %}{% else %}{% url 'workspace_party:party_contact_add' request.workspace.slug party.pk %}{% endif %}" class="border rounded p-3 mb-3">
             {% csrf_token %}
             {{ contact_form.non_field_errors }}
@@ -276,7 +296,7 @@
         </div>
     </div>
 
-    <div class="tab-pane fade {% if active_tab == 'addresses' %}show active{% endif %}" id="addresses" role="tabpanel" aria-labelledby="tab-addresses" tabindex="0">
+    <div class="tab-pane fade {% if active_tab == 'addresses' %}show active{% endif %}" id="addresses" role="{% if single_loan_entry %}region{% else %}tabpanel{% endif %}" aria-labelledby="tab-addresses" tabindex="0">
         {% if can_edit_customer %}<form method="post" action="{% if edit_address %}{% url 'workspace_party:party_address_update' request.workspace.slug party.pk edit_address.pk %}{% else %}{% url 'workspace_party:party_address_add' request.workspace.slug party.pk %}{% endif %}" class="border rounded p-3 mb-3">
             {% csrf_token %}
             {{ address_form.non_field_errors }}
@@ -318,13 +338,13 @@
         </div>
     </div>
 
-    <div class="tab-pane fade {% if active_tab == 'transactions' %}show active{% endif %}" id="transactions" role="tabpanel" aria-labelledby="tab-transactions" tabindex="0">
+    <div class="tab-pane fade {% if active_tab == 'transactions' %}show active{% endif %}" id="transactions" role="{% if single_loan_entry %}region{% else %}tabpanel{% endif %}" aria-labelledby="tab-transactions" tabindex="0">
         <div class="row g-3">
             <div class="col-md-3"><div class="border rounded p-3"><div class="text-muted small">Loans</div><div class="h4 mb-0">{{ loan_history.counts.active_loans|add:loan_history.counts.closed_loans }}</div></div></div>
         </div>
     </div>
 
-    <div class="tab-pane fade {% if active_tab == 'loans' %}show active{% endif %}" id="loans" role="tabpanel" aria-labelledby="tab-loans" tabindex="0">
+    <div class="tab-pane fade {% if active_tab == 'loans' %}show active{% endif %}" id="loans" role="{% if single_loan_entry %}region{% else %}tabpanel{% endif %}" aria-labelledby="tab-loans" tabindex="0">
         <div class="row g-3 mb-3">
             <div class="col-md-3"><div class="border rounded p-3"><div class="text-muted small">Principal outstanding</div><div class="h4 mb-0">{% if loan_history.counts.active_principal != None %}{{ loan_history.counts.active_principal|indian_money }}{% else %}Unavailable{% endif %}</div></div></div>
             <div class="col-md-3"><div class="border rounded p-3"><div class="text-muted small">Interest pending</div><div class="h4 mb-0">{% if loan_history.counts.active_interest != None %}{{ loan_history.counts.active_interest|indian_money }}{% else %}Unavailable{% endif %}</div></div></div>
@@ -446,7 +466,7 @@
         {% include "party/_loan_pagination.html" with page=loan_history.closed_page page_numbers=loan_history.closed_page_numbers page_url=loan_history.closed_page_url anchor="closed-loans" label="Closed loan pages" %}
     </div>
 
-    <div class="tab-pane fade {% if active_tab == 'kyc' %}show active{% endif %}" id="kyc" role="tabpanel" aria-labelledby="tab-kyc" tabindex="0">
+    <div class="tab-pane fade {% if active_tab == 'kyc' %}show active{% endif %}" id="kyc" role="{% if single_loan_entry %}region{% else %}tabpanel{% endif %}" aria-labelledby="tab-kyc" tabindex="0">
         {% if can_preview_sandbox_kyc %}
         <div class="alert alert-info">
             <a class="btn btn-outline-primary" href="{% url 'workspace_party:party_sandbox_kyc' workspace_slug=request.workspace.slug pk=party.pk %}">{% translate "DigiLocker sandbox preview" %}</a>
@@ -513,7 +533,7 @@
         </div>
     </div>
 
-    <div class="tab-pane fade {% if active_tab == 'activity' %}show active{% endif %}" id="activity" role="tabpanel" aria-labelledby="tab-activity" tabindex="0">
+    <div class="tab-pane fade {% if active_tab == 'activity' %}show active{% endif %}" id="activity" role="{% if single_loan_entry %}region{% else %}tabpanel{% endif %}" aria-labelledby="tab-activity" tabindex="0">
         <div class="row g-3">
             <div class="col-md-6"><div class="text-muted small">Created By</div><div class="fw-semibold">{{ party.created_by|default:"-" }}</div></div>
             <div class="col-md-6"><div class="text-muted small">Updated By</div><div class="fw-semibold">{{ party.updated_by|default:"-" }}</div></div>
@@ -524,7 +544,7 @@
         </div>
     </div>
 
-    {% if can_edit_customer %}<div class="tab-pane fade {% if active_tab == 'merge' %}show active{% endif %}" id="merge" role="tabpanel" aria-labelledby="tab-merge" tabindex="0">
+    {% if can_edit_customer %}<div class="tab-pane fade {% if active_tab == 'merge' %}show active{% endif %}" id="merge" role="{% if single_loan_entry %}region{% else %}tabpanel{% endif %}" aria-labelledby="tab-merge" tabindex="0">
         <div class="row g-3">
             <div class="col-lg-7">
                 {% if can_edit_customer %}<form method="post" action="{% url 'workspace_party:party_merge' request.workspace.slug party.pk %}" class="border rounded p-3">

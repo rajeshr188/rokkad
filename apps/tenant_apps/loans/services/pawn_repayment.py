@@ -12,6 +12,9 @@ from apps.tenant_apps.loans.domain import (
     PawnLoanState,
     TransactionKind,
 )
+from apps.tenant_apps.loans.domain.current_state_interest import (
+    allocate_principal_by_rate,
+)
 from apps.tenant_apps.loans.integrations import repayment_payload
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
@@ -94,8 +97,17 @@ def preview_pawn_loan_repayment(
         raise PawnRepaymentError("Only an active PawnLoan can receive repayment.")
     try:
         from .servicing_eligibility import servicing_eligibility
-        servicing_eligibility(loan, operation="REPAYMENT", purpose="CURRENT", effective_date=timezone.localdate()).require()
-        from apps.tenant_apps.loans.selectors.servicing_contract import get_servicing_position
+
+        servicing_eligibility(
+            loan,
+            operation="REPAYMENT",
+            purpose="CURRENT",
+            effective_date=timezone.localdate(),
+        ).require()
+        from apps.tenant_apps.loans.selectors.servicing_contract import (
+            get_servicing_position,
+        )
+
         balance = get_servicing_position(loan, as_of_date=timezone.localdate()).balance
         allocation = allocate_repayment(balance, amount)
         return _repayment_preview(loan, balance, allocation)
@@ -113,11 +125,28 @@ def record_pawn_loan_repayment(
     request_key: str,
     actor=None,
 ) -> PawnRepaymentResult:
-    return _record_pawn_loan_repayment_at(loan_id, amount=amount, request_key=request_key,
-                                         actor=actor, effective_date=timezone.localdate())
+    return _record_pawn_loan_repayment_at(
+        loan_id,
+        amount=amount,
+        request_key=request_key,
+        actor=actor,
+        effective_date=timezone.localdate(),
+    )
 
 
-def _record_pawn_loan_repayment_at(loan_id, *, amount, request_key, actor, effective_date, recording_evidence=None, admission_key=None, correction_evidence=None, replay_closed=False, occurred_at=None):
+def _record_pawn_loan_repayment_at(
+    loan_id,
+    *,
+    amount,
+    request_key,
+    actor,
+    effective_date,
+    recording_evidence=None,
+    admission_key=None,
+    correction_evidence=None,
+    replay_closed=False,
+    occurred_at=None,
+):
     """Atomic caller only; recorded date is also used by opening restoration."""
     loan = _locked_loan(loan_id)
     require_loan_action(loan, actor, "loan.repay")
@@ -125,54 +154,109 @@ def _record_pawn_loan_repayment_at(loan_id, *, amount, request_key, actor, effec
     amount = _money_amount(amount, loan)
     if recording_evidence is not None:
         from .paper_repayments import validate_paper_repayment_evidence
-        validate_paper_repayment_evidence(recording_evidence, effective_date=effective_date, amount=amount)
+
+        validate_paper_repayment_evidence(
+            recording_evidence, effective_date=effective_date, amount=amount
+        )
     existing = _existing_result(loan, request_key, amount)
     if existing:
-        if existing.loan_event.payload["repayment"].get("recording") != recording_evidence:
-            raise PawnRepaymentError("Repayment request key was already used for a different recording purpose.")
-        if (existing.loan_event.payload.get("agreement_correction") or existing.loan_event.payload.get("history_correction")) != correction_evidence:
-            raise PawnRepaymentError("Repayment request key was already used for different correction evidence.")
+        if (
+            existing.loan_event.payload["repayment"].get("recording")
+            != recording_evidence
+        ):
+            raise PawnRepaymentError(
+                "Repayment request key was already used for a different recording purpose."
+            )
+        if (
+            existing.loan_event.payload.get("agreement_correction")
+            or existing.loan_event.payload.get("history_correction")
+        ) != correction_evidence:
+            raise PawnRepaymentError(
+                "Repayment request key was already used for different correction evidence."
+            )
         return existing
     if replay_closed:
         from .recorded_collections import recording_for
-        if (loan.state != "CLOSED" or not recording_for(loan) or not correction_evidence
-                or correction_evidence.get("schema") != "recorded-history-correction/1"
-                or not loan.loan_events.filter(event_kind__in=("RELEASE_RECEIPT", "RENEWAL_SETTLEMENT")).exists()
-                or loan.loan_events.filter(event_kind__in=("RELEASE_RECEIPT", "RENEWAL_SETTLEMENT"), reversed_by_event__isnull=True).exists()):
-            raise PawnRepaymentError("Closed receipt replay requires a compensated recorded settlement inside its correction transaction.")
+
+        if (
+            loan.state != "CLOSED"
+            or not recording_for(loan)
+            or not correction_evidence
+            or correction_evidence.get("schema") != "recorded-history-correction/1"
+            or not loan.loan_events.filter(
+                event_kind__in=("RELEASE_RECEIPT", "RENEWAL_SETTLEMENT")
+            ).exists()
+            or loan.loan_events.filter(
+                event_kind__in=("RELEASE_RECEIPT", "RENEWAL_SETTLEMENT"),
+                reversed_by_event__isnull=True,
+            ).exists()
+        ):
+            raise PawnRepaymentError(
+                "Closed receipt replay requires a compensated recorded settlement inside its correction transaction."
+            )
     elif loan.state != PawnLoanState.ACTIVE.value:
         raise PawnRepaymentError("Only an active PawnLoan can receive repayment.")
 
     if not replay_closed and not correction_evidence:
         from .servicing_eligibility import servicing_eligibility
-        servicing_eligibility(loan, operation="REPAYMENT", purpose="PAPER" if recording_evidence else "CURRENT",
-            effective_date=effective_date, occurred_at=(recording_evidence or {}).get("received_at", occurred_at)).require()
+
+        servicing_eligibility(
+            loan,
+            operation="REPAYMENT",
+            purpose="PAPER" if recording_evidence else "CURRENT",
+            effective_date=effective_date,
+            occurred_at=(recording_evidence or {}).get("received_at", occurred_at),
+        ).require()
 
     opening = loan.loan_events.filter(event_kind="MIGRATION_OPENING").exists()
     try:
         if opening:
             from .opening_servicing import opening_payment_balance
-            balance, obligation_state = opening_payment_balance(loan, as_of_date=effective_date)
+
+            balance, obligation_state = opening_payment_balance(
+                loan, as_of_date=effective_date
+            )
         else:
             assert_pawn_loan_financial_actions_allowed(loan.pk)
-            from .recorded_collections import recording_for, recognize_collection_interest
+            from .recorded_collections import (
+                recording_for,
+                recognize_collection_interest,
+            )
+
             if recording_for(loan):
-                recognize_collection_interest(loan, effective_date, actor=actor, request_key=request_key, correction_evidence=correction_evidence)
+                recognize_collection_interest(
+                    loan,
+                    effective_date,
+                    actor=actor,
+                    request_key=request_key,
+                    correction_evidence=correction_evidence,
+                )
             else:
                 from .pawn_interest import recognize_due_monthly_interest
+
                 recognize_due_monthly_interest(loan, effective_date, actor=actor)
             balance = get_pawn_loan_balance(loan.pk, as_of_date=effective_date)
-        allocation = allocate_repayment(balance, amount, fees_paid=(recording_evidence or {}).get("fees_paid"))
+        allocation = allocate_repayment(
+            balance, amount, fees_paid=(recording_evidence or {}).get("fees_paid")
+        )
         if recording_evidence:
             from .servicing_eligibility import paper_repayment_allocation_allowed
-            paper_repayment_allocation_allowed(loan, balance, allocation, evidence=recording_evidence)
+
+            paper_repayment_allocation_allowed(
+                loan, balance, allocation, evidence=recording_evidence
+            )
     except PawnRepaymentError:
         raise
     except Exception as exc:
         raise PawnRepaymentError(str(exc)) from exc
 
-    preview = _repayment_preview(loan, balance, allocation,
-        item_principal_split=(recording_evidence or {}).get("item_principal_split"), paper=recording_evidence is not None)
+    preview = _repayment_preview(
+        loan,
+        balance,
+        allocation,
+        item_principal_split=(recording_evidence or {}).get("item_principal_split"),
+        paper=recording_evidence is not None,
+    )
     capitalized_principal = preview.capitalized_principal
     original_principal = preview.original_principal
     item_allocations = preview.item_allocations
@@ -191,19 +275,25 @@ def _record_pawn_loan_repayment_at(loan_id, *, amount, request_key, actor, effec
         "request_key": request_key,
         "amount_received": _decimal_string(allocation.amount_received),
         "allocation_order": [
-            "EXPLICIT_FEE_COMPONENT" if (recording_evidence or {}).get("fees_paid") is not None else "fees",
+            (
+                "EXPLICIT_FEE_COMPONENT"
+                if (recording_evidence or {}).get("fees_paid") is not None
+                else "fees"
+            ),
             "overdue_interest",
             "current_interest",
             "principal",
         ],
-        "item_principal_allocation_order": "STAFF_SPECIFIED" if (recording_evidence or {}).get("item_principal_split") is not None else "HIGHEST_MONTHLY_RATE_FIRST",
+        "item_principal_allocation_order": (
+            "STAFF_SPECIFIED"
+            if (recording_evidence or {}).get("item_principal_split") is not None
+            else "HIGHEST_MONTHLY_RATE_FIRST"
+        ),
         "item_principal_allocations": [
             {
                 "collateral_item_id": item.collateral_item_id,
                 "allocation_order": item.allocation_order,
-                "monthly_interest_rate": _decimal_string(
-                    item.monthly_interest_rate
-                ),
+                "monthly_interest_rate": _decimal_string(item.monthly_interest_rate),
                 "balance_before": _decimal_string(item.balance_before),
                 "principal_applied": _decimal_string(item.principal_applied),
                 "balance_after": _decimal_string(item.balance_after),
@@ -216,26 +306,61 @@ def _record_pawn_loan_repayment_at(loan_id, *, amount, request_key, actor, effec
     if admission_key:
         payload["recorded_admission"] = admission_key
     if correction_evidence:
-        payload["agreement_correction" if correction_evidence.get("schema") == "loan-agreement-correction/1" else "history_correction"] = correction_evidence
+        payload[
+            (
+                "agreement_correction"
+                if correction_evidence.get("schema") == "loan-agreement-correction/1"
+                else "history_correction"
+            )
+        ] = correction_evidence
     writer = record_loan_event
     scheduled_interest = allocation.interest
     from .servicing_eligibility import shared_monthly_bullet
+
     if opening:
-        from .opening_servicing import (opening_release_accrual_preview, payment_collection_detail,
-                                       _record_opening_servicing_event)
+        from .opening_servicing import (
+            opening_release_accrual_preview,
+            payment_collection_detail,
+            _record_opening_servicing_event,
+        )
         from .pawn_release import _record_release_accrual
-        detail = payment_collection_detail(loan, as_of_date=effective_date, request_key=request_key, operation="REPAYMENT", recording=recording_evidence, occurred_at=occurred_at)
+
+        detail = payment_collection_detail(
+            loan,
+            as_of_date=effective_date,
+            request_key=request_key,
+            operation="REPAYMENT",
+            recording=recording_evidence,
+            occurred_at=occurred_at,
+        )
         catch_up = opening_release_accrual_preview(loan, as_of_date=effective_date)
         if catch_up:
-            _record_release_accrual(loan, preview=catch_up, actor=actor, request_key=request_key, collection_detail=detail)
+            _record_release_accrual(
+                loan,
+                preview=catch_up,
+                actor=actor,
+                request_key=request_key,
+                collection_detail=detail,
+            )
         payload["opening_collection"] = detail
-        scheduled_interest = min(allocation.interest, obligation_state.remaining.interest)
-        payload["repayment"]["unscheduled_interest_paid"] = str(allocation.interest - scheduled_interest)
+        scheduled_interest = min(
+            allocation.interest, obligation_state.remaining.interest
+        )
+        payload["repayment"]["unscheduled_interest_paid"] = str(
+            allocation.interest - scheduled_interest
+        )
         writer = _record_opening_servicing_event
     elif recording_for(loan) or shared_monthly_bullet(loan):
-        from .recorded_collections import scheduled_interest as recorded_scheduled_interest
-        scheduled_interest = recorded_scheduled_interest(loan, effective_date, allocation.interest)
-        payload["repayment"]["unscheduled_interest_paid"] = str(allocation.interest - scheduled_interest)
+        from .recorded_collections import (
+            scheduled_interest as recorded_scheduled_interest,
+        )
+
+        scheduled_interest = recorded_scheduled_interest(
+            loan, effective_date, allocation.interest
+        )
+        payload["repayment"]["unscheduled_interest_paid"] = str(
+            allocation.interest - scheduled_interest
+        )
     event, _ = writer(
         loan.pk,
         event_kind=TransactionKind.REPAYMENT,
@@ -288,7 +413,11 @@ def _record_pawn_loan_repayment_at(loan_id, *, amount, request_key, actor, effec
                 "principal": _decimal_string(allocation.principal),
             },
             "loan_event_id": event.pk,
-            **({"recording": recording_evidence} if recording_evidence is not None else {}),
+            **(
+                {"recording": recording_evidence}
+                if recording_evidence is not None
+                else {}
+            ),
         },
     )
     return PawnRepaymentResult(
@@ -299,7 +428,9 @@ def _record_pawn_loan_repayment_at(loan_id, *, amount, request_key, actor, effec
     )
 
 
-def _repayment_preview(loan, balance, allocation, *, item_principal_split=None, paper=False):
+def _repayment_preview(
+    loan, balance, allocation, *, item_principal_split=None, paper=False
+):
     capitalized_principal = min(
         allocation.principal,
         balance.capitalized_interest_principal_outstanding,
@@ -316,8 +447,18 @@ def _repayment_preview(loan, balance, allocation, *, item_principal_split=None, 
         origin = loan.loan_events.filter(event_kind="MIGRATION_OPENING").first()
         if origin:
             from .opening_checkpoint import validate_future_payment
-            validate_future_payment(origin.payload["opening"]["review"], on=balance.as_of_date,
-                allocations=[dict(balance_after=row.balance_after, monthly_interest_rate=row.monthly_interest_rate) for row in item_allocations])
+
+            validate_future_payment(
+                origin.payload["opening"]["review"],
+                on=balance.as_of_date,
+                allocations=[
+                    dict(
+                        balance_after=row.balance_after,
+                        monthly_interest_rate=row.monthly_interest_rate,
+                    )
+                    for row in item_allocations
+                ],
+            )
     return PawnRepaymentPreview(
         allocation=allocation,
         original_principal=original_principal,
@@ -353,38 +494,75 @@ def allocate_repayment_principal_to_tranches(
         )
     if item_principal_split is not None:
         from .paper_repayments import normalize_item_split
+
         item_principal_split = normalize_item_split(item_principal_split)
-        if set(item_principal_split) - {str(item.collateral_item_id) for item in balances}:
-            raise PawnRepaymentError("The principal split references collateral outside this loan.")
+        if set(item_principal_split) - {
+            str(item.collateral_item_id) for item in balances
+        }:
+            raise PawnRepaymentError(
+                "The principal split references collateral outside this loan."
+            )
     if amount == 0:
-        if item_principal_split and any(Decimal(value) != 0 for value in item_principal_split.values()):
-            raise PawnRepaymentError("This receipt pays no principal; remove the item principal amounts.")
+        if item_principal_split and any(
+            Decimal(value) != 0 for value in item_principal_split.values()
+        ):
+            raise PawnRepaymentError(
+                "This receipt pays no principal; remove the item principal amounts."
+            )
         return ()
     if item_principal_split is not None:
         from .paper_repayments import normalize_item_split
+
         split = normalize_item_split(item_principal_split)
         if set(split) - {str(item.collateral_item_id) for item in balances}:
-            raise PawnRepaymentError("The principal split references collateral outside this loan.")
+            raise PawnRepaymentError(
+                "The principal split references collateral outside this loan."
+            )
         if sum((Decimal(value) for value in split.values()), Decimal("0")) != amount:
-            raise PawnRepaymentError(f"Item principal amounts must total {amount:.2f}, the principal portion of this receipt.")
+            raise PawnRepaymentError(
+                f"Item principal amounts must total {amount:.2f}, the principal portion of this receipt."
+            )
         results = []
-        for order, item in enumerate(sorted(balances, key=lambda row: row.collateral_item_id), start=1):
+        for order, item in enumerate(
+            sorted(balances, key=lambda row: row.collateral_item_id), start=1
+        ):
             applied = Decimal(split.get(str(item.collateral_item_id), "0"))
             if applied > item.principal_outstanding:
-                raise PawnRepaymentError("An item principal amount exceeds that item's outstanding balance.")
-            results.append(ItemPrincipalAllocation(item.collateral_item_id, order, item.monthly_interest_rate,
-                item.principal_outstanding, applied, item.principal_outstanding - applied))
+                raise PawnRepaymentError(
+                    "An item principal amount exceeds that item's outstanding balance."
+                )
+            results.append(
+                ItemPrincipalAllocation(
+                    item.collateral_item_id,
+                    order,
+                    item.monthly_interest_rate,
+                    item.principal_outstanding,
+                    applied,
+                    item.principal_outstanding - applied,
+                )
+            )
         return tuple(results)
-    if require_explicit and sum(item.principal_outstanding > 0 for item in balances) > 1:
-        raise PawnRepaymentError("Paper principal payments across multiple items need staff to specify the item allocation.")
-    remaining = amount
+    if (
+        require_explicit
+        and sum(item.principal_outstanding > 0 for item in balances) > 1
+    ):
+        raise PawnRepaymentError(
+            "Paper principal payments across multiple items need staff to specify the item allocation."
+        )
+    ordered = sorted(balances, key=lambda item: item.collateral_item_id)
+    try:
+        allocations = allocate_principal_by_rate(
+            amount,
+            tuple(
+                (item.principal_outstanding, item.monthly_interest_rate)
+                for item in ordered
+            ),
+        )
+    except ValueError as exc:
+        raise PawnRepaymentError(str(exc)) from exc
     results = []
-    ordered = sorted(
-        balances,
-        key=lambda item: (-item.monthly_interest_rate, item.collateral_item_id),
-    )
-    for order, item in enumerate(ordered, start=1):
-        applied = min(remaining, item.principal_outstanding)
+    for order, (index, applied) in enumerate(allocations, start=1):
+        item = ordered[index]
         results.append(
             ItemPrincipalAllocation(
                 collateral_item_id=item.collateral_item_id,
@@ -395,15 +573,12 @@ def allocate_repayment_principal_to_tranches(
                 balance_after=item.principal_outstanding - applied,
             )
         )
-        remaining -= applied
-    if remaining:
-        raise PawnRepaymentError(
-            "Repayment principal exceeds itemized original principal outstanding."
-        )
     return tuple(results)
 
 
-def allocate_repayment(balance, amount: Decimal, *, fees_paid=None) -> RepaymentAllocation:
+def allocate_repayment(
+    balance, amount: Decimal, *, fees_paid=None
+) -> RepaymentAllocation:
     """Allocate fees, overdue interest, current interest, then principal."""
     remaining = Decimal(amount)
     if remaining <= 0:
@@ -412,11 +587,17 @@ def allocate_repayment(balance, amount: Decimal, *, fees_paid=None) -> Repayment
     if fees_paid is not None:
         try:
             fees = Decimal(str(fees_paid))
-            valid = fees.is_finite() and 0 <= fees <= min(remaining, balance.fees_outstanding) and fees == fees.quantize(Decimal("0.01"))
-        except (InvalidOperation, TypeError, ValueError):
+            valid = (
+                fees.is_finite()
+                and 0 <= fees <= min(remaining, balance.fees_outstanding)
+                and fees == fees.quantize(Decimal("0.01"))
+            )
+        except InvalidOperation, TypeError, ValueError:
             valid = False
         if not valid:
-            raise PawnRepaymentError("The actual fee payment must be a non-negative paise amount within this receipt and outstanding fees.")
+            raise PawnRepaymentError(
+                "The actual fee payment must be a non-negative paise amount within this receipt and outstanding fees."
+            )
     remaining -= fees
     overdue_interest = min(remaining, balance.overdue_interest_outstanding)
     remaining -= overdue_interest
@@ -428,7 +609,9 @@ def allocate_repayment(balance, amount: Decimal, *, fees_paid=None) -> Repayment
         raise PawnRepaymentError(
             f"Repayment exceeds total due by {_decimal_string(remaining)}."
         )
-    return RepaymentAllocation(amount, fees, overdue_interest, current_interest, principal)
+    return RepaymentAllocation(
+        amount, fees, overdue_interest, current_interest, principal
+    )
 
 
 def _locked_loan(loan_id):
@@ -436,12 +619,13 @@ def _locked_loan(loan_id):
     if workspace_id is None:
         raise PawnRepaymentError("PawnLoan repayment requires an active tenant schema.")
     try:
-        return (
-            PawnLoan.objects.select_for_update()
-            .get(pk=loan_id, workspace_id=workspace_id)
+        return PawnLoan.objects.select_for_update().get(
+            pk=loan_id, workspace_id=workspace_id
         )
     except PawnLoan.DoesNotExist as exc:
-        raise PawnRepaymentError("PawnLoan was not found in the active workspace.") from exc
+        raise PawnRepaymentError(
+            "PawnLoan was not found in the active workspace."
+        ) from exc
 
 
 def _tenant_loan(loan_id):
@@ -453,7 +637,9 @@ def _tenant_loan(loan_id):
             pk=loan_id, workspace_id=workspace_id
         )
     except PawnLoan.DoesNotExist as exc:
-        raise PawnRepaymentError("PawnLoan was not found in the active workspace.") from exc
+        raise PawnRepaymentError(
+            "PawnLoan was not found in the active workspace."
+        ) from exc
 
 
 def _existing_result(loan, request_key, amount):
@@ -515,11 +701,15 @@ def _money_amount(value, loan):
         # Interest rounding is an agreement term, not the precision of cash/principal.
         quantum = Decimal("0.01")
     if not amount.is_finite() or amount <= 0 or amount >= Decimal("1e16"):
-        raise PawnRepaymentError("Repayment amount must be a positive finite amount below 10,000,000,000,000,000.")
+        raise PawnRepaymentError(
+            "Repayment amount must be a positive finite amount below 10,000,000,000,000,000."
+        )
     try:
         rounded = amount.quantize(quantum)
     except InvalidOperation as exc:
-        raise PawnRepaymentError("Repayment amount must use the loan's currency precision.") from exc
+        raise PawnRepaymentError(
+            "Repayment amount must use the loan's currency precision."
+        ) from exc
     if amount != rounded:
         raise PawnRepaymentError(
             f"Repayment amount must use the currency precision {quantum}."

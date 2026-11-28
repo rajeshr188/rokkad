@@ -273,7 +273,20 @@ def resolve_pawn_loan_economic_policy(
     as_of_date: date,
     recorded_before=None,
     series_id: int | None = None,
+    current_settings=False,
 ) -> PawnLoanEconomicPolicy:
+    if (
+        current_settings
+        and as_of_date == timezone.localdate()
+        and recorded_before is None
+    ):
+        from .current_lending_settings import resolve_current_lending_defaults
+
+        defaults = resolve_current_lending_defaults(
+            workspace_id=workspace_id, license_id=license_id, series_id=series_id
+        )
+        if defaults.has_settings:
+            return defaults.policy()
     _require_scope_ids(workspace_id, license_id)
     current = _current_rows(PawnLoanEconomicPolicy, workspace_id, as_of_date)
     if recorded_before is not None:
@@ -329,7 +342,20 @@ def resolve_pawn_metal_interest_rate_policy(
     as_of_date: date,
     series_id: int | None = None,
     recorded_before=None,
+    current_settings=False,
 ) -> PawnMetalInterestRatePolicy:
+    if (
+        current_settings
+        and as_of_date == timezone.localdate()
+        and recorded_before is None
+    ):
+        from .current_lending_settings import resolve_current_lending_defaults
+
+        defaults = resolve_current_lending_defaults(
+            workspace_id=workspace_id, license_id=license_id, series_id=series_id
+        )
+        if defaults.has_settings:
+            return defaults.rate(metal)
     _require_scope_ids(workspace_id, license_id)
     metal_value = CollateralMetal(metal).value
     current = _current_rows(

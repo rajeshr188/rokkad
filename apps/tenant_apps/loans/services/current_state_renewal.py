@@ -7,6 +7,7 @@ import hashlib
 from django.db import transaction
 from django.utils import timezone
 
+from apps.orgs.models import Company
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanSeries,
@@ -20,6 +21,7 @@ from .collateral_media import _inherit_collateral_photos
 from .current_state_closure import release_custody_revision
 from .current_state_origination import _activate_new_current_state_loan, _money
 from .current_state_payments import _invalidate_monitoring, current_balance_fingerprint
+from .current_state_payoff import project_managed_interest
 from .license_series import assert_series_can_issue
 from .pawn_drafts import (
     CollateralDraftInput,
@@ -72,6 +74,23 @@ def _review(
         raise ValueError("Renewal requires an active loan with an accepted balance.")
     if today < balance.position_date or balance.principal_outstanding <= 0:
         raise ValueError("Renewal requires outstanding principal as of today.")
+    if balance.release_hold_reference:
+        raise ValueError(
+            "Renewal is on hold. Review the authority reference on the loan."
+        )
+    if balance.interest_review_required:
+        raise ValueError(
+            "Confirm outstanding interest after the payment void before renewing."
+        )
+    projected = (
+        project_managed_interest(loan, balance, payoff_date=today)
+        if balance.interest_position is not None
+        else None
+    )
+    if projected is not None and projected[0]:
+        raise ValueError(
+            "Confirm the outstanding interest through the renewal date first."
+        )
     if loan.auctions.filter(state__in=("INITIATED", "IN_PROGRESS")).exists():
         raise ValueError("Resolve the active auction before renewing.")
     if not items or any(item.custody_state != "IN_VAULT" for item in items):
@@ -130,6 +149,7 @@ def _review(
         as_of_date=today,
         collateral=collateral,
         require_fresh_rates=True,
+        current_settings=True,
     )
     amounts = resolved.economics
     opening_fees = sum(
@@ -147,6 +167,7 @@ def _review(
         loan_date=today,
         tenure_months=tenure_months,
         collateral=collateral,
+        current_settings=True,
     )
     revision = hashlib.sha256(
         repr(
@@ -158,6 +179,7 @@ def _review(
                 command,
                 amounts,
                 resolved.economic_policy.pk,
+                resolved.current_settings_values,
                 tuple(p.pk for p in resolved.rate_policies),
                 tuple(p.pk for p in resolved.fee_policies),
                 resolved.valuation_quotes,
@@ -201,8 +223,10 @@ def renew_current_state_loan(
     product_version_id,
     tenure_months,
 ):
-    loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
+    loan = PawnLoan.objects.select_related("workspace").get(pk=loan_id)
     require_loan_action(loan, actor, "loan.release", "loan.disburse", "data.create")
+    Company.objects.select_for_update(no_key=True).get(pk=loan.workspace_id)
+    loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
     existing = PawnLoanRenewal.objects.filter(
         source_loan=loan, is_current_state=True
     ).first()
@@ -239,13 +263,15 @@ def renew_current_state_loan(
         new.renewed_from = old
         new.save(update_fields=("renewed_from", "updated_at"))
         _inherit_collateral_photos(old, new, actor=actor)
-    _activate_new_current_state_loan(successor, actor=actor, fees=review.opening_fees)
+    _activate_new_current_state_loan(
+        successor, actor=actor, fees=review.opening_fees, record_payout=False
+    )
     today = review.command.loan_date
     renewal = PawnLoanRenewal.objects.create(
         workspace_id=loan.workspace_id,
         source_loan=loan,
         successor_loan=successor,
-        renewal_number=f"REN-{loan.loan_number}",
+        renewal_number=PawnLoanRenewal.number_for(loan),
         request_key=review.revision,
         renewal_date=today,
         mode="TOP_UP_RENEW",
@@ -289,6 +315,7 @@ def renew_current_state_loan(
         balance.fees_outstanding
     ) = Decimal("0")
     balance.position_date = today
+    balance.interest_position = None
     balance.updated_by = actor
     balance.revision += 1
     balance.source_fingerprint = current_balance_fingerprint(balance, loan)

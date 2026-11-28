@@ -39,6 +39,131 @@ def _unknown(note):
     return LoanCash(None, None, None, None, None, None, None, note)
 
 
+def current_payout_cash(origin):
+    """Only the payout facts saved by the native current-state writer count as cash."""
+    try:
+        payout = origin.metadata["payout"]
+        paid = _amount(payout, "net_cash")
+        advance = _amount(payout, "advance_interest")
+        fees = _amount(payout, "deducted_fees")
+        if paid + advance + fees != _amount(payout, "principal"):
+            raise ValueError("Payout deductions do not reconcile")
+    except KeyError, TypeError, ValueError, InvalidOperation, AttributeError:
+        return LoanCash(
+            paid=None,
+            withheld_interest=None,
+            withheld_fees=None,
+            note="Original cash payout and deductions are unconfirmed",
+        )
+    return LoanCash(
+        paid=paid,
+        withheld_interest=advance,
+        withheld_fees=fees,
+        note="Confirmed net payout; upfront deductions recorded separately",
+    )
+
+
+def current_renewal_cash(renewal):
+    """Use the confirmed net cash and keep carried principal outside cash totals."""
+    try:
+        snapshot = renewal.valuation_snapshot
+        if (
+            snapshot.get("profile") != "current-state-renewal/1"
+            or renewal.mode != "TOP_UP_RENEW"
+        ):
+            raise ValueError("Unknown renewal cash profile")
+        net = Decimal(snapshot["net_cash_paid_to_customer"])
+        advance = renewal.successor_advance_interest
+        deductions = renewal.successor_deducted_fees
+        if not net.is_finite() or net != (
+            renewal.top_up_amount
+            - renewal.interest_settled
+            - renewal.fees_settled
+            - advance
+            - deductions
+        ):
+            raise ValueError("Renewal cash does not reconcile")
+    except KeyError, TypeError, ValueError, InvalidOperation, AttributeError:
+        return _unknown("Confirmed renewal cash is unavailable or does not reconcile")
+    components = None if net < ZERO else ZERO
+    note = (
+        "Net renewal collection; principal, interest and fee split unavailable"
+        if net < ZERO
+        else "Net renewal payout; carried principal and offsets are non-cash"
+    )
+    return LoanCash(
+        received=max(-net, ZERO),
+        paid=max(net, ZERO),
+        principal=components,
+        interest=components,
+        fees=components,
+        withheld_interest=advance,
+        withheld_fees=deductions,
+        note=note,
+    )
+
+
+def current_auction_remittance_cash(auction):
+    sale = auction.current_state_sale
+    receipt = auction.current_state_remittance or sale.get("receipt_at_sale_entry")
+    try:
+        received = _amount(receipt, "amount")
+        net = _amount(sale, "gross_proceeds") - _amount(sale, "sale_costs")
+        if received <= ZERO or received != net:
+            raise ValueError("Remittance amount does not reconcile")
+    except ValueError, InvalidOperation, AttributeError:
+        return _unknown(
+            "Auction remittance amount is unavailable or does not reconcile"
+        )
+    principal, interest, fees = (
+        auction.principal_amount,
+        auction.interest_amount,
+        auction.fee_amount,
+    )
+    if (
+        not auction.matches_payment
+        or not ZERO <= principal + interest + fees <= received
+        or min(principal, interest, fees) < ZERO
+    ):
+        principal = interest = fees = None
+    return LoanCash(
+        received=received,
+        principal=principal,
+        interest=interest,
+        fees=fees,
+        note=f"Confirmed auction remittance ({receipt.get('reference', '')}); only the debt allocation is split into components",
+    )
+
+
+def current_auction_surplus_cash(evidence):
+    action = evidence["action"]
+    if action == "MONEY_ORDER_SENT":
+        return LoanCash(
+            paid=None, note="Money order sent; reconcile when funds left the business"
+        )
+    if action == "MONEY_ORDER_RETURNED":
+        return LoanCash(
+            received=None,
+            note="Undelivered money order; refund and refund date are unconfirmed",
+        )
+    if action == "MONEY_ORDER_PAID":
+        return LoanCash(
+            note="Delivery confirmed; reconcile funding against the original money order"
+        )
+    try:
+        paid = _amount(evidence, "amount")
+        if paid <= ZERO:
+            raise ValueError("Surplus payments must be positive")
+    except ValueError, InvalidOperation:
+        return LoanCash(paid=None, note="Surplus cash amount is unconfirmed")
+    note = (
+        "Surplus paid to pawn-ticket holder"
+        if action == "CLAIM_PAID"
+        else "Unclaimed surplus deposited with State Government"
+    )
+    return LoanCash(paid=paid, note=note)
+
+
 def _restatement(event):
     evidence = event.payload.get("history_correction") or event.payload.get(
         "agreement_correction"

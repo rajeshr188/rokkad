@@ -44,11 +44,45 @@ its own data; it is not silently refreshed when downloaded later. Print appearan
 can change with browser settings; these are not preserved Form E PDF artifacts.
 
 Amounts are canonical **recorded** principal, interest and fees as of the review
-date; this is not a final settlement quotation including unposted interest. Partial
-returns or unclear custody need separate review. Neither omission from a handover
-nor a loan closure automatically withdraws/cancels an existing notice or auction.
-Use its existing workflow explicitly. Sale start/completion still enforce their
-existing statutory and financial checks.
+date. Check the payoff before collecting unposted interest. Partial returns or
+unclear custody need separate review. When a current-state loan enters
+individual release during an open auction, confirm with the auctioneer that the
+pledge is unsold and has been removed from sale. Record the confirmation
+reference. Redemption cancels the internal attempt and retains the statutory
+notice, postal evidence and saved handover revisions. Share a reviewed revision
+of the handover list manually. For legacy releases, follow the existing
+separate cancellation workflow. Sale start and completion still check statutory
+and financial readiness, including active current-state release holds.
+
+For a current-state sale, prepare the auction after the redemption period and
+grace days expire. Record the statutory notice and review, then start the
+auction on the advertised date. After the sale, record the actual date, signed
+auctioneer sale reference, buyer, gross proceeds and documented permitted costs.
+The sale records the debt covered by the proceeds and the custody change on
+the sale date. When net proceeds fall short, enter the parts applied to
+principal, interest and fees. Any remainder stays payable on the loan.
+Record an actual borrower payment through Payments. Rokkad closes the loan
+when the remainder reaches zero. The sold pledge cannot be redeemed or
+renewed, and the regular pawn-interest calculator stays inactive.
+Any excess is retained as a separate surplus amount. If proceeds have already
+arrived, enter the remitter, actual receipt date, net amount and evidence
+reference. Otherwise, use **Record remittance** when the proceeds arrive.
+Payment history shows the portion applied to debt on the actual receipt date.
+Keep external originals. The sale memo preserves the facts known when the sale
+was recorded. Later remittance evidence is shown separately.
+
+For positive surplus, open **Review surplus** on the completed auction. Record
+the external notice and the money order sent to the borrower. The page shows
+the 30-day deadline and the six-month demand period. Record payment or the
+returned money order from the actual postal evidence. For a returned order,
+record a timely demand and subsequent full payment to the verified holder of
+the pawn ticket. For an unpaid, unclaimed surplus, record the State Government
+revenue deposit after six months and then record the licensing-authority
+intimation separately. A timely demand or a money order with an unknown
+outcome blocks deposit. Keep payment, postal and treasury originals.
+
+Partial remittances, prior-deficit offsets and corrections after a recorded
+sale need their own reviewed workflows.
 
 See [statutory notices](statutory-auction-notices.md) and
 [the architecture decision](../adr/2026-09-30-auctioneer-handover-reconciliation.md).

@@ -1,0 +1,38 @@
+{% load loans_display %}
+<h3 class="h6">What applies by register today</h3>
+<p class="small text-body-secondary">As of {{ loan_setup.as_of_date|date:"d/m/Y" }}. When recording an earlier agreement, enter the terms agreed with the borrower.</p>
+{% for row in loan_setup.series_rows %}
+  <div class="border rounded p-3 mb-3">
+    <h4 class="h6"><a href="{% url 'workspace_loans:license_detail' request.workspace.slug row.series.license_id %}">{{ row.series.pawn_display_name }} · {{ row.series.license.license_number }}</a></h4>
+    {% if row.loan_number %}<p>Next ticket preview: <strong>{{ row.loan_number }}</strong></p>{% endif %}
+    {% if row.numbering_note %}<p>{{ row.numbering_note }}</p>{% endif %}
+    {% if row.error %}<p class="text-danger mb-0">{{ row.error }}</p>{% endif %}
+    {% if row.policy %}
+      <p>
+        Tenure: {% if row.policy.default_tenure_months %}{{ row.policy.default_tenure_months }} months{% else %}enter the agreed term on each loan{% endif %}<br>
+        Valuation: {{ row.policy.get_valuation_method_display }} · Maximum LTV {{ row.policy.maximum_ltv_ratio|ratio_percent }}%<br>
+        <span class="small text-body-secondary">{{ row.source }}</span>
+      </p>
+      <p class="mb-1"><strong>Customer interest and valuation inputs</strong></p>
+      <ul>
+        {% for metal in row.metals %}
+          <li>
+            {{ metal.label }}: {{ metal.rate.monthly_interest_rate|compact_decimal }}% monthly interest
+            <span class="small text-body-secondary">({{ metal.source }})</span><br>
+            {% if metal.appraisal_only %}Staff appraisal required.
+            {% elif metal.ready %}Buying price: INR {{ metal.quote.rate.buying_rate|compact_decimal }}/g, dated {{ metal.quote.rate.effective_at|date:"d/m/Y" }}.
+            {% else %}<a href="{% url 'workspace_rates:rate_list' request.workspace.slug %}">Add a usable {{ metal.label|lower }} buying price</a>.
+            {% endif %}
+          </li>
+        {% empty %}
+          <li>Set a monthly interest rate for the metals you lend against.</li>
+        {% endfor %}
+      </ul>
+      <p class="mb-0"><strong>Fees:</strong>
+        {% for fee in row.fees %}{{ fee.name }} ({{ fee.value|compact_decimal }} {{ fee.get_calculation_type_display }}){% if not forloop.last %}, {% endif %}{% empty %}None configured.{% endfor %}
+      </p>
+    {% endif %}
+  </div>
+{% empty %}
+  <p><a href="#license-register">Set up a licence and running numbering series</a> to see what applies.</p>
+{% endfor %}

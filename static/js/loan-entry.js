@@ -26,6 +26,7 @@
     const ticket = ++requestId, version = revision;
     controller?.abort(); controller = new AbortController();
     const data = new FormData(current); data.set('action', 'entry_change');
+    current.querySelectorAll('[data-suggested-appraisal]').forEach(input => data.delete(input.name));
     current.querySelectorAll('input[type=file]').forEach(input => {
       photos.set(input.name, input);
       data.delete(input.name); // Keep the actual File input locally until an ordinary save.
@@ -87,7 +88,12 @@
       if (button) button.disabled = false;
     }
   }
-  document.addEventListener('input', event => { if (root()?.contains(event.target)) revision += 1; });
+  document.addEventListener('input', event => {
+    if (!root()?.contains(event.target)) return;
+    revision += 1;
+    const suggestion = form()?.elements.namedItem('suggested_sequence_number');
+    if (suggestion && event.target.name === 'sequence_number') suggestion.value = '';
+  });
   document.addEventListener('click', event => {
     if (root()?.contains(event.target) && event.target.closest('[data-apply-entry]')) change();
   });
@@ -95,6 +101,7 @@
     if (!root()?.contains(event.target)) return;
     revision += 1;
     if (['entry_selection', 'series', 'series_id', 'include_old_series'].includes(event.target.name)) change();
+    if (event.target.name === 'loan_date' && root()?.querySelector('[data-current-state-entry]')) change();
   });
   document.addEventListener('submit', event => {
     if (event.target !== form()) return;

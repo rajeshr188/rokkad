@@ -46,6 +46,7 @@ def counter_return(request, *, from_page=False):
     except ValueError:
         return ""
     allowed = {
+        reverse("workspace_slug_loan_list", args=[workspace.slug]),
         reverse("workspace_loans:pawn_loan_list", args=[workspace.slug]),
         reverse("workspace_loans:overdue_payments", args=[workspace.slug]),
         reverse("workspace_slug_dashboard", args=[workspace.slug]),
@@ -87,6 +88,7 @@ def preserve_counter_return(view):
                 and match.url_name
                 in {
                     "pawn_loan_detail",
+                    "current_state_detail",
                     "workspace_slug_loan_detail",
                     "pawn_loan_review_disburse",
                     "pawn_loan_record_completed_payout",

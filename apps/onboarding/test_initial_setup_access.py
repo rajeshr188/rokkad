@@ -29,6 +29,10 @@ from apps.tenant_apps.loans.models import (
     }
 )
 class InitialBusinessSetupAccessTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        Role.objects.get_or_create(name="Owner")
+
     def setUp(self):
         self.owner = get_user_model().objects.create_user(
             username="initial-setup-owner"
@@ -61,13 +65,33 @@ class InitialBusinessSetupAccessTests(TestCase):
         self.assertContains(response, "setup-stepper")
         self.assertContains(
             response,
-            "Start an available trial or activate a plan before recording loans.",
+            "Recording loans requires active workspace access",
         )
         self.assertEqual(workspace_activity(self.workspace).mode, "recovery")
         self.assertFalse(Subscription.objects.exists())
         self.assertFalse(SubscriptionEvent.objects.exists())
         self.assertFalse(Invoice.objects.exists())
         self.assertFalse(Payment.objects.exists())
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+        SIMPLE_BUSINESS_EXCHANGE_ENABLED=False,
+    )
+    def test_current_state_setup_guides_new_workspaces_without_legacy_entry_paths(self):
+        setup = self.url("workspace_slug_settings_setup")
+        starting = self.client.get(setup, {"step": "starting"})
+        self.assertContains(
+            starting, "Use New Loan to record a payout or enter an earlier loan"
+        )
+        self.assertNotContains(starting, "Work alongside paper books")
+        self.assertNotContains(starting, "Use Business Data to import loans")
+        lending = self.client.get(setup, {"step": "lending"})
+        self.assertContains(lending, "Flexible bullet lending")
+        self.assertNotContains(lending, "Approve first, record payment separately")
+        terms = self.client.get(setup, {"step": "terms"})
+        self.assertContains(terms, "Review upfront deductions in lending defaults")
+        self.assertNotContains(terms, "#fee-policy")
 
     def test_all_journey_steps_and_configuration_forms_are_available_to_owner(self):
         for step in ("business", "starting", "license", "lending", "terms", "review"):
@@ -77,7 +101,7 @@ class InitialBusinessSetupAccessTests(TestCase):
                 )
                 self.assertContains(response, "setup-stepper")
                 if step == "review":
-                    self.assertContains(response, "Choose free trial or monthly")
+                    self.assertContains(response, "Review workspace access")
                     self.assertContains(
                         response, "?setup_step=review&amp;setup_path=new"
                     )

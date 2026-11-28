@@ -286,6 +286,22 @@ class BillingMiddlewareAcceptanceTests(TestCase):
             fetch_redirect_response=False,
         )
 
+    @override_settings(
+        BILLING_ALLOW_TRIAL_START=True,
+        BILLING_PUBLIC_TRIAL_PLAN_ID=0,
+        BILLING_CHECKOUT_ENABLED=False,
+        BILLING_RECURRING_ENABLED=False,
+    )
+    def test_plan_page_shows_setup_when_no_self_service_offer_is_available(self):
+        response = self.client.get("/w/no-billing-workspace/settings/billing/plans/")
+        self.assertContains(
+            response,
+            "Self-service trial and subscription signup are currently unavailable.",
+        )
+        self.assertContains(response, "Continue business setup")
+        self.assertContains(response, "/w/no-billing-workspace/settings/setup/")
+        self.assertNotContains(response, "Start 30-day free trial")
+
     def test_billing_evaluation_error_fails_closed(self):
         with patch(
             "django_project.middleware.Subscription.objects.filter",

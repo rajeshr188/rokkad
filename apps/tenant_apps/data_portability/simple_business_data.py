@@ -1,25 +1,39 @@
-"""Plain five-sheet export of the Workspace's accepted current business rows."""
+"""Export the Workspace's accepted business rows and retained auction facts."""
 
+from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 from io import BytesIO
+import json
 
-from django.db.models import OuterRef, Subquery
+from django.db.models import F, OuterRef, Subquery, TextField
+from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from apps.tenant_apps.loans.domain.agreed_interest import INTEREST_TERM_FIELDS
+from apps.tenant_apps.loans.domain.assignment_handover import ASSIGNMENT_HANDOVER_FIELDS
 from apps.tenant_apps.loans.models import (
+    LoanChangeLog,
     PawnCollateralItem,
     PawnLoan,
+    PawnLoanAuction,
+    PawnLoanAuctionItem,
     PawnLoanCurrentBalance,
     PawnLoanPayment,
     PawnLoanRelease,
     PawnLoanReleaseItem,
 )
 from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
+from apps.tenant_apps.loans.selectors.retained_agreement import (
+    original_payout_deductions,
+    retained_agreed_interest,
+    retained_payout,
+)
 from apps.tenant_apps.party.models import Party, PartyAddress
 from apps.tenant_apps.rates.models import Rate
 
@@ -38,8 +52,47 @@ LOAN_RELEASE_FIELDS = (
     "fee_amount",
 )
 LOAN_RELEASE_COLUMNS = tuple(f"release_{field}" for field in LOAN_RELEASE_FIELDS)
+LOAN_PAYOUT_COLUMNS = ("advance_interest_deducted", "fees_deducted_at_payout")
+PAYMENT_PAYER_COLUMNS = ("paid_by",)
+LOAN_INTEREST_POSITION_COLUMNS = (
+    "interest_recognized_through",
+    "interest_rounding_carry",
+    "interest_review_required",
+)
+LOAN_RELEASE_HOLD_COLUMNS = ("release_hold_reference", "release_hold_reason")
+LOAN_BORROWER_HANDOVER_COLUMNS = (
+    "release_borrower_collector_name",
+    "release_borrower_collector_code",
+)
+LOAN_AGENT_HANDOVER_COLUMNS = (
+    "release_agent_name",
+    "release_agent_declaration_reference",
+)
+LOAN_LOST_TICKET_HANDOVER_COLUMNS = (
+    "release_lost_ticket_declaration_reference",
+    "release_lost_ticket_security_reference",
+)
+REPRESENTATIVE_HANDOVER_FIELDS = (
+    "name",
+    "court_order_reference",
+    "declaration_reference",
+    "bond_reference",
+)
+LOAN_REPRESENTATIVE_HANDOVER_COLUMNS = tuple(
+    f"release_representative_{field}" for field in REPRESENTATIVE_HANDOVER_FIELDS
+)
+LOAN_ASSIGNMENT_HANDOVER_COLUMNS = tuple(
+    f"release_assignment_{field}" for field in ASSIGNMENT_HANDOVER_FIELDS
+)
+LOAN_OWNERSHIP_HANDOVER_COLUMN = "release_ownership_handover"
 
 COLLATERAL_RELEASE_COLUMNS = ("release_item_number", "returned_at")
+COLLATERAL_INTEREST_POSITION_COLUMNS = (
+    "principal_allocation_order",
+    "remaining_principal",
+    "period_start_principal",
+    "advance_interest_remaining",
+)
 
 COLLATERAL_TERMS_COLUMNS = (
     "allocated_principal",
@@ -90,6 +143,16 @@ SHEETS = {
         "imported_closed_position",
         *LOAN_DESTINATION_COLUMNS,
         *LOAN_RELEASE_COLUMNS,
+        *INTEREST_TERM_FIELDS,
+        *LOAN_PAYOUT_COLUMNS,
+        *LOAN_INTEREST_POSITION_COLUMNS,
+        *LOAN_RELEASE_HOLD_COLUMNS,
+        *LOAN_BORROWER_HANDOVER_COLUMNS,
+        *LOAN_AGENT_HANDOVER_COLUMNS,
+        *LOAN_LOST_TICKET_HANDOVER_COLUMNS,
+        *LOAN_REPRESENTATIVE_HANDOVER_COLUMNS,
+        *LOAN_ASSIGNMENT_HANDOVER_COLUMNS,
+        LOAN_OWNERSHIP_HANDOVER_COLUMN,
     ),
     "Collateral": (
         "collateral_id",
@@ -104,6 +167,7 @@ SHEETS = {
         "custody_state",
         *COLLATERAL_TERMS_COLUMNS,
         *COLLATERAL_RELEASE_COLUMNS,
+        *COLLATERAL_INTEREST_POSITION_COLUMNS,
     ),
     "Payments": (
         "payment_id",
@@ -115,6 +179,7 @@ SHEETS = {
         "status",
         "note",
         "void_reason",
+        *PAYMENT_PAYER_COLUMNS,
     ),
     "Rates": (
         "rate_id",
@@ -129,6 +194,68 @@ SHEETS = {
         "tax_included",
         "status",
         "reason",
+    ),
+}
+
+
+class SimpleBusinessExportError(ValueError):
+    pass
+
+
+AUCTION_EVIDENCE_SHEETS = {
+    "Auctions": (
+        "auction_number",
+        "loan_id",
+        "attempt_number",
+        "state",
+        "notice_date",
+        "scheduled_date",
+        "started_at",
+        "completed_at",
+        "cancelled_at",
+        "cancellation_reason",
+        "buyer_name",
+        "buyer_reference",
+        "sale_date",
+        "gross_proceeds_inr",
+        "sale_costs_inr",
+        "sale_reference",
+        "sale_cost_reference",
+        "pawnbroker_is_buyer",
+        "principal_applied_inr",
+        "interest_applied_inr",
+        "fees_applied_inr",
+        "recovery_applied_inr",
+        "shortfall_inr",
+        "surplus_inr",
+        "remittance_date",
+        "remittance_inr",
+        "remitter",
+        "remittance_reference",
+        "payment_id",
+        "legacy_recovery_event_id",
+        "remittance_recording",
+    ),
+    "Auction items": (
+        "auction_number",
+        "collateral_id",
+        "disposed_at",
+        "description",
+        "metal",
+        "gross_weight_g",
+        "net_weight_g",
+        "purity_percent",
+        "appraised_value_inr",
+    ),
+    "Auction surplus": (
+        "auction_number",
+        "loan_id",
+        "action",
+        "occurred_on",
+        "amount_inr",
+        "reference",
+        "recipient",
+        "no_demand_confirmed",
     ),
 }
 
@@ -167,8 +294,101 @@ def _business_key(prefix, value):
     return f"{prefix}:{value}"
 
 
-def _loan_key(loan):
-    return loan.loan_number or _business_key("draft", loan.pk)
+def _auction_rows(auctions):
+    allocation = (
+        PawnLoanPayment.objects.filter(
+            workspace_id=OuterRef("workspace_id"),
+            loan_id=OuterRef("loan_id"),
+        )
+        .alias(id_text=Cast("pk", TextField()))
+        .filter(id_text=OuterRef("allocation_id"))
+    )
+    auctions = auctions.alias(
+        allocation_id=Coalesce(
+            KeyTextTransform("payment_id", "current_state_remittance"),
+            KeyTextTransform("payment_id", "current_state_sale"),
+        ),
+    ).annotate(allocation_key=Subquery(allocation.values("public_id")[:1]))
+    for auction in auctions.iterator(chunk_size=1000):
+        sale = auction.current_state_sale or {}
+        receipt = (
+            auction.current_state_remittance or sale.get("receipt_at_sale_entry") or {}
+        )
+        yield (
+            auction.auction_number,
+            _business_key("loan", auction.loan_id),
+            auction.attempt_number,
+            auction.state,
+            auction.notice_date,
+            auction.scheduled_date,
+            auction.started_at,
+            auction.completed_at,
+            auction.cancelled_at,
+            auction.cancellation_reason,
+            auction.buyer_name,
+            auction.buyer_reference,
+            sale.get("effective_date"),
+            _auction_amount(sale.get("gross_proceeds")),
+            _auction_amount(sale.get("sale_costs")),
+            sale.get("sale_reference"),
+            sale.get("sale_cost_reference"),
+            sale.get("pawnbroker_is_buyer"),
+            auction.principal_amount,
+            auction.interest_amount,
+            auction.fee_amount,
+            auction.recovery_amount,
+            _auction_amount(sale.get("shortfall")),
+            _auction_amount(sale.get("surplus")),
+            receipt.get("received_on"),
+            _auction_amount(receipt.get("amount")),
+            receipt.get("paid_by"),
+            receipt.get("reference"),
+            str(auction.allocation_key) if auction.allocation_key else None,
+            auction.loan_event_id,
+            (
+                "WITH_SALE"
+                if sale.get("receipt_at_sale_entry")
+                else "LATER" if auction.current_state_remittance else None
+            ),
+        )
+
+
+def _auction_amount(value):
+    return Decimal(str(value)) if value not in (None, "", "None") else None
+
+
+def _auction_items(workspace_id):
+    items = PawnLoanAuctionItem.objects.filter(
+        workspace_id=workspace_id
+    ).select_related("auction", "collateral_item")
+    for item in items.iterator(chunk_size=1000):
+        snapshot = item.snapshot
+        yield (
+            item.auction.auction_number,
+            str(item.collateral_item.public_id),
+            item.disposed_at,
+            snapshot.get("description"),
+            snapshot.get("metal"),
+            _auction_amount(snapshot.get("gross_weight")),
+            _auction_amount(snapshot.get("net_weight")),
+            _auction_amount(snapshot.get("purity_percentage")),
+            _auction_amount(snapshot.get("latest_appraised_value")),
+        )
+
+
+def _auction_surplus_rows(entries):
+    for entry in entries.iterator(chunk_size=1000):
+        evidence = entry.metadata
+        yield (
+            evidence["auction_number"],
+            _business_key("loan", entry.loan_id),
+            evidence["action"],
+            evidence["occurred_on"],
+            _auction_amount(evidence["amount"]),
+            evidence["reference"],
+            evidence["recipient"],
+            evidence.get("no_demand_confirmed"),
+        )
 
 
 def _customer_rows(workspace_id):
@@ -211,29 +431,87 @@ def _customer_rows(workspace_id):
         )
 
 
-def _loan_rows(workspace_id, as_of_date):
-    balances = {
-        row.loan_id: row
-        for row in PawnLoanCurrentBalance.objects.filter(workspace_id=workspace_id)
-    }
+def _loan_rows(workspace_id, as_of_date, balances):
     releases = PawnLoanRelease.objects.filter(
         workspace_id=workspace_id, loan_id=OuterRef("pk")
     ).order_by("-effective_date", "-id")
     loans = (
         PawnLoan.objects.filter(workspace_id=workspace_id)
-        .select_related("borrower", "license", "series", "product_version__product")
+        .select_related(
+            "borrower",
+            "license",
+            "series",
+            "product_version__product",
+            "policy_snapshot",
+            "disbursal_snapshot__loan_event__reversed_by_event",
+        )
         .annotate(
             workbook_release_number=Subquery(releases.values("release_number")[:1]),
             workbook_release_date=Subquery(releases.values("effective_date")[:1]),
+            workbook_collector_name=Subquery(
+                releases.values("valuation_snapshot__borrower_handover__name")[:1]
+            ),
+            workbook_collector_code=Subquery(
+                releases.values("valuation_snapshot__borrower_handover__party_code")[:1]
+            ),
+            workbook_agent_name=Subquery(
+                releases.values("valuation_snapshot__agent_handover__name")[:1]
+            ),
+            workbook_agent_declaration=Subquery(
+                releases.values(
+                    "valuation_snapshot__agent_handover__declaration_reference"
+                )[:1]
+            ),
+            workbook_lost_ticket_declaration=Subquery(
+                releases.values(
+                    "valuation_snapshot__borrower_handover__lost_ticket_declaration_reference"
+                )[:1]
+            ),
+            workbook_lost_ticket_security=Subquery(
+                releases.values(
+                    "valuation_snapshot__borrower_handover__lost_ticket_security_reference"
+                )[:1]
+            ),
+            **{
+                f"workbook_representative_{field}": Subquery(
+                    releases.values(
+                        f"valuation_snapshot__representative_handover__{field}"
+                    )[:1]
+                )
+                for field in REPRESENTATIVE_HANDOVER_FIELDS
+            },
             **{
                 f"workbook_release_{field}": Subquery(releases.values(field)[:1])
                 for field in LOAN_RELEASE_FIELDS
             },
+            workbook_assignment=Subquery(
+                releases.values("valuation_snapshot__assignment_handover")[:1]
+            ),
+            workbook_ownership=Subquery(
+                releases.values("valuation_snapshot__ownership_handover")[:1]
+            ),
         )
         .order_by("id")
     )
     for loan in loans.iterator(chunk_size=1000):
+        payout = retained_payout(loan)
+        terms = (
+            loan.agreed_interest_terms or retained_agreed_interest(loan, payout) or {}
+        )
+        advance, deducted = original_payout_deductions(loan, payout)
         balance = balances.get(loan.pk)
+        ownership = (
+            json.dumps(loan.workbook_ownership, separators=(",", ":"))
+            if loan.workbook_ownership
+            else None
+        )
+        if ownership and len(ownership) > 32767:
+            raise SimpleBusinessExportError(
+                f"The ownership evidence for loan {loan.loan_number} exceeds the Excel cell limit."
+            )
+        interest_position = (
+            balance.interest_position if balance and loan.state == "ACTIVE" else None
+        ) or {}
         if balance is None and loan.state == "CLOSED":
             principal = interest = fees = Decimal("0")
             position_date = as_of_date
@@ -252,7 +530,7 @@ def _loan_rows(workspace_id, as_of_date):
             fees = balance.fees_outstanding
             position_date = balance.position_date
         yield (
-            _loan_key(loan),
+            _business_key("loan", loan.pk),
             loan.loan_number or "",
             loan.borrower.party_code,
             loan.state,
@@ -275,10 +553,34 @@ def _loan_rows(workspace_id, as_of_date):
                 getattr(loan, f"workbook_release_{field}")
                 for field in LOAN_RELEASE_FIELDS
             ),
+            *(terms.get(field) for field in INTEREST_TERM_FIELDS),
+            advance,
+            deducted,
+            interest_position.get("through"),
+            interest_position.get("rounding_carry"),
+            True if balance and balance.interest_review_required else None,
+            balance.release_hold_reference if balance else "",
+            balance.release_hold_reason if balance else "",
+            loan.workbook_collector_name,
+            loan.workbook_collector_code,
+            loan.workbook_agent_name,
+            loan.workbook_agent_declaration,
+            loan.workbook_lost_ticket_declaration,
+            loan.workbook_lost_ticket_security,
+            *(
+                getattr(loan, f"workbook_representative_{field}")
+                for field in REPRESENTATIVE_HANDOVER_FIELDS
+            ),
+            *(
+                (loan.workbook_assignment or {}).get(field)
+                for field in ASSIGNMENT_HANDOVER_FIELDS
+            ),
+            ownership,
         )
 
 
-def _collateral_rows(workspace_id):
+def _collateral_rows(workspace_id, balances):
+    allocation_orders = defaultdict(int)
     latest_releases = PawnLoanRelease.objects.filter(
         workspace_id=workspace_id, loan_id=OuterRef("loan_id")
     ).order_by("-effective_date", "-id")
@@ -289,9 +591,9 @@ def _collateral_rows(workspace_id):
     ).order_by()
     rows = (
         PawnCollateralItem.objects.filter(workspace_id=workspace_id)
-        .select_related("loan")
-        .annotate(workbook_latest_release_id=Subquery(latest_releases.values("pk")[:1]))
         .annotate(
+            workbook_loan_state=F("loan__state"),
+            workbook_latest_release_id=Subquery(latest_releases.values("pk")[:1]),
             workbook_item_release_number=Subquery(
                 release_items.values("release__release_number")[:1]
             ),
@@ -300,9 +602,19 @@ def _collateral_rows(workspace_id):
         .order_by("id")
     )
     for item in rows:
+        order, position = None, {}
+        balance = balances.get(item.loan_id)
+        if (
+            balance
+            and balance.interest_position
+            and item.workbook_loan_state == "ACTIVE"
+        ):
+            position = balance.interest_position["items"][str(item.pk)]
+            allocation_orders[item.loan_id] += 1
+            order = allocation_orders[item.loan_id]
         yield (
             str(item.public_id),
-            _loan_key(item.loan),
+            _business_key("loan", item.loan_id),
             item.description,
             item.quantity,
             item.metal,
@@ -321,19 +633,19 @@ def _collateral_rows(workspace_id):
                 if item.workbook_returned_at
                 else None
             ),
+            order,
+            position.get("principal"),
+            position.get("period_principal"),
+            position.get("advance_remaining"),
         )
 
 
 def _payment_rows(workspace_id):
-    rows = (
-        PawnLoanPayment.objects.filter(workspace_id=workspace_id)
-        .select_related("loan")
-        .order_by("id")
-    )
+    rows = PawnLoanPayment.objects.filter(workspace_id=workspace_id).order_by("id")
     for payment in rows:
         yield (
             str(payment.public_id),
-            _loan_key(payment.loan),
+            _business_key("loan", payment.loan_id),
             payment.payment_date,
             payment.principal_paid,
             payment.interest_paid,
@@ -341,6 +653,7 @@ def _payment_rows(workspace_id):
             payment.status,
             payment.note,
             payment.void_reason,
+            payment.paid_by,
         )
 
 
@@ -367,18 +680,45 @@ def _rate_rows(workspace_id):
         )
 
 
-def export_simple_business_data(*, workspace_id, as_of_date=None):
+def export_simple_business_data(
+    *, workspace_id, as_of_date=None, include_auction_evidence=False
+):
     """Return a values-only workbook. This function does not mutate business data."""
     as_of_date = as_of_date or timezone.localdate()
     workbook = Workbook(write_only=True)
+    balance_rows = PawnLoanCurrentBalance.objects.filter(workspace_id=workspace_id)
+    balances = {row.loan_id: row for row in balance_rows}
     sources = {
         "Customers": _customer_rows(workspace_id),
-        "Loans": _loan_rows(workspace_id, as_of_date),
-        "Collateral": _collateral_rows(workspace_id),
+        "Loans": _loan_rows(workspace_id, as_of_date, balances),
+        "Collateral": _collateral_rows(workspace_id, balances),
         "Payments": _payment_rows(workspace_id),
         "Rates": _rate_rows(workspace_id),
     }
-    for name, headers in SHEETS.items():
+    auctions = PawnLoanAuction.objects.filter(workspace_id=workspace_id)
+    surplus = LoanChangeLog.objects.filter(
+        workspace_id=workspace_id,
+        event_kind="AUCTION_SURPLUS_RECORDED",
+    ).order_by("pk")
+    auction_versions = (
+        dict(auctions.values_list("pk", "updated_at"))
+        if include_auction_evidence
+        else {}
+    )
+    surplus_ids = (
+        list(surplus.values_list("pk", flat=True)) if include_auction_evidence else []
+    )
+    sheets = dict(SHEETS)
+    if auction_versions:
+        sheets.update(AUCTION_EVIDENCE_SHEETS)
+        sources.update(
+            {
+                "Auctions": _auction_rows(auctions),
+                "Auction items": _auction_items(workspace_id),
+                "Auction surplus": _auction_surplus_rows(surplus),
+            }
+        )
+    for name, headers in sheets.items():
         sheet = workbook.create_sheet(name)
         sheet.freeze_panes = "A2"
         for index, label in enumerate(headers, 1):
@@ -390,4 +730,17 @@ def export_simple_business_data(*, workspace_id, as_of_date=None):
             _append(sheet, row)
     output = BytesIO()
     workbook.save(output)
+    if dict(balance_rows.values_list("loan_id", "revision")) != {
+        loan_id: row.revision for loan_id, row in balances.items()
+    }:
+        raise SimpleBusinessExportError(
+            "A loan balance changed during export. Request a new workbook."
+        )
+    if include_auction_evidence and (
+        auction_versions != dict(auctions.values_list("pk", "updated_at"))
+        or surplus_ids != list(surplus.values_list("pk", flat=True))
+    ):
+        raise SimpleBusinessExportError(
+            "Auction evidence changed during export. Request a new workbook."
+        )
     return output.getvalue()

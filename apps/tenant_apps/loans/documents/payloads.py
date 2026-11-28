@@ -5,6 +5,7 @@ Renderers receive typed values and never calculate loan-domain facts.
 """
 
 from dataclasses import dataclass
+from datetime import date
 import hashlib
 import json
 from .display import collateral_description
@@ -108,6 +109,7 @@ class PawnLoanDocumentProjectionBuilder:
         "Approval version": "approval.version",
         "Approval fingerprint": "approval.fingerprint",
         "Official loan number": "loan.number",
+        "Register": "loan.register",
         "Loan date": "loan.date",
         "Lifecycle state": "loan.lifecycle_state",
         "Principal": "loan.principal",
@@ -118,6 +120,7 @@ class PawnLoanDocumentProjectionBuilder:
         "Borrower correction": "borrower.correction",
         "Collateral correction": "collateral.correction",
         "Repayment source ID": "repayment.source_id",
+        "Payment received from": "repayment.paid_by",
         "Event fingerprint": "event.fingerprint",
         "Record basis": "record.basis",
         "Paper receipt reference": "repayment.paper_reference",
@@ -149,6 +152,15 @@ class PawnLoanDocumentProjectionBuilder:
         "Interest recovered": "amounts.interest_recovered",
         "Fees recovered": "amounts.fees_recovered",
         "Total recovery": "amounts.total_recovery",
+        "Gross proceeds": "amounts.gross_proceeds",
+        "Sale costs": "amounts.sale_costs",
+        "Surplus payable": "amounts.surplus",
+        "Shortfall at sale": "amounts.auction_shortfall",
+        "Signed sale reference": "auction.sale_reference",
+        "Sale-cost evidence": "auction.sale_cost_reference",
+        "Remitted by": "auction.paid_by",
+        "Proceeds received on": "auction.received_on",
+        "Remittance reference": "auction.remittance_reference",
         "Renewal source ID": "renewal.source_id",
         "Collection basis": "auction.collection_basis",
         "Paper coverage review": "auction.paper_coverage_review",
@@ -379,12 +391,18 @@ class PawnLoanDocumentProjectionBuilder:
 
     @classmethod
     def _current_state_ticket(cls, loan):
+        register = (
+            (("Register", loan.series.pawn_display_name),)
+            if loan.sequence_number is not None
+            else ()
+        )
         details = cls._identity_rows(loan) + (
             ("Document", "Current loan record"),
             ("Record basis", "Current-state loan"),
             ("Loan source ID", f"PawnLoan:{loan.pk}"),
             ("Borrower source ID", f"Party:{loan.borrower_id}"),
             ("Official loan number", loan.loan_number),
+            *register,
             ("Loan date", loan.loan_date),
             ("Borrower", f"{loan.borrower.display_name} ({loan.borrower.party_code})"),
             ("Principal", cls._money(loan.principal_amount)),
@@ -771,6 +789,35 @@ class PawnLoanDocumentProjectionBuilder:
         )
 
     @classmethod
+    def current_state_payment_receipt(cls, payment):
+        loan = payment.loan
+        voided = payment.status == "VOID"
+        fields = cls._identity_rows(loan) + (
+            ("Document status", "VOID — payment reversed" if voided else "Recorded"),
+            ("Repayment source ID", str(payment.public_id)),
+            ("Effective date", payment.payment_date),
+            ("Register", f"{loan.series.name} ({loan.series.code})"),
+            ("Official loan number", loan.loan_number),
+            ("Borrower", f"{loan.borrower.display_name} ({loan.borrower.party_code})"),
+            ("Payment received from", payment.paid_by or "Unrecorded"),
+            ("Amount received", cls._money(payment.total_paid)),
+            ("Principal", cls._money(payment.principal_paid)),
+            ("Total interest", cls._money(payment.interest_paid)),
+            ("Fees", cls._money(payment.fees_paid)),
+        )
+        return cls._payload(
+            "repayment_receipt",
+            (
+                "VOID — Pawn Loan Repayment Receipt"
+                if voided
+                else "Pawn Loan Repayment Receipt"
+            ),
+            f"pawn_payment_{payment.public_id}{'_void' if voided else ''}.pdf",
+            cls._verification(loan, f"payment:{payment.public_id}:{payment.status}"),
+            fields,
+        )
+
+    @classmethod
     def release_memo(cls, release):
         from apps.tenant_apps.loans.selectors.recorded_settlements import (
             restated_release,
@@ -779,6 +826,12 @@ class PawnLoanDocumentProjectionBuilder:
 
         release = restated_release(release)
         loan, event = release.loan, release.loan_event
+        release_facts = getattr(release, "valuation_snapshot", None) or {}
+        borrower_handover = release_facts.get("borrower_handover")
+        agent_handover = release_facts.get("agent_handover")
+        representative = release_facts.get("representative_handover")
+        assignment = release_facts.get("assignment_handover")
+        ownership = release_facts.get("ownership_handover")
         paper = (
             (getattr(event, "payload", {}) or {})
             .get("release", {})
@@ -815,7 +868,22 @@ class PawnLoanDocumentProjectionBuilder:
             f"release:{release.pk}:{release.release_number}:{release_document_fingerprint(release)}",
         )
         details = cls._identity_rows(loan) + (
-            ("Document", "Release memo / Form H equivalent"),
+            (
+                "Document",
+                (
+                    "Release memo"
+                    if any(
+                        (
+                            borrower_handover,
+                            agent_handover,
+                            representative,
+                            assignment,
+                            ownership,
+                        )
+                    )
+                    else "Release memo / Form H equivalent"
+                ),
+            ),
             ("Release source ID", f"PawnLoanRelease:{release.pk}"),
             (
                 "Document status",
@@ -861,6 +929,77 @@ class PawnLoanDocumentProjectionBuilder:
                 ),
             )
         batch_line = cls._related_or_none(release, "batch_line")
+        if borrower_handover and batch_line is None:
+            details += (
+                (
+                    "Collected by",
+                    f"{borrower_handover['name']} ({borrower_handover['party_code']})",
+                ),
+                ("Collector relationship", "Borrower"),
+            )
+            lost_ticket_reference = borrower_handover.get(
+                "lost_ticket_declaration_reference"
+            )
+            if lost_ticket_reference:
+                authorization = (
+                    f"Signed lost-ticket declaration {lost_ticket_reference}"
+                )
+                security_reference = borrower_handover.get(
+                    "lost_ticket_security_reference"
+                )
+                if security_reference:
+                    authorization += f"\nSecurity reference {security_reference}"
+            else:
+                authorization = "Borrower identity and pawn ticket checked by staff"
+            details += (("Collection authorization", authorization),)
+        elif agent_handover and batch_line is None:
+            details += (
+                ("Collected by", agent_handover["name"]),
+                ("Collector relationship", "Agent of the borrower"),
+                (
+                    "Collection authorization",
+                    f"Signed agent declaration {agent_handover['declaration_reference']}",
+                ),
+            )
+        elif representative and batch_line is None:
+            if order := representative.get("court_order_reference"):
+                authority = f"Civil court order {order}"
+            else:
+                authority = (
+                    f"Declaration {representative['declaration_reference']}\n"
+                    f"Indemnity bond {representative['bond_reference']}"
+                )
+            details += (
+                ("Collected by", representative["name"]),
+                ("Collector relationship", "Legal representative of deceased borrower"),
+                ("Collection authorization", authority),
+            )
+        elif assignment and batch_line is None:
+            authority = f"Assignment notice {assignment['assignment_notice_reference']}"
+            if confirmation := assignment.get("borrower_confirmation_reference"):
+                authority += f"\nBorrower confirmation {confirmation}"
+            else:
+                authority += (
+                    f"\nRegistered post {assignment['registered_post_reference']}, "
+                    f"posted {assignment['posted_on']}, expected delivery {assignment['expected_delivery_on']}"
+                )
+            details += (
+                ("Collected by", assignment["name"]),
+                ("Collector relationship", "Assignee of the borrower"),
+                ("Collection authorization", authority),
+            )
+        elif ownership and batch_line is None:
+            notices = (ownership["borrower_notice"], *ownership["claimant_notices"])
+            latest_delivery = max(notice["expected_delivery_on"] for notice in notices)
+            details += (
+                ("Collected by", ownership["name"]),
+                ("Collector relationship", "Ownership claimant"),
+                (
+                    "Collection authorization",
+                    f"Declaration {ownership['declaration_reference']}. "
+                    f"Registered-post notices: {len(notices)}. Latest expected delivery: {latest_delivery}.",
+                ),
+            )
         if paper.get("profile") == "recorded-history-closure/1":
             details += (
                 ("Paper reference", paper["paper_reference"]),
@@ -978,8 +1117,11 @@ class PawnLoanDocumentProjectionBuilder:
                     item.collateral_item.description,
                     (
                         "Not recorded"
-                        if paper.get("profile") == "recorded-history-closure/1"
-                        and snapshot.get("valuation_amount") is None
+                        if snapshot.get("valuation_amount") is None
+                        and (
+                            release_facts.get("profile") == "current-state-release/1"
+                            or paper.get("profile") == "recorded-history-closure/1"
+                        )
                         else cls._money(snapshot.get("valuation_amount"))
                     ),
                     (
@@ -1103,14 +1245,16 @@ class PawnLoanDocumentProjectionBuilder:
 
     @classmethod
     def auction_recovery_memo(cls, auction):
-        if not auction.loan_event_id:
+        sale = getattr(auction, "current_state_sale", None)
+        if not auction.loan_event_id and not sale:
             raise DocumentProjectionError(
                 "Auction recovery memo is available only after completion."
             )
         loan, event = auction.loan, auction.loan_event
+        fingerprint = cls.auction_recovery_source_fingerprint(auction)
         reversal = cls._related_or_none(auction, "reversal")
         verification = cls._verification(
-            loan, f"auction-recovery:{auction.pk}:{event.payload_fingerprint}"
+            loan, f"auction-recovery:{auction.pk}:{fingerprint}"
         )
         details = cls._identity_rows(loan) + (
             ("Document", "Pawn loan auction recovery memo"),
@@ -1124,7 +1268,14 @@ class PawnLoanDocumentProjectionBuilder:
                     else "Completed"
                 ),
             ),
-            ("Effective date", event.effective_date),
+            (
+                "Effective date",
+                (
+                    date.fromisoformat(sale["effective_date"])
+                    if sale
+                    else event.effective_date
+                ),
+            ),
             ("Buyer", auction.buyer_name),
             ("Buyer reference", auction.buyer_reference or "Not recorded"),
             ("Principal recovered", cls._money(auction.principal_amount)),
@@ -1132,6 +1283,27 @@ class PawnLoanDocumentProjectionBuilder:
             ("Fees recovered", cls._money(auction.fee_amount)),
             ("Total recovery", cls._money(auction.recovery_amount)),
         )
+        if sale:
+            details += (
+                ("Gross proceeds", cls._money(Decimal(sale["gross_proceeds"]))),
+                ("Sale costs", cls._money(Decimal(sale["sale_costs"]))),
+                ("Surplus payable", cls._money(Decimal(sale["surplus"]))),
+                ("Signed sale reference", sale["sale_reference"]),
+                ("Sale-cost evidence", sale["sale_cost_reference"] or "No sale costs"),
+                ("Remitted by", sale["paid_by"] or "Pending at sale recording"),
+            )
+            if receipt := sale.get("receipt_at_sale_entry"):
+                details += (
+                    (
+                        "Proceeds received on",
+                        date.fromisoformat(receipt["received_on"]),
+                    ),
+                    ("Remittance reference", receipt["reference"]),
+                )
+            if sale.get("shortfall"):
+                details += (
+                    ("Shortfall at sale", cls._money(Decimal(sale["shortfall"]))),
+                )
         collection = (
             getattr(event, "payload", {}).get("auction", {}).get("recorded_collection")
         )
@@ -1152,7 +1324,7 @@ class PawnLoanDocumentProjectionBuilder:
                     ),
                     ("Paper coverage review", str(coverage["review_id"])),
                 )
-        opening_collection = event.payload.get("opening_collection")
+        opening_collection = event.payload.get("opening_collection") if event else None
         if opening_collection:
             details += (
                 (
@@ -1181,6 +1353,15 @@ class PawnLoanDocumentProjectionBuilder:
             details,
             (("Collateral disposed", rows),),
         )
+
+    @staticmethod
+    def auction_recovery_source_fingerprint(auction):
+        sale = getattr(auction, "current_state_sale", None)
+        if sale:
+            return hashlib.sha256(
+                json.dumps(sale, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            ).hexdigest()
+        return auction.loan_event.payload_fingerprint
 
     @staticmethod
     def renewal_source_fingerprint(renewal):

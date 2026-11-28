@@ -339,6 +339,10 @@ class DashboardHttpTests(WorkspaceTestCase):
             response = self.client.get(self.url, {"view": "risk", "section": section})
             self.assertEqual(response.status_code, 400)
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["dashboard-task-views"],
+    )
     def test_read_only_staff_can_review_risk_without_administration_actions(self):
         viewer = get_user_model().objects.create_user(username="dashboard-views-staff")
         role = Role.objects.get_or_create(name="Viewer")[0]
@@ -348,6 +352,15 @@ class DashboardHttpTests(WorkspaceTestCase):
         self.client.force_login(viewer)
         response = self.client.get(self.url)
         self.assertEqual(response.context["dashboard_view"], "today")
+        self.assertContains(response, "Cashbook")
+        self.assertContains(response, "Print pledge book")
+        self.assertNotContains(response, "Release pledge")
+        self.assertNotContains(response, "Find loan for payment")
+        monitoring = self.client.get(
+            reverse("workspace_loans:overdue_payments", args=[self.tenant.slug])
+        )
+        self.assertContains(monitoring, "Collateral custody")
+        self.assertNotContains(monitoring, "Loan Health")
         response = self.client.get(self.url, {"view": "risk", "section": "full"})
         self.assertContains(response, "Loan health")
         self.assertNotContains(response, "Loan monitoring guide")
