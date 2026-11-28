@@ -78,7 +78,7 @@ assessment in H using comparison evidence from these milestones.
 | --- | --- | --- |
 | A. Statutory and functional completeness | In progress | Align the application guide with actual statutory workflows, reconcile sample outputs and the cashbook, and map licence, pledge, claimant, auction, inspection and filing coverage. Record each supported manual process and qualified review requirement. |
 | B. Settings and first use | In progress | Owner can complete desktop and mobile setup from business to first issued ticket. Verify effective-value sources, overrides, individual reset, and unchanged terms on earlier loans. |
-| C. Editing and corrections | Pending | Common mistakes have contextual actions. Test date chronology, payment and release reconciliation, genuine-vs-mistaken issuance, identity retention, authorization, retries and concurrent corrections. |
+| C. Editing and corrections | In progress | Common mistakes have contextual actions. Test date chronology, payment and release reconciliation, genuine-vs-mistaken issuance, identity retention, authorization, retries and concurrent corrections. |
 | D. Counter operations and usability | Pending | Test setup, search, ordinary and historical loans, payoff, servicing, bulk work, reports and exceptional actions on desktop and mobile. Capture clicks, material decisions and validation/recovery before and after. |
 | E. Numbering and lending rules | Pending | Reconcile real register-shaped copies, preserve original dates, labels, PDFs and calculations, verify concurrent issue and workbook recovery, then retire dependencies with no remaining caller. |
 | F. Architecture | Pending | Document one ordinary read/write path per operation. Reconcile monitoring, reports and workbook outputs. Use representative workloads before changing assessment infrastructure. |
@@ -205,7 +205,38 @@ its original date and applies ₹9 from the revised date.
 | Dated fees | Quotes and renewal resolve fees by agreement date and Workspace/licence. Each code resolves independently, with a licence rule taking priority over the Workspace rule. Historical approval can read the recorded basis. The fee screen is a separate entry to the existing writer. Preserve retained versions and existing payout facts. |
 | Repayment catalogue | First setup activates flexible bullet lending. Earlier loans retain their product version, and other active versions still have callers. Retirement needs evidence from those bindings and production-shaped recovery copies. |
 
-The next implementation checkpoint is a single loan's correction journey.
-Inventory its entry points and verify their financial and document effects
-for Milestone C. Owner review of everyday settings and sample prints stays
-in the integrated review.
+Owner review of everyday settings and sample prints stays in the integrated
+review.
+
+## Milestone C progress
+
+Current loan detail groups agreement editing, payment correction, release
+records and recent changes under More loan actions when available. A
+payment review shows the original date, receipt, allocation and the
+recorded balance before and after the proposed void. The authorized
+operator confirms the void with a reason. The existing payment command
+locks the latest balance and retains the voided receipt and audit record.
+The confirmation returns to the original payment row with a shortcut to
+record the actual receipt, or to review outstanding interest when the
+retained calculation requires it.
+
+Nine focused checks passed. At 390 pixels, the counter journey reviewed
+a ₹110 receipt against ₹390 due, voided it back to ₹500 due, recorded
+the correct ₹100 receipt and completed release with ₹400. It verified
+the voided PDF, the replacement receipt and the final custody state.
+Separate PostgreSQL checks verified a stale review leaves the receipt
+recorded and that cash reports reconcile the retained void.
+
+| Correction | Current boundary and next verification |
+| --- | --- |
+| Agreement and collateral | The current-state editor handles active records through one reviewed revision. Test date bounds, later transactions and document effects together, and make remaining unsupported corrections clear. |
+| Payment | The original receipt can be voided and actual receipt recorded through the existing payment actions. Verify older receipts, manual interest review and safe retries, and assess a linked replacement if the existing two operations leave material ambiguity. |
+| Release | Documents links to the saved release and memo. Older whole-closure correction is tied to its source evidence. A current-state release correction needs its own verified cash and physical custody rules, including batch members. |
+| Cancellation | Draft cancellation remains supported where its lifecycle applies. Mistaken current-state issuance requires an explicit workflow that preserves the ticket, issued copy, payment facts and custody. |
+
+The current closure writer clears the per-item interest position at release.
+The saved release holds settlement components, item facts and the payment
+link where applicable. A correction of a false closure must establish
+the accepted balance and restore or explicitly review interest, and it
+must verify that the items remained in custody. A real subsequent return
+needs an actual custody record and its own business date.
