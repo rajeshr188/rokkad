@@ -149,6 +149,12 @@ release-reversal writers. Both now use the original release's Workspace
 when recording their compensation row. All 91 release and monitoring
 checks passed on the follow-up.
 
+Monitoring detail, portfolio and scheduling now agree on freshness when
+saved valuation deadlines are malformed or omit a timezone. The worker
+can refresh the affected assessment. Five restricted-role refreshes used
+the same query counts before and after the change. All 47 targeted
+monitoring and dashboard checks passed.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

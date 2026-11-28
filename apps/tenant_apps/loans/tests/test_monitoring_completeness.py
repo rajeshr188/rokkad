@@ -23,6 +23,7 @@ from apps.tenant_apps.loans.selectors.monitoring_policy import resolve_monitorin
 from apps.tenant_apps.loans.selectors.risk_portfolio import (
     get_risk_portfolio,
     get_risk_portfolio_summary,
+    snapshot_is_current,
 )
 from apps.tenant_apps.loans.services.monitoring_policies import (
     create_loan_monitoring_policy,
@@ -144,6 +145,47 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         )
         snapshot.refresh_from_db()
         self.assertEqual(snapshot.status, "CURRENT")  # Read did not rewrite evidence.
+
+    def test_retained_deadlines_agree_in_detail_portfolio_and_worker(self):
+        from apps.tenant_apps.loans.services.risk_scheduling import scheduled_loan_ids
+
+        snapshot = self.refresh()
+        now = timezone.now()
+        future = now + timedelta(hours=1)
+        ordinary = snapshot.source_provenance["valuation"]
+        for valuation, expected_current in (
+            ({"next_evidence_at": None}, True),
+            ({"next_evidence_at": future.isoformat()}, True),
+            ({"next_evidence_at": future.replace(tzinfo=None).isoformat()}, False),
+            ({"next_evidence_at": (now - timedelta(seconds=1)).isoformat()}, False),
+            ({"next_evidence_at": "2026-02-30T10:00:00+00:00"}, False),
+            ({"next_evidence_at": "unreadable"}, False),
+            (None, False),
+        ):
+            with self.subTest(valuation=valuation), transaction.atomic():
+                LoanRiskSnapshot.objects.filter(pk=snapshot.pk).update(
+                    source_provenance=snapshot.source_provenance | {"valuation": valuation},
+                    refresh_due_at=now,
+                )
+                saved = LoanRiskSnapshot.objects.get(pk=snapshot.pk)
+                self.assertIs(snapshot_is_current(saved, self.today), expected_current)
+                summary = get_risk_portfolio_summary(as_of_date=self.today)
+                self.assertEqual(summary.current_count, int(expected_current))
+                self.assertEqual(summary.stale_count, int(not expected_current))
+                self.assertEqual(
+                    scheduled_loan_ids(
+                        workspace_id=self.tenant.pk, as_of_date=self.today, batch_size=1
+                    ),
+                    () if expected_current else (self.loan.pk,),
+                )
+
+        result = reassess_pawn_loans_batch(
+            workspace_id=self.tenant.pk, as_of_date=self.today, batch_size=1
+        )
+        self.assertEqual(result, {"selected": 1, "current": 1, "errors": []})
+        snapshot.refresh_from_db()
+        self.assertTrue(snapshot_is_current(snapshot, self.today))
+        self.assertEqual(snapshot.source_provenance["valuation"]["method"], ordinary["method"])
 
     def test_old_projection_upgrades_through_bounded_refresh_with_financial_evidence(
         self,

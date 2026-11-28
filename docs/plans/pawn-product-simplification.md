@@ -477,3 +477,24 @@ validation used for current-state release correction.
 The initial suite passed 78 of 79 checks. After the fix, all 91 checks
 in the overlapping release and monitoring suite passed, including the
 previously failing Monitoring reopen journey.
+
+Monitoring detail, portfolio totals and worker scheduling now agree on
+the saved valuation deadline. A missing deadline follows the usual
+assessment-date check. A malformed or timezone-free deadline makes the
+assessment stale and eligible for refresh. The SQL filter validates the
+timestamp before conversion, so one unreadable stored value can leave a
+loan pending without interrupting the portfolio. A synthetic case
+reproduced the original query error and then verified a successful refresh.
+All 47 targeted checks passed across portfolio, dashboard, scheduling,
+evidence timing and worker efficiency.
+
+Five restricted-role single-loan passes used the same query counts before
+and after the change, ranging from 120 to 122. The median pass was 296 ms
+before and 318 ms after on the isolated test fixture. This bounded sample
+measures one worker claim at a time. Production throughput and scheduling
+capacity remain open.
+
+Both filters also counted the same 442 current assessments for their
+saved assessment date on the restricted LINODE-11 copy. Those rows
+carried no valuation deadline. The synthetic regression covers deadline
+validation and refresh when the retained value is unreadable.
