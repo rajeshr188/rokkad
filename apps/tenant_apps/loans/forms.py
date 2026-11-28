@@ -280,9 +280,11 @@ class PawnDraftForm(forms.Form):
             try:
                 values["product_version"] = current_state_product_version(
                     self.product_workspace.pk,
-                    timezone.localdate()
-                    if self.recorded_terms
-                    else values["loan_date"],
+                    (
+                        timezone.localdate()
+                        if self.recorded_terms
+                        else values["loan_date"]
+                    ),
                 )
             except ValueError as exc:
                 self.add_error(None, str(exc))
@@ -792,7 +794,10 @@ class PawnCurrentStateConfirmationForm(forms.Form):
     )
     advance_interest_deducted = forms.DecimalField(
         label=_("Advance interest deducted (INR)"),
-        min_value=0, max_digits=20, decimal_places=4, required=False,
+        min_value=0,
+        max_digits=20,
+        decimal_places=4,
+        required=False,
         widget=forms.NumberInput(attrs={"class": "form-control"}),
     )
     fees_deducted_at_payout = forms.DecimalField(
@@ -1185,24 +1190,71 @@ class PawnAuctionCompletionForm(forms.Form):
 
 class CurrentPawnAuctionSaleForm(PawnAuctionCompletionForm):
     recovery_amount = None
-    effective_date = forms.DateField(label="Actual sale date", widget=forms.DateInput(attrs={"type": "date"}))
-    gross_proceeds = forms.DecimalField(label="Gross sale proceeds", max_digits=18, decimal_places=2, min_value=Decimal("0.01"))
-    sale_costs = forms.DecimalField(label="Permitted sale costs and sale charges", max_digits=18, decimal_places=2, min_value=0, initial=0)
-    sale_cost_reference = forms.CharField(label="Sale-cost evidence reference", max_length=255, required=False)
-    sale_reference = forms.CharField(label="Signed auctioneer sale record reference", max_length=255)
+    effective_date = forms.DateField(
+        label="Actual sale date", widget=forms.DateInput(attrs={"type": "date"})
+    )
+    gross_proceeds = forms.DecimalField(
+        label="Gross sale proceeds",
+        max_digits=18,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+    )
+    sale_costs = forms.DecimalField(
+        label="Permitted sale costs and sale charges",
+        max_digits=18,
+        decimal_places=2,
+        min_value=0,
+        initial=0,
+    )
+    sale_cost_reference = forms.CharField(
+        label="Sale-cost evidence reference", max_length=255, required=False
+    )
+    sale_reference = forms.CharField(
+        label="Signed auctioneer sale record reference", max_length=255
+    )
     principal_applied = forms.DecimalField(
-        label="Principal recovered", max_digits=18, decimal_places=2, min_value=0, required=False,
+        label="Principal recovered",
+        max_digits=18,
+        decimal_places=2,
+        min_value=0,
+        required=False,
         help_text="If the sale falls short, enter how the net proceeds were applied. Leave these three fields blank for full recovery.",
     )
-    interest_applied = forms.DecimalField(label="Interest recovered", max_digits=18, decimal_places=2, min_value=0, required=False)
-    fees_applied = forms.DecimalField(label="Loan fees recovered", max_digits=18, decimal_places=2, min_value=0, required=False)
-    received_on = forms.DateField(
-        label="Date net proceeds received", required=False, widget=forms.DateInput(attrs={"type": "date"}),
+    interest_applied = forms.DecimalField(
+        label="Interest recovered",
+        max_digits=18,
+        decimal_places=2,
+        min_value=0,
+        required=False,
     )
-    received_amount = forms.DecimalField(label="Net proceeds received", required=False, max_digits=18, decimal_places=2, min_value=Decimal("0.01"))
-    paid_by = forms.CharField(label="Who remitted the proceeds", max_length=255, required=False)
-    remittance_reference = forms.CharField(label="Remittance evidence reference", max_length=255, required=False)
-    pawnbroker_is_buyer = forms.BooleanField(label="The pawnbroker was the buyer", required=False)
+    fees_applied = forms.DecimalField(
+        label="Loan fees recovered",
+        max_digits=18,
+        decimal_places=2,
+        min_value=0,
+        required=False,
+    )
+    received_on = forms.DateField(
+        label="Date net proceeds received",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    received_amount = forms.DecimalField(
+        label="Net proceeds received",
+        required=False,
+        max_digits=18,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+    )
+    paid_by = forms.CharField(
+        label="Who remitted the proceeds", max_length=255, required=False
+    )
+    remittance_reference = forms.CharField(
+        label="Remittance evidence reference", max_length=255, required=False
+    )
+    pawnbroker_is_buyer = forms.BooleanField(
+        label="The pawnbroker was the buyer", required=False
+    )
     confirmed = forms.BooleanField(
         label="I checked the signed auctioneer record, the collateral handover and prescribed charges. If I entered receipt details, I checked those against the remittance evidence."
     )
@@ -1215,26 +1267,47 @@ class CurrentPawnAuctionSaleForm(PawnAuctionCompletionForm):
 
 
 class PawnAuctionRemittanceForm(forms.Form):
-    received_on = forms.DateField(label="Actual receipt date", widget=forms.DateInput(attrs={"type": "date"}))
-    received_amount = forms.DecimalField(label="Net amount received", max_digits=18, decimal_places=2, min_value=Decimal("0.01"))
+    received_on = forms.DateField(
+        label="Actual receipt date", widget=forms.DateInput(attrs={"type": "date"})
+    )
+    received_amount = forms.DecimalField(
+        label="Net amount received",
+        max_digits=18,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+    )
     paid_by = forms.CharField(label="Who remitted the proceeds", max_length=255)
-    remittance_reference = forms.CharField(label="Remittance evidence reference", max_length=255)
-    confirmed = forms.BooleanField(label="I checked the supporting records and confirm these proceeds were received.")
+    remittance_reference = forms.CharField(
+        label="Remittance evidence reference", max_length=255
+    )
+    confirmed = forms.BooleanField(
+        label="I checked the supporting records and confirm these proceeds were received."
+    )
 
 
 class PawnAuctionSurplusForm(forms.Form):
     action = forms.ChoiceField(label="Event")
-    occurred_on = forms.DateField(label="Actual event date", widget=forms.DateInput(attrs={"type": "date"}))
+    occurred_on = forms.DateField(
+        label="Actual event date", widget=forms.DateInput(attrs={"type": "date"})
+    )
     amount = forms.DecimalField(
-        label="Actual amount", max_digits=18, decimal_places=2, min_value=Decimal("0.01"),
-        required=False, help_text="Enter the full amount for a money order, return, payment or deposit.",
+        label="Actual amount",
+        max_digits=18,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+        required=False,
+        help_text="Enter the full amount for a money order, return, payment or deposit.",
     )
     reference = forms.CharField(max_length=255, label="Evidence reference")
     recipient = forms.CharField(
-        max_length=255, required=False, label="Verified pawn-ticket holder",
+        max_length=255,
+        required=False,
+        label="Verified pawn-ticket holder",
         help_text="For a demand or payment to the ticket holder, enter their name.",
     )
-    confirmed = forms.BooleanField(label="I checked the supporting records and confirm this already happened.")
+    confirmed = forms.BooleanField(
+        label="I checked the supporting records and confirm this already happened."
+    )
     no_demand_confirmed = forms.BooleanField(
         label="I confirm the surplus is unpaid and no demand was received within six months of the sale.",
         required=False,
@@ -1246,7 +1319,9 @@ class PawnAuctionSurplusForm(forms.Form):
         self.fields["action"].widget.attrs["class"] = "form-select"
         self.fields["confirmed"].widget.attrs["class"] = "form-check-input"
         if "DEPOSITED" in dict(choices):
-            self.fields["no_demand_confirmed"].widget.attrs["class"] = "form-check-input"
+            self.fields["no_demand_confirmed"].widget.attrs[
+                "class"
+            ] = "form-check-input"
         else:
             del self.fields["no_demand_confirmed"]
         for name in ("occurred_on", "amount", "reference", "recipient"):

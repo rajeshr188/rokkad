@@ -722,9 +722,9 @@ def _validated_collateral(loan, inputs, *, resolved=None, use_recorded_terms=Fal
                         tranche.monthly_interest_rate if tranche is not None else None
                     )
                 ),
-                interest_rate_policy=rate_policy
-                if rate_policy and rate_policy.pk
-                else None,
+                interest_rate_policy=(
+                    rate_policy if rate_policy and rate_policy.pk else None
+                ),
             )
             if model.pk is not None:
                 model._state.adding = False

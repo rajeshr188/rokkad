@@ -115,9 +115,11 @@ def pawn_loan_reports(request):
             if row["filters"]:
                 row["url"] = (
                     reverse(
-                        "workspace_loans:pawn_collateral_list"
-                        if section == "collateral_totals"
-                        else "workspace_loans:pawn_loan_list",
+                        (
+                            "workspace_loans:pawn_collateral_list"
+                            if section == "collateral_totals"
+                            else "workspace_loans:pawn_loan_list"
+                        ),
                         args=[request.loans_workspace.slug],
                     )
                     + "?"

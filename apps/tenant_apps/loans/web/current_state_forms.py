@@ -267,7 +267,10 @@ class CurrentStateClosureForm(forms.Form):
             kwargs["initial"]["expected_auction_id"] = auction.pk
         super().__init__(*args, **kwargs)
         if not auction:
-            del self.fields["expected_auction_id"], self.fields["auction_clearance_reference"]
+            del (
+                self.fields["expected_auction_id"],
+                self.fields["auction_clearance_reference"],
+            )
         _style(self)
 
 
@@ -285,7 +288,8 @@ class CurrentStateAgentClosureForm(CurrentStateClosureForm):
 class CurrentStateLostTicketClosureForm(CurrentStateClosureForm):
     borrower_handover_confirmed = None
     lost_ticket_declaration_reference = forms.CharField(
-        label="Borrower’s signed loss or destruction declaration reference", max_length=255
+        label="Borrower’s signed loss or destruction declaration reference",
+        max_length=255,
     )
     lost_ticket_security_reference = forms.CharField(
         label="Security reference, if required", max_length=255, required=False
@@ -301,7 +305,9 @@ class CurrentStateLostTicketClosureForm(CurrentStateClosureForm):
 
 class CurrentStateRepresentativeClosureForm(CurrentStateClosureForm):
     borrower_handover_confirmed = None
-    representative_name = forms.CharField(label="Legal representative’s name", max_length=255)
+    representative_name = forms.CharField(
+        label="Legal representative’s name", max_length=255
+    )
     court_order_reference = forms.CharField(
         label="Civil court order authorizing redemption", max_length=255, required=False
     )
@@ -339,7 +345,9 @@ class CurrentStateAssignmentClosureForm(CurrentStateClosureForm):
         required=False,
     )
     posted_on = forms.DateField(
-        label="Date posted", required=False, widget=forms.DateInput(attrs={"type": "date"})
+        label="Date posted",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}),
     )
     expected_delivery_on = forms.DateField(
         label="Expected delivery in the ordinary course of post",
@@ -358,8 +366,12 @@ class CurrentStateAssignmentClosureForm(CurrentStateClosureForm):
 
 
 class OwnershipNoticeForm(forms.Form):
-    registered_post_reference = forms.CharField(label="Registered-post reference", max_length=255)
-    posted_on = forms.DateField(label="Date posted", widget=forms.DateInput(attrs={"type": "date"}))
+    registered_post_reference = forms.CharField(
+        label="Registered-post reference", max_length=255
+    )
+    posted_on = forms.DateField(
+        label="Date posted", widget=forms.DateInput(attrs={"type": "date"})
+    )
     expected_delivery_on = forms.DateField(
         label="Expected delivery in the ordinary course of post",
         widget=forms.DateInput(attrs={"type": "date"}),
@@ -372,7 +384,12 @@ class OwnershipNoticeForm(forms.Form):
 
 class OtherClaimantNoticeForm(OwnershipNoticeForm):
     recipient = forms.CharField(label="Other claimant’s name", max_length=255)
-    field_order = ("recipient", "registered_post_reference", "posted_on", "expected_delivery_on")
+    field_order = (
+        "recipient",
+        "registered_post_reference",
+        "posted_on",
+        "expected_delivery_on",
+    )
 
 
 OtherClaimantNotices = forms.formset_factory(OtherClaimantNoticeForm, extra=0)
@@ -400,7 +417,9 @@ class CurrentStateVoidPaymentForm(forms.Form):
 
 
 class CurrentStateReleaseHoldForm(forms.Form):
-    reference = forms.CharField(label="Order, claim or resolution reference", max_length=255)
+    reference = forms.CharField(
+        label="Order, claim or resolution reference", max_length=255
+    )
     reason = forms.CharField(max_length=500)
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 

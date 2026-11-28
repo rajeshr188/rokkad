@@ -397,8 +397,11 @@ def pawn_release_memo_pdf(request, release_pk):
         use_fixed_layout=any(
             (release.valuation_snapshot or {}).get(key)
             for key in (
-                "borrower_handover", "agent_handover", "representative_handover",
-                "assignment_handover", "ownership_handover",
+                "borrower_handover",
+                "agent_handover",
+                "representative_handover",
+                "assignment_handover",
+                "ownership_handover",
             )
         ),
     )
@@ -449,7 +452,9 @@ def pawn_loan_auction_recovery_pdf(request, auction_pk):
             loan=auction.loan,
             source_type="PawnLoanAuction",
             source_id=auction.pk,
-            source_fingerprint=PawnLoanDocumentProjectionBuilder.auction_recovery_source_fingerprint(auction),
+            source_fingerprint=PawnLoanDocumentProjectionBuilder.auction_recovery_source_fingerprint(
+                auction
+            ),
             use_fixed_layout=bool(auction.current_state_sale),
         )
         if response is not None:

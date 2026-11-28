@@ -16,7 +16,9 @@ from django.urls import reverse
 from playwright.sync_api import sync_playwright
 
 from apps.tenant_apps.loans import models as m
-from apps.tenant_apps.loans.services.current_state_origination import originate_current_state_loan
+from apps.tenant_apps.loans.services.current_state_origination import (
+    originate_current_state_loan,
+)
 from apps.tenant_apps.loans.tests import test_current_state_origination as current
 from apps.tenant_apps.loans.tests.test_draft_replacement import DraftReplacementTests
 from scripts.browser_fixtures import bootstrap_assets
@@ -161,7 +163,9 @@ class OriginationLayouts(DraftReplacementTests):
                     route.fulfill(body=pages[name], content_type="text/html")
                 elif url.path in assets:
                     route.fulfill(path=str(assets[url.path]))
-                elif url.hostname == "origination-layout.test" and url.path.startswith("/static/"):
+                elif url.hostname == "origination-layout.test" and url.path.startswith(
+                    "/static/"
+                ):
                     asset = finders.find(url.path.removeprefix("/static/"))
                     if asset:
                         route.fulfill(path=asset)
@@ -216,11 +220,15 @@ class CurrentStateCounterLayouts(current.CurrentStateOriginationTests):
         detail = reverse("workspace_loans:current_state_detail", args=[slug, loan.pk])
         routes = {
             "current-borrower-list": (
-                reverse("workspace_slug_parties", args=[slug]), {}),
+                reverse("workspace_slug_parties", args=[slug]),
+                {},
+            ),
             "current-borrower-detail": (borrower, {}),
             "current-borrower-history": (borrower, {"tab": "loans"}),
             "current-loan-list": (
-                reverse("workspace_slug_loan_list", args=[slug]), {"amounts": "1"}),
+                reverse("workspace_slug_loan_list", args=[slug]),
+                {"amounts": "1"},
+            ),
             "current-loan-detail": (detail, {}),
         }
         pages = {}
@@ -240,24 +248,43 @@ class CurrentStateCounterLayouts(current.CurrentStateOriginationTests):
                 summary = page.get_by_text("More loan actions", exact=True)
                 control = page.get_by_role("link", name="Edit Loan", exact=True)
                 self.assertGreater(
-                    page.locator('nav[aria-label="Workspace navigation"] a.workspace-nav-link.active')
-                    .filter(has_text="Loans").count(),
+                    page.locator(
+                        'nav[aria-label="Workspace navigation"] a.workspace-nav-link.active'
+                    )
+                    .filter(has_text="Loans")
+                    .count(),
                     0,
                 )
             elif screen == "current-borrower-history":
-                self.assertTrue(page.get_by_role("heading", name="Active Loans").is_visible())
-                self.assertTrue(page.get_by_role("heading", name="Closed Loans").is_visible())
+                self.assertTrue(
+                    page.get_by_role("heading", name="Active Loans").is_visible()
+                )
+                self.assertTrue(
+                    page.get_by_role("heading", name="Closed Loans").is_visible()
+                )
                 return
             else:
-                self.assertTrue(page.get_by_role("link", name=loan.loan_number, exact=True).is_visible())
-                self.assertTrue(page.get_by_role("link", name=f"Record payment for {loan.loan_number}").is_visible())
+                self.assertTrue(
+                    page.get_by_role(
+                        "link", name=loan.loan_number, exact=True
+                    ).is_visible()
+                )
+                self.assertTrue(
+                    page.get_by_role(
+                        "link", name=f"Record payment for {loan.loan_number}"
+                    ).is_visible()
+                )
                 return
             self.assertFalse(control.is_visible())
             summary.focus()
             page.keyboard.press("Enter")
             self.assertTrue(control.is_visible())
             page.keyboard.press("Tab")
-            self.assertTrue(control.evaluate("(element) => element === document.activeElement")
-                            or summary.evaluate("(element) => element.parentElement.contains(document.activeElement)"))
+            self.assertTrue(
+                control.evaluate("(element) => element === document.activeElement")
+                or summary.evaluate(
+                    "(element) => element.parentElement.contains(document.activeElement)"
+                )
+            )
 
         OriginationLayouts.capture(self, pages, check_page=check_page)

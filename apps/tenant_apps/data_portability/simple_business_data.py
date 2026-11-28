@@ -73,7 +73,10 @@ LOAN_LOST_TICKET_HANDOVER_COLUMNS = (
     "release_lost_ticket_security_reference",
 )
 REPRESENTATIVE_HANDOVER_FIELDS = (
-    "name", "court_order_reference", "declaration_reference", "bond_reference",
+    "name",
+    "court_order_reference",
+    "declaration_reference",
+    "bond_reference",
 )
 LOAN_REPRESENTATIVE_HANDOVER_COLUMNS = tuple(
     f"release_representative_{field}" for field in REPRESENTATIVE_HANDOVER_FIELDS
@@ -345,9 +348,7 @@ def _auction_rows(auctions):
             (
                 "WITH_SALE"
                 if sale.get("receipt_at_sale_entry")
-                else "LATER"
-                if auction.current_state_remittance
-                else None
+                else "LATER" if auction.current_state_remittance else None
             ),
         )
 
@@ -473,7 +474,9 @@ def _loan_rows(workspace_id, as_of_date, balances):
             ),
             **{
                 f"workbook_representative_{field}": Subquery(
-                    releases.values(f"valuation_snapshot__representative_handover__{field}")[:1]
+                    releases.values(
+                        f"valuation_snapshot__representative_handover__{field}"
+                    )[:1]
                 )
                 for field in REPRESENTATIVE_HANDOVER_FIELDS
             },
@@ -481,8 +484,12 @@ def _loan_rows(workspace_id, as_of_date, balances):
                 f"workbook_release_{field}": Subquery(releases.values(field)[:1])
                 for field in LOAN_RELEASE_FIELDS
             },
-            workbook_assignment=Subquery(releases.values("valuation_snapshot__assignment_handover")[:1]),
-            workbook_ownership=Subquery(releases.values("valuation_snapshot__ownership_handover")[:1]),
+            workbook_assignment=Subquery(
+                releases.values("valuation_snapshot__assignment_handover")[:1]
+            ),
+            workbook_ownership=Subquery(
+                releases.values("valuation_snapshot__ownership_handover")[:1]
+            ),
         )
         .order_by("id")
     )
@@ -493,7 +500,11 @@ def _loan_rows(workspace_id, as_of_date, balances):
         )
         advance, deducted = original_payout_deductions(loan, payout)
         balance = balances.get(loan.pk)
-        ownership = json.dumps(loan.workbook_ownership, separators=(",", ":")) if loan.workbook_ownership else None
+        ownership = (
+            json.dumps(loan.workbook_ownership, separators=(",", ":"))
+            if loan.workbook_ownership
+            else None
+        )
         if ownership and len(ownership) > 32767:
             raise SimpleBusinessExportError(
                 f"The ownership evidence for loan {loan.loan_number} exceeds the Excel cell limit."
@@ -556,8 +567,14 @@ def _loan_rows(workspace_id, as_of_date, balances):
             loan.workbook_agent_declaration,
             loan.workbook_lost_ticket_declaration,
             loan.workbook_lost_ticket_security,
-            *(getattr(loan, f"workbook_representative_{field}") for field in REPRESENTATIVE_HANDOVER_FIELDS),
-            *((loan.workbook_assignment or {}).get(field) for field in ASSIGNMENT_HANDOVER_FIELDS),
+            *(
+                getattr(loan, f"workbook_representative_{field}")
+                for field in REPRESENTATIVE_HANDOVER_FIELDS
+            ),
+            *(
+                (loan.workbook_assignment or {}).get(field)
+                for field in ASSIGNMENT_HANDOVER_FIELDS
+            ),
             ownership,
         )
 

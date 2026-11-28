@@ -120,7 +120,9 @@ def record_current_state_payment(
     balance = _locked_current_balance(loan)
     auction = completed_auction_shortfall(loan)
     if auction and payment_date < balance.position_date:
-        raise CurrentStatePaymentError("A shortfall payment cannot precede the recorded balance date.")
+        raise CurrentStatePaymentError(
+            "A shortfall payment cannot precede the recorded balance date."
+        )
     if balance.revision != expected_revision:
         raise CurrentStatePaymentError(
             "The loan balance changed; reload before recording the payment."
@@ -284,7 +286,9 @@ def void_current_state_payment(
         auction.current_state_sale.get("payment_id"),
         (auction.current_state_remittance or {}).get("payment_id"),
     ):
-        raise CurrentStatePaymentError("Review the auction evidence before correcting its remittance.")
+        raise CurrentStatePaymentError(
+            "Review the auction evidence before correcting its remittance."
+        )
     if payment.status != PawnLoanPayment.Status.RECORDED:
         raise CurrentStatePaymentError("This payment is already void.")
     balance = _locked_current_balance(loan)

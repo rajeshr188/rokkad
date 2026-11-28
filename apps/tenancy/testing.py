@@ -172,8 +172,10 @@ def start_workspace_trial(workspace):
 
     plan = Plan.objects.create(
         name=f"Test trial for {workspace.slug}",
-        tier=Plan.PlanTierChoices.STARTER, price=0,
-        description="Workspace test harness trial", trial_days=14,
+        tier=Plan.PlanTierChoices.STARTER,
+        price=0,
+        description="Workspace test harness trial",
+        trial_days=14,
     )
     return Subscription.objects.create(company=workspace, plan=plan)
 
@@ -216,7 +218,17 @@ class WorkspaceClient(Client):
     def workspace_post(self, url, data=None, **extra):
         return self.post(self.workspace_url(url), data=data, **extra)
 
-    def get(self, path, data=None, follow=False, secure=False, *, headers=None, query_params=None, **extra):
+    def get(
+        self,
+        path,
+        data=None,
+        follow=False,
+        secure=False,
+        *,
+        headers=None,
+        query_params=None,
+        **extra,
+    ):
         if path.startswith("/loans/"):
             path = self.workspace_url(path)
         return super().get(
@@ -229,7 +241,18 @@ class WorkspaceClient(Client):
             **extra,
         )
 
-    def post(self, path, data=None, content_type=MULTIPART_CONTENT, follow=False, secure=False, *, headers=None, query_params=None, **extra):
+    def post(
+        self,
+        path,
+        data=None,
+        content_type=MULTIPART_CONTENT,
+        follow=False,
+        secure=False,
+        *,
+        headers=None,
+        query_params=None,
+        **extra,
+    ):
         if path.startswith("/loans/"):
             path = self.workspace_url(path)
         return super().post(
@@ -299,7 +322,9 @@ class WorkspaceTestCase(TestCase):
         url = reverse(viewname, args=args, kwargs=kwargs)
         return f"/w/{self.tenant.slug}{url}"
 
-    def assertWorkspaceRedirects(self, response, viewname, *, args=None, kwargs=None, **assertion_kwargs):
+    def assertWorkspaceRedirects(
+        self, response, viewname, *, args=None, kwargs=None, **assertion_kwargs
+    ):
         """Assert that a response stays on the canonical Workspace route."""
         return self.assertRedirects(
             response,
@@ -318,21 +343,29 @@ class WorkspaceTestCase(TestCase):
 
 class WorkspaceRoleTestGrants:
     """Explicit fixture writes to local grants, never global template mutation."""
+
     def __init__(self, role, workspace):
         from apps.orgs.services.workspace_roles import ensure_workspace_role
+
         self.workspace = workspace
         self.profile = ensure_workspace_role(workspace.pk, role.pk)
 
     def add(self, *permissions):
         from apps.orgs.models import WorkspaceRoleGrant
+
         with workspace_context(self.workspace.pk):
             for permission in permissions:
-                WorkspaceRoleGrant.objects.get_or_create(workspace=self.workspace,
-                    workspace_role=self.profile, permission=permission)
+                WorkspaceRoleGrant.objects.get_or_create(
+                    workspace=self.workspace,
+                    workspace_role=self.profile,
+                    permission=permission,
+                )
 
     def remove(self, *permissions):
         with workspace_context(self.workspace.pk):
-            self.profile.grants.filter(permission_id__in=[p.pk for p in permissions]).delete()
+            self.profile.grants.filter(
+                permission_id__in=[p.pk for p in permissions]
+            ).delete()
 
     def clear(self):
         with workspace_context(self.workspace.pk):

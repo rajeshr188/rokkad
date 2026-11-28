@@ -9,8 +9,13 @@ from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import PawnLoanEventKind
 
-from .pawn_auctions import PawnAuctionError, _audit, _locked_auction, _require_administrator, _sale_amount
-
+from .pawn_auctions import (
+    PawnAuctionError,
+    _audit,
+    _locked_auction,
+    _require_administrator,
+    _sale_amount,
+)
 
 SURPLUS_ACTIONS = {
     "NOTICE_POSTED": "Surplus notice posted",
@@ -24,7 +29,11 @@ SURPLUS_ACTIONS = {
 }
 
 AMOUNT_ACTIONS = {
-    "MONEY_ORDER_SENT", "MONEY_ORDER_PAID", "MONEY_ORDER_RETURNED", "CLAIM_PAID", "DEPOSITED",
+    "MONEY_ORDER_SENT",
+    "MONEY_ORDER_PAID",
+    "MONEY_ORDER_RETURNED",
+    "CLAIM_PAID",
+    "DEPOSITED",
 }
 
 
@@ -38,9 +47,7 @@ def auction_surplus_position(auction):
         event_kind=PawnLoanEventKind.AUCTION_SURPLUS_RECORDED.value,
         metadata__auction_id=auction.pk,
     )
-    events = {
-        row.metadata["action"]: row for row in rows
-    }
+    events = {row.metadata["action"]: row for row in rows}
     settled = bool(events.keys() & {"MONEY_ORDER_PAID", "CLAIM_PAID", "DEPOSITED"})
     return {
         "amount": amount,
@@ -80,15 +87,26 @@ def allowed_surplus_actions(position, *, as_of_date):
         choices.append("DEMAND_RECEIVED")
     if demand and returned:
         choices.append("CLAIM_PAID")
-    if as_of_date > position["demand_through"] and not demand and (not sent or returned):
+    if (
+        as_of_date > position["demand_through"]
+        and not demand
+        and (not sent or returned)
+    ):
         choices.append("DEPOSITED")
     return choices
 
 
 @transaction.atomic
 def record_auction_surplus(
-    auction_id, *, action, occurred_on, reference, amount=None,
-    recipient="", no_demand_confirmed=False, actor
+    auction_id,
+    *,
+    action,
+    occurred_on,
+    reference,
+    amount=None,
+    recipient="",
+    no_demand_confirmed=False,
+    actor,
 ):
     auction = _locked_auction(auction_id)
     _require_administrator(actor, auction.workspace)
@@ -97,7 +115,10 @@ def record_auction_surplus(
         raise PawnAuctionError("This auction has no recorded surplus.")
     if action not in SURPLUS_ACTIONS:
         raise PawnAuctionError("Choose a surplus outcome to record.")
-    if type(occurred_on) is not date or not position["sale_date"] <= occurred_on <= timezone.localdate():
+    if (
+        type(occurred_on) is not date
+        or not position["sale_date"] <= occurred_on <= timezone.localdate()
+    ):
         raise PawnAuctionError("Enter an actual date between the sale date and today.")
     reference = str(reference or "").strip()
     if not reference or len(reference) > 255:
@@ -107,7 +128,9 @@ def record_auction_surplus(
         if not recipient or len(recipient) > 255:
             raise PawnAuctionError("Enter the verified pawn-ticket holder’s name.")
     elif recipient:
-        raise PawnAuctionError("Enter a pawn-ticket holder only for a demand or their payment.")
+        raise PawnAuctionError(
+            "Enter a pawn-ticket holder only for a demand or their payment."
+        )
     if action in AMOUNT_ACTIONS:
         if _sale_amount(amount, "Actual amount") != position["amount"]:
             raise PawnAuctionError("The actual amount must match the recorded surplus.")
@@ -123,7 +146,9 @@ def record_auction_surplus(
     }
     if action == "DEPOSITED":
         if no_demand_confirmed is not True:
-            raise PawnAuctionError("Confirm the surplus is unpaid and no timely demand was received.")
+            raise PawnAuctionError(
+                "Confirm the surplus is unpaid and no timely demand was received."
+            )
         details["no_demand_confirmed"] = True
     events = position["events"]
     if existing := events.get(action):
@@ -132,15 +157,26 @@ def record_auction_surplus(
         return existing
     if action == "DEPOSITED":
         if occurred_on <= position["demand_through"]:
-            raise PawnAuctionError("The full six-month demand period must elapse before deposit.")
+            raise PawnAuctionError(
+                "The full six-month demand period must elapse before deposit."
+            )
         if "DEMAND_RECEIVED" in events:
             raise PawnAuctionError("A recorded demand blocks unclaimed deposit.")
     if action == "DEMAND_RECEIVED" and occurred_on > position["demand_through"]:
-        raise PawnAuctionError("This demand falls after the six-month period. Review it separately.")
+        raise PawnAuctionError(
+            "This demand falls after the six-month period. Review it separately."
+        )
     if action not in allowed_surplus_actions(position, as_of_date=occurred_on):
-        raise PawnAuctionError("Record the preceding evidence or resolve the existing surplus outcome first.")
-    if action == "CLAIM_PAID" and recipient != events["DEMAND_RECEIVED"].metadata["recipient"]:
-        raise PawnAuctionError("The recipient must match the recorded pawn-ticket holder.")
+        raise PawnAuctionError(
+            "Record the preceding evidence or resolve the existing surplus outcome first."
+        )
+    if (
+        action == "CLAIM_PAID"
+        and recipient != events["DEMAND_RECEIVED"].metadata["recipient"]
+    ):
+        raise PawnAuctionError(
+            "The recipient must match the recorded pawn-ticket holder."
+        )
     predecessors = {
         "MONEY_ORDER_PAID": ("MONEY_ORDER_SENT",),
         "MONEY_ORDER_RETURNED": ("MONEY_ORDER_SENT",),
@@ -150,10 +186,15 @@ def record_auction_surplus(
     }
     if any(
         occurred_on < date.fromisoformat(events[key].metadata["occurred_on"])
-        for key in predecessors.get(action, ()) if key in events
+        for key in predecessors.get(action, ())
+        if key in events
     ):
-        raise PawnAuctionError("The recorded date cannot precede the evidence for the earlier step.")
+        raise PawnAuctionError(
+            "The recorded date cannot precede the evidence for the earlier step."
+        )
     return _audit(
-        auction, PawnLoanEventKind.AUCTION_SURPLUS_RECORDED, actor,
+        auction,
+        PawnLoanEventKind.AUCTION_SURPLUS_RECORDED,
+        actor,
         metadata=details,
     )

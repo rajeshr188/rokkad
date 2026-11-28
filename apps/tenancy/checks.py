@@ -66,9 +66,11 @@ def check_workspace_rls(app_configs, databases=None, **kwargs):
         protected_models = tuple(
             model
             for model in rls_protected_models()
-            if (model._meta.app_label, RLS_MIGRATION_BY_MODEL.get(
-                model._meta.label_lower
-            ) or RLS_MIGRATION_BY_APP[model._meta.app_label])
+            if (
+                model._meta.app_label,
+                RLS_MIGRATION_BY_MODEL.get(model._meta.label_lower)
+                or RLS_MIGRATION_BY_APP[model._meta.app_label],
+            )
             in applied
         )
         with connection.cursor() as cursor:

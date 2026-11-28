@@ -11,7 +11,6 @@ from django.utils.crypto import constant_time_compare
 
 from apps.tenant_apps.loans.domain.agreed_interest import INTEREST_TERM_FIELDS
 
-
 SALT = "loans.current-pawn-payout.v1"
 
 

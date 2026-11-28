@@ -67,7 +67,9 @@ class PortfolioSummaryTests(WorkspaceTestCase):
         self.data["events"] = [self.row(amount="500")]
         self.admit()
         self.make_snapshot()
-        with patch("apps.tenant_apps.loans.selectors.portfolio_summary.SUMMARY_BATCH_SIZE", 1):
+        with patch(
+            "apps.tenant_apps.loans.selectors.portfolio_summary.SUMMARY_BATCH_SIZE", 1
+        ):
             for on in (self.day, self.today, self.today + timedelta(days=150)):
                 with self.subTest(on=on):
                     self.assert_matches_bundle(on)

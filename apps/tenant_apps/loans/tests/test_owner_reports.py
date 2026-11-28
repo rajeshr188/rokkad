@@ -367,11 +367,15 @@ class OwnerReportTests(WorkspaceTestCase):
 
     def test_unknown_balance_withholds_complete_monthly_and_concentration_shares(self):
         self.admit()
-        with patch(
-            "apps.tenant_apps.loans.selectors.owner_reports._balance", return_value=None
-        ), patch(
-            "apps.tenant_apps.loans.selectors.portfolio_analysis.calculate_pawn_loan_balance",
-            side_effect=ValueError("Unavailable balance"),
+        with (
+            patch(
+                "apps.tenant_apps.loans.selectors.owner_reports._balance",
+                return_value=None,
+            ),
+            patch(
+                "apps.tenant_apps.loans.selectors.portfolio_analysis.calculate_pawn_loan_balance",
+                side_effect=ValueError("Unavailable balance"),
+            ),
         ):
             monthly = self.report("monthly_business")
             concentration = self.report("borrower_concentration")

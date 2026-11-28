@@ -95,7 +95,9 @@ def _quote_row(loan, actor, *, effective_date):
             loan, balance, items, effective_date=effective_date
         )
         if open_pawn_loan_auction(loan):
-            raise AuctionClearanceRequired("Confirm auction clearance on the individual release screen.")
+            raise AuctionClearanceRequired(
+                "Confirm auction clearance on the individual release screen."
+            )
         if balance.total_due:
             require_workspace_action(loan.workspace, actor, "loan.repay")
         evidence = {

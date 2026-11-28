@@ -424,9 +424,11 @@ class PawnLoanDocumentProjectionBuilder:
                 item.get_metal_display(),
                 item.net_weight,
                 f"{item.purity_percentage}%",
-                cls._money(item.latest_appraised_value)
-                if item.latest_appraised_value is not None
-                else "—",
+                (
+                    cls._money(item.latest_appraised_value)
+                    if item.latest_appraised_value is not None
+                    else "—"
+                ),
                 item.get_custody_state_display(),
             )
             for item in loan.collateral_items.order_by("pk")
@@ -816,9 +818,11 @@ class PawnLoanDocumentProjectionBuilder:
         )
         return cls._payload(
             "repayment_receipt",
-            "VOID — Pawn Loan Repayment Receipt"
-            if voided
-            else "Pawn Loan Repayment Receipt",
+            (
+                "VOID — Pawn Loan Repayment Receipt"
+                if voided
+                else "Pawn Loan Repayment Receipt"
+            ),
             f"pawn_payment_{payment.public_id}{'_void' if voided else ''}.pdf",
             cls._verification(loan, f"payment:{payment.public_id}:{payment.status}"),
             fields,
@@ -877,8 +881,19 @@ class PawnLoanDocumentProjectionBuilder:
         details = cls._identity_rows(loan) + (
             (
                 "Document",
-                "Release memo" if any((borrower_handover, agent_handover, representative, assignment, ownership))
-                else "Release memo / Form H equivalent",
+                (
+                    "Release memo"
+                    if any(
+                        (
+                            borrower_handover,
+                            agent_handover,
+                            representative,
+                            assignment,
+                            ownership,
+                        )
+                    )
+                    else "Release memo / Form H equivalent"
+                ),
             ),
             ("Release source ID", f"PawnLoanRelease:{release.pk}"),
             (
@@ -927,13 +942,22 @@ class PawnLoanDocumentProjectionBuilder:
         batch_line = cls._related_or_none(release, "batch_line")
         if borrower_handover and batch_line is None:
             details += (
-                ("Collected by", f"{borrower_handover['name']} ({borrower_handover['party_code']})"),
+                (
+                    "Collected by",
+                    f"{borrower_handover['name']} ({borrower_handover['party_code']})",
+                ),
                 ("Collector relationship", "Borrower"),
             )
-            lost_ticket_reference = borrower_handover.get("lost_ticket_declaration_reference")
+            lost_ticket_reference = borrower_handover.get(
+                "lost_ticket_declaration_reference"
+            )
             if lost_ticket_reference:
-                authorization = f"Signed lost-ticket declaration {lost_ticket_reference}"
-                security_reference = borrower_handover.get("lost_ticket_security_reference")
+                authorization = (
+                    f"Signed lost-ticket declaration {lost_ticket_reference}"
+                )
+                security_reference = borrower_handover.get(
+                    "lost_ticket_security_reference"
+                )
                 if security_reference:
                     authorization += f"\nSecurity reference {security_reference}"
             else:
@@ -943,7 +967,10 @@ class PawnLoanDocumentProjectionBuilder:
             details += (
                 ("Collected by", agent_handover["name"]),
                 ("Collector relationship", "Agent of the borrower"),
-                ("Collection authorization", f"Signed agent declaration {agent_handover['declaration_reference']}"),
+                (
+                    "Collection authorization",
+                    f"Signed agent declaration {agent_handover['declaration_reference']}",
+                ),
             )
         elif representative and batch_line is None:
             if order := representative.get("court_order_reference"):
@@ -1252,7 +1279,14 @@ class PawnLoanDocumentProjectionBuilder:
                     else "Completed"
                 ),
             ),
-            ("Effective date", date.fromisoformat(sale["effective_date"]) if sale else event.effective_date),
+            (
+                "Effective date",
+                (
+                    date.fromisoformat(sale["effective_date"])
+                    if sale
+                    else event.effective_date
+                ),
+            ),
             ("Buyer", auction.buyer_name),
             ("Buyer reference", auction.buyer_reference or "Not recorded"),
             ("Principal recovered", cls._money(auction.principal_amount)),
@@ -1271,11 +1305,16 @@ class PawnLoanDocumentProjectionBuilder:
             )
             if receipt := sale.get("receipt_at_sale_entry"):
                 details += (
-                    ("Proceeds received on", date.fromisoformat(receipt["received_on"])),
+                    (
+                        "Proceeds received on",
+                        date.fromisoformat(receipt["received_on"]),
+                    ),
                     ("Remittance reference", receipt["reference"]),
                 )
             if sale.get("shortfall"):
-                details += (("Shortfall at sale", cls._money(Decimal(sale["shortfall"]))),)
+                details += (
+                    ("Shortfall at sale", cls._money(Decimal(sale["shortfall"]))),
+                )
         collection = (
             getattr(event, "payload", {}).get("auction", {}).get("recorded_collection")
         )

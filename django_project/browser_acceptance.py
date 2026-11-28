@@ -659,13 +659,11 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.get_by_role("button", name="Record payment", exact=True).click()
                 receipt = page.get_by_role("link", name="Receipt", exact=True)
                 expect(receipt).to_be_visible()
-                self.assertTrue(
-                    receipt.evaluate("""link => {
+                self.assertTrue(receipt.evaluate("""link => {
                     const receipt = link.getBoundingClientRect();
                     const table = link.closest('.table-responsive').getBoundingClientRect();
                     return receipt.left >= table.left && receipt.right <= table.right;
-                }""")
-                )
+                }"""))
                 issued_receipt = read_pdf(receipt.get_attribute("href"))
                 capture("03-payment-recorded")
 
@@ -894,7 +892,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     )
                     page.goto(url)
                     page.get_by_role("link", name="Today", exact=True).click()
-                    page.get_by_role("link", name="Drafts to review 23", exact=True).click()
+                    page.get_by_role(
+                        "link", name="Drafts to review 23", exact=True
+                    ).click()
                     expect(page.locator("#queue-title")).to_have_text(
                         "Drafts to review"
                     )
@@ -985,19 +985,25 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         "navigation", name="Workspace navigation"
                     ).first.get_by_role("link", name="Loans", exact=True)
                 ).to_be_visible()
-                sidebar = page.get_by_role("navigation", name="Workspace navigation").first
+                sidebar = page.get_by_role(
+                    "navigation", name="Workspace navigation"
+                ).first
                 sidebar.get_by_role("link", name="Loan Health", exact=True).click()
-                expect(sidebar.get_by_role("link", name="Loan Health", exact=True)).to_have_attribute(
-                    "aria-current", "page"
-                )
-                expect(sidebar.locator(".workspace-settings-nav")).not_to_have_attribute("open", "")
-                sidebar.get_by_role("link", name="Loan cash daybook", exact=True).click()
-                expect(sidebar.get_by_role("link", name="Loan cash daybook", exact=True)).to_have_attribute(
-                    "aria-current", "page"
-                )
-                expect(sidebar.get_by_role("link", name="Reports", exact=True)).not_to_have_attribute(
-                    "aria-current", "page"
-                )
+                expect(
+                    sidebar.get_by_role("link", name="Loan Health", exact=True)
+                ).to_have_attribute("aria-current", "page")
+                expect(
+                    sidebar.locator(".workspace-settings-nav")
+                ).not_to_have_attribute("open", "")
+                sidebar.get_by_role(
+                    "link", name="Loan cash daybook", exact=True
+                ).click()
+                expect(
+                    sidebar.get_by_role("link", name="Loan cash daybook", exact=True)
+                ).to_have_attribute("aria-current", "page")
+                expect(
+                    sidebar.get_by_role("link", name="Reports", exact=True)
+                ).not_to_have_attribute("aria-current", "page")
                 page.screenshot(
                     path=str(artifacts / "team-desktop.png"), full_page=True
                 )
@@ -1334,10 +1340,13 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         errors = []
                         page.on("pageerror", lambda error: errors.append(str(error)))
                         page.goto(
-                            self.live_server_url + self._loan_url("pawn_loan_create")
+                            self.live_server_url
+                            + self._loan_url("pawn_loan_create")
                             + f"?series={self.series.pk}&party={borrower.pk}"
                         )
-                        selected_series = page.locator("#select2-id_series-container").inner_text()
+                        selected_series = page.locator(
+                            "#select2-id_series-container"
+                        ).inner_text()
                         expect(page.locator('[name="product_version"]')).to_have_value(
                             str(self.product.pk)
                         )
@@ -1361,7 +1370,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         expect(
                             page.locator("[data-pawn-draft-error-summary]")
                         ).to_be_visible()
-                        expect(page.locator("#id_borrower")).to_have_value(str(borrower.pk))
+                        expect(page.locator("#id_borrower")).to_have_value(
+                            str(borrower.pk)
+                        )
                         expect(page.locator("#id_series")).to_have_value(
                             str(self.series.pk)
                         )
@@ -1394,9 +1405,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         expect(page.locator("[data-summary-count]")).to_have_text(
                             "1 collateral item"
                         )
-                        expect(page.locator("#draft-loan-summary [data-summary-principal]")).to_have_text(
-                            "10,000"
-                        )
+                        expect(
+                            page.locator("#draft-loan-summary [data-summary-principal]")
+                        ).to_have_text("10,000")
                         page.get_by_role(
                             "button", name="Save draft", exact=True
                         ).click()

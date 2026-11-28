@@ -4,7 +4,6 @@ from decimal import Decimal, InvalidOperation
 
 from .policies import InterestMethod, PartialMonthMethod, RoundingMethod
 
-
 INTEREST_TERM_FIELDS = (
     "interest_method",
     "minimum_first_month",

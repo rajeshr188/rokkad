@@ -8,7 +8,9 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
-from apps.tenant_apps.loans.domain.assignment_handover import assignment_handover_evidence
+from apps.tenant_apps.loans.domain.assignment_handover import (
+    assignment_handover_evidence,
+)
 from apps.tenant_apps.loans.domain.ownership_handover import ownership_handover_evidence
 from apps.tenant_apps.loans.domain.representative_handover import (
     representative_handover_evidence,
@@ -226,9 +228,13 @@ def close_current_state_loan(
     agent_name = str(agent_name or "").strip()
     agent_declaration_reference = str(agent_declaration_reference or "").strip()
     agent_handover = bool(agent_name or agent_declaration_reference)
-    lost_ticket_declaration_reference = str(lost_ticket_declaration_reference or "").strip()
+    lost_ticket_declaration_reference = str(
+        lost_ticket_declaration_reference or ""
+    ).strip()
     lost_ticket_security_reference = str(lost_ticket_security_reference or "").strip()
-    lost_ticket = bool(lost_ticket_declaration_reference or lost_ticket_security_reference)
+    lost_ticket = bool(
+        lost_ticket_declaration_reference or lost_ticket_security_reference
+    )
     ownership = {}
     if ownership_evidence is not None:
         require_loan_action(loan, actor, "workspace.settings.manage")
@@ -239,10 +245,14 @@ def close_current_state_loan(
             or assignment_evidence is not None
             or confirmed_borrower_id is None
         ):
-            raise CurrentStateClosureError("Confirm the ownership claim for this borrower and pledge.")
+            raise CurrentStateClosureError(
+                "Confirm the ownership claim for this borrower and pledge."
+            )
         try:
             ownership = ownership_handover_evidence(
-                loan_date=loan.loan_date, effective_date=effective_date, **ownership_evidence
+                loan_date=loan.loan_date,
+                effective_date=effective_date,
+                **ownership_evidence,
             )
         except ValueError as exc:
             raise CurrentStateClosureError(str(exc)) from exc
@@ -256,7 +266,10 @@ def close_current_state_loan(
         except ValueError as exc:
             raise CurrentStateClosureError(str(exc)) from exc
         if (
-            not assignment or agent_handover or lost_ticket or representative_evidence is not None
+            not assignment
+            or agent_handover
+            or lost_ticket
+            or representative_evidence is not None
             or confirmed_borrower_id is None
         ):
             raise CurrentStateClosureError(
@@ -269,7 +282,12 @@ def close_current_state_loan(
             representative = representative_handover_evidence(**representative_evidence)
         except ValueError as exc:
             raise CurrentStateClosureError(str(exc)) from exc
-        if not representative or agent_handover or lost_ticket or confirmed_borrower_id is None:
+        if (
+            not representative
+            or agent_handover
+            or lost_ticket
+            or confirmed_borrower_id is None
+        ):
             raise CurrentStateClosureError(
                 "Record the legal representative and their authority for the confirmed borrower."
             )
@@ -394,13 +412,13 @@ def close_current_state_loan(
             }
         }
         if lost_ticket:
-            handover["borrower_handover"]["lost_ticket_declaration_reference"] = (
-                lost_ticket_declaration_reference
-            )
+            handover["borrower_handover"][
+                "lost_ticket_declaration_reference"
+            ] = lost_ticket_declaration_reference
             if lost_ticket_security_reference:
-                handover["borrower_handover"]["lost_ticket_security_reference"] = (
-                    lost_ticket_security_reference
-                )
+                handover["borrower_handover"][
+                    "lost_ticket_security_reference"
+                ] = lost_ticket_security_reference
     release = PawnLoanRelease.objects.create(
         workspace_id=loan.workspace_id,
         loan=loan,
@@ -424,7 +442,10 @@ def close_current_state_loan(
     )
     if auction:
         cancel_auction_for_redemption(
-            auction, release=release, clearance_reference=auction_clearance_reference, actor=actor
+            auction,
+            release=release,
+            clearance_reference=auction_clearance_reference,
+            actor=actor,
         )
     returned_at = timezone.now() if effective_date == today else None
     for item in items:

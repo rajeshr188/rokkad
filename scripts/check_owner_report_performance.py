@@ -17,7 +17,9 @@ from django.test.utils import CaptureQueriesContext
 
 from apps.tenant_apps.loans.models import PawnLoan, PawnLoanCurrentBalance
 from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
-from apps.tenant_apps.loans.services.current_state_origination import originate_current_state_loan
+from apps.tenant_apps.loans.services.current_state_origination import (
+    originate_current_state_loan,
+)
 from apps.tenant_apps.loans.tests import test_current_state_origination as current
 from scripts.check_portfolio_summary_performance import SummaryScale, clone
 

@@ -252,7 +252,9 @@ def _receipt_activity(workspace_id, start, end, today, current):
         effective_date__range=(start, end),
         event_kind__in=("REPAYMENT", "RELEASE_RECEIPT"),
     ).filter(~Exists(reversals))
-    principal, interest, fees = (current[key] for key in ("principal", "interest", "fees"))
+    principal, interest, fees = (
+        current[key] for key in ("principal", "interest", "fees")
+    )
     count = current["receipts_count"]
     unavailable = current["unavailable_receipts"]
     for payload in receipts.values_list("payload", flat=True).iterator(chunk_size=250):
