@@ -5,7 +5,12 @@
 {% include 'loans/closing/_navigation.html' %}
 <h1 class="h3">{{ batch.get_mode_display }} ? batch {{ batch.pk }}</h1>
 <p>{{ batch.effective_date|date:"d/m/Y" }} &middot; Recorded by {{ batch.created_by.get_username }} at {{ batch.created_at }}</p>
-{% if can_correct %}<p><a class="btn btn-outline-primary" href="{% url 'workspace_loans:release_batch_correct_history' request.workspace.slug batch.pk %}">Review batch history correction</a></p>{% endif %}
+{% if can_start_batch or can_correct %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% if can_start_batch %}<a class="btn btn-primary" href="{% url 'workspace_loans:release_batch_create' request.workspace.slug %}">Start another bulk release</a>{% endif %}
+  {% if can_correct %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:release_batch_correct_history' request.workspace.slug batch.pk %}">Correct recorded paper receipts</a>{% endif %}
+</div>
+{% endif %}
 {% if financial.correction %}<div class="alert alert-info"><h2 class="h5">Reviewed historical settlement: INR {{ financial.total|indian_money }}</h2><p>Corrected {{ financial.correction.created_at }}. Source: {{ financial.evidence.reference }}. {{ financial.correction.payload.history_correction.reason }}</p><p class="mb-0">Original batch retained below. Individual amounts reflect reviewed corrections; no new cash or collateral movement occurred.</p></div>{% endif %}
 {% if financial.reversed %}<div class="alert alert-warning">This batch includes a later reversed release. The settlement summary describes retained closing evidence; review each release for current loan and custody status.</div>{% endif %}
 <div class="card mb-3"><div class="card-body"><h2 class="h5">{% if batch.mode == "PAPER" %}Recorded settlements{% else %}Recorded collection{% endif %}: INR {{ batch.total_amount|indian_money }}</h2><p>{{ batch.lines.count }} loans &middot; {% if batch.mode == 'PAPER' %}Independent completed settlements{% else %}Paid by: {{ batch.paid_by|default:"Not recorded" }}{% endif %}{% if batch.payment_reference %} &middot; Reference: {{ batch.payment_reference }}{% endif %}</p><p class="small mb-0">This summary records the original batch. Any later reversal remains on its individual release; it does not rewrite this settlement record.</p></div></div>

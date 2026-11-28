@@ -13,6 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.tenant_apps.loans.access import (
+    LOANS_ADMIN_ACTION,
     loans_action_required,
     loans_workspace_required,
 )
@@ -312,16 +313,24 @@ def detail(request, batch_pk):
         workspace=request.loans_workspace,
         pk=batch_pk,
     )
-    from apps.tenant_apps.loans.selectors.recorded_batches import batch_financial_review
+    from apps.tenant_apps.loans.selectors.recorded_batches import (
+        batch_financial_review,
+        supports_batch_receipt_correction,
+    )
 
+    financial = batch_financial_review(batch)
+    access = request.loans_workspace_access
     return render(
         request,
         "loans/batches/detail.html",
         {
             "batch": batch,
-            "financial": batch_financial_review(batch),
-            "can_correct": request.loans_workspace_access.can(
-                "workspace.settings.manage"
+            "financial": financial,
+            "can_start_batch": access.can("loan.release"),
+            "can_correct": access.can(LOANS_ADMIN_ACTION)
+            and any(
+                supports_batch_receipt_correction(line.release)
+                for line in financial["lines"]
             ),
         },
     )
