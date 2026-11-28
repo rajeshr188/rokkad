@@ -835,10 +835,20 @@ Compare the cleanup diff against that follow-up when reviewing removals.
 | Area | Initial inventory and decision |
 | --- | --- |
 | Origination | The old current-state create action switched to the shared New Loan view in `d3d27bbd`. Removed its unused template. Keep the bookmarked route and the shared entry, payout and draft recovery paths. |
+| Home | Current-state payment and review queues remain on the dashboard. Older drafts and approvals appear under **Older unfinished loans** only when records exist, with links to loan detail. |
 | Numbering and terms | The accepted release preserves the existing numbered registers. Trace legacy counters, saved calculator terms and policy fields through issuance, recovery, document rendering and package import before retiring any of them. |
 | Dynamic views and documents | Khata templates are selected dynamically. Issued pawn documents, statutory data, legacy imports and the versioned package readers still have compatibility duties. Keep their routes and call chains in the inventory. |
 | Plans and operator guidance | One active Pawn roadmap links the architecture, workflow, statutory, exchange and operations contracts. Superseded plans retain their inbound links as historical records. |
 | Git and recovery | Retired local `work/commercial-readiness-20261126`. Its exact tip `15323fbc` is already in `main`. The compatible recovery checkout remains at `7f0721aa`. |
+
+Post-cleanup local checks cover origination and closing, calendar-month
+calculation and Cashbook totals. Chromium repeated first-loan setup, a
+mobile payout-to-release journey, and conversion of a populated register.
+The conversion retained the original ticket and release reprints and
+verified the editable number and date review without JavaScript. A separate
+fictional database and media restore matched issued PDFs, auction evidence,
+cash receipt and collateral custody. The hosted check suite for the whole
+cleanup revision remains a separate gate.
 
 ## How to track this one goal
 

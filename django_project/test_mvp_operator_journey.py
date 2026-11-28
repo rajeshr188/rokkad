@@ -782,6 +782,59 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             reverse("workspace_slug_dashboard", kwargs={"workspace_slug": first.slug}),
         )
 
+    def test_current_state_dashboard_puts_older_unfinished_loans_behind_details(self):
+        self.workspace = self._workspace("Current-state counter")
+        self._setup_loans()
+        party = self._party()
+        self.enterContext(
+            override_settings(
+                CURRENT_STATE_LENDING_ENABLED=True,
+                CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[self.workspace.slug],
+            )
+        )
+        url = reverse("workspace_slug_dashboard", args=[self.workspace.slug])
+        empty = self._get(url + "?view=today&section=full&queue=draft")
+        self.assertNotContains(empty, "Drafts to review")
+        self.assertNotContains(empty, "Awaiting disbursal")
+        self.assertNotContains(empty, "Older unfinished loans")
+        self.assertEqual(empty.context["selected_queue"]["key"], "due")
+
+        with workspace_context(self.workspace.pk):
+            for state in ("DRAFT", "APPROVED"):
+                PawnLoan.objects.create(
+                    workspace=self.workspace,
+                    product_version=self.product,
+                    license_id=self.series.license_id,
+                    series=self.series,
+                    borrower=party,
+                    loan_number=f"OLDER-{state}",
+                    state=state,
+                    principal_amount=1000,
+                    monthly_interest_rate=2,
+                    loan_date=self.today,
+                    created_by=self.owner,
+                )
+
+        for section in ("full", "queues"):
+            with self.subTest(section=section):
+                page = self._get(url + f"?view=today&section={section}")
+                self.assertContains(page, "<summary>Older unfinished loans</summary>")
+                self.assertContains(page, "Drafts to review (1)")
+                self.assertContains(page, "Awaiting disbursal (1)")
+                self.assertNotContains(page, "OLDER-DRAFT")
+                self.assertNotContains(page, "OLDER-APPROVED")
+                self.assertEqual(
+                    [queue["key"] for queue in page.context["work_queues"]],
+                    ["due", "overdue", "review"],
+                )
+        for queue in ("draft", "approved"):
+            with self.subTest(queue=queue):
+                page = self._get(url + f"?view=today&section=full&queue={queue}")
+                self.assertContains(page, f"OLDER-{queue.upper()}")
+                self.assertContains(page, '<details class="mb-3" open>')
+                self.assertContains(page, ">View loan</a>")
+                self.assertNotContains(page, ">Review disbursal</a>")
+
     def test_counter_dashboard_permissions_and_workspace_queues(self):
         self.workspace = self._workspace("Counter Queue First")
         self._setup_loans()
