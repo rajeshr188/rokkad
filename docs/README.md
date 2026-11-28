@@ -97,7 +97,8 @@ These references retain dated implementation and deferred specifications.
 - [Paper-first operator guide](flows/paper-first-operator-and-release.md): independent numbered loans, actual dated receipts/renewal/closure, book review and recovery.
 - [Origination source/staff review](implementation/loan-source-staff-acceptance-lo05.md): real opening, paper, direct and closed-loan comparison sheet with the owner walkthrough and pending acceptance record.
 - [Khata collateral usability](implementation/khata-collateral-usability.md): combined receiving/photos, paginated private browsing and searchable exchange groups.
-- [The complete loan journey](flows/loan-journey.md): developer reference, shared PNG and in-app staff handbook.
+- [Retained loan lifecycle](flows/loan-journey.md) documents the older draft,
+  approval and disbursal workflow.
 - [Set up your business](flows/business-setup.md) and [first-loan setup](flows/first-loan-setup.md).
 - [Dashboard task views and metric definitions](flows/business-dashboard.md): Today, Business overview and Loan health; [local implementation/acceptance](implementation/dashboard-task-views-20261021.md).
 - [Django native partials and HTMX](implementation/htmx-template-fragments.md): page-owned fragment boundaries, shared includes, context/navigation contracts and measured performance work.

@@ -1,5 +1,5 @@
 ---
-status: active
+status: superseded
 owner: project
 updated: 2026-11-21
 tags: [loans, current-state, cutover, operations]
@@ -8,15 +8,18 @@ related: [../plans/current-state-lending-transition-20261121.md, ../STATUS.md]
 
 # Current-state lending cutover
 
-Production remains on the legacy writer until the transition branch is reviewed,
-merged, deployed with both feature flags off, migrated through `loans.0107`, and
-verified. A code merge or migration does not authorize flag activation.
+> Historical procedure for the original staged transition. On 28 November
+> 2026 the verified production release was running current-state lending and
+> Business Data with Loans migration `0131`. Use the
+> [current release and recovery procedure](../flows/development-to-production.md)
+> and [deployed MVP evidence](../rokkad-mvp-unified-goal.md#production-and-owner-review-on-28-november)
+> for production work.
 
 ## Existing active loans
 
-Transition one loan at a time. The first command writes or refreshes only a
-non-authoritative compatibility shadow and prints the current recorded and
-collection totals:
+The original procedure reviewed one loan at a time. The first command
+writes or refreshes a non-authoritative compatibility shadow and prints the
+recorded and collection totals:
 
 ```text
 python manage.py transition_current_state_loan --workspace-id W --actor-id A --loan-id L --as-of-date YYYY-MM-DD
@@ -24,7 +27,8 @@ python manage.py transition_current_state_loan --workspace-id W --actor-id A --l
 
 The owner reviews the printed totals and warnings. If `complete` is false, or the
 recorded and collection amounts need business clarification, hold that loan on its
-legacy path. There is no bulk-accept option.
+legacy path. The later [workspace transition procedure](../plans/current-state-lending-transition-20261121.md#jcl-cutover-to-one-servicing-path)
+documents the separate reviewed workspace command.
 
 Activation is a separate explicit command using the exact revision and fingerprint
 from that review. When projected interest is non-zero, `--accepted-interest` must
