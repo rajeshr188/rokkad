@@ -1,11 +1,13 @@
 <form method="get" class="row g-3 align-items-end mb-4">
   <input type="hidden" name="section" value="defaults">
+  {% include "components/setup/journey_fields.html" %}
   {% for field in scope_form %}<div class="col-md-4">{% include "components/forms/accessible.html#field" %}</div>{% endfor %}
   <div class="col-md-auto"><button class="btn btn-outline-secondary">View scope</button></div>
 </form>
 {% if current_defaults_form %}
 <form method="post" class="card card-body">
   {% csrf_token %}
+  {% include "components/setup/journey_fields.html" %}
   {{ current_defaults_form.revision }}
   <h2 class="h5">Defaults for new loans</h2>
   <p class="text-body-secondary">A blank licence or register field follows its broader default. Enter zero or select No to save that value explicitly.</p>

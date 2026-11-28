@@ -34,6 +34,12 @@ maps Form H particulars to the saved sources and flags open questions.
 Twenty-two release and document tests passed, followed by four focused
 checks including byte-identical reprinting of an earlier memo.
 
+Current-state onboarding now has four setup stages. It puts lending
+defaults and repayment type together, links directly to adding the first
+numbering series, and puts ticket samples beside the first-loan action.
+Lending defaults now return to guided setup after saving. All 31 checks
+passed, including complete desktop and mobile Chromium first-loan journeys.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

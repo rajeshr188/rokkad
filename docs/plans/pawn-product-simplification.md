@@ -77,7 +77,7 @@ assessment in H using comparison evidence from these milestones.
 | Milestone | Status | Acceptance and immediate work |
 | --- | --- | --- |
 | A. Statutory and functional completeness | In progress | Align the application guide with actual statutory workflows, reconcile sample outputs and the cashbook, and map licence, pledge, claimant, auction, inspection and filing coverage. Record each supported manual process and qualified review requirement. |
-| B. Settings and first use | Pending | Owner can complete desktop and mobile setup from business to first issued ticket. Verify effective-value sources, overrides, individual reset, and unchanged terms on earlier loans. |
+| B. Settings and first use | In progress | Owner can complete desktop and mobile setup from business to first issued ticket. Verify effective-value sources, overrides, individual reset, and unchanged terms on earlier loans. |
 | C. Editing and corrections | Pending | Common mistakes have contextual actions. Test date chronology, payment and release reconciliation, genuine-vs-mistaken issuance, identity retention, authorization, retries and concurrent corrections. |
 | D. Counter operations and usability | Pending | Test setup, search, ordinary and historical loans, payoff, servicing, bulk work, reports and exceptional actions on desktop and mobile. Capture clicks, material decisions and validation/recovery before and after. |
 | E. Numbering and lending rules | Pending | Reconcile real register-shaped copies, preserve original dates, labels, PDFs and calculations, verify concurrent issue and workbook recovery, then retire dependencies with no remaining caller. |
@@ -143,3 +143,27 @@ and corrected releases, and byte-identical reprinting of an earlier memo.
 Continue with the setup journey and correction audit while the authority
 reviews the prescribed receipt, return and branch procedures. Record
 product acceptance separately from the outstanding statutory verification.
+
+## Milestone B progress
+
+Current-state business setup uses Business details, Licence and series,
+Lending rules, and Ticket and first loan. An existing link to Getting
+started opens Licence and series, and a link to How you lend opens
+Lending rules. Setup links directly to creating the first register when
+the sole eligible licence has none. The first-loan step opens the
+existing ticket samples and provides a link back to setup.
+Saving or changing the scope of lending defaults preserves setup
+navigation. The final screen shows the setup checklist once and keeps
+monitoring under a disclosure.
+
+All 31 onboarding checks passed, including two restricted-role Chromium
+journeys at 1440 and 390 pixels. Each journey used the guided links through
+trial, licence, series, defaults, repayment activation, ticket sample,
+borrower creation and first ticket. Five screenshots per viewport are
+retained in the local browser evidence directory. This verifies rendered
+viewport width and the setup workflow. Physical print and attended
+usability still need review.
+
+Next, improve the order and disclosure of lending settings and verify
+each field's source and reset behavior in the Workspace, licence and
+series views.

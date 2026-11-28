@@ -54,11 +54,17 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         self.workspace = self._workspace("Browser Counter")
         self._setup_loans()
 
+    def test_first_time_lending_setup_and_ticket(self):
+        self._first_time_lending_setup_and_ticket(1440, 1000)
+
+    def test_first_time_lending_setup_and_ticket_on_mobile(self):
+        self._first_time_lending_setup_and_ticket(390, 844)
+
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
     )
-    def test_first_time_lending_setup_and_ticket(self):
+    def _first_time_lending_setup_and_ticket(self, width, height):
         from playwright.sync_api import expect, sync_playwright
 
         from apps.orgs.models import Company
@@ -67,7 +73,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         from apps.tenant_apps.loans.models import PawnLoan
 
         with sync_playwright() as playwright, playwright.chromium.launch() as browser:
-            context = browser.new_context(viewport={"width": 1440, "height": 1000})
+            context = browser.new_context(viewport={"width": width, "height": height})
             context.add_cookies(
                 [
                     {
@@ -87,6 +93,21 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 for name, value in values.items():
                     page.locator(f'[name="{name}"]').fill(value)
 
+            def capture(step):
+                self.assertTrue(
+                    page.evaluate(
+                        "document.documentElement.scrollWidth <= window.innerWidth + 1"
+                    ),
+                    step,
+                )
+                if destination := os.environ.get("ROKKAD_BROWSER_ARTIFACTS"):
+                    artifacts = Path(destination)
+                    artifacts.mkdir(parents=True, exist_ok=True)
+                    page.screenshot(
+                        path=artifacts / f"first-setup-{width}-{step}.png",
+                        full_page=True,
+                    )
+
             visit(reverse("app_workspace_create"))
             fill({"name": "Browser First Lending"})
             page.get_by_role("button", name="Create workspace and continue").click()
@@ -97,10 +118,16 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             trial.click()
             expect(trial).to_have_count(0)
 
-            def loan_url(name, *args):
-                return reverse(f"workspace_loans:{name}", args=[workspace_slug, *args])
-
-            visit(loan_url("license_create"))
+            visit(
+                reverse("workspace_slug_settings_setup", args=[workspace_slug])
+                + "?step=business"
+            )
+            steps = page.get_by_role("navigation", name="Setup steps")
+            expect(steps.get_by_role("link")).to_have_count(4)
+            capture("01-business")
+            page.get_by_role("link", name="Continue: Licence and series").click()
+            capture("02-licence")
+            page.get_by_role("link", name="Add license", exact=True).click()
             fill(
                 {
                     "name": "Browser licence",
@@ -117,11 +144,10 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     "buffer": b"%PDF-1.4\n%%EOF",
                 }
             )
-            page.get_by_role("button", name="Save license", exact=True).click()
+            page.get_by_role("button", name="Save and continue", exact=True).click()
             expect(page.locator('[name="supporting_document"]')).to_have_count(0)
-            licence_id = re.search(r"/licenses/(\d+)/", page.url).group(1)
 
-            visit(loan_url("series_create", licence_id))
+            page.get_by_role("link", name="Add a series", exact=True).click()
             fill(
                 {
                     "name": "First browser register",
@@ -136,10 +162,13 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 }
             )
             page.locator('[name="is_active"]').check()
-            page.get_by_role("button", name="Save series setup", exact=True).click()
+            page.get_by_role("button", name="Save and continue", exact=True).click()
             expect(page.locator('[name="pawn_loan_prefix"]')).to_have_count(0)
 
-            visit(loan_url("pawn_economics_setup") + "?section=defaults")
+            lending_tab = steps.get_by_role("link", name="Lending rules")
+            expect(lending_tab).to_have_attribute("aria-current", "step")
+            capture("03-lending")
+            page.get_by_role("link", name="Set lending defaults", exact=True).click()
             for name, value in {
                 "valuation_method": "LATEST_APPRAISAL",
                 "minimum_first_month": "no",
@@ -163,15 +192,26 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             )
             defaults = page.get_by_role("button", name="Save defaults", exact=True)
             defaults.click()
-            expect(page.get_by_text("Effective 2", exact=False).first).to_be_visible()
-
-            visit(loan_url("loan_product_list"))
+            expect(lending_tab).to_have_attribute("aria-current", "step")
+            page.get_by_role("link", name="Review repayment type", exact=True).click()
             enable = page.get_by_role("button", name=re.compile(r"^Enable .+ version"))
             expect(enable).to_have_count(1)
             enable.click()
             expect(enable).to_have_count(0)
-
-            visit(reverse("workspace_slug_party_create", args=[workspace_slug]))
+            page.get_by_role("link", name="Continue: Ticket and first loan").click()
+            capture("04-first-loan")
+            page.get_by_role("link", name="Review pawn ticket and print a sample", exact=True).click()
+            sample = page.get_by_role("link", name="Preview Classic A4 sample")
+            sample_pdf = page.request.get(self.live_server_url + sample.get_attribute("href"))
+            self.assertEqual(sample_pdf.status, 200)
+            self.assertTrue(sample_pdf.body().startswith(b"%PDF"))
+            page.get_by_role("link", name="Back to first loan setup", exact=True).click()
+            expect(
+                steps.get_by_role("link", name="Ticket and first loan")
+            ).to_have_attribute("aria-current", "step")
+            expect(page.get_by_role("link", name="Create your first loan")).to_be_visible()
+            page.get_by_role("link", name="Review or add borrowers").click()
+            page.get_by_role("link", name="Add borrower", exact=True).click()
             fill({"display_name": "Fictional first borrower"})
             page.locator('[name="party_type"]').select_option("INDIVIDUAL")
             expect(page.locator('[name="status"]')).to_have_value("ACTIVE")
@@ -179,9 +219,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 'form:has([name="display_name"]) button[type="submit"]'
             ).click()
             expect(page.locator('[name="display_name"]')).to_have_count(0)
-            borrower_id = re.search(r"/parties/(\d+)/", page.url).group(1)
-
-            visit(loan_url("pawn_loan_create") + f"?party={borrower_id}")
+            page.get_by_role("link", name="New loan", exact=True).click()
             expect(page.locator('[name="sequence_number"]')).to_have_value("1")
             fill(
                 {
@@ -201,6 +239,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             page.get_by_role("button", name="Save Loan", exact=True).click()
             ticket = page.get_by_role("link", name="Print loan ticket")
             expect(ticket).to_be_visible()
+            capture("05-first-issued-loan")
             pdf = page.request.get(self.live_server_url + ticket.get_attribute("href"))
             self.assertEqual(pdf.status, 200)
             self.assertTrue(pdf.body().startswith(b"%PDF"))
