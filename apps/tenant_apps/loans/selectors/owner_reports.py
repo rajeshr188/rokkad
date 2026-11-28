@@ -5,7 +5,9 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.core.paginator import Paginator
-from django.db.models import Q, OuterRef, Subquery
+from django.db.models import Exists, OuterRef, Q, Subquery, TextField
+from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Cast
 from django.utils import timezone
 
 from apps.tenant_apps.loans.models import (
@@ -24,7 +26,7 @@ from .balances import (
     prepare_pawn_balance_inputs,
     _optional_policy_snapshot,
 )
-from .loan_cash import event_cash, CASH_KINDS
+from .loan_cash import CASH_KINDS, LoanCash, event_cash
 from .loan_summary import get_loan_summary, MONTHS_BASIS
 from .assessment_evidence import snapshot_coverage_usable
 from .risk_portfolio import snapshot_is_current
@@ -52,9 +54,9 @@ CASH_FIELDS = (
     "withheld_fees",
 )
 CURRENT_CASH_WARNING = (
-    "Current-state loan activity falls in this period. This report shows lifecycle "
-    "source rows only. Use the loan agreements, payment receipts, renewal or auction "
-    "records and the reconciled cashbook for complete amounts."
+    "Current-state loan activity falls in this period. Some sources still need "
+    "cash reconciliation. Use the agreements, settlement records and the reconciled "
+    "cashbook for complete amounts."
 )
 
 
@@ -213,18 +215,34 @@ def _paged(values, page, export, limit=DETAIL_EXPORT_LIMIT):
     return result.object_list, result
 
 
-def _cash_totals(events):
+def _cash_totals(events, payment_rows=(), *, daybook_sources=None):
     totals = dict.fromkeys(CASH_FIELDS, ZERO)
     missing = dict.fromkeys(CASH_FIELDS, 0)
     counts = dict(new_loans=0, closures=0, renewals=0, openings=0)
-    for event in events:
-        cash = event_cash(event)
+
+    def add(cash):
         for field in CASH_FIELDS:
             amount = getattr(cash, field)
             if amount is None:
                 missing[field] += 1
             else:
                 totals[field] += amount
+
+    for payment, day, label, cash in payment_rows:
+        add(cash)
+        if daybook_sources is not None:
+            daybook_sources.append(
+                (day, 1, payment.pk, _daybook_row(payment.loan, day, label, cash))
+            )
+    for event in events:
+        cash = event_cash(event)
+        add(cash)
+        if daybook_sources is not None:
+            day = event.effective_date
+            label = f"{event.get_event_kind_display()} #{event.pk}"
+            daybook_sources.append(
+                (day, 0, event.pk, _daybook_row(event.loan, day, label, cash))
+            )
         if not getattr(event, "reversed_by_event", None):
             key = {
                 "DISBURSAL": "new_loans",
@@ -240,7 +258,65 @@ def _cash_totals(events):
     return totals, missing, counts
 
 
-def _current_cash_outside_report(loans, start, end):
+def _current_payments(loans, start, end):
+    workspace_id = current_tenant_workspace_id()
+    loan_ids = loans.values("pk")
+    window = (start, end)
+    # An auction's remittance can include more than the amount applied to debt.
+    # Its linked payment is evidence of that allocation, not a second receipt.
+    auction_payment = (
+        PawnLoanAuction.objects.filter(
+            workspace_id=workspace_id, loan_id=OuterRef("loan_id")
+        )
+        .alias(
+            sale_payment_id=KeyTextTransform("payment_id", "current_state_sale"),
+            remittance_payment_id=KeyTextTransform(
+                "payment_id", "current_state_remittance"
+            ),
+        )
+        .filter(
+            Q(sale_payment_id=Cast(OuterRef("pk"), TextField()))
+            | Q(remittance_payment_id=Cast(OuterRef("pk"), TextField()))
+        )
+    )
+    return (
+        PawnLoanPayment.objects.filter(workspace_id=workspace_id, loan_id__in=loan_ids)
+        .filter(Q(payment_date__range=window) | Q(voided_at__date__range=window))
+        .alias(from_auction=Exists(auction_payment))
+        .select_related("loan__borrower")
+    )
+
+
+def _payment_cash_rows(payments, start, end):
+    for payment in payments.iterator(chunk_size=BATCH_SIZE):
+        unresolved = LoanCash(
+            received=None,
+            paid=None,
+            principal=None,
+            interest=None,
+            fees=None,
+            note="Voided receipt; actual cash resolution is unconfirmed",
+        )
+        if start <= payment.payment_date <= end:
+            cash = (
+                unresolved
+                if payment.voided_at
+                else LoanCash(
+                    received=payment.total_paid,
+                    principal=payment.principal_paid,
+                    interest=payment.interest_paid,
+                    fees=payment.fees_paid,
+                    note="Recorded payment receipt",
+                )
+            )
+            yield payment, payment.payment_date, f"Payment receipt #{payment.pk}", cash
+        if payment.voided_at:
+            void_date = timezone.localdate(payment.voided_at)
+            if start <= void_date <= end:
+                yield payment, void_date, f"Payment void #{payment.pk}", unresolved
+
+
+def _current_cash_outside_report(loans, start, end, payments):
     workspace_id = current_tenant_workspace_id()
     loan_ids = loans.values("pk")
     window = (start, end)
@@ -251,12 +327,7 @@ def _current_cash_outside_report(loans, start, end):
             event_kind="CURRENT_STATE_ORIGINATED",
             loan__loan_date__range=window,
         ).exists()
-        or PawnLoanPayment.objects.filter(
-            workspace_id=workspace_id,
-            loan_id__in=loan_ids,
-        )
-        .filter(Q(payment_date__range=window) | Q(voided_at__date__range=window))
-        .exists()
+        or payments.filter(from_auction=True).exists()
         or PawnLoanRelease.objects.filter(
             workspace_id=workspace_id,
             loan_id__in=loan_ids,
@@ -278,6 +349,15 @@ def _current_cash_outside_report(loans, start, end):
                 end.isoformat(),
             ),
         ).exists()
+        or LoanChangeLog.objects.filter(
+            workspace_id=workspace_id,
+            loan_id__in=loan_ids,
+            event_kind="AUCTION_SURPLUS_RECORDED",
+            metadata__amount__isnull=False,
+            metadata__occurred_on__range=(start.isoformat(), end.isoformat()),
+        )
+        .exclude(metadata__amount=None)
+        .exists()
     )
 
 
@@ -374,10 +454,12 @@ def _month_metrics(loans, start, end, *, position=None):
     balances = position["balances"]
     unavailable, missing_balances = position["unavailable"], position["missing"]
     events = _events(loans, start, end)
+    payments = _current_payments(loans, start, end).filter(from_auction=False)
     totals, missing, counts = _cash_totals(
         events.filter(event_kind__in=(*CASH_KINDS, "REVERSAL")).iterator(
             chunk_size=BATCH_SIZE
-        )
+        ),
+        _payment_cash_rows(payments, start, end),
     )
     counts["openings"] = events.filter(event_kind="MIGRATION_OPENING").count()
     # No complete rollforward is claimed for a loan with unavailable endpoints.
@@ -436,10 +518,13 @@ def _monthly(loans, on, *, cutoff=None):
     )
     warnings = []
     current_state_activity = False
-    for metrics, window in (
-        (current, (start, end)), (previous, (previous_start, previous_end)),
+    for metrics, first_day, last_day in (
+        (current, start, end),
+        (previous, previous_start, previous_end),
     ):
-        if _current_cash_outside_report(loans, *window):
+        if _current_cash_outside_report(
+            loans, first_day, last_day, _current_payments(loans, first_day, last_day)
+        ):
             current_state_activity = True
             for key in (*CASH_FIELDS, "net_cash", "new_loans", "closures", "renewals"):
                 metrics[key] = None
@@ -486,6 +571,20 @@ def _monthly(loans, on, *, cutoff=None):
     )
 
 
+def _daybook_row(loan, day, label, cash):
+    return _row(
+        (
+            loan.loan_number,
+            day,
+            loan.borrower.display_name,
+            label,
+            *(getattr(cash, field) for field in CASH_FIELDS),
+            cash.note,
+        ),
+        loan,
+    )
+
+
 def _daybook(loans, start, end, page, export):
     events = _events(loans, start, end).filter(
         event_kind__in=(
@@ -499,36 +598,27 @@ def _daybook(loans, start, end, page, export):
             "OPENING_CORRECTION",
         )
     )
-    if events.count() > DETAIL_EXPORT_LIMIT:
+    payments = _current_payments(loans, start, end)
+    included_payments = payments.filter(from_auction=False)
+    if events.count() + included_payments.count() > DETAIL_EXPORT_LIMIT:
         raise ValueError(
             "This cash daybook exceeds 10,000 source events. Narrow the filters or date range."
         )
-    totals, missing, counts = _cash_totals(events.iterator(chunk_size=BATCH_SIZE))
-    selected, page_obj = _paged(events, page, export)
-    rows = []
-    for event in selected:
-        cash = event_cash(event)
-        rows.append(
-            _row(
-                (
-                    event.loan.loan_number,
-                    event.effective_date,
-                    event.loan.borrower.display_name,
-                    f"{event.get_event_kind_display()} #{event.pk}",
-                    cash.received,
-                    cash.paid,
-                    cash.principal,
-                    cash.interest,
-                    cash.fees,
-                    cash.withheld_interest,
-                    cash.withheld_fees,
-                    cash.note,
-                ),
-                event.loan,
-            )
+    sources = []
+    totals, missing, counts = _cash_totals(
+        events.iterator(chunk_size=BATCH_SIZE),
+        _payment_cash_rows(included_payments, start, end),
+        daybook_sources=sources,
+    )
+    if len(sources) > DETAIL_EXPORT_LIMIT:
+        raise ValueError(
+            "This cash daybook exceeds 10,000 source rows. Narrow the filters or date range."
         )
+    sources.sort(key=lambda source: source[:3])
+    selected, page_obj = _paged(sources, page, export)
+    rows = [row for _, _, _, row in selected]
     warnings = []
-    current_state_activity = _current_cash_outside_report(loans, start, end)
+    current_state_activity = _current_cash_outside_report(loans, start, end, payments)
     if current_state_activity:
         warnings.append(CURRENT_CASH_WARNING)
     if any(missing.values()):

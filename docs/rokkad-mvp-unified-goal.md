@@ -174,9 +174,10 @@ part-payment, Rs 400 settlement and the original Rs 1,000 appraisal.
 Physical print review and local-language forms remain open. The [cashbook and
 return rehearsal](domain/pawn-mvp-statutory-traceability.md#cashbook-and-return-rehearsal)
 reconciles a fictional day with both physical cash and UPI. The existing cash
-reports now withhold complete cash totals when they detect current-state
-activity they do not include. Confirm the prescribed cashbook, operative
-filing date and actual pilot-day reconciliation before release.
+reports include ordinary current-state receipts and withhold complete cash
+totals when they encounter unsupported payout, release, renewal or auction
+evidence. Confirm the prescribed cashbook, operative filing date and actual
+pilot-day reconciliation before release.
 
 ## Phase 6 — Monitoring and business reporting
 
@@ -185,6 +186,14 @@ Keep current monitoring settings independent of agreed loan terms. Simplify curr
 Provide owner dashboard, daily activity (recorded versus business dates where meaningful), portfolio outstanding principal/interest, recoveries, borrowers, collateral holdings and custody, gold/silver exposure, maturity/overdue and LTV risks, licence/series statistics, cash movement and interest received. Reconcile each total against canonical records and support useful filters, drill-down and exports. Keep statutory reports separately identifiable.
 
 Acceptance: representative multi-licence/series portfolio, closed vs active distinctions, valuation changes, stale rates, repayment/release/correction updates, reconciled reports, practical responsiveness on approximately 1,000–5,000 active loans and existing larger supported workloads where feasible.
+
+The loan cash daybook, its export and monthly business statement include
+ordinary current-state payment receipts on their recorded business dates.
+Voids identify the original receipt and void dates. Totals remain unavailable
+for affected amounts until the actual cash outcome is reconciled. Auction
+payments linked to remittance stay out of ordinary receipt totals because
+they describe the allocation to debt. The daybook still needs payout,
+release, renewal and auction sources before it can cover those periods.
 
 The Today and Overdue payments queues use the accepted current-state balance
 at contractual maturity. A part-paid loan is due on its maturity date and
