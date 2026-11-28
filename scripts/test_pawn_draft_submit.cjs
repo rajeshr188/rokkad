@@ -20,6 +20,7 @@ function harness(withReview = false, existingDraft = false, withCompletion = fal
     querySelector: selector => selector === '[name=submission_token]' ? (existingDraft ? null : fields[1]) : status, querySelectorAll: () => buttons,
     addEventListener(name, callback) { this[name] = callback; },
     append(input) { fields.push(input); input.remove = () => fields.splice(fields.indexOf(input), 1); },
+    hasAttribute(name) { return Object.hasOwn(this.attrs, name); },
     setAttribute(name, value) { this.attrs[name] = value; }, removeAttribute(name) { delete this.attrs[name]; },
   };
   const document = {querySelector: () => form, createElement: () => ({}),
@@ -57,10 +58,19 @@ test('one-step completion locks repeat submits and announces the payout action',
   assert.equal(h.complete.disabled, true);
   assert.equal(h.save.disabled, true);
   assert.equal(h.complete.textContent, 'Completing loan…');
-  assert.match(h.status.textContent, /agreement, approval and confirmed payout together/);
+  assert.match(h.status.textContent, /Saving the loan and confirmed payout/);
   assert.equal(h.form.fields.find(row => row.name === 'action').value, 'complete');
   assert.equal(h.submit(h.complete).defaultPrevented, true);
   assert.equal(h.form.fields.filter(row => row.name === 'action').length, 1);
+});
+
+test('recording earlier terms describes the accepted balance during submission', () => {
+  const h = harness(false, false, true);
+  h.form.setAttribute('data-recorded-terms', '');
+  h.submit(h.complete);
+  assert.match(h.status.textContent, /Saving the original agreement and accepted balance/);
+  assert.equal(h.form.fields.find(row => row.name === 'action').value, 'complete');
+  assert.equal(h.submit(h.complete).defaultPrevented, true);
 });
 
 test('prevented price-check event remains editable, resumed preview keeps preview action', () => {
