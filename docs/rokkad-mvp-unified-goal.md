@@ -555,6 +555,16 @@ current-state lending disabled, JCL and JSK passed direct origination and
 payout. Lakshmi passed its configured paper-record entry and retained its
 disbursal history. Each submission used a fictional borrower and rolled back.
 
+A separate local replay covered servicing already accepted by the live
+revision. On an isolated November 24 restore copy at Loans `0113`, exact
+`0db72152` source accepted one existing active loan and recorded a
+fictional principal payment in each lending Workspace. The `ae4436fd`
+candidate migrated that copy through `0131`. The restricted runtime
+role confirmed that the earlier payment and its accepted principal,
+interest and fees matched the recorded audit, then recorded another
+principal payment, completed full release and confirmed zero due and
+returned custody. All three post-upgrade scenarios rolled back.
+
 The fictional private-media archive still matched all seven restored files.
 The local media paths checked contained none of the 869 issued JCL PDFs
 referenced in this database copy. On 28 November, the production document
