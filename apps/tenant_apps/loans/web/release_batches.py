@@ -313,12 +313,20 @@ def detail(request, batch_pk):
         workspace=request.loans_workspace,
         pk=batch_pk,
     )
+    from apps.tenant_apps.loans.selectors.loan_cash import current_release_payments
     from apps.tenant_apps.loans.selectors.recorded_batches import (
         batch_financial_review,
         supports_batch_receipt_correction,
     )
 
     financial = batch_financial_review(batch)
+    receipts = current_release_payments(
+        line.release
+        for line in financial["lines"]
+        if not getattr(line.release, "reversal", None)
+    )
+    for line in financial["lines"]:
+        line.settlement_payment = receipts.get(line.release_id)
     access = request.loans_workspace_access
     return render(
         request,

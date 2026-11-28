@@ -242,6 +242,15 @@ class ReleaseBatchTests(WorkspaceTestCase):
             args=[self.tenant.slug, batch.pk],
         )
         detail = self.client.get(detail_url)
+        settled_payment = loan.current_state_payments.get(
+            pk=release.valuation_snapshot["payment_id"]
+        )
+        receipt_url = reverse(
+            "workspace_loans:current_state_payment_receipt",
+            args=[self.tenant.slug, loan.pk, settled_payment.pk],
+        )
+        self.assertContains(detail, receipt_url)
+        self.assertContains(detail, "Open payment receipt", count=1)
         self.assertNotContains(detail, correction_url)
         correction = self.client.get(correction_url)
         self.assertContains(
@@ -276,7 +285,9 @@ class ReleaseBatchTests(WorkspaceTestCase):
             },
         )
         self.assertEqual(corrected.status_code, 302)
-        self.assertContains(self.client.get(detail_url), "Reversed")
+        detail = self.client.get(detail_url)
+        self.assertContains(detail, "Reversed")
+        self.assertNotContains(detail, receipt_url)
         self.assertEqual(batch.lines.count(), 2)
         sibling = self.loans[1]
         sibling.refresh_from_db()
