@@ -18,7 +18,8 @@
     <div class="d-flex flex-wrap gap-3">
       <a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}">Manage lending defaults</a>
       <a href="{% url 'workspace_rates:rate_list' request.workspace.slug %}">Metal buying prices</a>
-      <a href="{% url 'workspace_loans:pawn_risk_portfolio' request.workspace.slug %}">Loan Health</a>
+      <a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}?section=fees">Loan fees</a>
+      <a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}?section=monitoring">Monitoring settings</a>
     </div>
   </section>
   <section class="card card-body mb-4" id="counter-preferences">

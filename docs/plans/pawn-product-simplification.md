@@ -186,7 +186,26 @@ Separate assertions cover inherited zero and No, stale edits, and earlier
 agreed loan terms after defaults change. The rendered screenshots remain
 in the local browser evidence directory.
 
-Next, review navigation for an existing business and trace the separate
-dated lending and fee dependencies before consolidating their entry points.
-Then use a single loan's correction journey to inventory the actions and
-verify their financial and document effects for Milestone C.
+Existing businesses now open lending defaults, loan fees and monitoring
+settings directly from Loan setup. Guided setup's optional fees link opens
+the same fee screen. It shows saved fee codes, scopes, amounts, dates and
+payout treatment before any edit. Revising a fee carries the identity and
+scope of the selected rule forward and asks for an explicit amount and date.
+The existing saver and effective-date resolver still handle both versions.
+Seventy focused checks passed, including desktop and mobile first-loan
+Chromium journeys with the optional visit to Fees. Six final regression
+checks verified the dated fee split, history pagination, older setup links
+and current-state routing. The fee case retains the earlier ₹7 amount for
+its original date and applies ₹9 from the revised date.
+
+| Setup dependency | Live responsibility and retirement condition |
+| --- | --- |
+| Current defaults | Today's ordinary origination and renewal use the resolved Workspace, licence and register defaults. The resolver still reads dated rows at unconverted scopes. Compare every active scope before removing that fallback. |
+| Dated rate and calculation history | Historical approval can read saved evidence or the rules for the earlier agreement date. Legacy draft and approval paths and readiness screens still resolve dated rules. Keep those readers and the reviewed editor until callers and dated terms have been reconciled. |
+| Dated fees | Quotes and renewal resolve fees by agreement date and Workspace/licence. Each code resolves independently, with a licence rule taking priority over the Workspace rule. Historical approval can read the recorded basis. The fee screen is a separate entry to the existing writer. Preserve retained versions and existing payout facts. |
+| Repayment catalogue | First setup activates flexible bullet lending. Earlier loans retain their product version, and other active versions still have callers. Retirement needs evidence from those bindings and production-shaped recovery copies. |
+
+The next implementation checkpoint is a single loan's correction journey.
+Inventory its entry points and verify their financial and document effects
+for Milestone C. Owner review of everyday settings and sample prints stays
+in the integrated review.

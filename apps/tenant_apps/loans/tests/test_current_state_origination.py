@@ -1586,7 +1586,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug])
         )
         self.assertContains(economics, "Defaults for new loans")
-        self.assertContains(economics, "Dated rules and fees")
+        self.assertContains(economics, "Dated rules")
+        self.assertContains(economics, "section=fees")
         self.assertNotContains(economics, workflow_url)
         self.assertNotContains(economics, "#workspace-entry-path")
         self.assertEqual(client.get(workflow_url).status_code, 404)
@@ -1608,7 +1609,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
             {"step": "lending"},
         )
-        self.assertContains(checklist, "Flexible bullet lending")
+        self.assertContains(checklist, "Enable flexible bullet lending")
+        self.assertContains(checklist, "Review repayment type")
         self.assertNotContains(checklist, workflow_url)
         self.assertNotContains(checklist, "Existing paper loans")
         with override_settings(SIMPLE_BUSINESS_EXCHANGE_ENABLED=True):
@@ -1661,8 +1663,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
                 {"step": "starting"},
             )
-        self.assertContains(starting, "Continue to licence and numbering")
-        self.assertContains(starting, "Import earlier loans in Business Data")
+            first_loan_setup = client.get(
+                reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
+                {"step": "review"},
+            )
+        self.assertEqual(starting.context["journey"]["step"], "license")
+        self.assertContains(starting, "Licence and series")
+        self.assertContains(first_loan_setup, "Import earlier loans in Business Data")
         self.assertNotContains(starting, "Work alongside paper books")
         self.assertNotContains(starting, "?entry=paper")
 

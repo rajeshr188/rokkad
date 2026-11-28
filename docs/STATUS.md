@@ -48,6 +48,13 @@ slab and compounding fields shown for the relevant calculation method.
 All 28 targeted PostgreSQL and Chromium checks passed, including the
 individual override reset and the desktop and mobile first-loan journeys.
 
+Loan setup now has direct links to loan fees and monitoring settings.
+Guided setup opens the same fee screen. It shows saved fees and supports
+revising a dated fee through the existing writer. Historical terms, fee
+resolution and legacy setup remain available for their existing callers.
+The 70-test run passed, including both first-loan Chromium journeys. Six
+final checks passed for the dated fee revision, setup routes and history.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

@@ -6,7 +6,7 @@
   <div><h1 class="h3 mb-1">Loan monitoring guide</h1><p class="text-muted mb-0">An owner's reference for understanding debt, repayment, collateral cover and the evidence behind each result.</p></div>
   <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-primary" href="{% url 'workspace_loans:pawn_risk_portfolio' request.workspace.slug %}">Open Loan health</a>
-    <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}">Monitoring policy setup</a>
+    <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}?section=monitoring#monitoring-policy">Monitoring settings</a>
   </div>
 </div>
 <p class="small text-muted">Reference reviewed 12 October 2026. Examples are fictional, not your Workspace's amounts or recommended lending limits. Reading this guide changes no loan, policy, assessment or customer message.</p>
@@ -60,7 +60,7 @@
   <p>A price or appraisal effective later today is used only after that time. A saved assessment becomes due for refresh when that evidence starts applying.</p>
   <p>Calculated value supports gold, silver and bronze. Rates must be INR buying prices per gram at the 100% reference grade. For bronze, quote the bronze material itself; no copper price or alloy conversion is substituted. The recorded net weight and percentage remain the inputs. A missing or stale bronze price leaves coverage unknown.</p>
   <p>Only collateral in supported, policy-permitted custody can provide cover. Returned jewellery does not secure an outstanding loan. A missing or unusable required item can make the whole loan's coverage unknown; Rokkad does not present an incomplete item total as full cover.</p>
-  <p class="mb-0">To change current monitoring, open <a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}">Calculation, fees and monitoring</a>, find Monitoring policy history and choose <strong>Amend</strong> for the intended scope. A licence override replaces the Workspace monitoring policy as a whole. Review the effective date and reason, then reassess. Enter fresh quotes through Rates or use authorized collateral reassessment on the relevant loan.</p>
+  <p class="mb-0">To change current monitoring, open <a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}?section=monitoring#policy-history">Monitoring settings</a>, find Monitoring policy history and choose <strong>Amend</strong> for the intended scope. A licence override replaces the Workspace monitoring policy as a whole. Review the effective date and reason, then reassess. Enter fresh quotes through Rates or use authorized collateral reassessment on the relevant loan.</p>
 </section>
 
 <section id="coverage" class="card card-body mb-4" aria-labelledby="coverage-title">

@@ -151,26 +151,41 @@ def _current_lending_setup(request):
 @never_cache
 def pawn_economics_setup(request):
     action = request.POST.get("action") if request.method == "POST" else None
+    section = request.GET.get("section")
+    if section == "fees" and (request.method == "GET" or action == "fee"):
+        return _fee_setup(request, action)
     if action == "monitoring" or (
         request.method == "GET"
         and (
-            request.GET.get("section") == "monitoring"
-            or any(
+            section == "monitoring"
+            or section is None
+            and any(
                 name in request.GET
                 for name in ("amend_monitoring", "cancel_monitoring", "new_monitoring")
             )
         )
     ):
         return _monitoring_setup(request, action)
-    if current_state_lending_enabled(request.loans_workspace) and (
+    current_defaults = current_state_lending_enabled(request.loans_workspace)
+    if current_defaults and (
         action == "current_defaults"
         or (
             request.method == "GET"
             and not request.GET.get("copy_economics")
-            and request.GET.get("section", "defaults") == "defaults"
+            and (
+                section == "defaults"
+                or section is None
+                and not any(
+                    key in request.GET
+                    for key in ("economic_page", "rate_page", "fee_page", "edit_entry")
+                )
+            )
         )
     ):
         return _current_lending_setup(request)
+    show_inline_fees = (
+        not current_defaults or action == "fee" or "fee_page" in request.GET
+    )
     terms_query = request.GET.copy()
     terms_query.setdefault("effective_from", timezone.localdate().isoformat())
     if action in {"rates", "terms", "entry"}:
@@ -286,11 +301,15 @@ def pawn_economics_setup(request):
         initial=configuration_initial,
         prefix="configuration",
     )
-    fee_form = PawnFeePolicyForm(
-        request.POST if action == "fee" else None,
-        workspace=request.loans_workspace,
-        initial={"effective_from": timezone.localdate()},
-        prefix="fee",
+    fee_form = (
+        PawnFeePolicyForm(
+            request.POST if action == "fee" else None,
+            workspace=request.loans_workspace,
+            initial={"effective_from": timezone.localdate()},
+            prefix="fee",
+        )
+        if show_inline_fees
+        else None
     )
     if request.method == "POST" and action not in {
         "configuration",
@@ -337,16 +356,7 @@ def pawn_economics_setup(request):
             ):
                 configuration_form.add_error(None, message)
     if action == "fee" and fee_form.is_valid():
-        try:
-            create_pawn_loan_fee_policy(
-                workspace=request.loans_workspace,
-                actor=request.user,
-                **fee_form.cleaned_data,
-            )
-        except (ValidationError, ValueError) as exc:
-            fee_form.add_error(None, str(exc))
-        else:
-            messages.success(request, "PawnLoan fee policy added.")
+        if _save_fee(request, fee_form):
             return setup_saved_redirect(request, step="terms") or redirect(
                 "workspace_loans:pawn_economics_setup",
                 workspace_slug=request.workspace.slug,
@@ -413,7 +423,8 @@ def pawn_economics_setup(request):
         or action in {"series_rates", "rates", "terms", "entry"}
         or any(name in request.GET for name in ("license", "series", "effective_from")),
         "setup_section": "lending",
-        "show_current_defaults": current_state_lending_enabled(request.loans_workspace),
+        "show_current_defaults": current_defaults,
+        "show_inline_fees": show_inline_fees,
         "history_open": any(
             name in request.GET for name in ("economic_page", "rate_page", "fee_page")
         ),
@@ -449,16 +460,91 @@ def pawn_economics_setup(request):
             "rate_page",
             "lending",
         ),
-        "fee_history": _policy_history(
+    }
+    if show_inline_fees:
+        context["fee_history"] = _policy_history(
             request,
             PawnLoanFeePolicy.objects.filter(
                 workspace=request.loans_workspace
             ).select_related("license"),
             "fee_page",
             "lending",
-        ),
-    }
+        )
     return render(request, "loans/setup/economics.html", context)
+
+
+def _save_fee(request, form):
+    try:
+        create_pawn_loan_fee_policy(
+            workspace=request.loans_workspace, actor=request.user, **form.cleaned_data
+        )
+    except (ValidationError, ValueError) as exc:
+        form.add_error(None, str(exc))
+        return False
+    messages.success(request, "Loan fee saved.")
+    return True
+
+
+def _fee_setup(request, action):
+    workspace = request.loans_workspace
+    fees = PawnLoanFeePolicy.objects.filter(workspace=workspace).select_related(
+        "license"
+    )
+    initial = {
+        "effective_from": timezone.localdate(),
+        "value": None,
+        "name": "",
+        "code": "",
+    }
+    revise_fee = request.GET.get("revise_fee") if request.method == "GET" else None
+    if revise_fee:
+        try:
+            prior = get_object_or_404(fees, pk=int(revise_fee))
+        except ValueError as exc:
+            raise Http404("Loan fee not found.") from exc
+        initial.update(
+            model_to_dict(
+                prior,
+                fields=(
+                    "license",
+                    "name",
+                    "code",
+                    "calculation_type",
+                    "deducted_at_disbursal",
+                ),
+            )
+        )
+    form = PawnFeePolicyForm(
+        request.POST if action == "fee" else None,
+        workspace=workspace,
+        initial=initial,
+        prefix="fee",
+    )
+    form.fields["value"].help_text = _(
+        "Enter the fixed amount in rupees or the percentage, according to the calculation type."
+    )
+    form.fields["deducted_at_disbursal"].label = _("Deduct from payout")
+    if form.is_valid() and _save_fee(request, form):
+        return setup_saved_redirect(request, step="terms") or redirect(
+            reverse("workspace_loans:pawn_economics_setup", args=[workspace.slug])
+            + "?section=fees"
+        )
+    return render(
+        request,
+        "loans/setup/economics.html",
+        {
+            "setup_section": "fees",
+            "show_current_defaults": current_state_lending_enabled(workspace),
+            "fee_form": form,
+            "revise_fee": revise_fee,
+            "fee_history": _policy_history(
+                request,
+                fees,
+                "fee_page",
+                "fees",
+            ),
+        },
+    )
 
 
 def _policy_history(request, rows, parameter, section):
