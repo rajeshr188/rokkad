@@ -132,6 +132,15 @@ frozen active agreements include two interest conventions. The roadmap
 records per-register findings. Eleven focused checks and the Chromium
 conversion and reprint rehearsal passed.
 
+Today's lending readiness and payout calculations now reuse one
+resolved set of calculation rules and metal rates. The retained-copy
+comparison matched eight dated policies and sixteen metal rate records.
+The focused regression retained a saved started-weeks agreement after
+switching new loans to full month.
+Flexible bullet was the only available new-loan product in the three
+retained Workspaces, and 4,544 active loans still referenced a legacy
+product version. All 52 focused checks and both Chromium journeys passed.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

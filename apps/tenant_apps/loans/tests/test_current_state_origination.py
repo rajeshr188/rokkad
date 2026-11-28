@@ -4236,18 +4236,42 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
     )
     def test_current_lending_defaults_inherit_reset_and_preserve_saved_agreements(self):
         import fitz
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
 
-        from apps.tenant_apps.loans.models import LoanDocumentIssue
+        from apps.tenant_apps.loans.models import LoanDocumentIssue, PawnLendingSettings
         from apps.tenant_apps.loans.services.current_lending_settings import (
             POLICY_FIELDS,
         )
         from apps.tenant_apps.loans.services.economic_policies import (
+            create_pawn_loan_economic_policy,
             resolve_pawn_loan_economic_policy,
         )
 
         self.start_active_trial()
+        legacy_register_policy = create_pawn_loan_economic_policy(
+            workspace=self.tenant,
+            license=self.loan.license,
+            series=self.loan.series,
+            valuation_method="LATEST_APPRAISAL",
+            maximum_ltv_ratio=Decimal("0.8"),
+            partial_month_method="STARTED_WEEKS",
+            effective_from=self.today,
+            actor=self.actor,
+        )
         existing = originate_current_state_loan(self.command(), actor=self.actor)
         existing_terms = existing.agreed_interest_terms.copy()
+        self.assertEqual(existing_terms["partial_month_method"], "STARTED_WEEKS")
+        self.assertEqual(
+            resolve_pawn_loan_economic_policy(
+                workspace_id=self.tenant.pk,
+                license_id=self.loan.license_id,
+                series_id=self.loan.series_id,
+                as_of_date=self.today,
+                current_settings=True,
+            ).pk,
+            legacy_register_policy.pk,
+        )
         client = self.make_workspace_client()
         client.force_login(self.actor)
         url = reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug])
@@ -4332,16 +4356,24 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         readiness_url = reverse(
             "workspace_loans:pawn_valuation_readiness", args=[self.tenant.slug]
         )
-        preview = client.get(
-            readiness_url,
-            {
-                "series": self.loan.series_id,
-                "as_of": self.today.isoformat(),
-                "metals": "GOLD",
-                "request_key": 0,
-            },
+        with CaptureQueriesContext(connection) as readiness_queries:
+            preview = client.get(
+                readiness_url,
+                {
+                    "series": self.loan.series_id,
+                    "as_of": self.today.isoformat(),
+                    "metals": "GOLD,SILVER",
+                    "request_key": 0,
+                },
+            )
+        defaults_table = PawnLendingSettings._meta.db_table
+        self.assertEqual(
+            sum(defaults_table in query["sql"] for query in readiness_queries), 1
         )
-        self.assertEqual(preview.context["interest_rates"][0].monthly_interest_rate, 0)
+        self.assertEqual(
+            [rate.monthly_interest_rate for rate in preview.context["interest_rates"]],
+            [Decimal("0"), Decimal("1.234567")],
+        )
         borrower = Party.objects.create(
             display_name="Customer under the saved defaults"
         )
