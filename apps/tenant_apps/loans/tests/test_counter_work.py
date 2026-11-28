@@ -3,6 +3,8 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.core.paginator import Paginator
+from django.template.loader import render_to_string
 from django.test import SimpleTestCase
 
 from apps.tenant_apps.loans.selectors.counter_work import get_workspace_counter_work
@@ -115,14 +117,10 @@ class CounterWorkTests(SimpleTestCase):
                 query.assert_not_called()
 
     def test_dashboard_warns_only_authorized_users_about_excluded_loans(self):
-        from render_block import render_block_to_string
-        from django.core.paginator import Paginator
-
         for allowed, count in ((True, 2), (True, 0), (False, 2)):
             with self.subTest(allowed=allowed, count=count):
-                html = render_block_to_string(
+                html = render_to_string(
                     "company/workspace_dashboard.html",
-                    "workspace_content",
                     {
                         "workspace": SimpleNamespace(name="Test", slug="test"),
                         "can_use_counter": allowed,
