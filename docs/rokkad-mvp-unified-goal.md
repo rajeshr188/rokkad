@@ -466,6 +466,35 @@ payments, documents, reporting, Business Data, trial and operator journeys.
 The model/migration drift check and 14 JavaScript tests for rate readiness
 and dashboard navigation also passed from that archive.
 
+The clean tracked-source export of `25b52500` passed 20 JavaScript
+tests covering counter entry, rate readiness and dashboard navigation.
+Django system checks and model/migration drift checks passed. The disposable
+test database reported no pending migration for that revision. The public
+production landing page returned HTTP 200 on 28 November at 11:42 IST.
+The production image, migration head and effective Workspace flags still
+require host verification before promotion.
+
+The same committed export passed 165 PostgreSQL and Chromium tests, including
+first-time setup and issue, counter payment and release, legacy origination
+layouts, Business Data, reporting jobs, trial access and Workspace isolation.
+Using that export, the full Django upgrade from Loans `0113` to `0131` passed on
+a separately named local copy of the November 24 production restore. Fingerprints
+of ticket number, register, original date, state and principal, plus balance,
+payment, release and issued-document references, matched for JCL, JSK and
+Lakshmi. The copy contains 47,862 ordinary loans, of which 6,235 were active
+legacy loans at backup time. These figures describe the pre-cutover backup.
+
+The upgraded restore reproduced `tenancy.E021`: its migration owner had no
+default grants for the restricted runtime login on the new lending-settings
+table or its sequence. The [existing-role grant procedure](implementation/postgresql-runtime-role.md)
+repaired the local copy without changing the login. The database deployment
+checks then passed. The restricted role saw zero unscoped loans and zero
+foreign loans when inspecting each of the three Workspace scopes. Verify the
+same check using the actual release runtime connection after migration and
+before reopening lending. The rehearsal covers database records and issued
+document references. The matching private-media backup remains part of pilot
+recovery acceptance.
+
 #### JCL pilot register
 
 The owner selected JCL. Use `LINODE-11` for the first pilot rehearsal. The
