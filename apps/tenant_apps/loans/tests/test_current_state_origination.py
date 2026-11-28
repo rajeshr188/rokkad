@@ -1890,11 +1890,33 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertIn(f"Auction sale; {auction.auction_number}", register_row["closures"])
             self.assertFalse(register_row["payments"])
             cash_daybook = get_owner_report(
-                section="cash_daybook", as_of_date=receipt_date, start_date=receipt_date,
+                section="cash_daybook",
+                as_of_date=receipt_date,
+                start_date=receipt_date,
                 query=loan.loan_number,
             )
-            self.assertFalse(cash_daybook["rows"])
-            self.assertIsNone(cash_daybook["totals"][4])
+            received = Decimal(remittance["received_amount"])
+            (row,) = cash_daybook["rows"]
+            self.assertEqual(row["cells"][1], receipt_date)
+            self.assertIn("Auction remittance", row["cells"][3])
+            self.assertIn("Remittance R-1", row["cells"][-1])
+            self.assertEqual(
+                cash_daybook["totals"][4:9], (received, 0, recovery - 20, 20, 0)
+            )
+            sale_day = get_owner_report(
+                section="cash_daybook",
+                as_of_date=sale_date,
+                start_date=sale_date,
+                query=loan.loan_number,
+            )
+            self.assertEqual(sale_day["totals"][4], 0)
+            month = get_owner_report(
+                section="monthly_business",
+                as_of_date=receipt_date,
+                query=loan.loan_number,
+            )
+            amounts = {row["cells"][0]: row["cells"][1] for row in month["rows"]}
+            self.assertEqual(amounts["Actual cash received"], received)
             book = SimpleNamespace(workspace=self.tenant, series=loan.series)
             sale_activity = daily_activity(book, actor=self.actor, start=sale_date, end=sale_date, basis="business")
             self.assertEqual(sum(f"Auction sale {auction.auction_number}" in row["detail"] for row in sale_activity), 1)
@@ -1989,20 +2011,52 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         with self.assertRaisesMessage(PawnAuctionError, "recorded demand blocks"):
             record(claimed, "DEPOSITED", next_day, amount=105, no_demand_confirmed=True)
         with self.assertRaisesMessage(PawnAuctionError, "recipient must match"):
-            record(claimed, "CLAIM_PAID", next_day, amount=105, recipient="Different holder")
+            record(
+                claimed,
+                "CLAIM_PAID",
+                next_day,
+                amount=105,
+                recipient="Different holder",
+            )
         record(claimed, "CLAIM_PAID", next_day, amount=105, recipient="Verified holder")
         self.assertEqual(auction_surplus_position(claimed)["outstanding"], 0)
         with self.assertRaisesMessage(PawnAuctionError, "full six-month"):
             record(unclaimed, "DEPOSITED", limit, amount=105, no_demand_confirmed=True)
-        with self.assertRaisesMessage(PawnAuctionError, "Confirm the surplus is unpaid"):
+        with self.assertRaisesMessage(
+            PawnAuctionError, "Confirm the surplus is unpaid"
+        ):
             record(unclaimed, "DEPOSITED", next_day, amount=105)
-        deposit = record(unclaimed, "DEPOSITED", next_day, amount=105, no_demand_confirmed=True)
+        deposit = record(
+            unclaimed, "DEPOSITED", next_day, amount=105, no_demand_confirmed=True
+        )
         with patch("django.utils.timezone.localdate", return_value=next_day):
-            cash_daybook = get_owner_report(
-                section="cash_daybook", as_of_date=next_day, start_date=next_day,
-                query=unclaimed.loan.loan_number,
-            )
-        self.assertIsNone(cash_daybook["totals"][5])
+            for auction, note in (
+                (claimed, "Surplus paid to pawn-ticket holder"),
+                (unclaimed, "Unclaimed surplus deposited with State Government"),
+            ):
+                cash_daybook = get_owner_report(
+                    section="cash_daybook",
+                    as_of_date=next_day,
+                    start_date=next_day,
+                    query=auction.loan.loan_number,
+                )
+                (row,) = cash_daybook["rows"]
+                self.assertEqual(row["cells"][-1], note)
+                self.assertEqual(cash_daybook["totals"][4:6], (0, 105))
+            for offset, expected, note in (
+                (1, (0, None), "when funds left"),
+                (10, (None, 0), "refund date"),
+            ):
+                on = self.today + timedelta(days=offset)
+                cash_daybook = get_owner_report(
+                    section="cash_daybook",
+                    as_of_date=on,
+                    start_date=on,
+                    query=unclaimed.loan.loan_number,
+                )
+                (row,) = cash_daybook["rows"]
+                self.assertIn(note, row["cells"][-1])
+                self.assertEqual(cash_daybook["totals"][4:6], expected)
         self.assertEqual(auction_surplus_position(unclaimed)["outstanding"], 0)
         self.assertNotIn("AUTHORITY_NOTIFIED", auction_surplus_position(unclaimed)["events"])
         record(unclaimed, "AUTHORITY_NOTIFIED", next_day)
