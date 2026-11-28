@@ -9,6 +9,19 @@
 {% if mistaken_closure %}<div class="alert alert-info">Closure and associated handover assertions corrected: no settlement money received; items never left custody. Source: {{ mistaken_closure.reference }}. {{ mistaken_closure.reason }}</div>{% endif %}
 <div class="card mb-4"><div class="card-body"><h2 class="h5">Settlement details</h2><dl class="row mb-0"><dt class="col-sm-4">Borrower</dt><dd class="col-sm-8">{{ release.loan.borrower.display_name }} ({{ release.loan.borrower.party_code }})</dd><dt class="col-sm-4">Loan</dt><dd class="col-sm-8">{{ release.loan.loan_number }}</dd><dt class="col-sm-4">Principal</dt><dd class="col-sm-8">{{ release.principal_amount|indian_money }}</dd><dt class="col-sm-4">Interest</dt><dd class="col-sm-8">{{ release.interest_amount|indian_money }}</dd><dt class="col-sm-4">Fees</dt><dd class="col-sm-8">{{ release.fee_amount|indian_money }}</dd><dt class="col-sm-4">Total settlement (INR)</dt><dd class="col-sm-8">{{ release.settlement_amount|indian_money }}</dd><dt class="col-sm-4">Recorded by</dt><dd class="col-sm-8">{{ release.created_by.get_username|default:"Unknown" }} &middot; {{ release.created_at }}</dd></dl></div></div>
 {% if release.interest_concession_amount %}<div class="card mb-3"><div class="card-body"><h2 class="h5">Interest lost / concession</h2><p>INR {{ release.interest_concession_amount|indian_money }} of interest was forgone. This amount is separate from the cash settlement above.</p><p>{{ release.interest_concession_reason }}</p></div></div>{% endif %}
+<section class="card mb-3" aria-labelledby="redemption-records"><div class="card-body">
+  <h2 class="h5" id="redemption-records">Records for the redemption receipt</h2>
+  {% if mistaken_closure or release.reversal %}
+    <p class="mb-0">Review the correction above and the original supporting records before preparing a receipt.</p>
+  {% elif release_payment %}
+    <p>Payment recorded on {{ release_payment.payment_date|date:"d/m/Y" }}. Paid by {{ release_payment.paid_by|default:"Not recorded" }}.</p>
+    <a class="btn btn-outline-primary" href="{% url 'workspace_loans:current_state_payment_receipt' request.workspace.slug release.loan_id release_payment.pk %}">Open payment receipt PDF</a>
+  {% elif release_without_payment %}
+    <p class="mb-0">No new payment was recorded at handover. <a href="{% url 'workspace_slug_loan_detail' request.workspace.slug release.loan_id %}?tab=payments">Review earlier payments</a>.</p>
+  {% else %}
+    <p class="mb-0">Review the original receipt or other payment evidence for the payer, date and amount received.</p>
+  {% endif %}
+</div></section>
 {% if release.batch_line %}<div class="card mb-3"><div class="card-body"><h2 class="h5">Collector confirmation</h2><p>{{ release.batch_line.collector_name }} {% if release.batch_line.collector_is_borrower %}(borrower){% else %}({{ release.batch_line.relationship }}){% endif %}</p><p>{{ release.batch_line.authorization_note }}</p><a href="{% url 'workspace_loans:release_batch_detail' request.workspace.slug release.batch_line.batch_id %}">Release batch {{ release.batch_line.batch_id }}</a></div></div>{% endif %}
 {% if handover_confirmation %}
 <section class="card mb-3"><div class="card-body"><h2 class="h5">Later handover confirmation</h2>

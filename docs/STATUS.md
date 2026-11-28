@@ -28,6 +28,12 @@ cash separated in the screen and export. Tests verify missing amounts,
 licence scope and business dates. Thirty-six focused PostgreSQL tests
 passed.
 
+Release detail now links staff to a matching recorded payment receipt or
+points to earlier payments for a zero-cash handover. The statutory record
+maps Form H particulars to the saved sources and flags open questions.
+Twenty-two release and document tests passed, followed by four focused
+checks including byte-identical reprinting of an earlier memo.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

@@ -305,6 +305,7 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
         )
         self.assertIn("Borrower / customer signature", text)
         self.assertIn("Authorized pawnbroker signature", text)
+        self.assertNotIn("Form H equivalent", text)
         custom = ConfigurableDocumentRenderer.render(
             PawnLoanDocumentProjectionBuilder.release_memo(release),
             starter_layout("release_memo"),

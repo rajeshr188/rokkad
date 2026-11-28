@@ -128,6 +128,18 @@ Thirty-six PostgreSQL tests passed for owner reports and current-state
 sources. The report supports reconciliation against the underlying records
 while the prescribed cashbook, return format and deadline await review.
 
-Next, trace the particulars and source evidence available for a scoped
-redemption receipt. Keep the existing issued release PDFs and physical
-handover evidence protected while the prescribed output is reviewed.
+Release detail now connects the redemption evidence to the matching
+recorded payment receipt. The comparison uses the saved reference,
+Workspace, loan, business date, status and settlement allocations.
+Previously paid handovers direct staff to earlier payments. Paper,
+corrected and unresolved cases still need their original evidence.
+Existing issued memo bytes are retained and new projections use the
+release memo label. See the [redemption receipt field map](../domain/pawn-mvp-statutory-traceability.md#redemption-receipt-evidence)
+for the Form H questions requiring qualified review.
+Twenty-two release and document tests passed. Four focused follow-up
+tests verified the payment PDF link, mismatched source rejection, paper
+and corrected releases, and byte-identical reprinting of an earlier memo.
+
+Continue with the setup journey and correction audit while the authority
+reviews the prescribed receipt, return and branch procedures. Record
+product acceptance separately from the outstanding statutory verification.

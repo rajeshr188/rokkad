@@ -42,6 +42,35 @@ of contents or older section text alone.
 | §10(1)(d), Rules 9–11 · written request or passbook | Authorized operator identifies requester and relevant account/date, actual charges, recipient and outstanding position. | Requested statement, certification or passbook; map I/J/K, applicable signing and acknowledgement/postal evidence. | Statements and reports provide source facts. Prove the actual requested-account workflow, prescribed output and acknowledgement rather than assuming a report is sufficient. |
 | §§10, 10-B; Rule 4B/Form M · daily cash, return and inspection | Owner maintains actual cash and reconciles loans, non-loan cash, counted closing and advances. Authorized inspector access follows verified scope. | Prescribed cashbook and reconciled return. Act 1 of 1994 adds actual cash balance, reconciliation and retention language. Confirm current retention, form, submission period and any additional obligations. | The loan cash daybook and monthly cash section cover lifecycle records, confirmed current-state payouts, ordinary receipts, reconciled releases, net renewal cash, auction remittances, claim payments and unclaimed surplus deposits. Reconcile voids, unresolved records and money order funding and refunds. Use the procedure below for the pilot rehearsal and confirm the prescribed procedure before live use. |
 
+### Redemption receipt evidence
+
+Section 10(1)(b)(v) identifies the prescribed redemption receipt. Section
+10(1)(c) separately addresses a signed receipt for sums paid. Rule 8 names
+Form H. The available Rules copy lists the date, person paying, loan
+amount, pledge number, interest, total and pawnbroker or agent signature.
+Confirm how the operative form treats earlier principal payments, fees
+and a zero-cash handover. Verify wording, language, signatures and any
+applicable stamping with the qualified reviewer.
+[India Code Act, section 10](https://www.indiacode.nic.in/bitstream/123456789/20521/1/1943tn23.pdf)
+[Working Rules copy, Rule 8 and Form H](https://indiankanoon.org/doc/140630045/)
+
+| Particular | Evidence and fallback |
+| --- | --- |
+| Date | Use the linked payment's business date for cash received and the release's recorded effective date for handover. Confirm the date called for on the operative receipt. |
+| Person paying | Use the saved payer on a matching payment. Ask for the original receipt when the payer is missing. The borrower and collector identify separate roles. |
+| Pledge identity | Use the printed loan number from the original ticket and its licence and register context. Use the release number to find the supporting handover. |
+| Principal, interest and total | Use confirmed payment allocations and check other receipts for the same pledge. Settlement figures alone are insufficient for an unconfirmed paper collection, void or corrected mistaken closure. |
+| Signature, stamping and delivery | Obtain the actual signature and follow the applicable branch procedure. A printable copy or saved release record supplies evidence for review. |
+
+From **Releases → Release detail**, the records section links directly to the
+existing payment receipt when the saved reference, Workspace, loan,
+business date and amounts match a recorded payment. A zero-settlement
+current-state release directs staff to earlier receipts. Paper and corrected
+releases direct staff to the original evidence. Existing issued memo files
+remain retrievable. The generated memo’s document field and report link use
+the release memo label. The prescribed receipt and physical operating
+steps still need review.
+
 ### Cashbook and return rehearsal
 
 In the Workspace, open **Reports → Statutory forms and notices → Cash
