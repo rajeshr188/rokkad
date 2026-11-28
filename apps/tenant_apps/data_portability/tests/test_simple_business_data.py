@@ -1516,6 +1516,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         response = client.post(export_url)
         self.assertEqual(response.status_code, 302)
         export_job = SimpleBusinessWorkbookJob.objects.get(operation="EXPORT")
+        self.assertEqual(export_job.parameters, {"auction_evidence": True})
         self.assertContains(client.get(response.url), "queued or processing")
         download_url = reverse(
             "workspace_portability:simple_business_download",

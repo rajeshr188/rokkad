@@ -129,7 +129,12 @@ def download(request, job_id):
         operation=SimpleBusinessWorkbookJob.Operation.EXPORT,
         status=SimpleBusinessWorkbookJob.Status.READY,
     )
-    require_workbook_access(request.workspace.pk, request.user, job.operation)
+    require_workbook_access(
+        request.workspace.pk,
+        request.user,
+        job.operation,
+        auction_evidence=job.parameters.get("auction_evidence", False),
+    )
     response = HttpResponse(
         bytes(job.workbook),
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

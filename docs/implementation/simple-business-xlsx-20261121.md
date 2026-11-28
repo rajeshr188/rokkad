@@ -19,6 +19,22 @@ current-state balance wins when it exists. Otherwise existing supported readers
 supply the recorded loan position. Draft, approved and cancelled loans export
 zero debt because they are not disbursed obligations.
 
+An administrator's export appends three auction evidence sheets when the
+Workspace has auctions. The worker and download recheck the administrative
+permission for that workbook. The ordinary import contract remains five sheets.
+
+| Worksheet | Keys and values |
+| --- | --- |
+| `Auctions` | Auction number identifies the attempt. `loan_id` matches Loans. Notice and scheduled dates are Excel dates. Current-state disposition and receipt dates are ISO dates. Amounts are numeric INR. Buyer and original references are text. `payment_id` matches the Payments UUID for the debt allocation. A legacy recovery event ID is a source reference. |
+| `Auction items` | Auction number and collateral UUID identify the disposition. The sheet carries saved time, description, metal, weights in grams, purity in percent and appraisal in INR. A blank disposal time can accompany a known date on the auction. |
+| `Auction surplus` | Auction number, loan ID and action identify the saved step. It keeps the ISO business date, any amount in INR, original reference, recipient and recorded no-demand confirmation. |
+
+The importer refuses these sheets and collateral marked auction-disposed,
+including when an older workbook omits the sale. To recover an auction's
+operating and statutory records, restore the matching database and private
+media. Issued documents, notice handling and file attachments are retained
+by that recovery path.
+
 Owner-entered text is serialized as an explicit string cell, including when it
 begins with a formula character. Dates and amounts remain typed values. Focused tests prove the exact
 five-sheet contract, the absence of formulas, current-balance precedence without

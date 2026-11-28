@@ -1,4 +1,4 @@
-"""Plain five-sheet export of the Workspace's accepted current business rows."""
+"""Export the Workspace's accepted business rows and retained auction facts."""
 
 from collections import defaultdict
 from datetime import date, datetime
@@ -6,7 +6,9 @@ from decimal import Decimal
 from io import BytesIO
 import json
 
-from django.db.models import F, OuterRef, Subquery
+from django.db.models import F, OuterRef, Subquery, TextField
+from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
@@ -16,8 +18,11 @@ from openpyxl.utils import get_column_letter
 from apps.tenant_apps.loans.domain.agreed_interest import INTEREST_TERM_FIELDS
 from apps.tenant_apps.loans.domain.assignment_handover import ASSIGNMENT_HANDOVER_FIELDS
 from apps.tenant_apps.loans.models import (
+    LoanChangeLog,
     PawnCollateralItem,
     PawnLoan,
+    PawnLoanAuction,
+    PawnLoanAuctionItem,
     PawnLoanCurrentBalance,
     PawnLoanPayment,
     PawnLoanRelease,
@@ -194,6 +199,63 @@ class SimpleBusinessExportError(ValueError):
     pass
 
 
+AUCTION_EVIDENCE_SHEETS = {
+    "Auctions": (
+        "auction_number",
+        "loan_id",
+        "attempt_number",
+        "state",
+        "notice_date",
+        "scheduled_date",
+        "started_at",
+        "completed_at",
+        "cancelled_at",
+        "cancellation_reason",
+        "buyer_name",
+        "buyer_reference",
+        "sale_date",
+        "gross_proceeds_inr",
+        "sale_costs_inr",
+        "sale_reference",
+        "sale_cost_reference",
+        "pawnbroker_is_buyer",
+        "principal_applied_inr",
+        "interest_applied_inr",
+        "fees_applied_inr",
+        "recovery_applied_inr",
+        "shortfall_inr",
+        "surplus_inr",
+        "remittance_date",
+        "remittance_inr",
+        "remitter",
+        "remittance_reference",
+        "payment_id",
+        "legacy_recovery_event_id",
+    ),
+    "Auction items": (
+        "auction_number",
+        "collateral_id",
+        "disposed_at",
+        "description",
+        "metal",
+        "gross_weight_g",
+        "net_weight_g",
+        "purity_percent",
+        "appraised_value_inr",
+    ),
+    "Auction surplus": (
+        "auction_number",
+        "loan_id",
+        "action",
+        "occurred_on",
+        "amount_inr",
+        "reference",
+        "recipient",
+        "no_demand_confirmed",
+    ),
+}
+
+
 def _safe_text(value):
     if not isinstance(value, str):
         return value
@@ -226,6 +288,98 @@ def _append(sheet, values, *, header=False):
 
 def _business_key(prefix, value):
     return f"{prefix}:{value}"
+
+
+def _auction_rows(auctions):
+    allocation = (
+        PawnLoanPayment.objects.filter(
+            workspace_id=OuterRef("workspace_id"),
+            loan_id=OuterRef("loan_id"),
+        )
+        .alias(id_text=Cast("pk", TextField()))
+        .filter(id_text=OuterRef("allocation_id"))
+    )
+    auctions = auctions.alias(
+        allocation_id=Coalesce(
+            KeyTextTransform("payment_id", "current_state_remittance"),
+            KeyTextTransform("payment_id", "current_state_sale"),
+        ),
+    ).annotate(allocation_key=Subquery(allocation.values("public_id")[:1]))
+    for auction in auctions.iterator(chunk_size=1000):
+        sale = auction.current_state_sale or {}
+        receipt = (
+            auction.current_state_remittance or sale.get("receipt_at_sale_entry") or {}
+        )
+        yield (
+            auction.auction_number,
+            _business_key("loan", auction.loan_id),
+            auction.attempt_number,
+            auction.state,
+            auction.notice_date,
+            auction.scheduled_date,
+            auction.started_at,
+            auction.completed_at,
+            auction.cancelled_at,
+            auction.cancellation_reason,
+            auction.buyer_name,
+            auction.buyer_reference,
+            sale.get("effective_date"),
+            _auction_amount(sale.get("gross_proceeds")),
+            _auction_amount(sale.get("sale_costs")),
+            sale.get("sale_reference"),
+            sale.get("sale_cost_reference"),
+            sale.get("pawnbroker_is_buyer"),
+            auction.principal_amount,
+            auction.interest_amount,
+            auction.fee_amount,
+            auction.recovery_amount,
+            _auction_amount(sale.get("shortfall")),
+            _auction_amount(sale.get("surplus")),
+            receipt.get("received_on"),
+            _auction_amount(receipt.get("amount")),
+            receipt.get("paid_by"),
+            receipt.get("reference"),
+            str(auction.allocation_key) if auction.allocation_key else None,
+            auction.loan_event_id,
+        )
+
+
+def _auction_amount(value):
+    return Decimal(str(value)) if value not in (None, "", "None") else None
+
+
+def _auction_items(workspace_id):
+    items = PawnLoanAuctionItem.objects.filter(
+        workspace_id=workspace_id
+    ).select_related("auction", "collateral_item")
+    for item in items.iterator(chunk_size=1000):
+        snapshot = item.snapshot
+        yield (
+            item.auction.auction_number,
+            str(item.collateral_item.public_id),
+            item.disposed_at,
+            snapshot.get("description"),
+            snapshot.get("metal"),
+            _auction_amount(snapshot.get("gross_weight")),
+            _auction_amount(snapshot.get("net_weight")),
+            _auction_amount(snapshot.get("purity_percentage")),
+            _auction_amount(snapshot.get("latest_appraised_value")),
+        )
+
+
+def _auction_surplus_rows(entries):
+    for entry in entries.iterator(chunk_size=1000):
+        evidence = entry.metadata
+        yield (
+            evidence["auction_number"],
+            _business_key("loan", entry.loan_id),
+            evidence["action"],
+            evidence["occurred_on"],
+            _auction_amount(evidence["amount"]),
+            evidence["reference"],
+            evidence["recipient"],
+            evidence.get("no_demand_confirmed"),
+        )
 
 
 def _customer_rows(workspace_id):
@@ -501,7 +655,9 @@ def _rate_rows(workspace_id):
         )
 
 
-def export_simple_business_data(*, workspace_id, as_of_date=None):
+def export_simple_business_data(
+    *, workspace_id, as_of_date=None, include_auction_evidence=False
+):
     """Return a values-only workbook. This function does not mutate business data."""
     as_of_date = as_of_date or timezone.localdate()
     workbook = Workbook(write_only=True)
@@ -514,7 +670,30 @@ def export_simple_business_data(*, workspace_id, as_of_date=None):
         "Payments": _payment_rows(workspace_id),
         "Rates": _rate_rows(workspace_id),
     }
-    for name, headers in SHEETS.items():
+    auctions = PawnLoanAuction.objects.filter(workspace_id=workspace_id)
+    surplus = LoanChangeLog.objects.filter(
+        workspace_id=workspace_id,
+        event_kind="AUCTION_SURPLUS_RECORDED",
+    ).order_by("pk")
+    auction_versions = (
+        dict(auctions.values_list("pk", "updated_at"))
+        if include_auction_evidence
+        else {}
+    )
+    surplus_ids = (
+        list(surplus.values_list("pk", flat=True)) if include_auction_evidence else []
+    )
+    sheets = dict(SHEETS)
+    if auction_versions:
+        sheets.update(AUCTION_EVIDENCE_SHEETS)
+        sources.update(
+            {
+                "Auctions": _auction_rows(auctions),
+                "Auction items": _auction_items(workspace_id),
+                "Auction surplus": _auction_surplus_rows(surplus),
+            }
+        )
+    for name, headers in sheets.items():
         sheet = workbook.create_sheet(name)
         sheet.freeze_panes = "A2"
         for index, label in enumerate(headers, 1):
@@ -531,5 +710,12 @@ def export_simple_business_data(*, workspace_id, as_of_date=None):
     }:
         raise SimpleBusinessExportError(
             "A loan balance changed during export. Request a new workbook."
+        )
+    if include_auction_evidence and (
+        auction_versions != dict(auctions.values_list("pk", "updated_at"))
+        or surplus_ids != list(surplus.values_list("pk", flat=True))
+    ):
+        raise SimpleBusinessExportError(
+            "Auction evidence changed during export. Request a new workbook."
         )
     return output.getvalue()
