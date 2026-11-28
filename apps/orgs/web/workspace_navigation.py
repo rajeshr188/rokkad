@@ -239,25 +239,41 @@ def workspace_dashboard(request, workspace_id):
         )
     if load_view and presentation["dashboard_view"] == "today":
         from django.core.paginator import Paginator
+        from apps.tenant_apps.loans.current_state_rollout import (
+            current_state_lending_enabled,
+        )
         from apps.tenant_apps.loans.selectors.counter_work import (
             get_workspace_counter_work,
         )
 
         work = get_workspace_counter_work(workspace=workspace)
+        older_keys = (
+            ("draft", "approved") if current_state_lending_enabled(workspace) else ()
+        )
+        work_queues = {
+            key: queue for key, queue in work["queues"].items() if key not in older_keys
+        }
+        older_queues = {
+            key: work["queues"][key]
+            for key in older_keys
+            if work["queues"][key]["count"]
+        }
         default_queue = next(
             (
                 key
                 for key in ("overdue", "due", "approved", "draft", "review")
-                if work["queues"][key]["count"]
+                if key in work_queues and work_queues[key]["count"]
             ),
-            "draft",
+            next(iter(work_queues)),
         )
-        selected = work["queues"].get(
-            request.GET.get("queue"), work["queues"][default_queue]
+        selected = (work_queues | older_queues).get(
+            request.GET.get("queue"), work_queues[default_queue]
         )
         context.update(
             counter_work=work,
-            work_queues=work["queues"].values(),
+            work_queues=work_queues.values(),
+            older_queues=older_queues.values(),
+            older_queue_selected=selected["key"] in older_queues,
             selected_queue=selected,
             work_page=Paginator(selected["rows"], 20).get_page(request.GET.get("page")),
         )
