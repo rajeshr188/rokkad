@@ -39,6 +39,28 @@ def _unknown(note):
     return LoanCash(None, None, None, None, None, None, None, note)
 
 
+def current_payout_cash(origin):
+    """Only the payout facts saved by the native current-state writer count as cash."""
+    try:
+        payout = origin.metadata["payout"]
+        paid = _amount(payout, "net_cash")
+        advance = _amount(payout, "advance_interest")
+        fees = _amount(payout, "deducted_fees")
+        if paid + advance + fees != _amount(payout, "principal"):
+            raise ValueError("Payout deductions do not reconcile")
+    except KeyError, TypeError, ValueError, InvalidOperation, AttributeError:
+        return LoanCash(
+            paid=None,
+            withheld_interest=None,
+            withheld_fees=None,
+            note="Original cash payout and deductions are unconfirmed",
+        )
+    return LoanCash(
+        paid=paid, withheld_interest=advance, withheld_fees=fees,
+        note="Confirmed net payout; upfront deductions recorded separately",
+    )
+
+
 def _restatement(event):
     evidence = event.payload.get("history_correction") or event.payload.get(
         "agreement_correction"

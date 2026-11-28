@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.core.paginator import Paginator
 from django.db.models import Exists, F, OuterRef, Q, Subquery, TextField
-from django.db.models.fields.json import KeyTextTransform
+from django.db.models.fields.json import KeyTextTransform, KeyTransform
 from django.db.models.functions import Cast
 from django.utils import timezone
 
@@ -26,7 +26,7 @@ from .balances import (
     prepare_pawn_balance_inputs,
     _optional_policy_snapshot,
 )
-from .loan_cash import CASH_KINDS, LoanCash, event_cash
+from .loan_cash import CASH_KINDS, LoanCash, current_payout_cash, event_cash
 from .loan_summary import get_loan_summary, MONTHS_BASIS
 from .assessment_evidence import snapshot_coverage_usable
 from .risk_portfolio import snapshot_is_current
@@ -215,10 +215,13 @@ def _paged(values, page, export, limit=DETAIL_EXPORT_LIMIT):
     return result.object_list, result
 
 
-def _cash_totals(events, payment_rows=(), releases=(), *, daybook_sources=None):
+def _cash_totals(
+    events, payment_rows=(), releases=(), payouts=(), *, daybook_sources=None
+):
     totals = dict.fromkeys(CASH_FIELDS, ZERO)
     missing = dict.fromkeys(CASH_FIELDS, 0)
     counts = dict(new_loans=0, closures=0, renewals=0, openings=0)
+    unconfirmed_payout = False
 
     def add(cash):
         for field in CASH_FIELDS:
@@ -228,6 +231,22 @@ def _cash_totals(events, payment_rows=(), releases=(), *, daybook_sources=None):
             else:
                 totals[field] += amount
 
+    for origin in payouts:
+        cash = current_payout_cash(origin)
+        add(cash)
+        if cash.paid is not None:
+            counts["new_loans"] += 1
+        else:
+            unconfirmed_payout = True
+        if daybook_sources is not None:
+            day = (
+                date.fromisoformat(origin.payout_date)
+                if origin.payout_date is not None
+                else origin.loan.loan_date
+            )
+            label = f"Loan payout #{origin.pk}"
+            row = _daybook_row(origin.loan, day, label, cash)
+            daybook_sources.append((day, 0, origin.pk, row))
     for payment, day, label, cash in payment_rows:
         add(cash)
         if daybook_sources is not None:
@@ -272,7 +291,27 @@ def _cash_totals(events, payment_rows=(), releases=(), *, daybook_sources=None):
                 or event.payload.get("release", {}).get("is_full_release")
             ):
                 counts[key] += 1
+    if unconfirmed_payout:
+        counts["new_loans"] = None
     return totals, missing, counts
+
+
+def _current_payouts(loans, start, end):
+    return (
+        LoanChangeLog.objects.filter(
+            workspace_id=current_tenant_workspace_id(),
+            loan_id__in=loans.values("pk"),
+            event_kind="CURRENT_STATE_ORIGINATED",
+        )
+        .annotate(
+            payout_date=KeyTextTransform("date", KeyTransform("payout", "metadata"))
+        )
+        .filter(
+            Q(payout_date__range=(start.isoformat(), end.isoformat()))
+            | Q(payout_date__isnull=True, loan__loan_date__range=(start, end))
+        )
+        .select_related("loan__borrower")
+    )
 
 
 def _current_payments(loans, start, end):
@@ -373,13 +412,7 @@ def _current_cash_outside_report(loans, start, end, payments, releases):
     loan_ids = loans.values("pk")
     window = (start, end)
     return (
-        LoanChangeLog.objects.filter(
-            workspace_id=workspace_id,
-            loan_id__in=loan_ids,
-            event_kind="CURRENT_STATE_ORIGINATED",
-            loan__loan_date__range=window,
-        ).exists()
-        or payments.filter(from_auction=True).exists()
+        payments.filter(from_auction=True).exists()
         or releases.exclude(RECONCILED_CURRENT_RELEASE).exists()
         or PawnLoanRenewal.objects.filter(
             workspace_id=workspace_id,
@@ -509,6 +542,7 @@ def _month_metrics(loans, start, end, *, position=None):
         ),
         _payment_cash_rows(payments.filter(from_auction=False), start, end),
         releases.filter(RECONCILED_CURRENT_RELEASE).iterator(chunk_size=BATCH_SIZE),
+        _current_payouts(loans, start, end).iterator(chunk_size=BATCH_SIZE),
     )
     counts["openings"] = events.filter(event_kind="MIGRATION_OPENING").count()
     # No complete rollforward is claimed for a loan with unavailable endpoints.
@@ -651,8 +685,12 @@ def _daybook(loans, start, end, page, export):
     included_payments = payments.filter(from_auction=False)
     releases = _current_releases(loans, start, end, payments)
     included_releases = releases.filter(RECONCILED_CURRENT_RELEASE)
+    payouts = _current_payouts(loans, start, end)
     if (
-        events.count() + included_payments.count() + included_releases.count()
+        events.count()
+        + included_payments.count()
+        + included_releases.count()
+        + payouts.count()
         > DETAIL_EXPORT_LIMIT
     ):
         raise ValueError(
@@ -663,6 +701,7 @@ def _daybook(loans, start, end, page, export):
         events.iterator(chunk_size=BATCH_SIZE),
         _payment_cash_rows(included_payments, start, end),
         included_releases.iterator(chunk_size=BATCH_SIZE),
+        payouts.iterator(chunk_size=BATCH_SIZE),
         daybook_sources=sources,
     )
     if len(sources) > DETAIL_EXPORT_LIMIT:

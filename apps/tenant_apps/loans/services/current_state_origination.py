@@ -225,6 +225,27 @@ def _activate_new_current_state_loan(
             ).values_list("pk", "latest_appraised_value")
         }
     LoanChangeLog.objects.filter(loan=loan, event_kind="DRAFT_CREATED").delete()
+    payout = {}
+    if (
+        not recorded_terms
+        and not paper_loan_number
+        and loan.loan_date == timezone.localdate()
+        and loan.advance_interest_deducted is not None
+        and loan.fees_deducted_at_payout is not None
+    ):
+        payout = {
+            "payout": {
+                "date": loan.loan_date.isoformat(),
+                "principal": str(loan.principal_amount),
+                "advance_interest": str(loan.advance_interest_deducted),
+                "deducted_fees": str(loan.fees_deducted_at_payout),
+                "net_cash": str(
+                    loan.principal_amount
+                    - loan.advance_interest_deducted
+                    - loan.fees_deducted_at_payout
+                ),
+            }
+        }
     LoanChangeLog.objects.create(
         workspace_id=loan.workspace_id,
         loan=loan,
@@ -240,6 +261,7 @@ def _activate_new_current_state_loan(
             **({"original_appraisals": original_appraisals} if original_appraisals else {}),
             "interest": format(balance.interest_outstanding, "f"),
             "fees": format(balance.fees_outstanding, "f"),
+            **payout,
             **({"recorded_agreement": True} if recorded_terms else {}),
             **(
                 {"ltv_confirmation": loan.entry_ltv_confirmation}

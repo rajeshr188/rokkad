@@ -174,8 +174,9 @@ part-payment, Rs 400 settlement and the original Rs 1,000 appraisal.
 Physical print review and local-language forms remain open. The [cashbook and
 return rehearsal](domain/pawn-mvp-statutory-traceability.md#cashbook-and-return-rehearsal)
 reconciles a fictional day with both physical cash and UPI. The existing cash
-reports include ordinary current-state receipts and reconciled releases.
-They withhold complete cash totals when payout, settlement, renewal or auction
+reports include confirmed current-state payouts, ordinary receipts and
+reconciled releases. They withhold affected cash totals when payout,
+settlement, renewal or auction
 evidence remains unresolved. Confirm the prescribed cashbook, operative
 filing date and actual pilot-day reconciliation before release.
 
@@ -194,9 +195,13 @@ for affected amounts until the actual cash outcome is reconciled. Current-state
 releases appear at the handover date. The final receipt carries the cash once
 when payment happens at release. A handover after earlier settlement carries
 zero additional cash. The monthly statement counts supported full releases.
-Auction payments linked to remittance stay out of ordinary receipt totals because
-they describe the allocation to debt. The daybook still needs payout,
-renewal and auction sources before it can cover those periods.
+Auction payments linked to remittance stay out of ordinary receipt totals
+because they describe the allocation to debt. Same-day loan entry records
+the confirmed payout date and net cash in the append-only origination audit.
+The daybook shows net cash paid and records upfront deductions in separate
+columns. Later changes to the loan agreement leave the saved cash entry
+intact. Earlier entries and older origination records without this evidence
+leave payout amounts unresolved. Renewal and auction cash coverage remain open.
 
 The Today and Overdue payments queues use the accepted current-state balance
 at contractual maturity. A part-paid loan is due on its maturity date and
