@@ -617,11 +617,21 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 return content
 
             try:
-                url = self.live_server_url + self._loan_url("pawn_loan_create")
+                url = self.live_server_url + reverse(
+                    "workspace_slug_loan_create",
+                    kwargs={"workspace_slug": self.workspace.slug},
+                )
                 page.goto(url + f"?series={self.series.pk}&party={borrower.pk}")
                 expect(
                     page.get_by_role("button", name="Save Loan", exact=True)
                 ).to_be_visible()
+                nav = page.get_by_role(
+                    "navigation", name="Workspace navigation", include_hidden=True
+                )
+                loans_link = nav.get_by_role(
+                    "link", name="Loans", exact=True, include_hidden=True
+                )
+                expect(loans_link).to_have_class(re.compile(r"\bactive\b"))
                 for field, value in {
                     "description": "Fictional gold chain",
                     "gross_weight": "10",
