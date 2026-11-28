@@ -22,6 +22,11 @@ approvals are not authority to repeat an operation.
   replacements are verified. Phase 10 requires explicit owner acceptance of the
   integrated MVP. Rokkad Local and unrelated capabilities stay separate.
 
+- On 28 November the owner accepted the integrated MVP after reviewing JCL.
+  The [roadmap](rokkad-mvp-unified-goal.md) tracks post-acceptance cleanup
+  against the verified production release. Existing custody, documents,
+  numbering and imported evidence remain part of the compatibility audit.
+
 - Rokkad Cloud is the primary commercial investment. Aim for a dependable
   pawn register that an owner can set up and run independently. Rokkad Local
   remains an independent offline-first Android product. Use PledgeBook as a
