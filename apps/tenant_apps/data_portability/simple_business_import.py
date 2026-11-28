@@ -47,11 +47,15 @@ from apps.tenant_apps.loans.models import (
     LoanSeries,
     PawnCollateralItem,
     PawnLoan,
+    PawnLoanAuction,
+    PawnLoanAuctionItem,
     PawnLoanCurrentBalance,
     PawnLoanPayment,
     PawnLoanRelease,
     PawnLoanReleaseItem,
 )
+from apps.tenant_apps.loans.services.auction_surplus import record_auction_surplus
+from apps.tenant_apps.loans.services.pawn_auctions import PawnAuctionError
 from apps.tenant_apps.loans.services.action_access import require_workspace_action
 from apps.tenant_apps.loans.services.current_state_payoff import store_interest_position
 from apps.tenant_apps.loans.services.recorded_numbers import (
@@ -100,6 +104,7 @@ class SimpleBusinessImportError(ValueError):
 class SimpleBusinessPreview:
     rows: dict[str, tuple[dict, ...]]
     interest_positions: dict
+    auctions: dict
 
     @property
     def counts(self):
@@ -141,6 +146,8 @@ def _preflight(content):
 
 def _sheet_rows(sheet, headers):
     actual = tuple(cell.value for cell in sheet[1])
+    if sheet.title == "Auctions" and actual == headers[:-1]:
+        headers = actual
     if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
         headers = actual
     if sheet.title == "Loans":
@@ -201,6 +208,7 @@ def _sheet_rows(sheet, headers):
         values = tuple(cell.value for cell in cells[: len(headers)])
         if not any(value not in (None, "") for value in values):
             continue
+        values += (None,) * (len(headers) - len(values))
         identifier = values[0]
         if identifier in (None, ""):
             raise SimpleBusinessImportError(
@@ -209,11 +217,22 @@ def _sheet_rows(sheet, headers):
         identifier = str(identifier).strip()
         if headers[0] in {"collateral_id", "payment_id"}:
             identifier = str(_uuid(identifier, f"{sheet.title} {identifier}"))
-        if identifier in seen:
+        key = (
+            (identifier, values[1])
+            if sheet.title == "Auction items"
+            else (identifier, values[2])
+            if sheet.title == "Auction surplus"
+            else identifier
+        )
+        if key in seen:
+            if key == identifier:
+                raise SimpleBusinessImportError(
+                    f"{sheet.title} contains duplicate {headers[0]} {identifier}."
+                )
             raise SimpleBusinessImportError(
-                f"{sheet.title} contains duplicate {headers[0]} {identifier}."
+                f"{sheet.title} row {row_number} contains duplicate reference {key}."
             )
-        seen.add(identifier)
+        seen.add(key)
         record = dict(zip(headers, values))
         record[headers[0]] = identifier
         if sheet.title == "Loans":
@@ -257,31 +276,28 @@ def preview_simple_business_data(content):
         workbook = load_workbook(
             BytesIO(content), read_only=True, data_only=False, keep_links=False
         )
-        if AUCTION_EVIDENCE_SHEETS.keys() & set(workbook.sheetnames):
+        extended_sheets = SHEETS | AUCTION_EVIDENCE_SHEETS
+        if workbook.sheetnames == list(SHEETS):
+            sheets = SHEETS
+        elif workbook.sheetnames == list(extended_sheets):
+            sheets = extended_sheets
+        else:
             raise SimpleBusinessImportError(
-                "This workbook contains auction evidence. Restore the matching database and private media to recover these loans."
-            )
-        if workbook.sheetnames != list(SHEETS):
-            raise SimpleBusinessImportError(
-                "Workbook must contain only Customers, Loans, Collateral, Payments and Rates in that order."
+                "Workbook must contain Customers, Loans, Collateral, Payments and Rates in that order, optionally followed by all three auction sheets."
             )
         if any(sheet.sheet_state != "visible" for sheet in workbook.worksheets):
-            raise SimpleBusinessImportError("All five worksheets must be visible.")
+            raise SimpleBusinessImportError("All workbook worksheets must be visible.")
         rows = {
             name: _sheet_rows(workbook[name], headers)
-            for name, headers in SHEETS.items()
+            for name, headers in sheets.items()
         }
         _require_references(rows)
-        for row in rows["Collateral"]:
-            if row["custody_state"] == "AUCTION_DISPOSED":
-                raise SimpleBusinessImportError(
-                    f"Collateral {row['collateral_id']} was sold at auction. The matching database and private media are required to restore its auction evidence."
-                )
         for row in rows["Loans"]:
             _worksheet_release_hold(row)
             _worksheet_handover(row)
         return SimpleBusinessPreview(
-            rows=rows, interest_positions=_interest_positions(rows)
+            rows=rows, interest_positions=_interest_positions(rows),
+            auctions=_auction_positions(rows),
         )
     except SimpleBusinessImportError:
         raise
@@ -364,6 +380,375 @@ def _boolean(value, label):
     if normalized in {"false", "no", "0", ""}:
         return False
     raise SimpleBusinessImportError(f"{label} must be true or false.")
+
+
+def _auction_positions(rows):
+    auctions = {}
+    loans = {row["loan_id"]: row for row in rows["Loans"]}
+    payments = {row["payment_id"]: row for row in rows["Payments"]}
+    collateral = {row["collateral_id"]: row for row in rows["Collateral"]}
+    collateral_counts = defaultdict(int)
+    for row in collateral.values():
+        collateral_counts[row["loan_id"]] += 1
+    disposed = {
+        key
+        for key, row in collateral.items()
+        if row["custody_state"] == "AUCTION_DISPOSED"
+    }
+    auctioned_loans, auctioned_items, allocations = set(), set(), set()
+    for row in rows.get("Auctions", ()):
+        number = row["auction_number"]
+        label = f"Auction {number}"
+        loan_id = row["loan_id"]
+        if row["state"] != "COMPLETED" or row["legacy_recovery_event_id"] not in (
+            None,
+            "",
+        ):
+            raise SimpleBusinessImportError(
+                f"{label} requires full recovery for open, cancelled or legacy auction history."
+            )
+        if loan_id not in loans or loan_id in auctioned_loans:
+            raise SimpleBusinessImportError(f"{label} requires a unique matching loan.")
+        loan = loans[loan_id]
+        notice = _date(row["notice_date"], f"{label} notice date")
+        scheduled = _date(row["scheduled_date"], f"{label} scheduled date")
+        sale_on = _date(row["sale_date"], f"{label} sale date")
+        issue_on = _date(loan["loan_date"], f"{label} loan issue date")
+        completed = _datetime(row["completed_at"], f"{label} completion time")
+        started = (
+            _datetime(row["started_at"], f"{label} start time")
+            if row["started_at"]
+            else None
+        )
+        if (
+            not issue_on
+            <= notice
+            < scheduled
+            <= sale_on
+            <= timezone.localdate(completed)
+            <= timezone.localdate()
+            or started
+            and started > completed
+            or row["cancelled_at"]
+            or row["cancellation_reason"]
+            or loan["status"] not in {"ACTIVE", "CLOSED"}
+            or loan["release_number"]
+        ):
+            raise SimpleBusinessImportError(
+                f"{label} has inconsistent dates, loan status or release evidence."
+            )
+
+        def amount(field, *, optional=False):
+            value = _decimal(
+                row[field],
+                f"{label} {field}",
+                minimum=Decimal(0),
+                required=not optional,
+            )
+            if value is not None and (
+                value >= 10**14 or value != value.quantize(Decimal("0.01"))
+            ):
+                raise SimpleBusinessImportError(
+                    f"{label} {field} must fit an INR amount with two decimal places."
+                )
+            return value.quantize(Decimal("0.01")) if value is not None else None
+
+        gross, costs = amount("gross_proceeds_inr"), amount("sale_costs_inr")
+        principal, interest, fees, recovery = (
+            amount(field)
+            for field in (
+                "principal_applied_inr",
+                "interest_applied_inr",
+                "fees_applied_inr",
+                "recovery_applied_inr",
+            )
+        )
+        surplus = amount("surplus_inr")
+        shortfall = amount("shortfall_inr", optional=True) or Decimal(0)
+        if (
+            gross <= 0
+            or costs > gross
+            or recovery != principal + interest + fees
+            or gross - costs != recovery + surplus
+            or shortfall
+            and surplus
+            or (loan["status"] == "ACTIVE" and not shortfall)
+        ):
+            raise SimpleBusinessImportError(
+                f"{label} sale, debt allocation and surplus totals do not reconcile."
+            )
+        sale = {
+            "effective_date": sale_on.isoformat(),
+            "gross_proceeds": str(gross),
+            "sale_costs": str(costs),
+            "sale_reference": _text(
+                row["sale_reference"],
+                f"{label} sale reference",
+                required=True,
+                maximum=255,
+            ),
+            "sale_cost_reference": _text(
+                row["sale_cost_reference"],
+                f"{label} sale cost reference",
+                required=bool(costs),
+                maximum=255,
+            ),
+            "surplus": str(surplus),
+            "pawnbroker_is_buyer": _boolean(
+                str(row["pawnbroker_is_buyer"] or ""), f"{label} pawnbroker was buyer"
+            ),
+            "paid_by": "",
+            "payment_id": None,
+            "receipt_at_sale_entry": None,
+            "imported_from_workbook": True,
+        }
+        if shortfall:
+            sale["shortfall"] = str(shortfall)
+        receipt = None
+        payment_id = row["payment_id"]
+        receipt_recording = row.get("remittance_recording") or ""
+        if receipt_recording not in {"", "WITH_SALE", "LATER"}:
+            raise SimpleBusinessImportError(
+                f"{label} has an invalid remittance recording mode."
+            )
+        if any(
+            row[field] not in (None, "")
+            for field in (
+                "remittance_date",
+                "remittance_inr",
+                "remitter",
+                "remittance_reference",
+                "payment_id",
+            )
+        ):
+            receipt_on = _date(row["remittance_date"], f"{label} remittance date")
+            received = amount("remittance_inr")
+            payer = _text(
+                row["remitter"], f"{label} remitter", required=True, maximum=255
+            )
+            payment = payments.get(payment_id)
+            if (
+                not sale_on <= receipt_on <= timezone.localdate()
+                or not received
+                or received != gross - costs
+                or not payment
+                or payment_id in allocations
+                or payment["loan_id"] != loan_id
+                or payment["status"] != "RECORDED"
+                or _date(payment["payment_date"], f"{label} payment date") != receipt_on
+                or tuple(
+                    _decimal(payment[field], f"{label} {field}")
+                    for field in (
+                        "principal_paid",
+                        "interest_paid",
+                        "fees_paid",
+                    )
+                )
+                != (principal, interest, fees)
+                or (payment.get("paid_by") or "") != payer
+            ):
+                raise SimpleBusinessImportError(
+                    f"{label} remittance does not match the recorded payment allocation."
+                )
+            receipt = {
+                "received_on": receipt_on.isoformat(),
+                "amount": str(received),
+                "paid_by": payer,
+                "reference": _text(
+                    row["remittance_reference"],
+                    f"{label} remittance reference",
+                    required=True,
+                    maximum=255,
+                ),
+            }
+            allocations.add(payment_id)
+        elif receipt_recording:
+            raise SimpleBusinessImportError(
+                f"{label} has a remittance mode without receipt evidence."
+            )
+        auctions[number] = {
+            "loan_id": loan_id,
+            "payment_id": payment_id,
+            "receipt": receipt,
+            "receipt_with_sale": receipt_recording == "WITH_SALE",
+            "fields": {
+                "auction_number": _text(
+                    number, "Auction number", required=True, maximum=96
+                ),
+                "attempt_number": _integer(
+                    row["attempt_number"], f"{label} attempt number"
+                ),
+                "state": "COMPLETED",
+                "notice_date": notice,
+                "scheduled_date": scheduled,
+                "started_at": started,
+                "completed_at": completed,
+                "buyer_name": _text(
+                    row["buyer_name"], f"{label} buyer", required=True, maximum=255
+                ),
+                "buyer_reference": _text(
+                    row["buyer_reference"], f"{label} buyer reference", maximum=120
+                ),
+                "recovery_amount": recovery,
+                "principal_amount": principal,
+                "interest_amount": interest,
+                "fee_amount": fees,
+                "current_state_sale": sale,
+            },
+            "items": [],
+            "surplus": [],
+        }
+        auctioned_loans.add(loan_id)
+    for row in rows.get("Auction items", ()):
+        auction = auctions.get(row["auction_number"])
+        item_id = str(_uuid(row["collateral_id"], "Auction item collateral ID"))
+        if (
+            not auction
+            or item_id not in disposed
+            or item_id in auctioned_items
+            or collateral[item_id]["loan_id"] != auction["loan_id"]
+        ):
+            raise SimpleBusinessImportError(
+                f"Auction item {item_id} must belong to its auction loan and have auction-disposed custody."
+            )
+        disposed_at = (
+            _datetime(row["disposed_at"], f"Auction item {item_id} disposal time")
+            if row["disposed_at"]
+            else None
+        )
+        if (
+            disposed_at
+            and timezone.localdate(disposed_at).isoformat()
+            != auction["fields"]["current_state_sale"]["effective_date"]
+        ):
+            raise SimpleBusinessImportError(
+                f"Auction item {item_id} disposal time does not match the sale date."
+            )
+        for field in (
+            "gross_weight_g",
+            "net_weight_g",
+            "purity_percent",
+            "appraised_value_inr",
+        ):
+            value = _decimal(
+                row[field],
+                f"Auction item {item_id} {field}",
+                minimum=Decimal(0),
+                required=False,
+            )
+            if field == "purity_percent" and value is not None and value > 100:
+                raise SimpleBusinessImportError(
+                    f"Auction item {item_id} purity cannot exceed 100 percent."
+                )
+        auction["items"].append(row | {"collateral_id": item_id})
+        auctioned_items.add(item_id)
+    if disposed != auctioned_items:
+        raise SimpleBusinessImportError(
+            f"Collateral {min(disposed - auctioned_items)} was sold at auction and requires its matching auction item evidence."
+        )
+    for number, auction in auctions.items():
+        if (
+            not auction["items"]
+            or len(auction["items"]) != collateral_counts[auction["loan_id"]]
+        ):
+            raise SimpleBusinessImportError(
+                f"Auction {number} must include every disposed collateral item for the loan."
+            )
+    for row in rows.get("Auction surplus", ()):
+        auction = auctions.get(row["auction_number"])
+        if not auction or row["loan_id"] != auction["loan_id"]:
+            raise SimpleBusinessImportError(
+                f"Auction {row['auction_number']} surplus refers to a different or missing loan."
+            )
+        auction["surplus"].append(row)
+    for payment_id, payment in payments.items():
+        if (
+            payment["loan_id"] in auctioned_loans
+            and (payment.get("note") or "").startswith(
+                "Auction proceeds applied to debt ("
+            )
+            and payment_id not in allocations
+        ):
+            raise SimpleBusinessImportError(
+                f"Payment {payment_id} requires its matching auction remittance."
+            )
+    return auctions
+
+
+def _restore_auctions(auctions, *, config, actor, loans, items, payments):
+    for number, evidence in auctions.items():
+        label = f"Auction {number}"
+        loan = loans[evidence["loan_id"]]
+        receipt = evidence["receipt"]
+        fields = evidence["fields"].copy()
+        if receipt:
+            payment_pk = payments[evidence["payment_id"]].pk
+            if evidence["receipt_with_sale"]:
+                fields["current_state_sale"] = fields["current_state_sale"] | {
+                    "receipt_at_sale_entry": receipt,
+                    "payment_id": payment_pk,
+                    "paid_by": receipt["paid_by"],
+                }
+                receipt = None
+            else:
+                receipt = receipt | {"payment_id": payment_pk}
+        auction = _save(
+            PawnLoanAuction(
+                workspace_id=config.workspace_id,
+                loan=loan,
+                request_key=f"workbook:{number}",
+                created_by=actor,
+                current_state_remittance=receipt,
+                **fields,
+            ),
+            label,
+        )
+        for row in evidence["items"]:
+            disposed_at = row["disposed_at"]
+            snapshot = {
+                key: (str(row[column]) if row[column] is not None else None)
+                for key, column in (
+                    ("description", "description"),
+                    ("metal", "metal"),
+                    ("gross_weight", "gross_weight_g"),
+                    ("net_weight", "net_weight_g"),
+                    ("purity_percentage", "purity_percent"),
+                    ("latest_appraised_value", "appraised_value_inr"),
+                )
+            }
+            _save(
+                PawnLoanAuctionItem(
+                    workspace_id=config.workspace_id,
+                    auction=auction,
+                    collateral_item=items[row["collateral_id"]],
+                    snapshot=snapshot,
+                    disposed_at=_datetime(disposed_at, f"{label} disposal time")
+                    if disposed_at
+                    else None,
+                ),
+                f"{label} item {row['collateral_id']}",
+            )
+        for row in evidence["surplus"]:
+            try:
+                record_auction_surplus(
+                    auction.pk,
+                    action=row["action"],
+                    occurred_on=_date(row["occurred_on"], f"{label} surplus date"),
+                    reference=row["reference"],
+                    recipient=row["recipient"],
+                    amount=_decimal(
+                        row["amount_inr"], f"{label} surplus amount", required=False
+                    ),
+                    no_demand_confirmed=_boolean(
+                        row["no_demand_confirmed"] or "",
+                        f"{label} no demand confirmation",
+                    ),
+                    actor=actor,
+                )
+            except PawnAuctionError as exc:
+                raise SimpleBusinessImportError(
+                    f"{label} surplus {row['action']}: {exc}"
+                ) from exc
 
 
 def _worksheet_interest_terms(row):
@@ -1381,6 +1766,8 @@ def _release_from_row(row, config, actor, loan):
 
 def preview_historical_business_data(content, *, config, actor):
     preview = preview_simple_business_data(content)
+    if preview.auctions:
+        raise SimpleBusinessImportError("Import completed auctions only into an empty prepared Workspace.")
     license_, series, product = _configured_objects(config)
     require_workspace_action(license_.workspace, actor, "data.import")
     errors = _historical_boundary_errors(preview, config, series)
@@ -1451,6 +1838,10 @@ def apply_simple_business_data(content, *, config, actor):
     preview = preview_simple_business_data(content)
     workspace = Company.objects.get(pk=config.workspace_id)
     require_workspace_action(workspace, actor, "data.import")
+    if preview.auctions:
+        if config.historical:
+            raise SimpleBusinessImportError("Import completed auctions only into an empty prepared Workspace.")
+        require_workspace_action(workspace, actor, "workspace.settings.manage", "data.edit")
     Company.objects.select_for_update().get(pk=config.workspace_id)
     loan_rows = preview.rows["Loans"]
     if config.historical:
@@ -1590,6 +1981,7 @@ def apply_simple_business_data(content, *, config, actor):
         for order, item_id in enumerate(item_ids, start=1)
     }
     restored_item_ids = {}
+    auction_items = {}
     for row in sorted(
         preview.rows["Collateral"],
         key=lambda row: allocation_orders.get(row["collateral_id"], 0),
@@ -1606,6 +1998,8 @@ def apply_simple_business_data(content, *, config, actor):
         missing_gross = {"gross_weight"} if item.gross_weight is None else None
         _save(item, f"Collateral {collateral_id}", exclude=missing_gross)
         collateral[loan.pk].append((item, row))
+        if preview.auctions:
+            auction_items[collateral_id] = item
         if collateral_id in allocation_orders:
             restored_item_ids[collateral_id] = item.pk
 
@@ -1616,11 +2010,16 @@ def apply_simple_business_data(content, *, config, actor):
         )
         balance.save(update_fields=("interest_position",))
 
+    payments = {}
     for row in preview.rows["Payments"]:
-        _save(
+        payment = _save(
             _payment_from_row(row, config.workspace_id, actor, loans[row["loan_id"]]),
             f"Payment {row['payment_id']}",
         )
+        if preview.auctions:
+            payments[row["payment_id"]] = payment
+    if preview.auctions:
+        _restore_auctions(preview.auctions, config=config, actor=actor, loans=loans, items=auction_items, payments=payments)
 
     for row in preview.rows["Loans"]:
         loan = loans[row["loan_id"]]

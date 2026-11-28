@@ -412,6 +412,11 @@ def pawn_release_memo_pdf(request, release_pk):
 @loans_workspace_required
 def pawn_loan_auction_notice_pdf(request, auction_pk):
     auction = _pawn_auction_for_workspace(request, auction_pk)
+    if (auction.current_state_sale or {}).get("imported_from_workbook"):
+        return HttpResponse(
+            "The original auction notice requires the matching database and private media.",
+            status=409,
+        )
     payload = PawnLoanDocumentProjectionBuilder.auction_notice(auction)
     response = _configurable_document_response(
         request,
@@ -431,6 +436,11 @@ def pawn_loan_auction_notice_pdf(request, auction_pk):
 @loans_workspace_required
 def pawn_loan_auction_recovery_pdf(request, auction_pk):
     auction = _pawn_auction_for_workspace(request, auction_pk)
+    if (auction.current_state_sale or {}).get("imported_from_workbook"):
+        return HttpResponse(
+            "The original sale memo requires the matching database and private media.",
+            status=409,
+        )
     try:
         payload = PawnLoanDocumentProjectionBuilder.auction_recovery_memo(auction)
         response = _configurable_document_response(

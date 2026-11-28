@@ -17,7 +17,7 @@
   <section class="card"><div class="card-body">
     <h2 class="h5">Import into this Workspace</h2>
     <p>Use restore for an empty Workspace with matching licences, series and loan products already configured. The workbook selects the matching setup for each loan. Choose the destination fields for historical imports or older workbooks without setup columns. Leave the Rates sheet empty for historical import.</p>
-    <p>Each import applies the whole workbook together. For auction records, issued documents and private attachments, restore the matching database and private media.</p>
+    <p>Each import applies the whole workbook together. Workspace administrators can restore completed current-state auction records into an empty Workspace. To recover original issued documents and private attachments, restore the matching database and private media.</p>
     <p>In a chronological register, enter each original printed ticket number and issue date. Preview checks the workbook together with saved tickets. For a legacy register, historical loans must be below its live starting number and dated on or before its live start date.</p>
     {% if latest_job %}
       <a href="{% url 'workspace_portability:simple_business_status' request.workspace.slug latest_job.public_id %}">View latest workbook request</a>
