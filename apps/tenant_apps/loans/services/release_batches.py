@@ -295,7 +295,7 @@ def complete_release_batch(
                 ),
             }
         )
-    paid_by = _text(paid_by, "payer name", 255)
+    paid_by = _text(paid_by, "payer name", 255, required=len(ids) == 1)
     payment_reference = _text(
         payment_reference, "payment reference", 100, required=False
     )

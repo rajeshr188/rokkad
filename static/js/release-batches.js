@@ -12,6 +12,7 @@
   function collectors() {
     document.querySelectorAll('.collector-fields').forEach(section => {
       const select = section.querySelector('select');
+      if (!select) return;
       const update = () => section.querySelectorAll('.collector-other').forEach(field => {
         field.hidden = select.value !== 'other';
       });
