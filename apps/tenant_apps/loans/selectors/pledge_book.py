@@ -525,6 +525,10 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         blockers.append("Original article particulars require paper-book reconciliation.")
     elif not snapshot and not opening and not recorded_renewal and not current_origin:
         blockers.append("Unsupported origination or renewal evidence.")
+    if snapshot and (len(native) > 1 or snapshot.loan_event_id in reversed_ids):
+        blockers.append(
+            "Disbursal attempts/reversals require a dedicated original-entry reconciliation."
+        )
     if recipients:
         warnings.append(
             "Redeemer/purchaser address requires source review; current customer address is not proof of recipient address."
@@ -548,13 +552,6 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         source=source_label,
         series=loan.series.pawn_display_name,
         blockers=blockers,
-        + (
-            [
-                "Disbursal attempts/reversals require a dedicated original-entry reconciliation."
-            ]
-            if snapshot and (len(native) > 1 or snapshot.loan_event_id in reversed_ids)
-            else []
-        ),
     )
 
 
