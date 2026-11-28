@@ -33,7 +33,7 @@ of contents or older section text alone.
 | Provision and trigger | Required facts and responsible actor | Output, service and retention | Repository evidence, gap and acceptance |
 | --- | --- | --- | --- |
 | §§3–5, 10-A; Rules 2–4 and Form B · open or renew premises | Owner confirms licence, premises, dates, responsible licensee and actual authority decision. | Form A supporting application, authority-issued B, required shop displays and premises handling. Retain actual originals/revisions. | Licence record/evidence exists. Prove setup, renewal and expiry scenarios. Confirm current fees, validity, signage, premises exceptions and local authority process. |
-| §§6, 7(2), Rule 5 · quote and pay out | Authorized issuer confirms agreed principal, actual cash paid, interest basis and each charge. | Ticket and cash entry reconcile to payout. Verify permitted charges and notification before applying limits. | Scope rules are configurable. Appended Act 1 of 1994 adds full-principal payout and prohibits deductions from the loan. Review its commencement/applicability, upfront interest/fee settings and current renewal deductions before approving that workflow. The 1979 and 1992 amendments make the notification important; no rate ceiling inferred from the older scan. |
+| §§6, 7(2), Rule 5 · quote and pay out | Authorized issuer confirms agreed principal, actual cash paid, interest basis and each charge. | Ticket and cash entry reconcile to payout. | Retain the existing payout setup for the release. The source and notification questions are documented under [fee and rate review](#phase-2-fee-and-rate-review). |
 | §§7, 10; Rules 7–8 · issue and maintain pledge | Issuer records pawner and applicable owner identity, original date, detailed articles, principal, rate, redemption term and payments. | Form F delivered to pawner and Form E kept inspectable. Check English/local language and signature/particulars against the operative text. | Form E includes native current-state pledges and dated payments, redemptions and sales. Missing original particulars remain visible for source review. Current-state tickets retain the borrower particulars printed at issue. Verify official Form F fields, Tamil wording, physical printing and source supplements before the pilot. |
 | §10(1)(c) · each payment | Counter records actual payer, amount, date and allocations; pawnbroker or agent signs. | Customer receipt at payment, stamped where required. Keep copies/reprint history appropriate to the record. | Current-state Payments issues a fixed-format PDF with actual recorded amounts and signature spaces. A void is marked on a distinct PDF and the original remains retained. Physical signing, applicable stamp treatment and delivery need review. |
 | §8, Rule 6 · exceptional claimant or authority restriction | Owner verifies actual claimant, authorship, entitlement, declarations, evidence, relevant authority and dates. | Map Forms C/D/D-1–D-8 to the precise trigger, signer, recipient, service and hold. Preserve signed originals and proof. | Owner-recorded cases include §8(1) release holds, §8(3) agents, §8(4) legal representatives, §8(5) assignees, §8(6) lost tickets and §8(7) claims to the whole pledge. The ownership release records the declaration plus evidence of registered post to the borrower and every known competing claimant. Each two-week window must fully elapse and the owner confirms there was no written objection. Prescribed form generation, postal service tracking and partial ownership claims remain open. |
@@ -142,12 +142,12 @@ cash or bank evidence.
 The published Revenue Manual's pawn-broker chapter, page 85, directs full
 payout without deductions and attributes the interest rate to G.O. Ms. No.
 427 of 15 September 1992. The original rate order, later changes and the
-commencement instrument for Act 1 of 1994 remain to be verified. For pilot
-sign-off, confirm the applicable payout treatment, allowed charges and rate
-with the licensing authority. Reconcile a new pledge and a retained-pledge
-renewal against actual cash, the ticket and the register under the approved
-setup. The verified zero-deduction New Loan path can pay the full principal.
-Apply any approved setup change prospectively.
+commencement instrument for Act 1 of 1994 remain to be verified. On
+November 28 the owner confirmed the existing advance interest and fee
+deductions are part of current operations and the outstanding research
+does not hold the release. Reconcile a new pledge and a retained-pledge
+renewal against actual cash, the ticket and the register using the
+existing setup. Apply any future approved setup change prospectively.
 [Revenue Manual](https://cmdachennai.gov.in/pdfs/UsefulInformation-Planners-Engineers/RevenueManual.pdf)
 
 **Review items.** Obtain the current Gazette rate and charge instruments,
