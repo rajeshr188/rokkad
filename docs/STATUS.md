@@ -89,6 +89,13 @@ earlier issued artifacts, and cash reports retain the original payout date.
 Twenty integrated PostgreSQL and Chromium checks passed. A final PDF
 check verified the corrected date in the rendered ticket.
 
+The first counter usability sample ran at 390 and 1440 pixels. Payment
+errors now open in the payment form with the entered values intact, and
+the focused summary links to the field that needs editing. Seven checks
+passed, including keyboard recovery through payment, correction and release
+in both viewports. The roadmap records the observed control actions and
+the scope of the browser evidence.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

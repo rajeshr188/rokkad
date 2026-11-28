@@ -52,6 +52,7 @@ from apps.tenant_apps.loans.services.current_state_corrections import (
     correct_current_state_position,
 )
 from apps.tenant_apps.loans.services.current_state_payments import (
+    CurrentStatePaymentError,
     record_current_state_payment,
     void_current_state_payment,
 )
@@ -359,18 +360,22 @@ def detail(request, pk):
                 form = CurrentStatePaymentForm(request.POST, prefix="payment")
                 forms["payment_form"] = form
                 if form.is_valid():
-                    record_current_state_payment(
-                        loan.pk, actor=request.user, **form.cleaned_data
-                    )
-                    messages.success(request, "Payment recorded.")
-                    return redirect(
-                        reverse(
-                            "workspace_loans:current_state_detail",
-                            args=[request.loans_workspace.slug, loan.pk],
-                            query={"tab": "payments"},
-                            fragment="payments",
+                    try:
+                        record_current_state_payment(
+                            loan.pk, actor=request.user, **form.cleaned_data
                         )
-                    )
+                    except CurrentStatePaymentError as exc:
+                        form.add_error(exc.field, str(exc))
+                    else:
+                        messages.success(request, "Payment recorded.")
+                        return redirect(
+                            reverse(
+                                "workspace_loans:current_state_detail",
+                                args=[request.loans_workspace.slug, loan.pk],
+                                query={"tab": "payments"},
+                                fragment="payments",
+                            )
+                        )
             elif action == "position-correction":
                 form = CurrentStatePositionCorrectionForm(
                     request.POST, prefix="position"

@@ -23,7 +23,9 @@ from apps.tenant_apps.loans.services.current_state_payoff import (
 
 
 class CurrentStatePaymentError(ValueError):
-    pass
+    def __init__(self, message, *, field=None):
+        super().__init__(message)
+        self.field = field
 
 
 def _amount(value, label):
@@ -115,13 +117,15 @@ def record_current_state_payment(
         raise CurrentStatePaymentError("Only an active loan can receive a payment.")
     if payment_date < loan.loan_date or payment_date > timezone.localdate():
         raise CurrentStatePaymentError(
-            "Payment date must be between the loan date and today."
+            "Payment date must be between the loan date and today.",
+            field="payment_date",
         )
     balance = _locked_current_balance(loan)
     auction = completed_auction_shortfall(loan)
     if auction and payment_date < balance.position_date:
         raise CurrentStatePaymentError(
-            "A shortfall payment cannot precede the recorded balance date."
+            "A shortfall payment cannot precede the recorded balance date.",
+            field="payment_date",
         )
     if balance.revision != expected_revision:
         raise CurrentStatePaymentError(
@@ -156,7 +160,9 @@ def record_current_state_payment(
         ("fees", fees, balance.fees_outstanding),
     ):
         if paid > outstanding:
-            raise CurrentStatePaymentError(f"Payment exceeds outstanding {label}.")
+            raise CurrentStatePaymentError(
+                f"Payment exceeds outstanding {label}.", field=f"{label}_paid"
+            )
 
     allocation = None
     if projected is not None:
