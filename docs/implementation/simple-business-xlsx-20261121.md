@@ -15,9 +15,17 @@ checksum, evidence category, admission profile, hidden review state or formula.
 
 The export is Workspace-scoped. Customer and loan relationships use visible
 business identifiers; collateral and payment rows use their public UUIDs. A
-current-state balance wins when it exists. Otherwise existing supported readers
-supply the recorded loan position. Draft, approved and cancelled loans export
-zero debt because they are not disbursed obligations.
+current-state balance wins when it exists. The recorded-position reader
+supplies legacy active balances, including when the loan has a legacy shadow
+row. Draft, approved and cancelled loans export zero debt because they are not
+disbursed obligations.
+
+The Loans and Collateral sheets use the most recent unreversed release.
+When a mistaken release is undone and the pledge returns to active custody,
+the workbook carries that custody and the accepted balance. Full database
+and private media recovery preserves the reversed release, original memo and
+complete release numbering history. Workbook import derives the release
+sequence from references carried in the workbook.
 
 The Loans sheet can carry a confirmed payout in five columns:
 `confirmed_payout_date`, `confirmed_payout_principal`,

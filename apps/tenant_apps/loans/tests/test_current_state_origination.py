@@ -1324,9 +1324,30 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
 
     @override_settings(CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"])
     def test_mistaken_current_release_reopens_loan_and_retains_evidence(self):
+        from apps.tenant_apps.data_portability.simple_business_data import (
+            export_simple_business_data,
+        )
+        from apps.tenant_apps.data_portability.simple_business_import import (
+            preview_simple_business_data,
+        )
         from apps.tenant_apps.loans.models import LoanDocumentIssue
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from apps.tenant_apps.loans.selectors.recorded_custody import current_custody_history
+
+        def exported_loan_and_item(loan):
+            content = export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+            workbook = preview_simple_business_data(content)
+            row = next(
+                row for row in workbook.rows["Loans"]
+                if row["loan_number"] == loan.loan_number
+            )
+            item = next(
+                item for item in workbook.rows["Collateral"]
+                if item["loan_id"] == row["loan_id"]
+            )
+            return row, item
 
         self.start_active_trial()
         client = self.make_workspace_client()
@@ -1402,6 +1423,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 report = get_owner_report(section="cash_daybook", as_of_date=self.today, start_date=self.today, query=loan.loan_number)
                 self.assertIn("Release recorded by mistake", str(report["rows"]))
                 self.assertEqual(report["totals"][4], previous_payment, report["warnings"])
+                snapshot = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+                row, collateral = exported_loan_and_item(loan)
+                self.assertEqual(row["status"], "ACTIVE")
+                self.assertEqual(row["principal_outstanding"], balance.principal_outstanding)
+                self.assertEqual(snapshot.exposure, due)
+                self.assertFalse(row["release_number"])
+                self.assertIsNone(row["release_date"])
+                self.assertEqual(collateral["custody_state"], "IN_VAULT")
+                self.assertFalse(collateral["release_item_number"])
+                self.assertFalse(collateral["returned_at"])
                 if not older_release:
                     self.assertContains(
                         client.post(loan_url, handover_data),
@@ -1419,6 +1450,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     self.assertRedirects(client.post(loan_url, new_data), completed_url)
                     self.assertNotEqual(new_release.release_number, release.release_number)
                     self.assertEqual(loan.releases.count(), 2)
+                    row, collateral = exported_loan_and_item(loan)
+                    self.assertEqual(row["status"], "CLOSED")
+                    self.assertEqual(row["release_number"], new_release.release_number)
+                    self.assertEqual(collateral["release_item_number"], new_release.release_number)
                     self.assertContains(client.get(detail_url), "Reversed")
                     completed_page = client.get(completed_url)
                     if due:

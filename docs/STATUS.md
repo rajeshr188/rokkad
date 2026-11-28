@@ -155,6 +155,13 @@ can refresh the affected assessment. Five restricted-role refreshes used
 the same query counts before and after the change. All 47 targeted
 monitoring and dashboard checks passed.
 
+Business Data now uses the recorded-position reader for active legacy loans
+with shadow balances. After a mistaken release is undone, workbook rows
+show the accepted balance and current custody without restoring the void
+handover. The earlier memo and release history remain in full recovery.
+All 112 focused PostgreSQL checks passed across workbook export and restore,
+origination and servicing, portfolio reports and Monitoring.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
