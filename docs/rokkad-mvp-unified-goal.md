@@ -487,6 +487,15 @@ database verification receipt at 09:31 IST. This probe read existing receipts.
 The matching private-media pair and candidate-specific staging reserve still
 require verification.
 
+At 13:20 IST on 28 November, a repeatable-read query of the live database
+found 48,007 pawn loans. All 6,210 active loans had a ticket and an accepted
+current-state balance (JCL 2,408, JSK 1,462 and Lakshmi 2,340). None were
+in the four other workspaces. No duplicate groups matched the candidate's
+printed-ticket, payout-evidence or auction-surplus uniqueness rules. There
+were no draft or approved loans and no open pawn auctions. Repeat these
+checks after pausing writes and before applying the migration. This was
+a read-only check of existing rows on Loans `0113`.
+
 At 12:58 IST on 28 November, the live commercial policy allowed writes in
 JCL, JSK and Lakshmi. The read-only policy projection, assuming no access
 change, keeps JCL writable in grace until 6 December 00:00 IST and JSK until
