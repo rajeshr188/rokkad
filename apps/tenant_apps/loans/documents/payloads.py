@@ -1059,7 +1059,9 @@ class PawnLoanDocumentProjectionBuilder:
                     (
                         "Not established"
                         if unspecified
-                        else batch_line.paid_by or batch_line.batch.paid_by
+                        else batch_line.paid_by
+                        or batch_line.batch.paid_by
+                        or "Not recorded"
                     ),
                 ),
                 (

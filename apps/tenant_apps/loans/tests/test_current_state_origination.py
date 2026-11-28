@@ -647,13 +647,24 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             self.assertContains(reviewed, "Total received")
             self.assertContains(reviewed, "all collateral was handed over")
+            self.assertContains(
+                reviewed, "Add a payer name or payment reference (optional)"
+            )
+            self.assertFalse(
+                reviewed.context["confirmation_form"]["paid_by"].field.required
+            )
             self.assertNotContains(reviewed, "-handover_confirmed")
             self.assertNotContains(reviewed, "What are you doing?")
+            single_review = client.get(
+                url, {"loans": [ids[0]], "settlement_date": self.today.isoformat()}
+            )
+            self.assertTrue(
+                single_review.context["confirmation_form"]["paid_by"].field.required
+            )
             confirm = {
                 "purpose": "CURRENT",
                 "action": "complete",
                 "loans": ids,
-                "paid_by": "Local payer",
                 "payment_confirmed": "on",
                 "quote_token": reviewed.context["preview"]["quote_token"],
                 "request_key": reviewed.context["confirmation_form"].initial[
@@ -667,14 +678,26 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                         f"collector_{pk}-collector_type": "borrower",
                     }
                 )
+            unconfirmed = confirm.copy()
+            del unconfirmed["payment_confirmed"]
+            self.assertContains(
+                client.post(url, unconfirmed), "This field is required."
+            )
+            self.assertFalse(PawnLoanRelease.objects.filter(loan_id__in=ids).exists())
             response = client.post(url, confirm)
             self.assertEqual(response.status_code, 302)
             retry = client.post(url, confirm)
             self.assertEqual(retry.url, response.url)
+            self.assertContains(client.get(response.url), "Not recorded")
         for loan in loans:
             release = PawnLoanRelease.objects.get(loan=loan)
             self.assertEqual(release.effective_date, self.today)
             self.assertEqual(release.batch_line.batch.effective_date, self.today)
+            self.assertEqual(release.batch_line.batch.paid_by, "")
+            self.assertIn(
+                ("Paid by", "Not recorded"),
+                PawnLoanDocumentProjectionBuilder.release_memo(release).details,
+            )
             self.assertIsNone(release.items.get().returned_at)
             self.assertEqual(release.custody_events.get().effective_date, self.today)
             self.assertEqual(
