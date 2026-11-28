@@ -164,6 +164,29 @@ retained in the local browser evidence directory. This verifies rendered
 viewport width and the setup workflow. Physical print and attended
 usability still need review.
 
-Next, improve the order and disclosure of lending settings and verify
-each field's source and reset behavior in the Workspace, licence and
-series views.
+Current defaults now put gold and silver monthly rates, standard tenure,
+interest method, valuation and maximum loan-to-value ratio first. The
+additional defaults disclosure keeps bronze, upfront interest, part-month
+rules and rounding available. Slab and compounding parameters appear for
+their selected or inherited methods. The first Workspace save exposes
+calculation values that still need to be entered. Other stored values
+are submitted when the form hides their controls.
+
+Each field shows its saved effective value and source. **Use parent
+default** clears one licence or register input for the next save. Entering
+zero or choosing No still saves an explicit override. Without JavaScript,
+the owner can clear the input or select Inherit manually. The existing
+policy resolution, stale revision check and saved agreements use the same
+services.
+
+All 28 targeted checks passed on PostgreSQL. The Chromium journeys repeat
+first setup at 1440 and 390 pixels, reveal the calculation parameters,
+reset an individual register override and complete the first ticket.
+Separate assertions cover inherited zero and No, stale edits, and earlier
+agreed loan terms after defaults change. The rendered screenshots remain
+in the local browser evidence directory.
+
+Next, review navigation for an existing business and trace the separate
+dated lending and fee dependencies before consolidating their entry points.
+Then use a single loan's correction journey to inventory the actions and
+verify their financial and document effects for Milestone C.

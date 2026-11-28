@@ -27,4 +27,10 @@
   <div class="offcanvas-body">{% include "loans/setup/_interest_help.html" %}<a class="btn btn-outline-primary" {% url 'workspace_loans:interest_policy_help' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Open guide and example calculator" %}</a></div>
 </div>
 {% endblock %}
-{% block extra_js %}{{ block.super }}<script src="{% static 'js/form-errors.js' %}"></script><script src="{% static 'js/policy-sections.js' %}"></script>{% if setup_section == 'lending' %}<script src="{% static 'js/interest-policy.js' %}"></script>{% endif %}{% endblock %}
+{% block extra_js %}
+{{ block.super }}
+<script src="{% static 'js/form-errors.js' %}"></script>
+<script src="{% static 'js/policy-sections.js' %}"></script>
+{% if setup_section == 'lending' %}<script src="{% static 'js/interest-policy.js' %}"></script>{% endif %}
+{% if setup_section == 'defaults' %}<script src="{% static 'js/lending-defaults.js' %}"></script>{% endif %}
+{% endblock %}

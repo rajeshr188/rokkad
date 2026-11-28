@@ -71,7 +71,7 @@ def _current_lending_setup(request):
     workspace = request.loans_workspace
     scope_form = CurrentLendingScopeForm(request.GET, workspace=workspace)
     form = None
-    rows = []
+    context = {}
     if scope_form.is_valid():
         license = scope_form.cleaned_data["license"]
         series = scope_form.cleaned_data["series"]
@@ -81,7 +81,9 @@ def _current_lending_setup(request):
         }
         defaults = resolve_current_lending_defaults(workspace_id=workspace.pk, **scope)
         form = CurrentLendingDefaultsForm(
-            request.POST if request.method == "POST" else None, defaults=defaults
+            request.POST if request.method == "POST" else None,
+            defaults=defaults,
+            can_inherit=license is not None,
         )
         if form.is_valid():
             changes = dict(form.cleaned_data)
@@ -106,7 +108,32 @@ def _current_lending_setup(request):
                 return setup_saved_redirect(request, step="terms") or redirect(
                     request.get_full_path()
                 )
-        rows = tuple(form.setting_rows(defaults))
+        parent = (
+            resolve_current_lending_defaults(
+                workspace_id=workspace.pk,
+                license_id=license.pk if series else None,
+            )
+            if license
+            else None
+        )
+        context = {
+            "defaults_scope": (
+                "Register" if series else "Licence" if license else "Workspace"
+            ),
+            "defaults_can_inherit": license is not None,
+            "defaults_configured": defaults.has_settings
+            or defaults.legacy_policy is not None,
+            "common_defaults": tuple(form.setting_rows(form.common_settings, defaults)),
+            "additional_defaults": tuple(
+                form.setting_rows(form.additional_settings, defaults)
+            ),
+            "parent_interest_method": (
+                parent.values.get("interest_method", "") if parent else ""
+            ),
+            "parent_partial_month_method": (
+                parent.values.get("partial_month_method", "") if parent else ""
+            ),
+        }
     return render(
         request,
         "loans/setup/economics.html",
@@ -115,7 +142,7 @@ def _current_lending_setup(request):
             "show_current_defaults": True,
             "scope_form": scope_form,
             "current_defaults_form": form,
-            "current_settings_rows": rows,
+            **context,
         },
     )
 

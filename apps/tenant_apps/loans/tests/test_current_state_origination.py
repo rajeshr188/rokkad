@@ -3977,8 +3977,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         page = client.get(register_url)
         rows = {
             row["field"].name: (row["value"], row["source"])
-            for row in page.context["current_settings_rows"]
+            for group in ("common_defaults", "additional_defaults")
+            for row in page.context[group]
         }
+        self.assertEqual(page.context["defaults_scope"], "Register")
+        self.assertContains(page, 'data-parent-partial-month-method="FULL_MONTH"')
+        self.assertContains(page, "Effective No · Licence")
+        self.assertContains(page, "Effective 0 · Licence")
         self.assertEqual(rows["default_tenure_months"], (9, "Licence"))
         self.assertEqual(rows["minimum_first_month"], ("No", "Licence"))
         self.assertEqual(rows["advance_interest_periods"], (0, "Licence"))
