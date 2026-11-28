@@ -3,6 +3,7 @@
 import hashlib
 from types import SimpleNamespace
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_GET
@@ -13,6 +14,7 @@ from apps.tenant_apps.loans.documents import PawnLoanDocumentProjectionBuilder
 from apps.tenant_apps.loans.models import (
     PawnLoan,
     PawnLoanEvent,
+    PawnLoanPayment,
     PawnLoanAuction,
     PawnLoanRelease,
     PawnLoanRenewal,
@@ -34,7 +36,14 @@ from apps.tenant_apps.loans.web.pawn_read_helpers import (
 
 
 def _configurable_document_response(
-    request, *, payload, loan, source_type, source_id, source_fingerprint
+    request,
+    *,
+    payload,
+    loan,
+    source_type,
+    source_id,
+    source_fingerprint,
+    use_fixed_layout=False,
 ):
     use_fixed = request.GET.get("renderer") == "fixed"
     if use_fixed and not _can_administer(request):
@@ -62,6 +71,7 @@ def _configurable_document_response(
             request=request,
             fixed_recovery=use_fixed,
             legacy_profile_recovery=use_legacy_profile,
+            use_fixed_layout=use_fixed_layout,
         )
     except DocumentAddressSelectionRequired as exc:
         return address_selection_response(request, exc)
@@ -322,6 +332,39 @@ def pawn_repayment_receipt_pdf(request, pk, event_pk):
 
 
 @loans_workspace_required
+@require_GET
+@transaction.atomic
+def current_state_payment_receipt_pdf(request, pk, payment_pk):
+    workspace = request.loans_workspace
+    loan = get_object_or_404(
+        PawnLoan.objects.select_for_update(of=("self",)),
+        pk=pk,
+        workspace=workspace,
+    )
+    payment = get_object_or_404(
+        PawnLoanPayment, pk=payment_pk, loan=loan, workspace=workspace
+    )
+    payload = PawnLoanDocumentProjectionBuilder.current_state_payment_receipt(payment)
+    try:
+        result = issue_configurable_document(
+            workspace=workspace,
+            payload=payload,
+            loan=loan,
+            source_type="PawnLoanPayment",
+            source_id=payment.pk,
+            source_fingerprint=hashlib.sha256(
+                payload.verification_id.encode()
+            ).hexdigest(),
+            actor=request.user,
+            request=request,
+            use_fixed_layout=True,
+        )
+    except (ValueError, ValidationError, DocumentLayoutServiceError) as exc:
+        return HttpResponse(str(exc), status=409, content_type="text/plain")
+    return _issued_document_response(result.issue, payload)
+
+
+@loans_workspace_required
 def pawn_release_memo_pdf(request, release_pk):
     from apps.tenant_apps.loans.selectors.recorded_settlements import restated_release
 
@@ -351,6 +394,16 @@ def pawn_release_memo_pdf(request, release_pk):
         source_type="PawnLoanRelease",
         source_id=release.pk,
         source_fingerprint=release_document_fingerprint(release),
+        use_fixed_layout=any(
+            (release.valuation_snapshot or {}).get(key)
+            for key in (
+                "borrower_handover",
+                "agent_handover",
+                "representative_handover",
+                "assignment_handover",
+                "ownership_handover",
+            )
+        ),
     )
     if response is not None:
         return response
@@ -362,6 +415,11 @@ def pawn_release_memo_pdf(request, release_pk):
 @loans_workspace_required
 def pawn_loan_auction_notice_pdf(request, auction_pk):
     auction = _pawn_auction_for_workspace(request, auction_pk)
+    if (auction.current_state_sale or {}).get("imported_from_workbook"):
+        return HttpResponse(
+            "The original auction notice requires the matching database and private media.",
+            status=409,
+        )
     payload = PawnLoanDocumentProjectionBuilder.auction_notice(auction)
     response = _configurable_document_response(
         request,
@@ -381,6 +439,11 @@ def pawn_loan_auction_notice_pdf(request, auction_pk):
 @loans_workspace_required
 def pawn_loan_auction_recovery_pdf(request, auction_pk):
     auction = _pawn_auction_for_workspace(request, auction_pk)
+    if (auction.current_state_sale or {}).get("imported_from_workbook"):
+        return HttpResponse(
+            "The original sale memo requires the matching database and private media.",
+            status=409,
+        )
     try:
         payload = PawnLoanDocumentProjectionBuilder.auction_recovery_memo(auction)
         response = _configurable_document_response(
@@ -389,7 +452,10 @@ def pawn_loan_auction_recovery_pdf(request, auction_pk):
             loan=auction.loan,
             source_type="PawnLoanAuction",
             source_id=auction.pk,
-            source_fingerprint=auction.loan_event.payload_fingerprint,
+            source_fingerprint=PawnLoanDocumentProjectionBuilder.auction_recovery_source_fingerprint(
+                auction
+            ),
+            use_fixed_layout=bool(auction.current_state_sale),
         )
         if response is not None:
             return response

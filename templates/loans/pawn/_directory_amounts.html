@@ -2,7 +2,10 @@
 {% if loan.state == 'ACTIVE' %}
   {% if show_amounts %}
   <div class="border-top mt-2 pt-2" data-directory-amounts>
-    {% if row.collection_position %}{% with amount=row.collection_position.balance %}
+    {% if row.accepted_balance and row.accepted_balance.position_date > amounts_date %}
+    <p class="small text-warning mb-0">Current amount unavailable for this date.</p>
+    {% elif row.display_balance %}
+    {% with amount=row.display_balance %}
     <div class="row g-2 small">
       <div class="col-6 col-md-3"><span class="text-body-secondary">Principal pending</span><div>&#8377;{{ amount.principal_outstanding|indian_money }}</div></div>
       <div class="col-6 col-md-3"><span class="text-body-secondary">Interest pending</span><div>&#8377;{{ amount.interest_outstanding|indian_money }}</div></div>

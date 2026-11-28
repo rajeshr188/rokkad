@@ -8,12 +8,15 @@
 <a {% url 'workspace_loans:license_list' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">&larr; {% translate "Loan setup" %}</a>
 <h1 class="h3 mt-3">{% if setup_section == 'monitoring' %}{% translate "Loan monitoring" %}{% else %}{% translate "Lending rules" %}{% endif %}</h1>
 <nav class="nav nav-tabs mb-3" aria-label="{% translate 'Lending and monitoring setup' %}">
-  <a class="nav-link{% if setup_section == 'lending' %} active{% endif %}"{% if setup_section == 'lending' %} aria-current="page"{% endif %} href="{% querystring section='lending' amend_monitoring=None cancel_monitoring=None new_monitoring=None %}">{% translate "Lending rules" %}</a>
+  {% if show_current_defaults %}<a class="nav-link{% if setup_section == 'defaults' %} active{% endif %}"{% if setup_section == 'defaults' %} aria-current="page"{% endif %} href="{% querystring section='defaults' copy_economics=None %}">Current defaults</a>{% endif %}
+  <a class="nav-link{% if setup_section == 'lending' %} active{% endif %}"{% if setup_section == 'lending' %} aria-current="page"{% endif %} href="{% querystring section='lending' amend_monitoring=None cancel_monitoring=None new_monitoring=None %}">{% if show_current_defaults %}Dated rules and fees{% else %}{% translate "Lending rules" %}{% endif %}</a>
   <a class="nav-link{% if setup_section == 'monitoring' %} active{% endif %}"{% if setup_section == 'monitoring' %} aria-current="page"{% endif %} href="{% querystring section='monitoring' copy_economics=None %}">{% translate "Monitoring" %}</a>
 </nav>
 {% if setup_section == 'monitoring' %}
 <p>{% translate "Set warnings for current loan health. These thresholds do not change saved loan agreements, interest or fees." %}</p>
 {% include "loans/setup/_monitoring_setup.html" %}
+{% elif setup_section == 'defaults' %}
+{% include "loans/setup/_current_lending_settings.html" %}
 {% else %}
 <p>{% translate "Review the effective defaults, then change only what your business needs. Existing loans keep their saved agreements; monitoring is managed separately." %}</p>
 {% include "loans/setup/_lending_setup.html" %}

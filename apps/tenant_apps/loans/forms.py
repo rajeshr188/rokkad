@@ -1,8 +1,10 @@
+from copy import deepcopy
 from decimal import Decimal
 
 from django import forms
 from django.db.models import Q
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django_select2 import forms as s2forms
 
@@ -13,6 +15,11 @@ from apps.tenant_apps.loans.domain import (
     PawnLoanNoticeChannel,
     PawnLoanNoticeKind,
     PawnLoanRenewalMode,
+    RoundingMethod,
+)
+from apps.tenant_apps.loans.domain.agreed_interest import (
+    INTEREST_TERM_FIELDS,
+    normalize_agreed_interest_terms,
 )
 from apps.tenant_apps.loans.models import (
     LoanLicense,
@@ -167,9 +174,13 @@ class PawnDraftForm(forms.Form):
         instance=None,
         can_override_ltv=False,
         confirm_ltv=False,
+        automatic_product=False,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
+        self.automatic_product = automatic_product
+        self.recorded_terms = False
+        self.product_workspace = workspace
         self.fields["borrower"].widget.data_url = reverse(
             "workspace_party:party_autocomplete", args=[workspace.slug]
         )
@@ -212,12 +223,40 @@ class PawnDraftForm(forms.Form):
             self.fields["product_version"].disabled = instance.loan_number is not None
         elif not self.is_bound:
             self._select_single_options()
+        if automatic_product:
+            del self.fields["product_version"]
+            if (
+                self.fields["series"]
+                .queryset.filter(number_sequences__chronological=True)
+                .exists()
+            ):
+                self.fields["sequence_number"] = forms.IntegerField(
+                    label=_("Ticket number"),
+                    min_value=1,
+                    max_value=9223372036854775807,
+                    required=False,
+                    help_text=_(
+                        "Use the suggested number or enter the numeric part of the ticket."
+                    ),
+                )
+                try:
+                    selected = self.fields["series"].clean(self["series"].value())
+                    loan_date = self.fields["loan_date"].clean(
+                        self["loan_date"].value()
+                    )
+                except forms.ValidationError:
+                    pass
+                else:
+                    self.recorded_terms = loan_date < timezone.localdate() and any(
+                        sequence.chronological and sequence.is_active
+                        for sequence in selected.number_sequences.all()
+                    )
         for name in ("ltv_override_ratio", "ltv_override_reason"):
             if confirm_ltv:
                 del self.fields[name]
             else:
                 self.fields[name].disabled = not can_override_ltv
-        if confirm_ltv and can_override_ltv:
+        if confirm_ltv and can_override_ltv and not self.recorded_terms:
             self.fields["confirm_ltv_exception"] = forms.BooleanField(
                 label=_("Proceed above the LTV limit"),
                 required=False,
@@ -235,6 +274,20 @@ class PawnDraftForm(forms.Form):
 
     def clean(self):
         values = super().clean()
+        if self.automatic_product and values.get("loan_date"):
+            from .services.product_catalog import current_state_product_version
+
+            try:
+                values["product_version"] = current_state_product_version(
+                    self.product_workspace.pk,
+                    (
+                        timezone.localdate()
+                        if self.recorded_terms
+                        else values["loan_date"]
+                    ),
+                )
+            except ValueError as exc:
+                self.add_error(None, str(exc))
         if values.get("ltv_override_ratio") is not None and not values.get(
             "ltv_override_reason"
         ):
@@ -256,7 +309,10 @@ class PawnDraftForm(forms.Form):
         from django.core.exceptions import ValidationError
         from django.db.models import Q
         from django.utils import timezone
-        from .services.number_allocation import preview_number
+        from .services.number_allocation import (
+            EarlierTicketGapsOnlyError,
+            preview_number,
+        )
         from .domain import LoanDocumentKind
 
         try:
@@ -277,6 +333,8 @@ class PawnDraftForm(forms.Form):
                     preview_number(
                         series=series, document_kind=LoanDocumentKind.PAWN_LOAN
                     )
+                except EarlierTicketGapsOnlyError:
+                    pass
                 except ValueError:
                     continue
                 candidates.append(series.pk)
@@ -287,7 +345,7 @@ class PawnDraftForm(forms.Form):
                 self.fields["series"].help_text = _(
                     "Selected automatically; check it matches the loan date."
                 )
-        if "product_version" not in self.initial:
+        if not self.automatic_product and "product_version" not in self.initial:
             candidates = list(
                 self.fields["product_version"]
                 .queryset.filter(
@@ -316,6 +374,7 @@ class PawnDraftForm(forms.Form):
                     license_id=series.license_id,
                     series_id=series.pk,
                     as_of_date=loan_date,
+                    current_settings=self.automatic_product,
                 )
             except PawnEconomicPolicyError:
                 return
@@ -367,13 +426,23 @@ class PawnCollateralDraftForm(forms.ModelForm):
             "interest_override_reason",
         )
 
-    def __init__(self, *args, can_override_interest=True, **kwargs):
+    def __init__(
+        self, *args, can_override_interest=True, recorded_terms=False, **kwargs
+    ):
         super().__init__(*args, **kwargs)
         self.fields["purity_percentage"].initial = Decimal("75")
         self.fields["interest_override_reason"].label = _(
             "Reason for interest override"
         )
-        if not can_override_interest:
+        if recorded_terms:
+            self.fields["agreed_monthly_rate"] = forms.DecimalField(
+                max_digits=9,
+                decimal_places=6,
+                min_value=0,
+                max_value=100,
+                label=_("Agreed monthly interest (%)"),
+            )
+        if not can_override_interest or recorded_terms:
             for name in ("interest_rate_override", "interest_override_reason"):
                 self.fields[name].disabled = True
         for name, label in {
@@ -627,6 +696,7 @@ def collateral_draft_inputs(formset):
             purity_percentage=row["purity_percentage"],
             latest_appraised_value=row.get("latest_appraised_value"),
             allocated_principal=row["allocated_principal"],
+            agreed_monthly_rate=row.get("agreed_monthly_rate"),
         )
         for row in formset.cleaned_data
         if row and not row.get("DELETE")
@@ -694,26 +764,127 @@ class PawnImmediateCompletionForm(PawnDisbursalForm):
 
 class PawnCurrentStateConfirmationForm(forms.Form):
     confirmed = forms.BooleanField(
-        label=_("I confirm the loan was paid out and the entered facts are correct."),
+        label=_("I paid the borrower the net payout shown."),
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
     )
+    accepted_balance_date = forms.DateField(
+        label=_("Balance date"),
+        widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+    )
+    accepted_principal = forms.DecimalField(
+        label=_("Principal outstanding (INR)"),
+        min_value=0,
+        max_digits=18,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
+    initial_interest = forms.DecimalField(
+        label=_("Interest outstanding (INR)"),
+        min_value=0,
+        max_digits=18,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
+    initial_fees = forms.DecimalField(
+        label=_("Fees outstanding (INR)"),
+        min_value=0,
+        max_digits=18,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
+    advance_interest_deducted = forms.DecimalField(
+        label=_("Advance interest deducted (INR)"),
+        min_value=0,
+        max_digits=20,
+        decimal_places=4,
+        required=False,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
+    fees_deducted_at_payout = forms.DecimalField(
+        label=_("Fees deducted from proceeds (INR)"),
+        min_value=0,
+        max_digits=20,
+        decimal_places=4,
+        required=False,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
+
+    payout_fields = ("advance_interest_deducted", "fees_deducted_at_payout")
+    balance_fields = (
+        "accepted_balance_date",
+        "accepted_principal",
+        "initial_interest",
+        "initial_fees",
+    )
+    calculation_fields = tuple(
+        name for name in INTEREST_TERM_FIELDS if name != "rounding_method"
+    )
+
+    def __init__(self, *args, recorded_terms=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.recorded_terms = recorded_terms
+        if recorded_terms:
+            self.fields["confirmed"].label = _(
+                "I confirm the original agreement, payout and balance entered above."
+            )
+            for name in self.calculation_fields:
+                if name == "minimum_first_month":
+                    field = forms.TypedChoiceField(
+                        label=_("Minimum first month"),
+                        choices=(("", _("Choose")), ("yes", _("Yes")), ("no", _("No"))),
+                        coerce={"yes": True, "no": False}.get,
+                        empty_value=None,
+                    )
+                else:
+                    field = deepcopy(PawnEconomicConfigurationForm.base_fields[name])
+                    if isinstance(field, forms.ChoiceField):
+                        field.choices = [("", _("Choose")), *field.choices]
+                field.initial = None
+                field.required = False
+                self.fields[name] = field
+        else:
+            for name in self.balance_fields + self.payout_fields:
+                del self.fields[name]
+
+    def accepted_balance_controls(self):
+        return (self[name] for name in self.balance_fields)
+
+    def calculation_controls(self):
+        return (self[name] for name in self.calculation_fields)
+
+    def payout_controls(self):
+        return (self[name] for name in self.payout_fields)
 
     def clean(self):
         data = super().clean()
         historical_fields = (
             "earlier_loan_number",
             "paper_loan_number",
-            "accepted_balance_date",
-            "accepted_principal",
-            "initial_interest",
-            "initial_fees",
         )
+        if not self.recorded_terms:
+            historical_fields += (
+                self.balance_fields + self.calculation_fields + self.payout_fields
+            )
         if self.data.get("numbering_lane") == "earlier" or any(
             self.data.get(field) for field in historical_fields
         ):
             raise forms.ValidationError(
                 "Use historical import for existing numbers or opening balances."
             )
+        if self.recorded_terms and not self.errors:
+            terms = {
+                name: data[name]
+                for name in self.calculation_fields
+                if data.get(name) not in (None, "")
+            }
+            if terms:
+                terms["rounding_method"] = RoundingMethod.PER_ACCRUAL_PERIOD.value
+                try:
+                    data["agreed_interest_terms"] = normalize_agreed_interest_terms(
+                        terms
+                    )
+                except ValueError as exc:
+                    raise forms.ValidationError(str(exc)) from exc
         return data
 
 
@@ -1015,6 +1186,146 @@ class PawnAuctionCompletionForm(forms.Form):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs["class"] = "form-control"
+
+
+class CurrentPawnAuctionSaleForm(PawnAuctionCompletionForm):
+    recovery_amount = None
+    effective_date = forms.DateField(
+        label="Actual sale date", widget=forms.DateInput(attrs={"type": "date"})
+    )
+    gross_proceeds = forms.DecimalField(
+        label="Gross sale proceeds",
+        max_digits=18,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+    )
+    sale_costs = forms.DecimalField(
+        label="Permitted sale costs and sale charges",
+        max_digits=18,
+        decimal_places=2,
+        min_value=0,
+        initial=0,
+    )
+    sale_cost_reference = forms.CharField(
+        label="Sale-cost evidence reference", max_length=255, required=False
+    )
+    sale_reference = forms.CharField(
+        label="Signed auctioneer sale record reference", max_length=255
+    )
+    principal_applied = forms.DecimalField(
+        label="Principal recovered",
+        max_digits=18,
+        decimal_places=2,
+        min_value=0,
+        required=False,
+        help_text="If the sale falls short, enter how the net proceeds were applied. Leave these three fields blank for full recovery.",
+    )
+    interest_applied = forms.DecimalField(
+        label="Interest recovered",
+        max_digits=18,
+        decimal_places=2,
+        min_value=0,
+        required=False,
+    )
+    fees_applied = forms.DecimalField(
+        label="Loan fees recovered",
+        max_digits=18,
+        decimal_places=2,
+        min_value=0,
+        required=False,
+    )
+    received_on = forms.DateField(
+        label="Date net proceeds received",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    received_amount = forms.DecimalField(
+        label="Net proceeds received",
+        required=False,
+        max_digits=18,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+    )
+    paid_by = forms.CharField(
+        label="Who remitted the proceeds", max_length=255, required=False
+    )
+    remittance_reference = forms.CharField(
+        label="Remittance evidence reference", max_length=255, required=False
+    )
+    pawnbroker_is_buyer = forms.BooleanField(
+        label="The pawnbroker was the buyer", required=False
+    )
+    confirmed = forms.BooleanField(
+        label="I checked the signed auctioneer record, the collateral handover and prescribed charges. If I entered receipt details, I checked those against the remittance evidence."
+    )
+    expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("pawnbroker_is_buyer", "confirmed"):
+            self.fields[name].widget.attrs["class"] = "form-check-input"
+
+
+class PawnAuctionRemittanceForm(forms.Form):
+    received_on = forms.DateField(
+        label="Actual receipt date", widget=forms.DateInput(attrs={"type": "date"})
+    )
+    received_amount = forms.DecimalField(
+        label="Net amount received",
+        max_digits=18,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+    )
+    paid_by = forms.CharField(label="Who remitted the proceeds", max_length=255)
+    remittance_reference = forms.CharField(
+        label="Remittance evidence reference", max_length=255
+    )
+    confirmed = forms.BooleanField(
+        label="I checked the supporting records and confirm these proceeds were received."
+    )
+
+
+class PawnAuctionSurplusForm(forms.Form):
+    action = forms.ChoiceField(label="Event")
+    occurred_on = forms.DateField(
+        label="Actual event date", widget=forms.DateInput(attrs={"type": "date"})
+    )
+    amount = forms.DecimalField(
+        label="Actual amount",
+        max_digits=18,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+        required=False,
+        help_text="Enter the full amount for a money order, return, payment or deposit.",
+    )
+    reference = forms.CharField(max_length=255, label="Evidence reference")
+    recipient = forms.CharField(
+        max_length=255,
+        required=False,
+        label="Verified pawn-ticket holder",
+        help_text="For a demand or payment to the ticket holder, enter their name.",
+    )
+    confirmed = forms.BooleanField(
+        label="I checked the supporting records and confirm this already happened."
+    )
+    no_demand_confirmed = forms.BooleanField(
+        label="I confirm the surplus is unpaid and no demand was received within six months of the sale.",
+        required=False,
+    )
+
+    def __init__(self, *args, choices, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["action"].choices = (("", "Choose an event"), *choices)
+        self.fields["action"].widget.attrs["class"] = "form-select"
+        self.fields["confirmed"].widget.attrs["class"] = "form-check-input"
+        if "DEPOSITED" in dict(choices):
+            self.fields["no_demand_confirmed"].widget.attrs[
+                "class"
+            ] = "form-check-input"
+        else:
+            del self.fields["no_demand_confirmed"]
+        for name in ("occurred_on", "amount", "reference", "recipient"):
+            self.fields[name].widget.attrs["class"] = "form-control"
 
 
 class PawnRenewalForm(forms.Form):

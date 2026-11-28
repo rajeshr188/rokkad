@@ -743,7 +743,7 @@ def renew_pawn_loan(
         )
     source_control = balance.principal_outstanding
     successor_control = successor_principal
-    renewal_number = f"REN-{source.loan_number}"
+    renewal_number = PawnLoanRenewal.number_for(source)
     settlement_payload = renewal_settlement_payload(
         source,
         effective_date=renewal_date,

@@ -63,6 +63,10 @@ class CollectorForm(forms.Form):
         label="I verified the collector and confirm the collateral was handed over."
     )
 
+    def __init__(self, *args, require_handover=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["handover_confirmed"].required = require_handover
+
     def clean(self):
         data = super().clean()
         if data.get("collector_type") == "other":
@@ -162,6 +166,7 @@ def create(request, *, closing_context=None):
             data if confirming else None, initial={"request_key": uuid.uuid4()}
         )
     )
+    simple_review = context.get("closing_single_path", False)
     collector_forms = []
     effective_date = context.get("closing_settlement_date")
     try:
@@ -170,10 +175,17 @@ def create(request, *, closing_context=None):
             ids = [row["loan_id"] for row in evidence["rows"]]
             effective_date = date.fromisoformat(evidence["date"])
             context["closing_settlement_date"] = effective_date
-            collector_forms = [
-                _style(CollectorForm(data, prefix=f"collector_{pk}")) for pk in ids
-            ]
             valid = header.is_valid()
+            collector_forms = [
+                _style(
+                    CollectorForm(
+                        data,
+                        prefix=f"collector_{pk}",
+                        require_handover=not simple_review,
+                    )
+                )
+                for pk in ids
+            ]
             for pk, form in zip(ids, collector_forms):
                 valid = form.is_valid() and valid
                 if form.cleaned_data.get("loan_id") != pk:
@@ -185,7 +197,14 @@ def create(request, *, closing_context=None):
                 batch = complete_release_batch(
                     workspace=workspace,
                     actor=request.user,
-                    collectors=[form.cleaned_data for form in collector_forms],
+                    collectors=[
+                        (
+                            form.cleaned_data | {"handover_confirmed": True}
+                            if simple_review
+                            else form.cleaned_data
+                        )
+                        for form in collector_forms
+                    ],
                     **header.cleaned_data,
                 )
                 messages.success(request, f"Release batch {batch.pk} completed.")
@@ -243,8 +262,13 @@ def create(request, *, closing_context=None):
                 CollectorForm(
                     bound,
                     prefix=prefix,
+                    require_handover=not simple_review,
                     initial={"loan_id": pk, "collector_type": "borrower"},
                 )
+            )
+        if simple_review:
+            header.fields["payment_confirmed"].label = (
+                "I confirm the combined payment was received and all collateral was handed over to the borrowers or collectors listed above."
             )
         context["confirmation_form"] = header
     selected = preview["rows"] if preview else []

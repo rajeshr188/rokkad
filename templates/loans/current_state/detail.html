@@ -1,33 +1,81 @@
 {% extends 'base_tenant.html' %}
-{% load loans_display static %}
+{% load loans_display static counter_navigation %}
 {% block title %}{{ loan.loan_number }}{% endblock %}
 {% block workspace_content %}
 <div class="container py-3" style="max-width: 1050px">
   <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
     <div>
-      <a class="small" href="{% url 'workspace_slug_loan_list' request.workspace.slug %}">All loans</a>
+      <a class="small" href="{% counter_back %}">&larr; Back to results</a>
       <h1 class="h3 mb-1">{{ loan.loan_number }} <span class="badge text-bg-secondary align-middle fs-6">{{ loan.get_state_display }}</span></h1>
-      <p class="text-body-secondary mb-0">{{ loan.borrower.display_name }} &middot; {{ loan.loan_date|date:"d/m/Y" }} &middot; {{ loan.series.pawn_display_name }}</p>
+      <p class="text-body-secondary mb-0"><a href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}">{{ loan.borrower.display_name }}</a> &middot; {{ loan.loan_date|date:"d/m/Y" }} &middot; {{ loan.series.pawn_display_name }}</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
-      {% if loan.state == "ACTIVE" and can_confirm_interest %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Edit Loan</a>{% endif %}
-      {% if can_renew %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_renew' request.workspace.slug loan.pk %}">Renew with a top-up</a>{% endif %}
+      {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="btn btn-primary" href="{% counter_link '?tab=payments&action=payment#payment-action' %}">Record payment</a>{% endif %}
+      {% if loan.state == 'ACTIVE' and can_close %}<a class="btn {% if can_record_payment %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% counter_link '?tab=payments&action=close#close-action' %}">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
       {% if loan.loan_number %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}"><i class="bi bi-printer" aria-hidden="true"></i> Print loan ticket</a>{% endif %}
-      {% if loan.state == 'ACTIVE' and loan.loan_number %}<form method="post" target="_blank" hx-boost="false" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}">{% csrf_token %}<input type="hidden" name="loans" value="{{ loan.pk }}"><button type="submit" name="action" value="reminders" class="btn btn-outline-secondary">Print reminder</button></form>{% endif %}
-      {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="btn btn-primary" href="?tab=payments&amp;action=payment#payment-action">Record payment</a>{% endif %}
-      {% if loan.state == 'ACTIVE' and can_close %}<a class="btn btn-primary" href="?tab=payments&amp;action=close#close-action">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
     </div>
   </header>
+  {% if loan.state == 'ACTIVE' and can_confirm_interest or can_renew or loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall %}
+  <details class="mb-3">
+    <summary>More loan actions</summary>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      {% if loan.state == 'ACTIVE' and can_confirm_interest %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Edit Loan</a>{% endif %}
+      {% if can_renew %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:pawn_loan_renew' request.workspace.slug loan.pk %}">Renew with a top-up</a>{% endif %}
+      {% if loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall %}<form method="post" target="_blank" hx-boost="false" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}">{% csrf_token %}<input type="hidden" name="loans" value="{{ loan.pk }}"><button type="submit" name="action" value="reminders" class="btn btn-outline-secondary">Print reminder</button></form>{% endif %}
+    </div>
+  </details>
+  {% endif %}
+  {% if auction_shortfall and balance.total_due %}
+  <p class="alert alert-warning">Collateral sold at auction. Remaining debt ₹{{ balance.total_due|indian_money }} can be recorded through Payments.</p>
+  {% endif %}
+  {% if balance.release_hold_reference %}
+    <div class="alert alert-warning">Collateral release and renewal are on hold.
+      {% if can_manage_release_hold %}
+        <div>{{ balance.release_hold_reference }} · {{ balance.release_hold_reason }}</div>
+        <a href="?tab=payments&amp;action=hold#release-hold">Review hold</a>
+      {% endif %}
+    </div>
+  {% endif %}
   {% if renewed_to or renewed_from %}
   <div class="alert alert-info">
     {% if renewed_to %}<p class="mb-1">Renewed into <a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug renewed_to.successor_loan_id %}">{{ renewed_to.successor_loan.loan_number }}</a>. <a href="{% url 'workspace_loans:pawn_loan_renewal_pdf' request.workspace.slug renewed_to.pk %}">Print renewal agreement</a></p>{% endif %}
     {% if renewed_from %}<p class="mb-0">Renewed from <a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug renewed_from.source_loan_id %}">{{ renewed_from.source_loan.loan_number }}</a>. <a href="{% url 'workspace_loans:pawn_loan_renewal_pdf' request.workspace.slug renewed_from.pk %}">Print renewal agreement</a></p>{% endif %}
   </div>
   {% endif %}
+  {% if auctions or can_prepare_auction %}
+  <details class="card mb-3">
+    <summary class="card-header fw-semibold">Auction</summary>
+    <div class="card-body">
+      {% if can_prepare_auction %}<a class="btn btn-sm btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_auction_initiate' request.workspace.slug loan.pk %}">Prepare auction</a>{% endif %}
+      {% for auction in auctions %}
+        <div class="py-2">
+          <strong>{{ auction.auction_number }}</strong> · {{ auction.get_state_display }} · {{ auction.scheduled_date|date:"d/m/Y" }}
+          {% if can_manage_release_hold and auction.state == "INITIATED" or can_manage_release_hold and auction.state == "IN_PROGRESS" %}
+            <a class="ms-2" href="{% url 'workspace_loans:statutory_auction_notice' request.workspace.slug auction.pk %}">Notice and readiness</a>
+            {% if not balance.release_hold_reference and auction.state == "INITIATED" %}<form class="d-inline" method="post" action="{% url 'workspace_loans:pawn_loan_auction_start' request.workspace.slug auction.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit">Start auction</button></form>{% endif %}
+            {% if not balance.release_hold_reference and auction.state == "IN_PROGRESS" %}<a class="ms-2" href="{% url 'workspace_loans:pawn_loan_auction_complete' request.workspace.slug auction.pk %}">Record sale</a>{% endif %}
+            <a class="ms-2" href="{% url 'workspace_loans:pawn_loan_auction_cancel' request.workspace.slug auction.pk %}">Cancel auction</a>
+          {% elif auction.state == "COMPLETED" %}
+            {% if auction.current_state_sale.imported_from_workbook %}<span class="small ms-2">Imported sale record. The original memo is in the source backup.</span>{% else %}<a class="ms-2" href="{% url 'workspace_loans:pawn_loan_auction_recovery_pdf' request.workspace.slug auction.pk %}">Sale memo</a>{% endif %}
+            {% if auction.current_state_sale %}
+              <p class="small mb-0">Gross {{ auction.current_state_sale.gross_proceeds|indian_money }} · Applied to debt {{ auction.recovery_amount|indian_money }} · Surplus at sale {{ auction.current_state_sale.surplus|indian_money }}</p>
+              {% if auction.current_state_sale.shortfall %}<p class="small mb-0">Shortfall at sale {{ auction.current_state_sale.shortfall|indian_money }}</p>{% endif %}
+              {% if auction.current_state_remittance %}<p class="small mb-0">Proceeds received {{ auction.current_state_remittance.received_on }} · {{ auction.current_state_remittance.reference }}</p>
+              {% elif not auction.current_state_sale.payment_id and auction.net_sale_proceeds %}
+                <p class="small mb-0">Awaiting remittance{% if can_manage_release_hold %} · <a href="{% url 'workspace_loans:pawn_loan_auction_remittance' request.workspace.slug auction.pk %}">Record remittance</a>{% endif %}</p>
+              {% endif %}
+            {% endif %}
+            {% if can_manage_release_hold and auction.current_state_sale and auction.current_state_sale.surplus != "0.00" %}<a href="{% url 'workspace_loans:pawn_loan_auction_surplus' request.workspace.slug auction.pk %}">Review surplus</a>{% endif %}
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
   {% if action_error %}<div class="alert alert-danger">{{ action_error }}</div>{% endif %}
   <nav class="btn-group btn-group-sm mb-3" aria-label="Loans in this series">
-    {% if series_navigation.previous %}<a class="btn btn-outline-secondary" rel="prev" href="{% url 'workspace_slug_loan_detail' request.workspace.slug series_navigation.previous.pk %}">&larr; Previous: {{ series_navigation.previous.loan_number }}</a>{% else %}<span class="btn btn-outline-secondary disabled">No previous loan</span>{% endif %}
-    {% if series_navigation.next %}<a class="btn btn-outline-secondary" rel="next" href="{% url 'workspace_slug_loan_detail' request.workspace.slug series_navigation.next.pk %}">Next: {{ series_navigation.next.loan_number }} &rarr;</a>{% else %}<span class="btn btn-outline-secondary disabled">No next loan</span>{% endif %}
+    {% if series_navigation.previous %}<a class="btn btn-outline-secondary" rel="prev" href="{% counter_url 'workspace_slug_loan_detail' request.workspace.slug series_navigation.previous.pk %}">&larr; Previous: {{ series_navigation.previous.loan_number }}</a>{% endif %}
+    {% if series_navigation.next %}<a class="btn btn-outline-secondary" rel="next" href="{% counter_url 'workspace_slug_loan_detail' request.workspace.slug series_navigation.next.pk %}">Next: {{ series_navigation.next.loan_number }} &rarr;</a>{% endif %}
   </nav>
   {% if show_saved_confirmation %}
   <section class="alert alert-success mb-4" aria-labelledby="loan-saved-heading">
@@ -39,20 +87,21 @@
   </section>
   {% endif %}
   <nav class="nav nav-tabs gap-1 mb-3" aria-label="Loan detail sections">
-    {% for key,label in tabs %}<a class="nav-link{% if active_tab == key %} active{% endif %}" {% if active_tab == key %}aria-current="page"{% endif %} href="?tab={{ key }}">{{ label }}</a>{% endfor %}
+    {% for key,label in tabs %}{% querystring tab=key action=None as tab_url %}<a class="nav-link{% if active_tab == key %} active{% endif %}" {% if active_tab == key %}aria-current="page"{% endif %} href="{{ tab_url }}">{{ label }}</a>{% endfor %}
   </nav>
   <div {% if active_tab != 'overview' %}hidden{% endif %}>
   <section class="card mb-4" aria-labelledby="amount-due-heading">
     <div class="card-body">
       <h2 class="h6 text-body-secondary" id="amount-due-heading">Total recorded due</h2>
-      <p class="fs-3 fw-semibold mb-3">{{ balance.total_due|indian_money }}</p>
+      <p class="fs-3 fw-semibold mb-3">&#8377;{{ balance.total_due|indian_money }}</p>
       <dl class="row row-cols-2 row-cols-md-4 mb-0">
-        <div class="col"><dt>Principal</dt><dd>{{ balance.principal_outstanding|indian_money }}</dd></div>
-        <div class="col"><dt>Interest</dt><dd>{{ balance.interest_outstanding|indian_money }}</dd></div>
-        <div class="col"><dt>Fees</dt><dd>{{ balance.fees_outstanding|indian_money }}</dd></div>
-        <div class="col"><dt>Balance date</dt><dd>{{ balance.position_date|date:'d/m/Y' }}</dd></div>
+        <div class="col"><dt>Principal</dt><dd>&#8377;{{ balance.principal_outstanding|indian_money }}</dd></div>
+        <div class="col"><dt>Interest</dt><dd>&#8377;{{ balance.interest_outstanding|indian_money }}</dd></div>
+        <div class="col"><dt>Fees</dt><dd>&#8377;{{ balance.fees_outstanding|indian_money }}</dd></div>
+        <div class="col"><dt>Balance recorded on</dt><dd>{{ balance.position_date|date:'d/m/Y' }}</dd></div>
       </dl>
-      {% if loan.state == 'ACTIVE' %}<a href="?tab=payments&amp;action=payoff#payoff-action">Check payoff for a date</a>{% endif %}
+      {% if loan.state == 'ACTIVE' and balance.total_due %}<a href="{% counter_link '?tab=payments&action=payoff#payoff-action' %}">Check payoff for a date</a>
+      {% elif loan.state == 'ACTIVE' and can_close %}<p class="small mb-0">Balance cleared. Collateral is still in the vault.</p>{% endif %}
     </div>
   </section>
   <div class="row g-3 mb-4">
@@ -71,36 +120,39 @@
       <div class="d-flex flex-wrap gap-2 mt-auto">
         <a class="btn btn-sm btn-outline-primary" href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}">View borrower</a>
         {% if can_edit_borrower %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'workspace_slug_party_update' request.workspace.slug loan.borrower_id %}">Edit borrower</a>{% endif %}
-        <a class="btn btn-sm btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?borrower={{ loan.borrower_id }}">All borrower loans</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}?tab=loans">Borrower loan history</a>
       </div>
     </div></section>
     <section class="col-lg-6" aria-labelledby="agreement-heading"><div class="card card-body h-100">
       <h2 class="h5" id="agreement-heading">Loan agreement</h2>
       <dl class="row mb-0">
         <dt class="col-sm-5">Loan date</dt><dd class="col-sm-7"><time datetime="{{ loan.loan_date|date:'Y-m-d' }}">{{ loan.loan_date|date:'d/m/Y' }}</time></dd>
-        <dt class="col-sm-5">Original principal</dt><dd class="col-sm-7">{{ loan.principal_amount|indian_money }}</dd>
+        <dt class="col-sm-5">Original principal</dt><dd class="col-sm-7">&#8377;{{ loan.principal_amount|indian_money }}</dd>
         <dt class="col-sm-5">Monthly rate / term</dt><dd class="col-sm-7">{{ loan.monthly_interest_rate|compact_decimal }}% / {{ loan.tenure_months }} months</dd>
         <dt class="col-sm-5">Recorded in Rokkad</dt><dd class="col-sm-7">{{ loan.created_at|date:'d/m/Y H:i' }} &middot; {{ loan.created_by|actor_label }}</dd>
         <dt class="col-sm-5">Collateral</dt><dd class="col-sm-7"><a href="?tab=collateral">{{ collateral_rows|length }} item{{ collateral_rows|length|pluralize }}</a></dd>
       </dl>
+      {% if agreed_calculation_rules %}
+      <details class="mt-2">
+        <summary>Agreed interest calculation rules</summary>
+        <dl class="row small mt-2 mb-0">
+          {% for label, value in agreed_calculation_rules %}<dt class="col-sm-5">{{ label }}</dt><dd class="col-sm-7">{{ value }}</dd>{% endfor %}
+        </dl>
+      </details>
+      {% elif not loan.policy_snapshot_id %}
+      <p class="small text-body-secondary mt-2 mb-0">Original interest calculation rules are unavailable.</p>
+      {% endif %}
+      {% if advance_interest_deducted != None or fees_deducted_at_payout != None %}
+      <details class="mt-2">
+        <summary>Original payout deductions</summary>
+        <dl class="row small mt-2 mb-0">
+          <dt class="col-sm-5">Advance interest</dt><dd class="col-sm-7">{% if advance_interest_deducted != None %}{{ advance_interest_deducted|indian_money }}{% else %}Unavailable{% endif %}</dd>
+          <dt class="col-sm-5">Fees</dt><dd class="col-sm-7">{% if fees_deducted_at_payout != None %}{{ fees_deducted_at_payout|indian_money }}{% else %}Unavailable{% endif %}</dd>
+        </dl>
+      </details>
+      {% endif %}
     </div></section>
   </div>
-  {% if loan.state == 'ACTIVE' %}
-  <section class="card mb-4" aria-labelledby="next-action-heading"><div class="card-body">
-    <h2 class="h5" id="next-action-heading">Recommended next action</h2>
-    {% if can_close and not balance.total_due %}
-      <p class="mb-2">The recorded balance is clear and the collateral is in the vault.</p>
-      <a class="btn btn-primary" href="?tab=payments&amp;action=close#close-action">Close and return collateral</a>
-    {% elif can_record_payment %}
-      <p class="mb-2">If the borrower has paid, record the payment against the outstanding balance.</p>
-      <a class="btn btn-primary" href="?tab=payments&amp;action=payment#payment-action">Record payment</a>
-    {% elif balance.total_due == 0 %}
-      <p class="mb-0">The recorded balance is clear. An authorized staff member can check custody and complete the return.</p>
-    {% else %}
-      <p class="mb-0">Review the current balance and check payoff before quoting a settlement.</p>
-    {% endif %}
-  </div></section>
-  {% endif %}
   {% if loan.state == 'ACTIVE' %}
   <section class="card mb-4" aria-labelledby="monitoring-heading"><div class="card-body">
     <h2 class="h5" id="monitoring-heading">Loan monitoring</h2>
@@ -157,6 +209,24 @@
   <section class="card mb-4"><div class="card-body"><h2 class="h5">Accepted balance</h2><div class="row g-3"><div class="col"><div class="text-muted small">Principal</div>{{ balance.principal_outstanding }}</div><div class="col"><div class="text-muted small">Interest</div>{{ balance.interest_outstanding }}</div><div class="col"><div class="text-muted small">Fees</div>{{ balance.fees_outstanding }}</div><div class="col"><div class="text-muted small">As at</div>{{ balance.position_date|date:'d/m/Y' }}</div></div></div></section>
 
   {% if loan.state == 'ACTIVE' %}
+  {% if can_manage_release_hold %}
+    <details id="release-hold" class="card mb-4" {% if release_hold_form.is_bound or selected_action == 'hold' %}open{% endif %}>
+      <summary class="card-header fw-semibold">{% if balance.release_hold_reference %}Lift release hold{% else %}Record a release hold{% endif %}</summary>
+      <div class="card-body">
+        <p class="small text-muted">{% if balance.release_hold_reference %}Enter the reference for the decision that resolves the claim or lifts the restriction.{% else %}Enter the reference for the order or documented competing claim that prevents release.{% endif %}</p>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="{% if balance.release_hold_reference %}lift-release-hold{% else %}place-release-hold{% endif %}">
+          {{ release_hold_form.as_p }}
+          <button class="btn btn-outline-primary" type="submit">{% if balance.release_hold_reference %}Lift hold{% else %}Hold release{% endif %}</button>
+        </form>
+      </div>
+    </details>
+  {% endif %}
+  {% if balance.interest_review_required %}
+    <p class="alert alert-warning">A payment was voided. <a href="?tab=payments&amp;action=payoff#payoff-action">Confirm outstanding interest</a> before the next payment or settlement.</p>
+  {% endif %}
+  {% if not auction_shortfall %}
   <details class="card mb-4" {% if selected_action == 'payoff' or payoff_form.is_bound or posted_action == 'confirm-interest' %}open{% endif %}>
     <summary id="payoff-action" class="card-header fw-semibold">Check payoff</summary>
     <div class="card-body">
@@ -177,29 +247,163 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="confirm-interest">
         <p class="text-body-secondary">Confirm the full outstanding interest through the chosen date, including interest already recorded. This updates the balance without recording a payment.</p>
-        {{ interest_form.as_p }}
+        {{ interest_form.non_field_errors }}
+        {{ interest_form.expected_revision }}
+        {% for field in interest_form.confirmation_fields %}
+          <div class="mb-3">{{ field.as_field_group }}</div>
+        {% endfor %}
+        {% if interest_form.opening_items %}
+          <details class="mb-3" {% if interest_form.is_bound %}open{% endif %}>
+            <summary>Use the accepted balance for future payoff estimates</summary>
+            <p class="small text-muted mt-2">Enter the known amounts for each item as of the date above. Interest months follow the original loan date. Include interest through the confirmation date in the outstanding amount you confirm. Leave these fields blank if the item amounts are unknown.</p>
+            {% for item, fields in interest_form.opening_groups %}
+              <fieldset class="border rounded p-3 mb-2">
+                <legend class="float-none w-auto px-1 fs-6 mb-0">{{ item.description }}</legend>
+                <p class="small text-muted mb-2">{{ item.get_metal_display }} · Original principal {{ item.allocated_principal|indian_money }}</p>
+                {% for field in fields %}
+                  <div class="mb-2">{{ field.as_field_group }}</div>
+                {% endfor %}
+              </fieldset>
+            {% endfor %}
+          </details>
+        {% endif %}
         <button class="btn btn-outline-primary" type="submit">Confirm interest</button>
       </form>
       {% endif %}
     </div>
   </details>
+  {% endif %}
   {% if can_record_payment %}
-  <details class="card mb-4" {% if selected_action == 'payment' or posted_action == 'payment' %}open{% endif %}><summary id="payment-action" class="card-header fw-semibold">Record payment</summary><div class="card-body"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="payment">{{ payment_form.as_p }}<button class="btn btn-primary" type="submit">Record payment</button></form></div></details>
+  <details class="card mb-4" {% if selected_action == 'payment' or posted_action == 'payment' %}open{% endif %}>
+    <summary id="payment-action" class="card-header fw-semibold">Record payment</summary>
+    <div class="card-body">
+      <p class="small text-muted">{% if auction_shortfall %}Record what the customer paid toward the remaining auction debt.{% else %}<a href="?tab=payments&amp;action=payoff#payoff-action">Check interest for the payment date</a> before collecting. Enter what the customer paid toward each amount.{% endif %}</p>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="payment">{{ payment_form.as_p }}<button class="btn btn-primary" type="submit">Record payment</button></form>
+    </div>
+  </details>
   {% endif %}
   {% if can_close %}
-  <details class="card mb-4" {% if selected_action == 'close' or posted_action == 'close' %}open{% endif %}>
+  <details class="card mb-4" {% if selected_action == 'close' or selected_action == 'agent' or posted_action == 'close' or posted_action == 'close-agent' or posted_action == 'close-lost-ticket' or posted_action == 'close-representative' or posted_action == 'close-assignment' or posted_action == 'close-ownership' %}open{% endif %}>
     <summary id="close-action" class="card-header fw-semibold">{% if balance.total_due %}Collect and release{% else %}Close and return collateral{% endif %}</summary>
     <div class="card-body">
       <p class="fw-semibold mb-1">Amount to collect {{ balance.total_due|indian_money }}</p>
+      {% if open_auction %}<p class="alert alert-warning">Auction {{ open_auction.auction_number }} is open. Before taking payment or returning collateral, confirm the pledge is unsold and has been removed from sale.</p>{% endif %}
       <p class="mb-2">Principal {{ balance.principal_outstanding|indian_money }} &middot; Interest {{ balance.interest_outstanding|indian_money }} &middot; Fees {{ balance.fees_outstanding|indian_money }}</p>
       <p class="small text-muted">Review any interest due through the release date. <a href="?tab=payments&amp;action=payoff#payoff-action">Check payoff or confirm interest</a> before collecting.</p>
+      <p>Borrower collecting <strong>{{ loan.borrower.display_name }}</strong></p>
+      <p class="small text-muted">Refer agent collection, a deceased borrower, a missing ticket, or a disputed claim to the owner.</p>
       <form method="post">{% csrf_token %}<input type="hidden" name="action" value="close">{{ closure_form.as_p }}<button class="btn btn-primary" type="submit">{% if balance.total_due %}Confirm payment and release{% else %}Confirm release{% endif %}</button></form>
+      {% if can_manage_release_hold %}
+        <details id="agent-handover" class="mt-3" {% if selected_action == 'agent' or agent_closure_form.is_bound %}open{% endif %}>
+          <summary>Release to an agent with a signed declaration</summary>
+          <p class="small text-muted mt-2">Keep the signed declaration with the business records and enter its reference here.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="close-agent">
+            {{ agent_closure_form.as_p }}
+            <button class="btn btn-primary" type="submit">Confirm agent handover</button>
+          </form>
+        </details>
+        <details class="mt-3" {% if lost_ticket_closure_form.is_bound %}open{% endif %}>
+          <summary>Release to the borrower after a lost or destroyed ticket</summary>
+          <p class="small text-muted mt-2">Keep the signed declaration with the business records. If another person claims the right to redeem and holds the ticket, <a href="?tab=payments&amp;action=hold#release-hold">record a release hold</a> and resolve the claim first.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="close-lost-ticket">
+            {{ lost_ticket_closure_form.as_p }}
+            <button class="btn btn-primary" type="submit">Confirm borrower handover</button>
+          </form>
+        </details>
+        <details class="mt-3" {% if representative_closure_form.is_bound %}open{% endif %}>
+          <summary>Release to a legal representative after the borrower’s death</summary>
+          <p class="small text-muted mt-2">Check the pawn ticket and keep the supporting documents with the business records. Record either the competent civil court’s order authorizing redemption or both the prescribed declaration made before a magistrate or judge and the executed indemnity bond with at least one accepted surety.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="close-representative">
+            {{ representative_closure_form.as_p }}
+            <button class="btn btn-primary" type="submit">Confirm representative handover</button>
+          </form>
+        </details>
+        <details class="mt-3" {% if assignment_closure_form.is_bound %}open{% endif %}>
+          <summary>Release to an assignee</summary>
+          <p class="small text-muted mt-2">Keep the assignee’s prescribed notice with the business records. Verify the borrower’s confirmation or the prescribed notice sent by registered post. If the borrower objects, <a href="?tab=payments&amp;action=hold#release-hold">record a release hold</a> and resolve it before handover.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="close-assignment">
+            {{ assignment_closure_form.as_p }}
+            <button class="btn btn-primary" type="submit">Confirm assignee handover</button>
+          </form>
+        </details>
+        <details class="mt-3" {% if ownership_closure_form.is_bound %}open{% endif %}>
+          <summary>Release to a person claiming ownership</summary>
+          <p class="small text-muted mt-2">Use this when someone says the pledge was pawned without their knowledge or permission. Keep the signed declaration and proof of posted notices. <a href="?tab=payments&amp;action=hold#release-hold">Record a release hold</a> while a notice is outstanding or a written objection is unresolved. This action returns the entire pledge.</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="close-ownership">
+            {{ ownership_closure_form.as_p }}
+            <fieldset class="mb-3">
+              <legend class="h6">Notice to {{ loan.borrower.display_name }}</legend>
+              {{ ownership_borrower_notice.as_p }}
+            </fieldset>
+            {{ ownership_claimant_notices.management_form }}
+            {{ ownership_claimant_notices.non_form_errors }}
+            {% for notice in ownership_claimant_notices %}
+              <fieldset class="mb-3">
+                <legend class="h6">Notice to another claimant</legend>
+                {{ notice.as_p }}
+              </fieldset>
+            {% endfor %}
+            <button class="btn btn-outline-secondary" type="submit" name="add_claimant_notice" value="1" formnovalidate>Add another claimant’s notice</button>
+            <button class="btn btn-primary" type="submit">Confirm ownership handover</button>
+          </form>
+        </details>
+      {% endif %}
     </div>
   </details>
   {% endif %}
   {% endif %}
 
-  <section id="payments" class="card mb-4"><div class="card-body"><h2 class="h5">Payments</h2><div class="table-responsive"><table class="table"><thead><tr><th>Date</th><th>Principal</th><th>Interest</th><th>Fees</th><th>Status</th><th></th></tr></thead><tbody>{% for payment in payments %}<tr><td>{{ payment.payment_date|date:'d/m/Y' }}</td><td>{{ payment.principal_paid }}</td><td>{{ payment.interest_paid }}</td><td>{{ payment.fees_paid }}</td><td>{{ payment.get_status_display }}</td><td>{% if can_void_payment and payment.status == 'RECORDED' and loan.state == 'ACTIVE' %}<details><summary>Void payment</summary><form method="post" action="{% url 'workspace_loans:current_state_payment_void' request.workspace.slug loan.pk payment.pk %}">{% csrf_token %}<input type="hidden" name="expected_revision" value="{{ balance.revision }}"><input class="form-control form-control-sm mb-1" name="reason" required maxlength="500" aria-label="Void reason"><button class="btn btn-sm btn-outline-danger" type="submit">Void</button></form></details>{% endif %}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">No payments recorded.</td></tr>{% endfor %}</tbody></table></div></div></section>
+  <section id="payments" class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5">Payments</h2>
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr><th>Date</th><th>Principal</th><th>Interest</th><th>Fees</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {% for payment in payments %}
+              <tr>
+                <td class="text-nowrap">
+                  {{ payment.payment_date|date:'d/m/Y' }}
+                  <a class="d-block" href="{% url 'workspace_loans:current_state_payment_receipt' request.workspace.slug loan.pk payment.pk %}">
+                    {% if payment.status == 'VOID' %}Voided receipt{% else %}Receipt{% endif %}
+                  </a>
+                </td>
+                <td>{{ payment.principal_paid }}</td>
+                <td>{{ payment.interest_paid }}</td>
+                <td>{{ payment.fees_paid }}</td>
+                <td>{{ payment.get_status_display }}</td>
+                <td>
+                  {% if can_void_payment and payment.status == 'RECORDED' and loan.state == 'ACTIVE' and payment.pk not in auction_payment_ids %}
+                    <details>
+                      <summary>Void payment</summary>
+                      <form method="post" action="{% url 'workspace_loans:current_state_payment_void' request.workspace.slug loan.pk payment.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="expected_revision" value="{{ balance.revision }}">
+                        <input class="form-control form-control-sm mb-1" name="reason" required maxlength="500" aria-label="Void reason">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Void</button>
+                      </form>
+                    </details>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="text-muted">No payments recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
   </div>
   <div {% if active_tab != 'overview' %}hidden{% endif %}>

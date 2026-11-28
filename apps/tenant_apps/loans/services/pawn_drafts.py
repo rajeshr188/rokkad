@@ -7,15 +7,22 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 
 from apps.orgs.models import Company
 from .action_access import require_loan_action, require_workspace_action
 from apps.tenant_apps.loans.domain import (
     CollateralMetal,
     LoanProductVersionStatus,
+    LoanRepaymentStructure,
     PawnLoanEventKind,
     PawnLoanState,
 )
+from apps.tenant_apps.loans.domain.agreed_interest import (
+    INTEREST_TERM_FIELDS,
+    normalize_agreed_interest_terms,
+)
+from apps.tenant_apps.loans.domain.collateral_economics import weighted_monthly_rate
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanLicense,
@@ -55,6 +62,7 @@ class CollateralDraftInput:
     quantity: int | None = 1
     interest_rate_override: Decimal | None = None
     interest_override_reason: str = ""
+    agreed_monthly_rate: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -74,6 +82,11 @@ class CreatePawnDraftCommand:
     defer_approval_checks: bool = False
     use_recorded_terms: bool = False
     confirm_ltv_exception: bool = False
+    current_settings: bool = False
+    agreed_interest_terms: dict | None = None
+    advance_interest_deducted: Decimal | None = None
+    fees_deducted_at_payout: Decimal | None = None
+    payout_review: str | None = None
 
 
 @dataclass(frozen=True)
@@ -210,6 +223,7 @@ def _create_pawn_draft(
         command.product_version_id,
         command.loan_date,
         command.tenure_months,
+        recorded_terms=command.use_recorded_terms,
     )
     assert_series_can_issue(
         series, as_of_date=command.loan_date if command.use_recorded_terms else None
@@ -247,8 +261,21 @@ def _create_pawn_draft(
             ltv_override_reason=command.ltv_override_reason,
             for_preparation=command.defer_approval_checks,
             confirm_ltv_exception=command.confirm_ltv_exception,
+            current_settings=command.current_settings,
         )
     )
+    if command.payout_review is not None:
+        from .current_state_payout_review import require_payout_review
+
+        require_payout_review(
+            command.payout_review,
+            resolved,
+            workspace_id=workspace_id,
+            series_id=series.pk,
+            loan_date=command.loan_date,
+            actor_id=actor.pk,
+            submission_id=submission_id,
+        )
     if resolved and resolved.confirmed_ltv_exception:
         command = replace(
             command,
@@ -256,6 +283,21 @@ def _create_pawn_draft(
             ltv_override_reason="Confirmed above the policy limit at loan entry.",
         )
     principal_amount, monthly_interest_rate = _aggregate_terms(command, resolved)
+    interest_terms = (
+        command.agreed_interest_terms if command.use_recorded_terms else None
+    )
+    advance_interest_deducted = fees_deducted_at_payout = None
+    if command.use_recorded_terms:
+        advance_interest_deducted = command.advance_interest_deducted
+        fees_deducted_at_payout = command.fees_deducted_at_payout
+    if command.current_settings and resolved is not None:
+        interest_terms = {
+            name: getattr(resolved.economic_policy, name)
+            for name in INTEREST_TERM_FIELDS
+        }
+        if command.loan_date == timezone.localdate():
+            advance_interest_deducted = resolved.economics.advance_interest
+            fees_deducted_at_payout = resolved.economics.deducted_fees
     if command.use_recorded_terms:
         allocations = [item.allocated_principal for item in command.collateral]
         if not allocations or any(
@@ -270,7 +312,18 @@ def _create_pawn_draft(
             raise PawnDraftError(
                 "Use the agreed monthly rate and principal for earlier entry."
             )
+        rates = [item.agreed_monthly_rate for item in command.collateral]
+        if any(
+            rate is None or not rate.is_finite() or not 0 <= rate <= 100
+            for rate in rates
+        ):
+            raise PawnDraftError(
+                "Enter the agreed monthly interest rate for every collateral item, including zero when applicable."
+            )
         principal_amount = sum(allocations, Decimal("0"))
+        monthly_interest_rate = weighted_monthly_rate(
+            zip(allocations, rates, strict=True), principal=principal_amount
+        )
     loan = PawnLoan(
         creation_submission_id=submission_id,
         workspace_id=workspace_id,
@@ -285,6 +338,9 @@ def _create_pawn_draft(
         monthly_interest_rate=monthly_interest_rate,
         loan_date=command.loan_date,
         tenure_months=command.tenure_months,
+        agreed_interest_terms=normalize_agreed_interest_terms(interest_terms),
+        advance_interest_deducted=advance_interest_deducted,
+        fees_deducted_at_payout=fees_deducted_at_payout,
         created_by=actor,
         updated_by=actor,
         ltv_override_ratio=command.ltv_override_ratio,
@@ -588,7 +644,9 @@ def _setup_for_workspace(*, workspace_id, license_id, series_id):
     return license, series
 
 
-def _active_product_version(workspace_id, product_version_id, loan_date, tenure_months):
+def _active_product_version(
+    workspace_id, product_version_id, loan_date, tenure_months, *, recorded_terms=False
+):
     try:
         version = LoanProductVersion.objects.select_related("product").get(
             pk=product_version_id,
@@ -600,11 +658,22 @@ def _active_product_version(workspace_id, product_version_id, loan_date, tenure_
         raise PawnDraftError(
             "Product version must be active in the current workspace."
         ) from exc
-    if version.available_from and loan_date < version.available_from:
+    applicable_date = timezone.localdate() if recorded_terms else loan_date
+    if version.available_from and applicable_date < version.available_from:
         raise PawnDraftError("Product version is not yet available on the loan date.")
-    if version.available_until and loan_date > version.available_until:
+    if version.available_until and applicable_date > version.available_until:
         raise PawnDraftError("Product version is no longer available on the loan date.")
-    if (
+    if recorded_terms:
+        if (
+            version.repayment_structure
+            != LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value
+        ):
+            raise PawnDraftError("Earlier entry supports flexible pawn loans.")
+        if (
+            loan_date.year * 12 + loan_date.month - 1 + tenure_months
+        ) // 12 > date.max.year:
+            raise PawnDraftError("Enter an agreed tenure with a valid maturity date.")
+    elif (
         not version.minimum_tenor_months
         <= int(tenure_months)
         <= version.maximum_tenor_months
@@ -647,13 +716,15 @@ def _validated_collateral(loan, inputs, *, resolved=None, use_recorded_terms=Fal
                     else (tranche.allocated_principal if tranche is not None else None)
                 ),
                 monthly_interest_rate=(
-                    loan.monthly_interest_rate
+                    item.agreed_monthly_rate
                     if use_recorded_terms
                     else (
                         tranche.monthly_interest_rate if tranche is not None else None
                     )
                 ),
-                interest_rate_policy=rate_policy,
+                interest_rate_policy=(
+                    rate_policy if rate_policy and rate_policy.pk else None
+                ),
             )
             if model.pk is not None:
                 model._state.adding = False
@@ -677,6 +748,7 @@ def _resolve_new_economics(
     ltv_override_reason="",
     for_preparation=False,
     confirm_ltv_exception=False,
+    current_settings=False,
 ):
     allocations = [item.allocated_principal for item in collateral]
     if not any(value is not None for value in allocations):
@@ -705,6 +777,7 @@ def _resolve_new_economics(
         ltv_override_reason=ltv_override_reason,
         for_preparation=for_preparation,
         confirm_ltv_exception=confirm_ltv_exception,
+        current_settings=current_settings,
     )
 
 

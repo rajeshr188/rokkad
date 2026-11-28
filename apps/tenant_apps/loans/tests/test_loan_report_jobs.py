@@ -201,9 +201,15 @@ class LoanReportJobTests(TransactionTestCase):
                 "apps.tenant_apps.loans.web.reports.get_owner_report",
                 side_effect=AssertionError("synchronous full statement"),
             ),
+            patch(
+                "apps.tenant_apps.loans.web.reports.get_pawn_report_page",
+                side_effect=AssertionError("synchronous portfolio summary"),
+            ),
         ):
-            response = self.client.get(screen, {"section": "monthly_business"})
-            self.assertContains(response, "Prepare report")
+            for section in ("monthly_business", "summary"):
+                with self.subTest(section=section):
+                    response = self.client.get(screen, {"section": section})
+                    self.assertContains(response, "Prepare report")
         with workspace_context(self.workspace.pk):
             self.assertFalse(m.LoanReportJob.objects.exists())
         prepare = reverse(

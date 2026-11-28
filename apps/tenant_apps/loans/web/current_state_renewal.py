@@ -3,7 +3,6 @@ from decimal import Decimal
 from django import forms
 from django.core import signing
 from django.core.exceptions import ValidationError
-from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -11,10 +10,15 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
-from apps.tenant_apps.loans.models import LoanProductVersion, LoanSeries
+from apps.tenant_apps.loans.models import LoanSeries
 from apps.tenant_apps.loans.services.current_state_renewal import (
     preview_current_state_renewal,
     renew_current_state_loan,
+)
+
+
+from apps.tenant_apps.loans.services.product_catalog import (
+    current_state_product_version,
 )
 
 
@@ -23,7 +27,6 @@ class TopUpRenewalForm(forms.Form):
         min_value=Decimal("0.01"), max_digits=18, decimal_places=2, label="Gross top-up"
     )
     series = forms.ModelChoiceField(queryset=LoanSeries.objects.none())
-    product = forms.ModelChoiceField(queryset=LoanProductVersion.objects.none())
     tenure_months = forms.IntegerField(min_value=1, max_value=600)
 
     def __init__(self, *args, loan, **kwargs):
@@ -31,7 +34,6 @@ class TopUpRenewalForm(forms.Form):
             *args,
             initial={
                 "series": loan.series_id,
-                "product": loan.product_version_id,
                 "tenure_months": loan.tenure_months,
             },
             **kwargs,
@@ -45,20 +47,6 @@ class TopUpRenewalForm(forms.Form):
             license__issued_on__lte=today,
             license__expires_on__gte=today,
         ).select_related("license")
-        self.fields["product"].queryset = (
-            LoanProductVersion.objects.filter(
-                workspace_id=loan.workspace_id,
-                product__is_active=True,
-                status="ACTIVE",
-                repayment_structure__in=(
-                    "SINGLE_PAYMENT_BULLET",
-                    "FLEXIBLE_PARTIAL_PAYMENT",
-                ),
-            )
-            .filter(Q(available_from__isnull=True) | Q(available_from__lte=today))
-            .filter(Q(available_until__isnull=True) | Q(available_until__gte=today))
-            .select_related("product")
-        )
         for field in self.fields.values():
             field.widget.attrs["class"] = (
                 "form-select"
@@ -80,10 +68,12 @@ def current_state_renewal(request, loan):
         terms = {
             "top_up": form.cleaned_data["top_up"],
             "series_id": form.cleaned_data["series"].pk,
-            "product_version_id": form.cleaned_data["product"].pk,
             "tenure_months": form.cleaned_data["tenure_months"],
         }
         try:
+            terms["product_version_id"] = current_state_product_version(
+                loan.workspace_id, timezone.localdate()
+            ).pk
             if request.POST.get("action") == "renew":
                 if request.POST.get("confirmed") != "on":
                     raise ValueError("Confirm the settlement and retained collateral.")
@@ -92,7 +82,10 @@ def current_state_renewal(request, loan):
                     salt="current-state-renewal",
                     max_age=900,
                 )
-                if signed["loan"] != loan.pk:
+                if (
+                    signed["loan"] != loan.pk
+                    or signed.get("product_version") != terms["product_version_id"]
+                ):
                     raise ValueError("Review this loan before confirming renewal.")
                 renewal = renew_current_state_loan(
                     loan.pk,
@@ -107,7 +100,11 @@ def current_state_renewal(request, loan):
                 )
             review = preview_current_state_renewal(loan, actor=request.user, **terms)
             token = signing.dumps(
-                {"loan": loan.pk, "revision": review.revision},
+                {
+                    "loan": loan.pk,
+                    "revision": review.revision,
+                    "product_version": terms["product_version_id"],
+                },
                 salt="current-state-renewal",
             )
         except signing.BadSignature:

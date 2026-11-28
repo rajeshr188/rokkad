@@ -13,6 +13,7 @@
   <div class="col-md-3"><button class="btn btn-primary" type="submit">{% translate "View report" %}</button></div>
   {% if section == 'statements' %}<div class="col-12"><label class="form-label" for="statement-search">{% translate "Find a borrower by name, code or phone" %}</label><input class="form-control" type="search" name="q" id="statement-search" value="{{ query }}"></div>{% endif %}
   {% if owner_form %}
+  {% if section == 'daily' %}<div class="col-12 small text-body-secondary">The report date selects the business day. Recorded date shows when each entry was saved in this Workspace.</div>{% endif %}
   {% if section == 'monthly_business' %}<div class="col-12 small text-body-secondary">Choose any date in the month. The statement compares that calendar month with the previous month; the current month runs through today.</div>{% endif %}
   {% if section == 'cash_daybook' or section == 'owner_exceptions' %}<div class="col-md-4"><label class="form-label" for="{{ owner_form.from_date.id_for_label }}">From date</label>{{ owner_form.from_date }}<div class="form-text">Defaults to the first day of the report month.</div></div>{% endif %}
   {% if section == 'upcoming_maturities' %}<div class="col-md-4"><label class="form-label" for="{{ owner_form.horizon.id_for_label }}">Maturity horizon</label>{{ owner_form.horizon }}</div>{% endif %}

@@ -319,7 +319,7 @@ use their dedicated importer; old layout-only ZIPs keep the advanced importer.
 | --- | --- | --- |
 | Native loan ticket | Eligible approved agreement → Print loan ticket | Yes; first official issue retains its exact PDF |
 | Imported loan preview / imported copy | Eligible frozen, reconciled opening evidence; separate labeled actions | Resolves ticket layout/paper; not a fabricated native approval or original issued PDF |
-| Repayment receipt | Recorded eligible repayment event | Configurable document layout; not the ticket paper/copy profile |
+| Repayment receipt | Recorded current-state payment or eligible legacy repayment event | Current-state Payments uses a retained fixed-format PDF with payer, register, payment date, actual amounts and space for signatures. Legacy event receipts use the configurable document layout. |
 | Release memo | Recorded release | Configurable document layout |
 | Renewal agreement/memo | Recorded renewal | Configurable document layout |
 | Auction notice / recovery memo | Eligible notice/auction/recovery source | Configurable document layout; separate statutory steps remain separate |

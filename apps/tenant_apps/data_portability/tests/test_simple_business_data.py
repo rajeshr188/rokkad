@@ -12,7 +12,17 @@ from django.test import override_settings
 from django.urls import reverse
 
 from apps.tenant_apps.data_portability.simple_business_data import (
+    LOAN_INTEREST_POSITION_COLUMNS,
+    LOAN_BORROWER_HANDOVER_COLUMNS,
+    LOAN_AGENT_HANDOVER_COLUMNS,
+    LOAN_LOST_TICKET_HANDOVER_COLUMNS,
+    LOAN_REPRESENTATIVE_HANDOVER_COLUMNS,
+    LOAN_ASSIGNMENT_HANDOVER_COLUMNS,
+    LOAN_OWNERSHIP_HANDOVER_COLUMN,
+    LOAN_RELEASE_HOLD_COLUMNS,
+    LOAN_PAYOUT_COLUMNS,
     SHEETS,
+    SimpleBusinessExportError,
     export_simple_business_data,
 )
 from apps.tenant_apps.data_portability.models import SimpleBusinessWorkbookJob
@@ -86,6 +96,28 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
         self.assertEqual(row[values["fees_outstanding"]], 3)
         self.assertEqual(PawnLoanCurrentBalance.objects.get(pk=balance.pk).revision, 1)
 
+    def test_export_requests_retry_if_payment_changes_balance_during_export(self):
+        balance = sync_current_balance_shadow(
+            self.loan.pk, as_of_date=self.today, actor=self.actor
+        )
+
+        def change_balance(_workspace_id):
+            PawnLoanCurrentBalance.objects.filter(pk=balance.pk).update(
+                revision=balance.revision + 1,
+            )
+            return ()
+
+        with (
+            patch(
+                "apps.tenant_apps.data_portability.simple_business_data._payment_rows",
+                side_effect=change_balance,
+            ),
+            self.assertRaisesMessage(
+                SimpleBusinessExportError, "A loan balance changed"
+            ),
+        ):
+            self.workbook()
+
     def test_owner_text_cannot_become_a_spreadsheet_formula(self):
         self.loan.borrower.display_name = "=2+2"
         self.loan.borrower.save(update_fields=("display_name", "updated_at"))
@@ -104,6 +136,24 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
         self.assertEqual(preview.counts["Collateral"], 1)
         self.assertEqual(preview.counts["Payments"], 0)
         self.assertEqual(preview.counts["Rates"], 1)
+        self.loan.refresh_from_db()
+        self.assertIsNone(self.loan.agreed_interest_terms)
+        self.assertIsNone(self.loan.advance_interest_deducted)
+        row = preview.rows["Loans"][0]
+        self.assertEqual(
+            row["interest_method"], self.loan.policy_snapshot.interest_method
+        )
+        self.assertEqual(
+            row["advance_interest_periods"],
+            self.loan.disbursal_snapshot.advance_interest_periods,
+        )
+        self.assertEqual(
+            row["advance_interest_deducted"],
+            self.loan.disbursal_snapshot.advance_interest,
+        )
+        self.assertEqual(
+            row["fees_deducted_at_payout"], self.loan.disbursal_snapshot.deducted_fees
+        )
 
     def test_preview_rejects_formulas_and_missing_references(self):
         workbook = Workbook()
@@ -327,6 +377,57 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             LoanNumberSequence.objects.get(document_kind="PAWN_LOAN").next_number, 1
         )
 
+    def test_workbook_restores_numeric_ticket_without_advancing_legacy_counter(self):
+        sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
+        sequence.chronological = True
+        sequence.save(update_fields=("chronological",))
+        apply_simple_business_data(
+            self.workbook(), config=self.config, actor=self.actor
+        )
+        loan = PawnLoan.objects.get()
+        self.assertEqual((loan.loan_number, loan.sequence_number), ("PL-00007", 7))
+        self.assertEqual(loan.loan_date, self.today)
+        exported = preview_simple_business_data(
+            export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+        )
+        exported_loan = exported.rows["Loans"][0]
+        self.assertEqual(exported_loan["loan_number"], loan.loan_number)
+        workbook_key = f"loan:{loan.pk}"
+        self.assertEqual(exported_loan["loan_id"], workbook_key)
+        self.assertEqual(exported.rows["Collateral"][0]["loan_id"], workbook_key)
+        self.assertEqual(exported.rows["Payments"][0]["loan_id"], workbook_key)
+        self.assertEqual(exported_loan["loan_date"].date(), loan.loan_date)
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, 1)
+
+    def test_chronological_historical_preview_and_apply_reject_batch_inversions(self):
+        sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
+        sequence.chronological = True
+        sequence.save(update_fields=("chronological",))
+        config = replace(self.config, historical=True)
+        valid = self.workbook(historical=True)
+        workbook = load_workbook(BytesIO(valid))
+        first = [cell.value for cell in workbook["Loans"][2]]
+        first[0:2] = ["L-2", "PL-00008"]
+        first[4] = self.today - timedelta(days=1)
+        workbook["Loans"].append(first)
+        output = BytesIO()
+        workbook.save(output)
+        for action in (preview_historical_business_data, apply_simple_business_data):
+            with self.assertRaisesMessage(
+                SimpleBusinessImportError, "Reconcile tickets 7 and 8"
+            ):
+                action(output.getvalue(), config=config, actor=self.actor)
+        self.assertFalse(PawnLoan.objects.exists())
+        self.assertFalse(Party.objects.exists())
+        preview_historical_business_data(valid, config=config, actor=self.actor)
+        apply_simple_business_data(valid, config=config, actor=self.actor)
+        self.assertEqual(PawnLoan.objects.get().sequence_number, 7)
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, 1)
+
     def test_apply_allocates_public_ids_independently_of_workbook_row_ids(self):
         content = self.workbook()
         preview = preview_simple_business_data(content)
@@ -398,6 +499,10 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(sequence.next_number, 8)
 
     def test_restore_keeps_imported_closed_positions_without_agreement_or_release(self):
+        from apps.tenant_apps.loans.selectors.series_chronology import (
+            inventory_series_chronology,
+        )
+
         workbook = load_workbook(BytesIO(self.workbook()))
         sheet = workbook["Loans"]
         archived = dict.fromkeys(SHEETS["Loans"])
@@ -424,6 +529,16 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertTrue(loan.is_imported_closed_position)
         self.assertIsNone(loan.product_version_id)
         self.assertIsNone(loan.loan_date)
+        inventory = inventory_series_chronology(self.tenant.pk)
+        self.assertEqual(inventory["counts"]["missing_issue_date"], 1)
+        self.assertIn(
+            {
+                "kind": "missing_issue_date",
+                "series_id": loan.series_id,
+                "loan_id": loan.pk,
+            },
+            inventory["issues"],
+        )
         self.assertIsNone(loan.principal_amount)
         self.assertIsNone(loan.monthly_interest_rate)
         self.assertIsNone(loan.tenure_months)
@@ -508,13 +623,298 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(row["allocated_principal"], 300)
         self.assertEqual(row["monthly_interest_rate"], 3)
 
+    def test_workbook_validates_and_restores_agreed_interest_rules(self):
+        workbook = load_workbook(BytesIO(self.workbook()))
+        sheet = workbook["Loans"]
+        columns = SHEETS["Loans"]
+        terms = {
+            "interest_method": "COMPOUND",
+            "minimum_first_month": False,
+            "partial_month_method": "SLAB",
+            "partial_month_cutoff_days": 12,
+            "partial_month_lower_fraction": "0.5",
+            "capitalization_interval_periods": 6,
+            "rounding_method": "PER_ACCRUAL_PERIOD",
+            "currency_quantum": "0.01",
+            "advance_interest_periods": 0,
+        }
+        for key, value in terms.items():
+            sheet.cell(row=2, column=columns.index(key) + 1).value = value
+        sheet.cell(
+            row=2, column=columns.index("advance_interest_deducted") + 1
+        ).value = 0
+        sheet.cell(row=2, column=columns.index("fees_deducted_at_payout") + 1).value = (
+            1.2345
+        )
+        period_cell = sheet.cell(
+            row=2, column=columns.index("advance_interest_periods") + 1
+        )
+        period_cell.value = 1.5
+        invalid = BytesIO()
+        workbook.save(invalid)
+        with self.assertRaisesMessage(
+            SimpleBusinessImportError, "must be a whole number"
+        ):
+            preview_simple_business_data(invalid.getvalue())
+        self.assertFalse(PawnLoan.objects.exists())
+
+        period_cell.value = 0
+        content = BytesIO()
+        workbook.save(content)
+        apply_simple_business_data(
+            content.getvalue(), config=self.config, actor=self.actor
+        )
+        loan = PawnLoan.objects.get()
+        self.assertEqual(loan.agreed_interest_terms, terms)
+        self.assertEqual(loan.advance_interest_deducted, 0)
+        self.assertEqual(loan.fees_deducted_at_payout, Decimal("1.2345"))
+        exported = preview_simple_business_data(
+            export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+        )
+        self.assertEqual({key: exported.rows["Loans"][0][key] for key in terms}, terms)
+        self.assertEqual(exported.rows["Loans"][0]["advance_interest_deducted"], 0)
+        self.assertEqual(exported.rows["Loans"][0]["fees_deducted_at_payout"], 1.2345)
+
+    def test_previous_workbook_leaves_calculation_rules_unknown(self):
+        from apps.tenant_apps.loans.domain.agreed_interest import INTEREST_TERM_FIELDS
+
+        workbook = load_workbook(BytesIO(self.workbook()))
+        sheet = workbook["Loans"]
+        added_columns = (
+            len(INTEREST_TERM_FIELDS)
+            + len(LOAN_PAYOUT_COLUMNS)
+            + len(LOAN_INTEREST_POSITION_COLUMNS)
+            + len(LOAN_RELEASE_HOLD_COLUMNS)
+            + len(LOAN_BORROWER_HANDOVER_COLUMNS)
+            + len(LOAN_AGENT_HANDOVER_COLUMNS)
+            + len(LOAN_LOST_TICKET_HANDOVER_COLUMNS)
+            + len(LOAN_REPRESENTATIVE_HANDOVER_COLUMNS)
+            + len(LOAN_ASSIGNMENT_HANDOVER_COLUMNS)
+            + 1
+        )
+        sheet.delete_cols(len(SHEETS["Loans"]) - added_columns + 1, added_columns)
+        workbook["Payments"].delete_cols(len(SHEETS["Payments"]))
+        content = BytesIO()
+        workbook.save(content)
+        apply_simple_business_data(
+            content.getvalue(), config=self.config, actor=self.actor
+        )
+        self.assertIsNone(PawnLoan.objects.get().agreed_interest_terms)
+        self.assertEqual(PawnLoanPayment.objects.get().paid_by, "")
+
+    def test_restored_part_paid_loan_keeps_payoff_and_item_priority(self):
+        from apps.tenant_apps.loans.domain.monthly_contract import anniversary
+        from apps.tenant_apps.loans.services.current_state_payoff import (
+            suggest_current_state_interest,
+        )
+
+        workbook = load_workbook(BytesIO(self.workbook()))
+        workbook["Payments"].cell(
+            2, SHEETS["Payments"].index("paid_by") + 1, "Recorded payer"
+        )
+        for key, value in {
+            "interest_method": "SIMPLE",
+            "minimum_first_month": True,
+            "partial_month_method": "FULL_MONTH",
+            "rounding_method": "PER_ACCRUAL_PERIOD",
+            "currency_quantum": "0.01",
+            "advance_interest_periods": 2,
+            "advance_interest_deducted": 28,
+            "interest_recognized_through": self.today,
+            "interest_rounding_carry": "0",
+        }.items():
+            workbook["Loans"].cell(2, SHEETS["Loans"].index(key) + 1, value)
+
+        sheet = workbook["Collateral"]
+        first = dict(
+            zip(
+                SHEETS["Collateral"],
+                next(sheet.iter_rows(min_row=2, values_only=True)),
+                strict=True,
+            )
+        )
+        gold = first | {
+            "allocated_principal": 300,
+            "monthly_interest_rate": 2,
+            "principal_allocation_order": 1,
+            "remaining_principal": 300,
+            "period_start_principal": 300,
+            "advance_interest_remaining": 6,
+        }
+        silver = gold | {
+            "collateral_id": str(uuid.uuid4()),
+            "description": "Silver chain",
+            "metal": "SILVER",
+            "allocated_principal": 200,
+            "monthly_interest_rate": 4,
+            "principal_allocation_order": 2,
+            "remaining_principal": 150,
+            "period_start_principal": 200,
+            "advance_interest_remaining": 8,
+        }
+        sheet.delete_rows(2)
+        for item in (silver, gold):
+            sheet.append([item[name] for name in SHEETS["Collateral"]])
+        remaining = sheet.cell(2, SHEETS["Collateral"].index("remaining_principal") + 1)
+        remaining.value = 149
+        invalid = BytesIO()
+        workbook.save(invalid)
+        with self.assertRaisesMessage(SimpleBusinessImportError, "do not reconcile"):
+            apply_simple_business_data(
+                invalid.getvalue(), config=self.config, actor=self.actor
+            )
+        self.assertFalse(PawnLoan.objects.exists())
+        remaining.value = 150
+        content = BytesIO()
+        workbook.save(content)
+        apply_simple_business_data(
+            content.getvalue(), config=self.config, actor=self.actor
+        )
+
+        loan = PawnLoan.objects.get()
+        self.assertEqual(
+            list(loan.collateral_items.order_by("pk").values_list("metal", flat=True)),
+            ["GOLD", "SILVER"],
+        )
+        balance = loan.current_balance
+        self.assertEqual(
+            suggest_current_state_interest(
+                loan, balance, payoff_date=anniversary(self.today, 3)
+            ),
+            Decimal("10"),
+        )
+        self.assertEqual(loan.current_state_payments.get().principal_paid, 50)
+        self.assertEqual(loan.current_state_payments.get().paid_by, "Recorded payer")
+        exported = preview_simple_business_data(
+            export_simple_business_data(workspace_id=self.tenant.pk)
+        )
+        original_position, _ = preview_simple_business_data(
+            content.getvalue()
+        ).interest_positions["L-1"]
+        restored_position, _ = exported.interest_positions[f"loan:{loan.pk}"]
+        self.assertEqual(restored_position, original_position)
+        self.assertEqual(exported.rows["Payments"][0]["paid_by"], "Recorded payer")
+
+    def test_restore_preserves_pending_interest_review(self):
+        workbook = load_workbook(BytesIO(self.workbook()))
+        index = SHEETS["Loans"].index("interest_review_required") + 1
+        workbook["Loans"].cell(2, index, True)
+        workbook["Loans"].cell(
+            2, SHEETS["Loans"].index("release_hold_reference") + 1, "Authority order 17"
+        )
+        workbook["Loans"].cell(
+            2, SHEETS["Loans"].index("release_hold_reason") + 1, "Delivery restricted"
+        )
+        content = BytesIO()
+        workbook.save(content)
+        apply_simple_business_data(
+            content.getvalue(), config=self.config, actor=self.actor
+        )
+        balance = PawnLoanCurrentBalance.objects.get()
+        self.assertTrue(balance.interest_review_required)
+        self.assertEqual(balance.release_hold_reference, "Authority order 17")
+        self.assertIsNone(balance.interest_position)
+        exported = preview_simple_business_data(
+            export_simple_business_data(workspace_id=self.tenant.pk)
+        )
+        self.assertIs(exported.rows["Loans"][0]["interest_review_required"], True)
+        self.assertEqual(
+            exported.rows["Loans"][0]["release_hold_reason"], "Delivery restricted"
+        )
+
     def test_restore_can_save_a_release_with_no_valuation_snapshot(self):
         self._assert_release_round_trip(returned_at=native.timezone.now())
 
     def test_restore_preserves_date_only_collateral_return(self):
         self._assert_release_round_trip(returned_at=None)
 
-    def _assert_release_round_trip(self, *, returned_at):
+    def test_restore_preserves_agent_declaration_reference(self):
+        self._assert_release_round_trip(returned_at=None, agent=True)
+
+    def test_restore_preserves_lost_ticket_declaration_and_security(self):
+        self._assert_release_round_trip(returned_at=None, lost_ticket=True)
+
+    def test_restore_preserves_representative_court_order(self):
+        self._assert_release_round_trip(
+            returned_at=None,
+            representative={
+                "name": "Legal collector",
+                "court_order_reference": "Order R-23",
+            },
+        )
+
+    def test_restore_preserves_representative_declaration_and_bond(self):
+        self._assert_release_round_trip(
+            returned_at=None,
+            representative={
+                "name": "Legal collector",
+                "declaration_reference": "Declaration R-24",
+                "bond_reference": "Bond R-25",
+            },
+        )
+
+    def test_restore_preserves_assignment_confirmation(self):
+        self._assert_release_round_trip(
+            returned_at=None,
+            assignment={
+                "name": "Assignee",
+                "assignment_notice_reference": "Assignment A-20",
+                "borrower_confirmation_reference": "Confirmation A-21",
+            },
+        )
+
+    def test_restore_preserves_assignment_registered_post(self):
+        self._assert_release_round_trip(
+            returned_at=None,
+            assignment={
+                "name": "Assignee",
+                "assignment_notice_reference": "Assignment A-20",
+                "registered_post_reference": "Postal receipt A-22",
+                "posted_on": (self.today - timedelta(days=17)).isoformat(),
+                "expected_delivery_on": (self.today - timedelta(days=15)).isoformat(),
+            },
+        )
+
+    def test_restore_preserves_ownership_notices(self):
+        self._assert_release_round_trip(
+            returned_at=None,
+            ownership={
+                "name": "Ownership claimant",
+                "declaration_reference": "Declaration O-21",
+                "borrower_notice": {
+                    "registered_post_reference": "Post O-22",
+                    "posted_on": (self.today - timedelta(days=24)).isoformat(),
+                    "expected_delivery_on": (
+                        self.today - timedelta(days=22)
+                    ).isoformat(),
+                },
+                "claimant_notices": [
+                    {
+                        "recipient": "Other claimant",
+                        "registered_post_reference": "Post O-23",
+                        "posted_on": (self.today - timedelta(days=17)).isoformat(),
+                        "expected_delivery_on": (
+                            self.today - timedelta(days=15)
+                        ).isoformat(),
+                    }
+                ],
+            },
+        )
+
+    def _assert_release_round_trip(
+        self,
+        *,
+        returned_at,
+        agent=False,
+        lost_ticket=False,
+        representative=None,
+        assignment=None,
+        ownership=None,
+    ):
+        import json
+
         workbook = load_workbook(BytesIO(self.workbook()))
         loan_columns = SHEETS["Loans"]
         values = {
@@ -530,6 +930,42 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             "release_interest_amount": 13,
             "release_fee_amount": 5,
         }
+        if ownership:
+            values.update(
+                {
+                    LOAN_OWNERSHIP_HANDOVER_COLUMN: json.dumps(ownership),
+                    "loan_date": self.today - timedelta(days=25),
+                }
+            )
+        elif assignment:
+            values.update(
+                {
+                    f"release_assignment_{field}": value
+                    for field, value in assignment.items()
+                }
+            )
+        elif representative:
+            values.update(
+                {
+                    f"release_representative_{field}": value
+                    for field, value in representative.items()
+                }
+            )
+        elif agent:
+            values |= {
+                "release_agent_name": "Recorded agent",
+                "release_agent_declaration_reference": "Paper declaration 22",
+            }
+        elif returned_at is None:
+            values |= {
+                "release_borrower_collector_name": "Borrower when released",
+                "release_borrower_collector_code": "C-1",
+            }
+        if lost_ticket:
+            values |= {
+                "release_lost_ticket_declaration_reference": "Declaration L-20",
+                "release_lost_ticket_security_reference": "Security L-21",
+            }
         for field, value in values.items():
             workbook["Loans"].cell(
                 row=2, column=loan_columns.index(field) + 1
@@ -561,17 +997,31 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         loan = PawnLoan.objects.get()
         release = loan.releases.get()
         self.assertEqual(release.release_number, "R-00002")
-        self.assertEqual(
-            release.valuation_snapshot,
-            (
-                {}
-                if returned_at
-                else {
-                    "profile": "simple-business-data-release/1",
-                    "date_precision": "DAY",
+        borrower = {"name": "Borrower when released", "party_code": "C-1"}
+        if lost_ticket:
+            borrower.update(
+                lost_ticket_declaration_reference="Declaration L-20",
+                lost_ticket_security_reference="Security L-21",
+            )
+        snapshot = {}
+        if returned_at is None:
+            snapshot.update(
+                profile="simple-business-data-release/1", date_precision="DAY"
+            )
+            if ownership:
+                snapshot["ownership_handover"] = ownership
+            elif assignment:
+                snapshot["assignment_handover"] = assignment
+            elif representative:
+                snapshot["representative_handover"] = representative
+            elif agent:
+                snapshot["agent_handover"] = {
+                    "name": "Recorded agent",
+                    "declaration_reference": "Paper declaration 22",
                 }
-            ),
-        )
+            else:
+                snapshot["borrower_handover"] = borrower
+        self.assertEqual(release.valuation_snapshot, snapshot)
         self.assertEqual(release.items.get().valuation_snapshot, {})
         self.assertEqual(release.items.get().returned_at, returned_at)
         self.assertEqual(release.settlement_amount, Decimal("468"))
@@ -586,6 +1036,31 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(row["release_principal_amount"], 450)
         self.assertEqual(row["release_interest_amount"], 13)
         self.assertEqual(row["release_fee_amount"], 5)
+        self.assertEqual(
+            row.get("release_borrower_collector_name"),
+            "Borrower when released" if "borrower_handover" in snapshot else None,
+        )
+        self.assertEqual(
+            row.get("release_agent_declaration_reference"),
+            "Paper declaration 22" if agent else None,
+        )
+        self.assertEqual(
+            row.get("release_lost_ticket_declaration_reference"),
+            "Declaration L-20" if lost_ticket else None,
+        )
+        self.assertEqual(
+            row.get("release_lost_ticket_security_reference"),
+            "Security L-21" if lost_ticket else None,
+        )
+        for column in (
+            *LOAN_REPRESENTATIVE_HANDOVER_COLUMNS,
+            *LOAN_ASSIGNMENT_HANDOVER_COLUMNS,
+        ):
+            self.assertEqual(row.get(column), values.get(column))
+        if ownership:
+            self.assertEqual(json.loads(row[LOAN_OWNERSHIP_HANDOVER_COLUMN]), ownership)
+        else:
+            self.assertIsNone(row.get(LOAN_OWNERSHIP_HANDOVER_COLUMN))
         collateral_row = exported.rows["Collateral"][0]
         self.assertEqual(collateral_row["release_item_number"], "R-00002")
         self.assertEqual(
@@ -681,6 +1156,323 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         second_sequence.refresh_from_db()
         self.assertEqual(second_sequence.next_number, 13)
 
+    def test_restore_matches_equal_printed_tickets_to_their_own_collateral_and_payments(
+        self,
+    ):
+        second_series = LoanSeries.objects.create(
+            workspace=self.tenant, license=self.license, name="Second", code="B"
+        )
+        sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
+        sequence.chronological = True
+        sequence.save(update_fields=("chronological",))
+        LoanNumberSequence.objects.create(
+            workspace=self.tenant,
+            series=second_series,
+            document_kind="PAWN_LOAN",
+            prefix=sequence.prefix,
+            width=sequence.width,
+            maximum_number=sequence.maximum_number,
+            chronological=True,
+        )
+        workbook = load_workbook(BytesIO(self.workbook()))
+        columns = SHEETS["Loans"]
+        first = dict(zip(columns, (cell.value for cell in workbook["Loans"][2])))
+        first.update(
+            license_number=self.license.license_number,
+            series_code=self.series.code,
+            product_code=self.product.product.code,
+            product_version=self.product.version,
+        )
+        for column, name in enumerate(columns, 1):
+            workbook["Loans"].cell(2, column).value = first[name]
+        second = first | {
+            "loan_id": "L-2",
+            "series_code": second_series.code,
+            "principal_outstanding": 475,
+        }
+        workbook["Loans"].append([second[name] for name in columns])
+        for sheet, description, value in (
+            ("Collateral", "description", "Second register ring"),
+            ("Payments", "principal_paid", 25),
+        ):
+            columns = SHEETS[sheet]
+            second_row = dict(zip(columns, (cell.value for cell in workbook[sheet][2])))
+            second_row.update(
+                {columns[0]: str(uuid.uuid4()), "loan_id": "L-2", description: value}
+            )
+            workbook[sheet].append([second_row[name] for name in columns])
+
+        output = BytesIO()
+        workbook.save(output)
+        apply_simple_business_data(
+            output.getvalue(),
+            config=SimpleBusinessImportConfig(workspace_id=self.tenant.pk),
+            actor=self.actor,
+        )
+        loan = PawnLoan.objects.get(series=second_series)
+        original = PawnLoan.objects.get(series=self.series)
+        self.assertEqual(loan.sequence_number, 7)
+        self.assertEqual(loan.loan_number, original.loan_number)
+        self.assertEqual(
+            loan.collateral_items.get().description, "Second register ring"
+        )
+        self.assertEqual(PawnLoanPayment.objects.get(loan=loan).principal_paid, 25)
+        self.assertEqual(PawnLoanPayment.objects.get(loan=original).total_paid, 50)
+        exported = preview_simple_business_data(
+            export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+        )
+        self.assertEqual(len({row["loan_id"] for row in exported.rows["Loans"]}), 2)
+
+    def test_representative_workbook_round_trips_between_prepared_workspaces(self):
+        from apps.orgs.models import Company, Membership
+        from apps.tenant_apps.loans.selectors.series_chronology import (
+            read_ticket_register,
+        )
+        from apps.tenancy.context import without_workspace_context, workspace_context
+
+        def prepare_registers(workspace, license):
+            for code in ("A", "B"):
+                series, _ = LoanSeries.objects.get_or_create(
+                    workspace=workspace,
+                    license=license,
+                    code=code,
+                    defaults={"name": f"Register {code}"},
+                )
+                for kind, prefix in (("PAWN_LOAN", "PL-"), ("PAWN_LOAN_RELEASE", "R-")):
+                    LoanNumberSequence.objects.update_or_create(
+                        workspace=workspace,
+                        series=series,
+                        document_kind=kind,
+                        defaults={
+                            "prefix": prefix,
+                            "width": 5,
+                            "maximum_number": 10000,
+                            "chronological": kind == "PAWN_LOAN" and code == "B",
+                        },
+                    )
+
+        def append(sheet, values):
+            workbook[sheet].append([values.get(field) for field in SHEETS[sheet]])
+
+        prepare_registers(self.tenant, self.license)
+        workbook = load_workbook(BytesIO(self.workbook()))
+
+        def first_row(sheet):
+            return dict(
+                zip(
+                    SHEETS[sheet],
+                    next(workbook[sheet].iter_rows(min_row=2, values_only=True)),
+                )
+            )
+
+        append(
+            "Customers",
+            first_row("Customers")
+            | {
+                "customer_id": "C-2",
+                "customer_code": "C-2",
+                "display_name": "Second borrower",
+                "primary_phone": "9999999998",
+            },
+        )
+        active = first_row("Loans") | {
+            "license_number": self.license.license_number,
+            "series_code": "A",
+            "product_code": self.product.product.code,
+            "product_version": self.product.version,
+        }
+        workbook["Loans"].delete_rows(2)
+        append("Loans", active)
+        earlier = self.today - timedelta(days=3)
+        append(
+            "Loans",
+            active
+            | {
+                "loan_id": "L-2",
+                "series_code": "B",
+                "customer_id": "C-2",
+                "loan_date": earlier,
+                "monthly_interest_rate": 3,
+                "principal_outstanding": 475,
+            },
+        )
+        append(
+            "Loans",
+            active
+            | {
+                "loan_id": "L-3",
+                "series_code": "B",
+                "loan_number": "PL-00008",
+                "status": "CLOSED",
+                "principal_outstanding": 0,
+                "interest_outstanding": 0,
+                "fees_outstanding": 0,
+                "release_number": "R-00002",
+                "release_date": self.today,
+                "release_is_full_release": True,
+                "release_settlement_amount": 500,
+                "release_principal_amount": 500,
+                "release_interest_amount": 0,
+                "release_fee_amount": 0,
+            },
+        )
+        append(
+            "Loans",
+            {
+                "loan_id": "L-4",
+                "license_number": self.license.license_number,
+                "series_code": "A",
+                "loan_number": "PL-00006",
+                "status": "CLOSED",
+                "customer_id": "C-1",
+                "principal_outstanding": 0,
+                "interest_outstanding": 0,
+                "fees_outstanding": 0,
+                "position_date": self.today,
+                "imported_closed_position": True,
+            },
+        )
+        item = first_row("Collateral")
+        append(
+            "Collateral",
+            item
+            | {
+                "collateral_id": str(uuid.uuid4()),
+                "loan_id": "L-2",
+                "description": "Silver ring",
+                "metal": "SILVER",
+            },
+        )
+        append(
+            "Collateral",
+            item
+            | {
+                "collateral_id": str(uuid.uuid4()),
+                "loan_id": "L-3",
+                "custody_state": "WITH_CUSTOMER",
+                "release_item_number": "R-00002",
+            },
+        )
+        payment = first_row("Payments")
+        append(
+            "Payments",
+            payment
+            | {
+                "payment_id": str(uuid.uuid4()),
+                "loan_id": "L-2",
+                "principal_paid": 25,
+            },
+        )
+        append(
+            "Payments",
+            payment
+            | {
+                "payment_id": str(uuid.uuid4()),
+                "loan_id": "L-3",
+                "principal_paid": 500,
+            },
+        )
+        buffer = BytesIO()
+        workbook.save(buffer)
+        apply_simple_business_data(
+            buffer.getvalue(), config=self.config, actor=self.actor
+        )
+
+        def exported(workspace):
+            return export_simple_business_data(
+                workspace_id=workspace.pk, as_of_date=self.today
+            )
+
+        source = exported(self.tenant)
+        owner_role = self.actor.memberships.get(company=self.tenant).role
+        with without_workspace_context():
+            target = Company.objects.create(
+                name="Workbook rehearsal target",
+                owner=self.actor,
+                creator=self.actor,
+                schema_name="workbook-rehearsal-target",
+            )
+            Membership.objects.create(user=self.actor, company=target, role=owner_role)
+            with workspace_context(target.pk):
+                license = LoanLicense.objects.create(
+                    workspace=target,
+                    name="Main",
+                    license_number=self.license.license_number,
+                    issued_on=earlier,
+                    expires_on=self.today + timedelta(days=365),
+                )
+                prepare_registers(target, license)
+                product = _seed_default_loan_products()[0]
+                type(product).objects.filter(pk=product.pk).update(status="ACTIVE")
+                config = SimpleBusinessImportConfig(workspace_id=target.pk)
+                legacy_sequence = LoanNumberSequence.objects.get(
+                    workspace=target, series__code="A", document_kind="PAWN_LOAN"
+                )
+                legacy_sequence.chronological = True
+                legacy_sequence.save(update_fields=("chronological",))
+                with self.assertRaisesMessage(
+                    SimpleBusinessImportError,
+                    "The original issue date is required in a chronological register.",
+                ):
+                    apply_simple_business_data(source, config=config, actor=self.actor)
+                self.assertFalse(PawnLoan.objects.filter(workspace=target).exists())
+                self.assertFalse(Party.objects.filter(workspace=target).exists())
+                legacy_sequence.chronological = False
+                legacy_sequence.save(update_fields=("chronological",))
+                apply_simple_business_data(source, config=config, actor=self.actor)
+                restored = exported(target)
+                with self.assertRaises(SimpleBusinessImportError):
+                    apply_simple_business_data(source, config=config, actor=self.actor)
+                self.assertEqual(PawnLoan.objects.filter(workspace=target).count(), 4)
+                records = PawnLoan.objects.filter(workspace=target)
+                self.assertIsNone(records.get(loan_number="PL-00006").loan_date)
+                earlier_loan = records.get(series__code="B", loan_number="PL-00007")
+                self.assertEqual(earlier_loan.sequence_number, 7)
+                register = read_ticket_register(
+                    workspace_id=target.pk, series_id=earlier_loan.series_id
+                )
+                self.assertEqual(register.availability()["next_number"], 9)
+
+        def normalized(content):
+            rows = preview_simple_business_data(content).rows
+            borrowers = {
+                r["customer_id"]: r["customer_code"] for r in rows["Customers"]
+            }
+            loans = {
+                r["loan_id"]: (r["license_number"], r["series_code"], r["loan_number"])
+                for r in rows["Loans"]
+            }
+            for row in rows["Customers"]:
+                row.pop("customer_id")
+            for row in rows["Loans"]:
+                row["loan_id"] = loans[row["loan_id"]]
+                row["customer_id"] = borrowers[row["customer_id"]]
+            for sheet, key in (
+                ("Collateral", "collateral_id"),
+                ("Payments", "payment_id"),
+                ("Rates", "rate_id"),
+            ):
+                for row in rows[sheet]:
+                    row.pop(key)
+                    if "loan_id" in row:
+                        row["loan_id"] = loans[row["loan_id"]]
+            return {sheet: sorted(records, key=repr) for sheet, records in rows.items()}
+
+        source_rows = normalized(source)
+        self.assertEqual(
+            {sheet: len(records) for sheet, records in source_rows.items()},
+            {"Customers": 2, "Loans": 4, "Collateral": 3, "Payments": 3, "Rates": 1},
+        )
+        self.assertEqual(
+            sum(row["principal_outstanding"] for row in source_rows["Loans"]), 925
+        )
+        self.assertEqual(
+            sum(row["principal_paid"] for row in source_rows["Payments"]), 575
+        )
+        self.assertEqual(source_rows, normalized(restored))
+
     def test_restore_continues_after_the_highest_issued_live_number(self):
         sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
         sequence.starting_number = sequence.next_number = 5
@@ -758,6 +1550,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         response = client.post(export_url)
         self.assertEqual(response.status_code, 302)
         export_job = SimpleBusinessWorkbookJob.objects.get(operation="EXPORT")
+        self.assertEqual(export_job.parameters, {"auction_evidence": True})
         self.assertContains(client.get(response.url), "queued or processing")
         download_url = reverse(
             "workspace_portability:simple_business_download",

@@ -8,12 +8,13 @@ from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.utils import timezone
 
+from apps.orgs.access import resolve_workspace_access
 from apps.tenancy.context import workspace_context
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 
 from .access import require_access
 from .models import SimpleBusinessWorkbookJob
-from .simple_business_data import export_simple_business_data
+from .simple_business_data import SimpleBusinessExportError, export_simple_business_data
 from .simple_business_import import (
     MAX_FILE_BYTES,
     SimpleBusinessImportConfig,
@@ -25,11 +26,15 @@ from .simple_business_import import (
 JOB_LIFETIME = timedelta(hours=24)
 
 
-def require_workbook_access(workspace_id, actor, operation):
+def require_workbook_access(workspace_id, actor, operation, *, auction_evidence=False):
     if not settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED or not actor.is_active:
         raise PermissionDenied("Workbook exchange is unavailable.")
     exporting = operation == SimpleBusinessWorkbookJob.Operation.EXPORT
     workspace = require_access(workspace_id, actor, "export" if exporting else "commit")
+    if auction_evidence:
+        resolve_workspace_access(actor=actor, workspace=workspace).require(
+            "workspace.settings.manage"
+        )
     if not exporting and not current_state_lending_enabled(workspace):
         raise PermissionDenied(
             "Current-state lending is unavailable for this Workspace."
@@ -38,7 +43,7 @@ def require_workbook_access(workspace_id, actor, operation):
 
 
 def queue_workbook(*, workspace_id, actor, operation, config=None, content=b""):
-    require_workbook_access(workspace_id, actor, operation)
+    workspace = require_workbook_access(workspace_id, actor, operation)
     if operation not in SimpleBusinessWorkbookJob.Operation.values:
         raise ValueError("Select a supported workbook operation.")
     if operation != SimpleBusinessWorkbookJob.Operation.EXPORT:
@@ -46,13 +51,20 @@ def queue_workbook(*, workspace_id, actor, operation, config=None, content=b""):
             raise ValueError("Select the destination Workspace.")
         if not content or len(content) > MAX_FILE_BYTES:
             raise ValueError("Choose a workbook within the upload size limit.")
+        parameters = asdict(config)
+    else:
+        parameters = {
+            "auction_evidence": resolve_workspace_access(
+                actor=actor, workspace=workspace
+            ).can("workspace.settings.manage")
+        }
     try:
         with transaction.atomic():
             return SimpleBusinessWorkbookJob.objects.create(
                 workspace_id=workspace_id,
                 requested_by=actor,
                 operation=operation,
-                parameters=asdict(config) if config else {},
+                parameters=parameters,
                 workbook=content,
                 expires_at=timezone.now() + JOB_LIFETIME,
             )
@@ -67,9 +79,20 @@ def queue_workbook(*, workspace_id, actor, operation, config=None, content=b""):
 
 
 def _execute(job):
-    require_workbook_access(job.workspace_id, job.requested_by, job.operation)
+    auction_evidence = job.parameters.get("auction_evidence", False)
+    require_workbook_access(
+        job.workspace_id,
+        job.requested_by,
+        job.operation,
+        auction_evidence=auction_evidence,
+    )
     if job.operation == job.Operation.EXPORT:
-        return export_simple_business_data(workspace_id=job.workspace_id), {}
+        return (
+            export_simple_business_data(
+                workspace_id=job.workspace_id, include_auction_evidence=auction_evidence
+            ),
+            {},
+        )
     config = SimpleBusinessImportConfig(**job.parameters)
     if config.workspace_id != job.workspace_id:
         raise PermissionDenied("Workbook destination does not match its Workspace.")
@@ -126,7 +149,11 @@ def process_workbook_pass(*, workspace_id):
             with transaction.atomic():
                 workbook, counts = _execute(job)
                 connection.check_constraints()
-        except (PermissionDenied, SimpleBusinessImportError) as exc:
+        except (
+            PermissionDenied,
+            SimpleBusinessImportError,
+            SimpleBusinessExportError,
+        ) as exc:
             job.status = job.Status.FAILED
             job.message = str(exc)
             job.workbook = b""

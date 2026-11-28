@@ -1,0 +1,23 @@
+<form method="get" class="row g-3 align-items-end mb-4">
+  <input type="hidden" name="section" value="defaults">
+  {% for field in scope_form %}<div class="col-md-4">{% include "components/forms/accessible.html#field" %}</div>{% endfor %}
+  <div class="col-md-auto"><button class="btn btn-outline-secondary">View scope</button></div>
+</form>
+{% if current_defaults_form %}
+<form method="post" class="card card-body">
+  {% csrf_token %}
+  {{ current_defaults_form.revision }}
+  <h2 class="h5">Defaults for new loans</h2>
+  <p class="text-body-secondary">A blank licence or register field follows its broader default. Enter zero or select No to save that value explicitly.</p>
+  {% include "components/forms/accessible.html#errors" with form=current_defaults_form %}
+  <div class="row g-3">
+    {% for row in current_settings_rows %}
+    <div class="col-md-6">
+      {% include "components/forms/accessible.html#field" with field=row.field %}
+      <p class="small mb-0">{% if row.source %}Effective {{ row.value|default_if_none:'Unavailable' }} · {{ row.source }}{% else %}No default configured{% endif %}</p>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="mt-3"><button class="btn btn-primary" name="action" value="current_defaults">Save defaults</button></div>
+</form>
+{% endif %}

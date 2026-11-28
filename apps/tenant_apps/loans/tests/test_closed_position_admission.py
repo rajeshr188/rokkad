@@ -57,7 +57,7 @@ class ClosedPositionAdmissionTests(RecordedOriginationTests):
 
     def prepare_position(self):
         self.start_active_trial()
-        self.prepare_history()
+        self.prepare_history(seed_number="P-0001")
         self.document = dict(
             profile="loan-closed-position/1",
             source=dict(
@@ -308,6 +308,8 @@ class ClosedPositionAdmissionTests(RecordedOriginationTests):
         self.assertEqual(self.seq.next_number, 1)
 
     def test_known_original_terms_and_unknown_custody_remain_distinct(self):
+        from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
+
         self.document["loan"].update(
             original_date=self.day.isoformat(),
             closed_on=self.today.isoformat(),
@@ -330,6 +332,25 @@ class ClosedPositionAdmissionTests(RecordedOriginationTests):
                 collateral_item__loan=loan
             ).exists()
         )
+        report = pledge_book_report(
+            workspace=self.tenant,
+            actor=self.actor,
+            license_id=self.series.license_id,
+            series_id=self.series.pk,
+            start=self.day,
+            end=self.today,
+            cutoff=self.today,
+        )
+        (row,) = (row for row in report.entries if row["loan_id"] == loan.pk)
+        self.assertEqual(row["number"], "P-0010")
+        self.assertEqual(row["date"], self.day)
+        self.assertEqual(row["principal"], "Rs 10,000")
+        self.assertEqual(row["rates"], "Loan: 2% / month")
+        self.assertEqual(row["descriptions"], "Not recorded")
+        self.assertFalse(row["payments"])
+        self.assertFalse(row["recipients"])
+        self.assertIn("Recorded closed position", row["closures"])
+        self.assertTrue(row["blockers"])
 
     def test_stale_review_wrong_party_and_duplicate_number_roll_back(self):
         _, token = preview_closed_position(document=self.document, **self.mapping)
@@ -399,10 +420,22 @@ class ClosedPositionAdmissionTests(RecordedOriginationTests):
                 policy_snapshot_id=None,
             )
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
     def test_restricted_role_cannot_reopen_change_terms_add_events_or_forge_incomplete_position(
         self,
     ):
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            apply_chronological_backfill,
+            review_chronological_backfill,
+        )
+
+        self.document["loan"]["original_date"] = self.today.isoformat()
         loan, _, _ = self.admit_position()
+        loans = m.PawnLoan.objects.filter(pk=loan.pk)
+        original = loans.values().get()
         other_workspace = Company.objects.create(
             name="Other", schema_name=uuid4().hex, owner=self.actor, creator=self.actor
         )
@@ -423,6 +456,9 @@ class ClosedPositionAdmissionTests(RecordedOriginationTests):
                 dict(state="ACTIVE"),
                 dict(principal_amount=1),
                 dict(is_imported_closed_position=False),
+                dict(sequence_number=11),
+                dict(sequence_number=10, principal_amount=1),
+                dict(sequence_number=11, loan_number="P-0011"),
             ):
                 with (
                     self.subTest(values=values),
@@ -430,6 +466,18 @@ class ClosedPositionAdmissionTests(RecordedOriginationTests):
                     transaction.atomic(),
                 ):
                     m.PawnLoan.objects.filter(pk=loan.pk).update(**values)
+            review = review_chronological_backfill(self.series, minimum=1)
+            result = apply_chronological_backfill(
+                self.series,
+                minimum=1,
+                expected_digest=review["digest"],
+                actor=self.actor,
+            )
+            self.assertEqual(result["mapped_count"], 2)
+            self.assertEqual(loans.values().get(), dict(original, sequence_number=10))
+            self.assertEqual(read_position(loan), self.document)
+            with self.assertRaises(DatabaseError), transaction.atomic():
+                loans.update(sequence_number=None)
             with self.assertRaises(DatabaseError), transaction.atomic():
                 m.PawnLoanEvent.objects.create(
                     workspace=self.tenant,

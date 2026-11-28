@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 
+from apps.orgs.access import resolve_workspace_access
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     PawnLoan,
@@ -12,6 +13,11 @@ from apps.tenant_apps.loans.models import (
 )
 from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
 from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
+from apps.tenant_apps.loans.selectors.retained_agreement import (
+    original_payout_deductions,
+    retained_agreed_interest,
+    retained_payout,
+)
 from apps.tenant_apps.loans.services.current_balance_shadow import (
     shadow_fingerprint,
     shadow_values,
@@ -39,6 +45,9 @@ def activate_current_state_balance(
         raise CurrentStateActivationError("Activation requires its business date.")
 
     loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
+    resolve_workspace_access(actor=actor, workspace=loan.workspace).require(
+        "workspace.settings.manage"
+    )
     if loan.state != "ACTIVE":
         raise CurrentStateActivationError("Only an active loan can be activated.")
     try:
@@ -90,6 +99,21 @@ def activate_current_state_balance(
             )
 
     before_interest = shadow.interest_outstanding
+    payout = retained_payout(loan)
+    if payout is not None:
+        loan.agreed_interest_terms = (
+            loan.agreed_interest_terms or retained_agreed_interest(loan, payout)
+        )
+        loan.advance_interest_deducted, loan.fees_deducted_at_payout = (
+            original_payout_deductions(loan, payout)
+        )
+        loan.save(
+            update_fields=(
+                "agreed_interest_terms",
+                "advance_interest_deducted",
+                "fees_deducted_at_payout",
+            )
+        )
     shadow.interest_outstanding = accepted_interest
     shadow.source = PawnLoanCurrentBalance.Source.CURRENT_STATE
     shadow.revision += 1
@@ -119,6 +143,7 @@ def activate_current_state_balance(
             "recorded_interest_before": format(before_interest, "f"),
             "accepted_interest": format(accepted_interest, "f"),
             "projected_interest_materialized": format(position.projected_interest, "f"),
+            **({"retained_payout_snapshot_id": payout.pk} if payout else {}),
         },
     )
     return shadow

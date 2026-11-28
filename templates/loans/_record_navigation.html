@@ -1,0 +1,8 @@
+{% load i18n %}
+{% with view=request.resolver_match.url_name slug=request.workspace.slug %}
+<nav class="nav nav-pills flex-wrap gap-1 mb-3" aria-label="{% translate 'Loan records' %}">
+  <a class="nav-link{% if view == 'pawn_loan_list' or view == 'workspace_slug_loan_list' %} active{% endif %}"{% if view == 'pawn_loan_list' or view == 'workspace_slug_loan_list' %} aria-current="page"{% endif %} href="{% url 'workspace_slug_loan_list' slug %}">{% translate "Loans" %}</a>
+  <a class="nav-link{% if view == 'pawn_release_list' %} active{% endif %}"{% if view == 'pawn_release_list' %} aria-current="page"{% endif %} href="{% url 'workspace_loans:pawn_release_list' slug %}">{% translate "Releases" %}</a>
+  <a class="nav-link{% if view == 'pawn_collateral_list' %} active{% endif %}"{% if view == 'pawn_collateral_list' %} aria-current="page"{% endif %} href="{% url 'workspace_loans:pawn_collateral_list' slug %}">{% translate "Collateral" %}</a>
+</nav>
+{% endwith %}

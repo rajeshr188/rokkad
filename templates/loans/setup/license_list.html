@@ -1,14 +1,39 @@
 {% extends "base_tenant.html" %}
 {% load onboarding_tags %}
-{% load i18n %}
+{% load i18n loans_display %}
 {% block title %}{% translate "Loan setup" %}{% endblock %}
 {% block workspace_content %}
 {% setup_navigation_context as setup_journey %}{% include "components/setup/journey_navigation.html" %}
 <section class="setup-entry" hx-history="false">
   <div class="app-heading"><div><div class="app-eyebrow">{% translate "Branch readiness" %}</div><h1>{% translate "Loan setup" %}</h1><p>{% translate "Complete the business settings for new lending. Existing loans remain available for servicing under their saved terms." %}</p></div><a class="btn btn-outline-primary" {% url 'workspace_slug_loan_list' workspace_slug=request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Open existing loans" %}</a></div>
+  {% if current_setup %}
+  <nav class="d-flex flex-wrap gap-3 mb-3" aria-label="Loan setup sections">
+    <a href="#license-register">Licences &amp; numbering</a>
+    <a href="#lending-rules">Lending rules</a>
+    <a href="#counter-preferences">Counter preferences</a>
+  </nav>
+  <section class="card card-body mb-4" id="lending-rules">
+    <h2 class="h5">Lending rules</h2>
+    {% include "loans/setup/_current_register_terms.html" %}
+    <div class="d-flex flex-wrap gap-3">
+      <a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}">Manage lending defaults</a>
+      <a href="{% url 'workspace_rates:rate_list' request.workspace.slug %}">Metal buying prices</a>
+      <a href="{% url 'workspace_loans:pawn_risk_portfolio' request.workspace.slug %}">Loan Health</a>
+    </div>
+  </section>
+  <section class="card card-body mb-4" id="counter-preferences">
+    <h2 class="h5">Counter preferences</h2>
+    <div class="d-flex flex-wrap gap-3">
+      <a href="{% url 'workspace_loans:origination_settings' request.workspace.slug %}">Loan photos</a>
+      <a href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}">Pawn tickets</a>
+      <a href="{% url 'workspace_loans:document_print_profile_list' request.workspace.slug %}">Print profiles</a>
+    </div>
+  </section>
+  <details class="mb-4" {% if next_setup_step %}open{% endif %}><summary>Setup readiness</summary>
+  {% endif %}
   <section class="card card-body mb-4" aria-labelledby="setup-next-title">
     {% if next_setup_step %}<h2 id="setup-next-title" class="h5">{% translate "Next setup step" %}: {{ next_setup_step.title }}</h2><p>{{ next_setup_step.description }}</p><div><a class="btn btn-primary" href="{{ next_setup_step.action_url }}">{{ next_setup_step.action_label }}</a></div>
-    {% else %}<h2 id="setup-next-title" class="h5">{% translate "Continue to loan entry" %}</h2><p>{% translate "Review the evidence and printing checks below, then create a loan draft. Each loan validates its own date, metals and terms." %}</p>{% if can_create_loans %}<div><a class="btn btn-primary" {% url 'workspace_slug_loan_create' workspace_slug=request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Start first loan" %}</a></div>{% endif %}{% endif %}
+    {% else %}<h2 id="setup-next-title" class="h5">{% translate "Continue to loan entry" %}</h2>{% if current_setup %}<p>New Loan checks the payout date, collateral and applicable terms when you save.</p>{% else %}<p>{% translate "Review the evidence and printing checks below, then create a loan draft. Each loan validates its own date, metals and terms." %}</p>{% endif %}{% if can_create_loans %}<div><a class="btn btn-primary" {% url 'workspace_slug_loan_create' workspace_slug=request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Start first loan" %}</a></div>{% endif %}{% endif %}
   </section>
   {% partialdef checklist inline %}
   <section class="mb-4" aria-labelledby="first-loan-checklist-title"><h2 class="h5" id="first-loan-checklist-title">{% translate "First-loan setup checklist" %}</h2>
@@ -18,7 +43,8 @@
     </ol>
   </section>
   {% endpartialdef %}
-  <section class="card card-body mb-4"><h2 class="h5">{% translate "Before issuing customer copies" %}</h2><p>{% translate "Built-in documents are available. Custom layouts are optional. Review a sample and test your printer before handing documents to customers." %}</p><div class="d-flex flex-wrap gap-3"><a {% url 'workspace_loans:document_layout_list' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Review document layouts" %}</a><a {% url 'workspace_loans:document_print_profile_list' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Review print profiles" %}</a><a {% url 'workspace_slug_parties' workspace_slug=request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Manage borrowers" %}</a></div></section>
+  {% if current_setup %}</details>{% endif %}
+  {% if not current_setup %}<section class="card card-body mb-4"><h2 class="h5">{% translate "Before issuing customer copies" %}</h2><p>{% translate "Built-in documents are available. Custom layouts are optional. Review a sample and test your printer before handing documents to customers." %}</p><div class="d-flex flex-wrap gap-3"><a {% url 'workspace_loans:document_layout_list' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Review document layouts" %}</a><a {% url 'workspace_loans:document_print_profile_list' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Review print profiles" %}</a><a {% url 'workspace_slug_parties' workspace_slug=request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Manage borrowers" %}</a></div></section>{% endif %}
   <section id="license-register" aria-labelledby="license-register-title" tabindex="-1">
     <div class="d-flex flex-wrap gap-3 justify-content-between align-items-center mb-3"><h2 class="h5 mb-0" id="license-register-title">{% translate "License register" %}</h2><a class="btn btn-outline-primary" {% url 'workspace_loans:license_create' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Add license" %}</a></div>
     <p>{% translate "Expired, inactive and legacy-reference licenses cannot authorize new lending. Review missing evidence below." %}</p>

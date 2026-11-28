@@ -1,7 +1,7 @@
 """One browser form intent creates one loan, including its uploaded photographs."""
 
-from uuid import UUID, uuid4
 from dataclasses import replace
+from uuid import UUID, uuid4
 
 from django.core import signing
 from django.core.exceptions import PermissionDenied
@@ -30,7 +30,7 @@ def new_draft_submission(*, workspace, actor):
     )
 
 
-def _submission_id(token, *, workspace, actor):
+def draft_submission_id(token, *, workspace, actor):
     _authorize(workspace, actor)
     try:
         values = signing.loads(token or "", salt=SALT)
@@ -57,7 +57,7 @@ def _existing(workspace, actor, submission_id):
 def saved_draft_submission(*, workspace, actor, token):
     """Recover a completed save before revalidating now-stale form choices/files."""
     return _existing(
-        workspace, actor, _submission_id(token, workspace=workspace, actor=actor)
+        workspace, actor, draft_submission_id(token, workspace=workspace, actor=actor)
     )
 
 
@@ -69,7 +69,7 @@ def submit_new_draft(command, *, actor, token, photos=()):
     # the first transaction, then sees its committed loan. Failed saves roll back
     # the number and identity together; existing photo compensation remains used.
     workspace = Company.objects.select_for_update().get(pk=command.workspace_id)
-    submission_id = _submission_id(token, workspace=workspace, actor=actor)
+    submission_id = draft_submission_id(token, workspace=workspace, actor=actor)
     existing = _existing(workspace, actor, submission_id)
     if existing is not None:
         return existing, False
@@ -92,6 +92,8 @@ def submit_and_complete_new_loan(
     initial_interest=0,
     initial_fees=0,
     paper_loan_number="",
+    sequence_number=None,
+    payout_review="",
 ):
     """Create a loan and record its payout as one atomic user action."""
     from .loan_workflow import make_review, review_and_disburse
@@ -100,11 +102,13 @@ def submit_and_complete_new_loan(
     try:
         with transaction.atomic():
             if current_state:
-                command = replace(
-                    command,
-                    defer_approval_checks=False,
-                    use_recorded_terms=bool(paper_loan_number),
+                from .current_state_origination import prepare_current_state_draft
+
+                command = prepare_current_state_draft(
+                    command, paper_loan_number=paper_loan_number
                 )
+                if not command.use_recorded_terms:
+                    command = replace(command, payout_review=payout_review)
             loan, created = submit_new_draft(
                 command, actor=actor, token=token, photos=photos
             )
@@ -134,9 +138,12 @@ def submit_and_complete_new_loan(
                         actor=actor,
                         accepted_balance_date=accepted_balance_date,
                         accepted_principal=accepted_principal,
-                        interest=0 if initial_interest is None else initial_interest,
-                        fees=0 if initial_fees is None else initial_fees,
+                        interest=initial_interest,
+                        fees=initial_fees,
                         paper_loan_number=paper_loan_number,
+                        sequence_number=sequence_number,
+                        recorded_terms=command.use_recorded_terms
+                        and not paper_loan_number,
                     ),
                     True,
                 )

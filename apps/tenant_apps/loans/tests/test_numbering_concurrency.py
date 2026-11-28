@@ -7,8 +7,8 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
-from django.db import connections
-from django.test import TransactionTestCase
+from django.db import IntegrityError, connections, transaction
+from django.test import TransactionTestCase, override_settings
 
 from apps.orgs.models import Company, Membership, Role
 from apps.tenancy.context import workspace_context
@@ -140,6 +140,77 @@ class NumberingConcurrencyTests(TransactionTestCase):
             )
             self.assertTrue(model._meta.get_field("loan_number").null)
 
+    def test_numeric_identity_upgrade_preserves_issued_tickets_and_existing_counter(
+        self,
+    ):
+        from django.db.migrations.executor import MigrationExecutor
+
+        from apps.tenancy.testing import historical_migration_database
+        from apps.tenant_apps.loans.services.number_allocation import (
+            allocate_pawn_loan_number,
+        )
+
+        with workspace_context(self.tenant.pk):
+            for loan in self.loans:
+                loan.loan_number = allocate_pawn_loan_number(
+                    series=self.series, actor=self.owner
+                ).value
+                loan.save(update_fields=["loan_number"])
+            sequences = list(m.LoanNumberSequence.objects.all())
+        before = [("loans", "0113_current_state_dated_release")]
+        after = [("loans", "0114_pawnloan_sequence_number")]
+        with historical_migration_database(self, before, [*self.loans, *sequences]) as (
+            target,
+            old_apps,
+        ):
+            alias = target.alias
+            old_loans = old_apps.get_model("loans", "PawnLoan").objects.using(alias)
+            original = list(old_loans.order_by("pk").values())
+            counters = list(
+                old_apps.get_model("loans", "LoanNumberSequence")
+                .objects.using(alias)
+                .order_by("pk")
+                .values()
+            )
+            executor = MigrationExecutor(target)
+            executor.migrate(after)
+            apps = executor.loader.project_state(after).apps
+            loans = apps.get_model("loans", "PawnLoan").objects.using(alias)
+            self.assertEqual(
+                list(loans.order_by("pk").values()),
+                [dict(row, sequence_number=None) for row in original],
+            )
+            self.assertEqual(
+                list(
+                    apps.get_model("loans", "LoanNumberSequence")
+                    .objects.using(alias)
+                    .order_by("pk")
+                    .values()
+                ),
+                counters,
+            )
+
+            # Rehearse an explicit mapping of these fictional issued references.
+            first, second = [row["id"] for row in original]
+            loans.filter(pk=first).update(sequence_number=1)
+            for invalid in (0, 1):
+                with self.assertRaises(IntegrityError), transaction.atomic(using=alias):
+                    loans.filter(pk=second).update(sequence_number=invalid)
+            loans.filter(pk=second).update(sequence_number=2)
+            self.assertEqual(
+                list(
+                    loans.order_by("pk").values_list("loan_number", "sequence_number")
+                ),
+                [(row["loan_number"], i) for i, row in enumerate(original, 1)],
+            )
+            mapped = list(loans.order_by("pk").values())
+            scoped = [("loans", "0117_scope_pawn_ticket_references")]
+            executor = MigrationExecutor(target)
+            executor.migrate(scoped)
+            new_apps = executor.loader.project_state(scoped).apps
+            new_loans = new_apps.get_model("loans", "PawnLoan").objects.using(alias)
+            self.assertEqual(list(new_loans.order_by("pk").values()), mapped)
+
     _configured_setup = fixtures.PawnDraftUiTests._configured_setup
 
     def setUp(self):
@@ -206,6 +277,270 @@ class NumberingConcurrencyTests(TransactionTestCase):
                 3,
             )
             self.assertEqual(m.PawnLoanApprovalSnapshot.objects.count(), 2)
+
+    def test_simultaneous_current_state_issues_receive_distinct_numbers(self):
+        numbers = [
+            loan.loan_number for loan, _ in self.race(self.current_issue_calls())
+        ]
+        self.assertEqual(len(set(numbers)), 2)
+        with workspace_context(self.tenant.pk):
+            self.assertEqual(
+                m.PawnLoanCurrentBalance.objects.filter(
+                    loan__loan_number__in=numbers, loan__state="ACTIVE"
+                ).count(),
+                2,
+            )
+            self.assertEqual(
+                m.LoanNumberSequence.objects.get(
+                    series=self.series, document_kind="PAWN_LOAN"
+                ).next_number,
+                3,
+            )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_simultaneous_chronological_issues_use_stored_numbers_not_counter(self):
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            enable_chronological_tickets,
+        )
+
+        with workspace_context(self.tenant.pk):
+            sequence = enable_chronological_tickets(
+                self.series, minimum=101, actor=self.owner
+            )
+        original_counter = sequence.next_number
+        outcomes = self.race(self.current_issue_calls())
+        self.assertEqual({loan.sequence_number for loan, _ in outcomes}, {101, 102})
+        with workspace_context(self.tenant.pk):
+            sequence.refresh_from_db()
+            self.assertEqual(sequence.next_number, original_counter)
+
+    def current_issue_calls(self, *, same_token=False):
+        from apps.tenant_apps.loans.services.current_state_payout_review import (
+            payout_review_token,
+        )
+        from apps.tenant_apps.loans.services.draft_submissions import (
+            draft_submission_id,
+            new_draft_submission,
+            submit_and_complete_new_loan,
+        )
+        from apps.tenant_apps.loans.services.pawn_economics import (
+            resolve_pawn_draft_economics,
+        )
+
+        with workspace_context(self.tenant.pk):
+            tokens = [
+                new_draft_submission(workspace=self.tenant, actor=self.owner)
+                for _ in range(1 if same_token else 2)
+            ]
+        if same_token:
+            tokens *= 2
+        command = submissions.command(self)
+        with workspace_context(self.tenant.pk):
+            quote = resolve_pawn_draft_economics(
+                workspace_id=command.workspace_id,
+                license_id=command.license_id,
+                series_id=command.series_id,
+                as_of_date=command.loan_date,
+                collateral=command.collateral,
+                current_settings=True,
+            )
+            reviews = {
+                token: payout_review_token(
+                    quote,
+                    workspace_id=command.workspace_id,
+                    series_id=command.series_id,
+                    loan_date=command.loan_date,
+                    actor_id=self.owner.pk,
+                    submission_id=draft_submission_id(
+                        token, workspace=self.tenant, actor=self.owner
+                    ),
+                )
+                for token in set(tokens)
+            }
+
+        def issue(token):
+            return submit_and_complete_new_loan(
+                command,
+                actor=self.owner,
+                token=token,
+                effective_date=command.loan_date,
+                current_state=True,
+                payout_review=reviews[token],
+            )
+
+        return [lambda token=token: issue(token) for token in tokens]
+
+    def test_simultaneous_current_state_retry_issues_once(self):
+        outcomes = self.race(self.current_issue_calls(same_token=True))
+        self.assertEqual(outcomes[0][0].pk, outcomes[1][0].pk)
+        self.assertCountEqual([created for _, created in outcomes], [True, False])
+        with workspace_context(self.tenant.pk):
+            self.assertEqual(m.PawnLoanCurrentBalance.objects.count(), 1)
+            self.assertEqual(
+                m.LoanNumberSequence.objects.get(
+                    series=self.series, document_kind="PAWN_LOAN"
+                ).next_number,
+                2,
+            )
+
+    def test_numbering_preflight_previews_reconciled_register_without_writes(self):
+        import json
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        issue, _ = self.current_issue_calls()
+        with workspace_context(self.tenant.pk):
+            loan, _ = issue()
+            m.PawnLoan.objects.filter(pk=loan.pk).update(sequence_number=1)
+            sequence = m.LoanNumberSequence.objects.get(
+                series=self.series, document_kind="PAWN_LOAN"
+            )
+        output = StringIO()
+        call_command(
+            "check_pawn_series_chronology",
+            "--workspace-id",
+            str(self.tenant.pk),
+            "--series-id",
+            str(self.series.pk),
+            "--issue-date",
+            loan.loan_date.isoformat(),
+            stdout=output,
+        )
+        report = json.loads(output.getvalue())
+        self.assertEqual(report["number"], 2)
+        self.assertEqual(report["earliest_issue_date"], loan.loan_date.isoformat())
+        self.assertEqual(report["suggested_issue_date"], loan.loan_date.isoformat())
+        with workspace_context(self.tenant.pk):
+            sequence.refresh_from_db()
+            self.assertEqual(sequence.next_number, 2)
+            self.assertEqual(
+                m.PawnLoan.objects.filter(sequence_number__isnull=False).count(), 1
+            )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_reviewed_ticket_backfill_rejects_stale_book_and_preserves_issued_facts(
+        self,
+    ):
+        import json
+        from io import StringIO
+
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from apps.orgs.audit import AuditLog
+
+        arguments = (
+            "--workspace-id",
+            str(self.tenant.pk),
+            "--series-id",
+            str(self.series.pk),
+            "--minimum",
+            "1",
+        )
+
+        def review():
+            output = StringIO()
+            call_command("reconcile_pawn_ticket_register", *arguments, stdout=output)
+            return json.loads(output.getvalue())
+
+        def apply(digest, actor):
+            output = StringIO()
+            call_command(
+                "reconcile_pawn_ticket_register",
+                *arguments,
+                "--apply",
+                "--expected-digest",
+                digest,
+                "--actor-id",
+                str(actor.pk),
+                stdout=output,
+            )
+            return json.loads(output.getvalue())
+
+        issue, issue_more = self.current_issue_calls()
+        with workspace_context(self.tenant.pk):
+            first, _ = issue()
+        original = review()
+        self.assertEqual(original["tickets"][0]["reference"], first.loan_number)
+        self.assertIsNone(original["tickets"][0]["assigned"])
+        with workspace_context(self.tenant.pk):
+            second, _ = issue_more()
+            before = list(
+                m.PawnLoan.objects.filter(loan_number__isnull=False)
+                .order_by("pk")
+                .values()
+            )
+
+        with self.assertRaisesMessage(CommandError, "review does not match"):
+            apply(original["digest"], self.owner)
+        approved = review()
+        outsider = get_user_model().objects.create_user(username="review-outsider")
+        with self.assertRaises(CommandError):
+            apply(approved["digest"], outsider)
+        with workspace_context(self.tenant.pk):
+            self.assertFalse(
+                m.PawnLoan.objects.filter(sequence_number__isnull=False).exists()
+            )
+        result = apply(approved["digest"], self.owner)
+        self.assertEqual(result["mapped_count"], 2)
+        with workspace_context(self.tenant.pk):
+            numbers = {first.pk: 1, second.pk: 2}
+            self.assertEqual(
+                list(
+                    m.PawnLoan.objects.filter(loan_number__isnull=False)
+                    .order_by("pk")
+                    .values()
+                ),
+                [dict(row, sequence_number=numbers[row["id"]]) for row in before],
+            )
+            sequence = m.LoanNumberSequence.objects.get(
+                series=self.series, document_kind="PAWN_LOAN"
+            )
+            self.assertTrue(sequence.chronological)
+            self.assertEqual(sequence.next_number, 3)
+            audit = AuditLog.objects.get(
+                company=self.tenant, data__review_digest=approved["digest"]
+            )
+            self.assertEqual(audit.user_id, self.owner.pk)
+            self.assertEqual(audit.data["mapped_count"], 2)
+            next_issue, _ = self.current_issue_calls()
+            third, _ = next_issue()
+            self.assertEqual(third.sequence_number, 3)
+            sequence.refresh_from_db()
+            self.assertEqual(sequence.next_number, 3)
+
+    def test_exhausted_current_state_issue_leaves_no_partial_loan(self):
+        from apps.tenant_apps.loans.services.number_allocation import (
+            SequenceExhaustedError,
+        )
+
+        issue, retry = self.current_issue_calls()
+        with workspace_context(self.tenant.pk):
+            sequence = m.LoanNumberSequence.objects.get(
+                series=self.series, document_kind="PAWN_LOAN"
+            )
+            m.LoanNumberSequence.objects.filter(pk=sequence.pk).update(
+                next_number=sequence.maximum_number
+            )
+            loan, created = issue()
+            self.assertTrue(created)
+            self.assertEqual(
+                loan.loan_number,
+                f"{sequence.prefix}{sequence.maximum_number:0{sequence.width}d}",
+            )
+            count = m.PawnLoan.objects.count()
+            with self.assertRaises(SequenceExhaustedError):
+                retry()
+            self.assertEqual(m.PawnLoan.objects.count(), count)
+            self.assertEqual(m.PawnLoanCurrentBalance.objects.count(), 1)
+            sequence.refresh_from_db()
+            self.assertEqual(sequence.next_number, sequence.maximum_number + 1)
 
     def test_simultaneous_same_combined_confirmation_returns_one_number_and_payout(
         self,

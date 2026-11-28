@@ -32,22 +32,28 @@ def direct_entry_layout_context(request, form):
     result["direct_date_open"] = (
         bool(form["loan_date"].errors) or day != timezone.localdate()
     )
-    products = list(
-        form.fields["product_version"]
-        .queryset.filter(
-            Q(available_from__isnull=True) | Q(available_from__lte=day),
+    if form.recorded_terms:
+        return result
+    if not form.automatic_product:
+        products = list(
+            form.fields["product_version"]
+            .queryset.filter(
+                Q(available_from__isnull=True) | Q(available_from__lte=day),
+            )
+            .filter(Q(available_until__isnull=True) | Q(available_until__gte=day))[:2]
         )
-        .filter(Q(available_until__isnull=True) | Q(available_until__gte=day))[:2]
-    )
-    if len(products) == 1 and str(form["product_version"].value()) == str(
-        products[0].pk
-    ):
-        result.update(direct_product_compact=True, direct_selected_product=products[0])
+        if len(products) == 1 and str(form["product_version"].value()) == str(
+            products[0].pk
+        ):
+            result.update(
+                direct_product_compact=True, direct_selected_product=products[0]
+            )
     values = dict(
         workspace_id=request.loans_workspace.pk,
         license_id=series.license_id,
         series_id=series.pk,
         as_of_date=day,
+        current_settings=form.automatic_product,
     )
     try:
         policy = resolve_pawn_loan_economic_policy(**values)

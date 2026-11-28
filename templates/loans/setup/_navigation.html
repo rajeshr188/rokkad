@@ -8,7 +8,7 @@
   <a  {% url 'workspace_loans:pawn_economics_setup' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">Lending rules</a>
   {% if not single_loan_entry %}<a {% url 'workspace_loans:pawn_economics_setup' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}#workspace-entry-path">New loan path</a>{% endif %}
   <a {% url 'workspace_loans:origination_settings' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">Loan entry</a>
-  <a  {% url 'workspace_loans:loan_product_list' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">Loan products</a>
+  {% if not single_loan_entry %}<a  {% url 'workspace_loans:loan_product_list' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">Loan products</a>{% endif %}
   {% if request.workspace.owner_id == request.user.pk %}
     {% uses_business_workbook request.workspace as business_workbook %}
     {% if business_workbook %}

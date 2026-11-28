@@ -22,12 +22,22 @@ from apps.tenant_apps.loans.models import (
 )
 from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from .action_access import require_workspace_action
-from .current_state_closure import close_current_state_loan, release_custody_revision
+from .current_state_closure import (
+    ReleaseInterestConfirmationRequired,
+    check_current_state_release_readiness,
+    close_current_state_loan,
+    release_custody_revision,
+)
 from .pawn_release import preview_pawn_loan_full_release, release_pawn_loan_in_full
+from .pawn_auctions import open_pawn_loan_auction
 
 MAX_BATCH_LOANS = 20
 QUOTE_SALT = "loans.full-release-batch.v1"
 QUOTE_SECONDS = 600
+
+
+class AuctionClearanceRequired(ValueError):
+    pass
 
 
 def _authorize(workspace, actor):
@@ -80,15 +90,14 @@ def _loans(workspace, ids, *, lock=False):
 def _quote_row(loan, actor, *, effective_date):
     balance = getattr(loan, "current_balance", None)
     if balance and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE:
-        if loan.state != "ACTIVE":
-            raise ValueError("An active loan with a current balance is required.")
-        if effective_date < loan.loan_date or effective_date < balance.position_date:
-            raise ValueError(
-                "The settlement date cannot precede the loan or its recorded balance date."
-            )
         items = list(loan.collateral_items.all())
-        if not items or any(item.custody_state != "IN_VAULT" for item in items):
-            raise ValueError("All collateral must be in the vault before release.")
+        check_current_state_release_readiness(
+            loan, balance, items, effective_date=effective_date
+        )
+        if open_pawn_loan_auction(loan):
+            raise AuctionClearanceRequired(
+                "Confirm auction clearance on the individual release screen."
+            )
         if balance.total_due:
             require_workspace_action(loan.workspace, actor, "loan.repay")
         evidence = {
@@ -107,7 +116,7 @@ def _quote_row(loan, actor, *, effective_date):
         }
     if effective_date != timezone.localdate():
         raise ValueError(
-            "Use the completed-settlement option for an earlier legacy release."
+            "This loan has a legacy balance. Record its earlier settlement through the legacy release form."
         )
     quote = preview_pawn_loan_full_release(loan.pk, as_of_date=effective_date)
     if quote.blockers or quote.minimum_settlement is None:
@@ -157,7 +166,15 @@ def preview_release_batch(*, workspace, actor, loan_ids, effective_date=None):
     rows, signed_rows = [], []
     total = Decimal("0")
     for loan in _loans(workspace, _ids(loan_ids)):
-        row = {"loan": loan}
+        balance = getattr(loan, "current_balance", None)
+        row = {
+            "loan": loan,
+            "earlier_legacy_release": effective_date < today
+            and (
+                balance is None
+                or balance.source != PawnLoanCurrentBalance.Source.CURRENT_STATE
+            ),
+        }
         try:
             evidence, amounts = _quote_row(loan, actor, effective_date=effective_date)
             row.update(amounts)
@@ -165,6 +182,12 @@ def preview_release_batch(*, workspace, actor, loan_ids, effective_date=None):
             total += amounts["amount"]
         except PermissionDenied:
             row["error"] = "Payment permission is required to collect this balance."
+        except ReleaseInterestConfirmationRequired as exc:
+            row["error"] = str(exc)
+            row["needs_interest_confirmation"] = True
+        except AuctionClearanceRequired as exc:
+            row["error"] = str(exc)
+            row["needs_auction_clearance"] = True
         except (ValueError, ObjectDoesNotExist, ValidationError) as exc:
             row["error"] = str(exc)
         rows.append(row)
@@ -330,6 +353,10 @@ def complete_release_batch(
         row = quoted[loan.pk]
         release_key = f"batch:{request_key}:{loan.pk}"
         if "custody_revision" in row:
+            if not collector["collector_is_borrower"]:
+                raise ValueError(
+                    f"Review exceptional collection for loan {loan.loan_number} on its individual release screen."
+                )
             result = close_current_state_loan(
                 loan.pk,
                 actor=actor,
@@ -338,6 +365,7 @@ def complete_release_batch(
                 request_key=release_key,
                 expected_revision=row["revision"],
                 expected_custody_revision=row["custody_revision"],
+                paid_by=paid_by,
             )
         else:
             result = release_pawn_loan_in_full(

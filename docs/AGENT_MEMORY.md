@@ -15,6 +15,19 @@ approvals are not authority to repeat an operation.
 
 ## Current product direction
 
+- On 27 November the owner adopted the [unified Rokkad Cloud MVP roadmap](rokkad-mvp-unified-goal.md).
+  It governs implementation order and acceptance. Phase 1 replaces the earlier
+  automatic-only direction with editable number/date suggestions derived from
+  saved records. Existing numbering and policy paths remain compatibility until
+  replacements are verified. Phase 10 requires explicit owner acceptance of the
+  integrated MVP. Rokkad Local and unrelated capabilities stay separate.
+
+- Rokkad Cloud is the primary commercial investment. Aim for a dependable
+  pawn register that an owner can set up and run independently. Rokkad Local
+  remains an independent offline-first Android product. Use PledgeBook as a
+  simplicity reference. Prioritize verified counter workflows and a controlled
+  paid pilot. See [commercial readiness](plans/commercial-readiness.md).
+
 - The owner selected the [current-state lending architecture](adr/2026-11-21-current-state-lending-architecture.md)
   on 21 November. Ordinary Pawn is an owner-operated register, calculator,
   monitoring assistant, document system and portable store of accepted current

@@ -10,7 +10,15 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    KeepTogether,
+    PageBreak,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
 from apps.tenant_apps.loans.documents import PawnLoanDocumentProjectionBuilder
 from apps.tenant_apps.loans.documents.payloads import DocumentProjectionError
@@ -36,6 +44,12 @@ class PawnLoanDocumentResult:
 class PawnLoanDocumentService:
     """Public facade that projects source facts and renders the fixed layout."""
 
+    @staticmethod
+    def fixed_renderer_version(document_type):
+        if document_type == "release_memo":
+            return "fixed-pawn-release-v2"
+        return "fixed-pawn-v1"
+
     @classmethod
     def render_loan_ticket(cls, loan):
         return cls._project_and_render(
@@ -46,7 +60,9 @@ class PawnLoanDocumentService:
 
     @classmethod
     def render_loan_kfs_schedule(cls, loan):
-        return cls._project_and_render(PawnLoanDocumentProjectionBuilder.loan_kfs_schedule, loan)
+        return cls._project_and_render(
+            PawnLoanDocumentProjectionBuilder.loan_kfs_schedule, loan
+        )
 
     @classmethod
     def render_repayment_receipt(cls, event):
@@ -56,11 +72,15 @@ class PawnLoanDocumentService:
 
     @classmethod
     def render_release_memo(cls, release):
-        return cls._project_and_render(PawnLoanDocumentProjectionBuilder.release_memo, release)
+        return cls._project_and_render(
+            PawnLoanDocumentProjectionBuilder.release_memo, release
+        )
 
     @classmethod
     def render_auction_notice(cls, auction):
-        return cls._project_and_render(PawnLoanDocumentProjectionBuilder.auction_notice, auction)
+        return cls._project_and_render(
+            PawnLoanDocumentProjectionBuilder.auction_notice, auction
+        )
 
     @classmethod
     def render_auction_recovery_memo(cls, auction):
@@ -70,7 +90,9 @@ class PawnLoanDocumentService:
 
     @classmethod
     def render_renewal_memo(cls, renewal):
-        return cls._project_and_render(PawnLoanDocumentProjectionBuilder.renewal_memo, renewal)
+        return cls._project_and_render(
+            PawnLoanDocumentProjectionBuilder.renewal_memo, renewal
+        )
 
     @classmethod
     def _project_and_render(cls, builder, source, *, copy_labels=()):
@@ -84,13 +106,20 @@ class PawnLoanDocumentService:
     def render_payload(cls, payload, *, copy_labels=None):
         """Render an already validated projection with the standard fixed layout."""
         if copy_labels is None:
-            copy_labels = ("Original", "Duplicate") if payload.document_type == "loan_ticket" else ()
+            copy_labels = (
+                ("Original", "Duplicate")
+                if payload.document_type == "loan_ticket"
+                else ()
+            )
         pdf = cls._build_pdf(
             title=payload.title,
             details=payload.details,
             verification_id=payload.verification_id,
-            sections=tuple((section.heading, section.rows) for section in payload.sections),
+            sections=tuple(
+                (section.heading, section.rows) for section in payload.sections
+            ),
             copy_labels=copy_labels,
+            compact_release=payload.document_type == "release_memo",
         )
         return PawnLoanDocumentResult(
             payload.document_type,
@@ -117,8 +146,12 @@ class PawnLoanDocumentService:
         details,
         verification_id,
         sections=(),
-        signature_labels=("Borrower / customer signature", "Authorized pawnbroker signature"),
+        signature_labels=(
+            "Borrower / customer signature",
+            "Authorized pawnbroker signature",
+        ),
         copy_labels=(),
+        compact_release=False,
     ):
         buffer = io.BytesIO()
         document = SimpleDocTemplate(
@@ -139,60 +172,86 @@ class PawnLoanDocumentService:
                 story.append(PageBreak())
             story.extend([Paragraph(escape(title), styles["Title"]), Spacer(1, 4)])
             if copy_label:
-                story.extend([
-                    Paragraph(f"<b>{escape(copy_label)} copy</b>", styles["Heading3"]),
-                    Spacer(1, 6),
-                ])
+                story.extend(
+                    [
+                        Paragraph(
+                            f"<b>{escape(copy_label)} copy</b>", styles["Heading3"]
+                        ),
+                        Spacer(1, 6),
+                    ]
+                )
             details_table = Table(
-                [[
-                    Paragraph(f"<b>{escape(str(label))}</b>", styles["BodyText"]),
-                    Paragraph(escape(display_date(value)), styles["BodyText"]),
-                ] for label, value in details],
+                [
+                    [
+                        Paragraph(f"<b>{escape(str(label))}</b>", styles["BodyText"]),
+                        Paragraph(escape(display_date(value)), styles["BodyText"]),
+                    ]
+                    for label, value in details
+                ],
                 colWidths=[52 * mm, 125 * mm],
                 repeatRows=0,
             )
-            details_table.setStyle(cls._table_style(header=False))
+            details_table.setStyle(
+                cls._table_style(header=False, padding=3 if compact_release else 5)
+            )
             story.extend([details_table, Spacer(1, 12)])
             for heading, rows in sections:
                 section_table = Table(
-                    [[Paragraph(escape(display_date(cell)), styles["BodyText"]) for cell in row] for row in rows],
+                    [
+                        [
+                            Paragraph(escape(display_date(cell)), styles["BodyText"])
+                            for cell in row
+                        ]
+                        for row in rows
+                    ],
                     repeatRows=1,
                     hAlign="LEFT",
                 )
                 section_table.setStyle(cls._table_style(header=True))
-                story.extend([
-                    Paragraph(escape(heading), styles["Heading2"]),
-                    section_table,
-                    Spacer(1, 12),
-                ])
+                story.extend(
+                    [
+                        Paragraph(escape(heading), styles["Heading2"]),
+                        section_table,
+                        Spacer(1, 12),
+                    ]
+                )
             signature_table = Table(
                 [[signature_labels[0], signature_labels[1]]],
                 colWidths=[88 * mm, 88 * mm],
                 rowHeights=[18 * mm],
             )
             signature_table.setStyle(cls._table_style(header=False))
-            story.extend([
+            signature_block = [
                 Spacer(1, 8),
                 Paragraph("Verification ID", styles["Heading3"]),
                 Paragraph(escape(verification_id), styles["Code"]),
                 Spacer(1, 18),
                 signature_table,
-            ])
+            ]
+            if compact_release:
+                story.append(KeepTogether(signature_block))
+            else:
+                story.extend(signature_block)
         document.build(story)
         pdf = buffer.getvalue()
         buffer.close()
         return pdf
 
     @staticmethod
-    def _table_style(*, header):
+    def _table_style(*, header, padding=5):
         commands = [
             ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("LEFTPADDING", (0, 0), (-1, -1), 6),
             ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-            ("ROWBACKGROUNDS", (0, 0), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
+            ("TOPPADDING", (0, 0), (-1, -1), padding),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), padding),
+            (
+                "ROWBACKGROUNDS",
+                (0, 0),
+                (-1, -1),
+                [colors.white, colors.HexColor("#f8fafc")],
+            ),
         ]
         if header:
             commands.extend(
@@ -232,7 +291,9 @@ class FundingLoanDocumentService:
     @classmethod
     def render_repayment_receipt(cls, event):
         if event.event_kind != "REPAYMENT":
-            raise PawnLoanDocumentError("Funding repayment receipt requires repayment evidence.")
+            raise PawnLoanDocumentError(
+                "Funding repayment receipt requires repayment evidence."
+            )
         loan = event.funding_loan
         total = event.principal_amount + event.interest_amount + event.fee_amount
         return cls._render(
@@ -287,7 +348,9 @@ class FundingLoanDocumentService:
                 for row in detail.statement
             ).encode("utf-8")
         ).hexdigest()
-        rows = (("Seq.", "Date", "Operation", "Principal", "Interest", "Fees", "Balance"),) + tuple(
+        rows = (
+            ("Seq.", "Date", "Operation", "Principal", "Interest", "Fees", "Balance"),
+        ) + tuple(
             (
                 row.sequence,
                 row.effective_date,
@@ -315,7 +378,9 @@ class FundingLoanDocumentService:
         )
 
     @classmethod
-    def _render(cls, document_type, title, file_name, verification_id, details, sections=()):
+    def _render(
+        cls, document_type, title, file_name, verification_id, details, sections=()
+    ):
         return PawnLoanDocumentResult(
             document_type=document_type,
             file_name=file_name,
@@ -325,13 +390,18 @@ class FundingLoanDocumentService:
                 details=details,
                 verification_id=verification_id,
                 sections=sections,
-                signature_labels=("Funding lender signature", "Authorized branch signature"),
+                signature_labels=(
+                    "Funding lender signature",
+                    "Authorized branch signature",
+                ),
             ),
         )
 
     @staticmethod
     def _collateral_rows(collateral):
-        return (("Collateral item", "Source PawnLoan", "Description", "Selected value"),) + tuple(
+        return (
+            ("Collateral item", "Source PawnLoan", "Description", "Selected value"),
+        ) + tuple(
             (
                 row.collateral_item_id,
                 row.source_loan_number,

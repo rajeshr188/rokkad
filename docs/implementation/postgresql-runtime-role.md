@@ -86,3 +86,11 @@ The deployment check fails if the connected role is a superuser, bypasses RLS,
 or owns a protected Workspace table. The ordinary metadata check also verifies
 that every model in the active RLS rollout registry has enabled and forced RLS
 and the canonical policy.
+
+The deploy check also verifies runtime read and write grants on existing
+registered Workspace tables and usage on their owned sequences. A restored
+database can retain grants on old tables while giving the migration owner
+different default privileges. After applying migrations on a restored copy,
+run the deploy check through the runtime connection. On `tenancy.E021`,
+use the existing-role grant procedure above for that database and repeat the
+check.

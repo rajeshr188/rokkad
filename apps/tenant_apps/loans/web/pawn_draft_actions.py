@@ -2,6 +2,7 @@ from .counter_navigation import preserve_counter_return
 
 """Ordinary Django adapters for PawnLoan draft origination."""
 
+from dataclasses import replace
 from decimal import Decimal
 
 from django.contrib import messages
@@ -59,10 +60,15 @@ from apps.tenant_apps.loans.services.pawn_draft_split import (
     split_pawn_draft,
 )
 from apps.tenant_apps.loans.services.draft_submissions import (
+    draft_submission_id,
     new_draft_submission,
     saved_draft_submission,
     submit_new_draft,
     submit_and_complete_new_loan,
+)
+from apps.tenant_apps.loans.services.current_state_payout_review import (
+    PayoutReviewRequired,
+    payout_review_token,
 )
 from .routine_entry import routine_entry_context
 
@@ -74,6 +80,19 @@ def _pawn_loan_for_workspace(request, pk):
         ).prefetch_related("collateral_items", "collateral_items__photos"),
         pk=pk,
         workspace=request.loans_workspace,
+    )
+
+
+def _payout_quote_token(request, resolved, *, series_id, loan_date, submission):
+    workspace = request.loans_workspace
+    actor = request.user
+    return payout_review_token(
+        resolved,
+        workspace_id=workspace.pk,
+        series_id=series_id,
+        loan_date=loan_date,
+        actor_id=actor.pk,
+        submission_id=draft_submission_id(submission, workspace=workspace, actor=actor),
     )
 
 
@@ -217,7 +236,20 @@ def pawn_draft_amounts(request):
                 confirm_ltv_exception=form.cleaned_data.get(
                     "confirm_ltv_exception", False
                 ),
+                current_settings=current_entry,
             )
+            if (
+                current_entry
+                and request.POST.get("submission_token")
+                and request.loans_workspace_access.can("loan.disburse")
+            ):
+                context["payout_review"] = _payout_quote_token(
+                    request,
+                    context["economics_preview"],
+                    series_id=series.pk,
+                    loan_date=form.cleaned_data["loan_date"],
+                    submission=request.POST["submission_token"],
+                )
         except (ValueError, ValidationError) as exc:
             context.update(amounts_state="attention", amounts_errors=[str(exc)])
         else:
@@ -289,9 +321,14 @@ def pawn_loan_create(request):
         workspace=request.loans_workspace,
         initial=initial,
         confirm_ltv=current_state,
+        automatic_product=current_state,
         can_override_ltv=request.loans_workspace_access.can("loan.ltv.override"),
     )
-    if presentation["entry_changing"] and not form.data.get("tenure_months"):
+    if (
+        presentation["entry_changing"]
+        and not form.recorded_terms
+        and not form.data.get("tenure_months")
+    ):
         try:
             series = form.fields["series"].clean(form.data.get("series"))
             loan_date = form.fields["loan_date"].clean(form.data.get("loan_date"))
@@ -310,6 +347,7 @@ def pawn_loan_create(request):
                         license_id=series.license_id,
                         series_id=series.pk,
                         as_of_date=loan_date,
+                        current_settings=current_state,
                     )
                 except PawnEconomicPolicyError:
                     pass
@@ -337,7 +375,8 @@ def pawn_loan_create(request):
         request.FILES or None,
         prefix="collateral",
         form_kwargs={
-            "can_override_interest": request.loans_workspace_access.can("loan.approve")
+            "can_override_interest": request.loans_workspace_access.can("loan.approve"),
+            "recorded_terms": form.recorded_terms,
         },
     )
     can_complete_new_loan = (
@@ -351,13 +390,29 @@ def pawn_loan_create(request):
         else None
     )
     completion_form = (
-        PawnCurrentStateConfirmationForm(completion_data)
+        PawnCurrentStateConfirmationForm(
+            completion_data,
+            recorded_terms=form.recorded_terms,
+            initial=(
+                {
+                    name: request.POST.get(name)
+                    for name in (
+                        PawnCurrentStateConfirmationForm.balance_fields
+                        + PawnCurrentStateConfirmationForm.calculation_fields
+                        + PawnCurrentStateConfirmationForm.payout_fields
+                    )
+                }
+                if form.recorded_terms and completion_data is None
+                else None
+            ),
+        )
         if current_state
         else PawnImmediateCompletionForm(
             completion_data, initial={"effective_date": timezone.localdate()}
         )
     )
     economics_preview = None
+    payout_review = ""
     if request.method == "GET" or (presentation["entry_changing"] and not token):
         token = new_draft_submission(
             workspace=request.loans_workspace, actor=request.user
@@ -377,6 +432,10 @@ def pawn_loan_create(request):
         loan = None
         try:
             if request.POST.get("action") == "preview":
+                if form.recorded_terms:
+                    raise ValueError(
+                        "Review the original agreement and accepted balance before saving."
+                    )
                 economics_preview = resolve_pawn_draft_economics(
                     workspace_id=request.loans_workspace.pk,
                     license_id=command.license_id,
@@ -386,9 +445,33 @@ def pawn_loan_create(request):
                     ltv_override_ratio=command.ltv_override_ratio,
                     ltv_override_reason=command.ltv_override_reason,
                     confirm_ltv_exception=command.confirm_ltv_exception,
+                    current_settings=current_state,
                 )
+                if current_state and can_complete_new_loan:
+                    payout_review = _payout_quote_token(
+                        request,
+                        economics_preview,
+                        series_id=command.series_id,
+                        loan_date=command.loan_date,
+                        submission=token,
+                    )
             elif request.POST.get("action") == "complete":
+                if current_state:
+                    request.loans_workspace_access.require("loan.disburse")
                 if completion_form.is_valid():
+                    if form.recorded_terms:
+                        command = replace(
+                            command,
+                            agreed_interest_terms=completion_form.cleaned_data.get(
+                                "agreed_interest_terms"
+                            ),
+                            advance_interest_deducted=completion_form.cleaned_data.get(
+                                "advance_interest_deducted"
+                            ),
+                            fees_deducted_at_payout=completion_form.cleaned_data.get(
+                                "fees_deducted_at_payout"
+                            ),
+                        )
                     loan, created = submit_and_complete_new_loan(
                         command,
                         photos=_draft_photo_inputs(formset),
@@ -400,6 +483,18 @@ def pawn_loan_create(request):
                             else completion_form.cleaned_data["effective_date"]
                         ),
                         current_state=current_state,
+                        sequence_number=form.cleaned_data.get("sequence_number"),
+                        accepted_balance_date=completion_form.cleaned_data.get(
+                            "accepted_balance_date"
+                        ),
+                        accepted_principal=completion_form.cleaned_data.get(
+                            "accepted_principal"
+                        ),
+                        initial_interest=completion_form.cleaned_data.get(
+                            "initial_interest"
+                        ),
+                        initial_fees=completion_form.cleaned_data.get("initial_fees"),
+                        payout_review=request.POST.get("payout_review", ""),
                     )
             elif current_state:
                 raise ValueError("Confirm the payout to record this loan.")
@@ -410,6 +505,12 @@ def pawn_loan_create(request):
                     actor=request.user,
                     token=token,
                 )
+        except PayoutReviewRequired as exc:
+            economics_preview, payout_review = exc.preview, exc.review_token
+            completion_form.data = completion_form.data.copy()
+            completion_form.data.pop("confirmed", None)
+            presentation["entry_photo_reselect"] = bool(request.FILES)
+            form.add_error(None, str(exc))
         except (PawnDraftError, ValidationError, ValueError) as exc:
             _add_pawn_draft_error(form, formset, exc)
         else:
@@ -446,11 +547,16 @@ def pawn_loan_create(request):
                 "workspace.settings.manage"
             ),
             "economics_preview": economics_preview,
+            "payout_review": payout_review,
             "submission_token": token,
             "photos_required": collateral_photos_required(request.loans_workspace.pk),
             "can_review_loan": True,
             "submission_reference_error": token_error,
-            **_pawn_number_preview_context(form, current_state=current_state),
+            **_pawn_number_preview_context(
+                form,
+                current_state=current_state,
+                entry_changing=presentation["entry_changing"],
+            ),
             **routine_entry_context(request, form, purpose="direct"),
             **layout_context,
             **presentation,
@@ -896,18 +1002,79 @@ def _add_pawn_draft_error(form, formset, exc):
     form.add_error(None, str(exc))
 
 
-def _pawn_number_preview_context(form, *, current_state=False):
+def _pawn_number_preview_context(form, *, current_state=False, entry_changing=False):
     """Preview selectable series without reserving or consuming a number."""
+    series_rows = list(form.fields["series"].queryset)
     previews = {
         str(series.pk): _safe_preview(
             series, LoanDocumentKind.PAWN_LOAN, current_state=current_state
         )
-        for series in form.fields["series"].queryset
+        for series in series_rows
     }
     selected = str(form["series"].value() or "")
+    chronological_preview = None
+    suggested_number = form.data.get("suggested_sequence_number", "")
+    if current_state and "sequence_number" in form.fields:
+        series = next((row for row in series_rows if str(row.pk) == selected), None)
+        sequence = (
+            next(
+                (row for row in series.number_sequences.all() if row.chronological),
+                None,
+            )
+            if series
+            else None
+        )
+        if sequence is not None:
+            from apps.tenant_apps.loans.services.chronological_issuance import (
+                chronological_ticket_proposal,
+            )
+
+            entered_number = form.data.get("sequence_number", "")
+            refresh_suggestion = not form.is_bound or (
+                entry_changing
+                and (not entered_number or entered_number == suggested_number)
+            )
+            if refresh_suggestion:
+                entered_number = suggested_number = ""
+                if form.is_bound:
+                    form.data = form.data.copy()
+                    form.data["sequence_number"] = ""
+            try:
+                number = form.fields["sequence_number"].clean(entered_number)
+                day = (
+                    None
+                    if number is not None
+                    else form.fields["loan_date"].clean(form["loan_date"].value())
+                )
+                number, bounds = chronological_ticket_proposal(
+                    series, day=day, number=number
+                )
+            except (ValidationError, ValueError) as exc:
+                chronological_preview = {
+                    "error": (
+                        exc.messages[0]
+                        if isinstance(exc, ValidationError)
+                        else str(exc)
+                    )
+                }
+            else:
+                if refresh_suggestion:
+                    suggested_number = str(number)
+                    if form.is_bound:
+                        form.data["sequence_number"] = suggested_number
+                    else:
+                        form.initial["sequence_number"] = number
+                chronological_preview = {
+                    "value": f"{sequence.prefix}{number:0{sequence.width}d}",
+                    "earliest": bounds.earliest,
+                    "latest": bounds.latest,
+                    "suggested_date": bounds.latest if day is None else None,
+                }
     return {
         "number_previews": previews,
         "selected_number_preview": previews.get(selected),
+        "chronological_preview": chronological_preview,
+        "suggested_sequence_number": suggested_number,
     }
 
 
@@ -936,6 +1103,7 @@ def _create_command(workspace_id, form, formset):
     data = form.cleaned_data
     return CreatePawnDraftCommand(
         defer_approval_checks=True,
+        use_recorded_terms=form.recorded_terms,
         workspace_id=workspace_id,
         borrower_id=data["borrower"].pk,
         license_id=data["series"].license_id,

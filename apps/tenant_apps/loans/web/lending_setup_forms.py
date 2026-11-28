@@ -1,10 +1,12 @@
 """Small operator forms over existing scoped policy services."""
 
+from copy import deepcopy
 from django import forms
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.tenant_apps.loans.models import LoanLicense, LoanSeries
+from apps.tenant_apps.loans.services.current_lending_settings import SETTING_FIELDS
 from .economic_forms import PawnEconomicConfigurationForm, GroupedPolicyForm
 
 
@@ -97,6 +99,54 @@ class LendingScopeForm(GroupedPolicyForm, forms.Form):
                 self.add_error("series", "Choose a register under this licence.")
             data["license"] = series.license
         return data
+
+
+class CurrentLendingScopeForm(LendingScopeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        del self.fields["effective_from"]
+
+
+class CurrentLendingDefaultsForm(forms.Form):
+    revision = forms.CharField(widget=forms.HiddenInput)
+
+    def __init__(self, *args, defaults, **kwargs):
+        initial = dict(defaults.local_values, revision=defaults.revision)
+        if "minimum_first_month" in initial:
+            initial["minimum_first_month"] = (
+                "yes" if initial["minimum_first_month"] else "no"
+            )
+        super().__init__(*args, initial=initial, **kwargs)
+        for name in SETTING_FIELDS:
+            if name == "minimum_first_month":
+                field = forms.TypedChoiceField(
+                    label="Minimum first month",
+                    choices=(("", "Inherit"), ("yes", "Yes"), ("no", "No")),
+                    coerce={"yes": True, "no": False}.get,
+                    empty_value=None,
+                )
+            else:
+                field = deepcopy(PawnEconomicConfigurationForm.base_fields[name])
+                if isinstance(field, forms.ChoiceField):
+                    field.choices = [("", "Inherit"), *field.choices]
+            field.initial = None
+            field.required = False
+            field.widget.attrs["class"] = (
+                "form-select"
+                if isinstance(field, forms.ChoiceField)
+                else "form-control"
+            )
+            self.fields[name] = field
+
+    def setting_rows(self, defaults):
+        for name in SETTING_FIELDS:
+            field = self[name]
+            value = defaults.values.get(name)
+            if isinstance(value, bool):
+                value = "Yes" if value else "No"
+            elif isinstance(field.field, forms.ChoiceField):
+                value = dict(field.field.choices).get(value, value)
+            yield {"field": field, "value": value, "source": defaults.sources.get(name)}
 
 
 class LendingRatesForm(LendingScopeForm):

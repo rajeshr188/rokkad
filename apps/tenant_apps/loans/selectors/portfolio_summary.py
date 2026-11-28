@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from itertools import batched
 
 from apps.tenant_apps.loans.models import PawnLoan, current_tenant_workspace_id
 from .balances import calculate_pawn_loan_balance, _optional_policy_snapshot
@@ -31,35 +32,37 @@ def get_pawn_portfolio_summary(*, as_of_date):
         .prefetch_related("loan_events")
         .order_by("pk")
     )
-    loans = list(loans.iterator(chunk_size=SUMMARY_BATCH_SIZE))
-    overrides = get_current_state_position_overrides(
-        (loan.pk for loan in loans), as_of_date=as_of_date
-    )
     active = overdue = unavailable = 0
     principal = Decimal("0")
-    for loan in loans:
-        active += loan.state == "ACTIVE"
-        try:
-            if loan.pk in overrides.errors:
-                raise ValueError(overrides.errors[loan.pk])
-            current = overrides.positions.get(loan.pk)
-            if current is not None:
-                if not current.principal_outstanding.is_finite():
+    for batch in batched(
+        loans.iterator(chunk_size=SUMMARY_BATCH_SIZE), SUMMARY_BATCH_SIZE
+    ):
+        overrides = get_current_state_position_overrides(
+            (loan.pk for loan in batch), as_of_date=as_of_date
+        )
+        for loan in batch:
+            active += loan.state == "ACTIVE"
+            try:
+                if loan.pk in overrides.errors:
+                    raise ValueError(overrides.errors[loan.pk])
+                current = overrides.positions.get(loan.pk)
+                if current is not None:
+                    if not current.principal_outstanding.is_finite():
+                        raise ValueError("Non-finite principal balance.")
+                    principal += current.principal_outstanding
+                    overdue += current.days_past_due > 0
+                    continue
+                balance = calculate_pawn_loan_balance(
+                    loan,
+                    events=loan.loan_events.all(),
+                    collateral_items=(),
+                    policy_snapshot=_optional_policy_snapshot(loan),
+                    as_of_date=as_of_date,
+                )
+                if not balance.principal_outstanding.is_finite():
                     raise ValueError("Non-finite principal balance.")
-                principal += current.principal_outstanding
-                overdue += current.days_past_due > 0
-                continue
-            balance = calculate_pawn_loan_balance(
-                loan,
-                events=loan.loan_events.all(),
-                collateral_items=(),
-                policy_snapshot=_optional_policy_snapshot(loan),
-                as_of_date=as_of_date,
-            )
-            if not balance.principal_outstanding.is_finite():
-                raise ValueError("Non-finite principal balance.")
-            principal += balance.principal_outstanding
-            overdue += balance.is_overdue
-        except ValueError, InvalidOperation, TypeError, KeyError:
-            unavailable += 1
+                principal += balance.principal_outstanding
+                overdue += balance.is_overdue
+            except ValueError, InvalidOperation, TypeError, KeyError:
+                unavailable += 1
     return PawnPortfolioSummary(as_of_date, active, overdue, principal, unavailable)

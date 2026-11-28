@@ -277,13 +277,31 @@ def _party_detail_context(
     can_edit_customer = workspace_activity(request.workspace).can_write and any(
         access.can(p) for p in ("contact.edit", "data.edit")
     )
-    if active_tab == "merge" and not can_edit_customer:
+    borrower_sections = (
+        ("overview", _("Overview")),
+        ("loans", _("Loans")),
+        ("kyc", _("Identity and documents")),
+        ("contacts", _("Contacts")),
+        ("addresses", _("Addresses")),
+    )
+    borrower_other_sections = (
+        ("roles", _("Roles")),
+        ("relationships", _("Relationships")),
+        ("transactions", _("Transactions")),
+        ("activity", _("Notes and activity")),
+    )
+    if can_edit_customer:
+        borrower_other_sections += (("merge", _("Merge")),)
+    if active_tab not in dict(borrower_sections + borrower_other_sections):
         active_tab = "overview"
     return {
         "party": party,
         "role_form": PartyRoleForm(),
         "loan_history": loan_history,
         "active_tab": active_tab,
+        "borrower_sections": borrower_sections,
+        "borrower_other_sections": borrower_other_sections,
+        "borrower_other_section_open": active_tab in dict(borrower_other_sections),
         "photo_form": photo_form or PartyProfilePhotoForm(),
         "gallery_photos": party.photos.order_by("pk"),
         "contact_form": contact_form or PartyContactMethodForm(instance=edit_contact),
@@ -293,7 +311,8 @@ def _party_detail_context(
         "can_edit_customer": can_edit_customer,
         "can_preview_sandbox_kyc": can_edit_customer
         and sandbox_available(party.workspace_id, request.user.pk),
-        "can_start_customer_loan": access.can("data.view")
+        "can_start_customer_loan": workspace_activity(request.workspace).can_write
+        and access.can("data.view")
         and access.can("data.create"),
         "can_export_customer_loans": access.can("data.view")
         and access.can("report.export"),

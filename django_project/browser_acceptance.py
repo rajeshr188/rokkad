@@ -5,6 +5,7 @@ import re
 import gc
 import traceback
 import os
+from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
 from tempfile import gettempdir
@@ -52,6 +53,702 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         self.addCleanup(connection_created.disconnect, restrict_browser_connection)
         self.workspace = self._workspace("Browser Counter")
         self._setup_loans()
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_first_time_lending_setup_and_ticket(self):
+        from playwright.sync_api import expect, sync_playwright
+
+        from apps.orgs.models import Company
+        from apps.subscriptions.models import Subscription
+        from apps.tenancy.context import workspace_context
+        from apps.tenant_apps.loans.models import PawnLoan
+
+        with sync_playwright() as playwright, playwright.chromium.launch() as browser:
+            context = browser.new_context(viewport={"width": 1440, "height": 1000})
+            context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": self.client.cookies["sessionid"].value,
+                        "url": self.live_server_url,
+                    }
+                ]
+            )
+            page = context.new_page()
+
+            def visit(path):
+                response = page.goto(self.live_server_url + path)
+                self.assertEqual(response.status, 200, path)
+
+            def fill(values):
+                for name, value in values.items():
+                    page.locator(f'[name="{name}"]').fill(value)
+
+            visit(reverse("app_workspace_create"))
+            fill({"name": "Browser First Lending"})
+            page.get_by_role("button", name="Create workspace and continue").click()
+            trial = page.get_by_role("button", name="Start 30-day free trial")
+            expect(trial).to_be_visible()
+            workspace_slug = re.search(r"/w/([^/]+)/", page.url).group(1)
+            page.locator("#accept-public-trial").check()
+            trial.click()
+            expect(trial).to_have_count(0)
+
+            def loan_url(name, *args):
+                return reverse(f"workspace_loans:{name}", args=[workspace_slug, *args])
+
+            visit(loan_url("license_create"))
+            fill(
+                {
+                    "name": "Browser licence",
+                    "license_number": "BROWSER-MVP-01",
+                    "issuing_authority": "Fictional acceptance authority",
+                    "issued_on": (self.today - timedelta(days=30)).isoformat(),
+                    "expires_on": (self.today + timedelta(days=365)).isoformat(),
+                }
+            )
+            page.locator('[name="supporting_document"]').set_input_files(
+                {
+                    "name": "fixture-licence.pdf",
+                    "mimeType": "application/pdf",
+                    "buffer": b"%PDF-1.4\n%%EOF",
+                }
+            )
+            page.get_by_role("button", name="Save license", exact=True).click()
+            expect(page.locator('[name="supporting_document"]')).to_have_count(0)
+            licence_id = re.search(r"/licenses/(\d+)/", page.url).group(1)
+
+            visit(loan_url("series_create", licence_id))
+            fill(
+                {
+                    "name": "First browser register",
+                    "code": "B",
+                    "pawn_loan_prefix": "FIRST-",
+                    "number_width": "5",
+                    "minimum_number": "1",
+                    "maximum_number": "10000",
+                    "release_prefix": "FIRST-R-",
+                    "release_number_width": "5",
+                    "release_maximum_number": "10000",
+                }
+            )
+            page.locator('[name="is_active"]').check()
+            page.get_by_role("button", name="Save series setup", exact=True).click()
+            expect(page.locator('[name="pawn_loan_prefix"]')).to_have_count(0)
+
+            visit(loan_url("pawn_economics_setup") + "?section=defaults")
+            for name, value in {
+                "valuation_method": "LATEST_APPRAISAL",
+                "minimum_first_month": "no",
+                "interest_method": "SIMPLE",
+                "partial_month_method": "FULL_MONTH",
+                "rounding_method": "PER_ACCRUAL_PERIOD",
+            }.items():
+                page.locator(f'[name="{name}"]').select_option(value)
+            fill(
+                {
+                    "maximum_ltv_ratio": "0.80",
+                    "advance_interest_periods": "0",
+                    "partial_month_cutoff_days": "15",
+                    "partial_month_lower_fraction": "0.5",
+                    "capitalization_interval_periods": "12",
+                    "currency_quantum": "0.01",
+                    "gold_monthly_interest_rate": "2",
+                    "silver_monthly_interest_rate": "4",
+                    "default_tenure_months": "3",
+                }
+            )
+            defaults = page.get_by_role("button", name="Save defaults", exact=True)
+            defaults.click()
+            expect(page.get_by_text("Effective 2", exact=False).first).to_be_visible()
+
+            visit(loan_url("loan_product_list"))
+            enable = page.get_by_role("button", name=re.compile(r"^Enable .+ version"))
+            expect(enable).to_have_count(1)
+            enable.click()
+            expect(enable).to_have_count(0)
+
+            visit(reverse("workspace_slug_party_create", args=[workspace_slug]))
+            fill({"display_name": "Fictional first borrower"})
+            page.locator('[name="party_type"]').select_option("INDIVIDUAL")
+            expect(page.locator('[name="status"]')).to_have_value("ACTIVE")
+            page.locator(
+                'form:has([name="display_name"]) button[type="submit"]'
+            ).click()
+            expect(page.locator('[name="display_name"]')).to_have_count(0)
+            borrower_id = re.search(r"/parties/(\d+)/", page.url).group(1)
+
+            visit(loan_url("pawn_loan_create") + f"?party={borrower_id}")
+            expect(page.locator('[name="sequence_number"]')).to_have_value("1")
+            fill(
+                {
+                    f"collateral-0-{name}": value
+                    for name, value in {
+                        "description": "Fictional first ring",
+                        "gross_weight": "10",
+                        "net_weight": "9",
+                        "purity_percentage": "91.6",
+                        "latest_appraised_value": "1000",
+                        "allocated_principal": "500",
+                    }.items()
+                }
+            )
+            expect(page.locator('[name="payout_review"]')).not_to_have_value("")
+            page.locator('[name="confirmed"]').check()
+            page.get_by_role("button", name="Save Loan", exact=True).click()
+            ticket = page.get_by_role("link", name="Print loan ticket")
+            expect(ticket).to_be_visible()
+            pdf = page.request.get(self.live_server_url + ticket.get_attribute("href"))
+            self.assertEqual(pdf.status, 200)
+            self.assertTrue(pdf.body().startswith(b"%PDF"))
+        workspace = Company.objects.get(slug=workspace_slug)
+        subscription = Subscription.objects.get(company=workspace)
+        self.assertTrue(subscription.events.filter(event_type="trial.started").exists())
+        with workspace_context(workspace.pk):
+            loan = PawnLoan.objects.get()
+            self.assertEqual(
+                (loan.loan_number, loan.sequence_number), ("FIRST-00001", 1)
+            )
+            self.assertEqual(loan.current_balance.principal_outstanding, 500)
+            self.assertEqual(loan.monthly_interest_rate, 2)
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_populated_pawn_register_conversion(self):
+        from dataclasses import replace
+        from datetime import timedelta
+        from decimal import Decimal
+        from io import StringIO
+
+        import fitz
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+        from django.db import IntegrityError, transaction
+        from playwright.sync_api import expect, sync_playwright
+
+        from apps.tenancy.context import workspace_context
+        from apps.tenant_apps.loans.documents.layouts import starter_layout
+        from apps.tenant_apps.loans.models import (
+            LoanNumberSequence,
+            PawnCollateralItem,
+            PawnLoan,
+            PawnLoanCurrentBalance,
+            PawnLoanPayment,
+            PawnLoanRelease,
+        )
+        from apps.tenant_apps.loans.services.current_state_closure import (
+            close_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.current_state_payments import (
+            record_current_state_payment,
+        )
+        from apps.tenant_apps.loans.services.document_layouts import (
+            LoanDocumentLayoutService,
+        )
+        from apps.tenant_apps.loans.services.license_series import (
+            reserve_sequence_through,
+        )
+        from apps.tenant_apps.loans.services.pawn_drafts import (
+            CollateralDraftInput,
+            CreatePawnDraftCommand,
+        )
+        from apps.tenant_apps.party.models import Party
+
+        def reconcile(*arguments):
+            output = StringIO()
+            call_command(
+                "reconcile_pawn_ticket_register",
+                "--workspace-id",
+                str(self.workspace.pk),
+                "--series-id",
+                str(self.series.pk),
+                "--minimum",
+                "1",
+                *arguments,
+                stdout=output,
+            )
+            return json.loads(output.getvalue())
+
+        def read_pdf(url):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200, response.content[:300])
+            return response.content
+
+        def servicing_rows():
+            return {
+                model.__name__: list(model.objects.order_by("pk").values())
+                for model in (
+                    PawnLoanCurrentBalance,
+                    PawnLoanPayment,
+                    PawnLoanRelease,
+                    PawnCollateralItem,
+                )
+            }
+
+        with workspace_context(self.workspace.pk):
+            borrower = Party.objects.create(display_name="Rehearsal borrower")
+            command = CreatePawnDraftCommand(
+                workspace_id=self.workspace.pk,
+                borrower_id=borrower.pk,
+                license_id=self.series.license_id,
+                series_id=self.series.pk,
+                product_version_id=self.product.pk,
+                loan_date=self.today,
+                principal_amount=Decimal("10000"),
+                monthly_interest_rate=Decimal("2"),
+                tenure_months=6,
+                collateral=(
+                    CollateralDraftInput(
+                        description="Fictional gold chain",
+                        metal="GOLD",
+                        gross_weight=Decimal("10"),
+                        net_weight=Decimal("9"),
+                        purity_percentage=Decimal("90"),
+                        latest_appraised_value=Decimal("50000"),
+                        allocated_principal=Decimal("10000"),
+                    ),
+                ),
+            )
+            first = originate_current_state_loan(command, actor=self.owner)
+            released = originate_current_state_loan(command, actor=self.owner)
+            record_current_state_payment(
+                released.pk,
+                actor=self.owner,
+                payment_date=self.today,
+                principal_paid=10000,
+                expected_revision=released.current_balance.revision,
+            )
+            balance = PawnLoanCurrentBalance.objects.get(loan=released)
+            release = close_current_state_loan(
+                released.pk,
+                actor=self.owner,
+                effective_date=self.today,
+                request_key="rehearsal-release",
+                expected_revision=balance.revision,
+            ).release
+            reserve_sequence_through(
+                series=self.series,
+                document_kind="PAWN_LOAN",
+                last_used_number=6,
+                evidence_reference="Fictional retained paper register",
+                actor=self.owner,
+            )
+            later = originate_current_state_loan(command, actor=self.owner)
+
+            definition = starter_layout(
+                "loan_ticket", schema_version=4, layout_mode="ABSOLUTE_OVERLAY"
+            ).canonical_dict()
+            definition["blocks"][0]["text"] = "Sample pawn ticket - fictional"
+            definition["blocks"].append(
+                {
+                    "type": "field",
+                    "binding": "loan.register",
+                    "field_label": "Register",
+                    "x_mm": 10,
+                    "y_mm": 75,
+                    "width_mm": 90,
+                    "height_mm": 8,
+                    "font_size_pt": 9,
+                }
+            )
+            layout = LoanDocumentLayoutService.create_layout(
+                workspace=self.workspace,
+                document_type="loan_ticket",
+                name="Fictional register ticket",
+                definition=definition,
+                actor=self.owner,
+            )
+            layout = LoanDocumentLayoutService.publish(
+                revision=layout, actor=self.owner
+            )
+            LoanDocumentLayoutService.assign(
+                revision=layout,
+                workspace=self.workspace,
+                series=self.series,
+                actor=self.owner,
+            )
+
+        ticket_url = self._loan_url("pawn_loan_ticket_pdf", released.pk)
+        memo_url = self._loan_url("pawn_release_memo_pdf", release.pk)
+        original_ticket = read_pdf(ticket_url)
+        original_memo = read_pdf(memo_url)
+        inverted_date = self.today - timedelta(days=1)
+        with workspace_context(self.workspace.pk):
+            PawnLoan.objects.filter(pk=later.pk).update(loan_date=inverted_date)
+        with self.assertRaisesMessage(CommandError, "Reconcile tickets 2 and 7"):
+            reconcile()
+        with workspace_context(self.workspace.pk):
+            self.assertEqual(PawnLoan.objects.get(pk=later.pk).loan_date, inverted_date)
+            self.assertFalse(
+                PawnLoan.objects.filter(sequence_number__isnull=False).exists()
+            )
+            PawnLoan.objects.filter(pk=later.pk).update(loan_date=self.today)
+            before = servicing_rows()
+        review = reconcile()
+        self.assertEqual([row["number"] for row in review["tickets"]], [1, 2, 7])
+        self.assertEqual(review["next_suggestion"], 8)
+        result = reconcile(
+            "--apply",
+            "--expected-digest",
+            review["digest"],
+            "--actor-id",
+            str(self.owner.pk),
+        )
+        self.assertEqual(result["mapped_count"], 3)
+        with workspace_context(self.workspace.pk):
+            self.assertEqual(servicing_rows(), before)
+            self.assertEqual(
+                list(
+                    PawnLoan.objects.order_by("sequence_number").values_list(
+                        "sequence_number", flat=True
+                    )
+                ),
+                [1, 2, 7],
+            )
+            for loan in (first, released):
+                with (
+                    self.assertRaisesMessage(
+                        IntegrityError, "identity cannot be changed"
+                    ),
+                    transaction.atomic(),
+                ):
+                    PawnLoan.objects.filter(pk=loan.pk).update(sequence_number=None)
+                with (
+                    self.assertRaisesMessage(IntegrityError, "cannot be deleted"),
+                    transaction.atomic(),
+                    connection.cursor() as cursor,
+                ):
+                    cursor.execute(
+                        "DELETE FROM loans_pawnloan WHERE id = %s", [loan.pk]
+                    )
+
+        self.assertEqual(read_pdf(ticket_url), original_ticket)
+        self.assertEqual(read_pdf(memo_url), original_memo)
+
+        with sync_playwright() as playwright, playwright.chromium.launch() as browser:
+            context = browser.new_context(
+                viewport={"width": 390, "height": 844}, java_script_enabled=False
+            )
+            context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": self.client.cookies["sessionid"].value,
+                        "url": self.live_server_url,
+                    }
+                ]
+            )
+            page = context.new_page()
+            page.goto(
+                self.live_server_url
+                + self._loan_url("pawn_loan_create")
+                + f"?series={self.series.pk}",
+                wait_until="domcontentloaded",
+            )
+            expect(page.locator("#expected-loan-number")).to_have_text("PL-A-00008")
+            page.locator('[name="sequence_number"]').fill("4")
+            page.get_by_role("button", name="Check ticket and date").click()
+            expect(
+                page.get_by_text("Issue-date range for PL-A-00004", exact=False)
+            ).to_be_visible()
+            expect(
+                page.get_by_text("Suggested issue date:", exact=False)
+            ).to_be_visible()
+            expect(page.locator('[name="sequence_number"]')).to_have_value("4")
+            context.close()
+
+        with workspace_context(self.workspace.pk):
+            new = originate_current_state_loan(
+                command, actor=self.owner, sequence_number=12
+            )
+            self.assertEqual(new.loan_number, "PL-A-00012")
+            sequences = dict(
+                LoanNumberSequence.objects.filter(series=self.series).values_list(
+                    "document_kind", "next_number"
+                )
+            )
+            self.assertEqual(sequences, {"PAWN_LOAN": 8, "PAWN_LOAN_RELEASE": 2})
+        self.assertEqual(reconcile()["next_suggestion"], 13)
+        new_ticket = read_pdf(self._loan_url("pawn_loan_ticket_pdf", new.pk))
+        with fitz.open(stream=new_ticket, filetype="pdf") as pdf:
+            text = " ".join(page.get_text() for page in pdf)
+        self.assertIn("Counter A (A)", text)
+        self.assertIn(new.loan_number, text)
+        if destination := os.environ.get("ROKKAD_BROWSER_ARTIFACTS"):
+            artifacts = Path(destination)
+            artifacts.mkdir(parents=True, exist_ok=True)
+            (artifacts / "converted-register-sample.pdf").write_bytes(new_ticket)
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_older_loan_date_shows_actual_terms_in_new_loan(self):
+        from datetime import timedelta
+
+        from playwright.sync_api import expect, sync_playwright
+
+        from apps.tenancy.context import workspace_context
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            enable_chronological_tickets,
+        )
+        from apps.tenant_apps.party.models import Party
+
+        with workspace_context(self.workspace.pk):
+            enable_chronological_tickets(self.series, minimum=1, actor=self.owner)
+            borrower = Party.objects.create(display_name="Earlier loan customer")
+
+        with sync_playwright() as playwright, playwright.chromium.launch() as browser:
+            context = browser.new_context(viewport={"width": 390, "height": 844})
+            context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": self.client.cookies["sessionid"].value,
+                        "url": self.live_server_url,
+                    }
+                ]
+            )
+            page = context.new_page()
+            create_url = self.live_server_url + self._loan_url("pawn_loan_create")
+            page.goto(
+                create_url + f"?series={self.series.pk}&party={borrower.pk}",
+                wait_until="domcontentloaded",
+            )
+            borrower_balance = page.locator(f'[data-borrower-result="{borrower.pk}"]')
+            expect(borrower_balance).to_be_visible()
+            description = page.locator('[name="collateral-0-description"]')
+            description.fill("Original ring")
+            page.locator("[data-direct-date] summary").click()
+            page.locator('[name="loan_date"]').fill(
+                (self.today - timedelta(days=2)).isoformat()
+            )
+            expect(page.locator("[data-recorded-terms]")).to_be_visible()
+            expect(
+                page.locator('[name="collateral-0-agreed_monthly_rate"]')
+            ).to_be_visible()
+            expect(borrower_balance).to_be_visible()
+            expect(description).to_have_value("Original ring")
+            accepted = page.locator('[name="accepted_principal"]')
+            accepted.fill("320")
+            with page.expect_response(
+                lambda response: (
+                    response.request.method == "POST"
+                    and response.url.split("?", 1)[0] == create_url
+                )
+            ):
+                page.get_by_role("button", name="Check ticket and date").click()
+            expect(page.locator("#new-loan-form")).not_to_have_attribute(
+                "data-entry-changing", "true"
+            )
+            expect(accepted).to_have_value("320")
+            expect(page.locator("[data-valuation-preflight]")).to_have_count(0)
+            expect(borrower_balance).to_be_visible()
+            context.close()
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_current_state_counter_records_pays_and_releases(self):
+        import fitz
+        from playwright.sync_api import expect, sync_playwright
+
+        from apps.tenancy.context import workspace_context
+        from apps.tenant_apps.loans.models import LoanEntryPreference, PawnLoan
+        from apps.tenant_apps.party.models import Party
+
+        with workspace_context(self.workspace.pk):
+            LoanEntryPreference.objects.update_or_create(
+                workspace=self.workspace,
+                license=None,
+                series=None,
+                defaults={"purpose": "DIRECT"},
+            )
+            borrower = Party.objects.create(display_name="Counter journey borrower")
+
+        artifacts = (
+            Path(
+                os.environ.get(
+                    "ROKKAD_BROWSER_ARTIFACTS",
+                    Path(gettempdir()) / "rokkad-browser-acceptance",
+                )
+            )
+            / "current-state-counter"
+        )
+        artifacts.mkdir(parents=True, exist_ok=True)
+        with sync_playwright() as playwright, playwright.chromium.launch() as browser:
+            context = browser.new_context(viewport={"width": 390, "height": 844})
+            context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": self.client.cookies["sessionid"].value,
+                        "url": self.live_server_url,
+                    }
+                ]
+            )
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+
+            def capture(name):
+                self.assertTrue(
+                    page.evaluate(
+                        "document.documentElement.scrollWidth <= innerWidth + 1"
+                    ),
+                    name,
+                )
+                page.screenshot(path=artifacts / f"{name}.png", full_page=True)
+
+            def read_pdf(path, **kwargs):
+                response = page.request.get(self.live_server_url + path, **kwargs)
+                self.assertEqual(response.status, 200)
+                content = response.body()
+                self.assertTrue(content.startswith(b"%PDF"))
+                return content
+
+            try:
+                url = self.live_server_url + reverse(
+                    "workspace_slug_loan_create",
+                    kwargs={"workspace_slug": self.workspace.slug},
+                )
+                page.goto(url + f"?series={self.series.pk}&party={borrower.pk}")
+                expect(
+                    page.get_by_role("button", name="Save Loan", exact=True)
+                ).to_be_visible()
+                nav = page.get_by_role(
+                    "navigation", name="Workspace navigation", include_hidden=True
+                )
+                loans_link = nav.get_by_role(
+                    "link", name="Loans", exact=True, include_hidden=True
+                )
+                expect(loans_link).to_have_class(re.compile(r"\bactive\b"))
+                for field, value in {
+                    "description": "Fictional gold chain",
+                    "gross_weight": "10",
+                    "net_weight": "9",
+                    "purity_percentage": "91.6",
+                    "latest_appraised_value": "1000",
+                    "allocated_principal": "500",
+                }.items():
+                    page.locator(f'[name="collateral-0-{field}"]').fill(value)
+                image = BytesIO()
+                Image.new("RGB", (80, 60), "gold").save(image, format="JPEG")
+                page.locator('[name="collateral-0-photograph"]').set_input_files(
+                    {
+                        "name": "fictional-chain.jpg",
+                        "mimeType": "image/jpeg",
+                        "buffer": image.getvalue(),
+                    }
+                )
+                expect(page.locator('[name="payout_review"]')).not_to_have_value("")
+                page.locator('[name="confirmed"]').check()
+                capture("01-review-payout")
+                page.get_by_role("button", name="Save Loan", exact=True).click()
+                ticket = page.get_by_role("link", name="Print loan ticket")
+                expect(ticket).to_be_visible()
+                issued_ticket = read_pdf(ticket.get_attribute("href"))
+                with fitz.open(stream=issued_ticket, filetype="pdf") as document:
+                    self.assertEqual(len(document), 2)
+                    for number, copy in enumerate(("Original", "Duplicate")):
+                        printed = document[number].get_text().splitlines()
+                        self.assertIn(f"{copy} copy", printed)
+                        self.assertIn("Net weight", printed)
+                        self.assertNotIn("Item ID", printed)
+                        self.assertNotIn("Appraisal", printed)
+                capture("02-active-loan")
+
+                page.get_by_role(
+                    "link", name="Record payment", exact=True
+                ).first.click()
+                page.locator('[name="payment-paid_by"]').fill(
+                    "Counter journey borrower"
+                )
+                page.locator('[name="payment-principal_paid"]').fill("100")
+                page.get_by_role("button", name="Record payment", exact=True).click()
+                receipt = page.get_by_role("link", name="Receipt", exact=True)
+                expect(receipt).to_be_visible()
+                self.assertTrue(receipt.evaluate("""link => {
+                    const receipt = link.getBoundingClientRect();
+                    const table = link.closest('.table-responsive').getBoundingClientRect();
+                    return receipt.left >= table.left && receipt.right <= table.right;
+                }"""))
+                issued_receipt = read_pdf(receipt.get_attribute("href"))
+                capture("03-payment-recorded")
+
+                page.get_by_role("link", name="Collect and release", exact=True).click()
+                confirmation = page.locator(
+                    '[name="close-borrower_handover_confirmed"]'
+                )
+                expect(confirmation).not_to_be_checked()
+                confirmation.check()
+                capture("04-release-review")
+                page.get_by_role("button", name="Confirm payment and release").click()
+                self.assertEqual(read_pdf(ticket.get_attribute("href")), issued_ticket)
+                page.get_by_role("link", name="Documents & history", exact=True).click()
+                memo = page.get_by_role("link", name=re.compile(r"^Release memo "))
+                expect(memo).to_be_visible()
+                release_memo = read_pdf(memo.get_attribute("href"))
+                with fitz.open(stream=release_memo, filetype="pdf") as document:
+                    self.assertEqual(len(document), 1)
+                    memo_text = document[0].get_text()
+                    self.assertIn("Authorized pawnbroker signature", memo_text)
+                    self.assertIn("Value at release", memo_text)
+                    self.assertIn("Not recorded", memo_text)
+                capture("05-closed-documents")
+                self.assertEqual(errors, [])
+                register = read_pdf(
+                    self._loan_url("pledge_book_preview"),
+                    params={
+                        "license": self.series.license_id,
+                        "series": self.series.pk,
+                        "start": self.today.isoformat(),
+                        "end": self.today.isoformat(),
+                        "cutoff": self.today.isoformat(),
+                        "layout": "facing_a4",
+                        "format": "pdf",
+                    },
+                )
+                with fitz.open(stream=register, filetype="pdf") as document:
+                    rates = document[0].get_text().splitlines()
+                    self.assertIn("2% / month", rates)
+                    self.assertNotIn("1. 2% / month", rates)
+            except Exception:
+                page.screenshot(path=artifacts / "failure.png", full_page=True)
+                raise
+            finally:
+                context.close()
+
+        with workspace_context(self.workspace.pk):
+            loan = PawnLoan.objects.get(borrower=borrower)
+            self.assertEqual(loan.state, "CLOSED")
+            self.assertEqual(loan.current_balance.total_due, 0)
+            self.assertEqual(
+                list(
+                    loan.current_state_payments.order_by("pk").values_list(
+                        "principal_paid", flat=True
+                    )
+                ),
+                [100, 400],
+            )
+            self.assertEqual(loan.collateral_items.get().custody_state, "WITH_CUSTOMER")
+            self.assertEqual(loan.releases.count(), 1)
+        for name, content in (
+            ("01-pawn-ticket.pdf", issued_ticket),
+            ("02-payment-receipt.pdf", issued_receipt),
+            ("03-release-memo.pdf", release_memo),
+            ("04-form-e.pdf", register),
+        ):
+            (artifacts / name).write_bytes(content)
 
     def test_collateral_appraisal_prefill_and_manual_override(self):
         from playwright.sync_api import sync_playwright, expect
@@ -216,6 +913,10 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         kwargs={"workspace_slug": self.workspace.slug},
                     )
                     page.goto(url)
+                    page.get_by_role("link", name="Today", exact=True).click()
+                    page.get_by_role(
+                        "link", name="Drafts to review 23", exact=True
+                    ).click()
                     expect(page.locator("#queue-title")).to_have_text(
                         "Drafts to review"
                     )
@@ -304,8 +1005,27 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(
                     page.get_by_role(
                         "navigation", name="Workspace navigation"
-                    ).first.get_by_role("link", name="PawnLoans", exact=True)
+                    ).first.get_by_role("link", name="Loans", exact=True)
                 ).to_be_visible()
+                sidebar = page.get_by_role(
+                    "navigation", name="Workspace navigation"
+                ).first
+                sidebar.get_by_role("link", name="Loan Health", exact=True).click()
+                expect(
+                    sidebar.get_by_role("link", name="Loan Health", exact=True)
+                ).to_have_attribute("aria-current", "page")
+                expect(
+                    sidebar.locator(".workspace-settings-nav")
+                ).not_to_have_attribute("open", "")
+                sidebar.get_by_role(
+                    "link", name="Loan cash daybook", exact=True
+                ).click()
+                expect(
+                    sidebar.get_by_role("link", name="Loan cash daybook", exact=True)
+                ).to_have_attribute("aria-current", "page")
+                expect(
+                    sidebar.get_by_role("link", name="Reports", exact=True)
+                ).not_to_have_attribute("aria-current", "page")
                 page.screenshot(
                     path=str(artifacts / "team-desktop.png"), full_page=True
                 )
@@ -361,7 +1081,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.get_by_role("button", name="Navigation", exact=True).click()
                 expect(
                     page.locator("#mgmtOffcanvas").get_by_role(
-                        "link", name="PawnLoans", exact=True
+                        "link", name="Loans", exact=True
                     )
                 ).to_be_visible()
                 page.wait_for_function(
@@ -618,7 +1338,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
     def test_draft_validation_recovery(self):
         from playwright.sync_api import sync_playwright, expect
 
-        MVPOperatorJourneyTests._party(self)
+        borrower = MVPOperatorJourneyTests._party(self)
         photograph = BytesIO()
         Image.new("RGB", (20, 20), "gold").save(photograph, format="JPEG")
         with sync_playwright() as playwright:
@@ -642,17 +1362,14 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         errors = []
                         page.on("pageerror", lambda error: errors.append(str(error)))
                         page.goto(
-                            self.live_server_url + self._loan_url("pawn_loan_create")
+                            self.live_server_url
+                            + self._loan_url("pawn_loan_create")
+                            + f"?series={self.series.pk}&party={borrower.pk}"
                         )
-                        page.locator("#select2-id_borrower-container").click()
-                        page.locator(".select2-search__field").last.fill("MVP Borrower")
-                        page.get_by_role("option").filter(
-                            has_text="MVP Borrower"
-                        ).click()
-                        page.locator("#select2-id_series-container").click()
-                        page.get_by_role("option").filter(has_text="MVP-001/A").click()
-                        borrower = page.locator("#id_borrower").input_value()
-                        page.locator('[name="product_version"]').select_option(
+                        selected_series = page.locator(
+                            "#select2-id_series-container"
+                        ).inner_text()
+                        expect(page.locator('[name="product_version"]')).to_have_value(
                             str(self.product.pk)
                         )
                         page.locator("#add-collateral").click()
@@ -660,7 +1377,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         for name, value in {
                             "description": "Recovery chain",
                             "gross_weight": "10",
-                            "net_weight": "9",
+                            "net_weight": "11",
                             "purity_percentage": "91.6",
                             "latest_appraised_value": "50000",
                             "allocated_principal": "10000",
@@ -675,7 +1392,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         expect(
                             page.locator("[data-pawn-draft-error-summary]")
                         ).to_be_visible()
-                        expect(page.locator("#id_borrower")).to_have_value(borrower)
+                        expect(page.locator("#id_borrower")).to_have_value(
+                            str(borrower.pk)
+                        )
                         expect(page.locator("#id_series")).to_have_value(
                             str(self.series.pk)
                         )
@@ -684,10 +1403,18 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         ).to_contain_text("MVP Borrower")
                         expect(
                             page.locator("#select2-id_series-container")
-                        ).to_contain_text("MVP-001/A")
+                        ).to_have_text(selected_series)
                         expect(
                             page.locator("[data-collateral-form]").last
                         ).to_be_hidden()
+                        invalid_weight = page.locator(
+                            '[name="collateral-0-net_weight"]'
+                        )
+                        expect(invalid_weight).to_have_value("11")
+                        expect(
+                            page.locator('[name="collateral-0-description"]')
+                        ).to_have_value("Recovery chain")
+                        invalid_weight.fill("9")
                         page.locator(
                             '[name="collateral-0-photograph"]'
                         ).set_input_files(
@@ -700,35 +1427,16 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         expect(page.locator("[data-summary-count]")).to_have_text(
                             "1 collateral item"
                         )
-                        expect(page.locator("[data-summary-principal]")).to_have_text(
-                            "10,000.00"
-                        )
-                        page.get_by_role(
-                            "button", name="Preview economics", exact=True
-                        ).click()
-                        expect(page.locator("[data-validated-summary]")).to_be_visible()
-                        page.locator('[name="collateral-0-gross_weight"]').fill("10.1")
-                        expect(page.locator("[data-validated-summary]")).to_be_hidden()
-                        expect(page.locator("[data-economic-preview]")).to_be_hidden()
-                        expect(page.locator("#economic-preview-stale")).to_be_visible()
-                        page.locator(
-                            '[name="collateral-0-photograph"]'
-                        ).set_input_files(
-                            {
-                                "name": "chain.jpg",
-                                "mimeType": "image/jpeg",
-                                "buffer": photograph.getvalue(),
-                            }
-                        )
+                        expect(
+                            page.locator("#draft-loan-summary [data-summary-principal]")
+                        ).to_have_text("10,000")
                         page.get_by_role(
                             "button", name="Save draft", exact=True
                         ).click()
                         expect(
                             page.locator("[data-pawn-draft-error-summary]")
                         ).to_have_count(0)
-                        expect(
-                            page.get_by_role("button", name="Approve loan", exact=True)
-                        ).to_be_visible()
+                        expect(page.locator("[data-draft-numbering]")).to_be_visible()
                         page.wait_for_load_state("networkidle")
                         self.assertNotIn("/create/", page.url)
                         self.assertFalse(errors, errors)

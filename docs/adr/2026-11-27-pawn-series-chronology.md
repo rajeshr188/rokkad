@@ -1,0 +1,106 @@
+---
+status: accepted
+owner: project
+updated: 2026-11-27
+tags: [loans, numbering, migration]
+---
+
+# Pawn ticket identity and issuance chronology
+
+The [unified MVP decision](../rokkad-mvp-unified-goal.md#phase-1--licence-series-numbering-and-chronological-integrity)
+sets the target. Within a licence register, numeric sequence is the identity
+alongside the existing printable reference. Ordinary and historical issuance
+share the same number/date rule. The issue date remains the actual date of
+payout, and redemption date follows its own business event.
+
+Within one series, higher numbers may have the same or a later issue date.
+Retain issued identities across state changes. Locking a series stops new
+recording while existing servicing remains available. The next suggestion
+comes from saved identities rather than a persistent loan counter. A staff
+member can confirm a different eligible number and date. Recheck eligibility
+under a series lock and reject stale conflicts with the entered values intact.
+
+## Compatibility sequence
+
+1. Inventory existing printed numbers and issue dates without modifying them.
+   Treat current formatting as a candidate conversion and reconcile exceptions
+   with actual register evidence. Track legacy archive references separately.
+2. Add a numeric identity and uniqueness before switching callers. Verify
+   authentic backfill and unchanged displayed/reprinted references. Keep
+   unresolved historical rows readable and prevent them from silently
+   supplying unreliable bounds.
+3. Give origination, renewal issuance, correction, series configuration and
+   workbook preview/apply the same validation and transactional lock order.
+   Audit current Workspace-wide string uniqueness consumers and unscoped
+   lookups before changing any existing constraint.
+4. Switch UI suggestions and stop relying on the loan counter and paper cutover
+   after parity, concurrency and recovery pass. Keep release references and
+   legacy readers within their existing contracts. Review physical retirement
+   separately under the roadmap's acceptance gate.
+
+The inventory implements step 1. Migration `0114` begins step 2 with a nullable
+numeric identity and database constraints. Existing rows stay null until a
+reviewed mapping and compatible writers are available. The migration preserves
+printed references, issue dates and counters.
+
+The new mutation boundary must cover New Loan, successor issuance in renewal,
+date corrections, series settings and workbook apply. Existing origination
+locks the series before allocating the counter. Correction and renewal already
+lock the affected loan and balance; they must keep their stale-balance checks.
+Direct sequence configuration currently locks the sequence row, and workbook
+apply locks the Workspace before its sequence changes. Reconcile those lock
+paths in the write slice. Validate against neighbours under the series lock
+without acquiring locks on unrelated loans.
+
+Migration `0115` gives pawn ticket sequences a configurable minimum and an
+explicit transitional chronological mode, disabled on upgrade. Activation
+requires current-state lending, setup authority, and a clean register whose
+recorded numeric identities match the existing printable references. Empty
+registers may start at their configured minimum. Enabled current-state issue
+and renewal use numeric identities under the series lock. Workbook apply uses
+the same number/date rules and validates each affected chronological register
+before data is written. Historical workbook preview uses the same validation.
+Production activation waits for reviewed mapping and release acceptance.
+Release numbering retains its independent sequence.
+
+`reconcile_pawn_ticket_register` supplies the reviewed mapping for existing
+tickets. Its digest covers the printable ticket, actual date, numeric
+assignment and relevant register settings. Apply uses the Workspace → series
+→ sequence lock order, then fails promptly if an issued loan is busy. This
+avoids waiting on a loan already locked by a correction. It maps and enables
+in one transaction and records the reviewed digest in the setup audit.
+
+New registers created in a current-state Workspace start in chronological mode.
+Existing registers keep their mode. Setup edits the ticket range and release
+sequence separately, displays availability, and protects issued formatting
+and both edges of the used range. Migration `0116` lets a converted register
+retain its old counter and cutoff as historical settings even when its new
+maximum is lower, provided all issued numeric tickets fit.
+
+Migration `0117` enforces printed ticket uniqueness within each series. Books
+with distinct licence/series identities can issue the same printed ticket.
+Records without numeric identities keep their compatibility uniqueness check
+across the Workspace. Chronological issuance and workbook import check mapped
+source aliases in the selected series. Unmapped archive evidence still blocks an
+ambiguous admission until the source is reconciled.
+
+The Loans directory identifies the licence and register and can filter by both.
+Workspace-wide paper backlog selection refuses an ambiguous exact-number match.
+Workbook rows relate by `loan_id`. The built-in current-state ticket shows its
+register. Custom layouts and physical print samples need rollout review.
+New renewal and auction references for numeric tickets use the loan ID so that
+repeat printed numbers do not collide. Previously issued references remain intact.
+The old Workspace-wide constraint cannot be restored after repeat printed
+numbers are recorded. Keep the forward schema and preserve post-release writes
+when preparing rollback or recovery.
+
+Migration `0118` prevents updates to an assigned numeric ticket's identity and
+deletion of its loan row, including after release. The reviewed backfill can
+still fill an unassigned numeric identity. Permitted date corrections continue
+to use the series chronology checks.
+
+Current-state tickets supply the collateral columns expected by precision
+layouts. A custom layout can bind `loan.register` to identify the book. The
+populated rehearsal issued a custom ticket and verified byte-identical ticket
+and release reprints after conversion. The synthetic PDF passed digital review.
+Physical paper and deployed layout assignments still require rollout review.

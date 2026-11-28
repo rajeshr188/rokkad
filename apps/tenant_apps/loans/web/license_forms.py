@@ -1,7 +1,6 @@
 """License creation, renewal evidence and loan-series setup forms."""
 
 from django import forms
-from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.tenant_apps.loans.models import LoanLicense, LoanSeries
@@ -134,6 +133,7 @@ class LoanSeriesSetupForm(forms.ModelForm):
     )
     maximum_number = forms.IntegerField(
         min_value=1,
+        max_value=9223372036854775807,
         initial=10000,
         label=_("Last counter number"),
         help_text=_(
@@ -163,25 +163,53 @@ class LoanSeriesSetupForm(forms.ModelForm):
             field.widget.attrs.setdefault("class", css_class)
 
 
-class PilotLoanSeriesSetupForm(LoanSeriesSetupForm):
-    starting_number = forms.IntegerField(
-        min_value=1, initial=1, label="Starting number"
+class ChronologicalLoanSeriesSetupForm(LoanSeriesSetupForm):
+    minimum_number = forms.IntegerField(
+        min_value=1,
+        max_value=9223372036854775807,
+        initial=1,
+        label=_("First ticket number"),
+        help_text=_("This is the lowest number that may be recorded in this register."),
     )
-    live_start_date = forms.DateField(
-        initial=timezone.localdate,
-        label="Live start date",
-        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    release_number_width = forms.IntegerField(
+        min_value=1, max_value=12, initial=5, label=_("Release number digits")
     )
+    release_maximum_number = forms.IntegerField(
+        min_value=1,
+        max_value=9223372036854775807,
+        initial=10000,
+        label=_("Last release number"),
+    )
+
+    def __init__(self, *args, issued=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["pawn_loan_prefix"].help_text = _(
+            "Optional text before the ticket number."
+        )
+        self.fields["number_width"].label = _("Ticket number digits")
+        self.fields["number_width"].help_text = _(
+            "Five digits displays ticket 1 as 00001."
+        )
+        self.fields["maximum_number"].label = _("Last ticket number")
+        self.fields["maximum_number"].help_text = _(
+            "Previously issued tickets retain their numbers."
+        )
+        if issued:
+            for name in ("pawn_loan_prefix", "number_width"):
+                self.fields[name].disabled = True
+                self.fields[name].help_text = _(
+                    "Fixed after the first ticket is issued."
+                )
 
     def clean(self):
         data = super().clean()
         if (
-            data.get("starting_number")
+            data.get("minimum_number")
             and data.get("maximum_number")
-            and data["starting_number"] > data["maximum_number"]
+            and data["minimum_number"] > data["maximum_number"]
         ):
             self.add_error(
-                "starting_number",
-                "Starting number cannot exceed the last counter number.",
+                "minimum_number",
+                _("First ticket number cannot exceed the last ticket number."),
             )
         return data

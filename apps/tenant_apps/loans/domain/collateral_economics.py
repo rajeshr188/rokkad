@@ -9,6 +9,12 @@ from .vocabulary import CollateralMetal, StringEnum
 ZERO = Decimal("0")
 
 
+def weighted_monthly_rate(principal_and_rates, *, principal):
+    """Return the agreed percentage independently of currency charge rounding."""
+    weighted = sum((amount * rate for amount, rate in principal_and_rates), ZERO)
+    return (weighted / principal).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+
+
 class FeeCalculationType(StringEnum):
     FIXED = "FIXED"
     PERCENTAGE = "PERCENTAGE"
@@ -90,6 +96,7 @@ def calculate_pawn_disbursal_economics(
     currency_quantum=Decimal("0.01"),
     interest_policy_version=1,
     validate_valuation=True,
+    precise_effective_rate=False,
 ):
     """Validate item LTV and derive exact gross, deduction, and net totals."""
 
@@ -148,8 +155,15 @@ def calculate_pawn_disbursal_economics(
         raise CollateralEconomicsError(
             "Advance interest and deducted fees must leave a positive net disbursal."
         )
-    effective_rate = (monthly_interest / gross * Decimal("100")).quantize(
-        Decimal("0.000001"), rounding=ROUND_HALF_UP
+    effective_rate = (
+        weighted_monthly_rate(
+            ((row.allocated_principal, row.monthly_interest_rate) for row in results),
+            principal=gross,
+        )
+        if precise_effective_rate
+        else (monthly_interest / gross * Decimal("100")).quantize(
+            Decimal("0.000001"), rounding=ROUND_HALF_UP
+        )
     )
     return PawnDisbursalEconomics(
         tranches=results,

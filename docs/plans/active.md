@@ -7,12 +7,30 @@ tags: [plans, housekeeping, release, simplification]
 
 # Active work
 
+The [unified Rokkad Cloud MVP roadmap](../rokkad-mvp-unified-goal.md) is the
+single active Pawn implementation plan from 27 November 2026. Its progress
+table owns the next phase and acceptance evidence. The sequences below are
+retained checkpoints and release context. Repository-wide cleanup waits for
+Phase 9 owner acceptance.
+
 [Status](../STATUS.md) owns source/delivery identities. This plan contains only
 selected remaining work. The [17 November snapshot](../archive/context/2026-11-17/INDEX.md)
 preserves the old execution history and superseded directions without keeping
 rejected experiments or expired release windows active.
 
-## Current sequence
+## Previous November sequence
+
+### Deep cleanup after the current-state release
+
+Release the verified LTV, price and dated bulk-release changes separately from
+Loan Setup consolidation. Keep historical records, document readers and legacy
+tables. Inventory their remaining callers before closing additional write paths.
+
+Funding Loans remains available for future integration. Exclude its runtime,
+tables, routes and related controls from retirement. Evaluate Khata and
+physical verification separately using workspace usage and their dependencies.
+Keep the Business Data workbook and operational messaging that still has
+live consumers.
 
 ### Current-state lending transition
 

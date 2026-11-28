@@ -7,7 +7,7 @@ from pathlib import Path
 from django.core.files.base import ContentFile
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Min
 from django.utils import timezone
 
 from .action_access import require_setup_administration
@@ -19,6 +19,7 @@ from apps.tenant_apps.loans.models import (
     LoanLicenseRevision,
     LoanNumberSequence,
     LoanSeries,
+    PawnLoan,
     current_tenant_workspace_id,
 )
 
@@ -310,11 +311,21 @@ def create_configured_series(
     maximum_number: int,
     starting_number=None,
     live_start_date=None,
+    minimum_number=None,
+    release_number_width=None,
+    release_maximum_number=None,
     actor=None,
     request=None,
 ) -> LoanSeries:
     """Create a series and both required document sequences atomically."""
     require_setup_administration(license.workspace_id, actor)
+    Company.objects.select_for_update(no_key=True).get(pk=license.workspace_id)
+    if minimum_number is not None and (
+        starting_number is not None or live_start_date is not None
+    ):
+        raise LicenseSeriesError(
+            "A chronological register does not use a live starting boundary."
+        )
     if starting_number is not None or live_start_date is not None:
         if (
             type(starting_number) is not int
@@ -339,7 +350,13 @@ def create_configured_series(
         request=request,
         starting_number=starting_number,
         live_start_date=live_start_date,
+        release_number_width=release_number_width,
+        release_maximum_number=release_maximum_number,
     )
+    if minimum_number is not None:
+        from .chronological_issuance import enable_chronological_tickets
+
+        enable_chronological_tickets(series, minimum=minimum_number, actor=actor)
     return series
 
 
@@ -354,6 +371,9 @@ def update_configured_series(
     release_prefix: str,
     number_width: int,
     maximum_number: int,
+    minimum_number=None,
+    release_number_width=None,
+    release_maximum_number=None,
     actor=None,
     request=None,
 ) -> LoanSeries:
@@ -370,6 +390,9 @@ def update_configured_series(
         release_prefix=release_prefix,
         number_width=number_width,
         maximum_number=maximum_number,
+        minimum_number=minimum_number,
+        release_number_width=release_number_width,
+        release_maximum_number=release_maximum_number,
         actor=actor,
         request=request,
     )
@@ -387,6 +410,9 @@ def _configure_required_sequences(
     request,
     starting_number=None,
     live_start_date=None,
+    minimum_number=None,
+    release_number_width=None,
+    release_maximum_number=None,
 ):
     common = {
         "series": series,
@@ -400,12 +426,27 @@ def _configure_required_sequences(
         prefix=pawn_loan_prefix,
         starting_number=starting_number,
         live_start_date=live_start_date,
+        minimum_number=minimum_number,
         **common,
     )
     configure_sequence(
         document_kind=LoanDocumentKind.PAWN_LOAN_RELEASE,
         prefix=release_prefix,
-        **common,
+        **(
+            common
+            | {
+                "width": (
+                    number_width
+                    if release_number_width is None
+                    else release_number_width
+                ),
+                "maximum_number": (
+                    maximum_number
+                    if release_maximum_number is None
+                    else release_maximum_number
+                ),
+            }
+        ),
     )
 
 
@@ -420,11 +461,17 @@ def configure_sequence(
     request=None,
     starting_number=None,
     live_start_date=None,
+    minimum_number=None,
 ) -> LoanNumberSequence:
     _require_active_workspace(series.workspace_id)
     require_setup_administration(series.workspace_id, actor)
     kind = LoanDocumentKind(document_kind).value
     with transaction.atomic():
+        if kind == LoanDocumentKind.PAWN_LOAN.value:
+            Company.objects.select_for_update(no_key=True).get(pk=series.workspace_id)
+            LoanSeries.objects.select_for_update().get(
+                pk=series.pk, workspace_id=series.workspace_id
+            )
         (
             sequence,
             created,
@@ -442,13 +489,56 @@ def configure_sequence(
             },
         )
         old_configuration = None
+        if minimum_number is not None:
+            if not sequence.chronological:
+                raise LicenseSeriesError(
+                    "Reconcile the register before changing its minimum."
+                )
+            if (
+                type(minimum_number) is not int
+                or not 1 <= minimum_number <= maximum_number
+            ):
+                raise LicenseSeriesError(
+                    "The first number must be within the ticket range."
+                )
         if not created:
             if starting_number is not None or live_start_date is not None:
                 raise LicenseSeriesError("The live boundary cannot be changed here.")
             old_configuration = _sequence_configuration(sequence)
+            if sequence.chronological:
+                issued = PawnLoan.objects.filter(
+                    workspace_id=series.workspace_id,
+                    series_id=series.pk,
+                    loan_number__isnull=False,
+                )
+                if (prefix, width) != (
+                    sequence.prefix,
+                    sequence.width,
+                ) and issued.exists():
+                    raise LicenseSeriesError(
+                        "The prefix and padding of an issued register are fixed."
+                    )
+                bounds = issued.aggregate(
+                    smallest=Min("sequence_number"), largest=Max("sequence_number")
+                )
+                largest = bounds["largest"]
+                if largest is not None and maximum_number < largest:
+                    raise LicenseSeriesError(
+                        "The maximum would exclude an issued ticket."
+                    )
+                if (
+                    minimum_number is not None
+                    and bounds["smallest"] is not None
+                    and minimum_number > bounds["smallest"]
+                ):
+                    raise LicenseSeriesError(
+                        "The minimum would exclude an issued ticket."
+                    )
             sequence.prefix = prefix
             sequence.width = width
             sequence.maximum_number = maximum_number
+            if minimum_number is not None:
+                sequence.minimum_number = minimum_number
             sequence.updated_by = actor
             sequence.full_clean()
             sequence.save(
@@ -456,6 +546,7 @@ def configure_sequence(
                     "prefix",
                     "width",
                     "maximum_number",
+                    "minimum_number",
                     "updated_by",
                     "updated_at",
                 ]
@@ -506,6 +597,10 @@ def reserve_sequence_through(
     if last_used_number > sequence.maximum_number:
         raise LicenseSeriesError(
             "The historical range exceeds the configured sequence maximum."
+        )
+    if sequence.chronological:
+        raise LicenseSeriesError(
+            "Chronological registers do not reserve ticket numbers."
         )
     before = sequence.next_number
     if before > last_used_number:
@@ -675,6 +770,7 @@ def _sequence_configuration(sequence: LoanNumberSequence) -> dict:
         "prefix": sequence.prefix,
         "width": sequence.width,
         "maximum_number": sequence.maximum_number,
+        "minimum_number": sequence.minimum_number,
     }
 
 

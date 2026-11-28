@@ -22,6 +22,14 @@ class PawnLoanCurrentBalance(WorkspaceOwnedModel):
     interest_outstanding = models.DecimalField(max_digits=18, decimal_places=2)
     fees_outstanding = models.DecimalField(max_digits=18, decimal_places=2)
     position_date = models.DateField(db_index=True)
+    interest_position = models.JSONField(null=True, blank=True, editable=False)
+    interest_review_required = models.BooleanField(default=False, editable=False)
+    release_hold_reference = models.CharField(
+        max_length=255, blank=True, default="", editable=False
+    )
+    release_hold_reason = models.CharField(
+        max_length=500, blank=True, default="", editable=False
+    )
     source = models.CharField(
         max_length=20,
         choices=Source.choices,
@@ -105,6 +113,8 @@ class PawnLoanPayment(WorkspaceOwnedModel):
     principal_paid = models.DecimalField(max_digits=18, decimal_places=2, default=0)
     interest_paid = models.DecimalField(max_digits=18, decimal_places=2, default=0)
     fees_paid = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    principal_allocation = models.JSONField(null=True, blank=True, editable=False)
+    paid_by = models.CharField(max_length=255, blank=True, default="")
     note = models.CharField(max_length=500, blank=True, default="")
     status = models.CharField(
         max_length=10,

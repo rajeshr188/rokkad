@@ -80,3 +80,33 @@ class LoanOriginationSettings(WorkspaceOwnedModel):
                 name="loans_origination_quote_age_range",
             ),
         ]
+
+
+class PawnLendingSettings(WorkspaceOwnedModel):
+    """Current lending defaults at one scope. Missing keys inherit."""
+
+    license = models.ForeignKey(
+        "loans.LoanLicense", null=True, blank=True, on_delete=models.PROTECT
+    )
+    series = models.ForeignKey(
+        "loans.LoanSeries", null=True, blank=True, on_delete=models.PROTECT
+    )
+    overrides = models.JSONField(default=dict, blank=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("workspace", "license", "series"),
+                nulls_distinct=False,
+                name="loans_lending_settings_scope_uniq",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(series__isnull=True)
+                | models.Q(license__isnull=False),
+                name="loans_lending_settings_series_scope",
+            ),
+        ]

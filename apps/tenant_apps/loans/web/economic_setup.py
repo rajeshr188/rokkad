@@ -17,6 +17,7 @@ from django.views.decorators.cache import never_cache
 from django.utils.translation import gettext as _
 
 from apps.tenant_apps.loans.access import loans_setup_required
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.web.economic_forms import (
     LoanMonitoringPolicyForm,
     PawnEconomicConfigurationForm,
@@ -51,12 +52,72 @@ from apps.tenant_apps.loans.services import (
 )
 from .lending_setup_forms import (
     BusinessLendingTermsForm,
+    CurrentLendingDefaultsForm,
+    CurrentLendingScopeForm,
     LendingRatesForm,
     LendingTermsAmendForm,
     LoanEntryPreferenceForm,
     LendingTermsPreviewForm,
 )
 from apps.tenant_apps.loans.selectors.lending_terms import effective_lending_terms
+
+
+def _current_lending_setup(request):
+    from apps.tenant_apps.loans.services.current_lending_settings import (
+        resolve_current_lending_defaults,
+        save_current_lending_defaults,
+    )
+
+    workspace = request.loans_workspace
+    scope_form = CurrentLendingScopeForm(request.GET, workspace=workspace)
+    form = None
+    rows = []
+    if scope_form.is_valid():
+        license = scope_form.cleaned_data["license"]
+        series = scope_form.cleaned_data["series"]
+        scope = {
+            "license_id": license.pk if license else None,
+            "series_id": series.pk if series else None,
+        }
+        defaults = resolve_current_lending_defaults(workspace_id=workspace.pk, **scope)
+        form = CurrentLendingDefaultsForm(
+            request.POST if request.method == "POST" else None, defaults=defaults
+        )
+        if form.is_valid():
+            changes = dict(form.cleaned_data)
+            revision = changes.pop("revision")
+            try:
+                save_current_lending_defaults(
+                    workspace=workspace,
+                    actor=request.user,
+                    overrides=changes,
+                    expected_revision=revision,
+                    **scope,
+                )
+            except (ValidationError, ValueError) as exc:
+                form.add_error(
+                    None,
+                    ValidationError(
+                        exc.messages if isinstance(exc, ValidationError) else str(exc)
+                    ),
+                )
+            else:
+                messages.success(request, "Lending defaults saved for new loans.")
+                return setup_saved_redirect(request, step="terms") or redirect(
+                    request.get_full_path()
+                )
+        rows = tuple(form.setting_rows(defaults))
+    return render(
+        request,
+        "loans/setup/economics.html",
+        {
+            "setup_section": "defaults",
+            "show_current_defaults": True,
+            "scope_form": scope_form,
+            "current_defaults_form": form,
+            "current_settings_rows": rows,
+        },
+    )
 
 
 @loans_setup_required
@@ -74,6 +135,15 @@ def pawn_economics_setup(request):
         )
     ):
         return _monitoring_setup(request, action)
+    if current_state_lending_enabled(request.loans_workspace) and (
+        action == "current_defaults"
+        or (
+            request.method == "GET"
+            and not request.GET.get("copy_economics")
+            and request.GET.get("section", "defaults") == "defaults"
+        )
+    ):
+        return _current_lending_setup(request)
     terms_query = request.GET.copy()
     terms_query.setdefault("effective_from", timezone.localdate().isoformat())
     if action in {"rates", "terms", "entry"}:
@@ -316,6 +386,7 @@ def pawn_economics_setup(request):
         or action in {"series_rates", "rates", "terms", "entry"}
         or any(name in request.GET for name in ("license", "series", "effective_from")),
         "setup_section": "lending",
+        "show_current_defaults": current_state_lending_enabled(request.loans_workspace),
         "history_open": any(
             name in request.GET for name in ("economic_page", "rate_page", "fee_page")
         ),
@@ -481,6 +552,7 @@ def _monitoring_setup(request, action):
             monitoring_form.add_error(None, str(exc))
     context = {
         "setup_section": "monitoring",
+        "show_current_defaults": current_state_lending_enabled(request.loans_workspace),
         "history_open": "monitoring_page" in request.GET,
         "monitoring_form": monitoring_form,
         "monitoring_amendment": amendment,

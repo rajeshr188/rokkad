@@ -19,6 +19,10 @@ class SequenceExhaustedError(NumberAllocationError):
     """Raised when a bounded series has no remaining numbers."""
 
 
+class EarlierTicketGapsOnlyError(SequenceExhaustedError):
+    """Sequential issue is exhausted, but earlier ticket numbers remain."""
+
+
 @dataclass(frozen=True)
 class NumberAllocation:
     value: str
@@ -34,6 +38,22 @@ def preview_number(
 ) -> NumberAllocation:
     assert_series_can_issue(series, document_kind=LoanDocumentKind(document_kind))
     sequence = _get_ready_sequence(series=series, document_kind=document_kind)
+    if sequence.chronological:
+        from apps.tenant_apps.loans.selectors.series_chronology import (
+            read_ticket_register,
+        )
+
+        register = read_ticket_register(
+            workspace_id=series.workspace_id, series_id=series.pk
+        )
+        if register.availability()["status"] == "sequentially_exhausted":
+            raise EarlierTicketGapsOnlyError(
+                "No next sequential ticket. Enter an unused number and its issue date."
+            )
+        number = register.next_number()
+        return NumberAllocation(
+            f"{sequence.prefix}{number:0{sequence.width}d}", number, sequence.pk
+        )
     return _build_allocation(
         sequence, skip_occupied_pawn_numbers=skip_occupied_pawn_numbers
     )
@@ -62,6 +82,8 @@ def allocate_number(
             raise NumberAllocationError(
                 "No number sequence is configured for this document kind."
             ) from exc
+        if sequence.chronological:
+            raise NumberAllocationError("Use chronological New Loan for this register.")
         allocation = _build_allocation(
             sequence, skip_occupied_pawn_numbers=skip_occupied_pawn_numbers
         )
@@ -141,6 +163,8 @@ def preserve_paper_loan_number(*, series, reference, loan_date):
     )
     if sequence is None:
         raise NumberAllocationError("An active loan number sequence is required.")
+    if sequence.chronological:
+        raise NumberAllocationError("Use chronological New Loan for this register.")
     if sequence.starting_number is None or sequence.live_start_date is None:
         raise NumberAllocationError(
             "Earlier entry requires a verified live starting boundary."

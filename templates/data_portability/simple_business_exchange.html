@@ -7,7 +7,7 @@
 
   <section class="card mb-4"><div class="card-body">
     <h2 class="h5">Export current data</h2>
-    <p>Download plain current rows. This is a business-data copy, not historical proof or a database backup.</p>
+    <p>Download the current business records. For workspace administrators, the workbook also includes any saved auction, remittance, item and surplus records for review.</p>
     <form method="post" action="{% url 'workspace_portability:simple_business_export' request.workspace.slug %}">
       {% csrf_token %}
       <button type="submit" class="btn btn-outline-primary">Prepare Excel workbook</button>
@@ -16,9 +16,9 @@
 
   <section class="card"><div class="card-body">
     <h2 class="h5">Import into this Workspace</h2>
-    <p>Use restore for an empty Workspace with matching licences, series and loan products already configured. The workbook selects the matching setup for each loan. Choose the destination fields for historical imports or older workbooks without setup columns. Historical import adds loans below the selected series’ live starting number and dated on or before its live start date. Leave the Rates sheet empty for historical import.</p>
-    <p>Each import applies the whole workbook together.</p>
-    <p>To continue the same series, set its live starting number to the first number after the last issued loan, then import the earlier rows. For a separate live register, import into the historical series and select your new live series in New Loan.</p>
+    <p>Use restore for an empty Workspace with matching licences, series and loan products already configured. The workbook selects the matching setup for each loan. Choose the destination fields for historical imports or older workbooks without setup columns. Leave the Rates sheet empty for historical import.</p>
+    <p>Each import applies the whole workbook together. Workspace administrators can restore completed current-state auction records into an empty Workspace. To recover original issued documents and private attachments, restore the matching database and private media.</p>
+    <p>In a chronological register, enter each original printed ticket number and issue date. Preview checks the workbook together with saved tickets. For a legacy register, historical loans must be below its live starting number and dated on or before its live start date.</p>
     {% if latest_job %}
       <a href="{% url 'workspace_portability:simple_business_status' request.workspace.slug latest_job.public_id %}">View latest workbook request</a>
     {% endif %}

@@ -1,6 +1,7 @@
 from django.urls import path
 from .web.document_layout_setup import document_layout_delete_draft
 from .web.print_profile_setup import document_print_profile_delete_draft
+from .web.loan_documents import current_state_payment_receipt_pdf
 
 from apps.tenant_apps.loans import views, browse
 from apps.tenant_apps.loans.web import (
@@ -88,6 +89,11 @@ urlpatterns = [
         "current/<int:pk>/payments/<int:payment_pk>/void/",
         current_state_actions.void_payment,
         name="current_state_payment_void",
+    ),
+    path(
+        "current/<int:pk>/payments/<int:payment_pk>/receipt.pdf",
+        current_state_payment_receipt_pdf,
+        name="current_state_payment_receipt",
     ),
     path(
         "internal/<int:pk>/correct-mistaken-closure/",
@@ -503,6 +509,16 @@ urlpatterns = [
         "internal/auctions/<int:auction_pk>/complete/",
         views.pawn_loan_auction_complete,
         name="pawn_loan_auction_complete",
+    ),
+    path(
+        "internal/auctions/<int:auction_pk>/remittance/",
+        views.pawn_loan_auction_remittance,
+        name="pawn_loan_auction_remittance",
+    ),
+    path(
+        "internal/auctions/<int:auction_pk>/surplus/",
+        views.pawn_loan_auction_surplus,
+        name="pawn_loan_auction_surplus",
     ),
     path(
         "internal/auctions/<int:auction_pk>/reverse/",

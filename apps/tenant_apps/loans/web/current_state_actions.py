@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
@@ -16,6 +17,7 @@ from apps.tenant_apps.loans.access import (
     loans_action_required,
     loans_workspace_required,
 )
+from apps.tenant_apps.loans.domain.assignment_handover import ASSIGNMENT_HANDOVER_FIELDS
 from apps.tenant_apps.loans.models import (
     LoanRiskSnapshot,
     PawnLoan,
@@ -27,10 +29,16 @@ from apps.tenant_apps.loans.selectors.monitoring_inputs import (
     resolve_monitoring_valuation_inputs,
 )
 from apps.tenant_apps.loans.selectors.navigation import get_pawn_loan_series_navigation
+from apps.tenant_apps.loans.selectors.retained_agreement import (
+    original_payout_deductions,
+    retained_agreed_interest,
+    retained_payout,
+)
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.services.current_state_closure import (
     close_current_state_loan,
     release_custody_revision,
+    set_current_state_release_hold,
 )
 from apps.tenant_apps.loans.services.current_state_corrections import (
     confirm_current_state_interest,
@@ -47,11 +55,24 @@ from apps.tenant_apps.loans.services.economic_policies import (
 from apps.tenant_apps.loans.services.current_state_payoff import (
     suggest_current_state_interest,
 )
+from apps.tenant_apps.loans.services.origination_summary import calculation_terms
+
+from .counter_navigation import preserve_counter_return
+from apps.tenant_apps.loans.services.pawn_auctions import (
+    completed_auction_shortfall,
+    current_pawn_auction_eligible_on,
+    open_pawn_loan_auction,
+)
 from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.party.selectors import party_identification
 
 from .current_state_forms import (
+    CurrentStateAgentClosureForm,
+    CurrentStateAssignmentClosureForm,
     CurrentStateClosureForm,
+    CurrentStateLostTicketClosureForm,
+    CurrentStateOwnershipClosureForm,
+    CurrentStateRepresentativeClosureForm,
     CurrentStateCollateralCorrectionForm,
     CurrentStateCollateralEditFormSet,
     CurrentStateLoanEditForm,
@@ -59,7 +80,10 @@ from .current_state_forms import (
     CurrentStatePaymentForm,
     CurrentStatePayoffForm,
     CurrentStatePositionCorrectionForm,
+    CurrentStateReleaseHoldForm,
     CurrentStateVoidPaymentForm,
+    OtherClaimantNotices,
+    OwnershipNoticeForm,
 )
 
 
@@ -105,7 +129,17 @@ def _recent_changes(loan):
         .select_related("actor")
         .order_by("-pk")[:10]
     )
-    return [(labels[change.event_kind], change) for change in changes]
+    hold_labels = {
+        "RELEASE_HOLD_PLACED": "Release hold recorded",
+        "RELEASE_HOLD_LIFTED": "Release hold lifted",
+    }
+    return [
+        (
+            hold_labels.get(change.metadata.get("action"), labels[change.event_kind]),
+            change,
+        )
+        for change in changes
+    ]
 
 
 @loans_action_required("loan.disburse")
@@ -220,11 +254,50 @@ def edit(request, pk):
 @loans_workspace_required
 @never_cache
 @require_http_methods(["GET", "POST"])
+@preserve_counter_return
 def detail(request, pk):
     loan, balance = _loan(request, pk)
     forms = _forms(loan, balance)
-    can_confirm_interest = request.loans_workspace_access.can("data.edit")
-    interest_initial = {"expected_revision": balance.revision}
+    shortfall = completed_auction_shortfall(loan)
+    auction_payment_ids = (
+        (
+            shortfall.current_state_sale.get("payment_id"),
+            (shortfall.current_state_remittance or {}).get("payment_id"),
+        )
+        if shortfall
+        else ()
+    )
+    can_confirm_interest = (
+        request.loans_workspace_access.can("data.edit") and not shortfall
+    )
+    interest_initial = {
+        "expected_revision": balance.revision,
+        "position_date": balance.position_date,
+        "interest_outstanding": balance.interest_outstanding,
+    }
+    opening_items = (
+        forms["items"]
+        if can_confirm_interest
+        and balance.interest_position is None
+        and (loan.agreed_interest_terms or {}).get("interest_method") == "SIMPLE"
+        and loan.advance_interest_deducted is not None
+        and all(
+            item.allocated_principal is not None
+            and item.monthly_interest_rate is not None
+            for item in forms["items"]
+        )
+        and (
+            balance.position_date != loan.loan_date
+            or balance.principal_outstanding != loan.principal_amount
+            or balance.revision > 1
+        )
+        else ()
+    )
+    interest_options = {
+        "prefix": "interest",
+        "opening_items": opening_items,
+        "show_advance": bool(loan.advance_interest_deducted),
+    }
     payoff_form = CurrentStatePayoffForm(
         request.GET if "payoff_date" in request.GET else None
     )
@@ -243,7 +316,7 @@ def detail(request, pk):
             forms["suggested_interest"] = interest
             forms["estimated_payoff"] = balance.total_due + interest
     forms["interest_form"] = CurrentStateInterestConfirmationForm(
-        prefix="interest", initial=interest_initial
+        initial=interest_initial, **interest_options
     )
     if request.method == "POST":
         action = request.POST.get("action")
@@ -255,7 +328,7 @@ def detail(request, pk):
                 return _detail_url(request, loan)
             elif action == "confirm-interest":
                 form = CurrentStateInterestConfirmationForm(
-                    request.POST, prefix="interest"
+                    request.POST, **interest_options
                 )
                 forms["interest_form"] = form
                 if form.is_valid():
@@ -275,7 +348,14 @@ def detail(request, pk):
                         loan.pk, actor=request.user, **form.cleaned_data
                     )
                     messages.success(request, "Payment recorded.")
-                    return _detail_url(request, loan)
+                    return redirect(
+                        reverse(
+                            "workspace_loans:current_state_detail",
+                            args=[request.loans_workspace.slug, loan.pk],
+                            query={"tab": "payments"},
+                            fragment="payments",
+                        )
+                    )
             elif action == "position-correction":
                 form = CurrentStatePositionCorrectionForm(
                     request.POST, prefix="position"
@@ -302,10 +382,104 @@ def detail(request, pk):
                     )
                     messages.success(request, "Collateral details corrected.")
                     return _detail_url(request, loan)
-            elif action == "close":
-                form = CurrentStateClosureForm(request.POST, prefix="close")
-                forms["closure_form"] = form
-                if form.is_valid():
+            elif action in {
+                "close",
+                "close-agent",
+                "close-lost-ticket",
+                "close-representative",
+                "close-assignment",
+                "close-ownership",
+            }:
+                prefix, form_key, form_type = {
+                    "close": ("close", "closure_form", CurrentStateClosureForm),
+                    "close-agent": (
+                        "agent",
+                        "agent_closure_form",
+                        CurrentStateAgentClosureForm,
+                    ),
+                    "close-lost-ticket": (
+                        "lost-ticket",
+                        "lost_ticket_closure_form",
+                        CurrentStateLostTicketClosureForm,
+                    ),
+                    "close-representative": (
+                        "representative",
+                        "representative_closure_form",
+                        CurrentStateRepresentativeClosureForm,
+                    ),
+                    "close-assignment": (
+                        "assignment",
+                        "assignment_closure_form",
+                        CurrentStateAssignmentClosureForm,
+                    ),
+                    "close-ownership": (
+                        "ownership",
+                        "ownership_closure_form",
+                        CurrentStateOwnershipClosureForm,
+                    ),
+                }[action]
+                if action != "close":
+                    request.loans_workspace_access.require("workspace.settings.manage")
+                form = form_type(
+                    request.POST, prefix=prefix, auction=forms["open_auction"]
+                )
+                forms[form_key] = form
+                adding_notice = False
+                notices_valid = True
+                ownership = None
+                if action == "close-ownership":
+                    borrower_notice = OwnershipNoticeForm(
+                        request.POST, prefix="ownership-borrower"
+                    )
+                    claimants = OtherClaimantNotices(
+                        request.POST, prefix="ownership-others"
+                    )
+                    adding_notice = "add_claimant_notice" in request.POST
+                    if adding_notice and claimants.management_form.is_valid():
+                        if claimants.total_form_count() < claimants.max_num:
+                            data = request.POST.copy()
+                            data["ownership-others-TOTAL_FORMS"] = str(
+                                claimants.total_form_count() + 1
+                            )
+                            claimants = OtherClaimantNotices(
+                                data, prefix=claimants.prefix
+                            )
+                    forms["ownership_borrower_notice"] = borrower_notice
+                    forms["ownership_claimant_notices"] = claimants
+                    if not adding_notice:
+                        notices_valid = all(
+                            (borrower_notice.is_valid(), claimants.is_valid())
+                        )
+                if not adding_notice and form.is_valid() and notices_valid:
+                    representative = None
+                    assignment = None
+                    if action == "close-representative":
+                        representative = {
+                            "name": form.cleaned_data["representative_name"],
+                            "court_order_reference": form.cleaned_data[
+                                "court_order_reference"
+                            ],
+                            "declaration_reference": form.cleaned_data[
+                                "declaration_reference"
+                            ],
+                            "bond_reference": form.cleaned_data["bond_reference"],
+                        }
+                    if action == "close-assignment":
+                        assignment = {
+                            field: form.cleaned_data[field]
+                            for field in ASSIGNMENT_HANDOVER_FIELDS
+                        }
+                    if action == "close-ownership":
+                        ownership = {
+                            "name": form.cleaned_data["name"],
+                            "declaration_reference": form.cleaned_data[
+                                "declaration_reference"
+                            ],
+                            "borrower_notice": borrower_notice.cleaned_data,
+                            "claimant_notices": [
+                                notice for notice in claimants.cleaned_data if notice
+                            ],
+                        }
                     close_current_state_loan(
                         loan.pk,
                         actor=request.user,
@@ -315,10 +489,50 @@ def detail(request, pk):
                         expected_custody_revision=form.cleaned_data[
                             "expected_custody_revision"
                         ],
+                        confirmed_borrower_id=form.cleaned_data["expected_borrower_id"],
+                        paid_by=form.cleaned_data["paid_by"],
+                        agent_name=form.cleaned_data.get("agent_name", ""),
+                        agent_declaration_reference=form.cleaned_data.get(
+                            "agent_declaration_reference", ""
+                        ),
+                        lost_ticket_declaration_reference=form.cleaned_data.get(
+                            "lost_ticket_declaration_reference", ""
+                        ),
+                        lost_ticket_security_reference=form.cleaned_data.get(
+                            "lost_ticket_security_reference", ""
+                        ),
+                        representative_evidence=representative,
+                        assignment_evidence=assignment,
+                        ownership_evidence=ownership,
+                        expected_auction_id=form.cleaned_data.get(
+                            "expected_auction_id"
+                        ),
+                        auction_clearance_reference=form.cleaned_data.get(
+                            "auction_clearance_reference", ""
+                        ),
                         request_key=f"current-state-close:{loan.pk}",
                     )
                     messages.success(request, "Loan closed and collateral returned.")
                     return _detail_url(request, loan)
+            elif action in {"place-release-hold", "lift-release-hold"}:
+                form = CurrentStateReleaseHoldForm(request.POST, prefix="hold")
+                forms["release_hold_form"] = form
+                if form.is_valid():
+                    held = action == "place-release-hold"
+                    set_current_state_release_hold(
+                        loan.pk, actor=request.user, held=held, **form.cleaned_data
+                    )
+                    messages.success(
+                        request,
+                        "Release hold recorded." if held else "Release hold lifted.",
+                    )
+                    return redirect(
+                        reverse(
+                            "workspace_loans:current_state_detail",
+                            args=[request.loans_workspace.slug, loan.pk],
+                            query={"tab": "payments"},
+                        )
+                    )
             else:
                 raise ValueError("Choose a supported current-state action.")
         except (ValueError, ValidationError) as exc:
@@ -349,6 +563,7 @@ def detail(request, pk):
         )
     can_close = (
         access.can("loan.release")
+        and not balance.release_hold_reference
         and (balance.total_due == 0 or access.can("loan.repay"))
         and bool(forms["items"])
         and all(item.custody_state == "IN_VAULT" for item in forms["items"])
@@ -373,17 +588,36 @@ def detail(request, pk):
     elif payoff_form.is_bound or request.POST.get("action") in {
         "payment",
         "close",
+        "close-agent",
+        "close-lost-ticket",
+        "close-representative",
+        "close-assignment",
+        "close-ownership",
         "confirm-interest",
+        "place-release-hold",
+        "lift-release-hold",
     }:
         active_tab = "payments"
     elif request.POST.get("action") == "position-correction":
         active_tab = "overview"
+    payout = retained_payout(loan)
+    interest_terms = loan.agreed_interest_terms or retained_agreed_interest(
+        loan, payout
+    )
+    advance_deducted, fees_deducted = original_payout_deductions(loan, payout)
     return render(
         request,
         "loans/current_state/detail.html",
         {
             "loan": loan,
             "borrower_identity": party_identification(loan.borrower),
+            "agreed_calculation_rules": (
+                calculation_terms(interest_terms, include_context=False)
+                if interest_terms
+                else ()
+            ),
+            "advance_interest_deducted": advance_deducted,
+            "fees_deducted_at_payout": fees_deducted,
             "series_navigation": get_pawn_loan_series_navigation(loan),
             "tabs": tabs,
             "active_tab": active_tab,
@@ -393,11 +627,30 @@ def detail(request, pk):
             "risk": risk,
             "risk_is_current": risk_is_current,
             "monitoring_inputs": monitoring_inputs,
-            "can_record_payment": access.can("loan.repay") and balance.total_due > 0,
+            "can_record_payment": (
+                access.can("loan.repay")
+                and balance.total_due > 0
+                and not balance.interest_review_required
+            ),
             "can_close": can_close,
+            "auction_shortfall": shortfall,
+            "auction_payment_ids": auction_payment_ids,
+            "auctions": loan.auctions.order_by("-attempt_number"),
+            "can_prepare_auction": (
+                access.can("workspace.settings.manage")
+                and loan.state == "ACTIVE"
+                and loan.loan_date
+                and balance.total_due
+                and not balance.release_hold_reference
+                and not forms["open_auction"]
+                and all(item.custody_state == "IN_VAULT" for item in forms["items"])
+                and today >= current_pawn_auction_eligible_on(loan)
+            ),
+            "can_manage_release_hold": access.can("workspace.settings.manage"),
             "can_renew": (
                 loan.state == "ACTIVE"
                 and balance.principal_outstanding > 0
+                and not balance.release_hold_reference
                 and current_state_lending_enabled(request.loans_workspace)
                 and all(
                     access.can(action)
@@ -439,7 +692,14 @@ def void_payment(request, pk, payment_pk):
     except (ValueError, ValidationError) as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, "Payment voided and accepted balance restored.")
+        balance.refresh_from_db(fields=("interest_review_required",))
+        if balance.interest_review_required:
+            messages.warning(
+                request,
+                "Payment voided. Confirm outstanding interest before taking another payment or releasing collateral.",
+            )
+        else:
+            messages.success(request, "Payment voided and accepted balance restored.")
     return _detail_url(request, loan)
 
 
@@ -478,8 +738,16 @@ def _forms(loan, balance):
         )
         for item in items
     }
+    closure_initial = {
+        "expected_revision": balance.revision,
+        "settlement_amount": balance.total_due,
+        "expected_custody_revision": release_custody_revision(items),
+        "expected_borrower_id": loan.borrower_id,
+    }
+    auction = open_pawn_loan_auction(loan) if loan.state == "ACTIVE" else None
     return {
         "items": items,
+        "open_auction": auction,
         "payments": loan.current_state_payments.order_by("-payment_date", "-pk"),
         "payment_form": CurrentStatePaymentForm(
             prefix="payment", initial={"expected_revision": balance.revision}
@@ -490,11 +758,38 @@ def _forms(loan, balance):
         "collateral_forms": collateral_forms,
         "closure_form": CurrentStateClosureForm(
             prefix="close",
-            initial={
-                "expected_revision": balance.revision,
-                "settlement_amount": balance.total_due,
-                "expected_custody_revision": release_custody_revision(items),
-            },
+            initial=closure_initial.copy(),
+            auction=auction,
         ),
+        "agent_closure_form": CurrentStateAgentClosureForm(
+            prefix="agent",
+            initial=closure_initial.copy(),
+            auction=auction,
+        ),
+        "lost_ticket_closure_form": CurrentStateLostTicketClosureForm(
+            prefix="lost-ticket",
+            initial=closure_initial.copy(),
+            auction=auction,
+        ),
+        "representative_closure_form": CurrentStateRepresentativeClosureForm(
+            prefix="representative",
+            initial=closure_initial.copy(),
+            auction=auction,
+        ),
+        "assignment_closure_form": CurrentStateAssignmentClosureForm(
+            prefix="assignment",
+            initial=closure_initial.copy(),
+            auction=auction,
+        ),
+        "ownership_closure_form": CurrentStateOwnershipClosureForm(
+            prefix="ownership",
+            initial=closure_initial.copy(),
+            auction=auction,
+        ),
+        "ownership_borrower_notice": OwnershipNoticeForm(prefix="ownership-borrower"),
+        "ownership_claimant_notices": OtherClaimantNotices(prefix="ownership-others"),
         "action_error": "",
+        "release_hold_form": CurrentStateReleaseHoldForm(
+            prefix="hold", initial={"expected_revision": balance.revision}
+        ),
     }

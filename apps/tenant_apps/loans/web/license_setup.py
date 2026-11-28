@@ -19,7 +19,7 @@ from apps.tenant_apps.loans.web.license_forms import (
     LoanLicenseForm,
     LoanLicenseRenewalForm,
     LoanSeriesSetupForm,
-    PilotLoanSeriesSetupForm,
+    ChronologicalLoanSeriesSetupForm,
 )
 from apps.tenant_apps.loans.models import (
     LoanLicense,
@@ -49,6 +49,11 @@ from apps.tenant_apps.loans.services import (
 def license_list(request):
     from apps.tenant_apps.loans.selectors.setup import get_pawn_setup_checklist
 
+    from apps.tenant_apps.loans.current_state_rollout import (
+        current_state_lending_enabled,
+    )
+
+    current_setup = current_state_lending_enabled(request.loans_workspace)
     register_rows = get_loan_license_register(request.loans_workspace.pk)
     checklist = get_pawn_setup_checklist(request.loans_workspace)
     return render(
@@ -56,6 +61,7 @@ def license_list(request):
         "loans/setup/license_list.html",
         {
             "register_rows": register_rows,
+            "current_setup": current_setup,
             "loan_setup": checklist,
             "next_setup_step": next(
                 (step for step in checklist["steps"] if not step["complete"]), None
@@ -296,7 +302,7 @@ def series_create(request, license_pk):
     )
 
     form_class = (
-        PilotLoanSeriesSetupForm
+        ChronologicalLoanSeriesSetupForm
         if current_state_lending_enabled(request.loans_workspace)
         else LoanSeriesSetupForm
     )
@@ -333,10 +339,30 @@ def series_create(request, license_pk):
 def series_update(request, pk):
     series = _series_for_workspace(request, pk)
     initial = _series_initial(series)
-    form = LoanSeriesSetupForm(
+    chronological = initial.pop("chronological")
+    form_class = (
+        ChronologicalLoanSeriesSetupForm if chronological else LoanSeriesSetupForm
+    )
+    context = {}
+    if chronological:
+        from apps.tenant_apps.loans.selectors.series_chronology import (
+            read_ticket_register,
+        )
+
+        context["issued"] = series.pawn_loans.filter(loan_number__isnull=False).exists()
+        try:
+            availability = read_ticket_register(
+                workspace_id=series.workspace_id, series_id=series.pk
+            ).availability()
+        except ValueError as exc:
+            availability = {"error": str(exc)}
+    else:
+        availability = None
+    form = form_class(
         request.POST if request.method == "POST" else None,
         instance=series,
         initial=initial,
+        **context,
     )
     if request.method == "POST" and form.is_valid():
         try:
@@ -357,7 +383,12 @@ def series_update(request, pk):
     return render(
         request,
         "loans/setup/series_form.html",
-        {"form": form, "license": series.license, "series": series},
+        {
+            "form": form,
+            "license": series.license,
+            "series": series,
+            "availability": availability,
+        },
     )
 
 
@@ -392,4 +423,8 @@ def _series_initial(series):
         "release_prefix": release.prefix if release else "RL-",
         "number_width": baseline.width if baseline else 5,
         "maximum_number": baseline.maximum_number if baseline else 10000,
+        "chronological": bool(loan and loan.chronological),
+        "minimum_number": loan.minimum_number if loan else 1,
+        "release_number_width": release.width if release else 5,
+        "release_maximum_number": release.maximum_number if release else 10000,
     }

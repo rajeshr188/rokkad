@@ -86,15 +86,22 @@ def collateral_appraisal_suggestion(request):
                     license_id=series.license_id,
                     series_id=series.pk,
                     as_of_date=data["as_of"],
+                    current_settings=new_current_loan,
                 )
             except ValueError as exc:
                 context["ltv_message"] = str(exc)
         appraisal_only = (
             policy and policy.valuation_method == ValuationMethod.LATEST_APPRAISAL
         )
+        suggest_staff_appraisal = (
+            appraisal_only
+            and new_current_loan
+            and not show_metal_estimate
+            and data["as_of"] == timezone.localdate()
+        )
         lookup = None
         if not (new_current_loan and data.get("series") and policy is None) and (
-            not appraisal_only or show_metal_estimate
+            not appraisal_only or show_metal_estimate or suggest_staff_appraisal
         ):
             lookup = get_latest_commodity_valuation_rate(
                 commodity_code=data["metal"],
@@ -162,14 +169,31 @@ def collateral_appraisal_suggestion(request):
                         )
                 appraisal = data.get("appraisal")
                 if method == ValuationMethod.LATEST_APPRAISAL:
-                    # Staff appraisal is the input, not an automatically applied
-                    # market-price suggestion for this lending method.
-                    estimate = context.pop("value", None)
+                    fresh_suggestion = False
+                    if suggest_staff_appraisal and calculated and context.get("value"):
+                        status, _ = evidence_freshness(
+                            value=lookup.rate.buying_rate,
+                            effective_date=timezone.localdate(lookup.rate.effective_at),
+                            as_of_date=data["as_of"],
+                            maximum_age_days=maximum_quote_age_days(
+                                request.loans_workspace.pk
+                            ),
+                        )
+                        fresh_suggestion = (
+                            status == "CURRENT"
+                            and lookup.rate.effective_at <= timezone.now()
+                        )
                     if show_metal_estimate:
-                        context["metal_estimate"] = estimate
+                        context["metal_estimate"] = context.pop("value", None)
                         context["metal_estimate_message"] = context["message"]
+                    elif not fresh_suggestion:
+                        context.pop("value", None)
                     context.update(
-                        message="Loan limit is based on the staff appraisal.",
+                        message=(
+                            "Enter a staff appraisal. A current buying rate can supply a starting value."
+                            if suggest_staff_appraisal and appraisal is None
+                            else "Loan limit is based on the staff appraisal."
+                        ),
                         appraisal_only=True,
                     )
                 if appraisal is None and context.get("value"):
