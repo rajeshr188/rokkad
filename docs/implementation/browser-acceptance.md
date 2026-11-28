@@ -12,7 +12,8 @@ The opt-in `django_project.browser_acceptance.BrowserAcceptanceTests` runs
 Chromium against Django's isolated test database and localhost static-file
 server. It reuses the HTTP acceptance fixtures for an authenticated Owner,
 Workspace, real trial, licence, series, and active lending product. Setup and
-login are fixtures, not browser-tested onboarding flows.
+login use fixtures in the counter tests. The first-loan tests start with a
+fictional signed-in owner and create a new Workspace through the browser.
 
 Every new database connection, including the browser server's connections,
 assumes a temporary role without superuser or RLS-bypass privileges. The role,
@@ -34,6 +35,15 @@ tooling is optional and separate from production dependencies.
 Artifacts default to `%TEMP%\rokkad-browser-acceptance`; set
 `ROKKAD_BROWSER_ARTIFACTS` to choose another output directory. Each run overwrites
 matching screenshots, downloaded PDFs, and `report.json` in that directory.
+
+## First loan setup
+
+The desktop and mobile first-loan cases follow the guided business steps.
+They start a trial, add a licence and series, save lending defaults, enable
+the repayment type, download a fictional ticket sample, create a borrower,
+and issue the first loan using its suggested number. They check layout
+width at 1440 and 390 pixels. Set `ROKKAD_BROWSER_ARTIFACTS` to keep the
+five setup and completion screenshots per viewport.
 
 ## Pawn register conversion rehearsal
 

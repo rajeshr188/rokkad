@@ -52,6 +52,13 @@ def _setup_requirement_steps(
         else url("license_list") + "#license-register"
     )
     current = current_state_lending_enabled(workspace)
+    first_series = (
+        current
+        and len(license_choices) == 1
+        and not LoanSeries.objects.filter(license=license_choices[0]).exists()
+    )
+    if first_series:
+        series_url = url("series_create", license_pk=license_choices[0].pk)
     if current:
         try:
             current_state_product_version(workspace.pk, today)
@@ -101,7 +108,7 @@ def _setup_requirement_steps(
             "description": _(
                 "Open a license and add a running series with available loan numbers. Configure release numbering there too."
             ),
-            "action_label": _("Set up a series"),
+            "action_label": _("Add a series") if first_series else _("Set up a series"),
             "action_url": series_url,
         },
         {

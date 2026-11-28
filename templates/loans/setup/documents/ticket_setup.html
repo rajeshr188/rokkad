@@ -3,6 +3,7 @@
 {% block title %}{% translate "Set up loan-ticket printing" %}{% endblock %}
 {% block workspace_content %}
 {% include "loans/setup/_navigation.html" %}
+{% if request.GET.setup_step == "review" %}<a href="{% url 'workspace_slug_settings_setup' request.workspace.slug %}?step=review&amp;path={{ request.GET.setup_path|urlencode }}">{% translate "Back to first loan setup" %}</a>{% endif %}
 <h1 class="h3">{% translate "Set up loan-ticket printing" %}</h1>
 <p class="text-muted">{% if classic %}{% translate "Compare samples → Test print → Use the built-in ticket" %}{% else %}{% translate "Choose a ticket → Paper and copies → Test print → Activate" %}{% endif %}</p>
 {% include "loans/setup/documents/_workflow_choices.html" %}
