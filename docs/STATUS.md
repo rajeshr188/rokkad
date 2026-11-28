@@ -104,6 +104,14 @@ Twenty-one PostgreSQL checks and both Chromium journeys passed. Browser
 checks verified keyboard focus on the completion panel, the released
 ticket's receipt and return to the filtered loan list.
 
+New Loan distinguishes the earlier issue date, original payout deductions
+and accepted balance for servicing. A saved bulk release exposes each
+memo and verified current-state settlement receipt on the corresponding
+loan row. Historical cash reporting continues to flag unconfirmed net
+payouts. Twelve PostgreSQL checks and both desktop and mobile Chromium
+journeys passed, including matched receipt PDFs and a mixed-batch
+correction.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

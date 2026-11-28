@@ -318,5 +318,30 @@ Both final Chromium journeys passed at 390 and 1440 pixels. The memo and
 receipt were visible immediately after saving. Focus landed on the release
 confirmation and Tab reached the memo. The receipt PDF showed INR 400
 for the released ticket. Back to results kept the number and the All
-statuses filter. The next counter sample covers historical loan entry
-and a selected bulk release.
+statuses filter.
+
+The historical sample used a chronological register with ticket 9 already
+issued. Staff entered the earlier date and ticket 7 in New Loan, saved
+INR 500 original principal and INR 320 accepted debt, printed the
+ticket, then received INR 100. The mobile baseline placed payout
+deductions inside the interest-rules disclosure. They now have their own
+label beside the accepted-balance section, with the distinction between
+original deductions and existing debt explained at entry. The original
+net cash remains unconfirmed in cash reporting.
+
+Selecting both loans in the list opened review directly. Staff checked
+the amounts, confirmed payment and handover once, and completed the
+INR 720 batch. The shared payer name and reference stayed optional in
+this sample. Before the change, reaching a current-state payment receipt
+from the batch took an extra stop on the individual release. Each batch
+row now links directly to its release memo and its verified payment
+receipt. The prior INR 100 receipt stays on its loan. The restart link
+opens an empty selection for the next batch. Captures are in
+`.tmp/pawn-product-simplification-20261129/historical-bulk/`.
+
+Both Chromium journeys passed at 390 and 1440 pixels. Each batch receipt
+PDF matched its ticket and amount. Twelve PostgreSQL checks passed,
+including a mixed batch, rejected writes, retry, and reversal of one
+release while the other loan stayed closed. The next counter checkpoint
+will address explicit evidence for historical payout and trace the
+amounts into the cash daybook and pledge book.

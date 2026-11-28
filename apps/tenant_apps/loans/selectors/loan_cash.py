@@ -67,30 +67,44 @@ def current_payout_cash(origin):
 
 def current_release_payment(release):
     """Find the saved receipt that exactly matches a current-state release."""
+    return current_release_payments([release]).get(release.pk)
+
+
+def current_release_payments(releases):
+    """Match saved receipts to current-state releases in one payment query."""
     from apps.tenant_apps.loans.models import PawnLoanPayment
 
-    snapshot = release.valuation_snapshot or {}
-    payment_id = snapshot.get("payment_id")
-    if (
-        release.loan_event_id is not None
-        or snapshot.get("profile") != "current-state-release/1"
-        or type(payment_id) is not int
-        or payment_id <= 0
-        or not release.settlement_amount
-        or release.settlement_amount
-        != release.principal_amount + release.interest_amount + release.fee_amount
-    ):
-        return None
-    return PawnLoanPayment.objects.filter(
-        workspace_id=release.workspace_id,
-        loan_id=release.loan_id,
-        pk=payment_id,
+    candidates = []
+    for release in releases:
+        snapshot = release.valuation_snapshot or {}
+        payment_id = snapshot.get("payment_id")
+        if (
+            release.loan_event_id is None
+            and snapshot.get("profile") == "current-state-release/1"
+            and type(payment_id) is int
+            and payment_id > 0
+            and release.settlement_amount
+            and release.settlement_amount
+            == release.principal_amount + release.interest_amount + release.fee_amount
+        ):
+            candidates.append((release, payment_id))
+    if not candidates:
+        return {}
+    payments = PawnLoanPayment.objects.filter(
+        workspace_id__in={release.workspace_id for release, _ in candidates},
         status=PawnLoanPayment.Status.RECORDED,
-        payment_date=release.effective_date,
-        principal_paid=release.principal_amount,
-        interest_paid=release.interest_amount,
-        fees_paid=release.fee_amount,
-    ).first()
+    ).in_bulk({payment_id for _, payment_id in candidates})
+    return {
+        release.pk: payment
+        for release, payment_id in candidates
+        if (payment := payments.get(payment_id)) is not None
+        and payment.workspace_id == release.workspace_id
+        and payment.loan_id == release.loan_id
+        and payment.payment_date == release.effective_date
+        and payment.principal_paid == release.principal_amount
+        and payment.interest_paid == release.interest_amount
+        and payment.fees_paid == release.fee_amount
+    }
 
 
 def current_renewal_cash(renewal):
