@@ -141,6 +141,14 @@ Flexible bullet was the only available new-loan product in the three
 retained Workspaces, and 4,544 active loans still referenced a legacy
 product version. All 52 focused checks and both Chromium journeys passed.
 
+The portfolio summary and grouped and owner detail reports now share
+the recorded-balance reader. Accepted current balances bypass legacy
+event loading, while dated retained records keep their reporting scope.
+The regression run also exposed a missing Workspace on two legacy
+release-reversal writers. Both now use the original release's Workspace
+when recording their compensation row. All 91 release and monitoring
+checks passed on the follow-up.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

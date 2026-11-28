@@ -81,7 +81,7 @@ assessment in H using comparison evidence from these milestones.
 | C. Editing and corrections | In progress | Common mistakes have contextual actions. Test date chronology, payment and release reconciliation, genuine-vs-mistaken issuance, identity retention, authorization, retries and concurrent corrections. |
 | D. Counter operations and usability | In progress | Test setup, search, ordinary and historical loans, payoff, servicing, bulk work, reports and exceptional actions on desktop and mobile. Capture clicks, material decisions and validation/recovery before and after. |
 | E. Numbering and lending rules | In progress | Reconcile real register-shaped copies, preserve original dates, labels, PDFs and calculations, verify concurrent issue and workbook recovery, then retire dependencies with no remaining caller. |
-| F. Architecture | Pending | Document one ordinary read/write path per operation. Reconcile monitoring, reports and workbook outputs. Use representative workloads before changing assessment infrastructure. |
+| F. Architecture | In progress | Document one ordinary read/write path per operation. Reconcile monitoring, reports and workbook outputs. Use representative workloads before changing assessment infrastructure. |
 | G. Repository cleanup | Pending | Verify dependency and historical value before retirement. Refresh the inventory and canonical document links. Preserve migration history and verify any proposed forward migration and restore. |
 | H. Integrated review | Pending | Run regression, browser, migration, access, performance and recovery checks. Obtain owner review of sample prints, financial calculations and counter workflows. Publish the evidence, remaining limits and a commercial readiness assessment. |
 
@@ -441,3 +441,39 @@ Keep the legacy versions for servicing and recovery. Servicing
 eligibility, opening payoff and repayment obligations read the saved
 product terms. Business workbook restore also maps the saved product
 code and version. These are current dependencies for retirement review.
+
+## Milestone F progress
+
+The portfolio summary, grouping reports and owner maturity and borrower
+reports now share the recorded-balance reader. It loads accepted balances
+in batches and fetches lifecycle events only for loans using the retained
+calculation. A missing or invalid balance remains unavailable. The summary
+also reads closed and other retained records for dated reporting. Active
+groupings retain their active-loan scope.
+
+| Responsibility | Ordinary source and retained boundary |
+| --- | --- |
+| Loan setup and terms | Current lending defaults resolve rates and calculation rules. Origination saves the agreed terms. Retained dated policies supply unconverted and earlier entry. |
+| Loan position | The accepted balance drives current servicing and projections. Earlier lifecycle contracts use the retained balance reader. |
+| Payments and release | Current-state payment and closure services update the accepted balance and record cash and custody. Bulk completion delegates to those services per current-state loan. |
+| Portfolio reports | The shared portfolio reader backs summary, grouping and borrower and maturity reports. The daybook reconciles saved cash records on their business dates. |
+| Monitoring | Risk assessment reads the loan position and current valuation inputs. Saved assessment freshness continues to control Monitoring and dashboard health. |
+| Workbook and recovery | Business Data carries accepted rows and explicit supported evidence. Full recovery also includes issued documents and other retained records. |
+
+On the restricted read-only LINODE-11 sample, the old and shared readers
+returned identical summaries for 833 retained loan rows. Both used 19
+queries. After warm-up, alternating calls took about one second each.
+Both measurements used the same retained dependency code. This sample
+contained legacy balances. The mixed synthetic sample
+separately verified that the event query included the legacy loan only.
+The measurement covers report reads. Monitoring refresh capacity remains
+a separate measurement.
+
+The broader regression exposed a compatibility break in legacy release
+correction. The existing reversal and mistaken-paper-closure commands
+now pass the original release's Workspace to the shared reversal model.
+This restores the existing compensation and reopen paths under the same
+validation used for current-state release correction.
+The initial suite passed 78 of 79 checks. After the fix, all 91 checks
+in the overlapping release and monitoring suite passed, including the
+previously failing Monitoring reopen journey.

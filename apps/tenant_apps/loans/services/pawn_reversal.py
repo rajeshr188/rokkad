@@ -408,6 +408,7 @@ def _reverse_pawn_loan_event_at(
             actor=actor,
         )
         release_reversal = PawnLoanReleaseReversal.objects.create(
+            workspace_id=release.workspace_id,
             release=release,
             loan_event=reversal,
             catch_up_reversal_event=catch_up_reversal,

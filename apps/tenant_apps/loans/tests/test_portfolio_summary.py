@@ -68,7 +68,7 @@ class PortfolioSummaryTests(WorkspaceTestCase):
         self.admit()
         self.make_snapshot()
         with patch(
-            "apps.tenant_apps.loans.selectors.portfolio_summary.SUMMARY_BATCH_SIZE", 1
+            "apps.tenant_apps.loans.selectors.portfolio_analysis.SUMMARY_BATCH_SIZE", 1
         ):
             for on in (self.day, self.today, self.today + timedelta(days=150)):
                 with self.subTest(on=on):
@@ -109,7 +109,7 @@ class PortfolioSummaryTests(WorkspaceTestCase):
     def test_bad_financial_evidence_is_counted_without_inventing_a_balance(self):
         self.make_snapshot()
         with patch(
-            "apps.tenant_apps.loans.selectors.portfolio_summary.calculate_pawn_loan_balance",
+            "apps.tenant_apps.loans.selectors.portfolio_analysis.calculate_pawn_loan_balance",
             side_effect=ValueError("Invalid retained checkpoint"),
         ):
             result = get_pawn_portfolio_summary(as_of_date=self.today)

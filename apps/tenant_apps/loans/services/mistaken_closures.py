@@ -310,6 +310,7 @@ def _apply(loan, release, items, custody, facts, *, actor):
         actor=actor,
     )
     reversal = m.PawnLoanReleaseReversal.objects.create(
+        workspace_id=release.workspace_id,
         release=release,
         loan_event=event,
         catch_up_reversal_event=catch_up,

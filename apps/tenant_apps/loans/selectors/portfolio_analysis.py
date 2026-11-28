@@ -15,8 +15,8 @@ from apps.tenant_apps.loans.models import (
 )
 from .balances import calculate_pawn_loan_balance, _optional_policy_snapshot
 from .current_position import get_current_state_position_overrides
-from .portfolio_summary import SUMMARY_BATCH_SIZE
 
+SUMMARY_BATCH_SIZE = 100
 ZERO = Decimal("0")
 ANALYSIS_SECTIONS = (
     ("license_totals", "Active loans by licence"),
@@ -71,56 +71,59 @@ def get_portfolio_analysis(*, section, as_of_date):
     )
 
 
-def iter_recorded_portfolio_balances(loans, *, as_of_date, read_current=True):
-    """Pair report rows with available active balances without replaying current loans."""
+def iter_recorded_portfolio_balances(
+    loans, *, as_of_date, read_current=True, include_inactive=False
+):
+    """Pair report rows with dated balances, replaying events only for legacy loans."""
     for batch in batched(loans, SUMMARY_BATCH_SIZE):
+        eligible = (
+            batch if include_inactive else [loan for loan in batch if loan.state == "ACTIVE"]
+        )
         positions, errors = {}, {}
         if read_current:
             overrides = get_current_state_position_overrides(
-                (loan.pk for loan in batch if loan.state == "ACTIVE"),
+                (loan.pk for loan in eligible),
                 as_of_date=as_of_date,
             )
             positions, errors = overrides.positions, overrides.errors
             legacy = [
                 loan
-                for loan in batch
-                if loan.state == "ACTIVE"
-                and loan.pk not in positions
-                and loan.pk not in errors
+                for loan in eligible
+                if loan.pk not in positions and loan.pk not in errors
             ]
             prefetch_related_objects(legacy, "loan_events", "policy_snapshot")
         for loan in batch:
-            if loan.state != "ACTIVE" or loan.pk in errors:
+            if (not include_inactive and loan.state != "ACTIVE") or loan.pk in errors:
                 yield loan, None
                 continue
             current = positions.get(loan.pk)
-            if current is not None:
-                yield loan, RecordedPortfolioBalance(
-                    current.principal_outstanding,
-                    current.recorded_interest_outstanding,
-                    current.recorded_total_due,
-                    current.maturity_date,
-                    current.days_past_due > 0,
-                )
-                continue
             try:
-                balance = calculate_pawn_loan_balance(
-                    loan,
-                    events=loan.loan_events.all(),
-                    collateral_items=(),
-                    policy_snapshot=_optional_policy_snapshot(loan),
-                    as_of_date=as_of_date,
-                )
-                amounts = (
-                    balance.principal_outstanding,
-                    balance.interest_outstanding,
-                    balance.total_due,
-                )
+                if current is not None:
+                    values = RecordedPortfolioBalance(
+                        current.principal_outstanding,
+                        current.recorded_interest_outstanding,
+                        current.recorded_total_due,
+                        current.maturity_date,
+                        current.days_past_due > 0,
+                    )
+                else:
+                    balance = calculate_pawn_loan_balance(
+                        loan,
+                        events=loan.loan_events.all(),
+                        collateral_items=(),
+                        policy_snapshot=_optional_policy_snapshot(loan),
+                        as_of_date=as_of_date,
+                    )
+                    values = RecordedPortfolioBalance(
+                        balance.principal_outstanding,
+                        balance.interest_outstanding,
+                        balance.total_due,
+                        balance.due_date,
+                        balance.is_overdue,
+                    )
+                amounts = (values.principal, values.interest, values.total)
                 if not all(value.is_finite() for value in amounts):
                     raise ValueError("Non-finite balance.")
-                values = RecordedPortfolioBalance(
-                    *amounts, balance.due_date, balance.is_overdue
-                )
             except ValueError, InvalidOperation, TypeError, KeyError:
                 values = None
             yield loan, values
