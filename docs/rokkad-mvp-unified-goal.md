@@ -532,8 +532,15 @@ disbursal history. Each submission used a fictional borrower and rolled back.
 
 The fictional private-media archive still matched all seven restored files.
 The local media paths checked contained none of the 869 issued JCL PDFs
-referenced in this database copy. The actual matching private-media checkpoint
-is still needed for pilot recovery and exact reprint acceptance.
+referenced in this database copy. On 28 November, the production document
+references for JCL through the November 24 backup time matched the restore
+across all 869 issue IDs, artifact references and recorded hashes. Three
+samples also matched their live private-storage PDF bytes. Only aggregate
+results left production. The bounded inventory of the production deployment
+and backup directories found no dated private-media archive paired with the
+November 24 restore. The verified live storage is a source for a recovery
+checkpoint. The pilot still needs a verified private archive and a cold
+restore of the matching pair.
 
 #### JCL pilot register
 
