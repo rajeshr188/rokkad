@@ -12,8 +12,8 @@ def counter_url(context, view_name, *args, from_page=False, **kwargs):
 
 
 @register.simple_tag(takes_context=True)
-def counter_link(context, url):
-    return with_counter_return(url, context['request'])
+def counter_link(context, url, *, from_page=False):
+    return with_counter_return(url, context['request'], from_page=from_page)
 
 
 @register.simple_tag(takes_context=True)

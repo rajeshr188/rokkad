@@ -56,6 +56,8 @@ from apps.tenant_apps.loans.services.current_state_payoff import (
     suggest_current_state_interest,
 )
 from apps.tenant_apps.loans.services.origination_summary import calculation_terms
+
+from .counter_navigation import preserve_counter_return
 from apps.tenant_apps.loans.services.pawn_auctions import (
     completed_auction_shortfall,
     current_pawn_auction_eligible_on,
@@ -249,6 +251,7 @@ def edit(request, pk):
 @loans_workspace_required
 @never_cache
 @require_http_methods(["GET", "POST"])
+@preserve_counter_return
 def detail(request, pk):
     loan, balance = _loan(request, pk)
     forms = _forms(loan, balance)

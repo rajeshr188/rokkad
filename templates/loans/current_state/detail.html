@@ -1,23 +1,30 @@
 {% extends 'base_tenant.html' %}
-{% load loans_display static %}
+{% load loans_display static counter_navigation %}
 {% block title %}{{ loan.loan_number }}{% endblock %}
 {% block workspace_content %}
 <div class="container py-3" style="max-width: 1050px">
   <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
     <div>
-      <a class="small" href="{% url 'workspace_slug_loan_list' request.workspace.slug %}">All loans</a>
+      <a class="small" href="{% counter_back %}">&larr; Back to results</a>
       <h1 class="h3 mb-1">{{ loan.loan_number }} <span class="badge text-bg-secondary align-middle fs-6">{{ loan.get_state_display }}</span></h1>
-      <p class="text-body-secondary mb-0">{{ loan.borrower.display_name }} &middot; {{ loan.loan_date|date:"d/m/Y" }} &middot; {{ loan.series.pawn_display_name }}</p>
+      <p class="text-body-secondary mb-0"><a href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}">{{ loan.borrower.display_name }}</a> &middot; {{ loan.loan_date|date:"d/m/Y" }} &middot; {{ loan.series.pawn_display_name }}</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
-      {% if loan.state == "ACTIVE" and can_confirm_interest %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Edit Loan</a>{% endif %}
-      {% if can_renew %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_renew' request.workspace.slug loan.pk %}">Renew with a top-up</a>{% endif %}
+      {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="btn btn-primary" href="{% counter_link '?tab=payments&action=payment#payment-action' %}">Record payment</a>{% endif %}
+      {% if loan.state == 'ACTIVE' and can_close %}<a class="btn {% if can_record_payment %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% counter_link '?tab=payments&action=close#close-action' %}">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
       {% if loan.loan_number %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}"><i class="bi bi-printer" aria-hidden="true"></i> Print loan ticket</a>{% endif %}
-      {% if loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall %}<form method="post" target="_blank" hx-boost="false" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}">{% csrf_token %}<input type="hidden" name="loans" value="{{ loan.pk }}"><button type="submit" name="action" value="reminders" class="btn btn-outline-secondary">Print reminder</button></form>{% endif %}
-      {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="btn btn-primary" href="?tab=payments&amp;action=payment#payment-action">Record payment</a>{% endif %}
-      {% if loan.state == 'ACTIVE' and can_close %}<a class="btn btn-primary" href="?tab=payments&amp;action=close#close-action">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
     </div>
   </header>
+  {% if loan.state == 'ACTIVE' and can_confirm_interest or can_renew or loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall %}
+  <details class="mb-3">
+    <summary>More loan actions</summary>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      {% if loan.state == 'ACTIVE' and can_confirm_interest %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Edit Loan</a>{% endif %}
+      {% if can_renew %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:pawn_loan_renew' request.workspace.slug loan.pk %}">Renew with a top-up</a>{% endif %}
+      {% if loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall %}<form method="post" target="_blank" hx-boost="false" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}">{% csrf_token %}<input type="hidden" name="loans" value="{{ loan.pk }}"><button type="submit" name="action" value="reminders" class="btn btn-outline-secondary">Print reminder</button></form>{% endif %}
+    </div>
+  </details>
+  {% endif %}
   {% if auction_shortfall and balance.total_due %}
   <p class="alert alert-warning">Collateral sold at auction. Remaining debt ₹{{ balance.total_due|indian_money }} can be recorded through Payments.</p>
   {% endif %}
@@ -67,8 +74,8 @@
   {% endif %}
   {% if action_error %}<div class="alert alert-danger">{{ action_error }}</div>{% endif %}
   <nav class="btn-group btn-group-sm mb-3" aria-label="Loans in this series">
-    {% if series_navigation.previous %}<a class="btn btn-outline-secondary" rel="prev" href="{% url 'workspace_slug_loan_detail' request.workspace.slug series_navigation.previous.pk %}">&larr; Previous: {{ series_navigation.previous.loan_number }}</a>{% else %}<span class="btn btn-outline-secondary disabled">No previous loan</span>{% endif %}
-    {% if series_navigation.next %}<a class="btn btn-outline-secondary" rel="next" href="{% url 'workspace_slug_loan_detail' request.workspace.slug series_navigation.next.pk %}">Next: {{ series_navigation.next.loan_number }} &rarr;</a>{% else %}<span class="btn btn-outline-secondary disabled">No next loan</span>{% endif %}
+    {% if series_navigation.previous %}<a class="btn btn-outline-secondary" rel="prev" href="{% counter_url 'workspace_slug_loan_detail' request.workspace.slug series_navigation.previous.pk %}">&larr; Previous: {{ series_navigation.previous.loan_number }}</a>{% endif %}
+    {% if series_navigation.next %}<a class="btn btn-outline-secondary" rel="next" href="{% counter_url 'workspace_slug_loan_detail' request.workspace.slug series_navigation.next.pk %}">Next: {{ series_navigation.next.loan_number }} &rarr;</a>{% endif %}
   </nav>
   {% if show_saved_confirmation %}
   <section class="alert alert-success mb-4" aria-labelledby="loan-saved-heading">
@@ -80,20 +87,21 @@
   </section>
   {% endif %}
   <nav class="nav nav-tabs gap-1 mb-3" aria-label="Loan detail sections">
-    {% for key,label in tabs %}<a class="nav-link{% if active_tab == key %} active{% endif %}" {% if active_tab == key %}aria-current="page"{% endif %} href="?tab={{ key }}">{{ label }}</a>{% endfor %}
+    {% for key,label in tabs %}{% querystring tab=key action=None as tab_url %}<a class="nav-link{% if active_tab == key %} active{% endif %}" {% if active_tab == key %}aria-current="page"{% endif %} href="{{ tab_url }}">{{ label }}</a>{% endfor %}
   </nav>
   <div {% if active_tab != 'overview' %}hidden{% endif %}>
   <section class="card mb-4" aria-labelledby="amount-due-heading">
     <div class="card-body">
       <h2 class="h6 text-body-secondary" id="amount-due-heading">Total recorded due</h2>
-      <p class="fs-3 fw-semibold mb-3">{{ balance.total_due|indian_money }}</p>
+      <p class="fs-3 fw-semibold mb-3">&#8377;{{ balance.total_due|indian_money }}</p>
       <dl class="row row-cols-2 row-cols-md-4 mb-0">
-        <div class="col"><dt>Principal</dt><dd>{{ balance.principal_outstanding|indian_money }}</dd></div>
-        <div class="col"><dt>Interest</dt><dd>{{ balance.interest_outstanding|indian_money }}</dd></div>
-        <div class="col"><dt>Fees</dt><dd>{{ balance.fees_outstanding|indian_money }}</dd></div>
-        <div class="col"><dt>Balance date</dt><dd>{{ balance.position_date|date:'d/m/Y' }}</dd></div>
+        <div class="col"><dt>Principal</dt><dd>&#8377;{{ balance.principal_outstanding|indian_money }}</dd></div>
+        <div class="col"><dt>Interest</dt><dd>&#8377;{{ balance.interest_outstanding|indian_money }}</dd></div>
+        <div class="col"><dt>Fees</dt><dd>&#8377;{{ balance.fees_outstanding|indian_money }}</dd></div>
+        <div class="col"><dt>Balance recorded on</dt><dd>{{ balance.position_date|date:'d/m/Y' }}</dd></div>
       </dl>
-      {% if loan.state == 'ACTIVE' %}<a href="?tab=payments&amp;action=payoff#payoff-action">Check payoff for a date</a>{% endif %}
+      {% if loan.state == 'ACTIVE' and balance.total_due %}<a href="{% counter_link '?tab=payments&action=payoff#payoff-action' %}">Check payoff for a date</a>
+      {% elif loan.state == 'ACTIVE' and can_close %}<p class="small mb-0">Balance cleared. Collateral is still in the vault.</p>{% endif %}
     </div>
   </section>
   <div class="row g-3 mb-4">
@@ -112,14 +120,14 @@
       <div class="d-flex flex-wrap gap-2 mt-auto">
         <a class="btn btn-sm btn-outline-primary" href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}">View borrower</a>
         {% if can_edit_borrower %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'workspace_slug_party_update' request.workspace.slug loan.borrower_id %}">Edit borrower</a>{% endif %}
-        <a class="btn btn-sm btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?borrower={{ loan.borrower_id }}">All borrower loans</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}?tab=loans">Borrower loan history</a>
       </div>
     </div></section>
     <section class="col-lg-6" aria-labelledby="agreement-heading"><div class="card card-body h-100">
       <h2 class="h5" id="agreement-heading">Loan agreement</h2>
       <dl class="row mb-0">
         <dt class="col-sm-5">Loan date</dt><dd class="col-sm-7"><time datetime="{{ loan.loan_date|date:'Y-m-d' }}">{{ loan.loan_date|date:'d/m/Y' }}</time></dd>
-        <dt class="col-sm-5">Original principal</dt><dd class="col-sm-7">{{ loan.principal_amount|indian_money }}</dd>
+        <dt class="col-sm-5">Original principal</dt><dd class="col-sm-7">&#8377;{{ loan.principal_amount|indian_money }}</dd>
         <dt class="col-sm-5">Monthly rate / term</dt><dd class="col-sm-7">{{ loan.monthly_interest_rate|compact_decimal }}% / {{ loan.tenure_months }} months</dd>
         <dt class="col-sm-5">Recorded in Rokkad</dt><dd class="col-sm-7">{{ loan.created_at|date:'d/m/Y H:i' }} &middot; {{ loan.created_by|actor_label }}</dd>
         <dt class="col-sm-5">Collateral</dt><dd class="col-sm-7"><a href="?tab=collateral">{{ collateral_rows|length }} item{{ collateral_rows|length|pluralize }}</a></dd>
@@ -145,22 +153,6 @@
       {% endif %}
     </div></section>
   </div>
-  {% if loan.state == 'ACTIVE' %}
-  <section class="card mb-4" aria-labelledby="next-action-heading"><div class="card-body">
-    <h2 class="h5" id="next-action-heading">Recommended next action</h2>
-    {% if can_close and not balance.total_due %}
-      <p class="mb-2">The recorded balance is clear and the collateral is in the vault.</p>
-      <a class="btn btn-primary" href="?tab=payments&amp;action=close#close-action">Close and return collateral</a>
-    {% elif can_record_payment %}
-      <p class="mb-2">If the borrower has paid, record the payment against the outstanding balance.</p>
-      <a class="btn btn-primary" href="?tab=payments&amp;action=payment#payment-action">Record payment</a>
-    {% elif balance.total_due == 0 %}
-      <p class="mb-0">The recorded balance is clear. An authorized staff member can check custody and complete the return.</p>
-    {% else %}
-      <p class="mb-0">Review the current balance and check payoff before quoting a settlement.</p>
-    {% endif %}
-  </div></section>
-  {% endif %}
   {% if loan.state == 'ACTIVE' %}
   <section class="card mb-4" aria-labelledby="monitoring-heading"><div class="card-body">
     <h2 class="h5" id="monitoring-heading">Loan monitoring</h2>

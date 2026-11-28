@@ -37,6 +37,7 @@
   <p id="loan-search-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
   <div id="loan-search-error" class="alert alert-warning" role="alert" hidden>{% translate "Search could not finish. Your filters are kept. Try Search again or reload the page." %}</div>
   {% partialdef results inline %}
+  {% uses_single_loan_entry request.workspace as single_loan_entry %}
   <section id="loan-results" aria-labelledby="loan-results-title" tabindex="-1" data-selection-scope="{{ selection_scope }}" data-selection-key="{{ selection_storage_key }}" data-selection-max="{{ max_selected_loans }}">
   <nav class="directory-views" aria-label="Loan quick views">
     {% for view in quick_views %}{% querystring state=view.value page=None as view_url %}<a class="btn btn-sm {% if view.active %}btn-primary{% else %}btn-outline-secondary{% endif %}" {% if view.active %}aria-current="page"{% endif %} href="{{ view_url }}">{{ view.label }}</a>{% endfor %}
@@ -53,7 +54,7 @@
           {% if can_export %}{% querystring export="xlsx" page=None as export_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ export_url }}" hx-boost="false" data-loan-export title="Includes every matching page, regardless of selected checkboxes">Export all matching loans (Excel)</a>{% endif %}
         </div>
       </div>
-      {% if show_amounts %}<p class="small text-body-secondary mb-2">Balances as of {{ amounts_date|date:"d/m/Y" }} for this page. Confirm the exact amount in the payment review.</p>{% endif %}
+      {% if show_amounts %}<p class="small text-body-secondary mb-2">Balances as of {{ amounts_date|date:"d/m/Y" }} for this page. {% if single_loan_entry %}Current-state loans show their recorded balances. {% endif %}Confirm the payoff amount on the loan.</p>{% endif %}
       {% include "loans/pawn/_directory_pagination.html" with position="top" %}
       <form id="loan-selection-form" method="post" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}" hx-boost="false" class="directory-selection mb-2" aria-label="Selected loan actions">
         {% csrf_token %}<input type="hidden" name="return_to" value="{{ selection_return_to }}">
@@ -77,7 +78,12 @@
           <div class="col-6 col-md-3"><dl class="mb-0"><dt class="small text-body-secondary fw-normal">Original principal (source claim)</dt><dd class="mb-1">{% if row.evidence.document.facts.original_principal != None %}₹{{ row.evidence.document.facts.original_principal|indian_money }}{% else %}Not known{% endif %}</dd><dt class="small text-body-secondary fw-normal">Loan date / closed date</dt><dd class="mb-0">{{ row.summary.opened_on|date:"d/m/Y"|default:"Not recorded" }} / {{ row.summary.closed_on|date:"d/m/Y"|default:"Not recorded" }}</dd></dl></div>
           <div class="col-6 col-md-4"><span class="badge text-bg-secondary">Closed claim · Source record</span><p class="small mt-2 mb-0">Awaiting admission. Open retained details, payments and release records. Unknown settlement and handover facts remain unknown.</p></div>
         </div>
-      </li>{% endif %}{% empty %}<li class="card app-empty"><strong>{% translate "No matching loans" %}</strong><p>{% translate "Check the loan number, try the customer’s phone, or clear the filters." %}</p></li>{% endfor %}
+      </li>{% endif %}{% empty %}<li class="card app-empty">
+        {% if single_loan_entry and unfiltered_active_view %}
+        <strong>{% translate "No active loans" %}</strong>
+        {% querystring state="" page=None as all_statuses_url %}<a href="{{ all_statuses_url }}">{% translate "View all loan statuses" %}</a>
+        {% else %}<strong>{% translate "No matching loans" %}</strong><p>{% translate "Check the loan number, try the customer’s phone, or clear the filters." %}</p>{% endif %}
+      </li>{% endfor %}
       </ul>
       {% include "loans/pawn/_directory_pagination.html" with position="bottom" %}
     {% endif %}

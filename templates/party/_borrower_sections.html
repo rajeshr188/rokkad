@@ -1,0 +1,16 @@
+{% load i18n %}
+<nav aria-label="{% translate 'Borrower sections' %}" class="mb-2">
+  <div class="nav nav-tabs app-tabs flex-wrap">
+    {% for key,label in borrower_sections %}
+    <a id="tab-{{ key }}" class="nav-link{% if active_tab == key %} active{% endif %}"{% if active_tab == key %} aria-current="page"{% endif %} href="?tab={{ key }}">{{ label }}</a>
+    {% endfor %}
+    <details{% if borrower_other_section_open %} open{% endif %}>
+      <summary class="nav-link">{% translate "More" %}</summary>
+      <div class="d-flex flex-wrap gap-1 pb-1">
+        {% for key,label in borrower_other_sections %}
+        <a id="tab-{{ key }}" class="nav-link{% if active_tab == key %} active{% endif %}"{% if active_tab == key %} aria-current="page"{% endif %} href="?tab={{ key }}">{{ label }}</a>
+        {% endfor %}
+      </div>
+    </details>
+  </div>
+</nav>
