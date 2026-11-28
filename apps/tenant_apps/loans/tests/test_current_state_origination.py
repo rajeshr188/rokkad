@@ -648,6 +648,80 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertTrue(repeated.already_closed)
         self.assertEqual(repeated.release.pk, result.release.pk)
 
+    def test_owner_cash_reports_reconcile_release_with_or_without_payment(self):
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from .test_statutory_notices import on_day
+
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        export_url = reverse(
+            "workspace_loans:pawn_loan_report_export",
+            args=[self.tenant.slug, "cash_daybook", "csv"],
+        )
+        next_month = (self.today.replace(day=28) + timedelta(days=4)).replace(day=1)
+        for paid_before_release in (False, True):
+            with self.subTest(paid_before_release=paid_before_release):
+                loan = originate_current_state_loan(self.command(), actor=self.actor)
+                if paid_before_release:
+                    record_current_state_payment(
+                        loan.pk,
+                        actor=self.actor,
+                        payment_date=self.today,
+                        principal_paid=500,
+                        expected_revision=loan.current_balance.revision,
+                        recognize_interest=False,
+                    )
+                    loan.current_balance.refresh_from_db()
+                amount = Decimal("0") if paid_before_release else Decimal("500")
+                with on_day(next_month):
+                    release = close_current_state_loan(
+                        loan.pk,
+                        actor=self.actor,
+                        effective_date=next_month,
+                        request_key=f"cash-report-release-{loan.pk}",
+                        expected_revision=loan.current_balance.revision,
+                        settlement_amount=amount,
+                        expected_custody_revision=release_custody_revision(
+                            loan.collateral_items.all()
+                        ),
+                        confirmed_borrower_id=loan.borrower_id,
+                    ).release
+                    options = dict(as_of_date=next_month, query=loan.loan_number)
+                    report = get_owner_report(
+                        section="cash_daybook", start_date=next_month, **options
+                    )
+                    cells = [row["cells"] for row in report["rows"]]
+                    self.assertEqual(report["totals"][4:9], (amount, 0, amount, 0, 0))
+                    self.assertEqual(len(cells), 1 if paid_before_release else 2)
+                    self.assertEqual(
+                        cells[-1][3], f"Collateral release {release.release_number}"
+                    )
+                    self.assertEqual(cells[-1][4], 0)
+                    export = client.get(
+                        export_url,
+                        {
+                            "as_of": next_month,
+                            "from_date": next_month,
+                            "q": loan.loan_number,
+                        },
+                    )
+                    self.assertContains(
+                        export, f"Collateral release {release.release_number}"
+                    )
+                    self.assertIn(
+                        "no payment at release"
+                        if paid_before_release
+                        else "payment receipt",
+                        cells[-1][-1],
+                    )
+                    monthly = get_owner_report(section="monthly_business", **options)
+                    figures = {
+                        row["cells"][0]: row["cells"][1] for row in monthly["rows"]
+                    }
+                    self.assertEqual(figures["Actual cash received"], amount)
+                    self.assertEqual(figures["Full closures recorded"], 1)
+
     def test_closure_rejects_nonzero_balance_without_releasing_collateral(self):
         loan = originate_current_state_loan(self.command(), actor=self.actor)
         with self.assertRaisesMessage(CurrentStateClosureError, "Pay"):
