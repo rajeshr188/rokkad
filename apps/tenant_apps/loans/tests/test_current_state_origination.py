@@ -3519,13 +3519,17 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 }
             )
 
-        preview = client.post(url, data | {"action": "entry_change"})
+        preview = client.post(
+            url, data | {"action": "entry_change", "suggested_sequence_number": "1"}
+        )
         self.assertContains(preview, "Accepted balance")
         self.assertContains(preview, "Original interest calculation rules")
+        self.assertContains(preview, "Issue-date range for")
         self.assertContains(preview, 'name="collateral-1-agreed_monthly_rate"')
         self.assertNotContains(preview, "data-valuation-preflight=")
         self.assertEqual(preview.context["form"]["tenure_months"].value(), "15")
         self.assertEqual(preview.context["form"]["sequence_number"].value(), "7")
+        self.assertEqual(preview.context["suggested_sequence_number"], "")
         date_first = client.post(
             url,
             data
