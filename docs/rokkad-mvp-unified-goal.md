@@ -542,6 +542,22 @@ November 24 restore. The verified live storage is a source for a recovery
 checkpoint. The pilot still needs a verified private archive and a cold
 restore of the matching pair.
 
+The existing storage reference registry passed coverage for all 19 installed
+file fields on the local candidate restore. It identified 12,927 distinct
+JCL objects, including issued documents, retained historical evidence, photos
+and templates. The 869 PDFs alone are only part of the checkpoint. On the
+fictional cold restore, all seven references matched the archive and the
+restored files, and both issued PDFs matched the hashes recorded in the
+restored database.
+
+A metadata-only comparison found all 12,927 of the November 24 JCL
+references in live private storage. Their listed sizes total 333,249,793
+bytes. The comparison transferred only key fingerprints to the source
+host and returned counts and sizes. This confirms source availability at
+the time of listing. Record the selected private checkpoint destination,
+capture the referenced bytes and verify the restored pair before accepting
+recovery.
+
 #### JCL pilot register
 
 The owner selected JCL. Use `LINODE-11` for the first pilot rehearsal. The
