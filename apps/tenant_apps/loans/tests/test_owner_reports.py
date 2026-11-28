@@ -14,7 +14,11 @@ from apps.orgs.models import Company
 from apps.tenancy.context import workspace_context, without_workspace_context
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans import models as m
-from apps.tenant_apps.loans.selectors.loan_cash import current_payout_cash, event_cash
+from apps.tenant_apps.loans.selectors.loan_cash import (
+    current_payout_cash,
+    current_renewal_cash,
+    event_cash,
+)
 from apps.tenant_apps.loans.selectors.owner_reports import (
     get_owner_report,
     OWNER_REPORT_SECTIONS,
@@ -71,6 +75,28 @@ class LoanCashTests(SimpleTestCase):
         self.assertEqual(
             (cash.paid, cash.withheld_interest, cash.withheld_fees), (475, 10, 15)
         )
+
+    def test_current_renewal_collection_preserves_net_without_guessing_components(self):
+        renewal = SimpleNamespace(
+            mode="TOP_UP_RENEW",
+            top_up_amount=Decimal("40"),
+            interest_settled=Decimal("50"),
+            fees_settled=Decimal("5"),
+            successor_advance_interest=Decimal("4"),
+            successor_deducted_fees=Decimal("1"),
+            valuation_snapshot={
+                "profile": "current-state-renewal/1",
+                "net_cash_paid_to_customer": "-20",
+            },
+        )
+        cash = current_renewal_cash(renewal)
+        self.assertEqual(
+            (cash.received, cash.paid, cash.withheld_interest, cash.withheld_fees),
+            (20, 0, 4, 1),
+        )
+        self.assertEqual((cash.principal, cash.interest, cash.fees), (None, None, None))
+        renewal.valuation_snapshot["net_cash_paid_to_customer"] = "-21"
+        self.assertIsNone(current_renewal_cash(renewal).received)
 
     def test_proceeds_unknown_or_bad_payout_never_invents_cash(self):
         for values, extra in (
