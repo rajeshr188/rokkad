@@ -453,8 +453,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 + f"?series={self.series.pk}",
                 wait_until="domcontentloaded",
             )
-            expect(page.locator("#expected-loan-number")).to_have_text("PL-A-00008")
-            page.locator('[name="sequence_number"]').fill("4")
+            ticket_number = page.get_by_role("spinbutton", name="Ticket number")
+            expect(ticket_number).to_have_value("8")
+            ticket_number.fill("4")
             page.get_by_role("button", name="Check ticket and date").click()
             expect(
                 page.get_by_text("Issue-date range for PL-A-00004", exact=False)
@@ -462,7 +463,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             expect(
                 page.get_by_text("Suggested issue date:", exact=False)
             ).to_be_visible()
-            expect(page.locator('[name="sequence_number"]')).to_have_value("4")
+            expect(ticket_number).to_have_value("4")
             context.close()
 
         with workspace_context(self.workspace.pk):
@@ -625,12 +626,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(
                     page.get_by_role("button", name="Save Loan", exact=True)
                 ).to_be_visible()
-                nav = page.get_by_role(
-                    "navigation", name="Workspace navigation", include_hidden=True
-                )
-                loans_link = nav.get_by_role(
-                    "link", name="Loans", exact=True, include_hidden=True
-                )
+                loans_link = page.locator(
+                    "#sidebarOffcanvas a.workspace-nav-link"
+                ).filter(has_text=re.compile(r"^\s*Loans\s*$"))
                 expect(loans_link).to_have_class(re.compile(r"\bactive\b"))
                 for field, value in {
                     "description": "Fictional gold chain",

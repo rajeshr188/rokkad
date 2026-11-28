@@ -55,10 +55,15 @@
 </div>{% endif %}</div></section>
 {% endfor %}
 {% if preview.ready %}<div class="card"><div class="card-body">
-<h2 class="h5">Confirm payment</h2>
+<h2 class="h5">Confirm payment and handover</h2>
+{% if preview.rows|length > 1 %}<details class="mb-3"{% if confirmation_form.paid_by.value or confirmation_form.payment_reference.value or form_errors.paid_by or form_errors.payment_reference %} open{% endif %}>
+<summary>Add a payer name or payment reference (optional)</summary>
+<p class="form-text">Enter a payer name only if one person made the combined payment.</p>
+{% endif %}
 <div class="row g-3 mb-3"><div class="col-md-6">{{ confirmation_form.paid_by.label_tag }}{{ confirmation_form.paid_by }}</div><div class="col-md-6">{{ confirmation_form.payment_reference.label_tag }}{{ confirmation_form.payment_reference }}</div></div>
-<p>{{ confirmation_form.payment_confirmed }} {{ confirmation_form.payment_confirmed.label_tag }}</p>
-<p class="small text-muted">Confirm payment and handover for every selected loan. All selected loans close together.</p>
+{% if preview.rows|length > 1 %}</details>{% endif %}
+<div class="form-check mb-3">{{ confirmation_form.payment_confirmed }} {{ confirmation_form.payment_confirmed.label_tag }}</div>
+<p class="small text-muted">All selected loans close together. Each keeps its own release receipt.</p>
 <button class="btn btn-primary" type="submit">Complete selected releases</button>
 </div></div>{% endif %}
 </form>

@@ -1,6 +1,5 @@
 """Monthly PawnLoan interest preview, finalization, and capitalization."""
 
-import calendar
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
@@ -22,6 +21,9 @@ from apps.tenant_apps.loans.domain.interest import (
     calculate_period_interest,
 )
 from apps.tenant_apps.loans.domain.monthly_contract import POLICY_VERSION, period_dates
+from apps.tenant_apps.loans.domain.monthly_contract import (
+    add_calendar_months as _add_months,
+)
 from apps.tenant_apps.loans.integrations import accrual_payload, capitalization_payload
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
@@ -833,14 +835,6 @@ def build_pawn_accrual_detail(preview, policy):
     if revision > 1:
         detail["agreement_revision"] = revision
     return detail
-
-
-def _add_months(value, months):
-    month_index = value.month - 1 + months
-    year = value.year + month_index // 12
-    month = month_index % 12 + 1
-    day = min(value.day, calendar.monthrange(year, month)[1])
-    return date(year, month, day)
 
 
 def _decimal_string(value):

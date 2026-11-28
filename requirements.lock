@@ -70,7 +70,6 @@ django==6.1.2
     #   django-money
     #   django-phonenumber-field
     #   django-redis
-    #   django-render-block
     #   django-select2
     #   django-storages
     #   django-tables2
@@ -128,10 +127,6 @@ django-phonenumber-field==8.0.0
     #   -c requirements.lock
     #   -r requirements.txt
 django-redis==5.4.0
-    # via
-    #   -c requirements.lock
-    #   -r requirements.txt
-django-render-block==0.10
     # via
     #   -c requirements.lock
     #   -r requirements.txt

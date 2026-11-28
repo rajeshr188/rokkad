@@ -726,19 +726,38 @@ The restored register's authenticated direct download returned 106 compact
 A4 pages in 34.81 seconds. Text extraction matched all 831 ticket numbers.
 The loan, issued document, statutory book and report-job counts stayed the
 same. The physical print check is still part of owner acceptance.
-All 869 JCL document issue records carry an artifact reference and stored
-SHA-256. The matching private-media checkpoint and its bytes are still
-required for JCL recovery acceptance.
+The JCL rehearsal found artifact references and stored SHA-256 values for
+all 869 document issue records in that copy. The later production checkpoint
+verified the matching private-media bytes.
+
+#### Production and owner review on 28 November
+
+PR #62 passed the hosted checks on `15323fbc` and merged as `1d3275fb`.
+The approved cutover deployed the verified artifact. JCL, JSK and Lakshmi
+each passed six authenticated production routes and an issued PDF hash
+check. The private JCL checkpoint verified 12,998 referenced files and all
+932 issued PDF hashes. Post-switch backup `20261128T102904Z` restored
+48,011 loans, and the recovered image loaded successfully.
+
+After reviewing JCL, the owner confirmed that everything looked OK on
+November 28. This records acceptance of the deployed integrated MVP and
+opens Phase 10. The owner's confirmation was for the review overall.
+
+For the walkthrough, review a recent JCL ticket, its balance and any payment
+or release already recorded. Compare the ticket number, amounts and signature
+space on the actual printer. Open Cashbook for November 23 and compare its
+13 loan payouts and two release receipts with the corresponding till or paper
+entries. Record any discrepancy by workflow or document field.
 
 #### Evidence to review
 
-| Review with the owner | Local evidence available | Pilot evidence to record |
+| Review with the owner | Verified evidence available | Pilot evidence to record |
 | --- | --- | --- |
 | Setup and ticket numbering | Restricted-role first-loan journey and JCL rehearsal of both numbering modes. Chromium check for an earlier-date entry and populated register conversion. | Compare LINODE-11 to the current paper book. Review the saved flexible-bullet defaults, actual ticket sequence, and original dates for any uncertain historical records. |
 | Counter and monitoring | Chromium journey covers the ticket, part-payment, payoff, handover and exact ticket reprint. Tests cover earlier entries, renewals, dated payments, auctions, search and balances. | Walk the ordinary journeys in the pilot setup. Compare sample balances, maturity dates and custody to the accepted register and verify the owner can recover from a rejected submission. |
 | Documents and cashbook | Matched A4 sample PDFs, Form E register checks and fictional till/return reconciliation. The loan cash reports disclose current-state coverage gaps. | Select the applicable local-language forms and signing procedure, review a physical print, reconcile an actual business day using the existing payout setup, and confirm the cashbook, filing and retention method. |
-| Onboarding and recovery | Five-sheet fictional workbook round trip and separate database/private-media restore with matching file hashes and restricted reads. Earlier conversion rehearsal used a restored legacy copy. | Rehearse the owner-supplied workbook and restore a matching backup and private-media checkpoint from the intended pilot location using the selected reader. Record the rollback point and preserve transactions made after reopening. |
-| Review and rollout | All automated verification here runs on local test or rehearsal data. | Record explicit owner acceptance and any remaining release gates. Integrate through an exact-revision PR with checks. Review the intended pilot configuration and deployment separately. |
+| Onboarding and recovery | Five-sheet fictional workbook round trip, JCL matching database/private-media restore and separate post-switch backup and exact image recovery. Restricted reads and retained PDF hashes matched. | Review a representative owner-supplied workbook if available. |
+| Review and rollout | PR #62 passed exact-revision checks. Read-only production verification passed for JCL, JSK and Lakshmi after cutover. | The owner accepted the deployed MVP after reviewing JCL on November 28. |
 
 Use [the statutory traceability record](domain/pawn-mvp-statutory-traceability.md)
 for form and operating evidence. Use the [recovery procedure](flows/loan-candidate-recovery-lo06.md#consistent-recovery-checkpoint)
@@ -808,16 +827,39 @@ After owner acceptance of the integrated MVP, establish a fresh baseline and do 
 
 Completion requires retained functional behavior and verified data integrity after cleanup. A deployment or merge follows the repository's authorized review process.
 
+The accepted production baseline is `1d3275fb`, running artifact source
+`15323fbc` with Loans migration `0131`. The cleanup branch also contains the
+bulk-release follow-up at `84fb3b18`, under separate review in PR #63.
+Compare the cleanup diff against that follow-up when reviewing removals.
+
+| Area | Initial inventory and decision |
+| --- | --- |
+| Origination | The old current-state create action switched to the shared New Loan view in `d3d27bbd`. Removed its unused template. Keep the bookmarked route and the shared entry, payout and draft recovery paths. |
+| Home | Current-state payment and review queues remain on the dashboard. Older drafts and approvals appear under **Older unfinished loans** only when records exist, with links to loan detail. |
+| Numbering and terms | The accepted release preserves the existing numbered registers. Trace legacy counters, saved calculator terms and policy fields through issuance, recovery, document rendering and package import before retiring any of them. |
+| Dynamic views and documents | Khata templates are selected dynamically. Issued pawn documents, statutory data, legacy imports and the versioned package readers still have compatibility duties. Keep their routes and call chains in the inventory. |
+| Plans and operator guidance | One active Pawn roadmap links the architecture, workflow, statutory, exchange and operations contracts. Superseded plans retain their inbound links as historical records. |
+| Git and recovery | Retired local `work/commercial-readiness-20261126`. Its exact tip `15323fbc` is already in `main`. The compatible recovery checkout remains at `7f0721aa`. |
+
+Post-cleanup local checks cover origination and closing, calendar-month
+calculation and Cashbook totals. Chromium repeated first-loan setup, a
+mobile payout-to-release journey, and conversion of a populated register.
+The conversion retained the original ticket and release reprints and
+verified the editable number and date review without JavaScript. A separate
+fictional database and media restore matched issued PDFs, auction evidence,
+cash receipt and collateral custody. The hosted check suite for the whole
+cleanup revision remains a separate gate.
+
 ## How to track this one goal
 
 ### Working progress
 
-Local branch `work/commercial-readiness-20261126` in the main `rokkad`
-checkout. Initial HEAD `706fdca8` builds on cached `origin/main`
-`0db72152`. The separate checkout at `7f0721aa` is retained for release
-recovery. Changes from the 26 November reminder review were already in the
-working tree at intake. The November 28 read-only host preflight verified
-production at `0db72152`.
+Implementation began in the primary `rokkad` checkout on
+`work/commercial-readiness-20261126` at `706fdca8`. The initial production
+baseline was `0db72152`. PR #62 integrated the deployed MVP in `main`
+at `1d3275fb`. The primary checkout now holds the bulk-release follow-up
+based on that merge. The separate checkout at `7f0721aa` serves release
+recovery.
 
 | Phase | Status | Evidence and next action |
 | --- | --- | --- |
@@ -828,10 +870,10 @@ production at `0db72152`.
 | 4. Pawn workflows | Ready for review | Ordinary servicing and supported exceptions have local verification. Sales retain actual disposal and remittance dates. Shortfalls stay payable and settle without a collateral release. Surplus follow-up retains payment and unclaimed deposit evidence. Remaining enhancements move to [future work](#work-deferred-after-the-essential-phase-4-checkpoint). |
 | 5. Documents, registers and cashbook | In progress | Matched A4 samples passed digital review and 15 focused tests passed. Confirm physical printing, signing and the operating method for each applicable obligation, including cashbook and returns. |
 | 6. Monitoring and reporting | In progress | Existing search, overdue review and balance reporting passed in a 24-test PostgreSQL run covering Phases 5 and 6. Reconcile selected balances and dates to the accepted pilot register. |
-| 7. Exchange and recovery | In progress | [Fictional workbook round trip](#representative-workbook-rehearsal) and [local recovery](#local-recovery-evidence) passed. Verify an owner-supplied workbook and the pilot backup location. |
+| 7. Exchange and recovery | Ready for review | [Fictional workbook round trip](#representative-workbook-rehearsal) and [pilot and post-switch recovery](#production-and-owner-review-on-28-november) passed. Review an owner-supplied workbook if available. |
 | 8. UX consolidation | Ready for review | Desktop and mobile navigation, mobile counter, first-time browser setup and legacy draft recovery passed. Verify the navigation, first-time setup and physical print on the owner's actual counter device. |
-| 9. Integrated acceptance | In progress | [Pilot review](#pilot-acceptance-review) records the local checks and the evidence still needed from the pilot. |
-| 10. Final cleanup | Pending | Starts after explicit owner acceptance in Phase 9. |
+| 9. Integrated acceptance | Accepted | [Production and owner review](#production-and-owner-review-on-28-november) records the live verification and November 28 JCL acceptance. |
+| 10. Final cleanup | In progress | Inventory and verification against the accepted release. |
 
 Maintain one roadmap with each phase's status (pending / in progress / blocked / ready for review / accepted), target acceptance scenarios, actual evidence (commit/PR, tests and walkthroughs), dependencies, outstanding issues and next concrete action. Use small reviewable vertical slices. Record decisions once in the canonical domain/architecture docs. Keep focus on useful business outcomes and avoid repeated sweeping architecture reviews once a decision is settled. Report any new material trade-off and continue independent work when possible.
 

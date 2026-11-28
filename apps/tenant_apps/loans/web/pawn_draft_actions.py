@@ -1039,6 +1039,8 @@ def _pawn_number_preview_context(form, *, current_state=False, entry_changing=Fa
                 if form.is_bound:
                     form.data = form.data.copy()
                     form.data["sequence_number"] = ""
+            elif entered_number != suggested_number:
+                suggested_number = ""
             try:
                 number = form.fields["sequence_number"].clean(entered_number)
                 day = (

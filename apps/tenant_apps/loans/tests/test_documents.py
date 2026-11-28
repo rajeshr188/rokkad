@@ -128,9 +128,14 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
     ):
         self.loan.collateral_items.first().quantity = 1
         legacy = PawnLoanDocumentProjectionBuilder._current_state_ticket(self.loan)
-        self.assertNotIn("loan.register", {field.key for field in legacy.fields})
+        self.assertNotIn("Register", dict(legacy.details))
+        self.assertEqual(
+            {field.key: field.value for field in legacy.fields}["loan.register"],
+            "Main register (A)",
+        )
         self.loan.sequence_number = 19
         payload = PawnLoanDocumentProjectionBuilder._current_state_ticket(self.loan)
+        self.assertEqual(dict(payload.details)["Register"], "Main register (A)")
         layout = starter_layout(
             "loan_ticket", schema_version=4, layout_mode="ABSOLUTE_OVERLAY"
         )
@@ -149,8 +154,22 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
         self.assertEqual(fields["loan.register"].value, "Main register (A)")
         self.assertEqual(fields["borrower.source_id"].value, "Party:13")
         self.assertNotIn("approval.fingerprint", fields)
+        collateral = sections["collateral.items"]
         self.assertEqual(
-            sections["collateral.items"].rows[0],
+            collateral.rows[0],
+            (
+                "Item ID",
+                "Description",
+                "Metal",
+                "Net weight",
+                "Purity",
+                "Appraisal",
+                "Custody",
+            ),
+        )
+        self.assertEqual(collateral.rows[1][3], Decimal("9.0000"))
+        self.assertEqual(
+            collateral.fixed_rows[0],
             (
                 "Description",
                 "Metal",

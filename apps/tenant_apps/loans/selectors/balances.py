@@ -1,6 +1,5 @@
 """Canonical PawnLoan balance and settlement selectors."""
 
-import calendar
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -11,6 +10,7 @@ from apps.tenant_apps.loans.domain import (
     CollateralCustodyState,
     TransactionKind,
 )
+from apps.tenant_apps.loans.domain.monthly_contract import add_calendar_months
 from apps.tenant_apps.loans.models import PawnLoan, current_tenant_workspace_id
 
 ZERO = Decimal("0")
@@ -324,7 +324,7 @@ def _calculate_pawn_loan_balance(
         else (
             date.fromisoformat(opening["review"]["terms"]["maturity_date"])
             if opening
-            else _add_months(loan.loan_date, loan.tenure_months)
+            else add_calendar_months(loan.loan_date, loan.tenure_months)
         )
     )
     overdue_interest = (
@@ -497,11 +497,3 @@ def _optional_policy_snapshot(loan):
 
 def _money(value, quantum):
     return Decimal(value).quantize(quantum)
-
-
-def _add_months(value, months):
-    month_index = value.month - 1 + months
-    year = value.year + month_index // 12
-    month = month_index % 12 + 1
-    day = min(value.day, calendar.monthrange(year, month)[1])
-    return date(year, month, day)

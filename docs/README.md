@@ -15,17 +15,30 @@ not an instruction to reintroduce it.
 ## Current work and decisions
 
 - [Status](STATUS.md): authoritative current production/local/release ledger.
-- [Active work](plans/active.md): bounded housekeeping, owner review, then one
-  accepted release before further PawnLoan refactoring.
+- [Pawn MVP roadmap](rokkad-mvp-unified-goal.md) and [active work](plans/active.md)
+  track acceptance and the post-acceptance cleanup.
 - [Agent memory](AGENT_MEMORY.md): durable rules and preservation boundaries.
-- [Business setup](flows/business-setup.md): the maintained owner-facing refresher;
-  [setup cleanup](implementation/setup-to-monitoring-simplification-assessment-20261116.md#authorized-local-delivery)
-  records the latest local delivery. Current release remains held.
+- [Business setup](flows/business-setup.md) guides the owner through configuration.
 - [17 November context archive](archive/context/2026-11-17/INDEX.md): exact originals,
   historical execution and pre-housekeeping Git identities.
 
-The references below include historical deliveries and deferred specifications;
-their dated status is not a replacement for the current ledger above.
+### Pawn MVP references
+
+- [Current-state architecture](adr/2026-11-21-current-state-lending-architecture.md)
+  and [constitution](constitution.md) define accepted records and invariants.
+- [Pawn workflows](domain/pawn-mvp-workflows.md) map the counter and owner
+  journeys. [Statutory traceability](domain/pawn-mvp-statutory-traceability.md)
+  records the corresponding forms, operating evidence and open items.
+- [First loan setup](flows/first-loan-setup.md) guides the new counter workflow.
+  [Close and release loans](flows/multiple-loan-release.md) covers same-day and
+  earlier settlements.
+- [Business Data XLSX](implementation/simple-business-xlsx-20261121.md)
+  defines supported exchange. [Development to production](flows/development-to-production.md)
+  covers release and recovery.
+
+### Related projects and earlier deliveries
+
+These references retain dated implementation and deferred specifications.
 
 - [Independent Django/Android rebuild handovers](plans/loan-rebuild-handover-20261108/README.md):
   self-contained agent instructions, setup/architecture/domain/UX, staged roadmaps,
@@ -43,13 +56,10 @@ their dated status is not a replacement for the current ledger above.
 - [Repository hygiene](implementation/repository-hygiene-20261017.md): preservation manifests, offline browser fixtures, generated-file guard, compact current guidance and local retention; [original review](implementation/repository-cleanup-review-20261016.md).
 - [Individual retention and branch pruning](implementation/repository-retention-20261017.md): verified Git recovery, retired merged local names/clean worktrees and recoverable build-copy reduction; important source/recovery and dirty work remain preserved.
 
-- [Status](STATUS.md): checkpoint, validation and remaining acceptance.
 - [Everyday counter improvements](implementation/everyday-counter-improvements-20261016.md): delivered truthful amounts/assurance, navigation, shared reads, list/entry usability and daily Dashboard activity; [original review](implementation/everyday-counter-workflow-review-20261016.md).
 - [Loans architecture hardening](implementation/loans-architecture-hardening-20261016.md): deployed policy lifecycle/review, readiness, optional cohort assurance and staff work views; [worker scheduling follow-up](plans/future-work.md#fw-004-launch-scale-loan-monitoring-capacity) remains deferred. The [original audit](architecture/loans-architecture-followup-20261016.md) retains the findings and delivery order.
 - [Monitoring portability and JCL coverage follow-up](implementation/monitoring-portability-followup-20261014.md): dated package v3/coverage findings; package 4 is in the current release. Appraisal/book gaps remain separate.
-- [Agent memory](AGENT_MEMORY.md): stable decisions and owner constraints.
 - [New-user journey refinement](implementation/new-user-journey-refinement-20261014.md): approved contact/authentication handoffs, guided setup and phone improvements, verified locally; production/provider acceptance remains separate. The [earlier audit](implementation/new-user-journey-audit-20261014.md) retains the original findings.
-- [Active delivery](plans/active.md) and [hardening plan](plans/project-hardening.md).
 - [Combined loan monitoring correction](plans/combined-loan-monitoring-20261011.md): revalidated risk safeguards, independent current valuation policy and explicit recurring assessment rollout.
 - [Portability completion](plans/data-portability-completion-20261010.md): current file restoration, capability coverage and ordered fresh-Workspace transfer work, based on the [10 October review](architecture/data-portability-review-20261010.md).
 - [Fresh business package](implementation/fresh-business-package-pc05.md): private operator export, rollback review and atomic restore into an empty unactivated destination, with explicit coverage and exclusions.
@@ -87,7 +97,8 @@ their dated status is not a replacement for the current ledger above.
 - [Paper-first operator guide](flows/paper-first-operator-and-release.md): independent numbered loans, actual dated receipts/renewal/closure, book review and recovery.
 - [Origination source/staff review](implementation/loan-source-staff-acceptance-lo05.md): real opening, paper, direct and closed-loan comparison sheet with the owner walkthrough and pending acceptance record.
 - [Khata collateral usability](implementation/khata-collateral-usability.md): combined receiving/photos, paginated private browsing and searchable exchange groups.
-- [The complete loan journey](flows/loan-journey.md): developer reference, shared PNG and in-app staff handbook.
+- [Retained loan lifecycle](flows/loan-journey.md) documents the older draft,
+  approval and disbursal workflow.
 - [Set up your business](flows/business-setup.md) and [first-loan setup](flows/first-loan-setup.md).
 - [Dashboard task views and metric definitions](flows/business-dashboard.md): Today, Business overview and Loan health; [local implementation/acceptance](implementation/dashboard-task-views-20261021.md).
 - [Django native partials and HTMX](implementation/htmx-template-fragments.md): page-owned fragment boundaries, shared includes, context/navigation contracts and measured performance work.

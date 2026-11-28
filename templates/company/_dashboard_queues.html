@@ -17,4 +17,12 @@ Payment queues are incomplete: {{ counter_work.queues.review.count }} active loa
 </div>
 </a>
 </div>{% endfor %}</div>
+{% if older_queues %}
+<details class="mb-3"{% if older_queue_selected %} open{% endif %}>
+  <summary>Older unfinished loans</summary>
+  <div class="d-flex flex-wrap gap-3 mt-2">
+    {% for queue in older_queues %}<a href="?{{ dashboard_query }}&amp;queue={{ queue.key }}"{% if selected_queue.key == queue.key %} aria-current="page"{% endif %}>{{ queue.title }} ({{ queue.count }})</a>{% endfor %}
+  </div>
+</details>
+{% endif %}
 {% include 'company/_counter_queue.html' %}
