@@ -28,12 +28,10 @@ Create or update the canonical roadmap in the repository and maintain its status
 
 ## Essential pilot scope
 
-The owner directed the team to finish the essential pilot first. This section
-controls what must be built and verified before MVP acceptance. The broader
-phase descriptions preserve the requirements for future work. Reuse working
-screens and reports. Reopen a deferred item before acceptance only when it
-blocks a listed journey or an applicable statutory obligation lacks a verified
-operating procedure.
+The essential pilot journeys below remain the first acceptance checkpoint.
+The owner also brought broader reporting, navigation, workbook formats and
+browser automation into the completion scope. Use the expanded work below
+alongside the JCL pilot checks. The live switch requires explicit approval.
 
 | Area | Required for the pilot |
 | --- | --- |
@@ -48,9 +46,14 @@ Move the following to future work. Retain the existing verified capabilities.
 
 - Partial ownership claims, partial auction remittances, deficit offsets, completed-sale corrections and multi-pledge catalogues.
 - New statutory form generators, notice automation, integrated cashbook features and additional returns when an accepted external process covers the pilot obligation.
-- Broader dashboards, optional reports and drill-downs, performance redesign, navigation redesign and additional layout variants. Fix concrete failures that prevent use of the existing pilot screens or reports.
-- Expanded XLSX formats and auction workbook exchange when the verified full recovery method covers those records.
-- Separate browser coverage for older draft workflows and duplicate walkthroughs of behavior already verified through HTTP, Chromium or the owner review. Use the owner walkthrough to check first-time setup and ordinary counter usability.
+- Additional visual layout variants and performance changes without a demonstrated workload need.
+
+### Expanded completion scope
+
+- In Phase 6, complete the owner dashboard and reports described below. Reconcile each metric to its source and give the owner routes to the underlying loans, custody or transactions.
+- In Phase 7, extend XLSX exchange for the additional business records, including auction data. Keep the existing workbook contract compatible and exercise round trips, invalid batch rejection and retention of original references.
+- In Phase 8, redesign desktop and mobile navigation around the primary destinations below. Keep counter actions easy to reach and verify which links are available to each role.
+- In Phases 8 and 9, automate the first-time Chromium walkthrough and the supported legacy draft validation recovery even where HTTP checks already cover the workflow. Reuse existing fixtures and include the mobile counter and desktop owner views in browser acceptance.
 
 An applicable statutory obligation remains a pilot release gate until its
 actual method is verified and accepted. Phase 10 remains subject to explicit
@@ -266,6 +269,12 @@ Create a coherent UX specification with navigation, screen map, key journeys, in
 
 Acceptance: owner can independently set up and complete ordinary workflows with minimal friction, finds exceptional actions and reports, recovers from errors, and can confidently understand numbers, dates, terms, balances and printed outputs.
 
+Workspace navigation now links directly to Overdue payments, Loan Health for
+users with Loan Setup access, and the existing loan cash daybook. Chromium
+verified the new destinations and active links alongside workspace switching
+and the mobile menu. The loan cash daybook is the existing partial cash
+report. Completing its coverage remains Phase 6 work.
+
 The fictional 390px Chromium counter walkthrough covers payout review,
 suggested number and ticket, partial principal payment and receipt, settlement
 and borrower handover, and the closed loan's documents. It found the receipt
@@ -283,8 +292,8 @@ with zero deductions pays the full Rs 500 principal and saves zero advance
 interest and zero deducted fees. The operative rate and payout treatment for
 the pilot are still part of the statutory review.
 First-time setup and physical printing remain part of the owner walkthrough.
-Separate browser automation for first-time setup and the legacy draft
-validation fixture move to future work.
+First-time browser setup and legacy draft validation recovery are also
+part of expanded browser acceptance.
 
 New Loan prefills one editable ticket number for chronological registers.
 Changing the issue date refreshes an untouched suggestion. Explicit ticket
@@ -374,6 +383,10 @@ covered all 831 issued LINODE-11 tickets, including 239 accepted closed
 positions. The projections matched apart from the displayed register label.
 Form E now displays the accepted facts for those closed positions and flags
 the missing original article particulars for paper-book reconciliation.
+The restored register's authenticated direct download returned 106 compact
+A4 pages in 34.81 seconds. Text extraction matched all 831 ticket numbers.
+The loan, issued document, statutory book and report-job counts stayed the
+same. The physical print check is still part of owner acceptance.
 All 869 JCL document issue records carry an artifact reference and stored
 SHA-256. The matching private-media checkpoint and its bytes are still
 required for JCL recovery acceptance.

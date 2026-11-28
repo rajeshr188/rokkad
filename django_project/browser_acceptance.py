@@ -821,8 +821,21 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(
                     page.get_by_role(
                         "navigation", name="Workspace navigation"
-                    ).first.get_by_role("link", name="PawnLoans", exact=True)
+                    ).first.get_by_role("link", name="Loans", exact=True)
                 ).to_be_visible()
+                sidebar = page.get_by_role("navigation", name="Workspace navigation").first
+                sidebar.get_by_role("link", name="Loan Health", exact=True).click()
+                expect(sidebar.get_by_role("link", name="Loan Health", exact=True)).to_have_attribute(
+                    "aria-current", "page"
+                )
+                expect(sidebar.locator(".workspace-settings-nav")).not_to_have_attribute("open", "")
+                sidebar.get_by_role("link", name="Loan cash daybook", exact=True).click()
+                expect(sidebar.get_by_role("link", name="Loan cash daybook", exact=True)).to_have_attribute(
+                    "aria-current", "page"
+                )
+                expect(sidebar.get_by_role("link", name="Reports", exact=True)).not_to_have_attribute(
+                    "aria-current", "page"
+                )
                 page.screenshot(
                     path=str(artifacts / "team-desktop.png"), full_page=True
                 )
@@ -878,7 +891,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.get_by_role("button", name="Navigation", exact=True).click()
                 expect(
                     page.locator("#mgmtOffcanvas").get_by_role(
-                        "link", name="PawnLoans", exact=True
+                        "link", name="Loans", exact=True
                     )
                 ).to_be_visible()
                 page.wait_for_function(
