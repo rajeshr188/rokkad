@@ -3,11 +3,14 @@
 {% block title %}{% translate "Loans" %}{% endblock %}
 {% block workspace_content %}
 {% navigation_actions as batch_actions %}
+{% uses_single_loan_entry request.workspace as single_loan_entry %}
 <section class="loan-directory" aria-labelledby="loan-directory-title" hx-history="false">
   <div class="app-heading directory-heading">
     <h1 id="loan-directory-title">{% translate "Loans" %}</h1>
     {% if can_create_loans %}<a class="btn btn-primary" href="{% counter_url 'workspace_loans:pawn_loan_create' request.workspace.slug from_page=True %}"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{% translate "New loan" %}</a>{% endif %}
   </div>
+
+  {% if single_loan_entry %}{% include "loans/_record_navigation.html" %}{% endif %}
 
   {% if not readiness.ready %}<div class="alert alert-warning"><strong>Setup required for new lending.</strong> {{ readiness.message }}
     {% if readiness.requires_setup and not can_manage_loan_setup %}{% translate "Ask your Workspace owner or administrator to complete Settings → Loan setup. You can continue servicing existing loans." %}
@@ -87,6 +90,15 @@
   </section>
   {% endpartialdef results %}
   <p class="small"><a href="{% url 'workspace_loans:khata_list' request.workspace.slug %}">Khata register, balances &amp; documents</a></p>
+  {% if single_loan_entry %}
+  <details class="directory-tools mt-4">
+    <summary>{% translate "Paper books and historical records" %}</summary>
+    <ul class="list-unstyled mt-2 mb-0">
+      {% if can_review_paper_backlog %}<li class="mb-2"><a href="{% url 'workspace_loans:paper_backlog' request.workspace.slug %}">{% translate "Paper-book progress" %}</a><p class="small text-body-secondary mb-0">{% translate "Record and review how far you have entered each paper register." %}</p></li>{% endif %}
+      <li><a href="{% url 'workspace_portability:archive_list' workspace_slug=request.workspace.slug %}">{% translate "Retained source documents" %}</a><p class="small text-body-secondary mb-0">{% translate "View saved copies of imported loan documents and records." %}</p></li>
+    </ul>
+  </details>
+  {% else %}
   <details class="directory-tools mt-4"><summary>{% translate "Reports, releases and setup" %}</summary><div class="d-flex flex-wrap gap-2 mt-2">
     {% if can_review_paper_backlog %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:paper_backlog' request.workspace.slug %}">Paper-book progress</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}">{% translate "Reports & reconciliation" %}</a>
@@ -96,6 +108,7 @@
     <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_release_list' request.workspace.slug %}">{% translate "All releases" %}</a>
     {% if can_manage_loan_setup %}<a class="btn btn-outline-secondary" data-loan-setup-link href="{% url 'workspace_slug_settings_numbering' workspace_slug=request.workspace.slug %}">{% translate "Loan setup" %}</a>{% endif %}
   </div><p class="small mt-2 mb-0">Imported loans and retained source records can also be found by their original number, source customer name or source ID.</p></details>
+  {% endif %}
 </section>
 {% endblock %}
 {% block extra_js %}{{ block.super }}<script src="{% static 'js/loan-directory.js' %}"></script><script src="{% static 'js/loan-directory-selection.js' %}"></script>{% endblock %}

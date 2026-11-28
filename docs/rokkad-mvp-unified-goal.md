@@ -348,6 +348,14 @@ who can record it. Cashbook opens the loan cash daybook described in Phase 6.
 Fifty-seven focused checks passed, including desktop and mobile Chromium
 navigation, read-only access and existing dashboard journeys.
 
+A follow-up usability review of the fictional JCL trial found Releases buried
+below loan results and Collateral hard to locate. Current-state Loans now shows
+Loans, Releases and Collateral together above the search controls. Releases
+places its handover action beside the heading for authorized users. The two
+browse lists explain when records first appear and distinguish this from
+filters with no matches. Paper-book progress and retained imported documents
+share a contextual section in Loans.
+
 The fictional 390px Chromium counter walkthrough covers payout review,
 suggested number and ticket, partial principal payment and receipt, settlement
 and borrower handover, and the closed loan's documents. It found the receipt
