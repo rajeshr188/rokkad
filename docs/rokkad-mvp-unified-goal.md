@@ -471,8 +471,24 @@ tests covering counter entry, rate readiness and dashboard navigation.
 Django system checks and model/migration drift checks passed. The disposable
 test database reported no pending migration for that revision. The public
 production landing page returned HTTP 200 on 28 November at 11:42 IST.
-The production image, migration head and effective Workspace flags still
-require host verification before promotion.
+The read-only host preflight later on 28 November confirmed production is
+running the GitHub main revision `0db72152` at Loans
+`0113_current_state_dated_release`. Web, monitoring and reports share image
+`sha256:5934eab5560fdc3afc7b54fe2fa1ed40a91626d34a54bd1413e40e09277ebe78`
+and their static binding. Restricted read-only database access and HTTPS
+passed. About 26 GiB was available against the 8 GiB baseline preflight guard.
+Current-state lending is already enabled for all Workspaces and Business Data
+is enabled. Use those settings when comparing the candidate to the live counter.
+The host reported the November 28 09:30 IST backup healthy with an off-server
+database verification receipt at 09:31 IST. This probe read existing receipts.
+The matching private-media pair and candidate-specific staging reserve still
+require verification.
+
+At 12:58 IST on 28 November, the live commercial policy allowed writes in
+JCL, JSK and Lakshmi. The read-only policy projection, assuming no access
+change, keeps JCL writable in grace until 6 December 00:00 IST and JSK until
+31 December 00:00 IST. Lakshmi becomes read-only on 2 December at 00:00 IST.
+Treat these dates as a separate continuity check immediately before a release.
 
 The same committed export passed 165 PostgreSQL and Chromium tests, including
 first-time setup and issue, counter payment and release, legacy origination
@@ -660,7 +676,8 @@ Local branch `work/commercial-readiness-20261126` in the main `rokkad`
 checkout. Initial HEAD `706fdca8` builds on cached `origin/main`
 `0db72152`. The separate checkout at `7f0721aa` is retained for release
 recovery. Changes from the 26 November reminder review were already in the
-working tree at intake. Production revision was not independently verified.
+working tree at intake. The November 28 read-only host preflight verified
+production at `0db72152`.
 
 | Phase | Status | Evidence and next action |
 | --- | --- | --- |
