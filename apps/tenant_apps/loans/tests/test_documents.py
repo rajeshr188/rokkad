@@ -154,8 +154,22 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
         self.assertEqual(fields["loan.register"].value, "Main register (A)")
         self.assertEqual(fields["borrower.source_id"].value, "Party:13")
         self.assertNotIn("approval.fingerprint", fields)
+        collateral = sections["collateral.items"]
         self.assertEqual(
-            sections["collateral.items"].rows[0],
+            collateral.rows[0],
+            (
+                "Item ID",
+                "Description",
+                "Metal",
+                "Net weight",
+                "Purity",
+                "Appraisal",
+                "Custody",
+            ),
+        )
+        self.assertEqual(collateral.rows[1][3], Decimal("9.0000"))
+        self.assertEqual(
+            collateral.fixed_rows[0],
             (
                 "Description",
                 "Metal",

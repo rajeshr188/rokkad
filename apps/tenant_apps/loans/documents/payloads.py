@@ -55,6 +55,15 @@ class DocumentSection:
     key: str
     heading: str
     rows: tuple[tuple[object, ...], ...]
+    fixed_columns: tuple[int, ...] = ()
+
+    @property
+    def fixed_rows(self):
+        if not self.fixed_columns:
+            return self.rows
+        return tuple(
+            tuple(row[column] for column in self.fixed_columns) for row in self.rows
+        )
 
 
 @dataclass(frozen=True)
@@ -409,15 +418,31 @@ class PawnLoanDocumentProjectionBuilder:
             ("Monthly interest rate", f"{loan.monthly_interest_rate}%"),
             ("Tenure", f"{loan.tenure_months} months"),
         )
-        rows = [("Description", "Metal", "Net weight", "Purity", "Custody")]
+        rows = [
+            (
+                "Item ID",
+                "Description",
+                "Metal",
+                "Net weight",
+                "Purity",
+                "Appraisal",
+                "Custody",
+            )
+        ]
         rows.extend(
             (
+                str(item.pk),
                 collateral_description(
                     {"description": item.description, "quantity": item.quantity}
                 ),
                 item.get_metal_display(),
                 item.net_weight,
                 f"{item.purity_percentage}%",
+                (
+                    cls._money(item.latest_appraised_value)
+                    if item.latest_appraised_value is not None
+                    else "—"
+                ),
                 item.get_custody_state_display(),
             )
             for item in loan.collateral_items.order_by("pk")
@@ -432,6 +457,7 @@ class PawnLoanDocumentProjectionBuilder:
             fixed_layout_exclusions=(
                 ("loan.register",) if loan.sequence_number is None else ()
             ),
+            fixed_section_columns={"collateral.items": (1, 2, 3, 4, 6)},
         )
 
     @classmethod
@@ -1557,6 +1583,7 @@ class PawnLoanDocumentProjectionBuilder:
         sections=(),
         *,
         fixed_layout_exclusions=(),
+        fixed_section_columns=None,
     ):
         unknown_fields = [
             label for label, _value in details if label not in cls.FIELD_KEYS
@@ -1583,6 +1610,7 @@ class PawnLoanDocumentProjectionBuilder:
                     cls.SECTION_KEYS[heading],
                     heading,
                     tuple(tuple(row) for row in rows),
+                    (fixed_section_columns or {}).get(cls.SECTION_KEYS[heading], ()),
                 )
                 for heading, rows in sections
             ),
