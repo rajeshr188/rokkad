@@ -82,7 +82,7 @@ assessment in H using comparison evidence from these milestones.
 | D. Counter operations and usability | In progress | Test setup, search, ordinary and historical loans, payoff, servicing, bulk work, reports and exceptional actions on desktop and mobile. Capture clicks, material decisions and validation/recovery before and after. |
 | E. Numbering and lending rules | In progress | Reconcile real register-shaped copies, preserve original dates, labels, PDFs and calculations, verify concurrent issue and workbook recovery, then retire dependencies with no remaining caller. |
 | F. Architecture | In progress | Document one ordinary read/write path per operation. Reconcile monitoring, reports and workbook outputs. Use representative workloads before changing assessment infrastructure. |
-| G. Repository cleanup | Pending | Verify dependency and historical value before retirement. Refresh the inventory and canonical document links. Preserve migration history and verify any proposed forward migration and restore. |
+| G. Repository cleanup | In progress | Verify dependency and historical value before retirement. Refresh the inventory and canonical document links. Preserve migration history and verify any proposed forward migration and restore. |
 | H. Integrated review | Pending | Run regression, browser, migration, access, performance and recovery checks. Obtain owner review of sample prints, financial calculations and counter workflows. Publish the evidence, remaining limits and a commercial readiness assessment. |
 
 Rate orders, permitted-charge instruments, the commencement question around
@@ -518,3 +518,44 @@ JSK and Lakshmi. None of those loans had a balance row, and the copy had
 no reversed release in those Workspaces. The reported defects reproduced
 on fictional counter records. The older copy establishes the retained
 scope of the change and cannot stand in for current production data.
+
+## Milestone G progress
+
+The tracked inventory at `4eb19b86` counted 1,366 documentation files,
+with 295 ADR, 377 implementation and 287 archive files. The Loans app
+had 876 files and 478 Python files outside migrations and tests. There
+were 225 loan HTML templates and 136 migration scripts, excluding the
+migration package initializer.
+
+The root README now describes the current product and delegates release
+claims to Status. The documentation index takes owners and developers
+directly to the current workflow, statutory, data and operating guides.
+The generic Roadmap page points to this roadmap for active work. The
+accepted MVP, dated delivery records and deferred work have their own
+existing references. The Business Data contract now distinguishes workbook
+restore, historical import and complete recovery, and lists the sheet
+relationships and units.
+
+| Audited item | Decision and evidence |
+| --- | --- |
+| Original collateral UUID and licence revision backfills | Retired three functions left over from the earlier migration chain. The current initial migrations declare the final fields. Loans migration `0004` calls the same licence and media guards and imports none of the three backfills. Repository searches found no other caller. |
+| Retired Girvi ticket composition overview | Removed the unlinked duplicate from active app documentation. [Girvi print architecture](../archive/girvi/template__current_arch.md) remains in the archive. The exact removed text is in Git at `4eb19b86`. |
+| Khata receiving template | Kept. Its live deposit action constructs the template path dynamically. |
+| Monitoring policy invalidation receiver | Kept. The app loads it during Django startup and registers it with `post_save`. |
+| Numbering, dated terms and historical servicing | Kept pending per-register reconciliation and source/restore review. Seven retained active registers still need paper date reconciliation. |
+| Retained portability | The route table sends several legacy entry URLs to Business Data where both rollout settings apply. Saved batch GETs remain available and their write methods are blocked there. Archive detail, attachments and original exports have separate routes. Treat those readers and the legacy-mode writers as live until the saved data and recovery cases have been reconciled. |
+| Operator commands | The documented document-integrity inspection, bounded monitoring refresh and queued notice dispatch keep their production and recovery roles. Audit remaining commands against scheduler configuration, published runbooks and saved data before retirement. |
+
+The retirement changes source and guidance. The SQL guards and migration
+files are unchanged. A fresh disposable PostgreSQL database applied the
+current Loans and Business Data migration leaves. All six licence and
+collateral guard triggers were present. All 45 focused tests passed for
+licence and collateral behavior, Khata receiving and Monitoring signals.
+The full current documentation link scan, archive integrity and supported-app
+import boundary checks passed.
+
+The Git inventory found two checkouts, 49 local branch refs and five
+stashes. Nine branch tips are reachable from cached `origin/main`.
+The other tips require an integration or preservation decision before
+retirement. The primary checkout remains the development entry point.
+The compatibility checkout remains available for release recovery.

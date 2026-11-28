@@ -7,11 +7,12 @@ tags: [agents, context, architecture]
 
 # Agent memory
 
-Read [Status](STATUS.md) for current source/release identities and the
-[active plan](plans/active.md) for selected work. This file holds durable rules,
-not an execution log. The [17 November snapshot](archive/context/2026-11-17/INDEX.md)
-preserves all earlier wording, including superseded experiments. Its historical
-approvals are not authority to repeat an operation.
+Read [Status](STATUS.md) for current source and release identities, and the
+[pawn product simplification roadmap](plans/pawn-product-simplification.md)
+for the selected goal and its acceptance evidence. The [active work index](plans/active.md)
+records checkout and retention constraints. This file holds durable rules.
+The [17 November snapshot](archive/context/2026-11-17/INDEX.md) preserves
+superseded experiments and their historical approvals.
 
 ## Current product direction
 

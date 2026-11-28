@@ -162,6 +162,13 @@ handover. The earlier memo and release history remain in full recovery.
 All 112 focused PostgreSQL checks passed across workbook export and restore,
 origination and servicing, portfolio reports and Monitoring.
 
+The repository cleanup refreshed the tracked inventory and made the
+documentation index and active roadmap the entry points for current work.
+Three unused pre-baseline backfills and an unlinked Girvi printing
+overview were retired. Existing SQL guards and migration files are intact.
+All 45 focused PostgreSQL tests passed on a fresh database. The current
+documentation link scan, archive integrity and import boundaries passed.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

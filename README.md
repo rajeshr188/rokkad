@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-17
+updated: 2026-11-29
 tags: [readme, pawn-lending, workspace, architecture]
 related: [docs/README.md, docs/STATUS.md, AGENTS.md]
 ---
@@ -10,98 +10,44 @@ related: [docs/README.md, docs/STATUS.md, AGENTS.md]
 
 <img src="static/images/brand/rokkad-hindi.png" alt="Rokkad — रोक्कड़" width="480">
 
-Rokkad is a shared-schema Django SaaS application for operational pawn lending.
-Business performed directly in Rokkad, transactions entered later from paper,
-and supported imported positions share a PawnLoan servicing lifecycle and current
-risk monitoring. Their original source evidence remains distinct.
+Rokkad Cloud is a digital pawn register for recording loans, receiving
+payments, releasing pledges and monitoring a lending portfolio.
 
-The [16 October loans hardening acceptance record](docs/implementation/loans-architecture-hardening-20261016.md)
-tracks policy lifecycle, reviewed amendments, active-portfolio readiness and staff
-workflows. These changes, represented-position coverage and everyday-counter
-improvements are deployed in the [17 October release](docs/implementation/counter-release-20261016.md)
-after full CI, isolated production-copy acceptance and verified recovery.
+- **Counter staff** record new or earlier loans, print tickets, collect payments
+  and record pledge handovers. [Pawn workflows](docs/domain/pawn-mvp-workflows.md)
+- **Owners** set up licences, registers and lending defaults, and review cash
+  reports, pledge books, portfolio health and Business Data exports.
+  [First-loan setup](docs/flows/first-loan-setup.md)
+- **Developers** use the [documentation index](docs/README.md) for the
+  architecture, domain rules, verification and operating procedures.
 
-Business apps are **Party, Loans, Rates and Notify v2**. Loans owns financial and
-custody evidence; Rokkad is not a general-ledger or general-purpose ERP system.
-Workspace rows have direct ownership and PostgreSQL forced row-level security
-under a restricted runtime database role.
+[Status](docs/STATUS.md) records the last verified production release and
+recovery. The [active roadmap](docs/plans/pawn-product-simplification.md)
+tracks the next simplification work and acceptance evidence.
 
-Start with [documentation](docs/README.md), [Status](docs/STATUS.md),
-[agent memory](docs/AGENT_MEMORY.md) and the [constitution](docs/constitution.md).
+## Architecture
 
-## Product coverage
+Django serves Workspace-scoped data through PostgreSQL forced row-level
+security and a restricted runtime role. Identity, Workspace authority and
+billing live in the [control plane](docs/architecture/control-plane-contracts.md).
+Party owns borrower identity. Loans owns agreements, payments and custody.
+Rates supplies valuation inputs, and Notify v2 handles authorized delivery.
 
-| Area | Supported capabilities |
-|---|---|
-| Workspace | Explicit resolution, ownership/membership, roles, invitations, lifecycle, subscriptions and entitlements |
-| Customers | Party identities, contacts/addresses, private files and borrower relationships |
-| Loan recording | Shared entry/review, direct or earlier completed paper payout, standing terms, numbering, multiple collateral items and frozen agreements |
-| Servicing | Supported receipts/partial payments, interest recognition, settlement/release, renewals, auctions and compensating corrections/reversals |
-| Collateral | Appraisals, custody/storage, funding relationships, physical verification, identification and labels |
-| Documents | Configurable layouts/print profiles, frozen issued artifacts and exact reprints |
-| Rates | Workspace metal quotes, effective dates and supported corrections/withdrawals |
-| Monitoring | Debt/DPD/maturity, independent current valuation, LTV/headroom/shortfall, evidence completeness, recurring assessments and staff alerts |
-| Communication | Loans-owned notice intent, authorized borrower workflows and Notify v2 delivery evidence |
-| Khata | Loans-owned account/custody, collections and settlement with separate cover/overdue rules outside ordinary PawnLoan assessment |
-| Portability | Supported active/opening and closed-position admissions, provenance and bounded export/restore contracts; unavailable earlier history is not fabricated |
+Ordinary pawn servicing uses accepted loan records and balances. Earlier
+agreements keep their approved terms and continue through the relevant
+historical readers. Monitoring projects the current position, valuation
+and maturity. [Current-state architecture](docs/adr/2026-11-21-current-state-lending-architecture.md)
+and the [constitution](docs/constitution.md) define these boundaries.
 
-Each action retains its contract, authority and source/custody prerequisites.
-Not every operation supports every legacy graph. An accepted closed position can
-be an ordinary browsable CLOSED loan without invented original payout/receipt history.
-
-## Current status and limits
-
-As of **17 October 2026**, production runs the counter/monitoring release
-`1889e488`, runtime V13, Loans 0091 and portability 0030/package 4. Shared
-origination/corrections, represented-position servicing, current valuation policy
-and counter improvements passed full CI and isolated recovery/rehearsal gates.
-See the [release record](docs/implementation/counter-release-20261016.md) for exact
-identities and supported profile/graph limits. [Status](docs/STATUS.md) is the
-current delivery authority; older local-only notes remain historical evidence.
-
-Repository hygiene is being implemented under
-[FW-024](docs/implementation/repository-hygiene-20261017.md), with full context
-snapshots and checksummed reference assets. It changes developer organization,
-fixtures and CI safeguards; no production/schema change is part of that work.
-
-Current assessment does not mean healthy, complete paper books or usable collateral.
-Monitoring does not post charges, send messages or choose recovery automatically.
-Regulatory NPA/provisioning, default prediction, full collections case management,
-full captured assessment history and launch-scale acceptance are outside current
-coverage. See [future work](docs/plans/future-work.md).
-
-## Monitoring references
-
-- **Owner:** Loan health → **Loan monitoring guide**, also linked from Operations
-  console and Financial health. It covers metrics, examples, methods, paper books
-  and actions. See Status for the current release boundary.
-- **Developer:** [Post-origination monitoring architecture](docs/architecture/post-origination-loan-monitoring.md).
-- **Operator:** [Loan health and refresh](docs/flows/loan-health-monitoring.md).
-- **Contracts:** [PawnLoan read models](docs/domain/pawn-loan-financial-read-models.md)
-  and [interest calculation](docs/implementation/pawn-loan-interest-calculation.md).
-
-## Architecture and repository
-
-- `apps/orgs`, `onboarding`, `subscriptions`, `accounts`: control plane and auth.
-- `apps/tenant_apps/party`, `loans`, `rates`, `notify_v2`: business domains.
-- `apps/tenant_apps/data_portability`: bounded admission/exchange/restore adapters.
-- `apps/tenancy`: transaction-local Workspace context, registry, RLS and checks.
-- `django_project/settings`: dev/prod/migration/test/container settings.
-- `templates`, `static`: Django/HTMX interface; `docs`: maintained reference.
-
-Completed actions create immutable Loans-owned evidence. Balances derive from
-that evidence and accepted openings; corrections use supported compensation or
-reversal. Risk snapshots are current derivative projections with protected
-transitions. Posting/calculation do not belong in views/templates.
-
-Read [control-plane contracts](docs/architecture/control-plane-contracts.md)
-before changing Workspace authority, resolution, lifecycle or integration.
-Retired Girvi, DEA, Contact, Product, accounting and legacy Notify dependencies
-must not return. See [dependency boundaries](docs/implementation/dependency-policy.md).
+Business Data exchanges supported operational records. Complete recovery
+uses the database and private media, including saved document copies.
+[Workbook contract](docs/implementation/simple-business-xlsx-20261121.md)
+and [release and recovery](docs/flows/development-to-production.md).
 
 ## Runtime
 
-Python **3.14**, Django **6.1.1**, PostgreSQL **16** development/CI baseline,
+Python **3.14**, Django pinned in [requirements.txt](requirements.txt),
+PostgreSQL **16** development/CI baseline,
 standard Django backend and distinct owner/runtime roles. The UI uses Django
 templates, HTMX, Bootstrap/crispy forms and Select2. Docker/Gunicorn/WhiteNoise
 serve the app. Production media is private Cloudflare R2; database/runtime recovery
@@ -157,8 +103,8 @@ python manage.py check --database default
 python manage.py runserver
 ```
 
-Read [business setup](docs/flows/business-setup.md), [loan journey](docs/flows/loan-journey.md)
-and [testing/migrations](docs/implementation/testing-and-migrations.md).
+Read [business setup](docs/flows/business-setup.md) and
+[testing and migrations](docs/implementation/testing-and-migrations.md).
 
 ## Verification and contributions
 
