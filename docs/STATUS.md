@@ -115,10 +115,15 @@ correction.
 New Loan can record the cash actually handed over on an earlier issue
 date when the payout reconciles to original principal and both deductions.
 The existing protected origination record supplies the daybook and pledge
-book. Blank payouts remain unconfirmed. The five-sheet workbook carries
-the deductions, and the confirmed cash evidence lives in the database.
+book. Blank payouts remain unconfirmed.
 Nineteen PostgreSQL checks passed for the payout, daybook, PDF and
 adjacent servicing paths.
+
+The five-sheet workbook now preserves the confirmed original payout
+date, principal, both deductions and net cash. Restore validates the
+whole payout before writing and preserves it separately from corrected
+loan terms. All 53 workbook and cash-reader checks passed, including
+older header layouts and the restored daybook.
 
 ## Bulk release follow-up (28 November 2026)
 
