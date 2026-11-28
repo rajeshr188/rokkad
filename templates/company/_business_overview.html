@@ -38,6 +38,7 @@
   </form>
   {% with activity=business_overview.activity %}{% if activity %}
   <p class="small text-muted">{{ activity.start }}–{{ activity.end }} · {{ activity.calendar_days }} calendar day{{ activity.calendar_days|pluralize }}. Excludes issues reversed as of today; includes loans since closed.</p>
+  <p><a href="{% url 'workspace_loans:pawn_loan_reports' workspace.slug %}?section=cash_daybook&amp;from_date={{ activity.start|date:'Y-m-d' }}&amp;as_of={{ activity.end|date:'Y-m-d' }}">Open loan cash daybook for this period</a></p>
   <div class="row g-3">
     <div class="col-6 col-lg-3"><div class="small text-muted">New loans issued</div><div class="h3">{{ activity.new_loans|intcomma }}</div></div>
     <div class="col-6 col-lg-3"><div class="small text-muted">Average new loans / day</div><div class="h3">{{ activity.average_per_day|floatformat:2 }}</div></div>
@@ -51,8 +52,8 @@
     <div class="col-6"><div class="small text-muted">Amount received</div><div class="h3">{% if receipts.total != None %}INR {{ receipts.total|floatformat:2|intcomma }}{% else %}Unavailable{% endif %}</div><p class="small text-muted">{{ receipts.receipts_count|intcomma }} receipt{{ receipts.receipts_count|pluralize }}</p></div>
     <div class="col-6"><div class="small text-muted">Interest in these receipts</div><div class="h3">{% if receipts.interest != None %}INR {{ receipts.interest|floatformat:2|intcomma }}{% else %}Unavailable{% endif %}</div></div>
   </div>
-  <p class="small text-muted">Actual transaction dates using current corrected records; reversed receipts are excluded. Includes entered paper repayments and release settlements. Excludes upfront interest deductions, renewal offsets, auction recoveries and Khata. This is recorded receipt activity, not profit or a certification of physical cash.</p>
-  {% if receipts.unavailable_receipts %}<p class="text-warning" role="status">{{ receipts.unavailable_receipts }} receipt{{ receipts.unavailable_receipts|pluralize }} need amount evidence review; incomplete totals are unavailable.</p>{% endif %}
+  <p class="small text-muted">Uses actual business dates. Linked release payments count once. See the loan cash daybook for renewals and auction cash. Khata is reported separately.</p>
+  {% if receipts.unavailable_receipts %}<p class="text-warning" role="status">{{ receipts.unavailable_receipts }} payment or release record{{ receipts.unavailable_receipts|pluralize }} need reconciliation. The receipt total is unavailable.</p>{% endif %}
   {% endwith %}
   {% else %}<p class="text-muted mb-0">Correct the period to view lending activity. Current portfolio metrics remain shown above.</p>{% endif %}{% endwith %}
 </div></section>

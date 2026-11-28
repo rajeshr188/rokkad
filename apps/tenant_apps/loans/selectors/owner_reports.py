@@ -562,6 +562,62 @@ def _month_end(on):
     return min(on.replace(day=monthrange(on.year, on.month)[1]), timezone.localdate())
 
 
+def get_current_counter_cash(*, loans, start, end):
+    """Current-state issues and ordinary receipts using the daybook's sources."""
+    payouts = _current_payouts(loans, start, end).select_related(None).only("metadata")
+    new_loans = unknown_payouts = 0
+    paid = ZERO
+    for origin in payouts.iterator(chunk_size=BATCH_SIZE):
+        new_loans += 1
+        cash = current_payout_cash(origin)
+        if cash.paid is None:
+            unknown_payouts += 1
+        else:
+            paid += cash.paid
+
+    payments = _current_payments(loans, start, end)
+    ordinary = (
+        payments.filter(from_auction=False)
+        .select_related(None)
+        .only(
+            "payment_date",
+            "voided_at",
+            "principal_paid",
+            "interest_paid",
+            "fees_paid",
+        )
+    )
+    principal = interest = fees = ZERO
+    receipts = 0
+    unresolved = set()
+    for payment, _, _, cash in _payment_cash_rows(ordinary, start, end):
+        if cash.received is None:
+            unresolved.add(payment.pk)
+            continue
+        receipts += 1
+        principal += cash.principal
+        interest += cash.interest
+        fees += cash.fees
+    unresolved_releases = (
+        _current_releases(loans, start, end, payments)
+        .exclude(RECONCILED_CURRENT_RELEASE)
+        .count()
+    )
+    return {
+        "new_loans": new_loans,
+        "new_loan_cash": paid,
+        "unavailable_cash_count": unknown_payouts,
+        "renewals": _current_renewals(loans, start, end).count(),
+        "receipts": {
+            "receipts_count": receipts,
+            "unavailable_receipts": len(unresolved) + unresolved_releases,
+            "principal": principal,
+            "interest": interest,
+            "fees": fees,
+        },
+    }
+
+
 def _monthly_balances(loans, windows):
     positions = [
         dict(
