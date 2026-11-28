@@ -808,8 +808,20 @@ class PawnCurrentStateConfirmationForm(forms.Form):
         required=False,
         widget=forms.NumberInput(attrs={"class": "form-control"}),
     )
+    historical_net_payout = forms.DecimalField(
+        label=_("Actual cash paid at issue (INR)"),
+        min_value=Decimal("0.01"),
+        max_digits=18,
+        decimal_places=2,
+        required=False,
+        widget=forms.NumberInput(attrs={"class": "form-control"}),
+    )
 
-    payout_fields = ("advance_interest_deducted", "fees_deducted_at_payout")
+    payout_fields = (
+        "advance_interest_deducted",
+        "fees_deducted_at_payout",
+        "historical_net_payout",
+    )
     balance_fields = (
         "accepted_balance_date",
         "accepted_principal",

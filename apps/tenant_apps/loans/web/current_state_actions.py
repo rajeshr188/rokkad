@@ -25,7 +25,10 @@ from apps.tenant_apps.loans.models import (
     PawnLoanCurrentBalance,
     PawnLoanPayment,
 )
-from apps.tenant_apps.loans.selectors.loan_cash import current_release_payment
+from apps.tenant_apps.loans.selectors.loan_cash import (
+    current_payout_cash,
+    current_release_payment,
+)
 from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
 from apps.tenant_apps.loans.selectors.monitoring_inputs import (
     resolve_monitoring_valuation_inputs,
@@ -646,6 +649,14 @@ def detail(request, pk):
         loan, payout
     )
     advance_deducted, fees_deducted = original_payout_deductions(loan, payout)
+    cash_paid = None
+    if active_tab == "overview" and loan.state != "CANCELLED":
+        origin = loan.change_log.filter(
+            event_kind="CURRENT_STATE_ORIGINATED",
+            metadata__payout__isnull=False,
+        ).first()
+        if origin is not None:
+            cash_paid = current_payout_cash(origin).paid
     can_void_payment = access.can("workspace.settings.manage") and loan.state == "ACTIVE"
     can_correct_payments = can_void_payment and any(
         payment.status == PawnLoanPayment.Status.RECORDED
@@ -671,6 +682,7 @@ def detail(request, pk):
             ),
             "advance_interest_deducted": advance_deducted,
             "fees_deducted_at_payout": fees_deducted,
+            "original_cash_paid": cash_paid,
             "series_navigation": get_pawn_loan_series_navigation(loan),
             "tabs": tabs,
             "active_tab": active_tab,

@@ -494,6 +494,9 @@ def pawn_loan_create(request):
                             "initial_interest"
                         ),
                         initial_fees=completion_form.cleaned_data.get("initial_fees"),
+                        historical_net_payout=completion_form.cleaned_data.get(
+                            "historical_net_payout"
+                        ),
                         payout_review=request.POST.get("payout_review", ""),
                     )
             elif current_state:

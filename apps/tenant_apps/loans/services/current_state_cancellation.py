@@ -32,6 +32,7 @@ def current_issuance_to_cancel(loan, balance):
         event_kind="CURRENT_STATE_ORIGINATED",
         metadata__balance_id=balance.pk,
         metadata__payout__isnull=False,
+        metadata__recorded_agreement__isnull=True,
     ).first()
 
 

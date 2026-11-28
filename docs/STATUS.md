@@ -112,6 +112,14 @@ payouts. Twelve PostgreSQL checks and both desktop and mobile Chromium
 journeys passed, including matched receipt PDFs and a mixed-batch
 correction.
 
+New Loan can record the cash actually handed over on an earlier issue
+date when the payout reconciles to original principal and both deductions.
+The existing protected origination record supplies the daybook and pledge
+book. Blank payouts remain unconfirmed. The five-sheet workbook carries
+the deductions, and the confirmed cash evidence lives in the database.
+Nineteen PostgreSQL checks passed for the payout, daybook, PDF and
+adjacent servicing paths.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
