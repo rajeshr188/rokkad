@@ -44,10 +44,11 @@ from apps.tenant_apps.loans.models import (
     PawnLoanCurrentBalance,
     PawnLoanPayment,
 )
-from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
+from apps.tenant_apps.loans.selectors.portfolio_summary import get_pawn_portfolio_summary
 from apps.tenant_apps.loans.services.current_balance_shadow import (
     sync_current_balance_shadow,
 )
+from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.rates.models import Rate
 from apps.tenancy.testing import WorkspaceTestCase
@@ -80,22 +81,34 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
             )
 
     def test_current_state_balance_overrides_legacy_read_without_mutation(self):
+        def exported_position():
+            content = export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+            return preview_simple_business_data(content).rows["Loans"][0]
+
         balance = sync_current_balance_shadow(
             self.loan.pk, as_of_date=self.today, actor=self.actor
         )
         PawnLoanCurrentBalance.objects.filter(pk=balance.pk).update(
-            source="CURRENT_STATE",
             principal_outstanding="321.00",
             interest_outstanding="12.00",
             fees_outstanding="3.00",
         )
-        workbook = self.workbook()
-        loans = workbook["Loans"]
-        values = {cell.value: index for index, cell in enumerate(loans[1])}
-        row = list(loans.iter_rows(min_row=2, max_row=2, values_only=True))[0]
-        self.assertEqual(row[values["principal_outstanding"]], 321)
-        self.assertEqual(row[values["interest_outstanding"]], 12)
-        self.assertEqual(row[values["fees_outstanding"]], 3)
+        report = get_pawn_portfolio_summary(as_of_date=self.today)
+        row = exported_position()
+        self.assertNotEqual(report.total_principal_outstanding, 321)
+        self.assertEqual(row["principal_outstanding"], report.total_principal_outstanding)
+
+        PawnLoanCurrentBalance.objects.filter(pk=balance.pk).update(
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE
+        )
+        report = get_pawn_portfolio_summary(as_of_date=self.today)
+        row = exported_position()
+        self.assertEqual(row["principal_outstanding"], report.total_principal_outstanding)
+        self.assertEqual(row["principal_outstanding"], 321)
+        self.assertEqual(row["interest_outstanding"], 12)
+        self.assertEqual(row["fees_outstanding"], 3)
         self.assertEqual(PawnLoanCurrentBalance.objects.get(pk=balance.pk).revision, 1)
 
     def test_export_requests_retry_if_payment_changes_balance_during_export(self):

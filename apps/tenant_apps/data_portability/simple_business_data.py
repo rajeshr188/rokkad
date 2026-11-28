@@ -464,7 +464,7 @@ def _confirmed_payout_cells(loan):
 
 def _loan_rows(workspace_id, as_of_date, balances):
     releases = PawnLoanRelease.objects.filter(
-        workspace_id=workspace_id, loan_id=OuterRef("pk")
+        workspace_id=workspace_id, loan_id=OuterRef("pk"), reversal__isnull=True
     ).order_by("-effective_date", "-id")
     payout_evidence = LoanChangeLog.objects.filter(
         workspace_id=workspace_id,
@@ -621,7 +621,7 @@ def _loan_rows(workspace_id, as_of_date, balances):
 def _collateral_rows(workspace_id, balances):
     allocation_orders = defaultdict(int)
     latest_releases = PawnLoanRelease.objects.filter(
-        workspace_id=workspace_id, loan_id=OuterRef("loan_id")
+        workspace_id=workspace_id, loan_id=OuterRef("loan_id"), reversal__isnull=True
     ).order_by("-effective_date", "-id")
     release_items = PawnLoanReleaseItem.objects.filter(
         workspace_id=workspace_id,
@@ -726,7 +726,11 @@ def export_simple_business_data(
     as_of_date = as_of_date or timezone.localdate()
     workbook = Workbook(write_only=True)
     balance_rows = PawnLoanCurrentBalance.objects.filter(workspace_id=workspace_id)
-    balances = {row.loan_id: row for row in balance_rows}
+    balances, balance_versions = {}, {}
+    for row in balance_rows:
+        balance_versions[row.loan_id] = (row.revision, row.source)
+        if row.source == PawnLoanCurrentBalance.Source.CURRENT_STATE:
+            balances[row.loan_id] = row
     sources = {
         "Customers": _customer_rows(workspace_id),
         "Loans": _loan_rows(workspace_id, as_of_date, balances),
@@ -770,9 +774,13 @@ def export_simple_business_data(
             _append(sheet, row)
     output = BytesIO()
     workbook.save(output)
-    if dict(balance_rows.values_list("loan_id", "revision")) != {
-        loan_id: row.revision for loan_id, row in balances.items()
-    }:
+    latest_balance_versions = {
+        loan_id: (revision, source)
+        for loan_id, revision, source in balance_rows.values_list(
+            "loan_id", "revision", "source"
+        )
+    }
+    if latest_balance_versions != balance_versions:
         raise SimpleBusinessExportError(
             "A loan balance changed during export. Request a new workbook."
         )

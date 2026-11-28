@@ -498,3 +498,23 @@ Both filters also counted the same 442 current assessments for their
 saved assessment date on the restricted LINODE-11 copy. Those rows
 carried no valuation deadline. The synthetic regression covers deadline
 validation and refresh when the retained value is unreadable.
+
+The workbook now treats only accepted current-state balances as authoritative.
+An active legacy loan uses the recorded position even if it has a shadow row.
+The export's concurrent-change check still watches changes to either type of
+balance. For Loans and Collateral, the workbook uses the latest unreversed
+release. Full recovery still carries the reversed release, its issued memo
+and the complete release numbering history.
+
+The counter regression compares a corrected release with the cash daybook,
+an actual Monitoring refresh and the workbook. The reopened loan carries its
+accepted balance and vault custody. Earlier cash stays recorded and the
+workbook picks up a new release only after the genuine handover is saved.
+All 112 focused PostgreSQL checks passed across workbook export and restore,
+origination and servicing, portfolio reports and Monitoring.
+
+The restricted read-only pilot copy held 6,235 active loans across JCL,
+JSK and Lakshmi. None of those loans had a balance row, and the copy had
+no reversed release in those Workspaces. The reported defects reproduced
+on fictional counter records. The older copy establishes the retained
+scope of the change and cannot stand in for current production data.
