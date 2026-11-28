@@ -174,10 +174,10 @@ part-payment, Rs 400 settlement and the original Rs 1,000 appraisal.
 Physical print review and local-language forms remain open. The [cashbook and
 return rehearsal](domain/pawn-mvp-statutory-traceability.md#cashbook-and-return-rehearsal)
 reconciles a fictional day with both physical cash and UPI. The existing cash
-reports include ordinary current-state receipts and withhold complete cash
-totals when they encounter unsupported payout, release, renewal or auction
-evidence. Confirm the prescribed cashbook, operative filing date and actual
-pilot-day reconciliation before release.
+reports include ordinary current-state receipts and reconciled releases.
+They withhold complete cash totals when payout, settlement, renewal or auction
+evidence remains unresolved. Confirm the prescribed cashbook, operative
+filing date and actual pilot-day reconciliation before release.
 
 ## Phase 6 — Monitoring and business reporting
 
@@ -190,10 +190,13 @@ Acceptance: representative multi-licence/series portfolio, closed vs active dist
 The loan cash daybook, its export and monthly business statement include
 ordinary current-state payment receipts on their recorded business dates.
 Voids identify the original receipt and void dates. Totals remain unavailable
-for affected amounts until the actual cash outcome is reconciled. Auction
-payments linked to remittance stay out of ordinary receipt totals because
+for affected amounts until the actual cash outcome is reconciled. Current-state
+releases appear at the handover date. The final receipt carries the cash once
+when payment happens at release. A handover after earlier settlement carries
+zero additional cash. The monthly statement counts supported full releases.
+Auction payments linked to remittance stay out of ordinary receipt totals because
 they describe the allocation to debt. The daybook still needs payout,
-release, renewal and auction sources before it can cover those periods.
+renewal and auction sources before it can cover those periods.
 
 The Today and Overdue payments queues use the accepted current-state balance
 at contractual maturity. A part-paid loan is due on its maturity date and
