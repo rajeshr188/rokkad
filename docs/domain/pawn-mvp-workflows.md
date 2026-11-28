@@ -37,8 +37,10 @@ review its effect on the balance, confirm the void with a reason, then
 record the actual receipt if it exists. The voided receipt and change
 history stay accessible. Some older payments require interest review
 before a replacement, release or renewal. Release and renewal have
-dedicated current-state writers, and the current-state loan editor
-records reviewed corrections. For a current-state release recorded by
+dedicated current-state writers. The current-state loan editor records
+corrections, validates dates against the saved activity and keeps earlier
+ticket copies available in Documents & history. Printing after a change
+to ticket facts produces a corrected copy. For a current-state release recorded by
 mistake, an owner can restore the loan when no settlement was received and
 the items stayed in custody. Earlier genuine receipts are retained.
 For a mistaken issuance, the operator can confirm that no payout or

@@ -229,7 +229,7 @@ recorded and that cash reports reconcile the retained void.
 
 | Correction | Current boundary and next verification |
 | --- | --- |
-| Agreement and collateral | The current-state editor handles active records through one reviewed revision. Test date bounds, later transactions and document effects together, and make remaining unsupported corrections clear. |
+| Agreement and collateral | The current-state editor handles active records through one revision. An issue-date correction respects neighbouring numeric tickets and existing payout, payment and release dates. A change to printed terms or item details issues a new ticket copy when printed. Earlier copies remain available from Documents & history. |
 | Payment | The original receipt can be voided and actual receipt recorded through the existing payment actions. Verify older receipts, manual interest review and safe retries, and assess a linked replacement if the existing two operations leave material ambiguity. |
 | Release | An owner can correct an individual false current-state release from its record, including a release from a batch. The command restores accepted debt and custody, retains earlier receipts and preserves the reversed record. Older whole-closure correction still uses its original source evidence. A real later return or cash refund needs separate reconciliation. |
 | Cancellation | Current-state loan detail offers a reviewed cancellation for an unchanged mistaken issuance with no actual payout or pledge. The ticket stays reserved, the accepted balance is cleared, and the issued artifact is retained. Loans with real transactions or later activity require separate reconciliation. |
@@ -252,3 +252,17 @@ loan. Thirty-eight PostgreSQL checks passed for the final cancellation
 and workbook paths. They verified a byte-for-byte reprint, refusal to
 generate an unissued ticket, a reserved number, zero cash in reports,
 retention in Business Data, and rejection after a payment.
+
+The integrated check found two gaps. The balance-only route could set an
+issue date after a recorded payment, and printing reused the original
+artifact after a saved agreement correction. Date validation now applies
+across both edit entry points. Ticket issuance uses the latest correction
+that changed printed facts. Servicing-only changes keep the same issued
+ticket, and cash reports keep the original payout date.
+Twenty checks passed together for the active agreement, ticket, payment,
+release and cancellation paths. The mobile journey corrected an item,
+issued its updated ticket, retrieved the earlier PDF and continued from
+payment correction through release. A final PDF read verified the changed
+business date on the new ticket, with the original payout date preserved
+in cash reporting. The next checkpoint measures ordinary counter actions
+and validation recovery on desktop and mobile.

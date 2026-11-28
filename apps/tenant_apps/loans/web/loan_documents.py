@@ -13,6 +13,7 @@ from apps.tenant_apps.loans.domain import TransactionKind
 from apps.tenant_apps.loans.documents import PawnLoanDocumentProjectionBuilder
 from apps.tenant_apps.loans.models import (
     PawnLoan,
+    LoanDocumentIssue,
     PawnLoanEvent,
     PawnLoanPayment,
     PawnLoanAuction,
@@ -149,6 +150,22 @@ def _imported_ticket_response(request, pk, *, as_copy):
 @loans_workspace_required
 def pawn_loan_ticket_pdf(request, pk):
     loan = _pawn_loan_for_workspace(request, pk)
+    issued = request.GET.get("issued")
+    if issued is not None:
+        try:
+            issue_pk = int(issued)
+        except ValueError:
+            issue_pk = 0
+        issue = get_object_or_404(
+            LoanDocumentIssue, pk=issue_pk, workspace=request.loans_workspace,
+            source_type="PawnLoan", source_id=str(loan.pk), document_type="loan_ticket",
+            issue_kind=LoanDocumentIssue.Kind.OFFICIAL,
+        )
+        return _issued_document_response(issue, SimpleNamespace(
+            file_name=f"issued_pawn_ticket_{loan.pk}_{issue.pk}.pdf",
+            verification_id=(issue.source_snapshot or {}).get("verification_id")
+            or PawnLoanDocumentProjectionBuilder._verification(loan, issue.source_fingerprint),
+        ))
     try:
         loan = get_object_or_404(
             PawnLoan.objects.select_for_update(of=("self",)),

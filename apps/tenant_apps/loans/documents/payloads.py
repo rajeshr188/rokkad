@@ -403,10 +403,32 @@ class PawnLoanDocumentProjectionBuilder:
 
     @staticmethod
     def current_state_ticket_source(loan):
-        return f"current-state-ticket:{loan.pk}"
+        source = f"current-state-ticket:{loan.pk}"
+        fields = (
+            "borrower_id", "loan_number", "loan_date", "principal_amount",
+            "monthly_interest_rate", "tenure_months", "collateral",
+        )
+        corrections = loan.change_log.filter(
+            event_kind="CURRENT_STATE_CORRECTED",
+            metadata__profile__in=(
+                "current-state-loan-edit/1", "current-state-position-correction/1",
+                "current-state-collateral-correction/1",
+            ),
+        ).order_by("-pk").values_list("pk", "metadata")
+        for pk, metadata in corrections:
+            before, after = metadata["before"], metadata["after"]
+            changed = (
+                before != after
+                if metadata["profile"] == "current-state-collateral-correction/1"
+                else any(before.get(field) != after.get(field) for field in fields)
+            )
+            if changed:
+                return f"{source}:correction:{pk}"
+        return source
 
     @classmethod
     def _current_state_ticket(cls, loan):
+        source = cls.current_state_ticket_source(loan)
         details = cls._identity_rows(loan) + (
             ("Document", "Current loan record"),
             ("Record basis", "Current-state loan"),
@@ -453,7 +475,7 @@ class PawnLoanDocumentProjectionBuilder:
             "loan_ticket",
             "Pawn Loan Ticket · Current Record",
             f"pawn_loan_ticket_{loan.loan_number}.pdf",
-            cls._verification(loan, cls.current_state_ticket_source(loan)),
+            cls._verification(loan, source),
             details,
             (("Collateral", rows),),
             fixed_layout_exclusions=(

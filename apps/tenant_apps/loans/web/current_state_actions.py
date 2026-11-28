@@ -20,6 +20,7 @@ from apps.tenant_apps.loans.access import (
 from apps.tenant_apps.loans.domain.assignment_handover import ASSIGNMENT_HANDOVER_FIELDS
 from apps.tenant_apps.loans.models import (
     LoanRiskSnapshot,
+    LoanDocumentIssue,
     PawnLoan,
     PawnLoanCurrentBalance,
     PawnLoanPayment,
@@ -703,6 +704,14 @@ def detail(request, pk):
             ),
             "releases": loan.releases.order_by("-pk"),
             "recent_changes": _recent_changes(loan),
+            "issued_tickets": (
+                LoanDocumentIssue.objects.filter(
+                    workspace_id=loan.workspace_id, source_type="PawnLoan",
+                    source_id=str(loan.pk), document_type="loan_ticket",
+                    issue_kind=LoanDocumentIssue.Kind.OFFICIAL,
+                ).only("issued_at", "source_fingerprint").order_by("-issued_at", "-pk")
+                if active_tab == "documents" else ()
+            ),
             **forms,
         },
     )

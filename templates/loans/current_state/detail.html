@@ -200,6 +200,16 @@
     <section id="documents" class="mb-4" aria-labelledby="loan-documents-heading" {% if active_tab != 'documents' %}hidden{% endif %}>
       <h2 class="h5" id="loan-documents-heading">Documents &amp; history</h2>
       {% if loan.loan_number %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">{% if issuance_cancellation %}View original issued ticket{% else %}Loan ticket{% endif %}</a>{% endif %}
+      {% if issued_tickets %}
+      <details class="mt-3">
+        <summary>Previously issued loan tickets</summary>
+        <ul class="mb-0 mt-2">
+          {% for issue in issued_tickets %}
+          <li><a href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}?issued={{ issue.pk }}">Ticket issued {{ issue.issued_at|date:'d/m/Y H:i' }}</a>{% if ':correction:' in issue.source_fingerprint %} · Corrected copy{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
       {% if releases %}
       <h3 class="h6 mt-3" id="release-records">Release records</h3>
       {% for release in releases %}
