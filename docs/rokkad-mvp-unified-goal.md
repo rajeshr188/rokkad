@@ -566,6 +566,12 @@ Lakshmi's restored rates first produced the stale gold quote warning
 on renewal. The same review passed after recording a fresh fictional
 quote. All test loans, renewals and the quote were rolled back.
 
+At 13:36 IST on 28 November, the production quote selector returned current
+gold and silver quotes for Lakshmi (three calendar days old) and JSK
+(six days old). JCL's quotes were eight days old against its seven-day
+limit. Refresh quotes through Rates before JCL quote-based lending or
+renewal. Check freshness again on the actual walkthrough date.
+
 A separate local replay covered servicing already accepted by the live
 revision. On an isolated November 24 restore copy at Loans `0113`, exact
 `0db72152` source accepted one existing active loan and recorded a
