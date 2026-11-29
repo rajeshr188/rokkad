@@ -21,20 +21,38 @@
       <div><dt>{% if loan.is_imported_closed_position %}Original principal{% else %}{% translate "Principal at entry" %}{% endif %}</dt><dd>{% if loan.principal_amount != None %}₹{{ loan.principal_amount|indian_money }}{% else %}Unknown{% endif %}</dd></div>
       <div><dt>{% translate "Loan date" %}</dt><dd>{{ loan.loan_date|date:"d/m/Y"|default:"Unknown" }}</dd></div>
     </dl>
-    <div class="directory-loan-actions">
-      {% if not single_loan_entry or loan.state == 'DRAFT' or loan.state == 'APPROVED' %}<a class="btn btn-sm btn-outline-secondary" href="{% counter_url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk from_page=True %}" aria-label="Open {{ loan.display_reference }}">{% if loan.state == 'DRAFT' or loan.state == 'APPROVED' %}Review{% else %}Open{% endif %}</a>{% endif %}
+    <div class="directory-loan-actions dropdown">
+      <button class="btn btn-sm btn-outline-secondary dropdown-toggle directory-quick-toggle" type="button"
+              id="loan-actions-{{ loan.pk }}" data-bs-toggle="dropdown" aria-expanded="false"
+              aria-label="{% blocktranslate with number=loan.display_reference %}Quick actions for loan {{ number }}{% endblocktranslate %}">
+        {% translate "Actions" %}
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="loan-actions-{{ loan.pk }}">
+        <li><a class="dropdown-item" href="{% counter_url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk from_page=True %}" aria-label="Open {{ loan.display_reference }}">{% if loan.state == 'DRAFT' or loan.state == 'APPROVED' %}{% translate "Review loan" %}{% else %}{% translate "Open loan" %}{% endif %}</a></li>
+        {% if row.accepted_balance %}{% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk as current_detail %}{% endif %}
       {% if loan.state == 'ACTIVE' and can_collect %}
         {% if row.accepted_balance %}
           {% if row.accepted_balance.total_due and not row.accepted_balance.interest_review_required %}
-            {% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk as current_detail %}
             {% with payment_url=current_detail|add:"?tab=payments&action=payment#payment-action" %}
-            <a class="btn btn-sm btn-outline-primary" href="{% counter_link payment_url from_page=True %}" aria-label="{% blocktranslate with number=loan.display_reference %}Record payment for {{ number }}{% endblocktranslate %}">Record payment</a>
+            <li><a class="dropdown-item" href="{% counter_link payment_url from_page=True %}" aria-label="{% blocktranslate with number=loan.display_reference %}Record payment for {{ number }}{% endblocktranslate %}">{% translate "Record payment" %}</a></li>
             {% endwith %}
           {% endif %}
         {% else %}
-        <a class="btn btn-sm btn-outline-primary" href="{% counter_url 'workspace_loans:pawn_loan_repay' request.workspace.slug loan.pk from_page=True %}" aria-label="{% blocktranslate with number=loan.display_reference %}Record payment for {{ number }}{% endblocktranslate %}">Record payment</a>
+        <li><a class="dropdown-item" href="{% counter_url 'workspace_loans:pawn_loan_repay' request.workspace.slug loan.pk from_page=True %}" aria-label="{% blocktranslate with number=loan.display_reference %}Record payment for {{ number }}{% endblocktranslate %}">{% translate "Record payment" %}</a></li>
         {% endif %}
       {% endif %}
+        {% if row.select_close %}
+          <li><a class="dropdown-item" href="{% if row.accepted_balance %}{% with release_url=current_detail|add:'?tab=payments&action=close#close-action' %}{% counter_link release_url from_page=True %}{% endwith %}{% else %}{% counter_url 'workspace_loans:pawn_loan_close' request.workspace.slug loan.pk from_page=True %}{% endif %}">{% translate "Close / release loan" %}</a></li>
+        {% endif %}
+        {% if loan.loan_number and not loan.is_imported_closed_position %}
+          {% if loan.state == 'ACTIVE' or loan.state == 'CLOSED' %}
+            <li><a class="dropdown-item" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}" hx-boost="false">{% translate "Print loan ticket" %}</a></li>
+          {% endif %}
+        {% endif %}
+        {% if row.can_print_second_reminder %}
+          <li>{% include "loans/pawn/_second_reminder_action.html" with button_class="dropdown-item" %}</li>
+        {% endif %}
+      </ul>
     </div>
   </div>
   {% include "loans/pawn/_collateral_preview.html" with preview=row.collateral_preview only %}

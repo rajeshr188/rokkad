@@ -213,6 +213,14 @@ coverage separately shows eligible value, LTV, full shortfall and policy headroo
 A payment-current loan can have a collateral shortfall; an overdue loan can still
 have enough collateral. These labels do not introduce a regulatory NPA judgment.
 
+On the Loans page, **Performance** filters active loans. **Overdue** uses
+the unpaid obligations in the collection queue. Loans first due today
+appear there as due today. **Non-performing** shows current assessments
+marked Substandard or with eligible collateral value below outstanding
+principal plus accrued interest. The comparison excludes fees and uses
+recorded interest plus any interest the assessment has calculated through
+its date. Missing or stale assessments can leave a loan out of this view.
+
 Each loan labels its coverage exposure as **Maturity payoff** for bullet/flexible
 loans or **Economic exposure** for amortizing loans. The separate economic-exposure amount is not
 necessarily the same number. Full shortfall compares coverage exposure with full

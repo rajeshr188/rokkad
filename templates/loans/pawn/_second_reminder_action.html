@@ -1,0 +1,8 @@
+{% load i18n counter_navigation %}
+{% counter_back as origin %}
+<form method="post" target="_blank" rel="noopener" hx-boost="false" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}">
+  {% csrf_token %}
+  <input type="hidden" name="loans" value="{{ loan.pk }}">
+  <input type="hidden" name="return_to" value="{{ selection_return_to|default:origin }}">
+  <button type="submit" name="action" value="second_reminder" class="{{ button_class }}">{% translate "Print second reminder" %}</button>
+</form>

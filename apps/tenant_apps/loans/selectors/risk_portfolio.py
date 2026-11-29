@@ -9,6 +9,7 @@ from django.db.models import (
     CharField,
     Count,
     DateTimeField,
+    DecimalField,
     F,
     Func,
     Q,
@@ -17,13 +18,18 @@ from django.db.models import (
     When,
 )
 from django.db.models.fields.json import KeyTextTransform, KeyTransform
-from django.db.models.functions import Cast
+from django.db.models.functions import Cast, Coalesce
 from django.db.models.lookups import Exact, GreaterThan, IsNull, Regex
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from apps.tenant_apps.loans.models import PawnLoan, current_tenant_workspace_id
+from apps.tenant_apps.loans.models import (
+    PawnLoan,
+    PawnLoanCurrentBalance,
+    current_tenant_workspace_id,
+)
 from .assessment_evidence import (
+    assessment_evidence_amount,
     with_assessment_amounts,
     usable_financial_assessment,
     usable_coverage_assessment,
@@ -101,6 +107,40 @@ def current_snapshot_filter(as_of_date, prefix=""):
         & (
             Q(IsNull(deadline, True))
             | Q(GreaterThan(parsed_deadline, Value(timezone.now())))
+        )
+    )
+
+
+def filter_non_performing_loans(queryset, *, as_of_date):
+    """Use today's usable assessment and compare collateral with debt excluding fees."""
+    amount = DecimalField(max_digits=28, decimal_places=8)
+    accepted_fees = Case(
+        When(
+            current_balance__source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+            current_balance__position_date__lte=as_of_date,
+            then=F("current_balance__fees_outstanding"),
+        ),
+        output_field=amount,
+    )
+    queryset = with_assessment_amounts(
+        queryset.filter(
+            current_snapshot_filter(as_of_date, "risk_snapshot__"), state="ACTIVE"
+        ).alias(assessment_status=Value("CURRENT"))
+    ).alias(
+        assessed_fees=Coalesce(
+            assessment_evidence_amount("financial__fees_and_penalties"),
+            accepted_fees,
+            output_field=amount,
+        )
+    )
+    return queryset.filter(
+        Q(risk_snapshot__performance_class="SUBSTANDARD")
+        | (
+            usable_coverage_assessment()
+            & Q(
+                risk_snapshot__collateral_value__lt=F("risk_snapshot__exposure")
+                - F("assessed_fees")
+            )
         )
     )
 

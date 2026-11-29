@@ -1,12 +1,13 @@
 {% extends 'base_tenant.html' %}
-{% load loans_display static counter_navigation %}
+{% load i18n loans_display static counter_navigation %}
 {% block title %}{{ loan.loan_number }}{% endblock %}
 {% block workspace_content %}
 {% counter_back as results_url %}
 <div class="container py-3" style="max-width: 1050px">
+  {% translate "Back to results" as back_text %}
+  {% include "loans/pawn/_loan_detail_navigation.html" with previous=series_navigation.previous following=series_navigation.next loan_detail_view="workspace_slug_loan_detail" fallback_back_text=back_text %}
   <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
     <div>
-      <a class="small" href="{{ results_url }}">&larr; {% counter_back_label 'Back to results' %}</a>
       <h1 class="h3 mb-1">{{ loan.loan_number }} <span class="badge text-bg-secondary align-middle fs-6">{{ loan.get_state_display }}</span></h1>
       <p class="text-body-secondary mb-0"><a href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}">{{ loan.borrower.display_name }}</a> &middot; {{ loan.loan_date|date:"d/m/Y" }} &middot; {{ loan.series.pawn_display_name }}</p>
     </div>
@@ -14,6 +15,7 @@
       {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="btn btn-primary" href="{% counter_link '?tab=payments&action=payment#payment-action' %}">Record payment</a>{% endif %}
       {% if loan.state == 'ACTIVE' and can_close %}<a class="btn {% if can_record_payment %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% counter_link '?tab=payments&action=close#close-action' %}">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
       {% if loan.loan_number %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">{% if issuance_cancellation %}View original issued ticket{% else %}<i class="bi bi-printer" aria-hidden="true"></i> Print loan ticket{% endif %}</a>{% endif %}
+      {% if can_print_second_reminder %}{% include "loans/pawn/_second_reminder_action.html" with button_class="btn btn-outline-secondary" %}{% endif %}
     </div>
   </header>
   {% if issuance_cancellation %}<p class="alert alert-warning">This issuance was cancelled. No payout or pledge took place. The ticket number remains reserved. {{ issuance_cancellation.reason }}</p>{% endif %}
@@ -79,10 +81,6 @@
   </details>
   {% endif %}
   {% if action_error %}<div class="alert alert-danger">{{ action_error }}</div>{% endif %}
-  <nav class="btn-group btn-group-sm mb-3" aria-label="Loans in this series">
-    {% if series_navigation.previous %}<a class="btn btn-outline-secondary" rel="prev" href="{% counter_url 'workspace_slug_loan_detail' request.workspace.slug series_navigation.previous.pk %}">&larr; Previous: {{ series_navigation.previous.loan_number }}</a>{% endif %}
-    {% if series_navigation.next %}<a class="btn btn-outline-secondary" rel="next" href="{% counter_url 'workspace_slug_loan_detail' request.workspace.slug series_navigation.next.pk %}">Next: {{ series_navigation.next.loan_number }} &rarr;</a>{% endif %}
-  </nav>
   {% if show_saved_confirmation %}
   <section class="alert alert-success mb-4" aria-labelledby="loan-saved-heading">
     <h2 class="h5" id="loan-saved-heading">Loan recorded</h2>
@@ -477,7 +475,13 @@
           <summary>Add photograph</summary>
           <form method="post" enctype="multipart/form-data" action="{% url 'workspace_loans:pawn_collateral_photo_add' request.workspace.slug loan.pk item.pk %}">
             {% csrf_token %}<label class="form-label mt-2" for="photo-{{ item.pk }}">Collateral photograph</label>
-            <div class="input-group"><input class="form-control" id="photo-{{ item.pk }}" type="file" name="photograph" accept="image/jpeg,image/png" required><button class="btn btn-outline-primary" type="submit">Save photo</button></div>
+            <div class="input-group">
+              <input class="form-control js-collateral-photo-input" id="photo-{{ item.pk }}" type="file" name="photograph" accept="image/jpeg,image/png" required>
+              <button class="btn btn-outline-primary js-collateral-camera" type="button" data-photo-input="photo-{{ item.pk }}">
+                <i class="bi bi-camera" aria-hidden="true"></i> {% translate "Use camera/webcam" %}
+              </button>
+            </div>
+            <button class="btn btn-outline-primary mt-2" type="submit">{% translate "Save photo" %}</button>
           </form>
         </details>
         {% endif %}
@@ -485,6 +489,9 @@
     </article>
     {% empty %}<p class="text-body-secondary">No collateral recorded.</p>{% endfor %}
   </div>
+  {% if active_tab == 'collateral' and loan.state == 'ACTIVE' and can_confirm_interest and collateral_rows %}
+    {% include "loans/pawn/_camera_capture.html" %}
+  {% endif %}
 </div>
 {% endblock %}
 {% block extra_js %}{{ block.super }}<script src="{% static 'js/current-loan-detail.js' %}" defer></script><script src="{% static 'js/form-errors.js' %}" defer></script>{% endblock %}

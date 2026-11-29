@@ -67,6 +67,7 @@ from apps.tenant_apps.loans.services.current_state_payoff import (
     suggest_current_state_interest,
 )
 from apps.tenant_apps.loans.services.origination_summary import calculation_terms
+from apps.tenant_apps.loans.services.directory_actions import loan_selection_actions
 
 from .counter_navigation import preserve_counter_return
 from apps.tenant_apps.loans.services.pawn_auctions import (
@@ -575,6 +576,7 @@ def detail(request, pk):
         (item, forms["collateral_forms"][item.pk]) for item in forms["items"]
     ]
     access = request.loans_workspace_access
+    custody = {item.custody_state for item in forms["items"]}
     risk = (
         LoanRiskSnapshot.objects.filter(loan=loan).first()
         if loan.state == "ACTIVE"
@@ -715,6 +717,13 @@ def detail(request, pk):
                 and not balance.interest_review_required
             ),
             "can_close": can_close,
+            "can_print_second_reminder": "second_reminder"
+            in loan_selection_actions(
+                loan,
+                has_items=bool(custody),
+                has_outstanding_items=bool(custody - {"WITH_CUSTOMER"}),
+                pledge_sold="AUCTION_DISPOSED" in custody,
+            ),
             "auction_shortfall": shortfall,
             "auction_payment_ids": auction_payment_ids,
             "auctions": loan.auctions.order_by("-attempt_number"),

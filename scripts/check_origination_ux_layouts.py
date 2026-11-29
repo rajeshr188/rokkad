@@ -266,11 +266,10 @@ class RoutineOriginationLayouts(RoutineEditorTests):
             )
         if label == "direct-entry":
             self.assertFalse(page.locator("#expected-loan-number").is_visible())
-        page.locator("[data-direct-date] summary").click()
-        page.locator("[name=loan_date]").fill("2026-07-17")
-        self.assertEqual(
-            page.locator("[data-direct-date-label]").inner_text(), "17/07/2026"
-        )
+        loan_date = page.locator("[name=loan_date]")
+        self.assertTrue(loan_date.is_visible())
+        loan_date.fill("2026-07-17")
+        self.assertEqual(loan_date.input_value(), "2026-07-17")
 
         page.locator("[name=collateral-0-description]").fill(
             "Fictional corrected chain"
@@ -279,9 +278,14 @@ class RoutineOriginationLayouts(RoutineEditorTests):
         page.locator("#add-collateral").click()
         self.assertEqual(page.locator("[data-collateral-form]").count(), count + 1)
         added = page.locator("[data-collateral-form]").last
-        added.locator("[data-remove-collateral]").click()
+        added.get_by_role("button", name="Remove collateral").click()
         self.assertTrue(added.locator('[name$="-DELETE"]').is_checked())
         self.assertFalse(added.is_visible())
+        self.assertTrue(
+            page.locator("#add-collateral").evaluate(
+                "e => e === document.activeElement"
+            )
+        )
         blocked = page.evaluate("""() => {
             const event = new Event('beforeunload', {cancelable:true});
             window.dispatchEvent(event); return event.defaultPrevented;
@@ -289,7 +293,7 @@ class RoutineOriginationLayouts(RoutineEditorTests):
         self.assertTrue(blocked)
         record["interaction_checks"] = [
             "single view at desktop and mobile widths",
-            "date label refresh",
+            "visible editable loan date",
             "add/remove collateral",
             "unsaved guard",
             (
