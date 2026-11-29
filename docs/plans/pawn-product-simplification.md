@@ -888,6 +888,17 @@ and the counter and directory JavaScript checks. Formatting commit
 `e468002d` preserves identical Python syntax trees in all 47 files it
 touches. Hosted verification and owner acceptance are tracked separately.
 
+[Draft PR #65](https://github.com/rajeshr188/rokkad/pull/65) targets
+`main` at candidate head `c21bd503`. The
+[first hosted run](https://github.com/rajeshr188/rokkad/actions/runs/46215833132)
+ended before the selection and Python quality jobs started. GitHub
+reported an account payment or spending-limit restriction. Local
+selection requires eight database jobs and browser checks for this
+diff. The local integration run passed all 75 JavaScript checks and
+121 of 127 Python operator and CI checks, with six skipped. Keep the
+draft open for exact-head hosted verification when Actions access
+is restored.
+
 The candidate is ready for a supervised owner rehearsal. A paid pilot
 still needs an observed operator run, physical print review, statutory
 review, and recovery using a matched production-shaped database and
