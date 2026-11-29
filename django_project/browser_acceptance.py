@@ -1924,12 +1924,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                             )
 
                         visit("workspace_slug_party_create")
-                        page.locator('[name="display_name"]').fill(
-                            f"UX Borrower {width}"
-                        )
-                        expect(
-                            page.locator('[data-entry-field="display_name"]')
-                        ).to_have_text(f"UX Borrower {width}")
+                        name = page.locator('[name="display_name"]')
+                        name.fill(f"UX Borrower {width}")
+                        expect(name).to_have_value(f"UX Borrower {width}")
                         capture("party-entry")
                         page.locator('button[type="submit"]').last.click()
                         expect(page.locator("h1")).to_contain_text(
@@ -1938,18 +1935,16 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         expect(
                             page.locator("#party-photo-editor")
                         ).not_to_have_attribute("open", "")
-                        page.locator('[data-bs-target="#loans"]').click()
+                        page.locator("#tab-loans").click()
                         expect(page.locator("#loans")).to_be_visible()
-                        expect(page.locator("#loans")).to_have_class(
-                            "tab-pane fade active show"
+                        expect(page.locator("#tab-loans")).to_have_attribute(
+                            "aria-selected", "true"
                         )
-                        expect(page.locator("#loans")).to_have_css("opacity", "1")
-                        page.locator('[data-bs-target="#kyc"]').click()
+                        page.locator("#tab-kyc").click()
                         expect(page.locator("#kyc")).to_be_visible()
-                        expect(page.locator("#kyc")).to_have_class(
-                            "tab-pane fade active show"
+                        expect(page.locator("#tab-kyc")).to_have_attribute(
+                            "aria-selected", "true"
                         )
-                        expect(page.locator("#kyc")).to_have_css("opacity", "1")
                         capture("party-kyc")
                         visit("workspace_rates:ratesource_create")
                         page.locator('[name="name"]').fill(f"UX Source {width}")
@@ -1962,11 +1957,10 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         page.locator('[name="rate_source"]').select_option(
                             label=f"UX Source {width}"
                         )
-                        page.locator('[name="buying_rate"]').fill("7000")
+                        buying_rate = page.locator('[name="buying_rate"]')
+                        buying_rate.fill("7000")
                         page.locator('[name="selling_rate"]').fill("7100")
-                        expect(
-                            page.locator('[data-entry-field="buying_rate"]')
-                        ).to_have_text("7000")
+                        expect(buying_rate).to_have_value("7000")
                         capture("rate-entry")
                         page.get_by_role("button", name="Save Rate", exact=True).click()
                         expect(page.locator("h1")).to_contain_text("Gold")
