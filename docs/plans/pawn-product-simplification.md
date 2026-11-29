@@ -727,6 +727,12 @@ accepted writes after reopening remain separate acceptance items.
 
 ### Owner print and calculation review
 
+The local candidate preview at [port 8016](http://127.0.0.1:8016/) runs
+source `52f63451` on a separate copy of the existing owner-review
+database and media. Loans migrations `0130` through `0133` applied to
+the copy. Use the same local review account to sign in. Port 8015
+continues to serve the earlier review environment.
+
 The [calculation review](../domain/pawn-mvp-calculation-review.md#candidate-counter-sample-for-owner-review)
 now includes the amounts and printed records from the exact candidate
 counter journey. The sample distinguishes the original ₹110 receipt

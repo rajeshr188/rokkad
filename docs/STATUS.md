@@ -254,6 +254,10 @@ redemption, auction, and cash reconciliation. The new payment race
 asserts one receipt, one audit row and one accepted balance revision
 when two submissions compete for the same revision.
 
+The exact `52f63451` source is available on local port 8016 for owner
+review. Its separate database and media copy use Loans `0133`. The
+original owner-review environment on port 8015 remains available.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
