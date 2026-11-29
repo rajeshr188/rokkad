@@ -675,6 +675,14 @@ revision move once. Logs are under
 
 ### Migration and paired recovery
 
+The published draft head `c21bd503` passed 219 local PostgreSQL
+portability tests. The suite covered the five-sheet workbook, guided
+openings, retained archives, loan history, file restore and legacy
+closed positions. It exercised atomic rollback on stale review or
+tampering and preserved supported payouts, allocations, settlement,
+custody, original references and retained media. Logs are under
+`.tmp/pawn-product-simplification-20261129/pr65-portability-c21bd503/`.
+
 A separate local clone of the retained pilot database advanced from Loans
 `0129` through `0133`. Fingerprints for loan identities, saved principal and
 product bindings, collateral custody, release references and dates, and
