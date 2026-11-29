@@ -290,6 +290,11 @@ main `4e90e0f1`. Black reformatted 47 files in `e468002d`, and their
 Python syntax trees matched exactly. The documentation and ten counter
 and directory JavaScript checks also passed.
 
+[Draft PR #65](https://github.com/rajeshr188/rokkad/pull/65) publishes
+candidate `c21bd503` for hosted verification. GitHub Actions stopped
+before executing its jobs because of an account payment or spending-limit
+restriction. Owner review and production-shaped paired recovery remain open.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
