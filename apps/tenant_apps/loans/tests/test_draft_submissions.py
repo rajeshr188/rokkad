@@ -407,7 +407,9 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
     _configured_setup = fixtures.PawnDraftUiTests._configured_setup
 
     def _numbering_fixture(self):
-        from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
+        from apps.tenant_apps.loans.services.product_catalog import (
+            _seed_default_loan_products,
+        )
         from apps.tenant_apps.party.models import Party
 
         self.owner = get_user_model().objects.create_user(username="numbering-race")
@@ -425,9 +427,9 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
         with workspace_context(self.tenant.pk):
             self.party = Party.objects.create(display_name="Borrower")
             self.product_version = _seed_default_loan_products()[0]
-            type(self.product_version).objects.filter(pk=self.product_version.pk).update(
-                status="ACTIVE"
-            )
+            type(self.product_version).objects.filter(
+                pk=self.product_version.pk
+            ).update(status="ACTIVE")
             self.license, self.series = self._configured_setup()
 
     @override_settings(
@@ -435,13 +437,19 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
     )
     def test_two_issuers_competing_for_the_same_ticket_write_once(self):
         from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
-        from apps.tenant_apps.loans.services.chronological_issuance import enable_chronological_tickets
-        from apps.tenant_apps.loans.services.current_state_origination import originate_current_state_loan
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            enable_chronological_tickets,
+        )
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
 
         self._numbering_fixture()
         values = command(self)
         with workspace_context(self.tenant.pk):
-            sequence = enable_chronological_tickets(self.series, minimum=1, actor=self.owner)
+            sequence = enable_chronological_tickets(
+                self.series, minimum=1, actor=self.owner
+            )
 
         ready = Barrier(2)
 
@@ -465,7 +473,9 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
             results = [attempt.result(timeout=20) for attempt in attempts]
 
         self.assertEqual(results.count("PL-A-00001"), 1)
-        self.assertIn("already in use", next(value for value in results if value != "PL-A-00001"))
+        self.assertIn(
+            "already in use", next(value for value in results if value != "PL-A-00001")
+        )
         with workspace_context(self.tenant.pk):
             loans = PawnLoan.objects.filter(series=self.series)
             self.assertEqual(list(loans.values_list("state", flat=True)), ["ACTIVE"])
@@ -483,7 +493,9 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
             apply_chronological_backfill,
             review_chronological_backfill,
         )
-        from apps.tenant_apps.loans.services.current_state_origination import originate_current_state_loan
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
         from apps.tenant_apps.loans.services.pawn_drafts import create_pawn_draft
 
         self._numbering_fixture()
@@ -502,7 +514,9 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
                     PawnLoan.objects.select_for_update().get(pk=loan.pk)
                     held.set()
                     if not release.wait(15):
-                        raise TimeoutError("The conversion did not release the test ticket.")
+                        raise TimeoutError(
+                            "The conversion did not release the test ticket."
+                        )
             finally:
                 connections.close_all()
 
@@ -511,9 +525,14 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
             try:
                 self.assertTrue(held.wait(10))
                 with workspace_context(self.tenant.pk):
-                    with self.assertRaisesMessage(TicketNumberError, "The register is busy"):
+                    with self.assertRaisesMessage(
+                        TicketNumberError, "The register is busy"
+                    ):
                         apply_chronological_backfill(
-                            self.series, minimum=1, expected_digest=review["digest"], actor=self.owner
+                            self.series,
+                            minimum=1,
+                            expected_digest=review["digest"],
+                            actor=self.owner,
                         )
                     loan.refresh_from_db()
                     self.assertIsNone(loan.sequence_number)
@@ -524,14 +543,20 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
         with workspace_context(self.tenant.pk):
             fresh = review_chronological_backfill(self.series, minimum=1)
             result = apply_chronological_backfill(
-                self.series, minimum=1, expected_digest=fresh["digest"], actor=self.owner
+                self.series,
+                minimum=1,
+                expected_digest=fresh["digest"],
+                actor=self.owner,
             )
             self.assertEqual(result["mapped_count"], 1)
             loan.refresh_from_db()
-            self.assertEqual((loan.sequence_number, loan.loan_number), (1, "PL-A-00001"))
+            self.assertEqual(
+                (loan.sequence_number, loan.loan_number), (1, "PL-A-00001")
+            )
             draft.refresh_from_db()
             self.assertEqual(
-                (draft.state, draft.loan_number, draft.sequence_number), ("DRAFT", None, None)
+                (draft.state, draft.loan_number, draft.sequence_number),
+                ("DRAFT", None, None),
             )
 
     def test_populated_migration_keeps_existing_loans_and_sequences_unchanged(self):

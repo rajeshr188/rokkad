@@ -249,7 +249,8 @@ def _cash_totals(
         if kind == "DISBURSAL":
             components = (cash.paid, cash.withheld_interest, cash.withheld_fees)
             accumulate(
-                "advance_principal", None if None in components else sum(components, ZERO)
+                "advance_principal",
+                None if None in components else sum(components, ZERO),
             )
         elif kind == "RENEWAL_SETTLEMENT":
             accumulate("renewal_paid", cash.paid)
@@ -277,7 +278,11 @@ def _cash_totals(
                 if origin.payout_date is not None
                 else origin.loan.loan_date
             )
-            label = f"Cancelled issuance #{origin.pk}" if origin.issuance_cancelled else f"Loan payout #{origin.pk}"
+            label = (
+                f"Cancelled issuance #{origin.pk}"
+                if origin.issuance_cancelled
+                else f"Loan payout #{origin.pk}"
+            )
             append(origin.loan, day, label, cash, 0, origin.pk, origin.created_at)
     for payment, day, label, cash, recorded_at in payment_rows:
         add(cash)
@@ -295,7 +300,9 @@ def _cash_totals(
                 else "Collateral handover; no payment at release"
             )
             if corrected:
-                note = "Release recorded by mistake; no new payment or physical handover"
+                note = (
+                    "Release recorded by mistake; no new payment or physical handover"
+                )
             append(
                 release.loan,
                 day,
@@ -367,7 +374,9 @@ def _cash_totals(
 
 
 def _current_payouts(loans, start, end):
-    from apps.tenant_apps.loans.services.current_state_cancellation import issuance_cancellations
+    from apps.tenant_apps.loans.services.current_state_cancellation import (
+        issuance_cancellations,
+    )
 
     return (
         LoanChangeLog.objects.filter(
@@ -378,7 +387,9 @@ def _current_payouts(loans, start, end):
         .exclude(loan__origin_renewal__is_current_state=True)
         .annotate(
             payout_date=KeyTextTransform("date", KeyTransform("payout", "metadata")),
-            issuance_cancelled=Exists(issuance_cancellations().filter(loan_id=OuterRef("loan_id"))),
+            issuance_cancelled=Exists(
+                issuance_cancellations().filter(loan_id=OuterRef("loan_id"))
+            ),
         )
         .filter(
             Q(payout_date__range=(start.isoformat(), end.isoformat()))
@@ -419,18 +430,22 @@ def _current_payments(loans, start, end):
             | Q(remittance_payment_id=Cast(OuterRef("pk"), TextField()))
         )
     )
-    false_release = PawnLoanRelease.objects.filter(
-        workspace_id=workspace_id,
-        loan_id=OuterRef("loan_id"),
-        reversal__isnull=False,
-        reversal__loan_event__isnull=True,
-        effective_date=OuterRef("payment_date"),
-        principal_amount=OuterRef("principal_paid"),
-        interest_amount=OuterRef("interest_paid"),
-        fee_amount=OuterRef("fees_paid"),
-    ).alias(
-        payment_id_text=KeyTextTransform("payment_id", "valuation_snapshot"),
-    ).filter(payment_id_text=Cast(OuterRef("pk"), TextField()))
+    false_release = (
+        PawnLoanRelease.objects.filter(
+            workspace_id=workspace_id,
+            loan_id=OuterRef("loan_id"),
+            reversal__isnull=False,
+            reversal__loan_event__isnull=True,
+            effective_date=OuterRef("payment_date"),
+            principal_amount=OuterRef("principal_paid"),
+            interest_amount=OuterRef("interest_paid"),
+            fee_amount=OuterRef("fees_paid"),
+        )
+        .alias(
+            payment_id_text=KeyTextTransform("payment_id", "valuation_snapshot"),
+        )
+        .filter(payment_id_text=Cast(OuterRef("pk"), TextField()))
+    )
     return (
         PawnLoanPayment.objects.filter(workspace_id=workspace_id, loan_id__in=loan_ids)
         .filter(Q(payment_date__range=window) | Q(voided_at__date__range=window))
@@ -506,7 +521,9 @@ def _payment_cash_rows(payments, start, end):
             note="Voided receipt; actual cash resolution is unconfirmed",
         )
         if payment.release_recording_error and payment.voided_at:
-            unresolved = LoanCash(note="Settlement was recorded by mistake; no money was received")
+            unresolved = LoanCash(
+                note="Settlement was recorded by mistake; no money was received"
+            )
         if start <= payment.payment_date <= end:
             cash = (
                 unresolved
@@ -820,7 +837,9 @@ def _month_metrics(loans, start, end, *, position=None):
         key: value if not missing_balances.get(key, movements_unavailable) else None
         for key, value in balances.items()
     }
-    metrics.update({key: totals[key] if not missing[key] else None for key in CASH_FIELDS})
+    metrics.update(
+        {key: totals[key] if not missing[key] else None for key in CASH_FIELDS}
+    )
     metrics.update(counts)
     metrics["net_cash"] = (
         totals["received"] - totals["paid"]

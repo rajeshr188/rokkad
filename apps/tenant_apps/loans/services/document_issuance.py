@@ -75,7 +75,9 @@ def issue_configurable_document(
         and source_type == "PawnLoan"
         and (
             source_fingerprint == f"current-state-ticket:{source_id}"
-            or source_fingerprint.startswith(f"current-state-ticket:{source_id}:correction:")
+            or source_fingerprint.startswith(
+                f"current-state-ticket:{source_id}:correction:"
+            )
         )
     ):
         source_snapshot = {

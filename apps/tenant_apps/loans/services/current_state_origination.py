@@ -137,7 +137,11 @@ def _activate_new_current_state_loan(
     advance = loan.advance_interest_deducted
     withheld_fees = loan.fees_deducted_at_payout
     if historical_net_payout is not None:
-        if not record_payout or not recorded_terms or loan.loan_date >= timezone.localdate():
+        if (
+            not record_payout
+            or not recorded_terms
+            or loan.loan_date >= timezone.localdate()
+        ):
             raise CurrentStateOriginationError(
                 "Enter historical payout only for an earlier loan agreement."
             )

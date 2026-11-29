@@ -85,7 +85,11 @@ urlpatterns = [
     path(
         "current/<int:pk>/", current_state_actions.detail, name="current_state_detail"
     ),
-    path("current/<int:pk>/cancel-issuance/", current_state_actions.cancel_issuance, name="current_state_cancel_issuance"),
+    path(
+        "current/<int:pk>/cancel-issuance/",
+        current_state_actions.cancel_issuance,
+        name="current_state_cancel_issuance",
+    ),
     path(
         "current/<int:pk>/payments/<int:payment_pk>/void/",
         current_state_actions.void_payment,
@@ -333,7 +337,11 @@ urlpatterns = [
     path(
         "releases/<int:release_pk>/", browse.release_detail, name="pawn_release_detail"
     ),
-    path("releases/<int:release_pk>/correct/", browse.correct_release, name="pawn_release_correct"),
+    path(
+        "releases/<int:release_pk>/correct/",
+        browse.correct_release,
+        name="pawn_release_correct",
+    ),
     path(
         "internal/appraisal-suggestion/",
         collateral_appraisal_suggestion,

@@ -234,9 +234,13 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             capture("03b-register-defaults")
             defaults.click()
             expect(lending_tab).to_have_attribute("aria-current", "step")
-            page.get_by_text("Optional fees and collateral settings", exact=True).click()
+            page.get_by_text(
+                "Optional fees and collateral settings", exact=True
+            ).click()
             page.get_by_role("link", name="Review loan fees", exact=True).click()
-            expect(page.get_by_role("heading", name="Loan fees", exact=True)).to_be_visible()
+            expect(
+                page.get_by_role("heading", name="Loan fees", exact=True)
+            ).to_be_visible()
             expect(page.get_by_text("No fees configured.", exact=True)).to_be_visible()
             capture("03c-fees")
             page.get_by_role("link", name="Back to guided setup", exact=True).click()
@@ -248,16 +252,24 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             expect(enable).to_have_count(0)
             page.get_by_role("link", name="Continue: Ticket and first loan").click()
             capture("04-first-loan")
-            page.get_by_role("link", name="Review pawn ticket and print a sample", exact=True).click()
+            page.get_by_role(
+                "link", name="Review pawn ticket and print a sample", exact=True
+            ).click()
             sample = page.get_by_role("link", name="Preview Classic A4 sample")
-            sample_pdf = page.request.get(self.live_server_url + sample.get_attribute("href"))
+            sample_pdf = page.request.get(
+                self.live_server_url + sample.get_attribute("href")
+            )
             self.assertEqual(sample_pdf.status, 200)
             self.assertTrue(sample_pdf.body().startswith(b"%PDF"))
-            page.get_by_role("link", name="Back to first loan setup", exact=True).click()
+            page.get_by_role(
+                "link", name="Back to first loan setup", exact=True
+            ).click()
             expect(
                 steps.get_by_role("link", name="Ticket and first loan")
             ).to_have_attribute("aria-current", "step")
-            expect(page.get_by_role("link", name="Create your first loan")).to_be_visible()
+            expect(
+                page.get_by_role("link", name="Create your first loan")
+            ).to_be_visible()
             page.get_by_role("link", name="Review or add borrowers").click()
             page.get_by_role("link", name="Add borrower", exact=True).click()
             fill({"display_name": "Fictional first borrower"})
@@ -670,7 +682,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
 
             def capture(name):
                 self.assertTrue(
-                    page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),
+                    page.evaluate(
+                        "document.documentElement.scrollWidth <= innerWidth + 1"
+                    ),
                     name,
                 )
                 page.screenshot(path=artifacts / f"{name}.png", full_page=True)
@@ -744,8 +758,12 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             total_due = page.get_by_role("region", name="Total recorded due")
             expect(total_due.get_by_role("paragraph")).to_have_text("₹320")
             page.get_by_text("Original payout", exact=True).click()
-            expect(page.get_by_text("Actual cash paid at issue", exact=True)).to_be_visible()
-            expect(page.get_by_role("definition").filter(has_text="₹480")).to_be_visible()
+            expect(
+                page.get_by_text("Actual cash paid at issue", exact=True)
+            ).to_be_visible()
+            expect(
+                page.get_by_role("definition").filter(has_text="₹480")
+            ).to_be_visible()
             capture("02-saved-earlier-loan")
             page.get_by_role("link", name="Record payment", exact=True).first.click()
             page.locator('[name="payment-paid_by"]').fill(borrower.display_name)
@@ -755,7 +773,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
 
             page.goto(self.live_server_url + self._loan_url("pawn_loan_list"))
             page.get_by_role("checkbox", name="Select loan PL-A-00007").check()
-            page.get_by_role("checkbox", name=f"Select loan {later.loan_number}").check()
+            page.get_by_role(
+                "checkbox", name=f"Select loan {later.loan_number}"
+            ).check()
             page.get_by_role("button", name="Close / release selected").click()
             total = page.get_by_role("heading", name="Total to collect: INR 720")
             expect(total).to_be_visible()
@@ -767,7 +787,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             ).to_be_visible()
             capture("04-saved-batch")
             for number, amount in (("PL-A-00007", 220), (later.loan_number, 500)):
-                line = page.get_by_role("region", name=re.compile(rf"^{re.escape(number)}"))
+                line = page.get_by_role(
+                    "region", name=re.compile(rf"^{re.escape(number)}")
+                )
                 memo = line.get_by_role("link", name="Open release memo")
                 receipt = line.get_by_role("link", name="Open payment receipt")
                 self.assertIn(number, pdf_text(memo.get_attribute("href")))
@@ -775,7 +797,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 self.assertIn(number, receipt_text)
                 self.assertIn(f"Amount received\nINR {amount}", receipt_text)
             page.get_by_role("link", name="Start another bulk release").click()
-            expect(page.get_by_role("heading", name="Close / release loans")).to_be_visible()
+            expect(
+                page.get_by_role("heading", name="Close / release loans")
+            ).to_be_visible()
             expect(page.locator("#closing-loans option")).to_have_count(0)
             context.close()
 
@@ -785,12 +809,17 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 (historical.loan_date, historical.principal_amount), (earlier_date, 500)
             )
             self.assertEqual(
-                (historical.advance_interest_deducted, historical.fees_deducted_at_payout),
+                (
+                    historical.advance_interest_deducted,
+                    historical.fees_deducted_at_payout,
+                ),
                 (15, 5),
             )
             self.assertEqual(PawnReleaseBatch.objects.get().total_amount, 720)
             self.assertEqual(historical.state, "CLOSED")
-            self.assertEqual(historical.collateral_items.get().custody_state, "WITH_CUSTOMER")
+            self.assertEqual(
+                historical.collateral_items.get().custody_state, "WITH_CUSTOMER"
+            )
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
@@ -914,15 +943,25 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
 
                 page.get_by_text("More loan actions", exact=True).click()
                 page.get_by_role("link", name="Cancel mistaken issuance").click()
-                expect(page.get_by_role("heading", name="After cancellation")).to_be_visible()
-                expect(page.get_by_role("checkbox", name="No money was paid to the borrower")).not_to_be_checked()
+                expect(
+                    page.get_by_role("heading", name="After cancellation")
+                ).to_be_visible()
+                expect(
+                    page.get_by_role(
+                        "checkbox", name="No money was paid to the borrower"
+                    )
+                ).not_to_be_checked()
                 capture("02a-review-issuance-cancellation")
                 page.get_by_role("link", name="Keep loan", exact=True).click()
 
                 page.get_by_text("More loan actions", exact=True).click()
                 page.get_by_role("link", name="Edit Loan", exact=True).click()
-                page.locator('[name="collateral-0-description"]').fill("Fictional gold bracelet")
-                page.locator('[name="reason"]').fill("Checked the item against the original record")
+                page.locator('[name="collateral-0-description"]').fill(
+                    "Fictional gold bracelet"
+                )
+                page.locator('[name="reason"]').fill(
+                    "Checked the item against the original record"
+                )
                 capture("02b-agreement-correction")
                 page.get_by_role("button", name="Save Changes", exact=True).click()
                 expect(ticket).to_be_visible()
@@ -930,9 +969,13 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 self.assertNotEqual(corrected_ticket, issued_ticket)
                 page.get_by_role("link", name="Documents & history", exact=True).click()
                 page.get_by_text("Previously issued loan tickets", exact=True).click()
-                prior_tickets = page.get_by_role("link", name=re.compile(r"^Ticket issued "))
+                prior_tickets = page.get_by_role(
+                    "link", name=re.compile(r"^Ticket issued ")
+                )
                 expect(prior_tickets).to_have_count(2)
-                self.assertEqual(read_pdf(prior_tickets.last.get_attribute("href")), issued_ticket)
+                self.assertEqual(
+                    read_pdf(prior_tickets.last.get_attribute("href")), issued_ticket
+                )
                 capture("02c-issued-ticket-history")
 
                 number = page.get_by_role("heading", level=1).inner_text().split()[0]
@@ -940,15 +983,25 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.get_by_role("link", name="All statuses", exact=True).click()
                 page.locator("#id_q").fill(number)
                 page.get_by_role("button", name="Search", exact=True).click()
-                result = page.locator("#loan-results").get_by_role("link", name=number, exact=True)
+                result = page.locator("#loan-results").get_by_role(
+                    "link", name=number, exact=True
+                )
                 expect(result).to_be_visible()
-                expect(result).to_have_attribute("href", re.compile(r"return_to=.*q%3D"))
+                expect(result).to_have_attribute(
+                    "href", re.compile(r"return_to=.*q%3D")
+                )
                 capture("02-search-result")
                 result.click()
-                page.get_by_role("link", name="Check payoff for a date", exact=True).click()
+                page.get_by_role(
+                    "link", name="Check payoff for a date", exact=True
+                ).click()
                 page.locator('[name="payoff_date"]').fill(self.today.isoformat())
                 page.get_by_role("button", name="Estimate payoff", exact=True).click()
-                expect(page.get_by_text("No suggestion available for this balance.", exact=False)).to_be_visible()
+                expect(
+                    page.get_by_text(
+                        "No suggestion available for this balance.", exact=False
+                    )
+                ).to_be_visible()
                 back = page.get_by_role("link", name="Back to results")
                 kept_search = number in back.get_attribute("href")
                 self.assertTrue(kept_search)
@@ -962,9 +1015,13 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 )
                 page.locator('[name="payment-principal_paid"]').fill("900")
                 page.get_by_role("button", name="Record payment", exact=True).click()
-                failed_payment = page.get_by_text("Payment exceeds outstanding principal.", exact=False)
+                failed_payment = page.get_by_text(
+                    "Payment exceeds outstanding principal.", exact=False
+                )
                 expect(failed_payment.first).to_be_visible()
-                expect(page.locator('[name="payment-paid_by"]')).to_have_value("Counter journey borrower")
+                expect(page.locator('[name="payment-paid_by"]')).to_have_value(
+                    "Counter journey borrower"
+                )
                 principal_paid = page.locator('[name="payment-principal_paid"]')
                 expect(principal_paid).to_have_value("900")
                 expect(principal_paid).to_have_attribute("aria-invalid", "true")
@@ -978,7 +1035,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         focused_control: document.activeElement?.id || document.activeElement?.tagName,
                     };
                 }""")
-                (artifacts / "payment-error.json").write_text(json.dumps(recovery, indent=2), encoding="utf-8")
+                (artifacts / "payment-error.json").write_text(
+                    json.dumps(recovery, indent=2), encoding="utf-8"
+                )
                 self.assertTrue(recovery["error_in_viewport"], recovery)
                 capture("02d-payment-error", full_page=False)
                 page.keyboard.press("Tab")
@@ -1007,14 +1066,18 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.get_by_label("Reason").fill("Mistyped principal from the receipt")
                 capture("03a-review-payment-correction")
                 page.get_by_role("button", name="Confirm void payment").click()
-                voided_receipt = page.get_by_role("link", name="Voided receipt", exact=True)
+                voided_receipt = page.get_by_role(
+                    "link", name="Voided receipt", exact=True
+                )
                 void_receipt_pdf = read_pdf(voided_receipt.get_attribute("href"))
-                with fitz.open(
-                    stream=void_receipt_pdf, filetype="pdf"
-                ) as document:
+                with fitz.open(stream=void_receipt_pdf, filetype="pdf") as document:
                     self.assertIn("VOID", document[0].get_text())
-                page.get_by_role("link", name="record the correct payment", exact=True).click()
-                page.locator('[name="payment-paid_by"]').fill("Counter journey borrower")
+                page.get_by_role(
+                    "link", name="record the correct payment", exact=True
+                ).click()
+                page.locator('[name="payment-paid_by"]').fill(
+                    "Counter journey borrower"
+                )
                 page.locator('[name="payment-principal_paid"]').fill("100")
                 page.get_by_role("button", name="Record payment", exact=True).click()
                 expect(receipt).to_be_visible()
@@ -1031,19 +1094,23 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 confirmation.check()
                 capture("04-release-review")
                 page.get_by_role("button", name="Confirm payment and release").click()
-                self.assertEqual(read_pdf(ticket.get_attribute("href")), corrected_ticket)
-                expect(page.get_by_role("heading", name="Release recorded")).to_be_visible()
+                self.assertEqual(
+                    read_pdf(ticket.get_attribute("href")), corrected_ticket
+                )
+                expect(
+                    page.get_by_role("heading", name="Release recorded")
+                ).to_be_visible()
                 memo = page.get_by_role("link", name="Open release memo", exact=True)
                 expect(memo).to_be_in_viewport()
-                settlement = page.get_by_role("link", name="Open payment receipt", exact=True)
+                settlement = page.get_by_role(
+                    "link", name="Open payment receipt", exact=True
+                )
                 expect(settlement).to_be_in_viewport()
                 expect(page.locator("#release-complete")).to_be_focused()
                 page.keyboard.press("Tab")
                 expect(memo).to_be_focused()
                 settlement_receipt = read_pdf(settlement.get_attribute("href"))
-                with fitz.open(
-                    stream=settlement_receipt, filetype="pdf"
-                ) as document:
+                with fitz.open(stream=settlement_receipt, filetype="pdf") as document:
                     receipt_text = document[0].get_text()
                     self.assertIn("Amount received\nINR 400", receipt_text)
                     self.assertIn(number, receipt_text)
@@ -1058,11 +1125,17 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 )
                 self.assertIn(number, back.get_attribute("href"))
                 capture("05-after-release-submit")
-                (artifacts / "counter-navigation.json").write_text(json.dumps({
-                    "payoff_kept_ticket_search": kept_search,
-                    "release_memo_visible_after_submit": memo.is_visible(),
-                    "release_receipt_visible_after_submit": settlement.is_visible(),
-                }, indent=2), encoding="utf-8")
+                (artifacts / "counter-navigation.json").write_text(
+                    json.dumps(
+                        {
+                            "payoff_kept_ticket_search": kept_search,
+                            "release_memo_visible_after_submit": memo.is_visible(),
+                            "release_receipt_visible_after_submit": settlement.is_visible(),
+                        },
+                        indent=2,
+                    ),
+                    encoding="utf-8",
+                )
                 expect(
                     page.get_by_role("link", name=re.compile(r"^Release (?!memo )"))
                 ).to_be_visible()
@@ -1080,8 +1153,12 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.goto(completed_url)
                 page.get_by_role("link", name=re.compile(r"^Release (?!memo )")).click()
                 page.get_by_role("link", name="Correct a mistaken release").click()
-                expect(page.get_by_role("heading", name="After correction")).to_be_visible()
-                expect(page.get_by_role("checkbox", name=re.compile("^No payment"))).not_to_be_checked()
+                expect(
+                    page.get_by_role("heading", name="After correction")
+                ).to_be_visible()
+                expect(
+                    page.get_by_role("checkbox", name=re.compile("^No payment"))
+                ).not_to_be_checked()
                 capture("06-mistaken-release-review")
                 page.get_by_role("link", name="Back to release", exact=False).click()
                 self.assertEqual(errors, [])

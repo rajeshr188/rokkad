@@ -1,6 +1,5 @@
 """Pawn loan licence-link guards installed by Loans migration 0004."""
 
-
 LICENSE_LINK_GUARD_SQL = r"""
 CREATE OR REPLACE FUNCTION loans_guard_pawn_license_revision()
 RETURNS trigger AS $$
@@ -35,4 +34,3 @@ LICENSE_LINK_GUARD_REVERSE_SQL = r"""
 DROP TRIGGER IF EXISTS loans_pawn_license_revision_guard ON loans_pawnloan;
 DROP FUNCTION IF EXISTS loans_guard_pawn_license_revision();
 """
-

@@ -357,9 +357,12 @@ def series_update(request, pk):
     ticket_review_url = None
     ticket_review = None
     if not chronological and current_state_lending_enabled(request.loans_workspace):
-        ticket_review_url = reverse(
-            "workspace_loans:series_update", args=(request.loans_workspace.slug, pk)
-        ) + "?check_tickets=1#ticket-review"
+        ticket_review_url = (
+            reverse(
+                "workspace_loans:series_update", args=(request.loans_workspace.slug, pk)
+            )
+            + "?check_tickets=1#ticket-review"
+        )
         if request.method == "GET" and request.GET.get("check_tickets") == "1":
             ticket_review = _series_ticket_review(
                 series, initial["minimum_number"], request.GET.get("ticket_issue_page")
@@ -408,9 +411,7 @@ def _series_ticket_review(series, minimum, page_number):
         review_chronological_backfill,
     )
 
-    inventory = inventory_series_chronology(
-        series.workspace_id, series_id=series.pk
-    )
+    inventory = inventory_series_chronology(series.workspace_id, series_id=series.pk)
     result = {
         "numbered_loans": inventory["counts"]["numbered_loans"],
     }

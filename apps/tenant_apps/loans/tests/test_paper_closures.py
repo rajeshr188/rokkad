@@ -482,7 +482,9 @@ class PaperClosureTests(ReleaseBatchTests):
         self.assertContains(page, "Later handover confirmation")
         self.assertContains(page, "Current recorded custody")
         self.assertNotContains(page, "Customer handover unconfirmed")
-        self.assertContains(page, "Review the original receipt or other payment evidence")
+        self.assertContains(
+            page, "Review the original receipt or other payment evidence"
+        )
         self.assertNotContains(page, "Open payment receipt PDF")
 
     def test_independent_batch_meaning_uses_embedded_source_not_display_payer(self):

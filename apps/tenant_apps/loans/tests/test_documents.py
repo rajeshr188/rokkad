@@ -324,11 +324,13 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
 
         release_item.returned_at = None
         payload = PawnLoanDocumentProjectionBuilder.release_memo(release)
-        self.assertTrue(any(
-            "03/08/2026 (time unknown; paper record)" in row
-            for section in payload.sections
-            for row in section.rows
-        ))
+        self.assertTrue(
+            any(
+                "03/08/2026 (time unknown; paper record)" in row
+                for section in payload.sections
+                for row in section.rows
+            )
+        )
 
     def test_renewal_memo_exposes_returned_retained_added_and_principal_evidence(self):
         source_item = self.loan.collateral_items.first()

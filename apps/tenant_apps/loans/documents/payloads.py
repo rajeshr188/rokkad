@@ -248,7 +248,9 @@ class PawnLoanDocumentProjectionBuilder:
         approval = loan.approval_snapshots.order_by("-version").first()
         if approval is None:
             if loan.state == PawnLoanState.CANCELLED.value:
-                raise DocumentProjectionError("A cancelled loan cannot issue a new ticket.")
+                raise DocumentProjectionError(
+                    "A cancelled loan cannot issue a new ticket."
+                )
             from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
 
             balance = PawnLoanCurrentBalance.objects.filter(
@@ -405,16 +407,26 @@ class PawnLoanDocumentProjectionBuilder:
     def current_state_ticket_source(loan):
         source = f"current-state-ticket:{loan.pk}"
         fields = (
-            "borrower_id", "loan_number", "loan_date", "principal_amount",
-            "monthly_interest_rate", "tenure_months", "collateral",
+            "borrower_id",
+            "loan_number",
+            "loan_date",
+            "principal_amount",
+            "monthly_interest_rate",
+            "tenure_months",
+            "collateral",
         )
-        corrections = loan.change_log.filter(
-            event_kind="CURRENT_STATE_CORRECTED",
-            metadata__profile__in=(
-                "current-state-loan-edit/1", "current-state-position-correction/1",
-                "current-state-collateral-correction/1",
-            ),
-        ).order_by("-pk").values_list("pk", "metadata")
+        corrections = (
+            loan.change_log.filter(
+                event_kind="CURRENT_STATE_CORRECTED",
+                metadata__profile__in=(
+                    "current-state-loan-edit/1",
+                    "current-state-position-correction/1",
+                    "current-state-collateral-correction/1",
+                ),
+            )
+            .order_by("-pk")
+            .values_list("pk", "metadata")
+        )
         for pk, metadata in corrections:
             before, after = metadata["before"], metadata["after"]
             changed = (

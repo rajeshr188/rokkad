@@ -12,7 +12,10 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 from django.views.decorators.vary import vary_on_headers
-from apps.tenant_apps.loans.access import loans_action_required, loans_workspace_required
+from apps.tenant_apps.loans.access import (
+    loans_action_required,
+    loans_workspace_required,
+)
 from apps.tenant_apps.loans.filters import _within_storage_hierarchy
 from apps.tenant_apps.loans.models import (
     PawnCollateralItem,
@@ -313,7 +316,9 @@ def release_detail(request, release_pk):
     from apps.tenant_apps.loans.services.mistaken_closures import correction_for
 
     mistaken_closure = correction_for(release)
-    from apps.tenant_apps.loans.services.current_release_corrections import current_release_correction_source
+    from apps.tenant_apps.loans.services.current_release_corrections import (
+        current_release_correction_source,
+    )
 
     can_correct_release = (
         request.loans_workspace_access.can("workspace.settings.manage")
@@ -353,9 +358,16 @@ def release_detail(request, release_pk):
 
 
 class CurrentReleaseCorrectionForm(forms.Form):
-    no_payment_received = forms.BooleanField(label="No payment was received at this release")
-    collateral_never_left = forms.BooleanField(label="I checked each listed item and confirmed it never left our custody")
-    reason = forms.CharField(max_length=500, widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"}))
+    no_payment_received = forms.BooleanField(
+        label="No payment was received at this release"
+    )
+    collateral_never_left = forms.BooleanField(
+        label="I checked each listed item and confirmed it never left our custody"
+    )
+    reason = forms.CharField(
+        max_length=500,
+        widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"}),
+    )
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     expected_custody_revision = forms.CharField(max_length=64, widget=forms.HiddenInput)
 
@@ -368,7 +380,9 @@ def correct_release(request, release_pk):
         correct_mistaken_current_release,
         current_release_correction_source,
     )
-    from apps.tenant_apps.loans.services.current_state_closure import release_custody_revision
+    from apps.tenant_apps.loans.services.current_state_closure import (
+        release_custody_revision,
+    )
 
     release = get_object_or_404(
         PawnLoanRelease.objects.select_related("loan__borrower", "reversal"),
@@ -379,8 +393,12 @@ def correct_release(request, release_pk):
         raise Http404("This release does not support current-state correction.")
     loan = release.loan
     if request.method == "GET" and getattr(release, "reversal", None):
-        return redirect("workspace_loans:pawn_release_detail", request.workspace.slug, release.pk)
-    balance = get_object_or_404(PawnLoanCurrentBalance, loan=loan, source="CURRENT_STATE")
+        return redirect(
+            "workspace_loans:pawn_release_detail", request.workspace.slug, release.pk
+        )
+    balance = get_object_or_404(
+        PawnLoanCurrentBalance, loan=loan, source="CURRENT_STATE"
+    )
     items = list(loan.collateral_items.order_by("pk"))
     form = CurrentReleaseCorrectionForm(
         request.POST if request.method == "POST" else None,
@@ -391,13 +409,30 @@ def correct_release(request, release_pk):
     )
     if form.is_valid():
         try:
-            correct_mistaken_current_release(release.pk, actor=request.user, **form.cleaned_data)
+            correct_mistaken_current_release(
+                release.pk, actor=request.user, **form.cleaned_data
+            )
         except (ValueError, ValidationError) as exc:
-            form.add_error(None, exc.messages if isinstance(exc, ValidationError) else str(exc))
+            form.add_error(
+                None, exc.messages if isinstance(exc, ValidationError) else str(exc)
+            )
         else:
-            messages.success(request, "Release corrected. The loan is open for servicing.")
-            return redirect("workspace_loans:pawn_release_detail", request.workspace.slug, release.pk)
-    return render(request, "loans/browse/release_correction.html", {
-        "release": release, "items": items, "form": form,
-        "needs_interest_review": "position_before" not in release.valuation_snapshot,
-    })
+            messages.success(
+                request, "Release corrected. The loan is open for servicing."
+            )
+            return redirect(
+                "workspace_loans:pawn_release_detail",
+                request.workspace.slug,
+                release.pk,
+            )
+    return render(
+        request,
+        "loans/browse/release_correction.html",
+        {
+            "release": release,
+            "items": items,
+            "form": form,
+            "needs_interest_review": "position_before"
+            not in release.valuation_snapshot,
+        },
+    )
