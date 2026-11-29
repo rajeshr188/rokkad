@@ -574,7 +574,9 @@ class OwnerReportTests(WorkspaceTestCase):
         ) as reader:
             report = self.report("monthly_business")
         dates = [
-            call.args[1] for call in reader.call_args_list if call.args[0].pk == loan.pk
+            call.args[1]
+            for call in reader.call_args_list
+            if call.args[0].loan.pk == loan.pk
         ]
         self.assertEqual(len(dates), 3)
         self.assertEqual(len(set(dates)), 3)

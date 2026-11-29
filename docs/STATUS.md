@@ -232,6 +232,11 @@ The local monthly statement reconciled the 5,000-active-loan and
 30-second test limit. The existing query is retained after a slower
 rewrite. The roadmap records the timing range and remaining investigation.
 
+Monthly balances now use the prepared evidence once per loan and skip
+loading borrower details for that part of the statement. The restricted
+10,000-loan comparison produced the same statement and warnings in
+21.15 and 20.71 seconds. Larger mixed workloads remain open.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
