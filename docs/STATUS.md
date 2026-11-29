@@ -201,6 +201,12 @@ records and their saved correction evidence, nine issued PDFs and four
 statutory files after restore. A matching production-shaped media rehearsal
 remains open.
 
+The owner calculation review now includes the printed follow-up from the
+fictional counter journey. The desktop Chromium check passed and captured
+the voided, replacement and settlement receipts. The locally available
+post-switch recovery archives cover the database and runtime. The
+matching production-shaped private-media archive remains unverified locally.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

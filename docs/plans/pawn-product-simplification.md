@@ -657,3 +657,19 @@ calculations and counter journeys and qualified statutory review remain
 open. Seven retained registers still require comparison against the paper
 books. The earlier accepted release and its recovery verification have a
 separate [release record](../STATUS.md#pawn-mvp-closeout-28-november-2026).
+
+The local receipt for post-switch recovery point `20261128T121915Z`
+lists the encrypted database and runtime archives. The inspected local
+artifact folder holds those two archives and the recovery receipts.
+A matching private-media archive was unavailable in that folder. Use a
+verified checkpoint that pairs the database with the corresponding
+private media for the production-shaped rehearsal.
+
+The [calculation review](../domain/pawn-mvp-calculation-review.md#candidate-counter-sample-for-owner-review)
+now includes the amounts and printed records from the exact candidate
+counter journey. The sample distinguishes the original ₹110 receipt
+from the void and replacement, and ties the ₹400 release memo to its
+settlement receipt and to the Form E preview.
+The focused Chromium follow-up passed and saved the voided, replacement
+and settlement receipts in `outputs/pawn-simplification-owner-review/`.
+The rendered samples show the same ticket and the reviewed cash amounts.
