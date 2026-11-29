@@ -479,6 +479,12 @@ calculation. A missing or invalid balance remains unavailable. The summary
 also reads closed and other retained records for dated reporting. Active
 groupings retain their active-loan scope.
 
+New Loan now leaves register selection to the form. The presentation
+layer no longer performs an unused register lookup when opening the
+ordinary page. On the restricted JCL, JSK and Lakshmi copy, the ordinary
+page made one fewer query in each Workspace. Valid prefilled links and
+unavailable-register links kept the same selection behavior and query count.
+
 | Responsibility | Ordinary source and retained boundary |
 | --- | --- |
 | Loan setup and terms | Current lending defaults resolve rates and calculation rules. Origination saves the agreed terms. Retained dated policies supply unconverted and earlier entry. |

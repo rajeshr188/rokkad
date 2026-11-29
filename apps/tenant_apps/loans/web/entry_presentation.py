@@ -47,7 +47,6 @@ def entry_presentation(request, *, current_state=False):
     posted = request.method == "POST"
     # The selected route is a Workspace setting. Old query/form values are
     # ignored so a stale browser URL cannot override that setting.
-    source = "direct"
     changing = posted and request.POST.get("action") in (
         "entry_change",
         "layout_change",
@@ -62,19 +61,7 @@ def entry_presentation(request, *, current_state=False):
         if posted
         else request.GET.get("archive")
     )
-    purpose, error = source, ""
-    series = (
-        request.POST.get("series") or request.POST.get("series_id")
-        if posted
-        else request.GET.get("series")
-    )
-    if not posted and not series:
-        from apps.tenant_apps.loans.selectors.series import running_series
-
-        choices = list(
-            running_series(request.loans_workspace).values_list("pk", flat=True)[:2]
-        )
-        series = choices[0] if len(choices) == 1 else None
+    purpose, error = "direct", ""
     if current_state:
         workspace_default = True
         entry_path_blocked = False
@@ -93,10 +80,6 @@ def entry_presentation(request, *, current_state=False):
             error = str(exc)
             workspace_default = False
             entry_path_blocked = True
-    # Form-field names differ between the two factual entry paths. Use the
-    # configured route when retaining values after a register change.
-    source = purpose
-
     state = {}
     try:
         raw = request.POST.get("entry_values", "") if posted else ""
@@ -120,12 +103,11 @@ def entry_presentation(request, *, current_state=False):
             for key in request.POST
             if key not in EXCLUDED
         }
-        state[source] = values
-        target = dict(state.get(purpose, {})) if purpose != source else dict(values)
+        state[purpose] = values
+        target = values.copy()
         for semantic_name in CROSS_MODE_FIELDS:
-            source_name = ENTRY_FIELD_NAMES[semantic_name][source]
-            target_name = ENTRY_FIELD_NAMES[semantic_name][purpose]
-            target[target_name] = values.get(source_name, "")
+            field_name = ENTRY_FIELD_NAMES[semantic_name][purpose]
+            target[field_name] = values.get(field_name, "")
         # Current physical item facts win; mode-specific rates/appraisals stay retained.
         try:
             count = max(0, min(100, int(values.get("collateral-TOTAL_FORMS", "0"))))
