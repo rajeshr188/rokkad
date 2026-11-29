@@ -203,7 +203,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         filters = {"q": loan.loan_number, "state": "", "amounts": "1"}
         directory = client.get(list_url, filters)
         self.assertContains(directory, f'href="{borrower_url}"')
-        self.assertNotContains(directory, f'aria-label="Open {loan.loan_number}"')
+        self.assertContains(
+            directory, f'aria-label="Quick actions for loan {loan.loan_number}"'
+        )
         self.assertContains(directory, "Recorded total")
         self.assertContains(directory, "&#8377;400")
         counter_target = reverse(
@@ -2822,6 +2824,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             recognize_interest=False,
         )
         maturity = self.today + relativedelta(months=loan.tenure_months)
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        detail = client.get(
+            reverse(
+                "workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk]
+            )
+        )
+        self.assertContains(detail, 'value="second_reminder"', count=1)
         for day, expected in (
             (maturity - timedelta(days=1), None),
             (maturity, "due"),
@@ -2843,6 +2853,29 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 if expected:
                     self.assertEqual(matches[0][1]["amount"], 400)
                     self.assertEqual(matches[0][1]["date"], maturity)
+                with on_day(day):
+                    client = self.make_workspace_client()
+                    client.force_login(self.actor)
+                    directory = client.get(
+                        reverse("workspace_slug_loan_list", args=[self.tenant.slug]),
+                        {"q": loan.loan_number, "performance": "overdue"},
+                    )
+                    self.assertEqual(
+                        [row["loan"].pk for row in directory.context["directory_rows"]],
+                        [loan.pk] if expected == "overdue" else [],
+                    )
+                    if expected == "overdue":
+                        self.assertContains(directory, "Print second reminders")
+                    preview = client.post(
+                        reverse(
+                            "workspace_loans:pawn_loan_selected_action",
+                            args=[self.tenant.slug],
+                        ),
+                        {"action": "second_reminder", "loans": [loan.pk]},
+                    )
+                    self.assertContains(preview, "Second reminder preview")
+                    self.assertContains(preview, loan.loan_number)
+                    self.assertEqual(preview.context["pages"][0]["balance"], 400)
         with on_day(maturity + timedelta(days=1)):
             client = self.make_workspace_client()
             client.force_login(self.actor)
@@ -2851,6 +2884,79 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             self.assertContains(page, loan.loan_number)
             self.assertContains(page, "Recorded balance at maturity")
+
+    def test_non_performing_directory_uses_fresh_assessments_and_excludes_fees(self):
+        from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(
+            self.command(), actor=self.actor, initial_interest=15, initial_fees=20
+        )
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse("workspace_slug_loan_list", args=[self.tenant.slug])
+        provenance = {
+            "calculation_contract": SNAPSHOT_CONTRACT,
+            "financial": {
+                "recorded_total_due": "535",
+                "projected_interest": "0",
+                "integrity_findings": [],
+            },
+            "coverage": {
+                "exposure": "535",
+                "shortfall": "1",
+                "blockers": [],
+                "status": "BREACH",
+            },
+        }
+        snapshot, _ = LoanRiskSnapshot.objects.update_or_create(
+            workspace=self.tenant,
+            loan=loan,
+            defaults={
+                "as_of_date": self.today,
+                "status": "CURRENT",
+                "assessment_fingerprint": "fixture",
+                "source_provenance": provenance,
+                "exposure": Decimal("535"),
+                "ltv_ratio": Decimal("1.02"),
+            },
+        )
+        for classification, value, status, day, expected in (
+            ("STANDARD", "520", "CURRENT", self.today, False),
+            ("STANDARD", "515", "CURRENT", self.today, False),
+            ("STANDARD", "514.99", "CURRENT", self.today, True),
+            ("SUBSTANDARD", None, "CURRENT", self.today, True),
+            ("STANDARD", None, "CURRENT", self.today, False),
+            ("SUBSTANDARD", "400", "STALE", self.today, False),
+            ("SUBSTANDARD", "400", "CURRENT", self.today - timedelta(days=1), False),
+        ):
+            with self.subTest(
+                classification=classification, value=value, status=status, day=day
+            ):
+                LoanRiskSnapshot.objects.filter(pk=snapshot.pk).update(
+                    collateral_value=value,
+                    performance_class=classification,
+                    status=status,
+                    as_of_date=day,
+                )
+                response = client.get(
+                    url,
+                    {"q": loan.loan_number, "performance": "non_performing"},
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    [row["loan"].pk for row in response.context["directory_rows"]],
+                    [loan.pk] if expected else [],
+                )
+                preview = client.post(
+                    reverse(
+                        "workspace_loans:pawn_loan_selected_action",
+                        args=[self.tenant.slug],
+                    ),
+                    {"action": "second_reminder", "loans": [loan.pk]},
+                )
+                self.assertEqual(preview.status_code, 200)
+                self.assertEqual(preview.context["pages"][0]["balance"], 515)
 
     def test_form_e_includes_current_pledge_and_dated_activity(self):
         from types import SimpleNamespace

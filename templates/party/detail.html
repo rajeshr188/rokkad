@@ -256,7 +256,7 @@
     </div>
 
     <div class="tab-pane fade {% if active_tab == 'contacts' %}show active{% endif %}" id="contacts" role="{% if single_loan_entry %}region{% else %}tabpanel{% endif %}" aria-labelledby="tab-contacts" tabindex="0">
-        {% if can_edit_customer %}<form method="post" action="{% if edit_contact %}{% url 'workspace_party:party_contact_update' request.workspace.slug party.pk edit_contact.pk %}{% else %}{% url 'workspace_party:party_contact_add' request.workspace.slug party.pk %}{% endif %}" class="border rounded p-3 mb-3">
+        {% if can_edit_customer %}<form id="borrower-contact-form" method="post" action="{% if edit_contact %}{% url 'workspace_party:party_contact_update' request.workspace.slug party.pk edit_contact.pk %}{% else %}{% url 'workspace_party:party_contact_add' request.workspace.slug party.pk %}{% endif %}" class="border rounded p-3 mb-3">
             {% csrf_token %}
             {{ contact_form.non_field_errors }}
             <div class="row g-2 align-items-end">
@@ -297,7 +297,7 @@
     </div>
 
     <div class="tab-pane fade {% if active_tab == 'addresses' %}show active{% endif %}" id="addresses" role="{% if single_loan_entry %}region{% else %}tabpanel{% endif %}" aria-labelledby="tab-addresses" tabindex="0">
-        {% if can_edit_customer %}<form method="post" action="{% if edit_address %}{% url 'workspace_party:party_address_update' request.workspace.slug party.pk edit_address.pk %}{% else %}{% url 'workspace_party:party_address_add' request.workspace.slug party.pk %}{% endif %}" class="border rounded p-3 mb-3">
+        {% if can_edit_customer %}<form id="borrower-address-form" method="post" action="{% if edit_address %}{% url 'workspace_party:party_address_update' request.workspace.slug party.pk edit_address.pk %}{% else %}{% url 'workspace_party:party_address_add' request.workspace.slug party.pk %}{% endif %}" class="border rounded p-3 mb-3">
             {% csrf_token %}
             {{ address_form.non_field_errors }}
             <div class="row g-2">

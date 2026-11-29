@@ -10,6 +10,7 @@ FILTERS = {
     "borrower",
     "borrower_q",
     "state",
+    "performance",
     "records",
     "license",
     "series",
@@ -25,6 +26,7 @@ FILTERS = {
     "view",
     "work",
 }
+RELEASE_LIST_FILTERS = {"q", "kind", "status", "date_from", "date_to", "page", "sort"}
 
 
 def counter_return(request, *, from_page=False):
@@ -53,6 +55,17 @@ def counter_return(request, *, from_page=False):
     }
     if parts.scheme or parts.netloc:
         return ""
+    if parts.path == reverse(
+        "workspace_loans:pawn_release_list", args=[workspace.slug]
+    ):
+        query = urlencode(
+            [
+                (key, value)
+                for key, value in parse_qsl(parts.query)
+                if key in RELEASE_LIST_FILTERS
+            ]
+        )
+        return urlunsplit(("", "", parts.path, query, ""))
     if parts.path not in allowed:
         return _register_review_return(parts, workspace.slug)
     query = urlencode(

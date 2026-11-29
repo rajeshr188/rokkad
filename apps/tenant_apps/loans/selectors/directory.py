@@ -176,6 +176,7 @@ def loan_directory_references(*, workspace_id, loan_filter):
     if (
         valid
         and mode != "ordinary"
+        and not fields.get("performance")
         and fields.get("state") in (None, "", "CLOSED")
         and not mapped_filters
     ):

@@ -1,5 +1,7 @@
 """Workspace collateral and immutable release browsing."""
 
+from urllib.parse import urlsplit
+
 import django_filters
 import django_tables2 as tables
 from django import forms
@@ -7,8 +9,9 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Q, CharField, Value, Prefetch
 from django.db.models.functions import Cast, Replace
-from django.http import Http404
+from django.http import Http404, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 from django.views.decorators.vary import vary_on_headers
@@ -24,6 +27,10 @@ from apps.tenant_apps.loans.models import (
     PawnLoanCurrentBalance,
     PawnLoanRelease,
     PawnStorageLocation,
+)
+from apps.tenant_apps.loans.web.counter_navigation import (
+    counter_return,
+    with_counter_return,
 )
 
 
@@ -169,7 +176,7 @@ class CollateralTable(tables.Table):
 
 class ReleaseTable(tables.Table):
     release_number = tables.TemplateColumn(
-        """<a hx-boost="false" href="{% url 'workspace_loans:pawn_release_detail' request.workspace.slug record.pk %}">{{ record.release_number }}</a>""",
+        """{% load counter_navigation %}<a hx-boost="false" href="{% counter_url 'workspace_loans:pawn_release_detail' request.workspace.slug record.pk from_page=True %}">{{ record.release_number }}</a>""",
         order_by="release_number",
     )
     borrower = tables.Column(
@@ -298,6 +305,48 @@ def release_list(request):
     )
 
 
+def _release_navigation(request, release):
+    slug = request.loans_workspace.slug
+    list_url = reverse("workspace_loans:pawn_release_list", args=[slug])
+    origin = counter_return(request)
+    filters = urlsplit(origin)
+    from_list = filters.path == list_url
+    queryset = PawnLoanRelease.objects.filter(workspace_id=release.workspace_id)
+    if from_list and filters.query:
+        filtered = ReleaseFilter(QueryDict(filters.query), queryset=queryset)
+        queryset = filtered.qs if filtered.is_valid() else queryset.none()
+    same_day = Q(effective_date=release.effective_date)
+    previous = (
+        queryset.filter(
+            Q(effective_date__gt=release.effective_date)
+            | same_day & Q(pk__gt=release.pk)
+        )
+        .order_by("effective_date", "pk")
+        .values("pk", "release_number")
+        .first()
+    )
+    following = (
+        queryset.filter(
+            Q(effective_date__lt=release.effective_date)
+            | same_day & Q(pk__lt=release.pk)
+        )
+        .order_by("-effective_date", "-pk")
+        .values("pk", "release_number")
+        .first()
+    )
+    for entry in (previous, following):
+        if entry is not None:
+            url = reverse(
+                "workspace_loans:pawn_release_detail", args=[slug, entry["pk"]]
+            )
+            entry["url"] = with_counter_return(url, request) if from_list else url
+    return {
+        "back_url": origin if from_list else list_url,
+        "previous": previous,
+        "next": following,
+    }
+
+
 @loans_workspace_required
 @require_GET
 def release_detail(request, release_pk):
@@ -326,6 +375,7 @@ def release_detail(request, release_pk):
         and release.loan.state == "CLOSED"
         and not getattr(release, "reversal", None)
     )
+    navigation = _release_navigation(request, release)
     release = restated_release(release)
     snapshot = release.valuation_snapshot or {}
     current_release = (
@@ -344,6 +394,7 @@ def release_detail(request, release_pk):
         "loans/browse/release_detail.html",
         {
             "release": release,
+            "release_navigation": navigation,
             "can_correct_release": can_correct_release,
             "handover_confirmation": handover,
             "mistaken_closure": mistaken_closure,

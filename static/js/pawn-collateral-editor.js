@@ -34,6 +34,7 @@ function initPawnCollateralEditor() {
     if (!row || !deleteInput) return;
     deleteInput.checked = true;
     row.hidden = true;
+    addButton.focus();
     changed();
   });
 }

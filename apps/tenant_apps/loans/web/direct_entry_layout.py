@@ -25,7 +25,6 @@ def direct_entry_layout_context(request, form):
         direct_bronze_rate=None,
         direct_product_compact=False,
         direct_tenure_open=True,
-        direct_date_open=True,
     )
     try:
         series = form.fields["series"].clean(form["series"].value())
@@ -33,7 +32,6 @@ def direct_entry_layout_context(request, form):
     except ValidationError:
         return result
     today = timezone.localdate()
-    result["direct_date_open"] = bool(form["loan_date"].errors) or day != today
     if form.recorded_terms:
         return result
     if not form.automatic_product:

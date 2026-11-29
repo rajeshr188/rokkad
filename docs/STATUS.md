@@ -338,6 +338,30 @@ selected-register guidance. Prefilled-register requests saved 25 queries
 in JCL, JSK and Lakshmi. The guidance values matched the previous read,
 and earlier dates use the same dated policies.
 
+New Loan shows its date directly and uses a labelled trash icon to remove
+collateral. The mobile top bar shows the menu icon, app icon and Workspace
+switcher labelled with the active Workspace. The menu opens Workspace
+navigation. A separate top-bar control opens account, language and
+appearance settings.
+Loan and release details share the navigation row above the record heading.
+Release links preserve the list filters when browsing by release date.
+The Loans directory adds a Performance filter for Overdue and
+Non-performing. Overdue follows the collection queue. Non-performing
+uses current assessments to check Substandard status or collateral
+coverage against outstanding principal and accrued interest.
+The active loan's Collateral tab reuses the New Loan camera and preview
+when adding a photograph. Saving returns to the item in the gallery.
+The floating Quick actions menu opens ordinary borrower, loan and release
+workflows. With a borrower in context it can prefill New Loan or open the
+contact and address forms. Each loan row offers its available actions.
+The loan list offers a Tamil second-reminder print preview for selected
+active loans across all filters. It uses each loan's licence and saved
+borrower details and prints one letter per loan. JCL can choose a full
+template or data-only Letter output for preprinted stationery. The PDF
+layout is separate from the statutory auction notice workflow.
+Staff can also open the second reminder directly from a loan row's Actions
+menu or beside Print loan ticket on the current loan detail page.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

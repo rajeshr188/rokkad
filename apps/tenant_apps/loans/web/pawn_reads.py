@@ -237,6 +237,7 @@ def pawn_loan_list(request):
         row["select_close"] = context["can_release_selected"] and "close" in available
         row["select_labels"] = "labels" in available
         row["select_reminders"] = "reminders" in available
+        row["can_print_second_reminder"] = "second_reminder" in available
         row["selectable"] = row["select_close"] or row["select_labels"]
     state = loan_filter.form.cleaned_data.get("state") if valid else None
     context["unfiltered_active_view"] = state == "ACTIVE" and not any(
@@ -259,6 +260,7 @@ def pawn_loan_list(request):
             "q",
             "borrower",
             "state",
+            "performance",
             "records",
             "license",
             "series",
@@ -276,7 +278,7 @@ def pawn_loan_list(request):
                 field = loan_filter.form.fields[key]
                 label = (
                     dict(field.choices).get(value, value)
-                    if key in {"records", "state"}
+                    if key in {"records", "state", "performance"}
                     else getattr(value, "display_name", None)
                     or getattr(value, "pawn_display_name", None)
                     or getattr(value, "license_number", None)

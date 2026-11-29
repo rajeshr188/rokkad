@@ -19,15 +19,20 @@
 
   <form id="loan-search-form" method="get" action="{{ request.path }}" class="app-filter-panel"
     hx-get="{{ request.path }}" hx-target="#loan-results" hx-swap="outerHTML" hx-push-url="true"
-    hx-trigger="submit, input changed delay:400ms from:#id_q, change from:#id_state, change from:#id_records, change[event.target.id == 'directory-amounts'] from:body"
+    hx-trigger="submit, input changed delay:400ms from:#id_q, change from:#id_state, change from:#id_records, change from:#id_performance, change[event.target.id == 'directory-amounts'] from:body"
     hx-sync="#loan-search-form:replace" hx-indicator="#loan-loading">
     <label class="form-label fw-semibold" for="{{ loan_filter.form.q.id_for_label }}">{{ loan_filter.form.q.label }}</label>
     <div class="d-flex gap-2">{{ loan_filter.form.q }}<button class="btn btn-primary" type="submit">{% translate "Search" %}</button></div>
     <p id="loan-search-help" class="small text-body-secondary mb-1 mt-1">Loan number, customer name, code or phone.</p>
+    <div class="row mt-2 mb-2">
+      <div class="col-sm-6 col-xl-4">
+        {% include "components/forms/accessible.html#field" with field=loan_filter.form.performance %}
+      </div>
+    </div>
     {{ loan_filter.form.borrower_q }}
     <details id="loan-filters" class="mt-1" {% if loan_filter.form.errors or filters_open %}open{% endif %}><summary>{% translate "More filters" %}</summary>
       <div class="row g-3 mt-1">
-        {% for field in loan_filter.form %}{% if field.name != 'q' and field.name != 'borrower_q' %}<div class="col-sm-6 col-xl-4"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endif %}{% endfor %}
+        {% for field in loan_filter.form %}{% if field.name != 'q' and field.name != 'borrower_q' and field.name != 'performance' %}<div class="col-sm-6 col-xl-4"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endif %}{% endfor %}
         <div class="d-flex gap-2"><button class="btn btn-outline-primary" type="submit">{% translate "Apply filters" %}</button><a class="btn btn-outline-secondary" href="{{ request.path }}">Clear all</a></div>
       </div>
     </details>
@@ -55,6 +60,7 @@
         </div>
       </div>
       {% if show_amounts %}<p class="small text-body-secondary mb-2">Balances as of {{ amounts_date|date:"d/m/Y" }} for this page. {% if single_loan_entry %}Current-state loans show their recorded balances. {% endif %}Confirm the payoff amount on the loan.</p>{% endif %}
+      {% if loan_filter.form.cleaned_data.performance == "non_performing" %}<p class="small text-body-secondary mb-2">{% translate "Shows Substandard loans and loans whose collateral is worth less than outstanding principal plus accrued interest. Loans with unavailable assessments may be missing." %}</p>{% endif %}
       {% include "loans/pawn/_directory_pagination.html" with position="top" %}
       <form id="loan-selection-form" method="post" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}" hx-boost="false" class="directory-selection mb-2" aria-label="Selected loan actions">
         {% csrf_token %}<input type="hidden" name="return_to" value="{{ selection_return_to }}">
@@ -63,6 +69,7 @@
           {% if can_release_selected %}<button type="submit" name="action" value="close" class="btn btn-sm btn-outline-primary" data-selected-action>Close / release selected</button>{% endif %}
           <button type="submit" name="action" value="labels" formtarget="_blank" class="btn btn-sm btn-outline-secondary" data-selected-action>Print collateral labels</button>
           <button type="submit" name="action" value="reminders" formtarget="_blank" class="btn btn-sm btn-outline-secondary" data-selected-action>Print reminders</button>
+          <button type="submit" name="action" value="second_reminder" formtarget="_blank" class="btn btn-sm btn-outline-secondary" data-selected-action>{% translate "Print second reminders" %}</button>
           <button type="button" class="btn btn-sm btn-link" data-selection-clear hidden>Clear selection</button>
         </div>
         <p class="small text-body-secondary mt-1 mb-0" id="loan-selection-help">Up to {{ max_selected_loans }} loans, across pages. Filters clear selection. Closing opens a review.</p>

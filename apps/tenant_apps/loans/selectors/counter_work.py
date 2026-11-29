@@ -11,7 +11,7 @@ from .current_position import get_current_state_position_overrides
 from .obligation_state import get_obligation_states_for_loans
 
 
-def get_workspace_counter_work(*, workspace, as_of_date=None):
+def get_workspace_counter_work(*, workspace, as_of_date=None, queryset=None):
     if current_tenant_workspace_id() != workspace.pk:
         raise ValueError("Counter work requires the matching Workspace context.")
     today = as_of_date or timezone.localdate()
@@ -25,10 +25,9 @@ def get_workspace_counter_work(*, workspace, as_of_date=None):
             ("review", "Schedule needs review"),
         )
     }
+    source = PawnLoan.objects.all() if queryset is None else queryset
     loans = list(
-        PawnLoan.objects.filter(
-            workspace=workspace, state__in=("DRAFT", "APPROVED", "ACTIVE")
-        )
+        source.filter(workspace=workspace, state__in=("DRAFT", "APPROVED", "ACTIVE"))
         .select_related("borrower", "current_balance")
         .order_by("loan_date", "pk")
     )

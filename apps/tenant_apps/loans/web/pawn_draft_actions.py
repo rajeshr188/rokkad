@@ -34,7 +34,11 @@ from apps.tenant_apps.loans.forms import (
     PawnImmediateCompletionForm,
     PawnCurrentStateConfirmationForm,
 )
-from apps.tenant_apps.loans.models import PawnCollateralItem, PawnLoan
+from apps.tenant_apps.loans.models import (
+    PawnCollateralItem,
+    PawnLoan,
+    PawnLoanCurrentBalance,
+)
 from apps.tenant_apps.loans.services.origination_settings import (
     collateral_photos_required,
 )
@@ -893,6 +897,14 @@ def pawn_collateral_photo_add(request, pk, item_pk):
             messages.success(request, f"Photograph appended to {item.description}.")
     else:
         messages.error(request, "Select a valid collateral photograph.")
+    if PawnLoanCurrentBalance.objects.filter(
+        loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
+    ).exists():
+        url = reverse(
+            "workspace_loans:current_state_detail",
+            args=[request.workspace.slug, loan.pk],
+        )
+        return redirect(f"{url}?tab=collateral#collateral-{item.public_id}")
     return redirect(
         f"{reverse('workspace_loans:pawn_loan_detail', args=[request.workspace.slug, loan.pk])}#collateral-{item.public_id}"
     )
