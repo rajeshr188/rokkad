@@ -323,6 +323,11 @@ the retained Workspaces. JCL's first active request took 1.72 seconds
 on repeat. The earlier 13.30-second first request was not reproduced.
 GitHub Actions still cannot start jobs on this revision.
 
+The current glossary now defines pawn-lending terms. Five retired or
+superseded domain guides point to the maintained documentation. The
+existing addresses still work, and the full prior text is preserved at
+`4e90e0f1`.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

@@ -9,6 +9,7 @@ tags: [docs, navigation, architecture]
 
 ## Pawn lending
 
+- The [glossary](GLOSSARY.md) defines the register, loan, custody and balance terms used in these guides.
 - [Business setup](flows/business-setup.md) and [first loan](flows/first-loan-setup.md) guide the owner from Workspace configuration to issue.
 - [Pawn workflows](domain/pawn-mvp-workflows.md) covers counter operations, calculations, corrections, renewal, custody, monitoring and auctions.
 - [Collateral and releases](flows/collateral-and-release-browsing.md), [bulk release](flows/multiple-loan-release.md), [document printing](flows/document-printing-workflows.md) and [Loan health](flows/loan-health-monitoring.md) explain the corresponding screens.
