@@ -180,6 +180,11 @@ links to both loans, or suggests the next numeric ticket where the
 existing conversion preflight passes. All 13 focused numbering, setup
 and migration tests passed.
 
+Register setup now pages through every date and format exception. The
+read-only JCL LINODE-4 copy returned all 87 issues across three pages.
+The three focused PostgreSQL checks passed, including an authenticated
+request for the second page of a synthetic register.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

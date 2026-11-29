@@ -3,11 +3,11 @@
   <h2 class="h5" id="ticket-review-title">Check stored ticket dates</h2>
   {% if ticket_review %}
     <p>Checked {{ ticket_review.numbered_loans }} numbered ticket{{ ticket_review.numbered_loans|pluralize }} in this register.</p>
-    {% if ticket_review.issues %}
-      <p class="mb-2">{{ ticket_review.issue_count }} issue{{ ticket_review.issue_count|pluralize }}. Compare the ticket references and dates with the paper register before any correction.</p>
-      {% if ticket_review.issue_count > ticket_review.issues|length %}<p class="small">Showing the first {{ ticket_review.issues|length }} issues.</p>{% endif %}
+    {% if ticket_review.issue_page %}
+      {% with page=ticket_review.issue_page %}
+      <p class="mb-2">Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }} issue{{ page.paginator.count|pluralize }}. Compare the ticket references and dates with the paper register before any correction.</p>
       <ul>
-        {% for issue in ticket_review.issues %}
+        {% for issue in page %}
           <li>
             {% if issue.previous %}<a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug issue.previous.id %}">{{ issue.previous.loan_number }}</a> ({{ issue.previous.loan_date|date:"d/m/Y" }}) and {% endif %}
             {% if issue.loan %}<a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug issue.loan.id %}">{{ issue.loan.loan_number }}</a>{% if issue.loan.loan_date %} ({{ issue.loan.loan_date|date:"d/m/Y" }}){% endif %}{% else %}Ticket changed during review{% endif %}
@@ -21,6 +21,14 @@
           </li>
         {% endfor %}
       </ul>
+      {% if page.has_other_pages %}
+        <nav aria-label="Ticket issue pages" class="d-flex flex-wrap gap-3 mb-3">
+          {% if page.has_previous %}<a href="{% querystring ticket_issue_page=page.previous_page_number %}#ticket-review">Previous issues</a>{% endif %}
+          <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a href="{% querystring ticket_issue_page=page.next_page_number %}#ticket-review">Next issues</a>{% endif %}
+        </nav>
+      {% endif %}
+      {% endwith %}
     {% elif ticket_review.error %}
       <p>{{ ticket_review.error }}</p>
     {% else %}

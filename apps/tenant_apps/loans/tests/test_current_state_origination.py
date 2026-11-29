@@ -578,6 +578,40 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(later_number.loan_date, self.today - timedelta(days=1))
         self.assertIsNone(later_number.sequence_number)
 
+        sequence = self.loan.series.number_sequences.get(document_kind="PAWN_LOAN")
+        extra_loans = PawnLoan.objects.bulk_create(
+            [
+                PawnLoan(
+                    workspace=self.tenant,
+                    series=self.loan.series,
+                    license=self.loan.license,
+                    borrower=self.loan.borrower,
+                    product_version=self.loan.product_version,
+                    principal_amount=self.loan.principal_amount,
+                    monthly_interest_rate=self.loan.monthly_interest_rate,
+                    loan_number=f"{sequence.prefix}{number:0{sequence.width}d}",
+                    loan_date=self.today - timedelta(days=number - 1),
+                )
+                for number in range(3, 45)
+            ]
+        )
+        last_loan_url = reverse(
+            "workspace_loans:pawn_loan_detail",
+            args=[self.tenant.slug, extra_loans[-1].pk],
+        )
+        with override_settings(**rollout):
+            first = client.get(url, {"check_tickets": "1"})
+            self.assertContains(first, "Showing 1–40 of 43 issues")
+            self.assertNotContains(first, last_loan_url)
+            self.assertContains(
+                first, '?check_tickets=1&amp;ticket_issue_page=2#ticket-review'
+            )
+            last = client.get(url, {"check_tickets": "1", "ticket_issue_page": "2"})
+            self.assertContains(last, "Showing 41–43 of 43 issues")
+            self.assertContains(last, last_loan_url)
+            self.assertContains(last, "Previous issues")
+            self.assertNotContains(last, "Next issues")
+
     def test_numeric_ticket_date_correction_preserves_sequence_chronology(self):
         from django.core.exceptions import ValidationError
 
