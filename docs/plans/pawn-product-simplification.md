@@ -720,6 +720,21 @@ A matching private-media archive was unavailable in that folder. Use a
 verified checkpoint that pairs the database with the corresponding
 private media for the production-shaped rehearsal.
 
+Use the [local pair verifier](../../scripts/verify_pawn_recovery_pair.py)
+after restoring a checkpoint. Supply the original database dump and media
+ZIP, the cold-restored media directory, the restored database's object-key
+inventory with known SHA-256 values, and the protected checkpoint receipt.
+The verifier matches the complete key set and compares every restored file
+to its archive member. It reports aggregate counts and digests. Keep the
+reference inventory and restore material in the protected recovery location.
+
+The verifier passed against the retained fictional pair. The restricted,
+read-only inventory covered all 19 installed media fields and seven
+referenced objects. Six objects also matched hashes stored in the database.
+The independent inventory from the fixture's original media matched the
+cold restore. Focused checks rejected a different database dump, missing
+references, changed bytes and an unsafe archive path.
+
 ### Pre-reopen rollback rehearsal
 
 The local rehearsal restored the earlier fictional database and its

@@ -280,6 +280,11 @@ identifies the primary development checkout, retained recovery checkout
 and local-only closeout and bulk-release checkpoints. Its inventory
 accounts for 49 local branches and five stashes.
 
+A reusable local verifier now checks a recovery pair against its protected
+receipt and database reference inventory. It passed on the retained
+fictional restore, matching all seven media objects and six recorded
+hashes. The production-shaped checkpoint still needs matching media.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
