@@ -2386,13 +2386,20 @@ class PawnLoanReleaseReversal(WorkspaceOwnedModel):
             errors["reason"] = "A reversal reason is required."
         if self.release_id and self.release.workspace_id != self.workspace_id:
             errors["release"] = "Release reversal must match its Workspace."
-        if self.release_id and not self.loan_event_id and (
-            not self.release.is_full_release
-            or self.release.loan_event_id is not None
-            or (self.release.valuation_snapshot or {}).get("profile") != "current-state-release/1"
-            or self.catch_up_reversal_event_id
+        if (
+            self.release_id
+            and not self.loan_event_id
+            and (
+                not self.release.is_full_release
+                or self.release.loan_event_id is not None
+                or (self.release.valuation_snapshot or {}).get("profile")
+                != "current-state-release/1"
+                or self.catch_up_reversal_event_id
+            )
         ):
-            errors["loan_event"] = "Only a current-state release can be corrected without a loan event."
+            errors["loan_event"] = (
+                "Only a current-state release can be corrected without a loan event."
+            )
         if self.release_id and self.loan_event_id:
             if self.loan_event.reversal_of_id != self.release.loan_event_id:
                 errors["loan_event"] = (

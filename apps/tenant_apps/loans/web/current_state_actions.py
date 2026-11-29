@@ -162,7 +162,9 @@ def _recent_changes(loan):
     return [
         (
             correction_labels.get(change.metadata.get("profile"))
-            or hold_labels.get(change.metadata.get("action"), labels[change.event_kind]),
+            or hold_labels.get(
+                change.metadata.get("action"), labels[change.event_kind]
+            ),
             change,
         )
         for change in changes
@@ -638,7 +640,8 @@ def detail(request, pk):
     if active_tab == "documents" and loan.state == "CLOSED" and release_id:
         completed_release = next(
             (
-                release for release in releases
+                release
+                for release in releases
                 if str(release.pk) == release_id
                 and release.loan_event_id is None
                 and not getattr(release, "reversal", None)
@@ -658,17 +661,23 @@ def detail(request, pk):
         ).first()
         if origin is not None:
             cash_paid = current_payout_cash(origin).paid
-    can_void_payment = access.can("workspace.settings.manage") and loan.state == "ACTIVE"
+    can_void_payment = (
+        access.can("workspace.settings.manage") and loan.state == "ACTIVE"
+    )
     can_correct_payments = can_void_payment and any(
         payment.status == PawnLoanPayment.Status.RECORDED
         and payment.pk not in auction_payment_ids
         for payment in forms["payments"]
     )
     voided_payment_key = request.GET.get("voided_payment")
-    replacement_available = can_void_payment and bool(voided_payment_key) and any(
-        str(payment.pk) == voided_payment_key
-        and payment.status == PawnLoanPayment.Status.VOID
-        for payment in forms["payments"]
+    replacement_available = (
+        can_void_payment
+        and bool(voided_payment_key)
+        and any(
+            str(payment.pk) == voided_payment_key
+            and payment.status == PawnLoanPayment.Status.VOID
+            for payment in forms["payments"]
+        )
     )
     return render(
         request,
@@ -690,8 +699,13 @@ def detail(request, pk):
             "can_edit_borrower": access.can("contact.edit") or access.can("data.edit"),
             "can_manage_storage": access.can(LOANS_OWNER_ACTION),
             "balance": balance,
-            "can_cancel_issuance": access.can("workspace.settings.manage") and current_issuance_to_cancel(loan, balance) is not None,
-            "issuance_cancellation": issuance_cancellations().filter(loan=loan).first() if loan.state == "CANCELLED" else None,
+            "can_cancel_issuance": access.can("workspace.settings.manage")
+            and current_issuance_to_cancel(loan, balance) is not None,
+            "issuance_cancellation": (
+                issuance_cancellations().filter(loan=loan).first()
+                if loan.state == "CANCELLED"
+                else None
+            ),
             "risk": risk,
             "risk_is_current": risk_is_current,
             "monitoring_inputs": monitoring_inputs,
@@ -744,16 +758,23 @@ def detail(request, pk):
             "releases": releases,
             "completed_release": completed_release,
             "completed_release_payment": (
-                current_release_payment(completed_release) if completed_release else None
+                current_release_payment(completed_release)
+                if completed_release
+                else None
             ),
             "recent_changes": _recent_changes(loan),
             "issued_tickets": (
                 LoanDocumentIssue.objects.filter(
-                    workspace_id=loan.workspace_id, source_type="PawnLoan",
-                    source_id=str(loan.pk), document_type="loan_ticket",
+                    workspace_id=loan.workspace_id,
+                    source_type="PawnLoan",
+                    source_id=str(loan.pk),
+                    document_type="loan_ticket",
                     issue_kind=LoanDocumentIssue.Kind.OFFICIAL,
-                ).only("issued_at", "source_fingerprint").order_by("-issued_at", "-pk")
-                if active_tab == "documents" else ()
+                )
+                .only("issued_at", "source_fingerprint")
+                .order_by("-issued_at", "-pk")
+                if active_tab == "documents"
+                else ()
             ),
             **forms,
         },
@@ -771,19 +792,35 @@ def cancel_issuance(request, pk):
     items = list(loan.collateral_items.order_by("pk"))
     form = CurrentStateCancellationForm(
         request.POST if request.method == "POST" else None,
-        initial={"expected_revision": balance.revision, "expected_custody_revision": release_custody_revision(items)},
+        initial={
+            "expected_revision": balance.revision,
+            "expected_custody_revision": release_custody_revision(items),
+        },
     )
     if form.is_valid():
         try:
-            cancel_mistaken_current_issuance(loan.pk, actor=request.user, **form.cleaned_data)
+            cancel_mistaken_current_issuance(
+                loan.pk, actor=request.user, **form.cleaned_data
+            )
         except (ValueError, ValidationError) as exc:
-            form.add_error(None, exc.messages if isinstance(exc, ValidationError) else str(exc))
+            form.add_error(
+                None, exc.messages if isinstance(exc, ValidationError) else str(exc)
+            )
         else:
-            messages.success(request, "Mistaken issuance cancelled. The ticket number is retained.")
+            messages.success(
+                request, "Mistaken issuance cancelled. The ticket number is retained."
+            )
             return _detail_url(request, loan)
-    return render(request, "loans/current_state/issuance_cancellation.html", {
-        "loan": loan, "balance": balance, "items": items, "form": form,
-    })
+    return render(
+        request,
+        "loans/current_state/issuance_cancellation.html",
+        {
+            "loan": loan,
+            "balance": balance,
+            "items": items,
+            "form": form,
+        },
+    )
 
 
 @loans_action_required("workspace.settings.manage")
@@ -799,7 +836,9 @@ def void_payment(request, pk, payment_pk):
     )
     if form.is_valid():
         try:
-            void_current_state_payment(payment.pk, actor=request.user, **form.cleaned_data)
+            void_current_state_payment(
+                payment.pk, actor=request.user, **form.cleaned_data
+            )
         except (ValueError, ValidationError) as exc:
             errors = exc.messages if isinstance(exc, ValidationError) else [str(exc)]
             for message in errors:
@@ -815,7 +854,9 @@ def void_payment(request, pk, payment_pk):
                     "Payment voided. Confirm outstanding interest before taking another payment or releasing collateral.",
                 )
             else:
-                messages.success(request, "Payment voided and accepted balance restored.")
+                messages.success(
+                    request, "Payment voided and accepted balance restored."
+                )
             return redirect(
                 reverse(
                     "workspace_loans:current_state_detail",

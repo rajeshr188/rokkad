@@ -1,6 +1,5 @@
 """Licence revision guards installed by Loans migration 0004."""
 
-
 LICENSE_REVISION_GUARD_SQL = r"""
 CREATE OR REPLACE FUNCTION loans_guard_license_revision_immutable()
 RETURNS trigger AS $$
@@ -24,4 +23,3 @@ DROP TRIGGER IF EXISTS loans_license_revision_delete_guard ON loans_loanlicenser
 DROP TRIGGER IF EXISTS loans_license_revision_update_guard ON loans_loanlicenserevision;
 DROP FUNCTION IF EXISTS loans_guard_license_revision_immutable();
 """
-

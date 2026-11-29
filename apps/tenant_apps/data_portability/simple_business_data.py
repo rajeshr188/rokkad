@@ -54,7 +54,12 @@ LOAN_RELEASE_FIELDS = (
 )
 LOAN_RELEASE_COLUMNS = tuple(f"release_{field}" for field in LOAN_RELEASE_FIELDS)
 LOAN_PAYOUT_COLUMNS = ("advance_interest_deducted", "fees_deducted_at_payout")
-LOAN_CONFIRMED_PAYOUT_FIELDS = ("principal", "advance_interest", "deducted_fees", "net_cash")
+LOAN_CONFIRMED_PAYOUT_FIELDS = (
+    "principal",
+    "advance_interest",
+    "deducted_fees",
+    "net_cash",
+)
 LOAN_CONFIRMED_PAYOUT_COLUMNS = (
     "confirmed_payout_date",
     *(f"confirmed_payout_{field}" for field in LOAN_CONFIRMED_PAYOUT_FIELDS),
@@ -456,7 +461,11 @@ def _confirmed_payout_cells(loan):
     return (
         day,
         *(
-            format(amount, "f") if len(amount.normalize().as_tuple().digits) > 15 else amount
+            (
+                format(amount, "f")
+                if len(amount.normalize().as_tuple().digits) > 15
+                else amount
+            )
             for amount in amounts
         ),
     )

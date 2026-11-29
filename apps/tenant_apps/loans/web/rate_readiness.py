@@ -78,8 +78,11 @@ def pawn_valuation_readiness(request):
                 defaults = resolve_current_lending_defaults(**scope)
             policy = (
                 defaults.policy()
-                if defaults is not None and (defaults.has_settings or defaults.legacy_policy)
-                else resolve_pawn_loan_economic_policy(**scope, as_of_date=values["as_of"])
+                if defaults is not None
+                and (defaults.has_settings or defaults.legacy_policy)
+                else resolve_pawn_loan_economic_policy(
+                    **scope, as_of_date=values["as_of"]
+                )
             )
         except ValueError:
             context["message"] = (

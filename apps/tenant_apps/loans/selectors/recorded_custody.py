@@ -14,7 +14,9 @@ def current_custody_history(item):
             if detail.get("profile") == "mistaken-closure-correction/1":
                 superseded.update(detail["custody_event_ids"])
     superseded.update(
-        row.pk for row in rows if row.release_id in corrected_releases and not row.release_reversal_id
+        row.pk
+        for row in rows
+        if row.release_id in corrected_releases and not row.release_reversal_id
     )
     if not superseded:
         return rows

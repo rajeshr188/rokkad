@@ -44,7 +44,9 @@ from apps.tenant_apps.loans.models import (
     PawnLoanCurrentBalance,
     PawnLoanPayment,
 )
-from apps.tenant_apps.loans.selectors.portfolio_summary import get_pawn_portfolio_summary
+from apps.tenant_apps.loans.selectors.portfolio_summary import (
+    get_pawn_portfolio_summary,
+)
 from apps.tenant_apps.loans.services.current_balance_shadow import (
     sync_current_balance_shadow,
 )
@@ -98,14 +100,18 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
         report = get_pawn_portfolio_summary(as_of_date=self.today)
         row = exported_position()
         self.assertNotEqual(report.total_principal_outstanding, 321)
-        self.assertEqual(row["principal_outstanding"], report.total_principal_outstanding)
+        self.assertEqual(
+            row["principal_outstanding"], report.total_principal_outstanding
+        )
 
         PawnLoanCurrentBalance.objects.filter(pk=balance.pk).update(
             source=PawnLoanCurrentBalance.Source.CURRENT_STATE
         )
         report = get_pawn_portfolio_summary(as_of_date=self.today)
         row = exported_position()
-        self.assertEqual(row["principal_outstanding"], report.total_principal_outstanding)
+        self.assertEqual(
+            row["principal_outstanding"], report.total_principal_outstanding
+        )
         self.assertEqual(row["principal_outstanding"], 321)
         self.assertEqual(row["interest_outstanding"], 12)
         self.assertEqual(row["fees_outstanding"], 3)
@@ -703,7 +709,9 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         )
         preceding_workbook = BytesIO()
         workbook.save(preceding_workbook)
-        row = preview_simple_business_data(preceding_workbook.getvalue()).rows["Loans"][0]
+        row = preview_simple_business_data(preceding_workbook.getvalue()).rows["Loans"][
+            0
+        ]
         self.assertNotIn("confirmed_payout_date", row)
         added_columns = (
             len(INTEREST_TERM_FIELDS)
@@ -1534,11 +1542,15 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         for payout in values:
             with self.subTest(payout=payout):
                 workbook = load_workbook(BytesIO(self.workbook()))
-                for column, amount in zip(LOAN_CONFIRMED_PAYOUT_COLUMNS, payout, strict=True):
+                for column, amount in zip(
+                    LOAN_CONFIRMED_PAYOUT_COLUMNS, payout, strict=True
+                ):
                     workbook["Loans"].cell(2, SHEETS["Loans"].index(column) + 1, amount)
                 content = BytesIO()
                 workbook.save(content)
-                with self.assertRaisesMessage(SimpleBusinessImportError, "confirmed payout"):
+                with self.assertRaisesMessage(
+                    SimpleBusinessImportError, "confirmed payout"
+                ):
                     apply_simple_business_data(
                         content.getvalue(), config=self.config, actor=self.actor
                     )

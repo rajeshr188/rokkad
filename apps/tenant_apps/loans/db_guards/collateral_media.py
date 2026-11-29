@@ -4,8 +4,7 @@
 def create_media_guards(apps, schema_editor):
     if schema_editor.connection.vendor != "postgresql":
         return
-    schema_editor.execute(
-        """
+    schema_editor.execute("""
         CREATE OR REPLACE FUNCTION loans_reject_collateral_evidence_mutation()
         RETURNS trigger AS $$
         BEGIN
@@ -30,20 +29,16 @@ def create_media_guards(apps, schema_editor):
         CREATE TRIGGER loans_item_public_id_immutable
         BEFORE UPDATE ON loans_pawncollateralitem
         FOR EACH ROW EXECUTE FUNCTION loans_reject_collateral_public_id_change();
-        """
-    )
+        """)
 
 
 def drop_media_guards(apps, schema_editor):
     if schema_editor.connection.vendor != "postgresql":
         return
-    schema_editor.execute(
-        """
+    schema_editor.execute("""
         DROP TRIGGER IF EXISTS loans_item_public_id_immutable ON loans_pawncollateralitem;
         DROP FUNCTION IF EXISTS loans_reject_collateral_public_id_change();
         DROP TRIGGER IF EXISTS loans_label_immutable ON loans_pawncollaterallabelissue;
         DROP TRIGGER IF EXISTS loans_photo_immutable ON loans_pawncollateralphoto;
         DROP FUNCTION IF EXISTS loans_reject_collateral_evidence_mutation();
-        """
-    )
-
+        """)

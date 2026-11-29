@@ -77,7 +77,9 @@ def iter_recorded_portfolio_balances(
     """Pair report rows with dated balances, replaying events only for legacy loans."""
     for batch in batched(loans, SUMMARY_BATCH_SIZE):
         eligible = (
-            batch if include_inactive else [loan for loan in batch if loan.state == "ACTIVE"]
+            batch
+            if include_inactive
+            else [loan for loan in batch if loan.state == "ACTIVE"]
         )
         positions, errors = {}, {}
         if read_current:

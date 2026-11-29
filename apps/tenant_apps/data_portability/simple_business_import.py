@@ -830,14 +830,19 @@ def _worksheet_confirmed_payout(row):
     if all(row.get(column) in (None, "") for column in LOAN_CONFIRMED_PAYOUT_COLUMNS):
         return None
     label = f"Loan {row['loan_id']} confirmed payout"
-    if _text(row["status"], f"{label} loan status") not in {"ACTIVE", "CLOSED"} or _boolean(
+    if _text(row["status"], f"{label} loan status") not in {
+        "ACTIVE",
+        "CLOSED",
+    } or _boolean(
         row.get("imported_closed_position") or "", f"{label} retained closed position"
     ):
         raise SimpleBusinessImportError(f"{label} requires a recorded loan agreement.")
     day = _date(row.get("confirmed_payout_date"), f"{label} date")
     issue_date = _date(row.get("loan_date"), f"{label} loan date")
     if not issue_date <= day <= timezone.localdate():
-        raise SimpleBusinessImportError(f"{label} date must be between the loan date and today.")
+        raise SimpleBusinessImportError(
+            f"{label} date must be between the loan date and today."
+        )
     payout = {
         field: str(
             _position_decimal(

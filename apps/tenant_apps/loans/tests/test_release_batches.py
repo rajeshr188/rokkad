@@ -254,7 +254,8 @@ class ReleaseBatchTests(WorkspaceTestCase):
         self.assertNotContains(detail, correction_url)
         correction = self.client.get(correction_url)
         self.assertContains(
-            correction, "No loans in this batch are available for recorded paper receipt correction."
+            correction,
+            "No loans in this batch are available for recorded paper receipt correction.",
         )
         self.assertNotContains(correction, "Preview all batch corrections")
         self.assertContains(correction, detail_url)
@@ -278,7 +279,8 @@ class ReleaseBatchTests(WorkspaceTestCase):
         form = self.client.get(individual_url).context["form"]
         corrected = self.client.post(
             individual_url,
-            form.initial | {
+            form.initial
+            | {
                 "reason": "Only this release was entered by mistake",
                 "no_payment_received": "on",
                 "collateral_never_left": "on",
@@ -292,7 +294,9 @@ class ReleaseBatchTests(WorkspaceTestCase):
         sibling = self.loans[1]
         sibling.refresh_from_db()
         self.assertEqual(sibling.state, "CLOSED")
-        self.assertTrue(sibling.collateral_items.filter(custody_state="WITH_CUSTOMER").exists())
+        self.assertTrue(
+            sibling.collateral_items.filter(custody_state="WITH_CUSTOMER").exists()
+        )
         balance.refresh_from_db()
         self.assertEqual(balance.total_due, current_row["amount"])
 

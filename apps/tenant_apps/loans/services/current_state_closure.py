@@ -330,7 +330,9 @@ def close_current_state_loan(
         if legacy is not None:
             snapshot = legacy.valuation_snapshot
             # A saved settlement advances the balance before the release is saved.
-            reviewed_revision = expected_revision + int(bool(snapshot.get("payment_id")))
+            reviewed_revision = expected_revision + int(
+                bool(snapshot.get("payment_id"))
+            )
             if snapshot.get("balance_revision") == reviewed_revision:
                 existing = legacy
     if existing is not None:

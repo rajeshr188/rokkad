@@ -56,7 +56,9 @@ def confirmed_payout_cash(payout):
 def current_payout_cash(origin):
     """Read reconciled cash from protected origination evidence."""
     if getattr(origin, "issuance_cancelled", False):
-        return LoanCash(note="Issuance cancelled. No money was paid and no pledge was received")
+        return LoanCash(
+            note="Issuance cancelled. No money was paid and no pledge was received"
+        )
     try:
         return confirmed_payout_cash(origin.metadata["payout"])
     except KeyError, TypeError, ValueError, InvalidOperation, AttributeError:

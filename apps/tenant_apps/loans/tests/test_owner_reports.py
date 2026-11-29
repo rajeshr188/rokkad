@@ -355,8 +355,13 @@ class OwnerReportTests(WorkspaceTestCase):
         self.assertContains(response, "Period reconciliation")
         self.assertNotContains(response, other_licence.loan_number)
         report = response.context["owner_report"]
-        self.assertEqual({row["loan_id"] for row in report["rows"]} & {loan.pk, other_licence.pk}, {loan.pk})
-        figures = {label: (amount, missing) for label, amount, missing in report["details"]}
+        self.assertEqual(
+            {row["loan_id"] for row in report["rows"]} & {loan.pk, other_licence.pk},
+            {loan.pk},
+        )
+        figures = {
+            label: (amount, missing) for label, amount, missing in report["details"]
+        }
         advances = "Known original principal backed by a confirmed payout (INR)"
         # prepare_history retains the original source event as well as the admitted pledge.
         self.assertEqual(figures[advances], (20000, 0))
@@ -370,7 +375,9 @@ class OwnerReportTests(WorkspaceTestCase):
         )
         receipts = client.get(
             screen,
-            dict(section="cash_daybook", **(filters | {"from_date": self.row()["date"]})),
+            dict(
+                section="cash_daybook", **(filters | {"from_date": self.row()["date"]})
+            ),
         )
         figures = {
             label: (amount, missing)
@@ -401,7 +408,9 @@ class OwnerReportTests(WorkspaceTestCase):
             row["cells"][4] for row in report["rows"] if row["cells"][4] is not None
         )
         self.assertEqual(cash_in, 2000, report["rows"])
-        figures = {label: (amount, missing) for label, amount, missing in report["details"]}
+        figures = {
+            label: (amount, missing) for label, amount, missing in report["details"]
+        }
         self.assertEqual(figures["Known cash received at renewal (INR)"], (2000, 0))
         self.assertEqual(figures["Known principal received (INR)"], (0, 1))
         metrics = {

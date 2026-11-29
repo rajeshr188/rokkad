@@ -45,7 +45,9 @@ def snapshot_is_current(snapshot, as_of_date):
         return False
     deadline = valuation.get("next_evidence_at")
     if deadline is not None:
-        if not isinstance(deadline, str) or not re.fullmatch(EVIDENCE_DEADLINE_FORMAT, deadline):
+        if not isinstance(deadline, str) or not re.fullmatch(
+            EVIDENCE_DEADLINE_FORMAT, deadline
+        ):
             return False
         try:
             deadline = parse_datetime(deadline)
@@ -70,8 +72,10 @@ def current_snapshot_filter(as_of_date, prefix=""):
     deadline = KeyTextTransform("next_evidence_at", valuation)
     valid_deadline = Q(Regex(deadline, Value(EVIDENCE_DEADLINE_FORMAT))) & Q(
         Func(
-            deadline, Value("timestamp with time zone"),
-            function="pg_input_is_valid", output_field=BooleanField(),
+            deadline,
+            Value("timestamp with time zone"),
+            function="pg_input_is_valid",
+            output_field=BooleanField(),
         )
     )
     # Keep casts inside CASE. PostgreSQL can reorder separate WHERE guards.
@@ -85,14 +89,19 @@ def current_snapshot_filter(as_of_date, prefix=""):
             Value("object"),
         ),
     )
-    return Q(
-        **{
-            f"{prefix}status": "CURRENT",
-            f"{prefix}as_of_date": as_of_date,
-            f"{prefix}source_provenance__calculation_contract": SNAPSHOT_CONTRACT,
-        }
-    ) & valid_valuation & (
-        Q(IsNull(deadline, True)) | Q(GreaterThan(parsed_deadline, Value(timezone.now())))
+    return (
+        Q(
+            **{
+                f"{prefix}status": "CURRENT",
+                f"{prefix}as_of_date": as_of_date,
+                f"{prefix}source_provenance__calculation_contract": SNAPSHOT_CONTRACT,
+            }
+        )
+        & valid_valuation
+        & (
+            Q(IsNull(deadline, True))
+            | Q(GreaterThan(parsed_deadline, Value(timezone.now())))
+        )
     )
 
 

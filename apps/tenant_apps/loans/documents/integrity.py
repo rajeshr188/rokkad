@@ -34,32 +34,83 @@ def get_document_integrity_findings():
     if workspace_id is None:
         raise ValueError("Document integrity checks require an active tenant schema.")
     findings = []
-    revisions = LoanDocumentLayoutRevision.objects.filter(layout__workspace_id=workspace_id).select_related("layout")
+    revisions = LoanDocumentLayoutRevision.objects.filter(
+        layout__workspace_id=workspace_id
+    ).select_related("layout")
     for revision in revisions:
         try:
             parsed = DocumentLayoutValidator.load(revision.definition)
         except ValueError as exc:
-            findings.append(DocumentIntegrityFinding("LAYOUT_INVALID", "revision", revision.pk, str(exc)))
+            findings.append(
+                DocumentIntegrityFinding(
+                    "LAYOUT_INVALID", "revision", revision.pk, str(exc)
+                )
+            )
         else:
             try:
-                parsed.validate_signature_backgrounds({asset.key: asset for asset in revision.assets.all()})
+                parsed.validate_signature_backgrounds(
+                    {asset.key: asset for asset in revision.assets.all()}
+                )
             except ValueError as exc:
-                findings.append(DocumentIntegrityFinding("SIGNATURE_BACKGROUND", "revision", revision.pk, str(exc)))
+                findings.append(
+                    DocumentIntegrityFinding(
+                        "SIGNATURE_BACKGROUND", "revision", revision.pk, str(exc)
+                    )
+                )
             if revision.content_hash != parsed.content_hash:
-                findings.append(DocumentIntegrityFinding("LAYOUT_HASH", "revision", revision.pk, "Stored layout hash does not match its canonical definition."))
+                findings.append(
+                    DocumentIntegrityFinding(
+                        "LAYOUT_HASH",
+                        "revision",
+                        revision.pk,
+                        "Stored layout hash does not match its canonical definition.",
+                    )
+                )
             if parsed.document_type != revision.layout.document_type:
-                findings.append(DocumentIntegrityFinding("LAYOUT_SCOPE", "revision", revision.pk, "Revision document type differs from its layout."))
-    for asset in LoanDocumentAsset.objects.filter(workspace_id=workspace_id).select_related("revision__layout"):
+                findings.append(
+                    DocumentIntegrityFinding(
+                        "LAYOUT_SCOPE",
+                        "revision",
+                        revision.pk,
+                        "Revision document type differs from its layout.",
+                    )
+                )
+    for asset in LoanDocumentAsset.objects.filter(
+        workspace_id=workspace_id
+    ).select_related("revision__layout"):
         if asset.revision.layout.workspace_id != asset.workspace_id:
-            findings.append(DocumentIntegrityFinding("ASSET_SCOPE", "asset", asset.pk, "Asset workspace differs from its revision."))
+            findings.append(
+                DocumentIntegrityFinding(
+                    "ASSET_SCOPE",
+                    "asset",
+                    asset.pk,
+                    "Asset workspace differs from its revision.",
+                )
+            )
             continue
         try:
-            asset.file.open("rb"); content = asset.file.read(); asset.file.close()
+            asset.file.open("rb")
+            content = asset.file.read()
+            asset.file.close()
         except Exception:
-            findings.append(DocumentIntegrityFinding("ASSET_MISSING", "asset", asset.pk, "Asset file is missing or unreadable."))
+            findings.append(
+                DocumentIntegrityFinding(
+                    "ASSET_MISSING",
+                    "asset",
+                    asset.pk,
+                    "Asset file is missing or unreadable.",
+                )
+            )
         else:
             if hashlib.sha256(content).hexdigest() != asset.sha256:
-                findings.append(DocumentIntegrityFinding("ASSET_HASH", "asset", asset.pk, "Asset bytes do not match the stored hash."))
+                findings.append(
+                    DocumentIntegrityFinding(
+                        "ASSET_HASH",
+                        "asset",
+                        asset.pk,
+                        "Asset bytes do not match the stored hash.",
+                    )
+                )
     profile_revisions = LoanDocumentPrintProfileRevision.objects.filter(
         profile__workspace_id=workspace_id
     ).select_related("profile")
@@ -67,45 +118,69 @@ def get_document_integrity_findings():
         try:
             profile = PrintProfileValidator.load(revision.definition)
         except ValueError as exc:
-            findings.append(DocumentIntegrityFinding(
-                "PRINT_PROFILE_INVALID", "print_profile_revision", revision.pk, str(exc)
-            ))
+            findings.append(
+                DocumentIntegrityFinding(
+                    "PRINT_PROFILE_INVALID",
+                    "print_profile_revision",
+                    revision.pk,
+                    str(exc),
+                )
+            )
         else:
             if revision.content_hash != profile.content_hash:
-                findings.append(DocumentIntegrityFinding(
-                    "PRINT_PROFILE_HASH", "print_profile_revision", revision.pk,
-                    "Stored print profile hash does not match its canonical definition.",
-                ))
+                findings.append(
+                    DocumentIntegrityFinding(
+                        "PRINT_PROFILE_HASH",
+                        "print_profile_revision",
+                        revision.pk,
+                        "Stored print profile hash does not match its canonical definition.",
+                    )
+                )
             if profile.document_type != revision.profile.document_type:
-                findings.append(DocumentIntegrityFinding(
-                    "PRINT_PROFILE_SCOPE", "print_profile_revision", revision.pk,
-                    "Print profile revision document type differs from its profile.",
-                ))
+                findings.append(
+                    DocumentIntegrityFinding(
+                        "PRINT_PROFILE_SCOPE",
+                        "print_profile_revision",
+                        revision.pk,
+                        "Print profile revision document type differs from its profile.",
+                    )
+                )
     profile_assignments = LoanDocumentPrintProfileAssignment.objects.filter(
-        workspace_id=workspace_id, is_active=True,
+        workspace_id=workspace_id,
+        is_active=True,
     ).select_related("revision__profile", "series__license")
     for assignment in profile_assignments:
         if (
-            assignment.revision.state != LoanDocumentPrintProfileRevision.State.PUBLISHED
+            assignment.revision.state
+            != LoanDocumentPrintProfileRevision.State.PUBLISHED
             or assignment.revision.profile.workspace_id != workspace_id
             or assignment.revision.profile.document_type != assignment.document_type
         ):
-            findings.append(DocumentIntegrityFinding(
-                "PRINT_PROFILE_ASSIGNMENT", "print_profile_assignment", assignment.pk,
-                "Active print profile assignment has an invalid state or scope.",
-            ))
+            findings.append(
+                DocumentIntegrityFinding(
+                    "PRINT_PROFILE_ASSIGNMENT",
+                    "print_profile_assignment",
+                    assignment.pk,
+                    "Active print profile assignment has an invalid state or scope.",
+                )
+            )
             continue
         try:
             profile = PrintProfileValidator.load(assignment.revision.definition)
         except ValueError:
             continue
         if assignment.document_type == "loan_ticket" and not {
-            "ORIGINAL_FRONT", "DUPLICATE_FRONT"
+            "ORIGINAL_FRONT",
+            "DUPLICATE_FRONT",
         }.issubset(profile.included_surfaces):
-            findings.append(DocumentIntegrityFinding(
-                "PILOT_PRINT_PROFILE_COPY_BUNDLE", "print_profile_assignment", assignment.pk,
-                "The active pilot print profile must include Original and Duplicate fronts.",
-            ))
+            findings.append(
+                DocumentIntegrityFinding(
+                    "PILOT_PRINT_PROFILE_COPY_BUNDLE",
+                    "print_profile_assignment",
+                    assignment.pk,
+                    "The active pilot print profile must include Original and Duplicate fronts.",
+                )
+            )
     layout_assignments = LoanDocumentLayoutAssignment.objects.filter(
         workspace_id=workspace_id,
         document_type="loan_ticket",
@@ -117,48 +192,77 @@ def get_document_integrity_findings():
     for series in LoanSeries.objects.filter(
         license__workspace_id=workspace_id
     ).select_related("license"):
-        layout_assignment = _resolve_layout_assignment(
-            layout_assignment_list, series
-        )
+        layout_assignment = _resolve_layout_assignment(layout_assignment_list, series)
         if layout_assignment is None:
             continue
         profile_assignment = _resolve_profile_assignment(
             profile_assignment_list, series
         )
         try:
-            layout = DocumentLayoutValidator.load(
-                layout_assignment.revision.definition
-            )
+            layout = DocumentLayoutValidator.load(layout_assignment.revision.definition)
             profile = (
                 PrintProfileValidator.load(profile_assignment.revision.definition)
-                if profile_assignment else built_in_print_profile()
+                if profile_assignment
+                else built_in_print_profile()
             )
             ConfigurableDocumentRenderer.assert_print_profile_compatible(
                 layout, profile
             )
         except ValueError as exc:
-            findings.append(DocumentIntegrityFinding(
-                "PRINT_PROFILE_LAYOUT_PAIR", "series", series.pk,
-                f"Resolved loan-ticket layout/profile pair is incompatible: {exc}",
-            ))
-    for issue in LoanDocumentIssue.objects.filter(workspace_id=workspace_id).select_related(
+            findings.append(
+                DocumentIntegrityFinding(
+                    "PRINT_PROFILE_LAYOUT_PAIR",
+                    "series",
+                    series.pk,
+                    f"Resolved loan-ticket layout/profile pair is incompatible: {exc}",
+                )
+            )
+    for issue in LoanDocumentIssue.objects.filter(
+        workspace_id=workspace_id
+    ).select_related(
         "revision__layout", "prior_issue", "print_profile_revision__profile"
     ):
-        if issue.revision_id and issue.revision.layout.workspace_id != issue.workspace_id:
-            findings.append(DocumentIntegrityFinding("ISSUE_SCOPE", "issue", issue.pk, "Issue revision belongs to another workspace."))
-        if issue.prior_issue_id and issue.prior_issue.workspace_id != issue.workspace_id:
-            findings.append(DocumentIntegrityFinding("ISSUE_LINEAGE", "issue", issue.pk, "Prior issue belongs to another workspace."))
+        if (
+            issue.revision_id
+            and issue.revision.layout.workspace_id != issue.workspace_id
+        ):
+            findings.append(
+                DocumentIntegrityFinding(
+                    "ISSUE_SCOPE",
+                    "issue",
+                    issue.pk,
+                    "Issue revision belongs to another workspace.",
+                )
+            )
+        if (
+            issue.prior_issue_id
+            and issue.prior_issue.workspace_id != issue.workspace_id
+        ):
+            findings.append(
+                DocumentIntegrityFinding(
+                    "ISSUE_LINEAGE",
+                    "issue",
+                    issue.pk,
+                    "Prior issue belongs to another workspace.",
+                )
+            )
         profile_values = (
-            issue.print_profile_name, issue.print_profile_version,
-            issue.print_profile_hash, issue.print_profile_source_scope,
+            issue.print_profile_name,
+            issue.print_profile_version,
+            issue.print_profile_hash,
+            issue.print_profile_source_scope,
         )
         if any(value not in (None, "") for value in profile_values) and not all(
             value not in (None, "") for value in profile_values
         ):
-            findings.append(DocumentIntegrityFinding(
-                "ISSUE_PRINT_PROFILE", "issue", issue.pk,
-                "Issue print profile evidence is incomplete.",
-            ))
+            findings.append(
+                DocumentIntegrityFinding(
+                    "ISSUE_PRINT_PROFILE",
+                    "issue",
+                    issue.pk,
+                    "Issue print profile evidence is incomplete.",
+                )
+            )
         if issue.print_profile_revision_id:
             revision = issue.print_profile_revision
             if (
@@ -168,17 +272,37 @@ def get_document_integrity_findings():
                 or revision.version != issue.print_profile_version
                 or revision.profile.name != issue.print_profile_name
             ):
-                findings.append(DocumentIntegrityFinding(
-                    "ISSUE_PRINT_PROFILE", "issue", issue.pk,
-                    "Issue print profile evidence differs from its immutable revision.",
-                ))
+                findings.append(
+                    DocumentIntegrityFinding(
+                        "ISSUE_PRINT_PROFILE",
+                        "issue",
+                        issue.pk,
+                        "Issue print profile evidence differs from its immutable revision.",
+                    )
+                )
         try:
-            issue.artifact.open("rb"); content = issue.artifact.read(); issue.artifact.close()
+            issue.artifact.open("rb")
+            content = issue.artifact.read()
+            issue.artifact.close()
         except Exception:
-            findings.append(DocumentIntegrityFinding("ISSUE_MISSING", "issue", issue.pk, "Issued PDF artifact is missing or unreadable."))
+            findings.append(
+                DocumentIntegrityFinding(
+                    "ISSUE_MISSING",
+                    "issue",
+                    issue.pk,
+                    "Issued PDF artifact is missing or unreadable.",
+                )
+            )
         else:
             if hashlib.sha256(content).hexdigest() != issue.pdf_hash:
-                findings.append(DocumentIntegrityFinding("ISSUE_HASH", "issue", issue.pk, "Issued PDF bytes do not match the immutable hash."))
+                findings.append(
+                    DocumentIntegrityFinding(
+                        "ISSUE_HASH",
+                        "issue",
+                        issue.pk,
+                        "Issued PDF bytes do not match the immutable hash.",
+                    )
+                )
     assignments = LoanDocumentLayoutAssignment.objects.filter(
         workspace_id=workspace_id,
         document_type__in=("loan_ticket", "release_memo"),
@@ -190,27 +314,42 @@ def get_document_integrity_findings():
             layout = DocumentLayoutValidator.load(assignment.revision.definition)
         except ValueError:
             continue
-        if assignment.document_type == "loan_ticket" and not _includes_original_and_duplicate(layout):
-            findings.append(DocumentIntegrityFinding(
-                "PILOT_TICKET_COPY_BUNDLE",
-                "assignment",
-                assignment.pk,
-                "The active pilot loan-ticket layout must provide both Original and Duplicate logical fronts. Legacy layouts require a BOTH/side-by-side preset or Original/Duplicate copy mode.",
-            ))
-        if assignment.document_type == "loan_ticket" and not _includes_required_ticket_signatures(layout):
-            findings.append(DocumentIntegrityFinding(
-                "PILOT_TICKET_SIGNATURES",
-                "assignment",
-                assignment.pk,
-                "The active pilot loan-ticket layout must provide borrower/customer and authorized staff signature labels on both Original and Duplicate fronts.",
-            ))
-        if assignment.document_type == "release_memo" and not _includes_required_ticket_signatures(layout):
-            findings.append(DocumentIntegrityFinding(
-                "PILOT_RELEASE_SIGNATURES",
-                "assignment",
-                assignment.pk,
-                "The active pilot release memo layout must provide borrower/customer and authorized staff signature labels.",
-            ))
+        if (
+            assignment.document_type == "loan_ticket"
+            and not _includes_original_and_duplicate(layout)
+        ):
+            findings.append(
+                DocumentIntegrityFinding(
+                    "PILOT_TICKET_COPY_BUNDLE",
+                    "assignment",
+                    assignment.pk,
+                    "The active pilot loan-ticket layout must provide both Original and Duplicate logical fronts. Legacy layouts require a BOTH/side-by-side preset or Original/Duplicate copy mode.",
+                )
+            )
+        if (
+            assignment.document_type == "loan_ticket"
+            and not _includes_required_ticket_signatures(layout)
+        ):
+            findings.append(
+                DocumentIntegrityFinding(
+                    "PILOT_TICKET_SIGNATURES",
+                    "assignment",
+                    assignment.pk,
+                    "The active pilot loan-ticket layout must provide borrower/customer and authorized staff signature labels on both Original and Duplicate fronts.",
+                )
+            )
+        if (
+            assignment.document_type == "release_memo"
+            and not _includes_required_ticket_signatures(layout)
+        ):
+            findings.append(
+                DocumentIntegrityFinding(
+                    "PILOT_RELEASE_SIGNATURES",
+                    "assignment",
+                    assignment.pk,
+                    "The active pilot release memo layout must provide borrower/customer and authorized staff signature labels.",
+                )
+            )
     return tuple(findings)
 
 
@@ -260,11 +399,20 @@ def _includes_required_ticket_signatures(layout):
         for scope in ("ORIGINAL", "DUPLICATE"):
             if layout.signature_area(scope):
                 continue
-            text = " ".join(block.text.lower() for block in layout.blocks
-                            if block.type == "signature" and block.visible_when is None and block.copy_scope in {"BOTH", scope})
-            if not (any(word in text for word in ("borrower", "customer")) and any(word in text for word in ("staff", "pawnbroker", "authorized"))):
+            text = " ".join(
+                block.text.lower()
+                for block in layout.blocks
+                if block.type == "signature"
+                and block.visible_when is None
+                and block.copy_scope in {"BOTH", scope}
+            )
+            if not (
+                any(word in text for word in ("borrower", "customer"))
+                and any(word in text for word in ("staff", "pawnbroker", "authorized"))
+            ):
                 return False
         return True
+
     def walk(blocks):
         for block in blocks:
             yield block
@@ -274,18 +422,13 @@ def _includes_required_ticket_signatures(layout):
 
     def has_required_roles(block):
         labels = tuple(
-            label.strip().lower()
-            for label in block.text.split("|")
-            if label.strip()
+            label.strip().lower() for label in block.text.split("|") if label.strip()
         )
-        return (
-            any("borrower" in label or "customer" in label for label in labels)
-            and any(
-                "staff" in label
-                or "pawnbroker" in label
-                or "authorized" in label
-                for label in labels
-            )
+        return any(
+            "borrower" in label or "customer" in label for label in labels
+        ) and any(
+            "staff" in label or "pawnbroker" in label or "authorized" in label
+            for label in labels
         )
 
     signature_blocks = tuple(

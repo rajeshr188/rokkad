@@ -164,7 +164,8 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         ):
             with self.subTest(valuation=valuation), transaction.atomic():
                 LoanRiskSnapshot.objects.filter(pk=snapshot.pk).update(
-                    source_provenance=snapshot.source_provenance | {"valuation": valuation},
+                    source_provenance=snapshot.source_provenance
+                    | {"valuation": valuation},
                     refresh_due_at=now,
                 )
                 saved = LoanRiskSnapshot.objects.get(pk=snapshot.pk)
@@ -185,7 +186,9 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         self.assertEqual(result, {"selected": 1, "current": 1, "errors": []})
         snapshot.refresh_from_db()
         self.assertTrue(snapshot_is_current(snapshot, self.today))
-        self.assertEqual(snapshot.source_provenance["valuation"]["method"], ordinary["method"])
+        self.assertEqual(
+            snapshot.source_provenance["valuation"]["method"], ordinary["method"]
+        )
 
     def test_old_projection_upgrades_through_bounded_refresh_with_financial_evidence(
         self,
