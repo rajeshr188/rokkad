@@ -751,6 +751,33 @@ across midnight, date-only evidence and a byte-identical reprint of an
 older memo. The desktop Chromium run generated a new memo and its
 rendered return time fits on one line.
 
+#### Owner review on the local preview
+
+1. Sign in with the local review account and open the fictional
+   [RV-00001 loan](http://127.0.0.1:8016/w/current-state-origination/loans/current/3/).
+   Use the fictional Workspace for any action that saves a change.
+2. Check that the original ₹500 principal and ₹100 payment leave ₹400
+   outstanding. Open the payment receipt and review the settlement and
+   handover on the loan. Confirm the fictional handover to generate its
+   release memo, or use the release memo from the correction sample.
+3. Print the ticket, payment receipt and release memo using the printer,
+   stock and scaling used at the counter. Check the margins, signature
+   space and legibility of the ticket number, business date and amounts.
+4. Compare the [correction sample](../domain/pawn-mvp-calculation-review.md#candidate-counter-sample-for-owner-review)
+   with how staff would correct a receipt and then release a pledge.
+   Record any extra steps or unclear fields. The sample carries its own
+   voided and replacement receipts.
+5. Record whether the workflow, amounts and prints are acceptable, or
+   identify the screen, calculation or printed field that needs a change.
+   Include the printer, paper size and scaling when reporting a print issue.
+
+The [paper-register review](#milestone-e-progress) lists the seven registers
+that still need comparison with their paper books. Resolve each flagged
+date or format against its source before considering a numbering change.
+The [statutory traceability guide](../domain/pawn-mvp-statutory-traceability.md)
+lists the questions for the qualified reviewer. Recovery needs a
+database and private-media pair from the same production-shaped checkpoint.
+
 ### Trial, billing and account access verification
 
 The local suite at `d0c68a1c` passed 214 of 221 tests on isolated

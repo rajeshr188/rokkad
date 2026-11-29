@@ -264,6 +264,11 @@ The 2,000-active-loan wave refreshed both Workspaces by 368.75 seconds,
 with no worker or foreground errors. List and summary reads took 1.22
 seconds at the 95th percentile across 58 samples.
 
+The roadmap links the owner print and workflow review to the live
+loopback preview and the fictional ₹400 settlement sample. It records
+what to verify on the physical print and where the register, statutory
+and paired recovery reviews are tracked.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
