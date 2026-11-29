@@ -324,13 +324,14 @@ class PawnDraftForm(forms.Form):
         series_field = self.fields["series"]
         selected_series = None
         if "series" in self.initial:
-            try:
-                selected_series = series_field.clean(self.initial["series"])
-            except ValidationError:
-                self.initial.pop("series")
-                series_field.help_text = _(
-                    "The linked series is unavailable. Choose a running series."
-                )
+            if self.initial["series"] not in series_field.empty_values:
+                try:
+                    selected_series = series_field.clean(self.initial["series"])
+                except ValidationError:
+                    self.initial.pop("series")
+                    series_field.help_text = _(
+                        "The linked series is unavailable. Choose a running series."
+                    )
         else:
             candidates = []
             for series in series_field.queryset.filter(
