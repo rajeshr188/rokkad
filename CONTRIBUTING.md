@@ -46,6 +46,9 @@ own retention decision. Never mix unrelated local changes into a housekeeping co
 ## Development and checks
 
 Use Python 3.14 with pinned requirements and a disposable PostgreSQL database.
+Run development checks locally to save hosted CI minutes. Keep the PR in draft
+while making changes, batch the push, and mark the reviewed revision ready when
+it is time to run the required hosted checks.
 The [README](README.md#local-development), [container runbook](docs/implementation/container-and-ci.md)
 and [testing guide](docs/implementation/testing-and-migrations.md) describe setup.
 Keep owner-only migration credentials separate from restricted web/worker roles.
