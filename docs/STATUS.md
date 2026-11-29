@@ -189,6 +189,12 @@ An owner opening a ticket from register review can return to the same
 review page from loan detail after using a supported correction.
 All seven focused navigation and correction checks passed.
 
+Milestone H is underway. Exact committed source `f287c4a8` passed seven
+Chromium journeys and one workbook round trip. The retained three-Workspace
+clone migrated from Loans `0129` through `0133`. Restricted reads matched
+47,862 retained loan identities and matched custody, release and issued
+document fingerprints. All 60 sampled active balances were available.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

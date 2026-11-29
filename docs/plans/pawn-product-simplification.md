@@ -83,7 +83,7 @@ assessment in H using comparison evidence from these milestones.
 | E. Numbering and lending rules | In progress | Reconcile real register-shaped copies, preserve original dates, labels, PDFs and calculations, verify concurrent issue and workbook recovery, then retire dependencies with no remaining caller. |
 | F. Architecture | In progress | Document one ordinary read/write path per operation. Reconcile monitoring, reports and workbook outputs. Use representative workloads before changing assessment infrastructure. |
 | G. Repository cleanup | In progress | Verify dependency and historical value before retirement. Refresh the inventory and canonical document links. Preserve migration history and verify any proposed forward migration and restore. |
-| H. Integrated review | Pending | Run regression, browser, migration, access, performance and recovery checks. Obtain owner review of sample prints, financial calculations and counter workflows. Publish the evidence, remaining limits and a commercial readiness assessment. |
+| H. Integrated review | In progress | Run regression, browser, migration, access, performance and recovery checks. Obtain owner review of sample prints, financial calculations and counter workflows. Publish the evidence, remaining limits and a commercial readiness assessment. |
 
 Rate orders, permitted-charge instruments, the commencement question around
 the 1994 payout provision, and the operative cashbook and return procedure
@@ -609,3 +609,33 @@ formats or evidence outside the ordinary XLSX contract. Workspace-wide
 current-state conversion still serves the unconverted balance cohort.
 These entry points need evidence that their recovery and migration
 responsibilities are covered before they can be retired.
+
+## Milestone H progress
+
+The exact committed source at `f287c4a8` passed eight integrated checks
+on isolated PostgreSQL. Seven Chromium journeys covered desktop and mobile
+first-loan setup, register conversion and reprints, historical entry and
+bulk release, desktop and mobile counter servicing and corrections, and
+Workspace switching. The eighth exercised workbook exchange between
+prepared Workspaces. Captures and fictional PDFs were saved with the run
+under `.tmp/pawn-product-simplification-20261129/integrated-f287c4a8/`.
+
+A separate local clone of the retained pilot database advanced from Loans
+`0129` through `0133`. Fingerprints for loan identities, saved principal and
+product bindings, collateral custody, release references and dates, and
+issued-document hashes matched across the two schemas. Restricted read-only
+queries saw only their own Workspace's records. The current portfolio
+reader returned a balance for all 20 sampled active loans in each Workspace.
+
+| Workspace | Loan records | Active loans | Issued-document records |
+| --- | ---: | ---: | ---: |
+| JCL | 29,953 | 2,441 | 869 |
+| JSK | 5,890 | 1,459 | 533 |
+| Lakshmi | 12,019 | 2,335 | 2 |
+
+The clone checks cover saved document hashes. Chromium reprints used
+fictional media. Full candidate recovery with matching private media,
+owner review of sample prints and calculations, and qualified statutory
+review remain open. Seven retained registers still require comparison
+against the paper books. The earlier accepted release and its recovery
+verification have a separate [release record](../STATUS.md#pawn-mvp-closeout-28-november-2026).
