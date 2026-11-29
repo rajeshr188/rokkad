@@ -310,6 +310,11 @@ asks staff to choose a running series. Valid links still prefill the
 series. Restricted, read-only checks passed on 33 lending and reporting
 pages across the retained JCL, JSK and Lakshmi copy.
 
+The restricted recovery inventory found 12,927 distinct JCL media
+references, 5,894 for JSK and 12,949 for Lakshmi. Saved document hashes
+cover 869, 533 and two objects respectively. The roadmap records how to
+verify the rest against the selected checkpoint.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
