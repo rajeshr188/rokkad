@@ -610,6 +610,16 @@ current-state conversion still serves the unconverted balance cohort.
 These entry points need evidence that their recovery and migration
 responsibilities are covered before they can be retired.
 
+The release-memo time fix at `d0c68a1c` served as a developer walkthrough.
+The named download route resolves the Workspace-owned release and reads
+its recorded handover facts. The fixed and configurable layouts both use
+the release-memo projection, so the fix reused the existing date formatter
+there. Focused PostgreSQL and Chromium checks covered the midnight
+boundary, the date-only paper case, and the byte-identical older reprint.
+The view also prepares a projection before the fixed-render fallback,
+which projects the same release again. This is a remaining duplicate
+to check against both rendering and reprint paths before changing it.
+
 ## Milestone H progress
 
 The exact committed source at `f287c4a8` passed eight integrated checks
@@ -682,3 +692,43 @@ All 13 focused checks passed, including fixed and configurable output
 across midnight, date-only evidence and a byte-identical reprint of an
 older memo. The desktop Chromium run generated a new memo and its
 rendered return time fits on one line.
+
+### Trial, billing and account access verification
+
+The local suite at `d0c68a1c` passed 214 of 221 tests on isolated
+PostgreSQL. It covered no-payment trials, access expiry, annual and
+recurring payments, failed-renewal recovery, duplicate callbacks,
+refunds, and restricted Workspace access. Seven account-journey tests
+stopped while creating a test Workspace because the reused test database
+lacked the seeded Owner role. The account test now creates its fixture.
+All ten account tests passed on both the reused and freshly migrated
+databases. Two offline Chromium walkthroughs passed on the fresh database.
+
+The walkthroughs checked the new-owner billing screens and the subscribed
+owner's route from dashboard to invoices at 360, 390 and 1,365 pixels.
+The existing first-ticket browser journeys started a trial and issued a
+ticket at desktop and mobile widths. The billing tests used fictional
+provider responses. The pilot still needs evidence from its configured
+payment provider and an observed operator session.
+
+### Commercial readiness assessment
+
+The candidate is ready for a supervised owner rehearsal. A paid pilot
+still needs an observed operator run, physical print review, statutory
+review, a matched database and private-media recovery, and a candidate
+rollback rehearsal. The starting ratings are the owner's assessment.
+The evidence below supports comparison during owner review.
+
+| Area | Starting rating | Candidate evidence | Open acceptance |
+| --- | ---: | --- | --- |
+| Repository maintainability | 5/10 | The release-memo walkthrough traced both layouts to the same formatter and identified a repeated projection. The candidate at `d0c68a1c` has 1,365 tracked docs and 876 Loans files, compared with 1,363 and 872 at the starting baseline. | Resolve the retained Git and documentation inventory. |
+| Architectural simplicity | 5/10 | The ordinary workflow map identifies the origination, servicing, closure and recorded-balance paths. The released-loan correction was reconciled across the daybook, Monitoring and workbook. | Verify the remaining compatibility callers and their recovery cases before retirement. |
+| Loan editing and corrections | 6/10 | Counter journeys exercised the balance review, retained voided receipt, replacement payment and release. A separate restore preserved issuance cancellation and release reversal evidence. | Owner reviews the amounts, documents and correction steps. |
+| Statutory readiness | 6/10 | Form E, the cash daybook, release documentation and the statutory guide identify recorded amounts, unconfirmed earlier cash and external steps. | A qualified reviewer confirms applicability and the procedures used at each licensed location. |
+| First-time onboarding | 7/10 | Desktop and mobile Chromium journeys started a free trial, set up the register and issued the first ticket. | An owner completes the same sequence without coaching and records elapsed time, attempts and assistance. |
+| Counter operations | 8/10 | Desktop and mobile runs measured payment, correction and release actions. The integrated run also covered historical entry and bulk release. | Observe a staff operator and check physical ticket and memo output on the intended printers. |
+| Lending terms and settings | 8/10 | The setup shows where effective values come from. Targeted checks verified clearing an individual override and retaining earlier terms. | Confirm the shown defaults and accepted calculations against the operating rules and sample prints. |
+| Pawn lending functionality | 8/10 | Integrated and targeted checks covered normal servicing, historical entry, repayment, custody, correction and auction evidence. | Review exceptional claimant, auction and filing handoffs with the relevant operators. |
+| Monitoring and reporting | 8/10 | The corrected release reconciled across reports and workbook. The stale-assessment fix passed restricted-role checks with measured query counts and single-loan timings. | Measure representative portfolio throughput and compare results with the operating window. |
+| Data portability and recovery | 8/10 | Workbook exchange and independent fictional database and media recovery passed. A retained three-Workspace clone also passed migration fingerprints. | Restore a matching production-shaped backup and rehearse rollback using a compatible candidate artifact. |
+| Loan numbering | 9/10 | Targeted checks covered concurrent issue and earlier insertion. The converted-register journey preserved a reprint and the retained migration preserved recorded references. | Reconcile seven retained registers with their paper books and confirm the physical ticket samples. |

@@ -211,6 +211,17 @@ New release memos show local handover time. Earlier issued copies still
 reprint from their saved artifact, and paper records with an unknown
 handover time retain the date-only explanation.
 
+The milestone H roadmap now compares the candidate with the original
+eleven-area audit. The evidence supports a supervised owner rehearsal.
+Paid-pilot acceptance still needs observed operation, physical printing,
+qualified statutory review and matched backup recovery and rollback.
+
+Local commercial checks covered trial access, expiry, payments, renewal
+and recovery with fictional provider responses. The 221-case run exposed
+seven account errors due to a missing test role. After the fixture fix,
+all ten account tests passed on both databases and both offline Chromium
+walkthroughs passed. Pilot provider configuration remains to be verified.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
