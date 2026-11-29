@@ -222,6 +222,11 @@ seven account errors due to a missing test role. After the fixture fix,
 all ten account tests passed on both databases and both offline Chromium
 walkthroughs passed. Pilot provider configuration remains to be verified.
 
+Fixed release-memo recovery reuses the document projection prepared by
+the download view. All 63 focused checks passed, including the audited
+fixed recovery path, a byte-identical issued reprint and desktop Chromium
+counter servicing through release.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
