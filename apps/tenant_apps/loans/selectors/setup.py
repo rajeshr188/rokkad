@@ -170,26 +170,27 @@ def get_pawn_setup_requirements(workspace):
         except NumberAllocationError, ValueError:
             continue
         series_ready = True
+        scope = dict(
+            workspace_id=workspace.pk,
+            license_id=series.license_id,
+            series_id=series.pk,
+        )
         try:
-            resolve_pawn_loan_economic_policy(
-                workspace_id=workspace.pk,
-                license_id=series.license_id,
-                series_id=series.pk,
-                as_of_date=today,
-                current_settings=current,
-            )
+            defaults = resolve_current_lending_defaults(**scope) if current else None
+            if defaults is not None:
+                defaults.policy()
+            else:
+                resolve_pawn_loan_economic_policy(**scope, as_of_date=today)
         except ValueError:
             continue
         for metal in ("GOLD", "SILVER", "BRONZE"):
             try:
-                resolve_pawn_metal_interest_rate_policy(
-                    workspace_id=workspace.pk,
-                    license_id=series.license_id,
-                    series_id=series.pk,
-                    metal=metal,
-                    as_of_date=today,
-                    current_settings=current,
-                )
+                if defaults is not None:
+                    defaults.rate(metal)
+                else:
+                    resolve_pawn_metal_interest_rate_policy(
+                        **scope, metal=metal, as_of_date=today
+                    )
             except ValueError:
                 continue
             economics_ready = True

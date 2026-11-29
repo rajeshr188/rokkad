@@ -485,6 +485,17 @@ ordinary page. On the restricted JCL, JSK and Lakshmi copy, the ordinary
 page made one fewer query in each Workspace. Valid prefilled links and
 unavailable-register links kept the same selection behavior and query count.
 
+For today's lending, the readiness check and the selected-register
+guidance each reuse their resolved current defaults for rules and rates.
+Older loan dates continue to use the dated policies. On the retained
+copies, prefilled-register requests dropped from 116 to 91 queries for
+JCL, 117 to 92 for JSK, and 111 to 86 for Lakshmi. Ordinary requests
+saved five queries when the form needed a register selection and 25 when
+it already had one. The selected register, tenure, valuation method,
+advance periods and displayed metal rates matched the earlier results.
+All 51 focused PostgreSQL checks passed, including setup readiness,
+inheritance and reset, and preservation of earlier agreements.
+
 | Responsibility | Ordinary source and retained boundary |
 | --- | --- |
 | Loan setup and terms | Current lending defaults resolve rates and calculation rules. Origination saves the agreed terms. Retained dated policies supply unconverted and earlier entry. |
