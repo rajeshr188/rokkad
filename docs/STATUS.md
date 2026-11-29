@@ -243,6 +243,11 @@ records, two issued PDFs and four statutory files before the upgrade,
 after Loans `0133`, and after returning to the Loans `0131` recovery
 point. Production-shaped paired recovery remains open.
 
+Three completed origination plans now point to the current pawn guides
+and their original Git delivery records. The unreferenced DEA-era
+auction guide was retired. Frozen archive links to the three retained
+page addresses still resolve.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
