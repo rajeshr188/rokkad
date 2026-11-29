@@ -269,6 +269,12 @@ loopback preview and the fictional ₹400 settlement sample. It records
 what to verify on the physical print and where the register, statutory
 and paired recovery reviews are tracked.
 
+The integrated browser and workbook follow-up passed ten Chromium
+journeys and one workbook round trip across two runs. The mobile
+appraisal test now explicitly opens current-state New Loan and verifies
+rate autofill, manual override and missing-quote behavior. Migration
+drift and pending migration checks passed.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

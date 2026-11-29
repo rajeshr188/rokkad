@@ -643,6 +643,19 @@ Workspace switching. The eighth exercised workbook exchange between
 prepared Workspaces. Captures and fictional PDFs were saved with the run
 under `.tmp/pawn-product-simplification-20261129/integrated-f287c4a8/`.
 
+The follow-up at `2cef07bf` passed nine Chromium journeys and the
+workbook exchange. It added checks for historical terms in New Loan
+and dashboard queues and search. The mobile appraisal test initially
+opened the legacy form with an appraisal-only policy. The corrected
+test explicitly selects the current-state form and passed on rerun.
+It verified gold-rate autofill, a preserved staff override, a return
+to the suggested amount, and a blank suggestion when the silver
+quote was unavailable. This brings the follow-up to ten successful
+Chromium journeys and one workbook exchange across the two runs.
+Model drift and pending migration checks passed on the rehearsal
+database. The logs are under
+`.tmp/pawn-product-simplification-20261129/integrated-2cef07bf/`.
+
 ### Counter and concurrency regression
 
 The runtime at `cc17dd45` passed 83 checks on isolated PostgreSQL.

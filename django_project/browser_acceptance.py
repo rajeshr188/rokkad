@@ -1130,6 +1130,10 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         ):
             (artifacts / name).write_bytes(content)
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
     def test_collateral_appraisal_prefill_and_manual_override(self):
         from playwright.sync_api import sync_playwright, expect
         from apps.tenancy.context import workspace_context
@@ -1169,6 +1173,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         kwargs={"workspace_slug": self.workspace.slug},
                     )
                 )
+                expect(page.locator("[data-current-state-entry]")).to_have_count(1)
                 first = page.locator("[data-collateral-form]").first
                 first.locator('[name$="-gross_weight"]').fill("10")
                 first.locator('[name$="-net_weight"]').fill("9")
@@ -1193,7 +1198,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 ).to_have_value("63000.00")
                 second.locator('[name$="-metal"]').select_option("SILVER")
                 expect(second.locator("[data-appraisal-result]")).to_contain_text(
-                    "No usable INR"
+                    "Enter a staff appraisal"
                 )
                 expect(
                     second.locator('[name$="-latest_appraised_value"]')
