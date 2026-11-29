@@ -333,6 +333,11 @@ layer. A restricted comparison across JCL, JSK and Lakshmi saved one query
 per ordinary request and confirmed the same behavior for valid and
 unavailable register links.
 
+New Loan now reuses resolved current defaults for readiness and
+selected-register guidance. Prefilled-register requests saved 25 queries
+in JCL, JSK and Lakshmi. The guidance values matched the previous read,
+and earlier dates use the same dated policies.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
