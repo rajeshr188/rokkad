@@ -195,6 +195,12 @@ clone migrated from Loans `0129` through `0133`. Restricted reads matched
 47,862 retained loan identities and matched custody, release and issued
 document fingerprints. All 60 sampled active balances were available.
 
+The same candidate passed independent recovery from a fictional database
+dump and matching private media. The restricted runtime matched 12 loan
+records and their saved correction evidence, nine issued PDFs and four
+statutory files after restore. A matching production-shaped media rehearsal
+remains open.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

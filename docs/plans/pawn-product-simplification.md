@@ -633,9 +633,27 @@ reader returned a balance for all 20 sampled active loans in each Workspace.
 | JSK | 5,890 | 1,459 | 533 |
 | Lakshmi | 12,019 | 2,335 | 2 |
 
-The clone checks cover saved document hashes. Chromium reprints used
-fictional media. Full candidate recovery with matching private media,
-owner review of sample prints and calculations, and qualified statutory
-review remain open. Seven retained registers still require comparison
-against the paper books. The earlier accepted release and its recovery
-verification have a separate [release record](../STATUS.md#pawn-mvp-closeout-28-november-2026).
+The retained clone checks cover stored document hashes. Chromium reprints
+used fictional media. A separate paired recovery rehearsal used the same
+candidate source with the earlier fictional PostgreSQL dump and its
+matching private-media archive. It applied Loans `0132` and `0133`,
+opened all earlier artifacts under the restricted runtime login, and
+used the existing workflows to stage two issuance cancellations and three
+release reversals. The cancellation and release workflows also exercised
+the original ticket and receipt history.
+
+A fresh dump and matching ZIP from that candidate database were restored
+into a second empty database and a separate media directory. The restricted
+login matched fingerprints across 12 fictional loans, including balances,
+payments, and correction audit rows. Authenticated downloads matched all
+nine issued PDFs, the statutory auction catalogue and its three evidence
+attachments. Auction sale, dated remittance, custody and evidence rows
+matched too. The runner and logs are in the same ignored integration
+evidence folder as the Chromium run.
+
+Recovery of the candidate against a matching production-shaped database
+and private-media pair remains open. Owner review of sample prints,
+calculations and counter journeys and qualified statutory review remain
+open. Seven retained registers still require comparison against the paper
+books. The earlier accepted release and its recovery verification have a
+separate [release record](../STATUS.md#pawn-mvp-closeout-28-november-2026).
