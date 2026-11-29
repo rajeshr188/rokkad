@@ -6,7 +6,7 @@
 <div class="container py-3" style="max-width: 1050px">
   <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
     <div>
-      <a class="small" href="{{ results_url }}">&larr; Back to results</a>
+      <a class="small" href="{{ results_url }}">&larr; {% counter_back_label 'Back to results' %}</a>
       <h1 class="h3 mb-1">{{ loan.loan_number }} <span class="badge text-bg-secondary align-middle fs-6">{{ loan.get_state_display }}</span></h1>
       <p class="text-body-secondary mb-0"><a href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}">{{ loan.borrower.display_name }}</a> &middot; {{ loan.loan_date|date:"d/m/Y" }} &middot; {{ loan.series.pawn_display_name }}</p>
     </div>
@@ -21,7 +21,7 @@
   <details class="mb-3">
     <summary>More loan actions</summary>
     <div class="d-flex flex-wrap gap-2 mt-2">
-      {% if loan.state == 'ACTIVE' and can_confirm_interest %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Edit Loan</a>{% endif %}
+      {% if loan.state == 'ACTIVE' and can_confirm_interest %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Edit Loan</a>{% endif %}
       {% if can_correct_payments %}<a class="btn btn-outline-secondary" href="{% counter_link '?tab=payments&action=correct-payment#payments' %}">Correct a payment</a>{% endif %}
       {% if can_cancel_issuance %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:current_state_cancel_issuance' request.workspace.slug loan.pk %}">Cancel mistaken issuance</a>{% endif %}
       {% if releases %}<a class="btn btn-outline-secondary" href="{% counter_link '?tab=documents#release-records' %}">Review release records</a>{% endif %}

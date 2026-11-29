@@ -51,8 +51,10 @@ def counter_return(request, *, from_page=False):
         reverse("workspace_loans:overdue_payments", args=[workspace.slug]),
         reverse("workspace_slug_dashboard", args=[workspace.slug]),
     }
-    if parts.scheme or parts.netloc or parts.path not in allowed:
+    if parts.scheme or parts.netloc:
         return ""
+    if parts.path not in allowed:
+        return _register_review_return(parts, workspace.slug)
     query = urlencode(
         [
             (k, v)
@@ -61,6 +63,28 @@ def counter_return(request, *, from_page=False):
         ]
     )
     return parts.path + ("?" + query if query else "")
+
+
+def _register_review_return(parts, workspace_slug):
+    query = dict(parse_qsl(parts.query))
+    if query.get("check_tickets") != "1":
+        return ""
+    try:
+        match = resolve(parts.path)
+    except Resolver404:
+        return ""
+    if (
+        match.view_name != "workspace_loans:series_update"
+        or match.kwargs.get("workspace_slug") != workspace_slug
+    ):
+        return ""
+    page = query.get("ticket_issue_page", "")
+    review_query = {"check_tickets": "1"}
+    if page.isascii() and page.isdecimal() and len(page) <= 9:
+        review_query["ticket_issue_page"] = page
+    return urlunsplit(
+        parts._replace(query=urlencode(review_query), fragment="ticket-review")
+    )
 
 
 def with_counter_return(url, request, *, from_page=False):

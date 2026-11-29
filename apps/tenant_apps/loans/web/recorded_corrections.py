@@ -14,6 +14,7 @@ from apps.tenant_apps.loans.services.recorded_corrections import (
     record_correction,
     dependencies,
 )
+from .counter_navigation import preserve_counter_return
 
 
 class CorrectionForm(forms.Form):
@@ -455,6 +456,7 @@ def _item_splits(values):
 
 @loans_action_required(LOANS_ADMIN_ACTION)
 @never_cache
+@preserve_counter_return
 def contract_correction(request, pk):
     from apps.tenant_apps.loans.services.agreement_corrections import (
         preview_agreement_correction as preview_contract_correction,

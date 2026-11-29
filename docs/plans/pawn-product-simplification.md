@@ -411,6 +411,15 @@ pages of 40, 40 and seven on the same restricted copy.
 The follow-up passed three focused PostgreSQL checks. The HTTP test opens
 both pages of a 43-exception synthetic register and verifies the link to
 the final ticket.
+Opening a ticket from the review carries the review page through loan
+detail and the existing agreement or current-loan correction. After a
+successful save, **Back to register review** returns to a fresh review of
+the same register. The original correction prerequisites still apply.
+If the retained checkpoint or source record does not support a date
+correction, leave the exception open until the source can be reconciled.
+Seven focused checks passed, including authenticated current-state and
+legacy agreement correction journeys and rejection of a return link to
+another Workspace.
 All 13 focused tests passed, including the read-only setup request,
 historical schema upgrades and concurrent ticket issuance.
 

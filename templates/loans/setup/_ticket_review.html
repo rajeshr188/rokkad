@@ -1,4 +1,4 @@
-{% load onboarding_tags %}
+{% load onboarding_tags counter_navigation %}
 <section class="card card-body mb-3" id="ticket-review" aria-labelledby="ticket-review-title">
   <h2 class="h5" id="ticket-review-title">Check stored ticket dates</h2>
   {% if ticket_review %}
@@ -9,8 +9,8 @@
       <ul>
         {% for issue in page %}
           <li>
-            {% if issue.previous %}<a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug issue.previous.id %}">{{ issue.previous.loan_number }}</a> ({{ issue.previous.loan_date|date:"d/m/Y" }}) and {% endif %}
-            {% if issue.loan %}<a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug issue.loan.id %}">{{ issue.loan.loan_number }}</a>{% if issue.loan.loan_date %} ({{ issue.loan.loan_date|date:"d/m/Y" }}){% endif %}{% else %}Ticket changed during review{% endif %}
+            {% if issue.previous %}<a href="{% counter_url 'workspace_loans:pawn_loan_detail' request.workspace.slug issue.previous.id from_page=True %}">{{ issue.previous.loan_number }}</a> ({{ issue.previous.loan_date|date:"d/m/Y" }}) and {% endif %}
+            {% if issue.loan %}<a href="{% counter_url 'workspace_loans:pawn_loan_detail' request.workspace.slug issue.loan.id from_page=True %}">{{ issue.loan.loan_number }}</a>{% if issue.loan.loan_date %} ({{ issue.loan.loan_date|date:"d/m/Y" }}){% endif %}{% else %}Ticket changed during review{% endif %}
             {% if issue.kind == "reversed_date_boundaries" %}· The higher number has an earlier issue date.
             {% elif issue.kind == "missing_issue_date" %}· Original issue date is missing.
             {% elif issue.kind == "future_issue_date" %}· Issue date is in the future.
