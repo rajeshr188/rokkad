@@ -207,6 +207,10 @@ the voided, replacement and settlement receipts. The locally available
 post-switch recovery archives cover the database and runtime. The
 matching production-shaped private-media archive remains unverified locally.
 
+New release memos show local handover time. Earlier issued copies still
+reprint from their saved artifact, and paper records with an unknown
+handover time retain the date-only explanation.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

@@ -1,10 +1,11 @@
 from dataclasses import replace
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
 import fitz
 from django.test import SimpleTestCase
+from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import TransactionKind
 from apps.tenant_apps.loans.documents import (
@@ -278,7 +279,7 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
             collateral_item_id=collateral.pk,
             collateral_item=collateral,
             valuation_snapshot={"valuation_amount": "45000"},
-            returned_at=datetime(2026, 8, 3, 12, 30),
+            returned_at=datetime(2026, 8, 3, 21, 45, 12, tzinfo=UTC),
         )
         release = SimpleNamespace(
             pk=27,
@@ -294,7 +295,12 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
             items=_Manager(release_item),
         )
 
-        result = PawnLoanDocumentService.render_release_memo(release)
+        with timezone.override("Asia/Kolkata"):
+            result = PawnLoanDocumentService.render_release_memo(release)
+            custom = ConfigurableDocumentRenderer.render(
+                PawnLoanDocumentProjectionBuilder.release_memo(release),
+                starter_layout("release_memo"),
+            )
 
         self.assertTrue(result.pdf.startswith(b"%PDF"))
         self.assertEqual(result.file_name, "pawn_release_RL-A-00001.pdf")
@@ -309,11 +315,20 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
         self.assertIn("Borrower / customer signature", text)
         self.assertIn("Authorized pawnbroker signature", text)
         self.assertNotIn("Form H equivalent", text)
-        custom = ConfigurableDocumentRenderer.render(
-            PawnLoanDocumentProjectionBuilder.release_memo(release),
-            starter_layout("release_memo"),
-        )
         self.assertIn(b"Gold chain", custom.pdf)
+        with fitz.open(stream=custom.pdf, filetype="pdf") as document:
+            custom_text = "".join(page.get_text() for page in document)
+        for rendered_text in (text, custom_text):
+            self.assertIn("04/08/2026 03:15", rendered_text)
+            self.assertNotIn("21:45:12", rendered_text)
+
+        release_item.returned_at = None
+        payload = PawnLoanDocumentProjectionBuilder.release_memo(release)
+        self.assertTrue(any(
+            "03/08/2026 (time unknown; paper record)" in row
+            for section in payload.sections
+            for row in section.rows
+        ))
 
     def test_renewal_memo_exposes_returned_retained_added_and_principal_evidence(self):
         source_item = self.loan.collateral_items.first()

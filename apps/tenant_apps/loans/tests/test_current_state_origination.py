@@ -1179,6 +1179,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(genuine.current_balance.principal_outstanding, 400)
 
     def test_zero_balance_closure_releases_collateral_and_builds_document(self):
+        self.start_active_trial()
         loan = originate_current_state_loan(
             self.command(), actor=self.actor, initial_interest=20, initial_fees=5
         )
@@ -1218,6 +1219,22 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         payload = PawnLoanDocumentProjectionBuilder.release_memo(result.release)
         self.assertEqual(payload.document_type, "release_memo")
         self.assertIn(("Record basis", "Current accepted rows"), payload.details)
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        memo_url = reverse(
+            "workspace_loans:pawn_release_memo_pdf",
+            args=[self.tenant.slug, result.release.pk],
+        )
+        # Issue the old projection first, then reprint with the new formatter.
+        with patch("apps.tenant_apps.loans.documents.payloads.display_date", str):
+            original = client.get(memo_url)
+        self.assertEqual(original.status_code, 200)
+        reprint = client.get(memo_url)
+        self.assertEqual(reprint.status_code, 200)
+        self.assertEqual(reprint.content, original.content)
+        self.assertEqual(
+            reprint["X-Rokkad-Document-Issue"], original["X-Rokkad-Document-Issue"]
+        )
         repeated = close_current_state_loan(
             loan.pk,
             actor=self.actor,

@@ -673,3 +673,12 @@ settlement receipt and to the Form E preview.
 The focused Chromium follow-up passed and saved the voided, replacement
 and settlement receipts in `outputs/pawn-simplification-owner-review/`.
 The rendered samples show the same ticket and the reviewed cash amounts.
+
+New release memos now print the handover date and time using the existing
+local document format. Date-only paper handovers keep their existing
+wording. Previously issued memos are retrieved using their saved issue
+identity and bytes.
+All 13 focused checks passed, including fixed and configurable output
+across midnight, date-only evidence and a byte-identical reprint of an
+older memo. The desktop Chromium run generated a new memo and its
+rendered return time fits on one line.
