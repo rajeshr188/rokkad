@@ -1008,8 +1008,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 capture("03a-review-payment-correction")
                 page.get_by_role("button", name="Confirm void payment").click()
                 voided_receipt = page.get_by_role("link", name="Voided receipt", exact=True)
+                void_receipt_pdf = read_pdf(voided_receipt.get_attribute("href"))
                 with fitz.open(
-                    stream=read_pdf(voided_receipt.get_attribute("href")), filetype="pdf"
+                    stream=void_receipt_pdf, filetype="pdf"
                 ) as document:
                     self.assertIn("VOID", document[0].get_text())
                 page.get_by_role("link", name="record the correct payment", exact=True).click()
@@ -1019,6 +1020,8 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(receipt).to_be_visible()
                 replacement_receipt = read_pdf(receipt.get_attribute("href"))
                 self.assertNotEqual(replacement_receipt, issued_receipt)
+                with fitz.open(stream=replacement_receipt, filetype="pdf") as document:
+                    self.assertIn("Amount received\nINR 100", document[0].get_text())
 
                 page.get_by_role("link", name="Collect and release", exact=True).click()
                 confirmation = page.locator(
@@ -1037,12 +1040,22 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(page.locator("#release-complete")).to_be_focused()
                 page.keyboard.press("Tab")
                 expect(memo).to_be_focused()
+                settlement_receipt = read_pdf(settlement.get_attribute("href"))
                 with fitz.open(
-                    stream=read_pdf(settlement.get_attribute("href")), filetype="pdf"
+                    stream=settlement_receipt, filetype="pdf"
                 ) as document:
                     receipt_text = document[0].get_text()
                     self.assertIn("Amount received\nINR 400", receipt_text)
                     self.assertIn(number, receipt_text)
+                (artifacts / "02a-voided-payment-receipt.pdf").write_bytes(
+                    void_receipt_pdf
+                )
+                (artifacts / "02b-replacement-payment-receipt.pdf").write_bytes(
+                    replacement_receipt
+                )
+                (artifacts / "03a-release-payment-receipt.pdf").write_bytes(
+                    settlement_receipt
+                )
                 self.assertIn(number, back.get_attribute("href"))
                 capture("05-after-release-submit")
                 (artifacts / "counter-navigation.json").write_text(json.dumps({
