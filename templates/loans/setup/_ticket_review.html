@@ -1,0 +1,32 @@
+{% load onboarding_tags %}
+<section class="card card-body mb-3" id="ticket-review" aria-labelledby="ticket-review-title">
+  <h2 class="h5" id="ticket-review-title">Check stored ticket dates</h2>
+  {% if ticket_review %}
+    <p>Checked {{ ticket_review.numbered_loans }} numbered ticket{{ ticket_review.numbered_loans|pluralize }} in this register.</p>
+    {% if ticket_review.issues %}
+      <p class="mb-2">{{ ticket_review.issue_count }} issue{{ ticket_review.issue_count|pluralize }}. Compare the ticket references and dates with the paper register before any correction.</p>
+      {% if ticket_review.issue_count > ticket_review.issues|length %}<p class="small">Showing the first {{ ticket_review.issues|length }} issues.</p>{% endif %}
+      <ul>
+        {% for issue in ticket_review.issues %}
+          <li>
+            {% if issue.previous %}<a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug issue.previous.id %}">{{ issue.previous.loan_number }}</a> ({{ issue.previous.loan_date|date:"d/m/Y" }}) and {% endif %}
+            {% if issue.loan %}<a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug issue.loan.id %}">{{ issue.loan.loan_number }}</a>{% if issue.loan.loan_date %} ({{ issue.loan.loan_date|date:"d/m/Y" }}){% endif %}{% else %}Ticket changed during review{% endif %}
+            {% if issue.kind == "reversed_date_boundaries" %}· The higher number has an earlier issue date.
+            {% elif issue.kind == "missing_issue_date" %}· Original issue date is missing.
+            {% elif issue.kind == "future_issue_date" %}· Issue date is in the future.
+            {% elif issue.kind == "missing_sequence" %}· Ticket numbering is missing from setup.
+            {% elif issue.kind == "above_configured_range" %}· Number exceeds the configured range.
+            {% else %}· Printed ticket does not match this register's number format.
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% elif ticket_review.error %}
+      <p>{{ ticket_review.error }}</p>
+    {% else %}
+      <p>Stored tickets passed the numbering and issue-date review.{% if ticket_review.next_suggestion != None %} Proposed next numeric ticket is {{ ticket_review.next_suggestion }}.{% endif %}</p>
+    {% endif %}
+    <p>This review reads the saved register. Switching numbering requires a separate reviewed conversion.</p>
+  {% endif %}
+  <div><a class="btn btn-outline-secondary" href="{% setup_url ticket_review_url %}">{% if ticket_review %}Check again{% else %}Check this register{% endif %}</a></div>
+</section>

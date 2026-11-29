@@ -174,6 +174,12 @@ the current-state Business Data rollout blocks. Retained source exports
 and the existing compatibility import paths remain available. All 60
 focused PostgreSQL checks passed.
 
+Series setup now offers a read-only check for older registers in
+current-state Workspaces. It shows adjacent ticket date conflicts with
+links to both loans, or suggests the next numeric ticket where the
+existing conversion preflight passes. All 13 focused numbering, setup
+and migration tests passed.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

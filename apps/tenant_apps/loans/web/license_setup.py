@@ -11,9 +11,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.utils import timezone
 from django.utils.http import content_disposition_header
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.tenant_apps.loans.access import loans_setup_required
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.domain import LoanDocumentKind
 from apps.tenant_apps.loans.web.license_forms import (
     LoanLicenseForm,
@@ -48,10 +50,6 @@ from apps.tenant_apps.loans.services import (
 @never_cache
 def license_list(request):
     from apps.tenant_apps.loans.selectors.setup import get_pawn_setup_checklist
-
-    from apps.tenant_apps.loans.current_state_rollout import (
-        current_state_lending_enabled,
-    )
 
     current_setup = current_state_lending_enabled(request.loans_workspace)
     register_rows = get_loan_license_register(request.loans_workspace.pk)
@@ -297,9 +295,6 @@ def license_activate(request, pk):
 @never_cache
 def series_create(request, license_pk):
     license = _license_for_workspace(request, license_pk)
-    from apps.tenant_apps.loans.current_state_rollout import (
-        current_state_lending_enabled,
-    )
 
     form_class = (
         ChronologicalLoanSeriesSetupForm
@@ -358,6 +353,14 @@ def series_update(request, pk):
             availability = {"error": str(exc)}
     else:
         availability = None
+    ticket_review_url = None
+    ticket_review = None
+    if not chronological and current_state_lending_enabled(request.loans_workspace):
+        ticket_review_url = reverse(
+            "workspace_loans:series_update", args=(request.loans_workspace.slug, pk)
+        ) + "?check_tickets=1#ticket-review"
+        if request.method == "GET" and request.GET.get("check_tickets") == "1":
+            ticket_review = _series_ticket_review(series, initial["minimum_number"])
     form = form_class(
         request.POST if request.method == "POST" else None,
         instance=series,
@@ -388,8 +391,62 @@ def series_update(request, pk):
             "license": series.license,
             "series": series,
             "availability": availability,
+            "ticket_review_url": ticket_review_url,
+            "ticket_review": ticket_review,
         },
     )
+
+
+def _series_ticket_review(series, minimum):
+    from apps.tenant_apps.loans.selectors.series_chronology import (
+        inventory_series_chronology,
+    )
+    from apps.tenant_apps.loans.services.chronological_issuance import (
+        review_chronological_backfill,
+    )
+
+    inventory = inventory_series_chronology(
+        series.workspace_id, series_id=series.pk, issue_limit=40
+    )
+    issues = inventory["issues"]
+    counts = inventory["counts"]
+    result = {
+        "numbered_loans": counts["numbered_loans"],
+        "issue_count": sum(
+            value
+            for kind, value in counts.items()
+            if kind not in {"numbered_loans", "parsed_numbers"}
+        ),
+    }
+    if issues:
+        loan_ids = {
+            issue[key]
+            for issue in issues
+            for key in ("loan_id", "lower_loan_id")
+            if key in issue
+        }
+        loans = {
+            row["id"]: row
+            for row in series.pawn_loans.filter(pk__in=loan_ids).values(
+                "id", "loan_number", "loan_date"
+            )
+        }
+        result["issues"] = [
+            {
+                "kind": issue["kind"],
+                "loan": loans.get(issue["loan_id"]),
+                "previous": loans.get(issue.get("lower_loan_id")),
+            }
+            for issue in issues
+        ]
+    else:
+        try:
+            review = review_chronological_backfill(series, minimum=minimum)
+        except ValueError as exc:
+            result["error"] = str(exc)
+        else:
+            result["next_suggestion"] = review["next_suggestion"]
+    return result
 
 
 def _license_for_workspace(request, pk):
