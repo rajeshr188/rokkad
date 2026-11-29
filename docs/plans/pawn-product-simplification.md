@@ -616,9 +616,13 @@ its recorded handover facts. The fixed and configurable layouts both use
 the release-memo projection, so the fix reused the existing date formatter
 there. Focused PostgreSQL and Chromium checks covered the midnight
 boundary, the date-only paper case, and the byte-identical older reprint.
-The view also prepares a projection before the fixed-render fallback,
-which projects the same release again. This is a remaining duplicate
-to check against both rendering and reprint paths before changing it.
+The fixed recovery response now renders the projection prepared by
+the view once. Its existing authorization and recovery audit still run
+through the issuance service. The issued-document lookup and artifact
+retrieval still use the saved fingerprint. All 63 focused checks passed,
+including a one-projection assertion for the fixed download, a
+byte-identical reprint after the recovery download, and a desktop
+Chromium counter journey through release.
 
 ## Milestone H progress
 
@@ -721,7 +725,7 @@ The evidence below supports comparison during owner review.
 
 | Area | Starting rating | Candidate evidence | Open acceptance |
 | --- | ---: | --- | --- |
-| Repository maintainability | 5/10 | The release-memo walkthrough traced both layouts to the same formatter and identified a repeated projection. The candidate at `d0c68a1c` has 1,365 tracked docs and 876 Loans files, compared with 1,363 and 872 at the starting baseline. | Resolve the retained Git and documentation inventory. |
+| Repository maintainability | 5/10 | The release-memo walkthrough traced both layouts to the same formatter and removed a repeated projection. The candidate at `d0c68a1c` has 1,365 tracked docs and 876 Loans files, compared with 1,363 and 872 at the starting baseline. | Resolve the retained Git and documentation inventory. |
 | Architectural simplicity | 5/10 | The ordinary workflow map identifies the origination, servicing, closure and recorded-balance paths. The released-loan correction was reconciled across the daybook, Monitoring and workbook. | Verify the remaining compatibility callers and their recovery cases before retirement. |
 | Loan editing and corrections | 6/10 | Counter journeys exercised the balance review, retained voided receipt, replacement payment and release. A separate restore preserved issuance cancellation and release reversal evidence. | Owner reviews the amounts, documents and correction steps. |
 | Statutory readiness | 6/10 | Form E, the cash daybook, release documentation and the statutory guide identify recorded amounts, unconfirmed earlier cash and external steps. | A qualified reviewer confirms applicability and the procedures used at each licensed location. |

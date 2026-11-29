@@ -1235,6 +1235,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(
             reprint["X-Rokkad-Document-Issue"], original["X-Rokkad-Document-Issue"]
         )
+        with patch.object(
+            PawnLoanDocumentProjectionBuilder,
+            "release_memo",
+            wraps=PawnLoanDocumentProjectionBuilder.release_memo,
+        ) as project_release:
+            recovery = client.get(memo_url, {"renderer": "fixed"})
+        self.assertEqual(recovery.status_code, 200)
+        self.assertEqual(recovery["Content-Type"], "application/pdf")
+        self.assertEqual(recovery["X-Rokkad-Verification-ID"], payload.verification_id)
+        self.assertNotIn("X-Rokkad-Document-Issue", recovery)
+        project_release.assert_called_once()
+        self.assertEqual(client.get(memo_url).content, original.content)
         repeated = close_current_state_loan(
             loan.pk,
             actor=self.actor,

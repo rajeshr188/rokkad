@@ -404,7 +404,6 @@ def pawn_release_memo_pdf(request, release_pk):
             "loan__license",
             "loan__borrower",
             "loan_event",
-            "loan_event",
             "reversal",
         ).prefetch_related("items__collateral_item"),
         pk=release_pk,
@@ -437,7 +436,7 @@ def pawn_release_memo_pdf(request, release_pk):
     if response is not None:
         return response
     return PawnLoanDocumentService.build_pdf_response(
-        PawnLoanDocumentService.render_release_memo(release)
+        PawnLoanDocumentService.render_payload(payload)
     )
 
 
