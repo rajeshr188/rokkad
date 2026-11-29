@@ -397,8 +397,8 @@ latest paper ticket and physical print sample remain owner review items.
 
 In a current-state Workspace, **Configure series → Check this register**
 now runs a read-only review for a register that still uses its counter.
-It reports the total number of exceptions and links the first 40 to the
-relevant loans. A reversed date pair shows both printed tickets and both
+It reports the total number of exceptions and links to the relevant loans
+in pages of 40. A reversed date pair shows both printed tickets and both
 saved dates. If the inventory is clear, the same preflight as the reviewed
 conversion checks the register and shows the proposed next ticket when one
 is available. Compare conflicts against the paper book before correcting
@@ -406,6 +406,11 @@ any saved date. Switching remains a separate reviewed conversion.
 The scoped read matched the earlier full inventory on the restricted
 pilot copy. JCL LINODE-4 reported 87 exceptions and returned 40,
 JCL LINODE-11 reported none, and JSK LINODE-2 returned all three.
+The updated review covers all 87 JCL LINODE-4 exceptions across three
+pages of 40, 40 and seven on the same restricted copy.
+The follow-up passed three focused PostgreSQL checks. The HTTP test opens
+both pages of a 43-exception synthetic register and verifies the link to
+the final ticket.
 All 13 focused tests passed, including the read-only setup request,
 historical schema upgrades and concurrent ticket issuance.
 

@@ -6,6 +6,7 @@ from apps.onboarding.navigation import setup_saved_redirect
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
@@ -360,7 +361,9 @@ def series_update(request, pk):
             "workspace_loans:series_update", args=(request.loans_workspace.slug, pk)
         ) + "?check_tickets=1#ticket-review"
         if request.method == "GET" and request.GET.get("check_tickets") == "1":
-            ticket_review = _series_ticket_review(series, initial["minimum_number"])
+            ticket_review = _series_ticket_review(
+                series, initial["minimum_number"], request.GET.get("ticket_issue_page")
+            )
     form = form_class(
         request.POST if request.method == "POST" else None,
         instance=series,
@@ -397,7 +400,7 @@ def series_update(request, pk):
     )
 
 
-def _series_ticket_review(series, minimum):
+def _series_ticket_review(series, minimum, page_number):
     from apps.tenant_apps.loans.selectors.series_chronology import (
         inventory_series_chronology,
     )
@@ -406,22 +409,16 @@ def _series_ticket_review(series, minimum):
     )
 
     inventory = inventory_series_chronology(
-        series.workspace_id, series_id=series.pk, issue_limit=40
+        series.workspace_id, series_id=series.pk
     )
-    issues = inventory["issues"]
-    counts = inventory["counts"]
     result = {
-        "numbered_loans": counts["numbered_loans"],
-        "issue_count": sum(
-            value
-            for kind, value in counts.items()
-            if kind not in {"numbered_loans", "parsed_numbers"}
-        ),
+        "numbered_loans": inventory["counts"]["numbered_loans"],
     }
-    if issues:
+    if inventory["issues"]:
+        page = Paginator(inventory["issues"], 40).get_page(page_number)
         loan_ids = {
             issue[key]
-            for issue in issues
+            for issue in page
             for key in ("loan_id", "lower_loan_id")
             if key in issue
         }
@@ -431,14 +428,15 @@ def _series_ticket_review(series, minimum):
                 "id", "loan_number", "loan_date"
             )
         }
-        result["issues"] = [
+        page.object_list = [
             {
                 "kind": issue["kind"],
                 "loan": loans.get(issue["loan_id"]),
                 "previous": loans.get(issue.get("lower_loan_id")),
             }
-            for issue in issues
+            for issue in page
         ]
+        result["issue_page"] = page
     else:
         try:
             review = review_chronological_backfill(series, minimum=minimum)
