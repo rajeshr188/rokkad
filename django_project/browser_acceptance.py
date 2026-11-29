@@ -1817,6 +1817,10 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                             response = page.goto(self.live_server_url + path)
                             self.assertEqual(response.status, 200, suffix)
                             page.wait_for_load_state("networkidle")
+                            if suffix == "setup/":
+                                page.get_by_text(
+                                    "All setup and administration tools", exact=True
+                                ).click()
                             expect(
                                 page.get_by_role(
                                     "navigation", name="PawnLoan setup", exact=True
