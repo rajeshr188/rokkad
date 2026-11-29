@@ -321,9 +321,19 @@ class PawnDraftForm(forms.Form):
             )
         except ValidationError:
             return
-        if "series" not in self.initial:
+        series_field = self.fields["series"]
+        selected_series = None
+        if "series" in self.initial:
+            try:
+                selected_series = series_field.clean(self.initial["series"])
+            except ValidationError:
+                self.initial.pop("series")
+                series_field.help_text = _(
+                    "The linked series is unavailable. Choose a running series."
+                )
+        else:
             candidates = []
-            for series in self.fields["series"].queryset.filter(
+            for series in series_field.queryset.filter(
                 is_active=True,
                 license__is_active=True,
                 license__issued_on__lte=loan_date,
@@ -337,12 +347,13 @@ class PawnDraftForm(forms.Form):
                     pass
                 except ValueError:
                     continue
-                candidates.append(series.pk)
+                candidates.append(series)
                 if len(candidates) > 1:
                     break
             if len(candidates) == 1:
-                self.initial["series"] = candidates[0]
-                self.fields["series"].help_text = _(
+                selected_series = candidates[0]
+                self.initial["series"] = selected_series.pk
+                series_field.help_text = _(
                     "Selected automatically; check it matches the loan date."
                 )
         if not self.automatic_product and "product_version" not in self.initial:
@@ -361,18 +372,17 @@ class PawnDraftForm(forms.Form):
                 self.fields["product_version"].help_text = (
                     "The only product available for this date is selected. Review its terms and tenure."
                 )
-        if self.initial.get("series") and "tenure_months" not in self.initial:
+        if selected_series is not None and "tenure_months" not in self.initial:
             from .services.economic_policies import (
                 resolve_pawn_loan_economic_policy,
                 PawnEconomicPolicyError,
             )
 
-            series = self.fields["series"].queryset.get(pk=self.initial["series"])
             try:
                 policy = resolve_pawn_loan_economic_policy(
-                    workspace_id=series.workspace_id,
-                    license_id=series.license_id,
-                    series_id=series.pk,
+                    workspace_id=selected_series.workspace_id,
+                    license_id=selected_series.license_id,
+                    series_id=selected_series.pk,
                     as_of_date=loan_date,
                     current_settings=self.automatic_product,
                 )

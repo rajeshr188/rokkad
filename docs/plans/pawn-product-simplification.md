@@ -690,6 +690,17 @@ issued-document hashes matched across the two schemas. Restricted read-only
 queries saw only their own Workspace's records. The current portfolio
 reader returned a balance for all 20 sampled active loans in each Workspace.
 
+An authenticated pass on the retained copy exposed a New Loan error when
+an old link pointed to an unavailable series. New Loan now clears that
+selection and asks staff to choose a running series. A valid link still
+prefills its series. With this fix, 11 lending and reporting page checks
+passed in each of JCL, JSK and Lakshmi under the restricted read-only
+role. The checks included valid and invalid New Loan links, active and
+closed loan records, collateral, releases, loan health and cash daybook.
+Home was excluded because it saves the user's last Workspace preference.
+All 45 focused PostgreSQL tests passed for series availability, routine
+entry and number suggestions.
+
 | Workspace | Loan records | Active loans | Issued-document records |
 | --- | ---: | ---: | ---: |
 | JCL | 29,953 | 2,441 | 869 |
