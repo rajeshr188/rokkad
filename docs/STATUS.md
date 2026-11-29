@@ -248,6 +248,12 @@ and their original Git delivery records. The unreferenced DEA-era
 auction guide was retired. Frozen archive links to the three retained
 page addresses still resolve.
 
+All 83 local counter and concurrency checks passed. They covered
+mixed-metal terms, historical and ordinary entry, renewal, corrections,
+redemption, auction, and cash reconciliation. The new payment race
+asserts one receipt, one audit row and one accepted balance revision
+when two submissions compete for the same revision.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

@@ -643,6 +643,25 @@ Workspace switching. The eighth exercised workbook exchange between
 prepared Workspaces. Captures and fictional PDFs were saved with the run
 under `.tmp/pawn-product-simplification-20261129/integrated-f287c4a8/`.
 
+### Counter and concurrency regression
+
+The runtime at `cc17dd45` passed 83 checks on isolated PostgreSQL.
+They covered mixed-metal valuation and per-item limits, ordinary and
+historical entry, top-up and opening-position renewals, corrected
+payments and releases, exceptional redemption, auction, and cash report
+reconciliation. The top-up journey checked the carried balance, actual
+cash and retained collateral. The concurrency cases verified distinct
+chronological numbers, a single issue on retry, and a single correction
+when two staff confirmations compete for the same batch.
+
+A new payment regression starts two transactions with the same accepted
+balance revision. One records the receipt and its audit row. The other
+must reload because the balance changed. The accepted principal and
+revision move once. Logs are under
+`.tmp/pawn-product-simplification-20261129/counter-verification-cc17dd45/`.
+
+### Migration and paired recovery
+
 A separate local clone of the retained pilot database advanced from Loans
 `0129` through `0133`. Fingerprints for loan identities, saved principal and
 product bindings, collateral custody, release references and dates, and
