@@ -4,7 +4,7 @@ Five command-created active profiles and a released loan seed interleaved copies
 Copies exercise read cardinality and are never used as lifecycle/audit fixtures.
 """
 import sys
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
@@ -115,8 +115,20 @@ class MixedMonitoringBenchmark(TransactionTestCase):
             collateral=collateral), actor=self.actor)
         for item in loan.collateral_items.all():
             svc.append_collateral_photo(item.pk, upload=SimpleUploadedFile("bench.jpg", b"\xff\xd8\xff\xe0synthetic", content_type="image/jpeg"), actor=self.actor)
-        svc.approve_pawn_loan(loan.pk, actor=self.actor)
-        svc.disburse_pawn_loan(loan.pk, effective_date=loan_date, actor=self.actor)
+        # Issue each fictional loan on its own business date with a quote
+        # available that day, as the normal approval and payout guards require.
+        clock = timezone.make_aware(datetime.combine(loan_date, time(12)))
+        with patch("django.utils.timezone.now", return_value=clock):
+            for metal in set(metals):
+                price = 3000 if metal == "GOLD" else 100
+                Rate.objects.get_or_create(
+                    rate_source=self.source,
+                    metal=Rate.Metal[metal],
+                    effective_at=clock - timedelta(minutes=1),
+                    defaults={"buying_rate": price, "selling_rate": price + 10},
+                )
+            svc.approve_pawn_loan(loan.pk, actor=self.actor)
+            svc.disburse_pawn_loan(loan.pk, effective_date=loan_date, actor=self.actor)
         if history:
             for index, days in enumerate((age * 3 // 4, age // 2, age // 4)):
                 with patch("apps.tenant_apps.loans.services.pawn_repayment.timezone.localdate", return_value=self.today - timedelta(days=days)):

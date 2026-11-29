@@ -258,6 +258,12 @@ The exact `52f63451` source is available on local port 8016 for owner
 review. Its separate database and media copy use Loans `0133`. The
 original owner-review environment on port 8015 remains available.
 
+The disposable mixed monitoring benchmark now creates correctly dated
+quote evidence and attaches each copied snapshot to its own loan.
+The 2,000-active-loan wave refreshed both Workspaces by 368.75 seconds,
+with no worker or foreground errors. List and summary reads took 1.22
+seconds at the 95th percentile across 58 samples.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
