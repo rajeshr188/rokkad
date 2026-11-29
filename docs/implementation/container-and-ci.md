@@ -177,9 +177,13 @@ of the selected matrix. The final `CI result` uses
 incomplete matrix, inconsistent flags/events and failed/cancelled/skipped required
 jobs. Dynamic expansion follows GitHub's
 [JSON output matrix pattern](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#example-returning-a-json-object).
-Workflow triggers, permissions, concurrency, GitHub protection settings and
-production deployment authority remain unchanged. This CI change itself requires
-full hosted acceptance on a reviewed revision when publication is authorized.
+Draft pull requests use local verification. Their hosted jobs wait until the
+pull request is marked ready for review. Mark it ready once the revision is
+stable. Converting it back to draft cancels any in-flight run through the
+existing concurrency group. A skipped draft result is never release acceptance.
+Ready pull requests, the configured push branches and manual dispatch retain the
+existing checks. Keep development commits local and batch the publication so
+the final hosted check is useful.
 
 `.github/workflows/workspace-checks.yml` runs on PRs, main/rls-mvp pushes and manual
 dispatch. Every selected database lane provisions a restricted runtime role in its
