@@ -227,6 +227,11 @@ the download view. All 63 focused checks passed, including the audited
 fixed recovery path, a byte-identical issued reprint and desktop Chromium
 counter servicing through release.
 
+The local monthly statement reconciled the 5,000-active-loan and
+10,000-historical-loan fixtures. One historical run exceeded the
+30-second test limit. The existing query is retained after a slower
+rewrite. The roadmap records the timing range and remaining investigation.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

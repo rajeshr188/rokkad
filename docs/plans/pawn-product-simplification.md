@@ -715,6 +715,24 @@ ticket at desktop and mobile widths. The billing tests used fictional
 provider responses. The pilot still needs evidence from its configured
 payment provider and an observed operator session.
 
+### Monthly statement workload
+
+The local PostgreSQL benchmark reconciled closing principal across 5,000
+fictional active loans with accepted balances. It used 24 queries and
+took 0.39 and 5.63 seconds in separate runs. The 10,000-loan historical
+fixture reconciled closing principal and disclosed unavailable earlier
+history. With the existing selector it used 126 queries and took 14.12
+to 32.29 seconds across unprofiled observations. The first run exceeded
+the existing 30-second test limit.
+
+The attempted cutover query rewrite took 91.95 seconds on the same
+fixture as a 21.62-second baseline, so the rewrite was discarded.
+The profile identifies PostgreSQL cursor fetches and historical evidence
+validation as the largest costs. Performance remains open. Compare
+server execution plans in a consistent larger fixture before changing
+the historical reader. These local timings measure the statement
+selector under the database owner, and exclude page rendering.
+
 ### Commercial readiness assessment
 
 The candidate is ready for a supervised owner rehearsal. A paid pilot
@@ -733,6 +751,6 @@ The evidence below supports comparison during owner review.
 | Counter operations | 8/10 | Desktop and mobile runs measured payment, correction and release actions. The integrated run also covered historical entry and bulk release. | Observe a staff operator and check physical ticket and memo output on the intended printers. |
 | Lending terms and settings | 8/10 | The setup shows where effective values come from. Targeted checks verified clearing an individual override and retaining earlier terms. | Confirm the shown defaults and accepted calculations against the operating rules and sample prints. |
 | Pawn lending functionality | 8/10 | Integrated and targeted checks covered normal servicing, historical entry, repayment, custody, correction and auction evidence. | Review exceptional claimant, auction and filing handoffs with the relevant operators. |
-| Monitoring and reporting | 8/10 | The corrected release reconciled across reports and workbook. The stale-assessment fix passed restricted-role checks with measured query counts and single-loan timings. | Measure representative portfolio throughput and compare results with the operating window. |
+| Monitoring and reporting | 8/10 | The corrected release reconciled across reports and workbook. The stale-assessment fix passed restricted-role checks. Monthly reports reconciled 5,000 active and 10,000 historical rows locally. | Resolve the historical statement latency variance and measure monitoring throughput under a representative workload. |
 | Data portability and recovery | 8/10 | Workbook exchange and independent fictional database and media recovery passed. A retained three-Workspace clone also passed migration fingerprints. | Restore a matching production-shaped backup and rehearse rollback using a compatible candidate artifact. |
 | Loan numbering | 9/10 | Targeted checks covered concurrent issue and earlier insertion. The converted-register journey preserved a reprint and the retained migration preserved recorded references. | Reconcile seven retained registers with their paper books and confirm the physical ticket samples. |
