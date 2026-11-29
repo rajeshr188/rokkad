@@ -315,6 +315,14 @@ references, 5,894 for JSK and 12,949 for Lakshmi. Saved document hashes
 cover 869, 533 and two objects respectively. The roadmap records how to
 verify the rest against the selected checkpoint.
 
+Draft `0553bba0` passed 67 focused checks for notices, auction handover,
+recorded auctions, owner reports and top-up. Nine further checks passed
+for exceptional redemption, surplus handling and Form E. Eighteen authenticated
+directory requests successfully opened active and closed records across
+the retained Workspaces. JCL's first active request took 1.72 seconds
+on repeat. The earlier 13.30-second first request was not reproduced.
+GitHub Actions still cannot start jobs on this revision.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
