@@ -673,6 +673,16 @@ must reload because the balance changed. The accepted principal and
 revision move once. Logs are under
 `.tmp/pawn-product-simplification-20261129/counter-verification-cc17dd45/`.
 
+On the published draft `0553bba0`, all 67 focused PostgreSQL tests passed
+for statutory notices, auctioneer handover, recorded auction, owner
+reports and renewal with a top-up. The tests covered evidence windows,
+frozen notices, stale handover reviews, restricted Workspace isolation,
+custody reversal and reconciliation of actual cash and carried debt.
+Nine additional tests on the same revision covered lost-ticket redemption,
+an ownership claim after the notice windows, assignment to another
+claimant, representative release with a court order or declaration and
+bond, redemption before sale, surplus handling and Form E.
+
 ### Migration and paired recovery
 
 The published draft head `c21bd503` passed 219 local PostgreSQL
@@ -936,6 +946,17 @@ Browser rendering, current-state-only portfolio throughput and launch-scale
 capacity remain outside this measurement. Raw output is under
 `.tmp/pawn-product-simplification-20261129/monitoring-52f63451/`.
 
+The authenticated loan directory was also measured on the retained
+read-only JCL, JSK and Lakshmi copy at published draft `0553bba0`. Three
+active and three closed requests per Workspace all rendered successfully.
+After the first request in the application process, active responses took
+0.15 to 0.20 seconds. Closed responses took 0.28 to 0.67 seconds. JCL's first
+active request took 1.72 seconds, with 0.13 seconds inside database calls.
+An earlier probe recorded 13.30 seconds for its first JCL directory
+request. The repeat did not reproduce that delay. These are single-process
+local page-render timings. Browser navigation and production tail latency
+remain unmeasured.
+
 ### Commercial readiness assessment
 
 The integration diff against verified GitHub main `4e90e0f1` passed
@@ -945,10 +966,12 @@ and the counter and directory JavaScript checks. Formatting commit
 touches. Hosted verification and owner acceptance are tracked separately.
 
 [Draft PR #65](https://github.com/rajeshr188/rokkad/pull/65) targets
-`main` at candidate head `c21bd503`. The
+`main` at candidate head `0553bba0`. The
 [first hosted run](https://github.com/rajeshr188/rokkad/actions/runs/46215833132)
-ended before the selection and Python quality jobs started. GitHub
-reported an account payment or spending-limit restriction. Local
+on `c21bd503` and the
+[run on `0553bba0`](https://github.com/rajeshr188/rokkad/actions/runs/46218110743)
+ended before the selection and Python quality jobs started. Both reported
+an account payment or spending-limit restriction. Local
 selection requires eight database jobs and browser checks for this
 diff. The local integration run passed all 75 JavaScript checks and
 121 of 127 Python operator and CI checks, with six skipped. Keep the
