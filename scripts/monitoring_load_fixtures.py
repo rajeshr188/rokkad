@@ -63,6 +63,7 @@ def copy_load_loans(templates, count):
                     mapping[(model.__name__, row.pk)] = (first + offset, len(rows))
         finally:
             cursor.execute("SELECT pg_advisory_unlock(hashtext('monitoring-fixture-sequences'))")
+        loan_snapshots = []
         for model, rows in templates:
             fields = model._meta.concrete_fields
             columns = ", ".join(connection.ops.quote_name(field.column) for field in fields)
@@ -73,6 +74,22 @@ def copy_load_loans(templates, count):
                     value = getattr(row, field.attname)
                     if field.primary_key:
                         expression = _identity(mapping, (model.__name__, row.pk))
+                    elif (
+                        model.__name__ == "PawnLoan"
+                        and field.name in {"policy_snapshot", "disbursal_snapshot"}
+                        and value is not None
+                    ):
+                        # The loan must exist before its snapshots can be
+                        # attached. Insert the same way the domain writer does.
+                        expression = "NULL"
+                        loan_snapshots.append(
+                            (
+                                table,
+                                _identity(mapping, (model.__name__, row.pk)),
+                                connection.ops.quote_name(field.column),
+                                _identity(mapping, (field.related_model.__name__, value)),
+                            )
+                        )
                     elif field.is_relation and (field.related_model.__name__, value) in mapping:
                         expression = _identity(mapping, (field.related_model.__name__, value))
                     elif field.get_internal_type() == "JSONField":
@@ -87,3 +104,9 @@ def copy_load_loans(templates, count):
                         params.append(field.get_db_prep_save(value, connection))
                     expressions.append(expression)
                 cursor.execute(f"INSERT INTO {table} ({columns}) SELECT {', '.join(expressions)} FROM generate_series(1, %s) g(i)", [*params, count])
+        for table, loan_id, column, snapshot_id in loan_snapshots:
+            cursor.execute(
+                f"UPDATE {table} SET {column} = {snapshot_id} "
+                f"FROM generate_series(1, %s) g(i) WHERE id = {loan_id}",
+                [count],
+            )

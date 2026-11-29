@@ -796,6 +796,35 @@ position and workload checks passed. Timings varied across sessions.
 The checks measure the selector with fictional data and exclude page
 rendering and concurrent workloads.
 
+### Mixed monitoring workload
+
+The local load driver now creates historical synthetic seed loans on
+their actual fictional issue dates with quotes recorded on those dates.
+When it expands the test portfolio, it attaches each loan's policy and
+disbursal snapshots after the matching rows exist. This keeps PostgreSQL
+integrity checks and Workspace isolation active throughout setup.
+
+The two-Workspace smoke run refreshed all 50 active loans after a quote
+change. It observed completion at 31.63 seconds against a 60-second
+target, with no worker or foreground errors.
+
+The same candidate at `52f63451` refreshed all 2,000 active loans across
+two fictional Workspaces, with 400 closed loans retained in the dataset.
+Two restricted-role workers completed the wave by the 368.75-second
+observation, inside the 600-second test window. The source quote and
+sampled canonical balances matched. There were no worker or foreground
+errors.
+
+| Foreground operation | Samples | Median | 95th percentile |
+| --- | ---: | ---: | ---: |
+| Monitoring list and summary | 58 | 0.83 s | 1.22 s |
+| Repayment and reversal on command-created seed loans | 58 | 0.42 s | 0.49 s |
+
+These are isolated service timings on the mixed legacy contract fixture.
+Browser rendering, current-state-only portfolio throughput and launch-scale
+capacity remain outside this measurement. Raw output is under
+`.tmp/pawn-product-simplification-20261129/monitoring-52f63451/`.
+
 ### Commercial readiness assessment
 
 The candidate is ready for a supervised owner rehearsal. A paid pilot
@@ -814,6 +843,6 @@ The evidence below supports comparison during owner review.
 | Counter operations | 8/10 | Desktop and mobile runs measured payment, correction and release actions. The integrated run also covered historical entry and bulk release. | Observe a staff operator and check physical ticket and memo output on the intended printers. |
 | Lending terms and settings | 8/10 | The setup shows where effective values come from. Targeted checks verified clearing an individual override and retaining earlier terms. | Confirm the shown defaults and accepted calculations against the operating rules and sample prints. |
 | Pawn lending functionality | 8/10 | Integrated and targeted checks covered normal servicing, historical entry, repayment, custody, correction and auction evidence. | Review exceptional claimant, auction and filing handoffs with the relevant operators. |
-| Monitoring and reporting | 8/10 | The corrected release reconciled across reports and workbook. The stale-assessment fix passed restricted-role checks. Monthly reports reconciled 5,000 active and 10,000 historical rows locally. | Resolve the historical statement latency variance and measure monitoring throughput under a representative workload. |
+| Monitoring and reporting | 8/10 | Corrected release reconciled across reports and workbook. Monthly reports reconciled 5,000 active and 10,000 historical rows. A restricted two-worker monitoring wave refreshed all 2,000 active loans while foreground work continued. | Verify sustained performance and freshness at the intended operating scale. |
 | Data portability and recovery | 8/10 | Workbook exchange, fictional paired recovery and a fictional pre-reopen rollback to the earlier source passed. A retained three-Workspace clone also passed migration fingerprints. | Restore a matching production-shaped backup and verify the recovery point against the release artifacts. |
 | Loan numbering | 9/10 | Targeted checks covered concurrent issue and earlier insertion. The converted-register journey preserved a reprint and the retained migration preserved recorded references. | Reconcile seven retained registers with their paper books and confirm the physical ticket samples. |
