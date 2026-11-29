@@ -14,7 +14,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from apps.orgs.middleware_v2 import SecureWorkspaceMiddleware
-from apps.orgs.models import Company, Domain
+from apps.orgs.models import Company, Domain, Role
 from apps.onboarding.services.account_journey import (
     account_journey,
     owner_setup_workspace,
@@ -39,6 +39,10 @@ from apps.subscriptions.public_trial import PUBLIC_TRIAL_TERMS
     },
 )
 class AccountJourneyTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        Role.objects.get_or_create(name="Owner")
+
     def setUp(self):
         cache.clear()
         role = connection.ops.quote_name("account_journey_" + uuid4().hex)
