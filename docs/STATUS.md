@@ -295,6 +295,10 @@ candidate `c21bd503` for hosted verification. GitHub Actions stopped
 before executing its jobs because of an account payment or spending-limit
 restriction. Owner review and production-shaped paired recovery remain open.
 
+The published draft head `c21bd503` passed 219 local workbook, history
+and restore checks on isolated PostgreSQL. The run covered retained
+media, custody, payment allocation and rollback on tampering.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
