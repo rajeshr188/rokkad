@@ -679,6 +679,26 @@ A matching private-media archive was unavailable in that folder. Use a
 verified checkpoint that pairs the database with the corresponding
 private media for the production-shaped rehearsal.
 
+### Pre-reopen rollback rehearsal
+
+The local rehearsal restored the earlier fictional database and its
+matching private-media archive into two fresh copies. The source at
+`141bf44b` read the restored Loans `0131` copy, the source at
+`a1233fda` migrated the other copy through `0133`, and the rehearsal
+returned to `141bf44b` with the retained `0131` database and media.
+
+Each stage checked the migration leaf and used a restricted login in a
+read-only transaction. The normal loan list and detail routes opened in
+two Workspaces. Four loan records and their selected balances, payments
+and releases had matching fingerprints. Two issued PDFs and four
+statutory downloads matched their saved hashes at each stage. The local
+evidence is under `.tmp/pawn-product-simplification-20261129/rollback-a1233fda/`.
+This rehearsal covers the pre-reopen choice on fictional data.
+Production-shaped database and media recovery and preservation of
+accepted writes after reopening remain separate acceptance items.
+
+### Owner print and calculation review
+
 The [calculation review](../domain/pawn-mvp-calculation-review.md#candidate-counter-sample-for-owner-review)
 now includes the amounts and printed records from the exact candidate
 counter journey. The sample distinguishes the original ₹110 receipt
@@ -746,8 +766,8 @@ rendering and concurrent workloads.
 
 The candidate is ready for a supervised owner rehearsal. A paid pilot
 still needs an observed operator run, physical print review, statutory
-review, a matched database and private-media recovery, and a candidate
-rollback rehearsal. The starting ratings are the owner's assessment.
+review, and recovery using a matched production-shaped database and
+private-media backup. The starting ratings are the owner's assessment.
 The evidence below supports comparison during owner review.
 
 | Area | Starting rating | Candidate evidence | Open acceptance |
@@ -761,5 +781,5 @@ The evidence below supports comparison during owner review.
 | Lending terms and settings | 8/10 | The setup shows where effective values come from. Targeted checks verified clearing an individual override and retaining earlier terms. | Confirm the shown defaults and accepted calculations against the operating rules and sample prints. |
 | Pawn lending functionality | 8/10 | Integrated and targeted checks covered normal servicing, historical entry, repayment, custody, correction and auction evidence. | Review exceptional claimant, auction and filing handoffs with the relevant operators. |
 | Monitoring and reporting | 8/10 | The corrected release reconciled across reports and workbook. The stale-assessment fix passed restricted-role checks. Monthly reports reconciled 5,000 active and 10,000 historical rows locally. | Resolve the historical statement latency variance and measure monitoring throughput under a representative workload. |
-| Data portability and recovery | 8/10 | Workbook exchange and independent fictional database and media recovery passed. A retained three-Workspace clone also passed migration fingerprints. | Restore a matching production-shaped backup and rehearse rollback using a compatible candidate artifact. |
+| Data portability and recovery | 8/10 | Workbook exchange, fictional paired recovery and a fictional pre-reopen rollback to the earlier source passed. A retained three-Workspace clone also passed migration fingerprints. | Restore a matching production-shaped backup and verify the recovery point against the release artifacts. |
 | Loan numbering | 9/10 | Targeted checks covered concurrent issue and earlier insertion. The converted-register journey preserved a reprint and the retained migration preserved recorded references. | Reconcile seven retained registers with their paper books and confirm the physical ticket samples. |

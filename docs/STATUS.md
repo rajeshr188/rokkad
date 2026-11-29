@@ -237,6 +237,12 @@ loading borrower details for that part of the statement. The restricted
 10,000-loan comparison produced the same statement and warnings in
 21.15 and 20.71 seconds. Larger mixed workloads remain open.
 
+The fictional pre-reopen rehearsal passed with predecessor `141bf44b`
+and candidate `a1233fda`. Restricted reads matched selected loan
+records, two issued PDFs and four statutory files before the upgrade,
+after Loans `0133`, and after returning to the Loans `0131` recovery
+point. Production-shaped paired recovery remains open.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
