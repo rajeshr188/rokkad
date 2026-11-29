@@ -170,6 +170,32 @@ class SeriesAvailabilityTests(WorkspaceTestCase):
                 1,
             )
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_new_loan_link_with_unavailable_series_opens_the_picker(self):
+        m.LoanProductVersion.objects.filter(
+            workspace=self.tenant, repayment_structure="FLEXIBLE_PARTIAL_PAYMENT"
+        ).update(status="ACTIVE")
+        _, running = self._configured_setup()
+        set_series_active(self.series, is_active=False, actor=self.owner)
+        url = reverse("workspace_loans:pawn_loan_create", args=[self.tenant.slug])
+        for series in (self.series.pk, 999999, "not-a-number"):
+            with self.subTest(series=series):
+                response = self.client.get(url, {"series": series})
+                self.assertContains(
+                    response,
+                    "The linked series is unavailable. Choose a running series.",
+                )
+                form = response.context["form"]
+                self.assertIsNone(form["series"].value())
+                self.assertIn(running, form.fields["series"].queryset)
+        response = self.client.get(url, {"series": running.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(int(response.context["form"]["series"].value()), running.pk)
+        self.assertFalse(m.PawnLoan.objects.exists())
+
     def test_stop_reopen_is_audited_and_does_not_reset_exhaustion(self):
         sequence = self.series.number_sequences.get(document_kind="PAWN_LOAN")
         m.LoanNumberSequence.objects.filter(pk=sequence.pk).update(

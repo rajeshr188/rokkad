@@ -305,6 +305,11 @@ references and hashes matched across 1,404 issued-document records.
 All 54 focused print and rendering tests passed. Physical print review
 remains open.
 
+An old New Loan link with an unavailable series now opens the form and
+asks staff to choose a running series. Valid links still prefill the
+series. Restricted, read-only checks passed on 33 lending and reporting
+pages across the retained JCL, JSK and Lakshmi copy.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
