@@ -83,9 +83,10 @@ Compare the rendered ticket, receipts, release memo and Form E with the
 operator's paper flow. Check who signs each copy, what is handed to the
 borrower and what is kept in the licence register. Verify printer fit on
 the actual stock at the selected scale. Review the saved interest
-conventions above separately from this same-day settlement. The PDF
-review found a raw UTC timestamp in the release memo's returned-at column.
-Confirm the preferred printed date and time treatment during owner review.
+conventions above separately from this same-day settlement. Newly issued
+release memos display the return in local time. Earlier date-only evidence
+still shows that the time is unknown. Previously issued PDFs preserve
+their original formatting on reprint.
 The settlement receipt shows the payer as unrecorded because the operator
 left the optional payer field blank. The release memo separately identifies
 the person who collected the pledge.

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import date
 import hashlib
 import json
-from .display import collateral_description
+from .display import collateral_description, display_date
 from decimal import Decimal
 
 from django.core.exceptions import ObjectDoesNotExist
@@ -1165,7 +1165,7 @@ class PawnLoanDocumentProjectionBuilder:
                         else cls._money(snapshot.get("valuation_amount"))
                     ),
                     (
-                        str(item.returned_at)
+                        display_date(item.returned_at)
                         if item.returned_at
                         else release.effective_date.strftime("%d/%m/%Y")
                         + " (time unknown; paper record)"
