@@ -582,6 +582,15 @@ licence and collateral behavior, Khata receiving and Monitoring signals.
 The full current documentation link scan, archive integrity and supported-app
 import boundary checks passed.
 
+The September loan-entry and shell plan and the two November origination
+plans now point to First loan setup, Pawn workflows and the current-state
+architecture. The pages retain their addresses for links in the frozen
+status archive and give the Git revision for the original delivery records.
+The August exact-recovery auction guide had no tracked references. It
+described the retired DEA posting and per-tenant migration path, and its
+content remains available at `98c46726`. Use the Pawn workflow and statutory
+guides for current auction operation and requirements.
+
 The Git inventory found two checkouts, 49 local branch refs and five
 stashes. Nine branch tips are reachable from cached `origin/main`.
 The other tips require an integration or preservation decision before
