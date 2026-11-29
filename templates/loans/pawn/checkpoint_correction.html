@@ -1,9 +1,10 @@
 {% extends "base_tenant.html" %}
 {% load loans_display %}
+{% load counter_navigation %}
 {% block title %}Correct agreement and opening balances{% endblock %}
 {% block workspace_content %}
 <div class="container py-3" style="max-width:1000px;overflow-wrap:anywhere">
-<a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}">Back to loan {{ loan.loan_number }}</a>
+<a href="{% counter_url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}">Back to loan {{ loan.loan_number }}</a>
 <h1 class="h3 mt-3">Correct agreement and opening balances</h1>
 {% if checkpoint %}<p>This loan starts from verified balances on {{ checkpoint.cutover.date }}. Original principal, principal outstanding then, and the principal used for that period's interest can differ. Enter checked facts for each. Earlier payments remain unavailable.</p>{% endif %}
 <p>The original agreement dates, cutover date and interest rule remain as recorded. This review does not create a payout, payment or jewellery movement.</p>

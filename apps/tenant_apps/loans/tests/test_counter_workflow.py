@@ -137,12 +137,21 @@ class CounterNavigationTests(SimpleTestCase):
             counter_return(self.request(dashboard + "?queue=overdue&section=queues")),
             dashboard + "?queue=overdue",
         )
+        register = reverse("workspace_loans:series_update", args=["counter", 4])
+        self.assertEqual(
+            counter_return(self.request(
+                register + "?check_tickets=1&ticket_issue_page=2&extra=1#other"
+            )),
+            register + "?check_tickets=1&ticket_issue_page=2#ticket-review",
+        )
         for target in (
             "//elsewhere.test/",
             "https://elsewhere.test/",
             "http://[",
             "/w/other/loans/internal/",
             "/w/counter/loans/internal/create/",
+            register,
+            reverse("workspace_loans:series_update", args=["other", 4]) + "?check_tickets=1",
             "\\evil",
             origin + "\r\nX:bad",
         ):

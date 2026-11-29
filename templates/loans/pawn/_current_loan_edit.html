@@ -1,4 +1,4 @@
-{% load l10n %}
+{% load l10n counter_navigation %}
 <div class="loan-entry" hx-history="false" data-routine-loan-editor data-entry-purpose="direct">
   <div class="mb-3"><h1 class="h3">Edit Loan</h1></div>
   <div class="loan-workflow-grid"><div class="loan-workflow-main">
@@ -67,7 +67,7 @@
       <section class="border rounded p-3 mb-3" id="loan-review-actions">
         <p class="small">If the correction changes ticket details, the next print uses the corrected record. Earlier issued copies stay available in Documents &amp; history.</p>
         <button class="btn btn-primary" type="submit">Save Changes</button>
-        <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk %}">Cancel</a>
+        <a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk %}">Cancel</a>
       </section>
     </form>
   </div></div>

@@ -182,6 +182,7 @@ def create(request):
 @loans_action_required("data.edit")
 @never_cache
 @require_http_methods(["GET", "POST"])
+@preserve_counter_return
 def edit(request, pk):
     loan, balance = _loan(request, pk)
     if loan.state != "ACTIVE":

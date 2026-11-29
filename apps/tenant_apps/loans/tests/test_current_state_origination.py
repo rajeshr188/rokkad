@@ -571,6 +571,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             inventory_series_chronology(self.tenant.pk + 1)
         with override_settings(**rollout):
             blocked = client.get(url, {"check_tickets": "1"})
+            from urllib.parse import urlencode
+
+            origin = url + "?check_tickets=1#ticket-review"
+            for loan in (self.loan, later_number):
+                detail_url = reverse(
+                    "workspace_loans:pawn_loan_detail", args=[self.tenant.slug, loan.pk]
+                )
+                detail_url += "?" + urlencode({"return_to": origin})
+                self.assertContains(blocked, detail_url)
+                detail = client.get(detail_url, follow=True)
+                self.assertContains(detail, "Back to register review")
+                self.assertContains(detail, origin)
         self.assertContains(blocked, "The higher number has an earlier issue date")
         for loan in (self.loan, later_number):
             self.assertContains(blocked, loan.loan_number)
@@ -1708,8 +1720,17 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertNotEqual(item.description, "Corrected chain")
 
         data["collateral-0-allocated_principal"] = "280"
-        response = client.post(url, data)
+        from urllib.parse import parse_qs, urlencode, urlsplit
+
+        origin = reverse(
+            "workspace_loans:series_update", args=[self.tenant.slug, loan.series_id]
+        ) + "?check_tickets=1&ticket_issue_page=2#ticket-review"
+        contextual_edit = url + "?" + urlencode({"return_to": origin})
+        response = client.post(contextual_edit, data)
         self.assertEqual(response.status_code, 302)
+        self.assertEqual(parse_qs(urlsplit(response.url).query)["return_to"], [origin])
+        detail = client.get(response.url)
+        self.assertContains(detail, "Back to register review")
         loan.refresh_from_db()
         item.refresh_from_db()
         self.assertEqual(loan.borrower, borrower)
