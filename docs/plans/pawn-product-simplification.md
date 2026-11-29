@@ -739,6 +739,28 @@ A matching private-media archive was unavailable in that folder. Use a
 verified checkpoint that pairs the database with the corresponding
 private media for the production-shaped rehearsal.
 
+The restricted read-only inventory on the retained Loans `0133` clone
+covered all 19 registered file fields and validated the source keys as
+archive paths. The counts include historical evidence references and
+deduplicate keys within each Workspace.
+
+| Workspace | Distinct referenced objects | Objects with a saved database hash |
+| --- | ---: | ---: |
+| JCL | 12,927 | 869 |
+| JSK | 5,894 | 533 |
+| Lakshmi | 12,949 | 2 |
+
+For the first real-data drill, use the owner-selected JCL pilot scope in a
+protected recovery location. Derive the object list from the database dump
+being restored and record the captured object versions or conditional-read
+identities alongside the archive. Verify each saved database hash. For
+objects without a saved hash, a conditional read confirms the bytes at
+capture time. To claim a historical recovery point for those objects,
+verify their version at that point. If historical versions cannot be
+established, use a new coordinated checkpoint. Keep the dump and media
+isolated throughout restore and release only aggregate results from the
+protected location. The JCL drill covers the selected pilot scope.
+
 Use the [local pair verifier](../../scripts/verify_pawn_recovery_pair.py)
 after restoring a checkpoint. Supply the original database dump and media
 ZIP, the cold-restored media directory, the restored database's object-key
