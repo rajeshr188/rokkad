@@ -592,10 +592,10 @@ content remains available at `98c46726`. Use the Pawn workflow and statutory
 guides for current auction operation and requirements.
 
 The Git inventory found two checkouts, 49 local branch refs and five
-stashes. Nine branch tips are reachable from cached `origin/main`.
-The other tips require an integration or preservation decision before
-retirement. The primary checkout remains the development entry point.
-The compatibility checkout remains available for release recovery.
+stashes. Nine branch tips are reachable from the verified GitHub main
+at `4e90e0f1`. The [active work index](active.md) distinguishes the
+development and recovery checkouts, the closeout and bulk-release
+checkpoints, and branches with separate ancestry.
 
 The older guided import, staged archive, opening, history, file restore
 and Party bundle reviews now display reference information when the

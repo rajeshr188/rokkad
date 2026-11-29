@@ -11,6 +11,8 @@ Read [AGENTS.md](AGENTS.md), [agent memory](docs/AGENT_MEMORY.md) and
 [Status](docs/STATUS.md) before changing the project. Use the existing Django
 services, selectors and tests; preserve domain authority, immutable evidence and
 Workspace isolation. Check the relevant ADR and domain guide first.
+The [active work index](docs/plans/active.md) identifies the checkout to open
+and the current development and recovery branches.
 
 Follow the [development-to-production flow](docs/flows/development-to-production.md)
 for task scope, local commits, final-revision CI, build-once artifacts, preflight,

@@ -275,6 +275,11 @@ appraisal test now explicitly opens current-state New Loan and verifies
 rate autofill, manual override and missing-quote behavior. Migration
 drift and pending migration checks passed.
 
+The verified GitHub main tip is `4e90e0f1`. The active-work index
+identifies the primary development checkout, retained recovery checkout
+and local-only closeout and bulk-release checkpoints. Its inventory
+accounts for 49 local branches and five stashes.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
