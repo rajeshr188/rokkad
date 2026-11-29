@@ -328,6 +328,11 @@ superseded domain guides point to the maintained documentation. The
 existing addresses still work, and the full prior text is preserved at
 `4e90e0f1`.
 
+New Loan no longer performs an unused register lookup in its presentation
+layer. A restricted comparison across JCL, JSK and Lakshmi saved one query
+per ordinary request and confirmed the same behavior for valid and
+unavailable register links.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
