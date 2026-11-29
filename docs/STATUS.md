@@ -285,6 +285,11 @@ receipt and database reference inventory. It passed on the retained
 fictional restore, matching all seven media objects and six recorded
 hashes. The production-shaped checkpoint still needs matching media.
 
+The candidate passed the local integration quality gate against GitHub
+main `4e90e0f1`. Black reformatted 47 files in `e468002d`, and their
+Python syntax trees matched exactly. The documentation and ten counter
+and directory JavaScript checks also passed.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

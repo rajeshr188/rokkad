@@ -882,6 +882,12 @@ capacity remain outside this measurement. Raw output is under
 
 ### Commercial readiness assessment
 
+The integration diff against verified GitHub main `4e90e0f1` passed
+Ruff, Black, documentation links, archive integrity, repository hygiene
+and the counter and directory JavaScript checks. Formatting commit
+`e468002d` preserves identical Python syntax trees in all 47 files it
+touches. Hosted verification and owner acceptance are tracked separately.
+
 The candidate is ready for a supervised owner rehearsal. A paid pilot
 still needs an observed operator run, physical print review, statutory
 review, and recovery using a matched production-shaped database and
