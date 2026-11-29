@@ -1416,13 +1416,29 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     expect(
                         page.get_by_role(
                             "heading",
-                            name="Manage pawn loans from application to repayment and release.",
+                            name="Run your pawn register in one place.",
                         )
                     ).to_be_visible()
-                    for app in ("PawnLoans", "Parties", "Rates", "Notify"):
+                    for heading in (
+                        "Find or add a borrower",
+                        "Record a loan",
+                        "Record payments",
+                        "Release collateral",
+                        "Find the loans that need attention",
+                        "Earlier loans",
+                        "Set up your first register",
+                    ):
                         expect(
-                            page.get_by_role("heading", name=app, exact=True)
+                            page.get_by_role("heading", name=heading, exact=True)
                         ).to_be_visible()
+                    expect(
+                        page.get_by_role("link", name="See how it works")
+                    ).to_have_attribute("href", "#journey")
+                    expect(
+                        page.get_by_role(
+                            "link", name="Start your 30-day free trial"
+                        ).first
+                    ).to_have_attribute("href", reverse("account_signup"))
                     self.assertNotIn(
                         "Accounting core", page.locator("body").inner_text()
                     )
