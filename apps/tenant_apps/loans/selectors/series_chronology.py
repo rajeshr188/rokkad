@@ -62,21 +62,29 @@ def number_from_current_format(reference, prefix, width):
     return None
 
 
-def inventory_series_chronology(workspace_id, *, summary_only=False):
+def inventory_series_chronology(
+    workspace_id, *, summary_only=False, series_id=None, issue_limit=None
+):
     """Report candidates and exceptions without assigning identities or dates."""
     if workspace_id is None or current_workspace_id() != workspace_id:
         raise ValueError("Numbering inventory requires the selected Workspace context.")
+    scoped_sequences = LoanNumberSequence.objects.filter(
+        workspace_id=workspace_id, document_kind=LoanDocumentKind.PAWN_LOAN.value
+    )
+    scoped_loans = PawnLoan.objects.filter(
+        workspace_id=workspace_id, loan_number__isnull=False
+    ).exclude(loan_number="")
+    if series_id is not None:
+        scoped_sequences = scoped_sequences.filter(series_id=series_id)
+        scoped_loans = scoped_loans.filter(series_id=series_id)
     sequences = {
         series: (prefix, width, maximum)
-        for series, prefix, width, maximum in LoanNumberSequence.objects.filter(
-            workspace_id=workspace_id, document_kind=LoanDocumentKind.PAWN_LOAN.value
-        ).values_list("series_id", "prefix", "width", "maximum_number")
+        for series, prefix, width, maximum in scoped_sequences.values_list(
+            "series_id", "prefix", "width", "maximum_number"
+        )
     }
-    rows = (
-        PawnLoan.objects.filter(workspace_id=workspace_id, loan_number__isnull=False)
-        .exclude(loan_number="")
-        .order_by("series_id", "pk")
-        .values_list("series_id", "pk", "loan_number", "loan_date")
+    rows = scoped_loans.order_by("series_id", "pk").values_list(
+        "series_id", "pk", "loan_number", "loan_date"
     )
     dates_by_series = defaultdict(list)
     counts = dict(
@@ -94,7 +102,7 @@ def inventory_series_chronology(workspace_id, *, summary_only=False):
 
     def flag(kind, series, loan, **extra):
         counts[kind] += 1
-        if not summary_only:
+        if not summary_only and (issue_limit is None or len(issues) < issue_limit):
             issues.append(dict(kind=kind, series_id=series, loan_id=loan, **extra))
 
     for series, loan, reference, day in rows.iterator(chunk_size=2000):

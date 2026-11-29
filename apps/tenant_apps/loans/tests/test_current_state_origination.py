@@ -530,6 +530,20 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
 
         later_number = originate_current_state_loan(self.command(), actor=self.actor)
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse(
+            "workspace_loans:series_update", args=[self.tenant.slug, self.loan.series_id]
+        )
+        rollout = {
+            "CURRENT_STATE_LENDING_ENABLED": True,
+            "CURRENT_STATE_LENDING_WORKSPACE_SLUGS": [self.tenant.slug],
+        }
+        with override_settings(**rollout):
+            self.assertContains(client.get(url), "Check this register")
+            ready = client.get(url, {"check_tickets": "1"})
+            self.assertContains(ready, "Stored tickets passed")
         self.assertEqual(
             inventory_series_chronology(self.tenant.pk, summary_only=True)[
                 "reversed_date_boundaries"
@@ -555,6 +569,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         with self.assertRaisesMessage(ValueError, "selected Workspace context"):
             inventory_series_chronology(self.tenant.pk + 1)
+        with override_settings(**rollout):
+            blocked = client.get(url, {"check_tickets": "1"})
+        self.assertContains(blocked, "The higher number has an earlier issue date")
+        for loan in (self.loan, later_number):
+            self.assertContains(blocked, loan.loan_number)
+        later_number.refresh_from_db()
+        self.assertEqual(later_number.loan_date, self.today - timedelta(days=1))
+        self.assertIsNone(later_number.sequence_number)
 
     def test_numeric_ticket_date_correction_preserves_sequence_chronology(self):
         from django.core.exceptions import ValidationError

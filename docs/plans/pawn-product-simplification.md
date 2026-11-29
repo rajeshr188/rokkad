@@ -395,6 +395,20 @@ establish which date is correct. All eight registers still used their saved
 counters on this copy. LINODE-11 remains the first pilot candidate. Its
 latest paper ticket and physical print sample remain owner review items.
 
+In a current-state Workspace, **Configure series → Check this register**
+now runs a read-only review for a register that still uses its counter.
+It reports the total number of exceptions and links the first 40 to the
+relevant loans. A reversed date pair shows both printed tickets and both
+saved dates. If the inventory is clear, the same preflight as the reviewed
+conversion checks the register and shows the proposed next ticket when one
+is available. Compare conflicts against the paper book before correcting
+any saved date. Switching remains a separate reviewed conversion.
+The scoped read matched the earlier full inventory on the restricted
+pilot copy. JCL LINODE-4 reported 87 exceptions and returned 40,
+JCL LINODE-11 reported none, and JSK LINODE-2 returned all three.
+All 13 focused tests passed, including the read-only setup request,
+historical schema upgrades and concurrent ticket issuance.
+
 Seven registers inherited the Workspace full-month default. JSK
 LINODE-2 used its register's started-weeks default. Its 825 active
 loans included 587 full-month agreements and 238 started-weeks agreements,
