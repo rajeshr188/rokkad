@@ -725,13 +725,22 @@ history. With the existing selector it used 126 queries and took 14.12
 to 32.29 seconds across unprofiled observations. The first run exceeded
 the existing 30-second test limit.
 
-The attempted cutover query rewrite took 91.95 seconds on the same
-fixture as a 21.62-second baseline, so the rewrite was discarded.
-The profile identifies PostgreSQL cursor fetches and historical evidence
-validation as the largest costs. Performance remains open. Compare
-server execution plans in a consistent larger fixture before changing
-the historical reader. These local timings measure the statement
-selector under the database owner, and exclude page rendering.
+An attempted cutover query rewrite took 91.95 seconds on the same
+fixture as a 21.62-second baseline and was discarded. The execution
+plan showed that each historical balance row also loaded the complete
+borrower record. The monthly balance reader now loads the loan, policy
+and provenance it needs and uses the already validated inputs for
+each reported date. Earlier-history warnings and evidence validation
+are part of the same read.
+
+On the 10,000-loan fixture, the final candidate ran in 21.15 and 20.71
+seconds under a restricted PostgreSQL role, with 126 queries per run.
+The full statement and warnings matched the baseline, which ran in
+22.04 and 21.36 seconds. The 5,000-loan accepted-balance regression
+reconciled in 26.32 seconds with 24 queries. All 44 report, compact
+position and workload checks passed. Timings varied across sessions.
+The checks measure the selector with fictional data and exclude page
+rendering and concurrent workloads.
 
 ### Commercial readiness assessment
 

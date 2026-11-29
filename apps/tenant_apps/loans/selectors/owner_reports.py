@@ -23,7 +23,6 @@ from apps.tenant_apps.loans.models import (
     current_tenant_workspace_id,
 )
 from .balances import (
-    calculate_pawn_loan_balance,
     prepare_pawn_balance_inputs,
     _optional_policy_snapshot,
 )
@@ -136,29 +135,9 @@ def _events(loans, start, end):
     )
 
 
-def _balance(loan, on, *, inputs=None):
+def _balance(inputs, on):
     try:
-        events = tuple(loan.loan_events.all())
-        # An opening cannot establish a pre-cutover position. Returning unknown
-        # early asserts no money and avoids repeatedly decoding unavailable
-        # imported history. Available positions still run the full reader.
-        if any(
-            event.event_kind == "MIGRATION_OPENING" and event.effective_date > on
-            for event in events
-        ):
-            return None
-        value = (
-            inputs.balance(as_of_date=on)
-            if inputs is not None
-            else calculate_pawn_loan_balance(
-                loan,
-                events=events,
-                collateral_items=(),
-                policy_snapshot=_optional_policy_snapshot(loan),
-                as_of_date=on,
-                pending_delivery_blocks=False,
-            )
-        )
+        value = inputs.balance(as_of_date=on)
         if not value.principal_outstanding.is_finite():
             raise ValueError("Non-finite principal")
         return value
@@ -764,8 +743,12 @@ def _monthly_balances(loans, windows):
         position["unavailable"] += future_openings
         for key in position["missing"]:
             position["missing"][key] += future_openings
-    readable = cohort.filter(
-        Q(report_history_from__lte=end) | Q(report_history_from__isnull=True)
+    readable = (
+        cohort.filter(
+            Q(report_history_from__lte=end) | Q(report_history_from__isnull=True)
+        )
+        .select_related(None)
+        .select_related("policy_snapshot", "historical_import__archive_evidence")
     )
     for loan in readable.iterator(chunk_size=BATCH_SIZE):
         # This loan's immutable input is shared by adjacent month endpoints.
@@ -789,11 +772,7 @@ def _monthly_balances(loans, windows):
             dates = (start - timedelta(days=1), window_end)
             for on in dates:
                 if on not in dated:
-                    dated[on] = (
-                        _balance(loan, on, inputs=inputs)
-                        if inputs is not None
-                        else None
-                    )
+                    dated[on] = _balance(inputs, on) if inputs is not None else None
             before, after = (dated[on] for on in dates)
             balances, missing = position["balances"], position["missing"]
             for key, balance in (("opening", before), ("closing", after)):
