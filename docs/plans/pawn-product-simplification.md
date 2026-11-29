@@ -564,6 +564,14 @@ existing references. The Business Data contract now distinguishes workbook
 restore, historical import and complete recovery, and lists the sheet
 relationships and units.
 
+The current glossary now defines pawn lending and Workspace terms. Five
+former domain guides for accounting, Contact, Girvi, generic inventory and
+Workspace authorization retain their URLs and point to the maintained
+guides. Their full historical text is available at verified main revision
+`4e90e0f1`. Across the glossary and those five pages, this removes 355
+net lines of superseded material. The file count stays the same because
+historical ADRs, audits and notes still link to those addresses.
+
 | Audited item | Decision and evidence |
 | --- | --- |
 | Original collateral UUID and licence revision backfills | Retired three functions left over from the earlier migration chain. The current initial migrations declare the final fields. Loans migration `0004` calls the same licence and media guards and imports none of the three backfills. Repository searches found no other caller. |
