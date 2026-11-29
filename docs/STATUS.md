@@ -299,6 +299,12 @@ The published draft head `c21bd503` passed 219 local workbook, history
 and restore checks on isolated PostgreSQL. The run covered retained
 media, custody, payment allocation and rollback on tampering.
 
+The published draft and production predecessor resolved identical ticket
+layouts and paper profiles on all eight retained registers. Stored
+references and hashes matched across 1,404 issued-document records.
+All 54 focused print and rendering tests passed. Physical print review
+remains open.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

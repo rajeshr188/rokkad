@@ -763,6 +763,21 @@ accepted writes after reopening remain separate acceptance items.
 
 ### Owner print and calculation review
 
+The published draft `c21bd503` and production predecessor `141bf44b`
+resolved identical ticket layouts and print profile definitions on the
+same retained clone. The comparison used the restricted PostgreSQL role
+in read-only mode and covered four JCL, two JSK and two Lakshmi registers.
+Their saved layout and print-profile assignments and paper geometry
+matched. Stored artifact references and hashes also matched across
+869 JCL, 533 JSK and two Lakshmi issued-document records.
+
+All 54 focused document, print-profile and overlay checks passed on
+the published draft. The earlier fictional original and corrected
+tickets rendered with the same A4 geometry. Visual inspection of the
+first page found the same printed number and visible signature spaces.
+The retained comparison checked stored hashes. Physical printing and
+reading the corresponding private-media bytes are still open.
+
 The local candidate preview at [port 8016](http://127.0.0.1:8016/) runs
 source `52f63451` on a separate copy of the existing owner-review
 database and media. Loans migrations `0130` through `0133` applied to
