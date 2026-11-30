@@ -282,6 +282,8 @@ def _directory_rows(workspace_id, selected, *, for_export=False):
         .select_related("borrower", "license", "series")
         .prefetch_related("series__number_sequences")
     )
+    if not for_export:
+        local = local.select_related("risk_snapshot")
     local = local.prefetch_related(
         Prefetch(
             "collateral_items",
