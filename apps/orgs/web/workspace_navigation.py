@@ -175,9 +175,7 @@ def workspace_dashboard(request, workspace_id):
     from apps.orgs.services.dashboard_views import dashboard_presentation
 
     try:
-        presentation = dashboard_presentation(
-            request.GET, role_name=access_context["role_name"]
-        )
+        presentation = dashboard_presentation(request.GET)
     except ValueError as exc:
         return HttpResponseBadRequest(str(exc))
     if (

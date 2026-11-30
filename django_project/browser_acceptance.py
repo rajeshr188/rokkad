@@ -2722,6 +2722,17 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         route.continue_()
 
                 page.route("**/*section=queues*", hold_queues)
+                page.goto(url.removesuffix("?view=today"), wait_until="networkidle")
+                expect(page.locator("#counter-search")).to_be_visible()
+                worklists = page.get_by_label("Payment worklists")
+                expect(
+                    worklists.get_by_role("link", name="Payments due today")
+                ).to_be_visible()
+                expect(
+                    worklists.get_by_role("link", name="Overdue payments")
+                ).to_be_visible()
+                expect(page.locator("[data-dashboard-section]")).to_have_count(0)
+                self.assertFalse(any("section=" in request for request in requests))
                 page.goto(url, wait_until="domcontentloaded")
                 expect(
                     page.get_by_role("button", name="Find loan / repayment", exact=True)
