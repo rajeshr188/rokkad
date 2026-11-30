@@ -31,21 +31,12 @@ from . import test_business_overview as business_fixtures
 
 
 class DashboardPresentationTests(SimpleTestCase):
-    def test_role_defaults_and_explicit_choice_do_not_create_roles(self):
-        for role in ("Owner", "Admin", "Superuser", "Viewer", "Staff"):
-            expected = (
-                "business" if role in ("Owner", "Admin", "Superuser") else "today"
-            )
+    def test_home_is_default_and_other_views_remain_selectable(self):
+        self.assertEqual(dashboard_presentation({})["dashboard_view"], "home")
+        for view in ("home", "today", "business", "risk"):
             self.assertEqual(
-                dashboard_presentation({}, role_name=role)["dashboard_view"], expected
+                dashboard_presentation({"view": view})["dashboard_view"], view
             )
-            for view in ("today", "business", "risk"):
-                self.assertEqual(
-                    dashboard_presentation({"view": view}, role_name=role)[
-                        "dashboard_view"
-                    ],
-                    view,
-                )
 
     def test_legacy_sections_and_queue_links_choose_the_right_view(self):
         for query, expected in (
@@ -55,7 +46,7 @@ class DashboardPresentationTests(SimpleTestCase):
             ({"queue": "draft"}, "today"),
         ):
             self.assertEqual(
-                dashboard_presentation(query, role_name="Owner")["dashboard_view"],
+                dashboard_presentation(query)["dashboard_view"],
                 expected,
             )
 
@@ -67,7 +58,7 @@ class DashboardPresentationTests(SimpleTestCase):
             {"view": "today", "section": "health"},
         ):
             with self.subTest(query=query), self.assertRaises(ValueError):
-                dashboard_presentation(query, role_name="Owner")
+                dashboard_presentation(query)
 
     def test_view_links_preserve_period_and_full_mode_but_drop_old_queue_and_page(self):
         result = dashboard_presentation(
@@ -79,8 +70,7 @@ class DashboardPresentationTests(SimpleTestCase):
                 "end": "2026-09-30",
                 "page": "4",
                 "queue": "draft",
-            },
-            role_name="Staff",
+            }
         )
         for tab in result["dashboard_tabs"]:
             query = parse_qs(tab["query"])
@@ -293,6 +283,12 @@ class DashboardHttpTests(WorkspaceTestCase):
                 "apps.tenant_apps.loans.selectors.dashboard_health.get_dashboard_risk_context"
             ) as risk,
         ):
+            for params in ({}, {"view": "home", "section": "full"}):
+                home = self.client.get(self.url, params)
+                self.assertContains(home, "Find a borrower or loan")
+                self.assertContains(home, "queue=due")
+                self.assertContains(home, "Overdue payments")
+                self.assertNotContains(home, "data-dashboard-section")
             for view, fragment in (
                 ("today", "queues"),
                 ("business", "overview"),
@@ -351,7 +347,7 @@ class DashboardHttpTests(WorkspaceTestCase):
         workspace_role_permissions(role, self.tenant).set([permission])
         self.client.force_login(viewer)
         response = self.client.get(self.url)
-        self.assertEqual(response.context["dashboard_view"], "today")
+        self.assertEqual(response.context["dashboard_view"], "home")
         self.assertContains(response, "Cashbook")
         self.assertContains(response, "Print pledge book")
         self.assertNotContains(response, "Release pledge")
