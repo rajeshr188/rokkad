@@ -210,6 +210,11 @@ review.
 
 ## Milestone C progress
 
+The standard Edit Loan and Print loan ticket routes were checked together
+on disposable PostgreSQL. Changing the principal from ₹480 to ₹470 issued
+a new PDF with the same ticket number and the corrected principal. The
+earlier document remained available byte for byte through its issue link.
+
 Current loan detail groups agreement editing, payment correction, release
 records and recent changes under More loan actions when available. A
 payment review shows the original date, receipt, allocation and the
