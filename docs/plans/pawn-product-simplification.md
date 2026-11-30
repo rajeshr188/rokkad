@@ -1106,8 +1106,13 @@ The server freed 331 MiB by removing two redundant encrypted runtime
 downloads after checking their protected off-server bytes. The installed
 backup policy remains in service. The follow-up implementation preserves
 the server's incomplete-upload reporting and passed 20 Linux retention
-tests. Operator activation remains pending. The 512 MiB journal cap awaits
-approval to archive 21 existing journal files into the private backup store.
+tests. Operator activation remains pending. On 30 November 2026, with owner
+approval, 21 archived production journal files (1,098,907,648 bytes) were
+encrypted and saved to Rokkad's private recovery bucket. A full download
+verified the encrypted object, and a local restore check with the owner key
+verified the inventory and every file hash without saving plaintext. The
+original journal fingerprints were confirmed. The active journal cap remains
+1 GiB. The proposed 512 MiB cap still awaits activation.
 
 The deployed release is ready for a supervised owner rehearsal. A paid
 pilot still needs the [review record](#review-record), including physical
