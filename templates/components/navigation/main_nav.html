@@ -29,21 +29,21 @@
     {% endif %}
 </ul>
 
-<form class="app-language d-flex ms-lg-3 mt-2 mt-lg-0" method="post" action="{% url 'set_language' %}">
+<form class="app-language dropdown ms-lg-3 mt-2 mt-lg-0" method="post" action="{% url 'set_language' %}" hx-boost="false" data-submit-guard="off">
     {% csrf_token %}
     {% get_available_languages as LANGUAGES %}
     {% get_current_language as LANGUAGE_CODE %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
-    <label for="navbar-language" class="visually-hidden">{% translate "Language" %}</label>
-    <select id="navbar-language" name="language" class="form-select form-select-sm" style="min-width: 7rem;">
+    {% get_language_info for LANGUAGE_CODE as current_language %}
+    <button id="navbar-language" class="btn btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <i class="bi bi-globe me-1" aria-hidden="true"></i><span class="visually-hidden">{% translate "Language" %} </span>{{ current_language.name_local }}
+    </button>
+    <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="navbar-language">
         {% get_language_info_list for LANGUAGES as languages %}
         {% for lang in languages %}
-        <option {% if lang.code == LANGUAGE_CODE %}selected{% endif %} value="{{ lang.code }}">
-            {{ lang.name_local }}
-        </option>
+        <li><button class="dropdown-item{% if lang.code == LANGUAGE_CODE %} active{% endif %}" type="submit" name="language" value="{{ lang.code }}" lang="{{ lang.code }}"{% if lang.code == LANGUAGE_CODE %} aria-current="true"{% endif %}>{{ lang.name_local }}</button></li>
         {% endfor %}
-    </select>
-    <button class="btn btn-sm btn-outline-secondary ms-2" type="submit" aria-label="{% translate 'Apply language' %}">{% translate "Apply" %}</button>
+    </ul>
 </form>
 {% endpartialdef %}
 

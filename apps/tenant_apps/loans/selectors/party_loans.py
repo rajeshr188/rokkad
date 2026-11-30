@@ -11,7 +11,18 @@ from django.utils import timezone
 from .party_history import PartyPawnLoanRow, get_party_pawn_loan_history_summary
 from .khata_summary import portfolio_summary, LIVE_STATES
 from .loan_summary import collateral_preview
-from apps.tenant_apps.loans.models import KhataCollateralItem, KhataOperation, PawnCollateralItem
+from .risk_portfolio import filter_non_performing_loans
+from apps.tenant_apps.loans.models import (
+    KhataCollateralItem,
+    KhataOperation,
+    PawnCollateralItem,
+    PawnLoan,
+)
+
+
+def count_party_non_performing_loans(party):
+    loans = PawnLoan.objects.filter(workspace_id=party.workspace_id, borrower=party)
+    return filter_non_performing_loans(loans, as_of_date=timezone.localdate()).count()
 
 
 def _with_collateral_previews(rows, *, workspace_id):

@@ -38,7 +38,6 @@
 .modern-nav.navbar .dropdown-item{padding:9px 12px;border-radius:7px;white-space:normal}
 .modern-nav.navbar .dropdown-item.active{background:#103f3a;color:#fff}
 .modern-nav.navbar .app-language{padding-left:16px;border-left:1px solid var(--rk-border);align-items:center}
-.modern-nav.navbar .app-language select{min-width:6rem!important;max-width:9rem;border-color:var(--rk-border);background-color:var(--rk-surface);font-size:.8rem;min-height:34px}
 .modern-nav.navbar .app-language .btn{min-height:34px;border-color:var(--rk-border);color:var(--rk-muted);font-size:.75rem}
 .modern-nav.navbar .app-language .btn:hover{background:#103f3a;color:#fff}
 .app-footer{background:var(--rk-subtle);border-top:1px solid var(--rk-border);color:var(--rk-muted);font-size:.78rem}

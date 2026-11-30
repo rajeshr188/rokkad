@@ -4,40 +4,46 @@
 {% block workspace_content %}
 {% counter_back as results_url %}
 <div class="container py-3" style="max-width: 1050px">
-  {% translate "Back to results" as back_text %}
-  {% include "loans/pawn/_loan_detail_navigation.html" with previous=series_navigation.previous following=series_navigation.next loan_detail_view="workspace_slug_loan_detail" fallback_back_text=back_text %}
-  <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+  {% include "loans/pawn/_loan_detail_navigation.html" with previous=series_navigation.previous following=series_navigation.next loan_detail_view="workspace_slug_loan_detail" %}
+  <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
     <div class="mw-100">
-      {% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id as borrower_url %}
-      {% translate "Borrower" as borrower_label %}
-      {% include "components/record_identity.html#heading" with title=loan.loan_number status=loan.get_state_display related_label=borrower_label related_name=loan.borrower.display_name related_url=borrower_url only %}
+      <div class="record-identity-title">
+        <div class="d-flex align-items-center gap-1">
+          <h1 class="mb-0 text-break">{{ loan.loan_number }}</h1>
+          {% if loan.loan_number %}
+            {% if issuance_cancellation %}{% translate "View original issued ticket" as print_label %}{% else %}{% translate "Print loan ticket" as print_label %}{% endif %}
+            <a class="btn loan-ticket-print" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}" target="_blank" rel="noopener" hx-boost="false" aria-label="{{ print_label }}" title="{{ print_label }}"><i class="bi bi-printer" aria-hidden="true"></i></a>
+          {% endif %}
+        </div>
+        <span class="badge text-bg-secondary">{{ loan.get_state_display }}</span>
+      </div>
       <p class="text-body-secondary mt-1 mb-0"><time datetime="{{ loan.loan_date|date:'Y-m-d' }}">{{ loan.loan_date|date:"d/m/Y" }}</time> &middot; {{ loan.series.pawn_display_name }}</p>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-      {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="btn btn-primary" href="{% counter_link '?tab=payments&action=payment#payment-action' %}">Record payment</a>{% endif %}
-      {% if loan.state == 'ACTIVE' and can_close %}<a class="btn {% if can_record_payment %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% counter_link '?tab=payments&action=close#close-action' %}">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
-      {% if loan.loan_number %}
-        {% if not issuance_cancellation %}{% include "loans/pawn/_ticket_preview_action.html" %}{% endif %}
-        <a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">{% if issuance_cancellation %}View original issued ticket{% else %}<i class="bi bi-printer" aria-hidden="true"></i> Print loan ticket{% endif %}</a>
-      {% endif %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mw-100">
+      {% partialdef servicing_actions %}
+        {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="{% if in_menu %}dropdown-item text-wrap{% else %}btn btn-primary{% endif %}" href="{% counter_link '?tab=payments&action=payment#payment-action' %}">Record payment</a>{% endif %}
+        {% if loan.state == 'ACTIVE' and can_close %}<a class="{% if in_menu %}dropdown-item text-wrap{% elif can_record_payment %}btn btn-outline-primary{% else %}btn btn-primary{% endif %}" href="{% counter_link '?tab=payments&action=close#close-action' %}">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
+      {% endpartialdef %}
+      <div class="d-none d-md-flex flex-wrap gap-2">{% partial servicing_actions %}</div>
+      <div id="loan-more-actions" class="dropdown">
+        <button id="loan-actions-toggle" class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="d-md-none">{% translate "Loan actions" %}</span><span class="d-none d-md-inline">{% translate "More loan actions" %}</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-md-end shadow-sm" aria-labelledby="loan-actions-toggle">
+          <div class="d-md-none">{% with in_menu=True %}{% partial servicing_actions %}{% endwith %}</div>
+          {% if loan.state == 'ACTIVE' and can_confirm_interest %}<a class="dropdown-item text-wrap" href="{% counter_url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Edit Loan</a>{% endif %}
+          {% if can_correct_payments %}<a class="dropdown-item text-wrap" href="{% counter_link '?tab=payments&action=correct-payment#payments' %}">Correct a payment</a>{% endif %}
+          {% if can_cancel_issuance %}<a class="dropdown-item text-wrap" href="{% counter_url 'workspace_loans:current_state_cancel_issuance' request.workspace.slug loan.pk %}">Cancel mistaken issuance</a>{% endif %}
+          {% if releases %}<a class="dropdown-item text-wrap" href="{% counter_link '?tab=documents#release-records' %}">Review release records</a>{% endif %}
+          <a class="dropdown-item text-wrap" href="{% counter_link '?tab=documents&action=history#change-history' %}">View changes</a>
+          {% if can_renew %}<a class="dropdown-item text-wrap" href="{% counter_url 'workspace_loans:pawn_loan_renew' request.workspace.slug loan.pk %}">Renew with a top-up</a>{% endif %}
+          {% if loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall %}<form method="post" target="_blank" hx-boost="false" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}">{% csrf_token %}<input type="hidden" name="loans" value="{{ loan.pk }}"><button type="submit" name="action" value="reminders" class="dropdown-item text-wrap">Print reminder</button></form>{% endif %}
+          {% if can_print_second_reminder %}{% include "loans/pawn/_second_reminder_action.html" with button_class="dropdown-item text-wrap" %}{% endif %}
+        </div>
+      </div>
     </div>
   </header>
   {% if issuance_cancellation %}<p class="alert alert-warning">This issuance was cancelled. No payout or pledge took place. The ticket number remains reserved. {{ issuance_cancellation.reason }}</p>{% endif %}
-  {% if loan.state == 'ACTIVE' and can_confirm_interest or can_correct_payments or releases or can_renew or loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall or can_print_second_reminder %}
-  <details class="mb-3" id="loan-more-actions">
-    <summary>More loan actions</summary>
-    <div class="d-flex flex-wrap gap-2 mt-2">
-      {% if loan.state == 'ACTIVE' and can_confirm_interest %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Edit Loan</a>{% endif %}
-      {% if can_correct_payments %}<a class="btn btn-outline-secondary" href="{% counter_link '?tab=payments&action=correct-payment#payments' %}">Correct a payment</a>{% endif %}
-      {% if can_cancel_issuance %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:current_state_cancel_issuance' request.workspace.slug loan.pk %}">Cancel mistaken issuance</a>{% endif %}
-      {% if releases %}<a class="btn btn-outline-secondary" href="{% counter_link '?tab=documents#release-records' %}">Review release records</a>{% endif %}
-      <a class="btn btn-outline-secondary" href="{% counter_link '?tab=documents&action=history#change-history' %}">View changes</a>
-      {% if can_renew %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:pawn_loan_renew' request.workspace.slug loan.pk %}">Renew with a top-up</a>{% endif %}
-      {% if loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall %}<form method="post" target="_blank" hx-boost="false" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}">{% csrf_token %}<input type="hidden" name="loans" value="{{ loan.pk }}"><button type="submit" name="action" value="reminders" class="btn btn-outline-secondary">Print reminder</button></form>{% endif %}
-      {% if can_print_second_reminder %}{% include "loans/pawn/_second_reminder_action.html" with button_class="btn btn-outline-secondary" %}{% endif %}
-    </div>
-  </details>
-  {% endif %}
   {% if auction_shortfall and balance.total_due %}
   <p class="alert alert-warning">Collateral sold at auction. Remaining debt ₹{{ balance.total_due|indian_money }} can be recorded through Payments.</p>
   {% endif %}
@@ -99,11 +105,31 @@
     {% for key,label in tabs %}{% querystring tab=key action=None as tab_url %}<a class="nav-link{% if active_tab == key %} active{% endif %}" {% if active_tab == key %}aria-current="page"{% endif %} href="{{ tab_url }}">{{ label }}</a>{% endfor %}
   </nav>
   <div {% if active_tab != 'overview' %}hidden{% endif %}>
-  <section class="card mb-4" aria-labelledby="amount-due-heading">
-    <div class="card-body">
+  <div class="row g-3 mb-4">
+    <section class="col-md-6" aria-labelledby="borrower-heading"><div class="card card-body h-100">
+      <h2 class="h6 text-body-secondary" id="borrower-heading">{% translate "Borrower" %}</h2>
+      {% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id as borrower_url %}
+      <div class="d-flex align-items-start gap-3 mb-3">
+        {% if loan.borrower.profile_photo %}
+          <img class="rounded-circle object-fit-cover border flex-shrink-0" width="72" height="72" src="{% url 'workspace_party:party_photo' request.workspace.slug loan.borrower_id %}" alt="{{ loan.borrower.display_name }}">
+        {% endif %}
+        <div class="text-break">
+          <a class="h5 d-inline-block mb-1" href="{{ borrower_url }}">{{ loan.borrower.display_name }}</a>
+          {% if loan.borrower.party_code %}<div class="small text-body-secondary">{{ loan.borrower.party_code }}</div>{% endif %}
+          {% if borrower_identity.phone %}<div><a href="tel:{{ borrower_identity.phone }}">{{ borrower_identity.phone }}</a></div>{% endif %}
+          {% if borrower_identity.address %}<div class="text-body-secondary">{{ borrower_identity.address }}</div>{% endif %}
+        </div>
+      </div>
+      {% include "loans/current_state/_borrower_details.html" %}
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ borrower_url }}?tab=loans"><i class="bi bi-clock-history" aria-hidden="true"></i> {% translate "Loan history" %}</a>
+        {% if can_edit_borrower %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'workspace_slug_party_update' request.workspace.slug loan.borrower_id %}"><i class="bi bi-pencil" aria-hidden="true"></i> {% translate "Edit borrower" %}</a>{% endif %}
+      </div>
+    </div></section>
+    <section class="col-md-6" aria-labelledby="amount-due-heading"><div class="card card-body h-100">
       <h2 class="h6 text-body-secondary" id="amount-due-heading">Total recorded due</h2>
       <p class="fs-3 fw-semibold mb-3">&#8377;{{ balance.total_due|indian_money }}</p>
-      <dl class="row row-cols-2 row-cols-md-4 mb-0">
+      <dl class="row row-cols-2 mb-0">
         <div class="col"><dt>Principal</dt><dd>&#8377;{{ balance.principal_outstanding|indian_money }}</dd></div>
         <div class="col"><dt>Interest</dt><dd>&#8377;{{ balance.interest_outstanding|indian_money }}</dd></div>
         <div class="col"><dt>Fees</dt><dd>&#8377;{{ balance.fees_outstanding|indian_money }}</dd></div>
@@ -111,29 +137,8 @@
       </dl>
       {% if loan.state == 'ACTIVE' and balance.total_due %}<a href="{% counter_link '?tab=payments&action=payoff#payoff-action' %}">Check payoff for a date</a>
       {% elif loan.state == 'ACTIVE' and can_close %}<p class="small mb-0">Balance cleared. Collateral is still in the vault.</p>{% endif %}
-    </div>
-  </section>
-  <div class="row g-3 mb-4">
-    <section class="col-lg-6" aria-labelledby="borrower-heading"><div class="card card-body h-100">
-      <h2 class="h5" id="borrower-heading">Borrower</h2>
-      <div class="d-flex align-items-start gap-3 mb-3">
-        {% if loan.borrower.profile_photo %}
-          <img class="rounded-circle object-fit-cover border" width="72" height="72" src="{% url 'workspace_party:party_photo' request.workspace.slug loan.borrower_id %}" alt="{{ loan.borrower.display_name }}">
-        {% endif %}
-        <div>
-          <p class="fw-semibold mb-1">{{ loan.borrower.display_name }}{% if loan.borrower.party_code %} &middot; {{ loan.borrower.party_code }}{% endif %}</p>
-          {% if borrower_identity.phone %}<div><a href="tel:{{ borrower_identity.phone }}">{{ borrower_identity.phone }}</a></div>{% endif %}
-          {% if borrower_identity.address %}<div class="text-body-secondary">{{ borrower_identity.address }}</div>{% endif %}
-        </div>
-      </div>
-      {% include "loans/current_state/_borrower_details.html" %}
-      <div class="d-flex flex-wrap gap-2 mt-auto">
-        <a class="btn btn-sm btn-outline-primary" href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}">View borrower</a>
-        {% if can_edit_borrower %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'workspace_slug_party_update' request.workspace.slug loan.borrower_id %}">Edit borrower</a>{% endif %}
-        <a class="btn btn-sm btn-outline-secondary" href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}?tab=loans">Borrower loan history</a>
-      </div>
     </div></section>
-    <section class="col-lg-6" aria-labelledby="agreement-heading"><div class="card card-body h-100">
+    <section class="col-12" aria-labelledby="agreement-heading"><div class="card card-body">
       <h2 class="h5" id="agreement-heading">Loan agreement</h2>
       <dl class="row mb-0">
         <dt class="col-sm-5">Loan date</dt><dd class="col-sm-7"><time datetime="{{ loan.loan_date|date:'Y-m-d' }}">{{ loan.loan_date|date:'d/m/Y' }}</time></dd>
@@ -216,7 +221,6 @@
         </div>
       </section>
       {% endif %}
-      {% if loan.loan_number %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">{% if issuance_cancellation %}View original issued ticket{% else %}Loan ticket{% endif %}</a>{% endif %}
       {% if issued_tickets %}
       <details class="mt-3">
         <summary>Previously issued loan tickets</summary>

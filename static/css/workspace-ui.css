@@ -67,6 +67,10 @@
 .is-treemap .borrower-treemap-link:hover,.is-treemap .borrower-treemap-link:focus-visible{outline:2px solid var(--rk-link);z-index:1}
 .is-treemap .borrower-treemap-name,.is-treemap .borrower-treemap-count{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:575px){.borrower-treemap-items.is-treemap{aspect-ratio:1/1}}
+.loan-ticket-print{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:2.75rem;height:2.75rem;min-height:0;padding:0;color:var(--bs-secondary-color);border-color:transparent}
+.loan-ticket-print:hover,.loan-ticket-print:focus-visible{color:var(--rk-link);background-color:var(--rk-accent-bg)}
+.loan-ticket-print:focus-visible{outline:2px solid var(--rk-link);outline-offset:2px}
+#loan-more-actions .dropdown-menu{--bs-dropdown-min-width:min(14rem,calc(100vw - 2rem))}
 .record-identity-related{display:grid;min-width:0;line-height:1.25}
 .record-identity-related a{color:var(--rk-link);font-size:1.125rem;font-weight:650;overflow-wrap:anywhere}
 .app-eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:var(--rk-muted);font-weight:650}

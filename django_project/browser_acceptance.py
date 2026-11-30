@@ -933,6 +933,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         from apps.tenancy.context import workspace_context
         from apps.tenant_apps.loans.models import LoanEntryPreference, PawnLoan
         from apps.tenant_apps.party.models import Party
+        from scripts.browser_fixtures import bootstrap_assets
 
         with workspace_context(self.workspace.pk):
             LoanEntryPreference.objects.update_or_create(
@@ -963,6 +964,14 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             ) as browser,
         ):
             context = browser.new_context(viewport={"width": width, "height": height})
+            bootstrap = bootstrap_assets()
+            context.route(
+                "https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/**",
+                lambda route: route.fulfill(
+                    path=bootstrap[route.request.url.rsplit("/", 1)[-1]],
+                    headers={"Access-Control-Allow-Origin": "*"},
+                ),
+            )
             context.add_cookies(
                 [
                     {
@@ -998,6 +1007,16 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     kwargs={"workspace_slug": self.workspace.slug},
                 )
                 page.goto(url + f"?series={self.series.pk}&party={borrower.pk}")
+                if width >= 992:
+                    original_url = page.url
+                    language = page.locator("#navbar-language")
+                    language.click()
+                    page.locator('.app-language button[value="hi"]').click()
+                    expect(page.locator("html")).to_have_attribute("lang", "hi")
+                    expect(page).to_have_url(original_url)
+                    language.click()
+                    page.locator('.app-language button[value="en"]').click()
+                    expect(page.locator("html")).to_have_attribute("lang", "en")
                 expect(
                     page.get_by_role("button", name="Save Loan", exact=True)
                 ).to_be_visible()
@@ -1029,11 +1048,17 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.get_by_role("button", name="Save Loan", exact=True).click()
                 ticket = page.get_by_role("link", name="Print loan ticket")
                 expect(ticket).to_be_visible()
-                identity = page.locator(".record-identity")
+                identity = page.locator(".record-identity-title")
                 expect(identity.get_by_role("heading", level=1)).to_be_visible()
                 expect(
-                    identity.get_by_role("link", name=borrower.display_name, exact=True)
+                    identity.get_by_role("link", name="Print loan ticket")
                 ).to_be_visible()
+                expect(
+                    identity.get_by_role("link", name=borrower.display_name, exact=True)
+                ).to_have_count(0)
+                expect(
+                    page.get_by_role("link", name="Preview loan ticket")
+                ).to_have_count(0)
                 second_reminder = page.get_by_role(
                     "button",
                     name="Print second reminder",
@@ -1041,20 +1066,25 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     include_hidden=True,
                 )
                 expect(second_reminder).to_be_hidden()
-                more_actions = page.get_by_text("More loan actions", exact=True)
+                more_actions = page.locator("#loan-actions-toggle")
+                payment_action = page.locator("header").get_by_role(
+                    "link", name="Record payment", exact=True
+                )
+                release_action = page.locator("header").get_by_role(
+                    "link", name="Collect and release", exact=True
+                )
+                if width < 768:
+                    expect(payment_action).to_be_hidden()
+                    expect(release_action).to_be_hidden()
+                else:
+                    expect(payment_action).to_be_visible()
+                    expect(release_action).to_be_visible()
                 more_actions.click()
                 expect(second_reminder).to_be_visible()
+                expect(payment_action).to_be_visible()
+                expect(release_action).to_be_visible()
                 more_actions.click()
-                preview_ticket = page.get_by_role("link", name="Preview loan ticket")
-                expect(preview_ticket).to_be_visible()
-                preview_url = preview_ticket.get_attribute("href")
-                with fitz.open(stream=read_pdf(preview_url), filetype="pdf") as preview:
-                    self.assertIn(
-                        "PREVIEW / NOT AN OFFICIAL ISSUE", preview[0].get_text()
-                    )
-                    preview[0].get_pixmap().save(artifacts / "02-ticket-preview.png")
                 issued_ticket = read_pdf(ticket.get_attribute("href"))
-                self.assertEqual(read_pdf(preview_url), issued_ticket)
                 with fitz.open(stream=issued_ticket, filetype="pdf") as document:
                     self.assertEqual(len(document), 2)
                     for number, copy in enumerate(("Original", "Duplicate")):
@@ -1122,7 +1152,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 capture("02a-collateral-camera-photo")
                 tabs.get_by_role("link", name="Overview", exact=True).click()
 
-                page.get_by_text("More loan actions", exact=True).click()
+                more_actions.click()
                 page.get_by_role("link", name="Cancel mistaken issuance").click()
                 expect(
                     page.get_by_role("heading", name="After cancellation")
@@ -1135,7 +1165,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 capture("02a-review-issuance-cancellation")
                 page.get_by_role("link", name="Keep loan", exact=True).click()
 
-                page.get_by_text("More loan actions", exact=True).click()
+                more_actions.click()
                 page.get_by_role("link", name="Edit Loan", exact=True).click()
                 page.locator('[name="collateral-0-description"]').fill(
                     "Fictional gold bracelet"
@@ -1188,9 +1218,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 self.assertTrue(kept_search)
                 capture("02-payoff-result")
 
-                page.get_by_role(
-                    "link", name="Record payment", exact=True
-                ).first.click()
+                if width < 768:
+                    more_actions.click()
+                payment_action.click()
                 page.locator('[name="payment-paid_by"]').fill(
                     "Counter journey borrower"
                 )
@@ -1237,7 +1267,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 issued_receipt = read_pdf(receipt.get_attribute("href"))
                 capture("03-payment-recorded")
 
-                page.get_by_text("More loan actions", exact=True).click()
+                more_actions.click()
                 page.get_by_role("link", name="Correct a payment", exact=True).click()
                 page.get_by_role("link", name="Review correction", exact=True).click()
                 expect(
@@ -1267,7 +1297,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 with fitz.open(stream=replacement_receipt, filetype="pdf") as document:
                     self.assertIn("Amount received\nINR 100", document[0].get_text())
 
-                page.get_by_role("link", name="Collect and release", exact=True).click()
+                if width < 768:
+                    more_actions.click()
+                release_action.click()
                 confirmation = page.locator(
                     '[name="close-borrower_handover_confirmed"]'
                 )

@@ -261,6 +261,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(detail, "Back to results")
         self.assertContains(detail, "More loan actions")
         self.assertNotContains(detail, "Recommended next action")
+        dashboard_url = reverse("workspace_slug_dashboard", args=[slug])
+        direct_detail = client.get(counter_target, {"return_to": dashboard_url})
+        self.assertContains(direct_detail, "Back to loans")
+        self.assertContains(direct_detail, f'href="{list_url}"')
         payment = client.get(
             counter_target,
             {
@@ -3136,6 +3140,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         client = self.make_workspace_client()
         client.force_login(self.actor)
         url = reverse("workspace_slug_loan_list", args=[self.tenant.slug])
+        borrower_url = reverse(
+            "workspace_slug_party_detail", args=[self.tenant.slug, loan.borrower_id]
+        )
         provenance = {
             "calculation_contract": SNAPSHOT_CONTRACT,
             "financial": {
@@ -3189,6 +3196,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     [row["loan"].pk for row in response.context["directory_rows"]],
                     [loan.pk] if expected else [],
                 )
+                borrower_profile = client.get(borrower_url)
+                self.assertEqual(
+                    borrower_profile.context["non_performing_loan_count"], int(expected)
+                )
+                if expected:
+                    self.assertContains(
+                        borrower_profile,
+                        f"{url}?borrower={loan.borrower_id}&amp;performance=non_performing",
+                    )
                 directory = client.get(url, {"q": loan.loan_number, "amounts": "0"})
                 has_current_ltv = (
                     value is not None and status == "CURRENT" and day == self.today
