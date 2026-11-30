@@ -891,8 +891,8 @@ rendered return time fits on one line.
 2. Check that the original ₹500 principal and ₹100 payment leave ₹400
    outstanding. Open the payment receipt and review the settlement and
    handover on the loan. Confirm the fictional handover to generate its
-   release memo, or use the release memo from the correction sample.
-3. Print the ticket, payment receipt and release memo using the printer,
+   Form H receipt, or use the completed release from the correction sample.
+3. Print the ticket, payment receipt and Form H using the printer,
    stock and scaling used at the counter. Check the margins, signature
    space and legibility of the ticket number, business date and amounts.
 4. Compare the [correction sample](../domain/pawn-mvp-calculation-review.md#candidate-counter-sample-for-owner-review)
@@ -1003,8 +1003,8 @@ and the counter and directory JavaScript checks. Formatting commit
 `e468002d` preserves identical Python syntax trees in all 47 files it
 touches. Hosted verification and owner acceptance are tracked separately.
 
-[Draft PR #65](https://github.com/rajeshr188/rokkad/pull/65) targets
-`main` at candidate head `423ef14c`. The
+[PR #65](https://github.com/rajeshr188/rokkad/pull/65) targets `main`.
+Earlier draft head `423ef14c` preserved the initial integration evidence. The
 [first hosted run](https://github.com/rajeshr188/rokkad/actions/runs/46215833132)
 on `c21bd503` and the
 [run on `0553bba0`](https://github.com/rajeshr188/rokkad/actions/runs/46218110743)
@@ -1014,9 +1014,7 @@ and the [run on `423ef14c`](https://github.com/rajeshr188/rokkad/actions/runs/46
 reported the same account payment or spending-limit restriction. Local
 selection requires eight database jobs and browser checks for this
 diff. The local integration run passed all 75 JavaScript checks and
-121 of 127 Python operator and CI checks, with six skipped. Keep the
-draft open for exact-head hosted verification when Actions access
-is restored.
+121 of 127 Python operator and CI checks, with six skipped.
 
 The 30 November release review ran 115 Django checks on disposable PostgreSQL.
 Seven owner journeys still expected the retired release-memo button. After
@@ -1026,6 +1024,13 @@ run. Nineteen backup retention checks passed in a Linux container. Production
 preflight verified 12.1 GiB of free space and the existing recovery coverage.
 The smaller journal cap requires verified custody of the affected archives
 before activation.
+
+[The first full hosted run on `1ffe2275`](https://github.com/rajeshr188/rokkad/actions/runs/46400836490)
+passed Python quality, portability, rates and boundary checks. Its billing
+suite found that the landing page omitted annual pricing when the offer was
+public. The foundation suite's JavaScript test lacked the focus behavior
+provided by a browser button. The annual-offer visibility test and all 69
+JavaScript checks passed locally after those corrections.
 
 The candidate is ready for a supervised owner rehearsal. A paid pilot
 still needs an observed operator run, physical print review, statutory
@@ -1040,7 +1045,7 @@ The evidence below supports comparison during owner review.
 | Loan editing and corrections | 6/10 | Counter journeys exercised the balance review, retained voided receipt, replacement payment and release. A separate restore preserved issuance cancellation and release reversal evidence. | Owner reviews the amounts, documents and correction steps. |
 | Statutory readiness | 6/10 | Form E, the cash daybook, release documentation and the statutory guide identify recorded amounts, unconfirmed earlier cash and external steps. | A qualified reviewer confirms applicability and the procedures used at each licensed location. |
 | First-time onboarding | 7/10 | Desktop and mobile Chromium journeys started a free trial, set up the register and issued the first ticket. | An owner completes the same sequence without coaching and records elapsed time, attempts and assistance. |
-| Counter operations | 8/10 | Desktop and mobile runs measured payment, correction and release actions. The integrated run also covered historical entry and bulk release. | Observe a staff operator and check physical ticket and memo output on the intended printers. |
+| Counter operations | 8/10 | Desktop and mobile runs measured payment, correction and release actions. The integrated run also covered historical entry and bulk release. | Observe a staff operator and check physical ticket and Form H output on the intended printers. |
 | Lending terms and settings | 8/10 | The setup shows where effective values come from. Targeted checks verified clearing an individual override and retaining earlier terms. | Confirm the shown defaults and accepted calculations against the operating rules and sample prints. |
 | Pawn lending functionality | 8/10 | Integrated and targeted checks covered normal servicing, historical entry, repayment, custody, correction and auction evidence. | Review exceptional claimant, auction and filing handoffs with the relevant operators. |
 | Monitoring and reporting | 8/10 | Corrected release reconciled across reports and workbook. Monthly reports reconciled 5,000 active and 10,000 historical rows. A restricted two-worker monitoring wave refreshed all 2,000 active loans while foreground work continued. | Verify sustained performance and freshness at the intended operating scale. |

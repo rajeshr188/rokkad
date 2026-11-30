@@ -73,7 +73,7 @@
       <a href="{% url 'contact' %}" class="btn btn-outline-secondary btn-lg">Talk to us</a>
     </div>
     <p class="small text-body-secondary mt-3 mb-0">No automatic charge. {% if public_monthly_available %}Paid subscriptions are available from Workspace billing after the trial.{% else %}Paid subscriptions are not available yet.{% endif %} <a href="{% url 'pricing' %}">See pricing</a>.</p>
-    {% if public_annual_available %}<p class="small text-body-secondary mt-2 mb-0"><a href="{% url 'pricing' %}">See the annual prepayment option</a>.</p>{% endif %}
+    {% if public_annual_available %}<p class="small text-body-secondary mt-2 mb-0">Annual prepayment is &#8377;14,990 per Workspace for 12 months. <a href="{% url 'pricing' %}">See annual pricing</a>.</p>{% endif %}
   </div>
 </section>
 {% endblock %}
