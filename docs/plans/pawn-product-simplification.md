@@ -857,13 +857,12 @@ first page found the same printed number and visible signature spaces.
 The retained comparison checked stored hashes. Physical printing and
 reading the corresponding private-media bytes are still open.
 
-The [owner preview on port 8017](http://127.0.0.1:8017/) serves the
-published draft `423ef14c` on the isolated owner-review database
-and media copy. The schema matches through Loans `0133`. Authenticated HTTP checks
-opened the fictional sample loan and verified that an old New Loan link
-with an unavailable register gives the register prompt. Use the same
-local review account to sign in. Port 8016 continues to serve `52f63451`
-with its existing sessions.
+The [owner preview on port 8017](http://127.0.0.1:8017/) serves the local
+ticket-preview checkpoint `759cb89f` on the isolated owner-review database.
+The sign-in route responded on 30 November. Earlier authenticated checks on
+`423ef14c` opened the fictional loan and verified the register prompt for an
+old link. Production serves `d7292de3`. Use the local review account for any
+practice operation that saves a record.
 
 The [calculation review](../domain/pawn-mvp-calculation-review.md#candidate-counter-sample-for-owner-review)
 now includes the amounts and printed records from the exact candidate
@@ -909,6 +908,20 @@ date or format against its source before considering a numbering change.
 The [statutory traceability guide](../domain/pawn-mvp-statutory-traceability.md)
 lists the questions for the qualified reviewer. Recovery needs a
 database and private-media pair from the same production-shaped checkpoint.
+
+#### Review record
+
+Record each result as accepted or needs changes. Include the workspace or
+fixture, reviewer, date and the evidence or issue. Keep customer details in
+the workspace or private review record.
+
+| Review | What to record |
+| --- | --- |
+| First use and counter operation | Have an owner start a trial, finish business setup and issue the first ticket. Have a staff operator find an existing loan, check payoff, record a payment correction and release a pledge in the fictional workspace. Record elapsed time, prompts that required help and whether the amounts reconcile. |
+| Counter prints and calculations | Record one result per printer and stock used for JCL and JSK, plus Lakshmi if it uses a different setup. Check a loan ticket, payment receipt and Form H at the usual scale. Compare the amount on each document with the settled balance and the daybook. Record any clipping, unclear fields or mismatched amounts. |
+| Paper registers | Record findings for the seven flagged registers in [Milestone E](#milestone-e-progress). For the first pilot register, compare the latest paper ticket and proposed next number before changing the numbering mode. |
+| Statutory procedures | Record the qualified reviewer's source, effective date and finding for each open row in the [traceability guide](../domain/pawn-mvp-statutory-traceability.md). Record the operating procedure and responsible person for each licensed location. |
+| Paired recovery | Record the matched capture identifiers, archive digests and isolated restore result. The [paired recovery evidence](#migration-and-paired-recovery) identifies the remaining production-shaped database and private-media check. |
 
 ### Trial, billing and account access verification
 
@@ -1062,15 +1075,15 @@ the server's incomplete-upload reporting and passed 20 Linux retention
 tests. Operator activation remains pending. The 512 MiB journal cap awaits
 approval to archive 21 existing journal files into the private backup store.
 
-The candidate is ready for a supervised owner rehearsal. A paid pilot
-still needs an observed operator run, physical print review, statutory
-review, and recovery using a matched production-shaped database and
-private-media backup. The starting ratings are the owner's assessment.
-The evidence below supports comparison during owner review.
+The deployed release is ready for a supervised owner rehearsal. A paid
+pilot still needs the [review record](#review-record), including physical
+prints, statutory review and matched recovery. The starting ratings are
+the owner's assessment. The comparison below uses measured changes and
+keeps post-release scores open for the owner review.
 
 | Area | Starting rating | Candidate evidence | Open acceptance |
 | --- | ---: | --- | --- |
-| Repository maintainability | 5/10 | The release-memo walkthrough traced both layouts to the same formatter and removed a repeated projection. The candidate at `d0c68a1c` has 1,365 tracked docs and 876 Loans files, compared with 1,363 and 872 at the starting baseline. | Resolve the retained Git and documentation inventory. |
+| Repository maintainability | 5/10 | The release-memo walkthrough traced both layouts to the same formatter and removed a repeated projection. Git tree counts rose from 1,363 to 1,365 tracked documentation files and from 872 to 877 Loans files between `4e90e0f1` and deployed source `d7292de3`. | Resolve the retained Git and documentation inventory. |
 | Architectural simplicity | 5/10 | The ordinary workflow map identifies the origination, servicing, closure and recorded-balance paths. The released-loan correction was reconciled across the daybook, Monitoring and workbook. | Verify the remaining compatibility callers and their recovery cases before retirement. |
 | Loan editing and corrections | 6/10 | Counter journeys exercised the balance review, retained voided receipt, replacement payment and release. A separate restore preserved issuance cancellation and release reversal evidence. | Owner reviews the amounts, documents and correction steps. |
 | Statutory readiness | 6/10 | Form E, the cash daybook, release documentation and the statutory guide identify recorded amounts, unconfirmed earlier cash and external steps. | A qualified reviewer confirms applicability and the procedures used at each licensed location. |
@@ -1079,5 +1092,5 @@ The evidence below supports comparison during owner review.
 | Lending terms and settings | 8/10 | The setup shows where effective values come from. Targeted checks verified clearing an individual override and retaining earlier terms. | Confirm the shown defaults and accepted calculations against the operating rules and sample prints. |
 | Pawn lending functionality | 8/10 | Integrated and targeted checks covered normal servicing, historical entry, repayment, custody, correction and auction evidence. | Review exceptional claimant, auction and filing handoffs with the relevant operators. |
 | Monitoring and reporting | 8/10 | Corrected release reconciled across reports and workbook. Monthly reports reconciled 5,000 active and 10,000 historical rows. A restricted two-worker monitoring wave refreshed all 2,000 active loans while foreground work continued. | Verify sustained performance and freshness at the intended operating scale. |
-| Data portability and recovery | 8/10 | Workbook exchange, fictional paired recovery and a fictional pre-reopen rollback to the earlier source passed. A retained three-Workspace clone also passed migration fingerprints. | Restore a matching production-shaped backup and verify the recovery point against the release artifacts. |
+| Data portability and recovery | 8/10 | Workbook exchange and fictional paired recovery passed. The production database backup passed isolated forward migration and rollback with seven matching fingerprints. Owner-key recovery verified the exact deployed runtime, and the post-switch backup finished with health `OK`. | Restore a matched production-shaped database and private-media pair and verify the referenced documents against their saved bytes. |
 | Loan numbering | 9/10 | Targeted checks covered concurrent issue and earlier insertion. The converted-register journey preserved a reprint and the retained migration preserved recorded references. | Reconcile seven retained registers with their paper books and confirm the physical ticket samples. |
