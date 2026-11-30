@@ -623,7 +623,7 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         request = RequestFactory().get("/", {"amend_monitoring": self.policy.pk})
         request.user, request.workspace = self.actor, self.tenant
         page = pawn_economics_setup(request)
-        self.assertContains(page, "Proposed warning levels")
+        self.assertContains(page, "Collateral valuation and LTV warnings")
         self.assertContains(
             page, "These values are saved only after preview and confirmation."
         )

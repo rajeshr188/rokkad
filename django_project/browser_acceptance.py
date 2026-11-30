@@ -232,6 +232,17 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             expect(gold_rate).to_have_value("")
             expect(gold_rate).to_be_focused()
             capture("03b-register-defaults")
+            register_id = page.locator('[name="series"]').input_value()
+            page.get_by_role(
+                "link", name="Existing loan monitoring", exact=True
+            ).click()
+            expect(page.locator('[name="series"]')).to_have_value(register_id)
+            expect(
+                page.get_by_role("heading", name=re.compile(r"Rules in effect today"))
+            ).to_be_visible()
+            capture("03b-register-monitoring")
+            page.get_by_role("link", name="New loan defaults", exact=True).click()
+            expect(register_defaults).to_be_visible()
             defaults.click()
             expect(lending_tab).to_have_attribute("aria-current", "step")
             page.get_by_text(

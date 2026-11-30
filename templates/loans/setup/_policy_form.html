@@ -3,10 +3,12 @@
 {% for field in form.hidden_fields %}{{ field }}{% endfor %}
 {% for section in form.sections %}
 {% if form.prefix == "configuration" and forloop.counter > 3 %}<details class="mb-3" {% if section.expanded %}open{% endif %}><summary>{{ section.title }}</summary>{% endif %}
+{% if form.prefix == "monitoring" and forloop.last %}<details class="mb-3" {% if section.expanded %}open{% endif %}><summary>{% translate "More monitoring settings" %}</summary><p class="small text-body-secondary mt-2">{% translate "Operational grace comes from each loan's frozen product or accepted opening agreement." %}</p>{% endif %}
 <fieldset class="mb-3 border-bottom pb-2">
   <legend class="h6">{{ section.title }}</legend>
   <div class="row g-3">{% for field in section.fields %}<div class="col-md-6" data-policy-field="{{ field.name }}">{% include "components/forms/accessible.html#field" %}</div>{% endfor %}</div>
 </fieldset>
 {% if form.prefix == "configuration" and forloop.counter > 3 %}</details>{% endif %}
+{% if form.prefix == "monitoring" and forloop.last %}</details>{% endif %}
 {% endfor %}
 {% endpartialdef %}

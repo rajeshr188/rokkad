@@ -172,6 +172,90 @@ class SetupPresentationTests(WorkspaceTestCase):
             self.client.get(self.path, {"amend_monitoring": "invalid"}).status_code, 404
         )
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["setup-presentation"],
+    )
+    def test_new_lending_and_monitoring_show_effective_register_rules(self):
+        licence = fixtures.create_license(
+            workspace=self.tenant,
+            name="Main licence",
+            license_number="MAIN",
+            issued_on=date(2026, 1, 1),
+            expires_on=date(2028, 1, 1),
+            actor=self.owner,
+        )
+        register = m.LoanSeries.objects.create(
+            workspace=self.tenant, license=licence, name="Silver register", code="S"
+        )
+        m.PawnLendingSettings.objects.create(
+            workspace=self.tenant, overrides={"maximum_ltv_ratio": "0.82"}
+        )
+        m.PawnLendingSettings.objects.create(
+            workspace=self.tenant,
+            license=licence,
+            series=register,
+            overrides={"valuation_method": "CALCULATED_METAL_VALUE"},
+        )
+        workspace_policy = m.LoanMonitoringPolicy.objects.create(
+            workspace=self.tenant,
+            effective_from=date(2026, 11, 1),
+            version=1,
+            compliance_profile="Workspace",
+            ltv_warning_ratio=Decimal("0.70"),
+            ltv_breach_ratio=Decimal("0.80"),
+            ltv_critical_ratio=Decimal("0.90"),
+            eligible_custody_states=["IN_VAULT"],
+            severity_mapping={"strategy": "derived-v1"},
+        )
+        scope = {"series": register.pk}
+        inherited = self.client.get(self.path, {"section": "monitoring", **scope})
+        self.assertEqual(
+            inherited.context["effective_rules"]["monitoring_policy"], workspace_policy
+        )
+        self.assertIsNone(inherited.context["monitoring_amendment"])
+        self.assertEqual(
+            inherited.context["monitoring_form"].initial["license"], licence
+        )
+
+        scheduled = m.LoanMonitoringPolicy.objects.create(
+            workspace=self.tenant,
+            license=licence,
+            effective_from=date(2026, 12, 1),
+            version=1,
+            compliance_profile="Licence",
+            valuation_basis="LATEST_APPRAISAL",
+            ltv_warning_ratio=Decimal("0.72"),
+            ltv_breach_ratio=Decimal("0.85"),
+            ltv_critical_ratio=Decimal("0.95"),
+            eligible_custody_states=["IN_VAULT"],
+            severity_mapping={"strategy": "derived-v1"},
+        )
+        defaults = self.client.get(self.path, {"section": "defaults", **scope})
+        monitoring = self.client.get(self.path, {"section": "monitoring", **scope})
+        for response in (defaults, monitoring):
+            self.assertContains(response, "Rules in effect today")
+            rules = response.context["effective_rules"]
+            self.assertEqual(rules["lending_method"], "Current calculated metal value")
+            self.assertEqual(rules["lending_source"], "Register")
+            self.assertEqual(rules["lending_ltv"], Decimal("0.82"))
+            self.assertEqual(rules["lending_ltv_source"], "Workspace")
+            self.assertEqual(rules["monitoring_policy"], workspace_policy)
+        self.assertEqual(monitoring.context["monitoring_amendment"], scheduled)
+        self.assertContains(monitoring, "More monitoring settings")
+        legacy_link = self.client.get(self.path, {"amend_monitoring": scheduled.pk})
+        self.assertEqual(legacy_link.context["effective_rules"]["license"], licence)
+        with patch("django.utils.timezone.localdate", return_value=date(2026, 12, 1)):
+            in_effect = self.client.get(self.path, {"section": "defaults", **scope})
+        self.assertEqual(
+            in_effect.context["effective_rules"]["monitoring_policy"], scheduled
+        )
+        self.assertContains(in_effect, "Latest approved appraisal")
+        self.assertContains(in_effect, "72% / 85% / 95%")
+        self.assertEqual(
+            m.LoanMonitoringPolicy.objects.filter(workspace=self.tenant).count(), 2
+        )
+
     def test_invalid_history_page_values_have_bounded_standard_fallbacks(self):
         self.seed_histories()
         page = self.client.get(

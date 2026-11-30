@@ -18,6 +18,14 @@ from django.utils.translation import gettext as _
 
 from apps.tenant_apps.loans.access import loans_setup_required
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+from apps.tenant_apps.loans.selectors.monitoring_policy import (
+    LoanRiskAssessmentError,
+    resolve_monitoring_policy,
+)
+from apps.tenant_apps.loans.services.current_lending_settings import (
+    resolve_current_lending_defaults,
+    save_current_lending_defaults,
+)
 from apps.tenant_apps.loans.web.economic_forms import (
     LoanMonitoringPolicyForm,
     PawnEconomicConfigurationForm,
@@ -62,12 +70,39 @@ from .lending_setup_forms import (
 from apps.tenant_apps.loans.selectors.lending_terms import effective_lending_terms
 
 
-def _current_lending_setup(request):
-    from apps.tenant_apps.loans.services.current_lending_settings import (
-        resolve_current_lending_defaults,
-        save_current_lending_defaults,
-    )
+def _effective_rule_summary(workspace, scope_form, defaults=None):
+    license = scope_form.cleaned_data["license"]
+    series = scope_form.cleaned_data["series"]
+    license_id = license.pk if license else None
+    if defaults is None:
+        defaults = resolve_current_lending_defaults(
+            workspace_id=workspace.pk,
+            license_id=license_id,
+            series_id=series.pk if series else None,
+        )
+    method = defaults.values.get("valuation_method")
+    policy, monitoring_issue = None, ""
+    try:
+        policy = resolve_monitoring_policy(
+            workspace_id=workspace.pk,
+            license_id=license_id,
+            as_of_date=timezone.localdate(),
+        )
+    except LoanRiskAssessmentError as exc:
+        monitoring_issue = str(exc)
+    return {
+        "series": series,
+        "license": license,
+        "lending_method": dict(LoanMonitoringPolicy.ValuationBasis.choices).get(method),
+        "lending_source": defaults.sources.get("valuation_method"),
+        "lending_ltv": defaults.values.get("maximum_ltv_ratio"),
+        "lending_ltv_source": defaults.sources.get("maximum_ltv_ratio"),
+        "monitoring_policy": policy,
+        "monitoring_issue": monitoring_issue,
+    }
 
+
+def _current_lending_setup(request):
     workspace = request.loans_workspace
     scope_form = CurrentLendingScopeForm(request.GET, workspace=workspace)
     form = None
@@ -117,6 +152,7 @@ def _current_lending_setup(request):
             else None
         )
         context = {
+            "effective_rules": _effective_rule_summary(workspace, scope_form, defaults),
             "defaults_scope": (
                 "Register" if series else "Licence" if license else "Workspace"
             ),
@@ -569,7 +605,17 @@ def _policy_history(request, rows, parameter, section):
 
 
 def _monitoring_setup(request, action):
+    workspace = request.loans_workspace
+    show_current_defaults = current_state_lending_enabled(workspace)
+    scope_form = None
+    if show_current_defaults:
+        scope_form = CurrentLendingScopeForm(request.GET, workspace=workspace)
+    scope_is_valid = scope_form is None or scope_form.is_valid()
+    selected_license = (
+        scope_form.cleaned_data["license"] if scope_form and scope_is_valid else None
+    )
     monitoring_initial = {
+        "license": selected_license,
         "effective_from": timezone.localdate(),
         "compliance_profile": "Workspace monitoring v1",
         "ltv_warning_ratio": Decimal("0.70"),
@@ -592,14 +638,21 @@ def _monitoring_setup(request, action):
                 workspace=request.loans_workspace,
                 successor__isnull=True,
             )
-        elif request.GET.get("new_monitoring") != "1":
+        elif scope_is_valid and request.GET.get("new_monitoring") != "1":
             amendment = LoanMonitoringPolicy.objects.filter(
-                workspace=request.loans_workspace,
-                license__isnull=True,
+                workspace=workspace,
+                license=selected_license,
                 successor__isnull=True,
                 effective_until__isnull=True,
             ).first()
         if amendment is not None:
+            if scope_form is not None and (
+                not scope_is_valid
+                or amendment.license_id != getattr(selected_license, "pk", None)
+            ):
+                scope_form = CurrentLendingScopeForm(
+                    {"license": amendment.license_id or ""}, workspace=workspace
+                )
             monitoring_initial.update(
                 model_to_dict(amendment, fields=LoanMonitoringPolicyForm.Meta.fields)
             )
@@ -627,6 +680,14 @@ def _monitoring_setup(request, action):
     )
     monitoring_review, monitoring_review_token = None, ""
     if action == "monitoring" and monitoring_form.is_valid():
+        if scope_form is not None:
+            policy_license = monitoring_form.cleaned_data["license"]
+            if not scope_is_valid or policy_license != selected_license:
+                scope_form = CurrentLendingScopeForm(
+                    {"license": policy_license.pk if policy_license else ""},
+                    workspace=workspace,
+                )
+                scope_is_valid = scope_form.is_valid()
         try:
             values = dict(monitoring_form.cleaned_data)
             cancelling = values.pop("cancel_scheduled", False)
@@ -651,12 +712,20 @@ def _monitoring_setup(request, action):
                     request,
                     "Monitoring policy version saved. Earlier evidence is retained.",
                 )
+                query = {"section": "monitoring"}
+                if show_current_defaults and values["license"]:
+                    query["license"] = values["license"].pk
+                    series = (
+                        scope_form.cleaned_data["series"] if scope_is_valid else None
+                    )
+                    if series and series.license_id == values["license"].pk:
+                        query["series"] = series.pk
                 return setup_saved_redirect(request, step="terms") or redirect(
                     reverse(
                         "workspace_loans:pawn_economics_setup",
                         kwargs={"workspace_slug": request.workspace.slug},
+                        query=query,
                     )
-                    + "?section=monitoring"
                 )
             monitoring_review, monitoring_review_token = preview_monitoring_policy(
                 workspace=request.loans_workspace, actor=request.user, **values
@@ -665,7 +734,13 @@ def _monitoring_setup(request, action):
             monitoring_form.add_error(None, str(exc))
     context = {
         "setup_section": "monitoring",
-        "show_current_defaults": current_state_lending_enabled(request.loans_workspace),
+        "show_current_defaults": show_current_defaults,
+        "scope_form": scope_form,
+        "effective_rules": (
+            _effective_rule_summary(workspace, scope_form)
+            if scope_form is not None and scope_form.is_valid()
+            else None
+        ),
         "history_open": "monitoring_page" in request.GET,
         "monitoring_form": monitoring_form,
         "monitoring_amendment": amendment,

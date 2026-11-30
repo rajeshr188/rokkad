@@ -7,6 +7,38 @@ tags: [loans, monitoring, operations]
 
 # Review loan health and change monitoring limits
 
+## Lending and monitoring rules for current-state workspaces
+
+Open **Loan setup → New loan defaults** or **Existing loan monitoring** and
+select the register you want to review. **Rules in effect today** shows the
+saved rules used at that scope, even when a different version is scheduled.
+
+- When lending, the standard LTV compares the proposed principal with the
+  collateral value used at entry. Monthly interest rates determine the interest
+  charge. A register can inherit individual lending settings from its licence
+  and the Workspace.
+- While a loan is open, monitoring LTV compares the assessed balance with
+  the current usable collateral value. For current-state loans this includes
+  outstanding principal, interest, and fees. Earlier loans can use their
+  saved calculation profile's assessed exposure. The warning,
+  breach, and critical thresholds classify the result. A licence uses its own
+  monitoring policy when it applies and otherwise uses the Workspace policy.
+  Registers under one licence share that monitoring policy.
+- Calculated metal value uses recorded net weight, purity, and the buying rate
+  for the metal. This method needs no separate appraisal. An appraisal-based
+  method needs an approved appraisal. The lower-of method needs both and uses
+  the smaller value. Missing or stale required evidence can leave monitoring
+  LTV unavailable. Saved agreements and agreement evidence stay in the loan
+  history when monitoring settings change. If the monitoring policy uses each
+  loan's saved method, a current-state loan without one uses calculated metal
+  value.
+- The maturity warning looks ahead to the due date. Days past due classify
+  overdue risk independently of collateral value. Follow up on an overdue
+  payment from day one, even when the watch or substandard threshold is later.
+  The Non-performing filter requires a current assessment. It includes
+  Substandard loans and loans whose usable collateral value is below the
+  assessed balance excluding fees.
+
 ## Prepared workflow improvements
 
 The [locally prepared hardening release](../implementation/loans-architecture-hardening-20261016.md)
