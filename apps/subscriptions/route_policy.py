@@ -38,6 +38,7 @@ READ_ROUTES = {
     "workspace_loans:pawn_loan_kfs_schedule_pdf",
     "workspace_loans:pawn_repayment_receipt_pdf",
     "workspace_loans:pawn_release_memo_pdf",
+    "workspace_loans:pawn_form_h_pdf",
     "workspace_loans:pawn_loan_auction_notice_pdf",
     "workspace_loans:pawn_loan_auction_recovery_pdf",
     "workspace_loans:pawn_loan_renewal_pdf",

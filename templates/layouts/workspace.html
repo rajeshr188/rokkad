@@ -9,6 +9,7 @@
 
 {% block navbar %}
     {% include 'components/navigation/main_nav.html' with workspace_toolbar=True %}
+    {% include 'rates/_workspace_buying_prices.html' %}
 {% endblock %}
 
 {% block main_class %}d-flex flex-column min-vh-100 workspace-shell{% endblock %}

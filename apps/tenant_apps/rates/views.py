@@ -2,7 +2,6 @@ from django.core.exceptions import ValidationError
 from apps.onboarding.navigation import setup_saved_redirect, setup_link
 
 from django.contrib import messages
-from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.core.paginator import Paginator
 from django.db.models import Q
@@ -16,7 +15,7 @@ from django.views.decorators.vary import vary_on_headers
 from .access import rate_action_required
 from .forms import RateForm, RateSourceForm, RateWithdrawalForm, RateListForm
 from .models import Rate, RateSource
-from .facade import get_workspace_rate_dashboard_summary
+from .facade import get_current_workspace_quotes, get_workspace_rate_dashboard_summary
 from .services import record_quote, withdraw_quote, confirm_quote_unchanged
 
 
@@ -40,28 +39,41 @@ def get_latest_rate(request):
 @never_cache
 @vary_on_headers("HX-Request", "HX-Target", "HX-History-Restore-Request", "HX-Boosted")
 def rate_list(request):
-    rates = Rate.objects.filter(workspace=request.workspace).select_related("rate_source", "successor").order_by("-timestamp", "-pk")
+    rates = (
+        Rate.objects.filter(workspace=request.workspace)
+        .select_related("rate_source", "successor")
+        .order_by("-timestamp", "-pk")
+    )
     form = RateListForm(request.GET)
     if form.is_valid():
         if form.cleaned_data["q"]:
             query = form.cleaned_data["q"]
-            rates = rates.filter(Q(source_snapshot__name__icontains=query) | Q(reason__icontains=query))
+            rates = rates.filter(
+                Q(source_snapshot__name__icontains=query) | Q(reason__icontains=query)
+            )
         if form.cleaned_data["metal"]:
             rates = rates.filter(metal=form.cleaned_data["metal"])
     else:
         rates = rates.none()
     page = Paginator(rates, 25).get_page(request.GET.get("page"))
-    fragment = (request.headers.get("HX-Request") == "true" and request.headers.get("HX-Target") == "reference-results"
-                and request.headers.get("HX-History-Restore-Request") != "true" and request.headers.get("HX-Boosted") != "true")
-    summary = get_workspace_rate_dashboard_summary()
-    daily_quotes = [row for row in (summary["gold_rate"], summary["silver_rate"], summary["bronze_rate"]) if row]
-    for row in daily_quotes:
-        row.is_today = timezone.localdate(row.effective_at) == timezone.localdate()
+    fragment = (
+        request.headers.get("HX-Request") == "true"
+        and request.headers.get("HX-Target") == "reference-results"
+        and request.headers.get("HX-History-Restore-Request") != "true"
+        and request.headers.get("HX-Boosted") != "true"
+    )
     response = render(
         request,
         "rates/rate_list.html#results" if fragment else "rates/rate_list.html",
-        {"rates": page.object_list, "page_obj": page, "form": form,
-         "has_rate_sources": RateSource.objects.exists(), "daily_quotes": daily_quotes},
+        {
+            "rates": page.object_list,
+            "page_obj": page,
+            "form": form,
+            "has_rate_sources": RateSource.objects.exists(),
+            "workspace_buying_quotes": (
+                get_current_workspace_quotes() if not fragment else {}
+            ),
+        },
     )
     if fragment:
         response["X-Rokkad-Fragment"] = "reference-results"
@@ -100,7 +112,14 @@ def rate_create(request):
             else:
                 return setup_saved_redirect(request, step="terms") or redirect("workspace_rates:rate_detail", workspace_slug=request.workspace.slug, pk=rate.pk)
     else:
-        form = RateForm()
+        metal = request.GET.get("metal")
+        initial = {}
+        if metal in Rate.Metal.values:
+            initial["metal"] = metal
+            quote = get_current_workspace_quotes().get(metal)
+            if quote is not None:
+                initial["rate_source"] = quote.rate_source_id
+        form = RateForm(initial=initial)
     return render(
         request,
         "rates/rate_form.html",

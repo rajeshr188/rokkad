@@ -7,6 +7,23 @@ tags: [loans, monitoring, operations]
 
 # Review loan health and change monitoring limits
 
+## Update daily buying prices
+
+Select **Update prices** in the buying-price strip at the top of the Workspace.
+If a metal changed price, select **Enter new price** on that metal's row, enter
+the buying and selling prices per gram, and save. Use INR at the 100% reference
+grade, excluding tax and making charges. For bronze, use the price of the
+bronze material. The first quote needs a saved rate source. If both prices are
+unchanged, use the date-stamped **Confirm unchanged** action for that metal.
+Use **Correct rate** for an erroneous saved quote. New entries and corrections
+retain the earlier records.
+
+The strip shows the latest effective buying price and dates older quotes.
+Prospective lending has a Workspace maximum quote age, with a seven-day default
+when no value is configured. Loan monitoring has its own evidence-age limits
+and values collateral independently on current evidence. A quote may meet one
+age limit and fail the other. Selling prices are reference information.
+
 ## Lending and monitoring rules for current-state workspaces
 
 Open **Loan setup → New loan defaults** or **Existing loan monitoring** and
