@@ -1,0 +1,25 @@
+<section class="card card-body" aria-labelledby="borrower-treemap-title" data-borrower-treemap>
+  <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
+    <div>
+      <h2 class="h5" id="borrower-treemap-title">Borrowers with active pawn loans</h2>
+      <p class="small text-body-secondary">Tile area shows active loan count. Select a borrower to open their loans.</p>
+    </div>
+    {% if tiles %}<button class="btn btn-sm btn-outline-secondary" type="button" data-treemap-toggle hidden>Show as list</button>{% endif %}
+  </div>
+  {% if tiles %}
+    <ol class="list-unstyled borrower-treemap-items mb-2">
+      {% for tile in tiles %}
+      <li data-loan-count="{{ tile.active_count }}">
+        <a class="borrower-treemap-link" href="{{ tile.url }}">
+          <span class="borrower-treemap-name">{{ tile.borrower__display_name }}</span>
+          <span class="borrower-treemap-count">{{ tile.active_count }} active loan{{ tile.active_count|pluralize }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if more_borrowers %}<p class="small text-body-secondary">Showing the {{ tiles|length }} borrowers with the most active loans.</p>{% endif %}
+    <p class="mb-0"><a href="{{ active_loans_url }}">View all active loans in this scope</a></p>
+  {% else %}
+    <p class="mb-0">No active pawn loans in this scope.</p>
+  {% endif %}
+</section>

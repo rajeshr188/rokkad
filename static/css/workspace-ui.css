@@ -59,6 +59,14 @@
 .record-identity{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.25rem;min-width:0}
 .record-identity-title{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .65rem;min-width:0}
 .record-identity h1{margin:0;overflow-wrap:anywhere}
+.borrower-treemap-link{display:flex;justify-content:space-between;gap:.5rem;padding:.4rem .6rem;color:var(--rk-link)}
+.borrower-treemap-count{color:var(--bs-secondary-color);font-size:.875rem}
+.borrower-treemap-items.is-treemap{position:relative;min-height:15rem;aspect-ratio:2/1}
+.borrower-treemap-items.is-treemap>li{position:absolute}
+.is-treemap .borrower-treemap-link{position:absolute;inset:2px;display:flex;flex-direction:column;justify-content:start;overflow:hidden;gap:.2rem;background:var(--rk-accent-bg);border-radius:var(--bs-border-radius);text-decoration:none}
+.is-treemap .borrower-treemap-link:hover,.is-treemap .borrower-treemap-link:focus-visible{outline:2px solid var(--rk-link);z-index:1}
+.is-treemap .borrower-treemap-name,.is-treemap .borrower-treemap-count{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:575px){.borrower-treemap-items.is-treemap{aspect-ratio:1/1}}
 .record-identity-related{display:grid;min-width:0;line-height:1.25}
 .record-identity-related a{color:var(--rk-link);font-size:1.125rem;font-weight:650;overflow-wrap:anywhere}
 .app-eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:var(--rk-muted);font-weight:650}

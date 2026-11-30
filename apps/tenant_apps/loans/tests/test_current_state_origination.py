@@ -3035,6 +3035,97 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertContains(page, loan.loan_number)
             self.assertContains(page, "Recorded balance at maturity")
 
+    def test_borrower_treemap_counts_active_loans_and_preserves_scope(self):
+        self.start_active_trial()
+        command = self.command()
+        loan = originate_current_state_loan(command, actor=self.actor)
+        originate_current_state_loan(command, actor=self.actor)
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        slug = self.tenant.slug
+        url = reverse("workspace_loans:pawn_collateral_metrics", args=[slug])
+        with patch(
+            "apps.tenant_apps.loans.browse.collateral_portfolio",
+            side_effect=AssertionError("Borrower view must skip collateral aggregates"),
+        ):
+            page = client.get(
+                url, {"view": "borrowers", "license": loan.license_id, "series": loan.series_id}
+            )
+        self.assertContains(page, "Borrowers with active pawn loans")
+        tile = page.context["tiles"][0]
+        self.assertEqual((tile["borrower_id"], tile["active_count"]), (loan.borrower_id, 2))
+        self.assertContains(page, 'data-loan-count="2"')
+        self.assertIn("state=ACTIVE", tile["url"])
+        self.assertIn(f"license={loan.license_id}", tile["url"])
+        self.assertIn(f"series={loan.series_id}", tile["url"])
+        self.assertIn(f"borrower={loan.borrower_id}", tile["url"])
+        directory = client.get(tile["url"])
+        self.assertEqual(len(directory.context["directory_rows"]), 2)
+
+    def test_collateral_metrics_match_pure_weight_principal_and_current_ltv(self):
+        from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        PawnCollateralItem.objects.filter(loan=loan).update(
+            gross_weight=Decimal("2.25"),
+            net_weight=Decimal("2"),
+            purity_percentage=Decimal("75"),
+        )
+        LoanRiskSnapshot.objects.update_or_create(
+            workspace=self.tenant,
+            loan=loan,
+            defaults={
+                "as_of_date": self.today,
+                "status": "CURRENT",
+                "assessment_fingerprint": "fixture",
+                "exposure": Decimal("500"),
+                "collateral_value": Decimal("625"),
+                "ltv_ratio": Decimal("0.8"),
+                "flags": ["LTV_WARNING"],
+                "source_provenance": {
+                    "calculation_contract": SNAPSHOT_CONTRACT,
+                    "financial": {
+                        "recorded_total_due": "500",
+                        "projected_interest": "0",
+                        "integrity_findings": [],
+                    },
+                    "coverage": {
+                        "exposure": "500",
+                        "shortfall": "0",
+                        "blockers": [],
+                        "status": "WITHIN_LIMIT",
+                    },
+                },
+            },
+        )
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        slug = self.tenant.slug
+        url = reverse("workspace_loans:pawn_collateral_metrics", args=[slug])
+        filters = {"license": loan.license_id, "series": loan.series_id, "metal": "GOLD"}
+        page = client.get(url, {**filters, "band": "warning"})
+        self.assertContains(page, "Outstanding principal per pure gram")
+        portfolio = page.context["portfolio"]
+        self.assertEqual(portfolio["principal"]["GOLD"]["included"], 1)
+        self.assertEqual(portfolio["principal"]["GOLD"]["grams"], Decimal("1.5"))
+        self.assertEqual(portfolio["principal"]["GOLD"]["principal"], Decimal("500"))
+        self.assertEqual(portfolio["totals"]["ltv"], Decimal("0.8"))
+        self.assertEqual(portfolio["totals"]["warning_exposure"], Decimal("500"))
+        self.assertEqual([row.pk for row in page.context["matches"]], [loan.pk])
+
+        LoanRiskSnapshot.objects.filter(loan=loan).update(status="STALE")
+        stale = client.get(url, {**filters, "band": "unavailable"})
+        self.assertIsNone(stale.context["portfolio"]["totals"]["ltv"])
+        self.assertIn(loan.pk, [row.pk for row in stale.context["matches"]])
+
+        items = client.get(
+            reverse("workspace_loans:pawn_collateral_list", args=[slug]),
+            {**filters, "held": "1", "q": loan.loan_number},
+        )
+        self.assertContains(items, "Held pure weight by metal")
+        self.assertEqual(items.context["held_weights"][0]["pure_grams"], Decimal("1.5"))
+
     def test_non_performing_directory_uses_fresh_assessments_and_excludes_fees(self):
         from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
 

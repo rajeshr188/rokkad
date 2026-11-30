@@ -22,6 +22,17 @@ from original principal, flag unconfirmed earlier cash and report net
 renewal top-ups. Twenty-two PostgreSQL tests passed for the pledge book,
 cross-report cash reconciliation, and saved reprint preservation.
 
+Portfolio metrics is linked from Home and Collateral and loads only when
+opened. It groups held pure weight by metal, uses accepted current-state
+principal and matching pure grams for single-metal ratios, and groups
+current monitoring assessments into clickable LTV bands. Licence and
+series filters apply to both inventory and portfolio reads. The Collateral
+list also shows held-weight subtotals across the current filtered results.
+The Borrowers view loads a separate active-loan count by borrower on demand.
+Its treemap sizes tiles by the number of active pawn loans and links to
+the filtered loan directory. Licence and series filters apply to the chart
+and its links. A list view presents the same borrowers.
+
 The loan cash daybook provides period reconciliation for one selected
 licence and date range, with advances, receipt allocations and renewal
 cash separated in the screen and export. Tests verify missing amounts,

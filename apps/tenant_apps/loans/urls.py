@@ -333,6 +333,7 @@ urlpatterns = [
         name="pawn_collateral_photo_delete",
     ),
     path("collateral/", browse.collateral_list, name="pawn_collateral_list"),
+    path("collateral/metrics/", browse.collateral_metrics, name="pawn_collateral_metrics"),
     path("releases/", browse.release_list, name="pawn_release_list"),
     path(
         "releases/<int:release_pk>/", browse.release_detail, name="pawn_release_detail"
