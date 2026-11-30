@@ -816,9 +816,10 @@ Use the [local pair verifier](../../scripts/verify_pawn_recovery_pair.py)
 after restoring a checkpoint. Supply the original database dump and media
 ZIP, the cold-restored media directory, the restored database's object-key
 inventory with known SHA-256 values, and the protected checkpoint receipt.
-The verifier matches the complete key set and compares every restored file
-to its archive member. It reports aggregate counts and digests. Keep the
-reference inventory and restore material in the protected recovery location.
+The verifier matches all database references, archive entries and restored
+files. An extra file in the restore directory fails verification. It checks
+each file against the archive member and reports aggregate counts and digests.
+Keep the reference inventory and restore material in the protected location.
 
 The verifier passed against the retained fictional pair. The restricted,
 read-only inventory covered all 19 installed media fields and seven
