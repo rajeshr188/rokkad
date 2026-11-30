@@ -858,9 +858,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 line = page.get_by_role(
                     "region", name=re.compile(rf"^{re.escape(number)}")
                 )
-                memo = line.get_by_role("link", name="Open release memo")
+                form_h = line.get_by_role("link", name="Print Form H")
                 receipt = line.get_by_role("link", name="Open payment receipt")
-                self.assertIn(number, pdf_text(memo.get_attribute("href")))
+                self.assertIn(number, pdf_text(form_h.get_attribute("href")))
                 receipt_text = pdf_text(receipt.get_attribute("href"))
                 self.assertIn(number, receipt_text)
                 self.assertIn(f"Amount received\nINR {amount}", receipt_text)
@@ -1272,15 +1272,15 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(
                     page.get_by_role("heading", name="Release recorded")
                 ).to_be_visible()
-                memo = page.get_by_role("link", name="Open release memo", exact=True)
-                expect(memo).to_be_in_viewport()
+                form_h = page.get_by_role("link", name="Print Form H", exact=True).first
+                expect(form_h).to_be_in_viewport()
                 settlement = page.get_by_role(
                     "link", name="Open payment receipt", exact=True
                 )
                 expect(settlement).to_be_in_viewport()
                 expect(page.locator("#release-complete")).to_be_focused()
                 page.keyboard.press("Tab")
-                expect(memo).to_be_focused()
+                expect(form_h).to_be_focused()
                 settlement_receipt = read_pdf(settlement.get_attribute("href"))
                 with fitz.open(stream=settlement_receipt, filetype="pdf") as document:
                     receipt_text = document[0].get_text()
@@ -1301,7 +1301,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     json.dumps(
                         {
                             "payoff_kept_ticket_search": kept_search,
-                            "release_memo_visible_after_submit": memo.is_visible(),
+                            "form_h_visible_after_submit": form_h.is_visible(),
                             "release_receipt_visible_after_submit": settlement.is_visible(),
                         },
                         indent=2,
@@ -1311,19 +1311,21 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(
                     page.get_by_role("link", name=re.compile(r"^Release (?!memo )"))
                 ).to_be_visible()
-                release_memo = read_pdf(memo.get_attribute("href"))
-                with fitz.open(stream=release_memo, filetype="pdf") as document:
+                form_h_url = form_h.get_attribute("href")
+                release_form_h = read_pdf(form_h_url)
+                with fitz.open(stream=release_form_h, filetype="pdf") as document:
                     self.assertEqual(len(document), 1)
-                    memo_text = document[0].get_text()
-                    self.assertIn("Authorized pawnbroker signature", memo_text)
-                    self.assertIn("Value at release", memo_text)
-                    self.assertIn("Not recorded", memo_text)
+                    text = document[0].get_text()
+                    self.assertIn("Form H", text)
+                    self.assertIn(number, text)
+                    self.assertIn("Signature of pawnbroker or agent", text)
                 completed_url = page.url
                 back.click()
                 expect(page.locator("#id_q")).to_have_value(number)
                 expect(result).to_be_visible()
                 page.goto(completed_url)
                 page.get_by_role("link", name=re.compile(r"^Release (?!memo )")).click()
+                expect(page.get_by_role("link", name="Print Form H")).to_have_attribute("href", form_h_url)
                 page.get_by_role("link", name="Correct a mistaken release").click()
                 expect(
                     page.get_by_role("heading", name="After correction")
@@ -1374,7 +1376,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             ("01-pawn-ticket.pdf", issued_ticket),
             ("01b-corrected-pawn-ticket.pdf", corrected_ticket),
             ("02-payment-receipt.pdf", issued_receipt),
-            ("03-release-memo.pdf", release_memo),
+            ("03-form-h.pdf", release_form_h),
             ("04-form-e.pdf", register),
         ):
             (artifacts / name).write_bytes(content)
@@ -2021,10 +2023,18 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         buying_rate = page.locator('[name="buying_rate"]')
                         buying_rate.fill("7000")
                         page.locator('[name="selling_rate"]').fill("7100")
+                        page.locator('[name="effective_at"]').fill("")
                         expect(buying_rate).to_have_value("7000")
                         capture("rate-entry")
                         page.get_by_role("button", name="Save Rate", exact=True).click()
                         expect(page.locator("h1")).to_contain_text("Gold")
+                        prices = page.get_by_role("region", name="Metal buying prices", exact=True)
+                        expect(prices).to_contain_text("₹7,000/g")
+                        prices.get_by_role("link", name="Update prices").click()
+                        expect(page.get_by_role("heading", name="Daily buying prices")).to_be_visible()
+                        page.get_by_role("link", name="Enter new Gold price").click()
+                        expect(page.locator('[name="metal"]')).to_have_value("Gold")
+                        expect(buying_rate).to_have_value("")
                         capture("rate-detail")
                         for route, label in (
                             ("workspace_rates:rate_list", "rates"),
@@ -2482,10 +2492,10 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                             ).first
                         ).to_be_visible()
                         capture("closed")
+                        expect(page.get_by_role("link", name="Print Form H").first).to_be_visible()
                         for label, name in (
                             ("Loan ticket PDF", "ticket"),
                             ("Receipt PDF", "receipt"),
-                            ("Release memo PDF", "release-memo"),
                         ):
                             copies = []
                             for copy in range(2):

@@ -8,6 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
 
+from apps.subscriptions.access_policy import WorkspaceActivity
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
@@ -1496,6 +1497,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                         )
                     )
                     self.assertContains(detail, "Records for the redemption receipt")
+                    self.assertNotContains(detail, "Release memo PDF")
                     form_h_url = reverse(
                         "workspace_loans:pawn_form_h_pdf",
                         args=[self.tenant.slug, release.pk],
@@ -1505,11 +1507,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                         "workspace_loans:current_state_detail",
                         args=[self.tenant.slug, loan.pk],
                     )
-                    self.assertContains(
-                        client.get(loan_url, {"tab": "documents", "release": release.pk}),
-                        form_h_url,
-                        count=1,
+                    completed = client.get(
+                        loan_url, {"tab": "documents", "release": release.pk}
                     )
+                    self.assertContains(completed, form_h_url, count=1)
+                    self.assertNotContains(completed, "Open release memo")
                     self.assertContains(
                         client.get(loan_url, {"tab": "documents"}), form_h_url, count=1
                     )
@@ -1517,6 +1519,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     self.assertEqual(form_h.status_code, 200)
                     self.assertEqual(form_h["Cache-Control"], "private, no-store")
                     self.assertEqual(client.post(form_h_url).status_code, 405)
+                    with patch(
+                        "apps.subscriptions.access_policy.workspace_activity",
+                        return_value=WorkspaceActivity(
+                            "read_only", "Read-only test workspace"
+                        ),
+                    ):
+                        self.assertEqual(client.get(form_h_url).status_code, 200)
                     with fitz.open(stream=form_h.content, filetype="pdf") as document:
                         self.assertEqual(len(document), 1)
                         printed = " ".join(document[0].get_text().split())

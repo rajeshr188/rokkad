@@ -3,6 +3,9 @@
 .rokkad-workspace .modern-nav{background:var(--rk-surface);border-bottom:1px solid var(--rk-line);--bs-navbar-color:var(--rk-muted);--bs-navbar-brand-color:var(--rk-text);--bs-navbar-brand-hover-color:var(--rk-link);--bs-navbar-hover-color:var(--rk-link);--bs-navbar-active-color:var(--rk-link);--bs-navbar-toggler-border-color:var(--rk-control-border)}
 .rokkad-workspace .modern-nav .nav-pill{background:var(--rk-accent-bg);color:var(--rk-muted);border-color:var(--rk-line)}
 .rokkad-workspace .modern-nav .user-chip{background:#103f3a}
+.workspace-buying-prices{display:flex;align-items:baseline;flex-wrap:wrap;gap:.3rem 1rem;padding:.4rem 1rem;background:var(--rk-surface);border-bottom:1px solid var(--rk-border);font-size:.8125rem}
+.workspace-buying-prices a{color:var(--rk-link)}
+.workspace-buying-price{white-space:nowrap}
 .rokkad-workspace .workspace-shell{background:var(--rk-subtle);margin:0;max-width:none;width:100%}
 .rokkad-workspace .workspace-context-bar{background:var(--rk-surface);color:var(--rk-text);border-bottom:1px solid var(--rk-line);padding:12px 24px;gap:12px;flex-wrap:wrap}
 .rokkad-workspace .workspace-switch-link{color:var(--rk-link)}

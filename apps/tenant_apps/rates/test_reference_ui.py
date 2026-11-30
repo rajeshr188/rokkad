@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import override_settings
@@ -6,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.orgs.models import Membership, Role
+from apps.subscriptions.access_policy import WorkspaceActivity
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.rates.models import Rate, RateSource
 from apps.tenant_apps.rates.services import record_quote
@@ -58,6 +60,34 @@ class RateReferenceUiTests(WorkspaceTestCase):
         response = self.client.get(self.url("rate_list"), {"metal": "invalid"})
         self.assertContains(response, 'href="#id_metal"')
         self.assertEqual(response.context["page_obj"].paginator.count, 0)
+
+    def test_workspace_prices_follow_effective_quotes_and_link_to_daily_entry(self):
+        with_source = self.client.get(self.url("rate_list"))
+        self.assertContains(with_source, 'class="workspace-buying-prices"')
+        effective = timezone.localtime(self.quote.effective_at)
+        self.assertContains(with_source, f"({effective.day} {effective:%b})")
+        self.assertContains(
+            with_source, 'href="' + self.url("rate_create") + '?metal=Silver"'
+        )
+        self.assertContains(with_source, "Confirm gold price unchanged for today")
+        self.assertContains(with_source, "No usable price recorded")
+        entry = self.client.get(self.url("rate_create"), {"metal": "Gold"})
+        self.assertEqual(entry.context["form"].initial["rate_source"], self.source.pk)
+        self.assertEqual(entry.context["form"].initial["metal"], "Gold")
+        self.assertIsNone(entry.context["form"]["buying_rate"].value())
+        response = self.client.post(
+            self.url("rate_confirm_unchanged", pk=self.quote.pk), follow=True
+        )
+        self.assertContains(response, "Effective today")
+        self.assertNotContains(response, "Confirm gold price unchanged for today")
+        with patch(
+            "apps.subscriptions.access_policy.workspace_activity",
+            return_value=WorkspaceActivity("read_only", "Read-only test workspace"),
+        ):
+            read_only = self.client.get(self.url("rate_list"))
+        self.assertContains(read_only, "View prices")
+        self.assertNotContains(read_only, "Update prices")
+        self.assertNotContains(read_only, "Enter new Gold price")
 
     def test_paging_preserves_filters(self):
         for number in range(26):

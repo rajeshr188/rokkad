@@ -32,7 +32,7 @@
       <p class="small">{% if line.closure_basis == "PAPER_SETTLEMENT" %}Settlement recorded for {{ batch.effective_date|date:"d/m/Y" }}; no collection or return is performed at entry.{% elif batch.mode == "PAPER" %}Payment and completed collateral return on {{ batch.effective_date|date:"d/m/Y" }} attested by {{ batch.created_by.get_username }}. Exact handover time was not supplied.{% else %}Collector verified and all items confirmed ready for handover by {{ batch.created_by.get_username }}.{% endif %}</p>
       <div class="d-flex flex-wrap gap-2">
         <a href="{% url 'workspace_loans:pawn_release_detail' request.workspace.slug line.release_id %}" class="btn btn-outline-secondary btn-sm">Release and items</a>
-        <a href="{% url 'workspace_loans:pawn_release_memo_pdf' request.workspace.slug line.release_id %}" class="btn btn-outline-primary btn-sm">Open release memo</a>
+        {% include "loans/_form_h_action.html" with release=line.release button_class="btn btn-outline-primary btn-sm" %}
         {% if line.settlement_payment %}<a href="{% url 'workspace_loans:current_state_payment_receipt' request.workspace.slug line.release.loan_id line.settlement_payment.pk %}" class="btn btn-outline-primary btn-sm">Open payment receipt</a>{% endif %}
       </div>
     </div>

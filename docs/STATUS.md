@@ -34,12 +34,18 @@ maps Form H particulars to the saved sources and flags open questions.
 Twenty-two release and document tests passed, followed by four focused
 checks including byte-identical reprinting of an earlier memo.
 
-Form H now prints from the loan's release records and the release detail for
-completed full redemptions. The printout follows the supplied counter receipt
-layout and fills in supported payment evidence. The release memo and payment
-receipt remain available as separate documents.
+Form H now prints from loan, release, and bulk release details for completed
+full redemptions. The supplied counter layout fills in supported payment
+evidence. The release workflow offers Form H and linked payment receipts.
+Earlier memo URLs still resolve for retained copies.
 Twelve focused checks passed, with visual checks of filled and manual-completion
 PDFs.
+
+The Workspace toolbar shows current effective metal buying prices per gram and
+the date of older quotes. Update prices opens daily entry and confirmation.
+Rates links to the separate lending and monitoring settings for setup users.
+Thirty focused checks passed. Chromium exercised price entry on desktop and
+mobile, individual release and bulk release printing.
 
 Current-state onboarding now has four setup stages. It puts lending
 defaults and repayment type together, links directly to adding the first
