@@ -46,7 +46,7 @@
     <h2 class="h5 mb-1" id="print-loan-ticket-title">{% translate "Print loan ticket" %}</h2>
     <p class="mb-0">{% if ticket_is_recorded %}Open the recorded agreement copy, check the original date and terms, then print it for the customer.{% else %}{% translate "Open the approved loan ticket, check the details, then print it for the customer." %}{% endif %}</p>
   </div>
-  <a class="btn btn-primary btn-lg" target="_blank" rel="noopener" href="{% counter_url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}"><i class="bi bi-printer me-2" aria-hidden="true"></i>{% translate "Print loan ticket" %}<span class="d-block small">{% translate "PDF opens in a new tab" %}</span></a>
+  <div class="d-flex flex-wrap gap-2 align-items-center">{% include "loans/pawn/_ticket_preview_action.html" %}<a class="btn btn-primary btn-lg" target="_blank" rel="noopener" href="{% counter_url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}"><i class="bi bi-printer me-2" aria-hidden="true"></i>{% translate "Print loan ticket" %}<span class="d-block small">{% translate "PDF opens in a new tab" %}</span></a></div>
 </section>
 {% endif %}
 {% endif %}

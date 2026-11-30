@@ -29,6 +29,57 @@ class ConfigurableDocumentIssueResult:
     use_fixed_renderer: bool = False
 
 
+def render_loan_ticket_preview(
+    *, loan, payload, actor, address_id=None, recorded=False
+):
+    """Use the assigned print layout and paper without saving an issue."""
+    if recorded:
+        return PawnLoanDocumentService.render_payload(
+            payload, copy_labels=(), preview=True
+        ).pdf
+
+    revision = LoanDocumentLayoutService.resolve(
+        workspace=loan.workspace,
+        document_type="loan_ticket",
+        license=loan.license,
+        series=loan.series,
+    )
+    if revision is None:
+        return PawnLoanDocumentService.render_payload(payload, preview=True).pdf
+
+    layout = DocumentLayoutValidator.load(revision.definition)
+    assets = _revision_assets(revision)
+    if layout.schema_version >= 4:
+        from .ticket_documents import prepare_ticket_document
+
+        prepared = prepare_ticket_document(
+            loan=loan, layout=layout, actor=actor, address_id=address_id, preview=True
+        )
+        payload, assets = prepared.payload, assets + prepared.assets
+    profile = LoanDocumentPrintProfileService.resolve(
+        workspace=loan.workspace, document_type="loan_ticket", series=loan.series
+    )
+    return ConfigurableDocumentRenderer.render_with_print_profile(
+        payload, layout, profile.definition, assets=assets, preview=True
+    ).pdf
+
+
+def recorded_ticket_source(loan):
+    from .borrower_corrections import borrower_document_fingerprint
+
+    origin = (
+        loan.loan_events.filter(
+            event_kind__in=("DISBURSAL", "RENEWAL_OPENING"),
+            reversed_by_event__isnull=True,
+        )
+        .order_by("-pk")
+        .first()
+    )
+    if origin is None:
+        raise ValueError("The recorded ticket requires its original loan event.")
+    return origin.pk, borrower_document_fingerprint(loan, origin.payload_fingerprint)
+
+
 def issue_configurable_document(
     *,
     workspace,
@@ -296,25 +347,16 @@ def issue_recorded_document(*, workspace, loan, actor, position=False):
     require_loan_action(loan, actor, "data.view")
     day = timezone.localdate()
     payload = Builder.recorded_contract(loan, position=position, as_of_date=day)
-    source_type, source_id = "PawnLoan", loan.pk
-    fingerprint = Builder.recorded_position_fingerprint(loan, day)
-    if not position:
-        origin = (
-            loan.loan_events.filter(
-                event_kind__in=("DISBURSAL", "RENEWAL_OPENING"),
-                reversed_by_event__isnull=True,
-            )
-            .order_by("-pk")
-            .first()
-        )
-        source_type, source_id, fingerprint = (
-            "PawnLoanEvent",
-            origin.pk,
-            origin.payload_fingerprint,
-        )
-    from .borrower_corrections import borrower_document_fingerprint
+    if position:
+        from .borrower_corrections import borrower_document_fingerprint
 
-    fingerprint = borrower_document_fingerprint(loan, fingerprint)
+        source_type, source_id = "PawnLoan", loan.pk
+        fingerprint = borrower_document_fingerprint(
+            loan, Builder.recorded_position_fingerprint(loan, day)
+        )
+    else:
+        source_type = "PawnLoanEvent"
+        source_id, fingerprint = recorded_ticket_source(loan)
     existing = LoanDocumentLayoutService.find_official_issue(
         workspace=workspace,
         document_type=payload.document_type,

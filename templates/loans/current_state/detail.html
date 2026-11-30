@@ -16,7 +16,10 @@
     <div class="d-flex flex-wrap gap-2">
       {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="btn btn-primary" href="{% counter_link '?tab=payments&action=payment#payment-action' %}">Record payment</a>{% endif %}
       {% if loan.state == 'ACTIVE' and can_close %}<a class="btn {% if can_record_payment %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% counter_link '?tab=payments&action=close#close-action' %}">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
-      {% if loan.loan_number %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">{% if issuance_cancellation %}View original issued ticket{% else %}<i class="bi bi-printer" aria-hidden="true"></i> Print loan ticket{% endif %}</a>{% endif %}
+      {% if loan.loan_number %}
+        {% if not issuance_cancellation %}{% include "loans/pawn/_ticket_preview_action.html" %}{% endif %}
+        <a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">{% if issuance_cancellation %}View original issued ticket{% else %}<i class="bi bi-printer" aria-hidden="true"></i> Print loan ticket{% endif %}</a>
+      {% endif %}
     </div>
   </header>
   {% if issuance_cancellation %}<p class="alert alert-warning">This issuance was cancelled. No payout or pledge took place. The ticket number remains reserved. {{ issuance_cancellation.reason }}</p>{% endif %}
