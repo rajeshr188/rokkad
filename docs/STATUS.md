@@ -53,6 +53,12 @@ verified saved PDF. Ticket requests avoid loading the complete loan detail
 and skip projection when a matching current-state issue already exists.
 Sixteen focused checks and both desktop and mobile Chromium journeys passed.
 
+The release preflight verified production source `141bf44b`, healthy backup
+coverage, local HTTPS, forced RLS and approximately 12.1 GiB of usable disk
+space. The backup pipeline now has one local selection step, based on retained
+off-server coverage, with local expiry sizes reported. The proposed journal
+cap is 512 MiB, with earlier required evidence subject to verified custody.
+
 Current-state onboarding now has four setup stages. It puts lending
 defaults and repayment type together, links directly to adding the first
 numbering series, and puts ticket samples beside the first-loan action.

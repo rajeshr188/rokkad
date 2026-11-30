@@ -154,6 +154,12 @@ to child operators. A maintenance expiry process cannot enter the gaps between
 steps. Individual generator/publisher commands remain available for controlled
 diagnosis; they are not a substitute for the whole scheduled pipeline. The old
 standalone local-deletion CLI is retired so it cannot bypass off-server coverage.
+Inventory local dumps once and let the covered pipeline select what stays.
+The completion report includes the size of eligible local dump copies.
+
+Keep the persistent system journal under the versioned 512 MiB ceiling.
+Journal storage is separate from the protected evidence archive. Verify custody
+of required historical journals before installing a lower cap on a live host.
 
 An incompatible migration needs a rehearsed compatible image or forward recovery.
 An old database restore after customer writes resume can discard new activity;

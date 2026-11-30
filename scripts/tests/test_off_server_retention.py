@@ -219,17 +219,17 @@ class RemoteRetentionTests(unittest.TestCase):
                 self.store.objects[marker["artifact_key"]] = body
                 self.store.objects[base + "complete.json"] = finisher.p.encoded(marker)
             remote = self.plan()
-            original = finisher.local.plan_retention(
-                folder, self.now, lambda path: None
-            )
+            original = finisher.local.inspect_completed_backups(folder, self.now)
             # A missing/mismatching remote binding may never authorize local deletion.
             first = remote["records"].pop(0)
             protected = original["copies"][0]
-            result = finisher.covered_local_plan(original, remote, lambda path: None)
+            checked = []
+            result = finisher.covered_local_plan(original, remote, checked.append)
             self.assertEqual(
                 result["retained"], set(original["copies"][-2:]) | {protected}
             )
             self.assertIn(protected, result["uncovered"])
+            self.assertEqual(checked, sorted(result["retained"]))
             self.assertEqual(len(result["removed"]), 18)
             finisher.local.apply_plan(folder, result)
             self.assertTrue(protected.exists())
