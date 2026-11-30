@@ -1029,6 +1029,22 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.get_by_role("button", name="Save Loan", exact=True).click()
                 ticket = page.get_by_role("link", name="Print loan ticket")
                 expect(ticket).to_be_visible()
+                identity = page.locator(".record-identity")
+                expect(identity.get_by_role("heading", level=1)).to_be_visible()
+                expect(
+                    identity.get_by_role("link", name=borrower.display_name, exact=True)
+                ).to_be_visible()
+                second_reminder = page.get_by_role(
+                    "button",
+                    name="Print second reminder",
+                    exact=True,
+                    include_hidden=True,
+                )
+                expect(second_reminder).to_be_hidden()
+                more_actions = page.get_by_text("More loan actions", exact=True)
+                more_actions.click()
+                expect(second_reminder).to_be_visible()
+                more_actions.click()
                 issued_ticket = read_pdf(ticket.get_attribute("href"))
                 with fitz.open(stream=issued_ticket, filetype="pdf") as document:
                     self.assertEqual(len(document), 2)

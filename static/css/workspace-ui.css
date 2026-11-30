@@ -53,6 +53,11 @@
 /* Party, Rates, and Notify use the same task-focused page patterns. */
 .app-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;margin-bottom:25px}
 .app-heading h1{margin:5px 0 8px}.app-heading p{color:var(--rk-muted);margin:0;max-width:680px}.app-heading>.d-flex{flex-wrap:wrap}
+.record-identity{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.25rem;min-width:0}
+.record-identity-title{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .65rem;min-width:0}
+.record-identity h1{margin:0;overflow-wrap:anywhere}
+.record-identity-related{display:grid;min-width:0;line-height:1.25}
+.record-identity-related a{color:var(--rk-link);font-size:1.125rem;font-weight:650;overflow-wrap:anywhere}
 .app-eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:var(--rk-muted);font-weight:650}
 .app-section-nav{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px;border-bottom:1px solid var(--rk-border);padding-bottom:12px}
 .app-section-nav a{color:var(--rk-link);text-decoration:none;font-size:13px;padding:6px 10px;border-radius:6px;background:var(--rk-accent-bg)}

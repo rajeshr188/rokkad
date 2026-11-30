@@ -38,12 +38,10 @@
     </details>
     <input type="hidden" name="amounts" value="0">
   </form>
-  <div id="loan-loading" class="htmx-indicator small my-2" role="status">{% translate "Searching…" %}</div>
-  <p id="loan-search-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
-  <div id="loan-search-error" class="alert alert-warning" role="alert" hidden>{% translate "Search could not finish. Your filters are kept. Try Search again or reload the page." %}</div>
+  {% include "components/search_feedback.html#feedback" with prefix="loan" only %}
   {% partialdef results inline %}
   {% uses_single_loan_entry request.workspace as single_loan_entry %}
-  <section id="loan-results" aria-labelledby="loan-results-title" tabindex="-1" data-selection-scope="{{ selection_scope }}" data-selection-key="{{ selection_storage_key }}" data-selection-max="{{ max_selected_loans }}">
+  <section id="loan-results" aria-labelledby="loan-results-title" tabindex="-1" data-search-feedback="loan" data-focus-on-submit data-selection-scope="{{ selection_scope }}" data-selection-key="{{ selection_storage_key }}" data-selection-max="{{ max_selected_loans }}">
   <nav class="directory-views" aria-label="Loan quick views">
     {% for view in quick_views %}{% querystring state=view.value page=None as view_url %}<a class="btn btn-sm {% if view.active %}btn-primary{% else %}btn-outline-secondary{% endif %}" {% if view.active %}aria-current="page"{% endif %} href="{{ view_url }}">{{ view.label }}</a>{% endfor %}
   </nav>
@@ -124,4 +122,4 @@
   {% endif %}
 </section>
 {% endblock %}
-{% block extra_js %}{{ block.super }}<script src="{% static 'js/loan-directory.js' %}"></script><script src="{% static 'js/loan-directory-selection.js' %}"></script>{% endblock %}
+{% block extra_js %}{{ block.super }}<script src="{% static 'js/search-feedback.js' %}"></script><script src="{% static 'js/loan-directory.js' %}"></script><script src="{% static 'js/loan-directory-selection.js' %}"></script>{% endblock %}

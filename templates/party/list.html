@@ -41,12 +41,10 @@
     </div>
     {% if single_loan_entry %}</details>{% endif %}
   </form>
-  <div id="party-loading" class="htmx-indicator small my-2" role="status">{% translate "Searching…" %}</div>
-  <p id="party-search-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
-  <div id="party-search-error" class="alert alert-warning" role="alert" hidden>{% translate "Search could not finish. Your filters are kept. Try Search again or reload the page." %}</div>
+  {% include "components/search_feedback.html#feedback" with prefix="party" only %}
   {% partialdef results inline %}
   {% uses_single_loan_entry request.workspace as single_loan_entry %}
-  <section id="party-results" aria-labelledby="party-results-title" tabindex="-1" data-party-results>
+  <section id="party-results" aria-labelledby="party-results-title" tabindex="-1" data-party-results data-search-feedback="party">
     <div class="d-flex flex-wrap justify-content-between gap-3 align-items-center mb-3">
       <h2 id="party-results-title" class="h5 mb-0" tabindex="-1">{% blocktranslate count total=page_obj.paginator.count %}{{ total }} record found{% plural %}{{ total }} records found{% endblocktranslate %}</h2>
       {% if can_export_parties or can_import_parties %}<details class="directory-tools"><summary>{% translate "Import and export" %}</summary>
@@ -89,4 +87,4 @@
   {% endpartialdef results %}
 </section>
 {% endblock %}
-{% block extra_js %}{{ block.super }}<script src="{% static 'js/party-directory.js' %}"></script>{% endblock %}
+{% block extra_js %}{{ block.super }}<script src="{% static 'js/search-feedback.js' %}"></script>{% endblock %}
