@@ -47,6 +47,12 @@ Rates links to the separate lending and monitoring settings for setup users.
 Thirty focused checks passed. Chromium exercised price entry on desktop and
 mobile, individual release and bulk release printing.
 
+Loan detail now offers Preview loan ticket. Before first issue it renders the
+assigned layout and paper as a marked preview. After issue it opens the
+verified saved PDF. Ticket requests avoid loading the complete loan detail
+and skip projection when a matching current-state issue already exists.
+Sixteen focused checks and both desktop and mobile Chromium journeys passed.
+
 Current-state onboarding now has four setup stages. It puts lending
 defaults and repayment type together, links directly to adding the first
 numbering series, and puts ticket samples beside the first-loan action.

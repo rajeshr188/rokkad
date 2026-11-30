@@ -407,6 +407,11 @@ urlpatterns = [
         name="pawn_loan_ticket_pdf",
     ),
     path(
+        "internal/<int:pk>/ticket-preview.pdf",
+        views.pawn_loan_ticket_preview,
+        name="pawn_loan_ticket_preview",
+    ),
+    path(
         "internal/<int:pk>/imported-ticket-preview.pdf",
         views.pawn_imported_ticket_preview,
         name="pawn_imported_ticket_preview",

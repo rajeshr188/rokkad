@@ -182,7 +182,7 @@ class PawnLoanDocumentService:
         return cls.render_payload(payload, copy_labels=copy_labels)
 
     @classmethod
-    def render_payload(cls, payload, *, copy_labels=None):
+    def render_payload(cls, payload, *, copy_labels=None, preview=False):
         """Render an already validated projection with the standard fixed layout."""
         if copy_labels is None:
             copy_labels = (
@@ -199,6 +199,7 @@ class PawnLoanDocumentService:
             ),
             copy_labels=copy_labels,
             compact_release=payload.document_type == "release_memo",
+            preview=preview,
         )
         return PawnLoanDocumentResult(
             payload.document_type,
@@ -231,6 +232,7 @@ class PawnLoanDocumentService:
         ),
         copy_labels=(),
         compact_release=False,
+        preview=False,
     ):
         buffer = io.BytesIO()
         document = SimpleDocTemplate(
@@ -311,7 +313,22 @@ class PawnLoanDocumentService:
                 story.append(KeepTogether(signature_block))
             else:
                 story.extend(signature_block)
-        document.build(story)
+        if preview:
+
+            def preview_footer(canvas, _document):
+                canvas.saveState()
+                canvas.setFont("Helvetica-Bold", 9)
+                canvas.setFillColor(colors.HexColor("#475569"))
+                canvas.drawCentredString(
+                    A4[0] / 2, 20, "PREVIEW / NOT AN OFFICIAL ISSUE"
+                )
+                canvas.restoreState()
+
+            document.build(
+                story, onFirstPage=preview_footer, onLaterPages=preview_footer
+            )
+        else:
+            document.build(story)
         pdf = buffer.getvalue()
         buffer.close()
         return pdf

@@ -1045,7 +1045,16 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 more_actions.click()
                 expect(second_reminder).to_be_visible()
                 more_actions.click()
+                preview_ticket = page.get_by_role("link", name="Preview loan ticket")
+                expect(preview_ticket).to_be_visible()
+                preview_url = preview_ticket.get_attribute("href")
+                with fitz.open(stream=read_pdf(preview_url), filetype="pdf") as preview:
+                    self.assertIn(
+                        "PREVIEW / NOT AN OFFICIAL ISSUE", preview[0].get_text()
+                    )
+                    preview[0].get_pixmap().save(artifacts / "02-ticket-preview.png")
                 issued_ticket = read_pdf(ticket.get_attribute("href"))
+                self.assertEqual(read_pdf(preview_url), issued_ticket)
                 with fitz.open(stream=issued_ticket, filetype="pdf") as document:
                     self.assertEqual(len(document), 2)
                     for number, copy in enumerate(("Original", "Duplicate")):

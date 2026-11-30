@@ -35,6 +35,7 @@ READ_ROUTES = {
     "workspace_loans:pawn_collateral_scan",
     "workspace_loans:pawn_storage_location_scan",
     "workspace_loans:pawn_loan_ticket_pdf",
+    "workspace_loans:pawn_loan_ticket_preview",
     "workspace_loans:pawn_loan_kfs_schedule_pdf",
     "workspace_loans:pawn_repayment_receipt_pdf",
     "workspace_loans:pawn_release_memo_pdf",

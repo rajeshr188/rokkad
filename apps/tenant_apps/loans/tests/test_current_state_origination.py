@@ -740,9 +740,31 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         ticket = reverse(
             "workspace_loans:pawn_loan_ticket_pdf", args=[self.tenant.slug, loan.pk]
         )
+        preview_url = reverse(
+            "workspace_loans:pawn_loan_ticket_preview", args=[self.tenant.slug, loan.pk]
+        )
+        issues = LoanDocumentIssue.objects.filter(
+            workspace=self.tenant, document_type="loan_ticket", source_id=str(loan.pk)
+        )
+        preview = client.get(preview_url)
+        self.assertEqual(preview.status_code, 200)
+        self.assertEqual(preview["X-Rokkad-Preview"], "true")
+        self.assertIn("no-store", preview["Cache-Control"])
+        self.assertFalse(issues.exists())
+        with fitz.open(stream=preview.content, filetype="pdf") as document:
+            for page in document:
+                self.assertIn("PREVIEW / NOT AN OFFICIAL ISSUE", page.get_text())
         original = client.get(ticket)
         self.assertEqual(original.status_code, 200)
         original_id = original["X-Rokkad-Document-Issue"]
+        with patch.object(
+            PawnLoanDocumentProjectionBuilder,
+            "loan_ticket",
+            side_effect=AssertionError("An issued ticket should skip projection"),
+        ):
+            self.assertEqual(client.get(ticket).content, original.content)
+            self.assertEqual(client.get(preview_url).content, original.content)
+        self.assertEqual(issues.count(), 1)
         changes = dict(
             actor=self.actor,
             reason="Date verified against the customer ticket",
@@ -777,6 +799,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         revised_id = revised["X-Rokkad-Document-Issue"]
         self.assertNotEqual(original_id, revised_id)
         self.assertNotEqual(original.content, revised.content)
+        self.assertEqual(client.get(preview_url).content, revised.content)
         with fitz.open(stream=revised.content, filetype="pdf") as corrected_pdf:
             self.assertIn(earlier.strftime("%d/%m/%Y"), corrected_pdf[0].get_text())
         self.assertEqual(
