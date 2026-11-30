@@ -2,9 +2,10 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const vm = require('node:vm');
-const source = readFileSync('static/js/loan-directory.js', 'utf8');
+const source = ['search-feedback.js', 'loan-directory.js']
+  .map(file => readFileSync('static/js/' + file, 'utf8')).join('\n');
 
-function harness() {
+function harness(prefix = 'loan') {
   const listeners = {}, nodes = {}, redirects = [];
   const node = id => nodes[id] = {
     id, attrs: {}, hidden: true, textContent: '', focused: false,
@@ -12,9 +13,11 @@ function harness() {
     removeAttribute(key) { delete this.attrs[key]; },
     focus() { this.focused = true; },
   };
-  const results = node('loan-results'), heading = node('loan-results-title');
+  const results = node(prefix + '-results'), heading = node(prefix + '-results-title');
+  results.dataset = {searchFeedback: prefix};
+  results.hasAttribute = key => key === 'data-focus-on-submit' && prefix === 'loan';
   heading.textContent = '3 loans found';
-  node('loan-search-error'); node('loan-search-announcement');
+  node(prefix + '-search-error'); node(prefix + '-search-announcement');
   const next = {value: ''};
   node('navbar-language').closest = () => ({querySelector: () => next});
   const window = {location: {origin: 'https://example.test', href: 'https://example.test/loans/', pathname: '/loans/', search: '?q=test', assign: url => redirects.push(url)}};
@@ -60,6 +63,16 @@ test('failed searches show recovery and subsequent attempts clear the warning', 
   assert.equal(h.results.attrs['aria-busy'], undefined);
   h.emit('htmx:beforeRequest');
   assert.equal(h.nodes['loan-search-error'].hidden, true);
+});
+
+test('both directories announce swaps and keep their existing submit focus behavior', () => {
+  for (const prefix of ['loan', 'party']) {
+    const h = harness(prefix);
+    h.emit('htmx:beforeRequest', {triggeringEvent: {type: 'submit'}});
+    h.emit('htmx:afterSwap');
+    assert.equal(h.heading.focused, prefix === 'loan');
+    assert.equal(h.nodes[prefix + '-search-announcement'].textContent, '3 loans found');
+  }
 });
 
 test('linked filter errors open the collapsed filter and focus its control', () => {

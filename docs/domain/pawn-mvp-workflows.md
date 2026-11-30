@@ -13,17 +13,56 @@ or its acceptance is incomplete.
 | --- | --- | --- |
 | Licence, expiry and series · owner | Capture actual licence, premises, effective and expiry dates. Register belongs to that licence. A locked register accepts no new loan; existing servicing continues with its own authority. Preserve evidence and issued identities. | **Partial.** Setup exposes licence evidence and effective rules. `assert_series_can_issue` checks licence/series availability. Stored sequence governs numbering today. Rehearse first issue, expiry, lock, existing payment and release from a stopped register. |
 | Borrower and article owner · counter staff | Find or create the Party and confirm identity. Capture article particulars, actual owner and claimant facts when relevant. Stop ordinary handover on unresolved claims or restrictions. | **Partial.** Party is the borrower identity. Prove non-borrower ownership per article flows through proper intake and prescribed records. Try a two-item loan where one item belongs to another party. |
-| New and historical loan · counter staff | Select licence/register and actual number/date. Capture issuer, borrower, item allocations and terms, actual payout and held collateral. Save atomically; print the applicable ticket. Historical entry uses actual terms and cash on its business date. | **Partial.** Current-state origination and ticket exist. New Loan uses a counter; older entry depends on separate cutoff or workbook path. Test concurrent issue, retry, historical gap, partial migration and payout totals. |
+| New and historical loan · counter staff | Select licence/register and actual number/date. Capture issuer, borrower, item allocations and terms, actual payout and held collateral. Save atomically; print the applicable ticket. Historical entry uses actual terms and cash on its business date. | **Partial.** On a chronological register, enter the earlier ticket and issue date in New Loan. Record original terms and the dated balance for servicing. Enter actual cash paid and both deductions when the original record confirms those amounts. The cash daybook uses the issue date. Blank cash stays unconfirmed. Older numbering paths still use their cutoff rules and workbook evidence. Test concurrent issue, retry and partial migration. |
 | Settings and calculations · owner plus counter staff | Settings suggest rates, tenure and valuation. Agreed item allocations and terms govern calculations. Appraisal-only needs no buying price. Store exceptions and keep monitoring settings separate. | **Partial.** Defaults inherit field by field. New Loan and renewal save the agreed calculation rules and item rates. Phase 3 requires payoff calculation from those facts and the accepted position. |
 | Collateral custody · authorized staff | Record actual location and custody changes; identify who handled what and when. Keep physical custody distinct from balance. | **Partial.** Current-state closure and renewal update custody. Verify paid but held, item list and weight parity, subsequent release and restricted access. |
 | Payment and correction · counter staff / authorized owner | Record actual payer, date and allocation once. Payment reduces accepted balance and needs a customer receipt. Correction supplies actor, reason, time and before/after values. | **Partial.** Payments includes retained per-payment receipts and visibly voided copies. Payoff estimates use known opening facts and confirmed item balances. Verify physical signing and delivery, remaining historical cases and older-receipt corrections. |
-| Release · authorized staff | Confirm claimant, settlement, receipt and actual custody handover. Retain original ticket number. Separate actual business date from data-entry time. | **Partial.** Single release and dated bulk review share the current-state readiness checks. Staff can confirm payment and handover for all selected loans together. A shared payer name or payment reference is optional for multiple loans. Each loan keeps its own payment, custody and release records. Bulk review links to interest confirmation for the selected date. Unresolved physical verification and later custody changes prevent release. Recipient exceptions and the prescribed redemption receipt remain review items. |
+| Release · authorized staff | Confirm claimant, settlement, receipt and actual custody handover. Retain original ticket number. Separate actual business date from data-entry time. | **Partial.** Single release and dated bulk review share the current-state readiness checks. Staff can confirm payment and handover for all selected loans together. A shared payer name or payment reference is optional for multiple loans. The saved batch links to each release memo and each matched current-state payment receipt. Bulk review links to interest confirmation for the selected date. Unresolved physical verification and later custody changes prevent release. Recipient exceptions and the prescribed redemption receipt remain review items. |
 | Renewal/top-up · authorized staff | Review old debt, successor terms and actual cash. Link both tickets and transfer retained collateral with its location. | **Partial.** Retained-pledge top-up is implemented with retry tests. Review renewal cash and advance deductions against the verified payout requirements. Test conflicting balance/custody and successor issuance at a full series. |
 | Overdue and reminders · counter staff / owner | Work Loan Health for maturity, valuation and follow-up. An ordinary print reminder never approves a sale or proves formal service. | **Partial.** Current risk and print flows exist. Rehearse changed rates, a paid account after selection, and the handoff to statutory operations. |
 | Exceptional redemption · owner / authorized staff | Capture lost ticket, agent, death, transfer, other owner claim or authority hold using verified declarations and external evidence. Confirm entitlement before custody change. | **Partial.** Owners can record release holds and handover after ticket loss or to an agent, legal representative, assignee or whole-pledge ownership claimant. Prescribed forms and notices and partial ownership claims remain open. |
 | Auction and surplus · owner and authorized auctioneer | Confirm eligibility and continuing redemption rights, actual notice and service, permits, catalogue, sale proceeds, allowed costs and surplus obligations. Keep custody and sale dates explicit. | **Partial.** Current-state sale retains disposal, the amount applied to debt and any shortfall or surplus. Borrower payments reduce the shortfall and full remittance records the cash date separately. Surplus follow-up records actual payment or unclaimed deposit. Partial remittance, deficit offset, sale correction and a multi-pledge catalogue remain open. |
 | Daily cash, returns and inspection · owner | Reconcile actual cash movements to loans and receipts with opening, counted closing and explained differences. Preserve records, requested account copies and required periodic outputs. | **Partial / missing.** Activity reports, Form E paths and workbook exist. The operational cashbook and reconciled Form M are not established by those features. Verify cash vs non-cash, late entry, non-loan movement, print and inspection access. |
 | Exchange, backup and restore · owner/operator | Validate a whole workbook into an empty prepared Workspace. Preserve identifiers/terms and report unknowns. Separately restore attachments and issued documents. | **Partial.** Five-sheet exchange, historical and mapped restore routes exist. Enabled chronological registers validate batch chronology. The `loan_id` column links the Loans, Collateral and Payments sheets. The `loan_number` column preserves the printed ticket. Existing workbooks can supply any unique loan key and use it consistently across those sheets. Verify complete recovery with separate files and settings. |
+
+## 29 November follow-on baseline
+
+The initial findings above describe the pre-MVP implementation. The
+[accepted MVP evidence](../rokkad-mvp-unified-goal.md#production-and-owner-review-on-28-november)
+and [active simplification roadmap](../plans/pawn-product-simplification.md)
+record current work. New Loan supports earlier-loan entry and editable
+number/date suggestions in enabled chronological registers. Existing live
+registers retain legacy numbering. To correct a current-state payment,
+review its effect on the balance, confirm the void with a reason, then
+record the actual receipt if it exists. The voided receipt and change
+history stay accessible. Some older payments require interest review
+before a replacement, release or renewal. Release and renewal have
+dedicated current-state writers. The current-state loan editor records
+corrections, validates dates against the saved activity and keeps earlier
+ticket copies available in Documents & history. Printing after a change
+to ticket facts produces a corrected copy. For a current-state release recorded by
+mistake, an owner can restore the loan when no settlement was received and
+the items stayed in custody. Earlier genuine receipts are retained.
+For a mistaken issuance, the operator can confirm that no payout or
+pledge acceptance took place. The system cancels the loan, clears the
+accepted balance and keeps its reserved number, entered terms and any
+already issued ticket. Earlier reports and saved prints remain retained.
+An older paper batch correction applies only where the original receipt
+evidence is supported.
+
+The owner report suite separates date-specific loan cash movements from
+balances and withheld deductions. The daybook cannot establish counted
+cash or movements outside pawn lending. Form E has both direct preview
+and saved physical print batches. An administrator can record posted
+auction notices and actual surplus settlement steps. Branch procedures
+for signatures, external forms, filing and legal review are tracked in
+[statutory traceability](pawn-mvp-statutory-traceability.md).
+
+The current business workbook carries related records beyond the initial
+five sheets. Follow the [workbook and restore evidence](../rokkad-mvp-unified-goal.md)
+for supported records, original identifiers and separate private-media
+recovery. Existing import and recovery paths still require a caller and
+data-dependency review before retirement.
 
 Retain Workspace roles, action-specific checks and forced RLS. Keep historical
 readers, Khata, Funding, provider behavior and unrelated capabilities within

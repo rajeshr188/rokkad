@@ -363,33 +363,33 @@ class LoanMonitoringPolicyForm(GroupedPolicyForm, forms.ModelForm):
     cancel_scheduled = forms.BooleanField(required=False, widget=forms.HiddenInput)
     groups = (
         (
-            _("1. Scope and version"),
+            _("Applies to"),
             (
                 "license",
                 "effective_from",
-                "compliance_profile",
                 "amendment_reason",
-                "scope_action",
-                "replaces_scheduled",
             ),
         ),
         (
-            _("2. Maturity and overdue warnings"),
-            (
-                "maturity_warning_days",
-                "dpd_watch_threshold",
-                "dpd_substandard_threshold",
-            ),
-        ),
-        (
-            _("3. Collateral risk and evidence age"),
+            _("Collateral valuation and LTV warnings"),
             (
                 "valuation_basis",
                 "ltv_warning_ratio",
                 "ltv_breach_ratio",
                 "ltv_critical_ratio",
+            ),
+        ),
+        (
+            _("Timing, evidence age and policy version"),
+            (
+                "maturity_warning_days",
+                "dpd_watch_threshold",
+                "dpd_substandard_threshold",
                 "rate_freshness_days",
                 "appraisal_freshness_days",
+                "compliance_profile",
+                "scope_action",
+                "replaces_scheduled",
             ),
         ),
     )
@@ -433,14 +433,14 @@ class LoanMonitoringPolicyForm(GroupedPolicyForm, forms.ModelForm):
             "Required when amending an existing policy. Previous versions remain in history."
         )
         self.fields["dpd_watch_threshold"].help_text = _(
-            "Days past due at which monitoring classifies a loan as Watch. Collection attention begins with any overdue obligation; this setting does not defer it. Operational transition buckets remain 1–29, 30–59, 60–89 and 90+ days."
+            "Days overdue before a loan is marked Watch. Follow up on overdue payments from day one."
         )
         self.fields["dpd_substandard_threshold"].help_text = _(
-            "Days past due at which monitoring classifies a loan as Substandard and raises its delinquency priority to Critical."
+            "Days overdue before a loan is marked Substandard with Critical priority."
         )
         self.fields["valuation_basis"].label = _("Current monitoring valuation method")
         self.fields["valuation_basis"].help_text = _(
-            "New policies default to current calculated metal value, using recorded net weight, purity and fresh buying prices. Lower-of also requires approved appraisal evidence. Amendments retain the previous choice unless changed explicitly. This applies to current monitoring, including existing loans, without changing approval, interest, fees or frozen valuation evidence. A license policy overrides the complete workspace policy."
+            "Calculated metal value uses recorded net weight, purity and fresh buying prices. Appraisal methods require fresh approved evidence. Lower-of requires both sources."
         )
         # Older submissions remain compatible. Absence never resets an amendment's basis.
         self.fields["valuation_basis"].required = False

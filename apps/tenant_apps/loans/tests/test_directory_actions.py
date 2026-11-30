@@ -24,6 +24,7 @@ from apps.tenant_apps.loans.services.loan_collateral_label import (
 from apps.tenant_apps.loans.services.release_batches import complete_release_batch
 from apps.tenant_apps.loans.services import approve_pawn_loan
 from apps.tenant_apps.loans.tests.factories import ensure_test_product_version
+from apps.tenant_apps.party.models import PartyAddress
 from . import test_release_batches as fixtures
 
 
@@ -298,6 +299,40 @@ class DirectoryActionTests(fixtures.ReleaseBatchTests):
         response = self.action()
         self.assertContains(response, self.loans[0].loan_number, status_code=400)
         self.assertContains(response, "outstanding collateral", status_code=400)
+        self.assertContains(
+            self.action("second_reminder"),
+            "collateral still held",
+            status_code=400,
+        )
+
+    def test_second_reminder_uses_licence_and_recipient_without_recording_an_issue(
+        self,
+    ):
+        loan = self.loans[0]
+        loan.license.business_name = "Licensed Branch A"
+        loan.license.business_address = "Branch A, Vellore"
+        loan.license.save(update_fields=["business_name", "business_address"])
+        PartyAddress.objects.create(
+            party=loan.borrower,
+            line1="4 Sample Street",
+            city="Vellore",
+            address_type=PartyAddress.AddressType.HOME,
+            is_default=True,
+        )
+        events = m.PawnLoanEvent.objects.count()
+        directory = self.client.get(reverse("loans:pawn_loan_list"))
+        self.assertContains(directory, "Print second reminders")
+        self.assertContains(directory, 'value="second_reminder"', count=3)
+        response = self.action("second_reminder")
+        self.assertContains(response, "Licensed Branch A")
+        self.assertContains(response, "Branch A, Vellore")
+        self.assertContains(response, "4 Sample Street", count=1)
+        self.assertContains(response, "No unambiguous mailing address", count=1)
+        self.assertContains(response, 'class="sheet"', count=2)
+        self.assertContains(response, "Gold chain", count=2)
+        self.assertNotContains(response, "Data only on preprinted stationery")
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertEqual(m.PawnLoanEvent.objects.count(), events)
 
     def test_late_render_failure_rolls_back_all_label_audit_records(self):
         calls = []
@@ -327,6 +362,10 @@ class DirectoryActionTests(fixtures.ReleaseBatchTests):
         self.client.force_login(viewer)
         page = self.client.get(reverse("loans:pawn_loan_list"))
         self.assertNotContains(page, 'value="close"')
+        self.assertNotContains(page, 'id="workspaceQuickActions"')
+        self.assertNotContains(page, "Record payment for")
+        self.assertNotContains(page, "Close / release loan")
+        self.assertContains(page, "Quick actions for loan")
         self.assertContains(page, "Print collateral labels")
         self.assertEqual(self.action().status_code, 403)
         self.assertEqual(self.action("labels").status_code, 200)
@@ -381,7 +420,7 @@ class DirectoryActionTests(fixtures.ReleaseBatchTests):
                 loan_date="2026-07-18",
                 tenure_months=3,
             )
-        for action in ("close", "labels"):
+        for action in ("close", "labels", "second_reminder"):
             response = self.action(action, [self.loans[0].pk, loan.pk])
             self.assertContains(
                 response, "unavailable in this workspace", status_code=400

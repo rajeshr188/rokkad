@@ -2389,6 +2389,15 @@ msgstr "2. मासिक ब्याज"
 msgid "3. Collateral risk and evidence age"
 msgstr "3. गिरवी का जोखिम और साक्ष्य की उम्र"
 
+msgid "Collateral valuation and LTV warnings"
+msgstr "गिरवी का मूल्य और एलटीवी की चेतावनियाँ"
+
+msgid "Timing, evidence age and policy version"
+msgstr "समय, साक्ष्य की उम्र और नीति का संस्करण"
+
+msgid "Monitoring settings control collateral valuation and warnings for existing loans. Lending rules set terms for new loans."
+msgstr "निगरानी सेटिंग मौजूदा ऋणों के लिए गिरवी का मूल्यांकन और चेतावनियाँ तय करती हैं। ऋण नियम नए ऋणों की शर्तें तय करते हैं।"
+
 msgid "3. Part-month and compound rules"
 msgstr "3. अधूरे महीने और चक्रवृद्धि ब्याज के नियम"
 

@@ -1,0 +1,37 @@
+{% load i18n loans_display %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table app-table mb-0">
+      <thead>
+        <tr>
+          <th scope="col">{% translate "Scope" %}</th>
+          <th scope="col">{% translate "Fee" %}</th>
+          <th scope="col">{% translate "Value" %}</th>
+          <th scope="col">{% translate "Applies from" %}</th>
+          {% if setup_section == 'fees' %}<th scope="col">{% translate "Action" %}</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for policy in fee_history.page %}
+        <tr>
+          <td>{{ policy.license.license_number|default:"Workspace" }}</td>
+          <td>{{ policy.name }}<div class="small text-body-secondary">{{ policy.code }}</div></td>
+          <td>
+            {% if policy.calculation_type == 'PERCENTAGE' %}{{ policy.value|compact_decimal }}%{% else %}₹{{ policy.value|compact_decimal }}{% endif %}
+            <div class="small text-body-secondary">{% if policy.deducted_at_disbursal %}{% translate "Deducted at payout" %}{% else %}{% translate "Separate from payout" %}{% endif %}</div>
+          </td>
+          <td>
+            {{ policy.effective_from }}
+            {% if policy.effective_until %}<div class="small">{% translate "Through" %} {{ policy.effective_until }}</div>{% endif %}
+            {% if not policy.is_active %}<div class="small">{% translate "Inactive" %}</div>{% endif %}
+          </td>
+          {% if setup_section == 'fees' %}<td><a href="{% querystring revise_fee=policy.pk %}#fee-policy" aria-label="{% blocktranslate with name=policy.name %}Revise {{ name }}{% endblocktranslate %}">{% translate "Revise" %}</a></td>{% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="{% if setup_section == 'fees' %}5{% else %}4{% endif %}" class="text-body-secondary text-center py-4">{% translate "No fees configured." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "loans/setup/_policy_history_pagination.html" with history=fee_history label=_("Fee policy history") %}
+</div>

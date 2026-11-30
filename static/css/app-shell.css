@@ -5,6 +5,34 @@
 .modern-nav.navbar .nav-pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:10px;background:transparent;border:1px solid transparent;color:var(--rk-muted);font-size:.875rem;font-weight:500}
 .modern-nav.navbar .nav-pill:hover,.modern-nav.navbar .nav-pill:focus-visible{background:var(--rk-accent-bg);border-color:var(--rk-border);color:var(--rk-link)}
 .modern-nav.navbar .workspace-switcher .nav-pill{background:var(--rk-surface);border:1px solid var(--rk-border)!important;box-shadow:0 1px 2px #103f3a06;max-width:100%}
+.modern-nav.navbar .workspace-menu-toggle,
+.modern-nav.navbar .workspace-preferences-toggle{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:44px;
+  min-height:44px;
+  flex:none;
+  padding:.375rem;
+  color:var(--rk-link);
+  font-size:1.25rem;
+}
+.modern-nav.navbar .workspace-menu-toggle:hover,
+.modern-nav.navbar .workspace-preferences-toggle:hover{
+  background:var(--rk-accent-bg);
+  color:var(--rk-link);
+}
+.workspace-toolbar-logo{object-fit:contain}
+.workspace-switcher-name{
+  min-width:0;
+  max-width:12rem;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.workspace-topbar-switcher{min-width:0;margin-left:auto}
+.modern-nav.navbar .workspace-topbar-switcher .dropdown-menu{position:absolute;right:0;left:auto}
+.workspace-topbar-switcher .dropdown-item{overflow-wrap:anywhere}
 .modern-nav.navbar .user-chip{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:50%;font-weight:700;width:28px;height:28px;font-size:.75rem;background:#103f3a;color:#fff}
 .modern-nav.navbar .dropdown-menu{padding:6px;border-radius:12px;border:1px solid var(--rk-border);box-shadow:0 12px 32px #103f3a18;max-width:calc(100vw - 32px)}
 .modern-nav.navbar .dropdown-item{padding:9px 12px;border-radius:7px;white-space:normal}
@@ -23,4 +51,41 @@
 .rokkad-workspace .workspace-page{min-height:inherit}
 @media(max-width:991px){.modern-nav.navbar .navbar-collapse{padding:14px 0 6px}.modern-nav.navbar .navbar-nav{gap:8px}.modern-nav.navbar .app-language{border-left:0;padding-left:0;padding-top:8px}.app-footer-inner{padding:16px}.app-footer-links{gap:16px}}
 @media(max-width:575px){.modern-nav.navbar .rk-brand{width:126px}.app-footer-inner{justify-content:center;text-align:center}}
+@media(max-width:991px){
+  .modern-nav.workspace-toolbar > .container-fluid{
+    flex-wrap:nowrap;
+    justify-content:flex-start;
+    gap:.5rem;
+  }
+  .modern-nav.workspace-toolbar .navbar-brand{flex:none;margin:0;padding:0}
+  .modern-nav.navbar .workspace-topbar-switcher .nav-pill{
+    min-height:44px;
+    color:var(--rk-link);
+    font-weight:650;
+  }
+  .workspace-topbar-switcher .workspace-switcher-name{max-width:none}
+  .workspace-toolbar{position:relative;z-index:30}
+  .workspace-toolbar-controls{
+    position:absolute;
+    top:100%;
+    inset-inline-end:1rem;
+    width:min(19rem,calc(100% - 2rem));
+    border:1px solid var(--rk-border);
+    border-radius:.75rem;
+    background:var(--rk-surface);
+    box-shadow:0 12px 32px #103f3a18;
+  }
+  .workspace-toolbar-controls > .navbar-nav,
+  .workspace-toolbar-controls > .app-language{margin-inline:1rem}
+  .workspace-toolbar-controls > .navbar-nav{padding-top:.75rem}
+  .workspace-toolbar-controls .color-mode-switcher{margin: .75rem 1rem}
+  .workspace-toolbar .color-mode-toggle{width:auto;min-height:44px}
+  .workspace-toolbar .color-mode-toggle [data-color-mode-label]{
+    position:static;
+    width:auto;
+    height:auto;
+    clip-path:none;
+  }
+}
+@media(min-width:992px){.workspace-toolbar .workspace-toolbar-controls,.workspace-toolbar .color-mode-switcher{margin-left:1rem}}
 @media print{.modern-nav,.app-footer{display:none!important}}

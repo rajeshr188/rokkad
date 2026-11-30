@@ -19,7 +19,11 @@ from apps.tenant_apps.loans.services.risk_snapshots import (
 class RiskOrchestrationBoundaryTests(SimpleTestCase):
     def test_batch_size_is_bounded_before_database_work(self):
         with self.assertRaisesMessage(RiskSnapshotRefreshError, "Batch size"):
-            reassess_pawn_loans_batch(workspace_id=1, as_of_date=__import__("datetime").date.today(), batch_size=1001)
+            reassess_pawn_loans_batch(
+                workspace_id=1,
+                as_of_date=__import__("datetime").date.today(),
+                batch_size=1001,
+            )
 
     @patch(
         "apps.tenant_apps.loans.services.risk_snapshots.current_tenant_workspace_id",
@@ -41,20 +45,30 @@ class RiskOrchestrationBoundaryTests(SimpleTestCase):
         manager = MagicMock()
         manager.select_for_update.return_value = queryset
         snapshot_manager = MagicMock()
-        snapshot_manager.filter.return_value.values.return_value = "current-loan-subquery"
-        with patch(
-            "apps.tenant_apps.loans.services.risk_snapshots.current_tenant_workspace_id",
-            return_value=5,
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_snapshots.PawnLoan.objects",
-            manager,
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_snapshots.LoanRiskSnapshot.objects",
-            snapshot_manager,
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_snapshots.transaction.atomic",
-            return_value=nullcontext(),
-        ), patch("apps.tenant_apps.loans.services.risk_snapshots._require_active_workspace"):
+        snapshot_manager.filter.return_value.values.return_value = (
+            "current-loan-subquery"
+        )
+        with (
+            patch(
+                "apps.tenant_apps.loans.services.risk_snapshots.current_tenant_workspace_id",
+                return_value=5,
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_snapshots.PawnLoan.objects",
+                manager,
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_snapshots.LoanRiskSnapshot.objects",
+                snapshot_manager,
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_snapshots.transaction.atomic",
+                return_value=nullcontext(),
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_snapshots._require_active_workspace"
+            ),
+        ):
 
             result = reassess_pawn_loans_batch(
                 workspace_id=5,
@@ -62,7 +76,9 @@ class RiskOrchestrationBoundaryTests(SimpleTestCase):
                 batch_size=50,
             )
 
-        manager.select_for_update.assert_called_once_with(skip_locked=True, of=("self",))
+        manager.select_for_update.assert_called_once_with(
+            skip_locked=True, of=("self",)
+        )
         queryset.filter.assert_called_once_with(workspace_id=5, state="ACTIVE")
         queryset.exclude.assert_called_once_with(pk__in="current-loan-subquery")
         self.assertEqual(result, {"selected": 0, "current": 0, "errors": []})
@@ -82,15 +98,21 @@ class RiskOrchestrationBoundaryTests(SimpleTestCase):
         )
         manager = MagicMock()
         manager.get_or_create.return_value = (SimpleNamespace(), False)
-        manager.filter.return_value.order_by.return_value.values_list.return_value.first.return_value = 9
-        with patch(
-            "apps.tenant_apps.loans.services.risk_snapshots.detect_risk_transitions",
-            return_value=(transition,),
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_snapshots.LoanRiskEvent.objects",
-            manager,
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_alerts.sync_risk_alerts",
+        manager.filter.return_value.order_by.return_value.values_list.return_value.first.return_value = (
+            9
+        )
+        with (
+            patch(
+                "apps.tenant_apps.loans.services.risk_snapshots.detect_risk_transitions",
+                return_value=(transition,),
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_snapshots.LoanRiskEvent.objects",
+                manager,
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_alerts.sync_risk_alerts",
+            ),
         ):
             for _ in range(2):
                 _persist_transitions(
@@ -109,6 +131,7 @@ class RiskOrchestrationBoundaryTests(SimpleTestCase):
             total_economic_exposure=Decimal("1250.00"),
             projected_interest=Decimal("50.00"),
             recorded_total_due=Decimal("1200.00"),
+            fees_and_penalties=Decimal("12.00"),
             integrity_findings=(),
             due_now=SimpleNamespace(total=Decimal("300.00")),
             overdue=SimpleNamespace(total=Decimal("125.00")),
@@ -117,24 +140,52 @@ class RiskOrchestrationBoundaryTests(SimpleTestCase):
             financial_history_from=date(2026, 8, 1),
             servicing_profile="native-monthly-policy/2",
         )
-        delinquency = SimpleNamespace(
-            assessment=SimpleNamespace(days_past_due=7)
-        )
+        delinquency = SimpleNamespace(assessment=SimpleNamespace(days_past_due=7))
         collateral = SimpleNamespace(
             eligible_collateral_value=Decimal("2000.00"),
-            ltv=SimpleNamespace(ltv_ratio=Decimal("0.625"), exposure=Decimal("1250"), allowed_ltv_ratio=Decimal(".8"), headroom=Decimal("350"), full_shortfall=Decimal("0"), status="WITHIN_LIMIT", blockers=()),
+            ltv=SimpleNamespace(
+                ltv_ratio=Decimal("0.625"),
+                exposure=Decimal("1250"),
+                allowed_ltv_ratio=Decimal(".8"),
+                headroom=Decimal("350"),
+                full_shortfall=Decimal("0"),
+                status="WITHIN_LIMIT",
+                blockers=(),
+            ),
             compliance_profile="loan-policy-snapshot:91",
             valuation_method="CALCULATED_METAL_VALUE",
             valuation_method_label="Calculated metal value",
             valuation_basis="CALCULATED_METAL_VALUE",
             original_valuation_method="LATEST_APPRAISAL",
-            monitoring_policy_id=4, rate_freshness_days=7, appraisal_freshness_days=90,
-            evidence_at=assessed_at, next_evidence_at=None,
-            currency_quantum=Decimal(".01"), precision_source="SAVED_AGREEMENT",
+            monitoring_policy_id=4,
+            rate_freshness_days=7,
+            appraisal_freshness_days=90,
+            evidence_at=assessed_at,
+            next_evidence_at=None,
+            currency_quantum=Decimal(".01"),
+            precision_source="SAVED_AGREEMENT",
             reference_limit_source="SAVED_LENDING_REFERENCE",
             items=(
-                SimpleNamespace(collateral_item_id=8, appraisal_id=31, rate_id=12, rate_effective_at=assessed_at, appraisal_effective_at=assessed_at, rate_status="CURRENT", appraisal_status="CURRENT", blocker_messages=()),
-                SimpleNamespace(collateral_item_id=7, appraisal_id=30, rate_id=12, rate_effective_at=assessed_at, appraisal_effective_at=assessed_at, rate_status="CURRENT", appraisal_status="CURRENT", blocker_messages=()),
+                SimpleNamespace(
+                    collateral_item_id=8,
+                    appraisal_id=31,
+                    rate_id=12,
+                    rate_effective_at=assessed_at,
+                    appraisal_effective_at=assessed_at,
+                    rate_status="CURRENT",
+                    appraisal_status="CURRENT",
+                    blocker_messages=(),
+                ),
+                SimpleNamespace(
+                    collateral_item_id=7,
+                    appraisal_id=30,
+                    rate_id=12,
+                    rate_effective_at=assessed_at,
+                    appraisal_effective_at=assessed_at,
+                    rate_status="CURRENT",
+                    appraisal_status="CURRENT",
+                    blocker_messages=(),
+                ),
             ),
         )
         assessment = SimpleNamespace(
@@ -169,12 +220,26 @@ class RiskOrchestrationBoundaryTests(SimpleTestCase):
         self.assertEqual(values["source_provenance"]["appraisal_ids"], [30, 31])
         self.assertEqual(values["source_provenance"]["valuation_rate_ids"], [12])
         self.assertEqual(values["source_provenance"]["collateral_item_ids"], [7, 8])
-        self.assertEqual(values["source_provenance"]["coverage"]["basis"], "Economic exposure")
-        self.assertEqual(values["source_provenance"]["valuation"]["method"], "CALCULATED_METAL_VALUE")
-        self.assertEqual(values["source_provenance"]["valuation"]["original_method"], "LATEST_APPRAISAL")
-        self.assertEqual(values["source_provenance"]["financial"], {
-            "projected_interest": "50.00", "recorded_total_due": "1200.00",
-            "integrity_findings": [],
-            "calculation_status": "SUPPORTED", "principal_history_basis": "ORIGINAL_PAYOUT",
-            "history_from": "2026-08-01", "servicing_profile": "native-monthly-policy/2",
-        })
+        self.assertEqual(
+            values["source_provenance"]["coverage"]["basis"], "Economic exposure"
+        )
+        self.assertEqual(
+            values["source_provenance"]["valuation"]["method"], "CALCULATED_METAL_VALUE"
+        )
+        self.assertEqual(
+            values["source_provenance"]["valuation"]["original_method"],
+            "LATEST_APPRAISAL",
+        )
+        self.assertEqual(
+            values["source_provenance"]["financial"],
+            {
+                "projected_interest": "50.00",
+                "recorded_total_due": "1200.00",
+                "fees_and_penalties": "12.00",
+                "integrity_findings": [],
+                "calculation_status": "SUPPORTED",
+                "principal_history_basis": "ORIGINAL_PAYOUT",
+                "history_from": "2026-08-01",
+                "servicing_profile": "native-monthly-policy/2",
+            },
+        )

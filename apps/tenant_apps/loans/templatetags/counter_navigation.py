@@ -29,3 +29,11 @@ def counter_back(context):
     return counter_return(request) or reverse(
         "workspace_loans:pawn_loan_list", args=[request.workspace.slug]
     )
+
+
+@register.simple_tag(takes_context=True)
+def counter_back_label(context, fallback):
+    origin = counter_return(context["request"])
+    if origin.endswith("#ticket-review"):
+        return "Back to register review"
+    return fallback

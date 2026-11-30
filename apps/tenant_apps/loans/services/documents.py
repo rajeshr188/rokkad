@@ -3,6 +3,7 @@
 import hashlib
 import io
 from dataclasses import dataclass
+from decimal import Decimal
 from xml.sax.saxutils import escape
 
 from django.http import HttpResponse
@@ -77,6 +78,84 @@ class PawnLoanDocumentService:
         )
 
     @classmethod
+    def render_form_h(cls, release):
+        from apps.tenant_apps.loans.documents.form_h import render_form_h
+        from apps.tenant_apps.loans.selectors.loan_cash import (
+            current_release_payment,
+            event_cash,
+        )
+        from apps.tenant_apps.loans.selectors.recorded_settlements import (
+            restated_release,
+        )
+
+        release = restated_release(release)
+        loan = release.loan
+        licence = loan.license_revision or loan.license
+        receipt_date = release.effective_date
+        payment = current_release_payment(release)
+        payer = ""
+        principal = interest = fees = total = None
+        if payment:
+            payer = payment.paid_by
+            receipt_date = payment.payment_date
+            principal, interest, fees = (
+                payment.principal_paid,
+                payment.interest_paid,
+                payment.fees_paid,
+            )
+            total = principal + interest + fees
+        elif release.loan_event_id:
+            cash = event_cash(release.loan_event)
+            if cash.received and cash.received == release.settlement_amount:
+                principal, interest, fees, total = (
+                    cash.principal,
+                    cash.interest,
+                    cash.fees,
+                    cash.received,
+                )
+
+        if total is None:
+            note = (
+                "No payment recorded at handover. Complete from earlier receipts."
+                if not release.settlement_amount
+                else "Complete payer and amounts from the supporting receipt."
+            )
+        elif any(
+            amount != amount.quantize(Decimal("0.01"))
+            for amount in (principal, interest, fees, total)
+        ):
+            principal = interest = fees = total = None
+            note = (
+                "Amounts include fractions of a paise. Review the supporting receipt."
+            )
+        else:
+            note = "Complete payer from the supporting receipt." if not payer else ""
+        amounts = [("Amount of Loan Rs.", principal), ("Interest Rs.", interest)]
+        if fees:
+            amounts.append(("Fees Rs.", fees))
+        amounts.append(("Total Rs.", total))
+        pdf = render_form_h(
+            business_name=licence.business_name
+            or loan.license.business_name
+            or loan.workspace.name,
+            address=licence.business_address or loan.license.business_address,
+            licence_number=licence.license_number,
+            release_number=release.release_number,
+            receipt_date=receipt_date,
+            payer=payer,
+            pledge_number=loan.loan_number,
+            pledge_date=loan.loan_date,
+            amounts=amounts,
+            note=note,
+        )
+        return PawnLoanDocumentResult(
+            "form_h",
+            f"form-h-release-{release.pk}.pdf",
+            f"ROKKAD|workspace:{loan.workspace_id}|loan:{loan.pk}|form-h:{release.pk}",
+            pdf,
+        )
+
+    @classmethod
     def render_auction_notice(cls, auction):
         return cls._project_and_render(
             PawnLoanDocumentProjectionBuilder.auction_notice, auction
@@ -103,7 +182,7 @@ class PawnLoanDocumentService:
         return cls.render_payload(payload, copy_labels=copy_labels)
 
     @classmethod
-    def render_payload(cls, payload, *, copy_labels=None):
+    def render_payload(cls, payload, *, copy_labels=None, preview=False):
         """Render an already validated projection with the standard fixed layout."""
         if copy_labels is None:
             copy_labels = (
@@ -120,6 +199,7 @@ class PawnLoanDocumentService:
             ),
             copy_labels=copy_labels,
             compact_release=payload.document_type == "release_memo",
+            preview=preview,
         )
         return PawnLoanDocumentResult(
             payload.document_type,
@@ -152,6 +232,7 @@ class PawnLoanDocumentService:
         ),
         copy_labels=(),
         compact_release=False,
+        preview=False,
     ):
         buffer = io.BytesIO()
         document = SimpleDocTemplate(
@@ -232,7 +313,22 @@ class PawnLoanDocumentService:
                 story.append(KeepTogether(signature_block))
             else:
                 story.extend(signature_block)
-        document.build(story)
+        if preview:
+
+            def preview_footer(canvas, _document):
+                canvas.saveState()
+                canvas.setFont("Helvetica-Bold", 9)
+                canvas.setFillColor(colors.HexColor("#475569"))
+                canvas.drawCentredString(
+                    A4[0] / 2, 20, "PREVIEW / NOT AN OFFICIAL ISSUE"
+                )
+                canvas.restoreState()
+
+            document.build(
+                story, onFirstPage=preview_footer, onLaterPages=preview_footer
+            )
+        else:
+            document.build(story)
         pdf = buffer.getvalue()
         buffer.close()
         return pdf

@@ -1,0 +1,14 @@
+{% partialdef heading %}
+<div class="record-identity">
+  <div class="record-identity-title">
+    <h1>{{ title }}</h1>
+    {% if status %}<span class="badge text-bg-secondary">{{ status }}</span>{% endif %}
+  </div>
+  {% if related_name and related_url %}
+    <div class="record-identity-related">
+      <span class="small text-body-secondary">{{ related_label }}</span>
+      <a href="{{ related_url }}">{{ related_name }}</a>
+    </div>
+  {% endif %}
+</div>
+{% endpartialdef %}

@@ -14,5 +14,11 @@
     {% else %}{% include "components/forms/accessible.html#field" with field=entry_fields.product %}{% endif %}
   </div>{% endif %}
   {% endif %}
-  <div class="col-md-6"><details data-direct-date {% if direct_date_open or editing_current_loan and form.loan_date.errors %}open{% endif %}><summary class="small">Loan date: <strong data-direct-date-label>{% if editing_current_loan %}{{ form.loan_date.value|date:"d/m/Y"|default:form.loan_date.value }}{% else %}{{ entry_fields.loan_date.value|date:"d/m/Y"|default:entry_fields.loan_date.value }}{% endif %}</strong> · Change</summary><div class="mt-2">{% if editing_current_loan %}{% include "components/forms/accessible.html#field" with field=form.loan_date %}{% else %}{% include "components/forms/accessible.html#field" with field=entry_fields.loan_date %}{% endif %}</div></details></div>
+  <div class="col-md-6" data-direct-date>
+    {% if editing_current_loan %}
+      {% include "components/forms/accessible.html#field" with field=form.loan_date %}
+    {% else %}
+      {% include "components/forms/accessible.html#field" with field=entry_fields.loan_date %}
+    {% endif %}
+  </div>
 </div>

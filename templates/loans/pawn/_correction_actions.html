@@ -8,7 +8,7 @@
     <div class="d-flex flex-wrap gap-2">
       {% if loan.state == "ACTIVE" %}<a class="btn btn-outline-primary" href="{% counter_url 'workspace_loans:pawn_loan_correct_borrower' request.workspace.slug loan.pk %}">Borrower</a>{% endif %}
       <a class="btn btn-outline-primary" href="#loan-collateral">Collateral details</a>
-      <a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_agreement_correct' request.workspace.slug loan.pk %}">Agreement details</a>
+      <a class="btn btn-outline-primary" href="{% counter_url 'workspace_loans:pawn_agreement_correct' request.workspace.slug loan.pk %}">Agreement details</a>
       {% if recorded_history %}
         <a class="btn btn-outline-primary" href="{% counter_url 'workspace_loans:pawn_loan_correct_paper_history' request.workspace.slug loan.pk %}">Transaction history</a>
       {% else %}<a class="btn btn-outline-primary" href="#business-events">Financial events</a>{% endif %}

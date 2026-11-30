@@ -1,0 +1,1062 @@
+---
+status: active
+owner: project
+updated: 2026-11-29
+tags: [plans, loans, usability, simplification]
+---
+
+# Pawn product simplification
+
+This is the active roadmap for turning the accepted pawn MVP into a product
+an owner can set up and run with minimal training. The [completed MVP roadmap](../rokkad-mvp-unified-goal.md)
+holds the earlier acceptance evidence. The [current-state architecture](../adr/2026-11-21-current-state-lending-architecture.md)
+and [lending defaults](../adr/2026-11-27-current-pawn-lending-defaults.md)
+remain the design contracts.
+
+## Starting baseline
+
+On 29 November 2026 remote `main` resolved to `4e90e0f1`. The last
+verified production release runs source `141bf44b` with Loans migration
+`0131`. Its read-only checks covered JCL, JSK and Lakshmi. The eight active
+registers kept their printed layouts and numbering. The isolated recovery
+restored 48,015 loan records and the exact runtime was recovered separately.
+[Release and recovery record](../STATUS.md#pawn-mvp-closeout-28-november-2026)
+
+Local source includes the closeout documentation at `5dbdf513` and the
+tested bulk-release fix at `8d4116e1`. The fix remains a separate release
+checkpoint. This work uses one branch in the primary checkout. Three
+pre-existing local edits and the separate release recovery checkout are
+retained.
+
+Tracked inventory at the starting revision counted 1,363 files under
+`docs/`, including 293 ADR files, 377 implementation files and 287 archive
+files. Loans has 872 tracked files and 476 Python files outside tests and
+migrations. There are 220 loan HTML templates and 134 migration scripts
+plus package initialization. Counts indicate where to investigate.
+
+| Classification | Current responsibility and evidence to check |
+| --- | --- |
+| Retain | Workspace RLS and authorization, licence/register identities, saved agreements, current balances, actual payments and custody, issued documents and recovery. |
+| Simplify | First-time setup, counter entry, statutory work and operator-facing labels. Compare desktop and mobile journeys with realistic records. |
+| Consolidate | Settings and quote resolution, ordinary correction entry points, portfolio calculations and workbook paths. Trace callers and reconcile outputs before replacing a duplicate. |
+| Complete | Statutory operating procedures and supported outputs, ordinary payment/release corrections, and safe cancellation. Confirm legal or physical dependencies explicitly. |
+| Migrate | Legacy numbered registers and remaining dated lending defaults one scope at a time. Compare dates, issued references, terms, publication and recovery on approved copies before activating. |
+| Retire | Verified unused routes, writers, settings, dependencies and stale guidance after checking dynamic dispatch, migration and recovery responsibilities. |
+| Defer | Irreversible retirement with outstanding dependencies, and prospective charging changes awaiting applicable instruments and qualified review. |
+
+Ordinary New Loan and servicing use the current-state origination, payment
+and closure services. Loan details also expose compatibility paths for
+earlier records. Canonical chronological issue is available per register.
+Legacy numbering remains live. Lending rules resolve Workspace, licence
+and series defaults field by field, while unconverted scopes and fee setup
+still use reviewed dated records. The loan cash daybook, pledge-book
+preview and saved print batches, exceptional-redemption actions, auction
+readiness and surplus recording already exist. Confirm exact coverage
+against the [workflow map](../domain/pawn-mvp-workflows.md) and
+[statutory traceability](../domain/pawn-mvp-statutory-traceability.md).
+
+## Milestones and acceptance
+
+The starting ratings are the owner's qualitative audit. Repeat the same
+assessment in H using comparison evidence from these milestones.
+
+| Area | Starting rating | Comparison evidence |
+| --- | ---: | --- |
+| Repository maintainability | 5/10 | Tracked footprint, live caller inventory and one developer walkthrough of an ordinary change. |
+| Architectural simplicity | 5/10 | Compare active writers, financial representations and compatibility dependencies per workflow. |
+| Loan editing and corrections | 6/10 | Compare successful corrections, actions taken, reconciliation results and error recovery. |
+| Statutory readiness | 6/10 | Traceable requirements, reconciled samples and signed-off external operating procedures. |
+| First-time onboarding | 7/10 | Desktop and mobile walkthroughs from new business to first ticket. |
+| Counter operations | 8/10 | Observed steps to record, find, collect, print and release using realistic fictional records. |
+| Lending terms and settings | 8/10 | Effective values and their origins, inheritance and saved terms after defaults change. |
+| Pawn lending functionality | 8/10 | Normal and exceptional workflows, including dates, custody, auctions and lender authority. |
+| Monitoring and reporting | 8/10 | Reconciled drill-down evidence and measured performance with representative portfolios. |
+| Data portability and recovery | 8/10 | Workbook round trips, failed import rollback and actual independent restore. |
+| Loan numbering | 9/10 | Neighbour bounds, earlier insertion, concurrent issue and parity of retained printed references. |
+
+| Milestone | Status | Acceptance and immediate work |
+| --- | --- | --- |
+| A. Statutory and functional completeness | In progress | Align the application guide with actual statutory workflows, reconcile sample outputs and the cashbook, and map licence, pledge, claimant, auction, inspection and filing coverage. Record each supported manual process and qualified review requirement. |
+| B. Settings and first use | In progress | Owner can complete desktop and mobile setup from business to first issued ticket. Verify effective-value sources, overrides, individual reset, and unchanged terms on earlier loans. |
+| C. Editing and corrections | In progress | Common mistakes have contextual actions. Test date chronology, payment and release reconciliation, genuine-vs-mistaken issuance, identity retention, authorization, retries and concurrent corrections. |
+| D. Counter operations and usability | In progress | Test setup, search, ordinary and historical loans, payoff, servicing, bulk work, reports and exceptional actions on desktop and mobile. Capture clicks, material decisions and validation/recovery before and after. |
+| E. Numbering and lending rules | In progress | Reconcile real register-shaped copies, preserve original dates, labels, PDFs and calculations, verify concurrent issue and workbook recovery, then retire dependencies with no remaining caller. |
+| F. Architecture | In progress | Document one ordinary read/write path per operation. Reconcile monitoring, reports and workbook outputs. Use representative workloads before changing assessment infrastructure. |
+| G. Repository cleanup | In progress | Verify dependency and historical value before retirement. Refresh the inventory and canonical document links. Preserve migration history and verify any proposed forward migration and restore. |
+| H. Integrated review | In progress | Run regression, browser, migration, access, performance and recovery checks. Obtain owner review of sample prints, financial calculations and counter workflows. Publish the evidence, remaining limits and a commercial readiness assessment. |
+
+Rate orders, permitted-charge instruments, the commencement question around
+the 1994 payout provision, and the operative cashbook and return procedure
+stay on the statutory matrix. Preserve original payout records. Product
+release and irreversible production operations require separate authority.
+
+## Milestone A progress
+
+The statutory guide now leads owners from the existing Form E and auction
+workflows to the cash daybook and monthly statement. It describes the
+surplus actions available on a completed sale and the external notice and
+filing steps that still need verification. Workspace members see the
+handover-list link only when they have the administrative permission.
+All 16 statutory-notice tests passed on a freshly migrated disposable
+PostgreSQL 16 database. The suite covers the authenticated guide, the
+scoped report links, member visibility, notice evidence, frozen PDFs and
+cross-Workspace access. The documentation link, archive and application
+boundary checks passed.
+
+The Form E source notes now use the same confirmed payout reader as the loan
+cash reports. Original principal stays in its own column. The notes show
+net payout and withheld amounts, flag an earlier entry with unconfirmed cash
+and record the net top-up separately for a retained-pledge renewal.
+Twenty-two PostgreSQL tests passed. The fictional cases reconcile a
+₹500 principal and ₹475 payout with ₹10 withheld interest and ₹15 withheld
+fees. A late ₹100 principal payment appears on its business date. Voiding
+the receipt keeps its reference in the register and leaves the affected
+cash totals unavailable. The renewal case separates ₹490 carried principal
+from ₹75 net cash. The tests include the working report, generated PDF,
+saved reprint hash and physical page mapping.
+
+The loan cash daybook now shows **Period reconciliation** for the selected
+licence and date range. It reuses the source rows and carries confirmed
+advance principal, known principal and interest receipts, and renewal cash
+into the same export. In the fictional cross-month fixture the selected
+licence showed ₹20,000 in advances and a ₹500 receipt split into ₹300
+principal and ₹200 interest. Another licence was excluded. Moving the
+start date past the advances retained the receipt and excluded the
+payouts. Separate cases verified unconfirmed earlier cash, missing renewal
+allocations, voids and renewal cash recorded once across two series.
+Thirty-six PostgreSQL tests passed for owner reports and current-state
+sources. The report supports reconciliation against the underlying records
+while the prescribed cashbook, return format and deadline await review.
+
+Release detail now connects the redemption evidence to the matching
+recorded payment receipt. The comparison uses the saved reference,
+Workspace, loan, business date, status and settlement allocations.
+Previously paid handovers direct staff to earlier payments. Paper,
+corrected and unresolved cases still need their original evidence.
+Existing issued memo bytes are retained and new projections use the
+release memo label. See the [redemption receipt field map](../domain/pawn-mvp-statutory-traceability.md#redemption-receipt-evidence)
+for the Form H questions requiring qualified review.
+Twenty-two release and document tests passed. Four focused follow-up
+tests verified the payment PDF link, mismatched source rejection, paper
+and corrected releases, and byte-identical reprinting of an earlier memo.
+
+Continue with the setup journey and correction audit while the authority
+reviews the prescribed receipt, return and branch procedures. Record
+product acceptance separately from the outstanding statutory verification.
+
+## Milestone B progress
+
+Current-state business setup uses Business details, Licence and series,
+Lending rules, and Ticket and first loan. An existing link to Getting
+started opens Licence and series, and a link to How you lend opens
+Lending rules. Setup links directly to creating the first register when
+the sole eligible licence has none. The first-loan step opens the
+existing ticket samples and provides a link back to setup.
+Saving or changing the scope of lending defaults preserves setup
+navigation. The final screen shows the setup checklist once and keeps
+monitoring under a disclosure.
+
+All 31 onboarding checks passed, including two restricted-role Chromium
+journeys at 1440 and 390 pixels. Each journey used the guided links through
+trial, licence, series, defaults, repayment activation, ticket sample,
+borrower creation and first ticket. Five screenshots per viewport are
+retained in the local browser evidence directory. This verifies rendered
+viewport width and the setup workflow. Physical print and attended
+usability still need review.
+
+Current defaults now put gold and silver monthly rates, standard tenure,
+interest method, valuation and maximum loan-to-value ratio first. The
+additional defaults disclosure keeps bronze, upfront interest, part-month
+rules and rounding available. Slab and compounding parameters appear for
+their selected or inherited methods. The first Workspace save exposes
+calculation values that still need to be entered. Other stored values
+are submitted when the form hides their controls.
+
+Each field shows its saved effective value and source. **Use parent
+default** clears one licence or register input for the next save. Entering
+zero or choosing No still saves an explicit override. Without JavaScript,
+the owner can clear the input or select Inherit manually. The existing
+policy resolution, stale revision check and saved agreements use the same
+services.
+
+All 28 targeted checks passed on PostgreSQL. The Chromium journeys repeat
+first setup at 1440 and 390 pixels, reveal the calculation parameters,
+reset an individual register override and complete the first ticket.
+Separate assertions cover inherited zero and No, stale edits, and earlier
+agreed loan terms after defaults change. The rendered screenshots remain
+in the local browser evidence directory.
+
+Existing businesses now open lending defaults, loan fees and monitoring
+settings directly from Loan setup. Guided setup's optional fees link opens
+the same fee screen. It shows saved fee codes, scopes, amounts, dates and
+payout treatment before any edit. Revising a fee carries the identity and
+scope of the selected rule forward and asks for an explicit amount and date.
+The existing saver and effective-date resolver still handle both versions.
+Seventy focused checks passed, including desktop and mobile first-loan
+Chromium journeys with the optional visit to Fees. Six final regression
+checks verified the dated fee split, history pagination, older setup links
+and current-state routing. The fee case retains the earlier ₹7 amount for
+its original date and applies ₹9 from the revised date.
+
+| Setup dependency | Live responsibility and retirement condition |
+| --- | --- |
+| Current defaults | Today's ordinary origination and renewal use the resolved Workspace, licence and register defaults. The resolver still reads dated rows at unconverted scopes. Compare every active scope before removing that fallback. |
+| Dated rate and calculation history | Historical approval can read saved evidence or the rules for the earlier agreement date. Legacy draft and approval paths and readiness screens still resolve dated rules. Keep those readers and the reviewed editor until callers and dated terms have been reconciled. |
+| Dated fees | Quotes and renewal resolve fees by agreement date and Workspace/licence. Each code resolves independently, with a licence rule taking priority over the Workspace rule. Historical approval can read the recorded basis. The fee screen is a separate entry to the existing writer. Preserve retained versions and existing payout facts. |
+| Repayment catalogue | First setup activates flexible bullet lending. Earlier loans retain their product version, and other active versions still have callers. Retirement needs evidence from those bindings and production-shaped recovery copies. |
+
+Owner review of everyday settings and sample prints stays in the integrated
+review.
+
+## Milestone C progress
+
+Current loan detail groups agreement editing, payment correction, release
+records and recent changes under More loan actions when available. A
+payment review shows the original date, receipt, allocation and the
+recorded balance before and after the proposed void. The authorized
+operator confirms the void with a reason. The existing payment command
+locks the latest balance and retains the voided receipt and audit record.
+The confirmation returns to the original payment row with a shortcut to
+record the actual receipt, or to review outstanding interest when the
+retained calculation requires it.
+
+Nine focused checks passed. At 390 pixels, the counter journey reviewed
+a ₹110 receipt against ₹390 due, voided it back to ₹500 due, recorded
+the correct ₹100 receipt and completed release with ₹400. It verified
+the voided PDF, the replacement receipt and the final custody state.
+Separate PostgreSQL checks verified a stale review leaves the receipt
+recorded and that cash reports reconcile the retained void.
+
+| Correction | Current boundary and next verification |
+| --- | --- |
+| Agreement and collateral | The current-state editor handles active records through one revision. An issue-date correction respects neighbouring numeric tickets and existing payout, payment and release dates. A change to printed terms or item details issues a new ticket copy when printed. Earlier copies remain available from Documents & history. |
+| Payment | The original receipt can be voided and actual receipt recorded through the existing payment actions. Verify older receipts, manual interest review and safe retries, and assess a linked replacement if the existing two operations leave material ambiguity. |
+| Release | An owner can correct an individual false current-state release from its record, including a release from a batch. The command restores accepted debt and custody, retains earlier receipts and preserves the reversed record. Older whole-closure correction still uses its original source evidence. A real later return or cash refund needs separate reconciliation. |
+| Cancellation | Current-state loan detail offers a reviewed cancellation for an unchanged mistaken issuance with no actual payout or pledge. The ticket stays reserved, the accepted balance is cleared, and the issued artifact is retained. Loans with real transactions or later activity require separate reconciliation. |
+
+The [release correction decision](../adr/2026-11-29-current-state-release-correction.md)
+records the review conditions and retained evidence. New releases retain
+the pre-release balance date and per-item interest position. Older releases
+without those facts require the owner to confirm interest before further
+payments or release. The daybook and pledge book carry the correction.
+Twenty-eight focused checks passed, including a mobile release review and
+authenticated correction for a linked receipt, a zero-cash handover and an
+older release that requires interest review. A final mixed-batch test
+verified the correction leaves the other loan and its custody intact.
+The [issuance cancellation decision](../adr/2026-11-29-current-state-issuance-cancellation.md)
+records the zero-cash and custody conditions, report treatment, and the
+original ticket and number retention. Next, complete the integrated
+correction review and measure ordinary counter journeys for Milestone D.
+The mobile journey opened the cancellation review and kept the valid
+loan. Thirty-eight PostgreSQL checks passed for the final cancellation
+and workbook paths. They verified a byte-for-byte reprint, refusal to
+generate an unissued ticket, a reserved number, zero cash in reports,
+retention in Business Data, and rejection after a payment.
+
+The integrated check found two gaps. The balance-only route could set an
+issue date after a recorded payment, and printing reused the original
+artifact after a saved agreement correction. Date validation now applies
+across both edit entry points. Ticket issuance uses the latest correction
+that changed printed facts. Servicing-only changes keep the same issued
+ticket, and cash reports keep the original payout date.
+Twenty checks passed together for the active agreement, ticket, payment,
+release and cancellation paths. The mobile journey corrected an item,
+issued its updated ticket, retrieved the earlier PDF and continued from
+payment correction through release. A final PDF read verified the changed
+business date on the new ticket, with the original payout date preserved
+in cash reporting. The next checkpoint measures ordinary counter actions
+and validation recovery on desktop and mobile.
+
+## Milestone D progress
+
+The counter sample uses one fictional gold pledge in Chromium at 390×844
+and 1440×1000. Entry starts with a borrower and register selected. It issues
+a ticket, deliberately submits a principal amount above the accepted balance,
+records a valid receipt, corrects it and completes a release. The harness
+uses the same steps at both widths. Captures and focus readings are saved
+under `.tmp/pawn-product-simplification-20261129/counter-audit/`, with
+separate directories for the baseline and the updated run.
+
+| Step | Control actions in the sample | Observed result |
+| --- | --- | --- |
+| 1. Record the loan | Confirm payout and save, two actions after filling the loan | The saved loan exposes the ticket action and current balance. |
+| 2. Record or retry a payment | Open payment and submit, two actions after filling the values. On rejection, use the error link and resubmit after editing. | Both widths retained the payer and entered amount. Baseline focus landed on the payment section heading, and the error sat outside its form. The updated form focuses the error summary and links to the amount. |
+| 3. Correct a payment | Open More, select correction, select the receipt, confirm void, open replacement and submit, six actions excluding reason and amounts | The receipt changes to void and a replacement remains available from the same loan. |
+| 4. Release and find the memo | Open release, confirm handover and submit, three actions. Open Documents & history to see the memo link. | The release review displays the amount and custody confirmation. On a narrow screen, the receipt remains in the first payment column and status may require horizontal scrolling. |
+
+Counts exclude typing, photo selection, test navigation and PDF machine
+reads. The test checks keyboard focus and viewport overflow for the loan
+journey. Live counter timing, touch behavior and screen-reader output
+remain to be verified.
+
+Both baseline journeys and all seven final PostgreSQL and Chromium checks
+passed. On each updated viewport the full error summary was in view.
+Tab selected its link and Enter focused the invalid principal input. The
+ledger kept only valid payments and the existing void. The failed entry
+recorded no receipt.
+
+The next sample starts with the exact ticket in Loans. Search, open the
+result, choose Check payoff for a date and submit it. The mobile baseline
+lost the ticket filter on submit and required opening Documents & history
+after the handover to find the memo. The payoff form now carries the
+Workspace-scoped return link. A successful handover opens Documents &
+history at the release memo and the matching receipt when money was
+collected. Back to results preserves the search and status filter. Closed
+loans appear under All statuses or Closed. Captures
+and navigation assertions are in
+`.tmp/pawn-product-simplification-20261129/ticket-search/`.
+
+The corrected-release case now distinguishes a repeat of the same reviewed
+handover from a fresh handover after a correction. The new release receives
+its own number. The reversed release and receipt remain in history. The
+regression covers an earlier saved release and handovers both with and
+without a payment. Twenty-one PostgreSQL checks passed, including the
+positive payoff estimate, ordinary and exceptional handovers, and the
+bulk-release suite.
+
+Both final Chromium journeys passed at 390 and 1440 pixels. The memo and
+receipt were visible immediately after saving. Focus landed on the release
+confirmation and Tab reached the memo. The receipt PDF showed INR 400
+for the released ticket. Back to results kept the number and the All
+statuses filter.
+
+The historical sample used a chronological register with ticket 9 already
+issued. Staff entered the earlier date and ticket 7 in New Loan, saved
+INR 500 original principal and INR 320 accepted debt, printed the
+ticket, then received INR 100. The mobile baseline placed payout
+deductions inside the interest-rules disclosure. They now have their own
+label beside the accepted-balance section, with the distinction between
+original deductions and existing debt explained at entry. The original
+net cash remains unconfirmed in cash reporting.
+
+Selecting both loans in the list opened review directly. Staff checked
+the amounts, confirmed payment and handover once, and completed the
+INR 720 batch. The shared payer name and reference stayed optional in
+this sample. Before the change, reaching a current-state payment receipt
+from the batch took an extra stop on the individual release. Each batch
+row now links directly to its release memo and its verified payment
+receipt. The prior INR 100 receipt stays on its loan. The restart link
+opens an empty selection for the next batch. Captures are in
+`.tmp/pawn-product-simplification-20261129/historical-bulk/`.
+
+Both Chromium journeys passed at 390 and 1440 pixels. Each batch receipt
+PDF matched its ticket and amount. Twelve PostgreSQL checks passed,
+including a mixed batch, rejected writes, retry, and reversal of one
+release while the other loan stayed closed.
+
+Earlier New Loan records can now include actual cash paid at issue.
+Staff enter the amount shown in the original record and both deductions,
+with zero for a confirmed absence. The amount plus deductions must equal
+original principal. If the cash amount is unknown, leave it blank and
+continue recording the agreement and accepted balance. Confirmed facts
+use the existing protected origination record and appear on the issue
+date in the daybook and in the pledge book. The mistaken-issuance action
+remains limited to new issuances.
+
+The PostgreSQL sample reconciled INR 477.81 net cash, INR 4.94 advance
+interest and INR 17.25 fees against INR 500 original principal. The
+daybook placed the cash on the issue date and the pledge-book PDF showed
+the same amount. The 19 checks covered unknown values, mismatches,
+duplicate submissions, today's payout, renewal and cancellation.
+Desktop and mobile Chromium journeys confirmed the saved amount on the
+loan and continued through payment and bulk release.
+
+The existing workbook now carries confirmed cash evidence in five
+optional Loans columns. A synthetic round trip uses an earlier payout
+date and INR 510 original principal alongside the corrected INR 500
+loan agreement. Restore rebuilds the protected payout evidence and
+the daybook places the INR 490 cash on its original business date.
+Partial amounts, mismatches and future dates fail before any writes.
+Unknown payouts stay blank and older header layouts still load.
+All 53 focused checks passed, including a restore into a separately
+prepared Workspace and comparison of the re-exported rows.
+
+## Milestone E progress
+
+A restricted read-only review on 29 November checked the retained local
+pilot copy at Loans migration `0129`. It checked 38,082 issued tickets
+in eight active registers with a current licence. The results describe
+the retained copy, queried in a read-only transaction.
+
+| Workspace | Register | Issued tickets | Numbering preflight |
+| --- | --- | ---: | --- |
+| JCL | LINODE-10 | 8,155 | 5 date-order boundaries |
+| JCL | LINODE-11 | 831 | Pass. Next suggestion matches the saved counter. |
+| JCL | LINODE-4 | 7,042 | 87 date-order boundaries |
+| JCL | LINODE-8 | 5,101 | 6 date-order boundaries |
+| JSK | LINODE-1 | 3,371 | 19 date-order boundaries |
+| JSK | LINODE-2 | 2,517 | 2 date-order boundaries and 1 ticket outside the configured format |
+| Lakshmi | LINODE-3 | 8,582 | 1 date-order boundary |
+| Lakshmi | LINODE-4 | 2,483 | 4 date-order boundaries |
+
+A date-order boundary is an adjacent pair in numeric order where the
+higher ticket has an earlier recorded issue date. Paper evidence must
+establish which date is correct. All eight registers still used their saved
+counters on this copy. LINODE-11 remains the first pilot candidate. Its
+latest paper ticket and physical print sample remain owner review items.
+
+In a current-state Workspace, **Configure series → Check this register**
+now runs a read-only review for a register that still uses its counter.
+It reports the total number of exceptions and links to the relevant loans
+in pages of 40. A reversed date pair shows both printed tickets and both
+saved dates. If the inventory is clear, the same preflight as the reviewed
+conversion checks the register and shows the proposed next ticket when one
+is available. Compare conflicts against the paper book before correcting
+any saved date. Switching remains a separate reviewed conversion.
+The scoped read matched the earlier full inventory on the restricted
+pilot copy. JCL LINODE-4 reported 87 exceptions and returned 40,
+JCL LINODE-11 reported none, and JSK LINODE-2 returned all three.
+The updated review covers all 87 JCL LINODE-4 exceptions across three
+pages of 40, 40 and seven on the same restricted copy.
+The follow-up passed three focused PostgreSQL checks. The HTTP test opens
+both pages of a 43-exception synthetic register and verifies the link to
+the final ticket.
+Opening a ticket from the review carries the review page through loan
+detail and the existing agreement or current-loan correction. After a
+successful save, **Back to register review** returns to a fresh review of
+the same register. The original correction prerequisites still apply.
+If the retained checkpoint or source record does not support a date
+correction, leave the exception open until the source can be reconciled.
+Seven focused checks passed, including authenticated current-state and
+legacy agreement correction journeys and rejection of a return link to
+another Workspace.
+All 13 focused tests passed, including the read-only setup request,
+historical schema upgrades and concurrent ticket issuance.
+
+Seven registers inherited the Workspace full-month default. JSK
+LINODE-2 used its register's started-weeks default. Its 825 active
+loans included 587 full-month agreements and 238 started-weeks agreements,
+all with frozen simple-interest policies. Preserve that split when
+changing defaults or converting numbering.
+
+Separate PostgreSQL connections competed for one suggested ticket. Exactly
+one loan issued, the retry took the next valid number, and the legacy
+counter held its value. A busy issued loan made conversion return a
+fresh-review message before changing the register. Applying a fresh
+review after releasing the lock mapped the original and left the
+unnumbered draft intact.
+
+Eleven PostgreSQL and domain checks passed, including saved lending
+terms and the same printed number in distinct registers. A Chromium
+conversion rehearsal also passed and compared the original ticket and
+release memo byte for byte.
+
+Today's New Loan readiness, payout calculations and renewal reuse a
+single resolution of the current lending rules and metal rates per
+calculation. Dated records still supply unconverted scopes and earlier
+quotes. A restricted read-only comparison on the retained copy found
+the same eight dated policy records and sixteen gold and silver rate
+records through both readers. Bronze rates were absent through both
+readers on all eight registers.
+
+The authenticated two-metal readiness request now reads the defaults
+table once. The saved-agreement regression starts with a started-weeks
+loan, changes the defaults to full month, then issues and services a
+new loan. The original agreement stays on started weeks.
+All 52 focused checks and both desktop and mobile first-loan
+Chromium journeys passed.
+
+On the same copy, flexible bullet was the only product available for
+new loans in JCL, JSK and Lakshmi. The saved product bindings were:
+
+| Workspace | Active flexible-bullet loans | Active LINODE-LEGACY loans |
+| --- | ---: | ---: |
+| JCL | 686 | 1,755 |
+| JSK | 373 | 1,086 |
+| Lakshmi | 632 | 1,703 |
+
+Keep the legacy versions for servicing and recovery. Servicing
+eligibility, opening payoff and repayment obligations read the saved
+product terms. Business workbook restore also maps the saved product
+code and version. These are current dependencies for retirement review.
+
+## Milestone F progress
+
+The portfolio summary, grouping reports and owner maturity and borrower
+reports now share the recorded-balance reader. It loads accepted balances
+in batches and fetches lifecycle events only for loans using the retained
+calculation. A missing or invalid balance remains unavailable. The summary
+also reads closed and other retained records for dated reporting. Active
+groupings retain their active-loan scope.
+
+New Loan now leaves register selection to the form. The presentation
+layer no longer performs an unused register lookup when opening the
+ordinary page. On the restricted JCL, JSK and Lakshmi copy, the ordinary
+page made one fewer query in each Workspace. Valid prefilled links and
+unavailable-register links kept the same selection behavior and query count.
+
+For today's lending, the readiness check and the selected-register
+guidance each reuse their resolved current defaults for rules and rates.
+Older loan dates continue to use the dated policies. On the retained
+copies, prefilled-register requests dropped from 116 to 91 queries for
+JCL, 117 to 92 for JSK, and 111 to 86 for Lakshmi. Ordinary requests
+saved five queries when the form needed a register selection and 25 when
+it already had one. The selected register, tenure, valuation method,
+advance periods and displayed metal rates matched the earlier results.
+All 51 focused PostgreSQL checks passed, including setup readiness,
+inheritance and reset, and preservation of earlier agreements.
+
+| Responsibility | Ordinary source and retained boundary |
+| --- | --- |
+| Loan setup and terms | Current lending defaults resolve rates and calculation rules. Origination saves the agreed terms. Retained dated policies supply unconverted and earlier entry. |
+| Loan position | The accepted balance drives current servicing and projections. Earlier lifecycle contracts use the retained balance reader. |
+| Payments and release | Current-state payment and closure services update the accepted balance and record cash and custody. Bulk completion delegates to those services per current-state loan. |
+| Portfolio reports | The shared portfolio reader backs summary, grouping and borrower and maturity reports. The daybook reconciles saved cash records on their business dates. |
+| Monitoring | Risk assessment reads the loan position and current valuation inputs. Saved assessment freshness continues to control Monitoring and dashboard health. |
+| Workbook and recovery | Business Data carries accepted rows and explicit supported evidence. Full recovery also includes issued documents and other retained records. |
+
+On the restricted read-only LINODE-11 sample, the old and shared readers
+returned identical summaries for 833 retained loan rows. Both used 19
+queries. After warm-up, alternating calls took about one second each.
+Both measurements used the same retained dependency code. This sample
+contained legacy balances. The mixed synthetic sample
+separately verified that the event query included the legacy loan only.
+The measurement covers report reads. Monitoring refresh capacity remains
+a separate measurement.
+
+The broader regression exposed a compatibility break in legacy release
+correction. The existing reversal and mistaken-paper-closure commands
+now pass the original release's Workspace to the shared reversal model.
+This restores the existing compensation and reopen paths under the same
+validation used for current-state release correction.
+The initial suite passed 78 of 79 checks. After the fix, all 91 checks
+in the overlapping release and monitoring suite passed, including the
+previously failing Monitoring reopen journey.
+
+Monitoring detail, portfolio totals and worker scheduling now agree on
+the saved valuation deadline. A missing deadline follows the usual
+assessment-date check. A malformed or timezone-free deadline makes the
+assessment stale and eligible for refresh. The SQL filter validates the
+timestamp before conversion, so one unreadable stored value can leave a
+loan pending without interrupting the portfolio. A synthetic case
+reproduced the original query error and then verified a successful refresh.
+All 47 targeted checks passed across portfolio, dashboard, scheduling,
+evidence timing and worker efficiency.
+
+Five restricted-role single-loan passes used the same query counts before
+and after the change, ranging from 120 to 122. The median pass was 296 ms
+before and 318 ms after on the isolated test fixture. This bounded sample
+measures one worker claim at a time. Production throughput and scheduling
+capacity remain open.
+
+Both filters also counted the same 442 current assessments for their
+saved assessment date on the restricted LINODE-11 copy. Those rows
+carried no valuation deadline. The synthetic regression covers deadline
+validation and refresh when the retained value is unreadable.
+
+The workbook now treats only accepted current-state balances as authoritative.
+An active legacy loan uses the recorded position even if it has a shadow row.
+The export's concurrent-change check still watches changes to either type of
+balance. For Loans and Collateral, the workbook uses the latest unreversed
+release. Full recovery still carries the reversed release, its issued memo
+and the complete release numbering history.
+
+The counter regression compares a corrected release with the cash daybook,
+an actual Monitoring refresh and the workbook. The reopened loan carries its
+accepted balance and vault custody. Earlier cash stays recorded and the
+workbook picks up a new release only after the genuine handover is saved.
+All 112 focused PostgreSQL checks passed across workbook export and restore,
+origination and servicing, portfolio reports and Monitoring.
+
+The restricted read-only pilot copy held 6,235 active loans across JCL,
+JSK and Lakshmi. None of those loans had a balance row, and the copy had
+no reversed release in those Workspaces. The reported defects reproduced
+on fictional counter records. The older copy establishes the retained
+scope of the change and cannot stand in for current production data.
+
+## Milestone G progress
+
+The tracked inventory at `4eb19b86` counted 1,366 documentation files,
+with 295 ADR, 377 implementation and 287 archive files. The Loans app
+had 876 files and 478 Python files outside migrations and tests. There
+were 225 loan HTML templates and 136 migration scripts, excluding the
+migration package initializer.
+
+The root README now describes the current product and delegates release
+claims to Status. The documentation index takes owners and developers
+directly to the current workflow, statutory, data and operating guides.
+The generic Roadmap page points to this roadmap for active work. The
+accepted MVP, dated delivery records and deferred work have their own
+existing references. The Business Data contract now distinguishes workbook
+restore, historical import and complete recovery, and lists the sheet
+relationships and units.
+
+The current glossary now defines pawn lending and Workspace terms. Five
+former domain guides for accounting, Contact, Girvi, generic inventory and
+Workspace authorization retain their URLs and point to the maintained
+guides. Their full historical text is available at verified main revision
+`4e90e0f1`. Across the glossary and those five pages, this removes 355
+net lines of superseded material. The file count stays the same because
+historical ADRs, audits and notes still link to those addresses.
+
+| Audited item | Decision and evidence |
+| --- | --- |
+| Original collateral UUID and licence revision backfills | Retired three functions left over from the earlier migration chain. The current initial migrations declare the final fields. Loans migration `0004` calls the same licence and media guards and imports none of the three backfills. Repository searches found no other caller. |
+| Retired Girvi ticket composition overview | Removed the unlinked duplicate from active app documentation. [Girvi print architecture](../archive/girvi/template__current_arch.md) remains in the archive. The exact removed text is in Git at `4eb19b86`. |
+| Khata receiving template | Kept. Its live deposit action constructs the template path dynamically. |
+| Monitoring policy invalidation receiver | Kept. The app loads it during Django startup and registers it with `post_save`. |
+| Numbering, dated terms and historical servicing | Kept pending per-register reconciliation and source/restore review. Seven retained active registers still need paper date reconciliation. |
+| Retained portability | The route table sends several legacy entry URLs to Business Data where both rollout settings apply. Saved batch GETs remain available and their write methods are blocked there. Archive detail, attachments and original exports have separate routes. Treat those readers and the legacy-mode writers as live until the saved data and recovery cases have been reconciled. |
+| Operator commands | The documented document-integrity inspection, bounded monitoring refresh and queued notice dispatch keep their production and recovery roles. Audit remaining commands against scheduler configuration, published runbooks and saved data before retirement. |
+
+The retirement changes source and guidance. The SQL guards and migration
+files are unchanged. A fresh disposable PostgreSQL database applied the
+current Loans and Business Data migration leaves. All six licence and
+collateral guard triggers were present. All 45 focused tests passed for
+licence and collateral behavior, Khata receiving and Monitoring signals.
+The full current documentation link scan, archive integrity and supported-app
+import boundary checks passed.
+
+The September loan-entry and shell plan and the two November origination
+plans now point to First loan setup, Pawn workflows and the current-state
+architecture. The pages retain their addresses for links in the frozen
+status archive and give the Git revision for the original delivery records.
+The August exact-recovery auction guide had no tracked references. It
+described the retired DEA posting and per-tenant migration path, and its
+content remains available at `98c46726`. Use the Pawn workflow and statutory
+guides for current auction operation and requirements.
+
+The Git inventory found two checkouts, 49 local branch refs and five
+stashes. Nine branch tips are reachable from the verified GitHub main
+at `4e90e0f1`. The [active work index](active.md) distinguishes the
+development and recovery checkouts, the closeout and bulk-release
+checkpoints, and branches with separate ancestry.
+
+The older guided import, staged archive, opening, history, file restore
+and Party bundle reviews now display reference information when the
+current-state workbook is enabled. They omit preparation, confirmation
+and cancellation controls that the server already rejects. The retained
+source document directory points eligible importers to Business Data.
+Saved reconciliation, original evidence and authorized exports remain
+available through their existing routes.
+
+All 60 focused PostgreSQL checks passed. The request journeys reopened
+saved import pages under the current-state settings and confirmed the old
+controls were hidden. The suite exercised the legacy import actions with
+the settings off, direct blocked requests, and retained archive and loan
+history exports with the settings on.
+
+The command audit distinguished ordinary workbook and worker operations
+from retained recovery. The reviewed Linode replay, source-media copy,
+source Party preparation and opening/servicing restore commands process
+formats or evidence outside the ordinary XLSX contract. Workspace-wide
+current-state conversion still serves the unconverted balance cohort.
+These entry points need evidence that their recovery and migration
+responsibilities are covered before they can be retired.
+
+The release-memo time fix at `d0c68a1c` served as a developer walkthrough.
+The named download route resolves the Workspace-owned release and reads
+its recorded handover facts. The fixed and configurable layouts both use
+the release-memo projection, so the fix reused the existing date formatter
+there. Focused PostgreSQL and Chromium checks covered the midnight
+boundary, the date-only paper case, and the byte-identical older reprint.
+The fixed recovery response now renders the projection prepared by
+the view once. Its existing authorization and recovery audit still run
+through the issuance service. The issued-document lookup and artifact
+retrieval still use the saved fingerprint. All 63 focused checks passed,
+including a one-projection assertion for the fixed download, a
+byte-identical reprint after the recovery download, and a desktop
+Chromium counter journey through release.
+
+## Milestone H progress
+
+The release candidate adds daily buying-price entry and confirmation, Form H
+printing, the shared HTMX search feedback component, and an unissued ticket
+preview. Issued ticket reprints use the verified saved PDF. See [Status](../STATUS.md)
+for the verified desktop, mobile and document cases.
+
+Keep release acceptance separate from product-goal acceptance. The prior
+product audit still calls for an owner-led first-use run, physical print and
+paper-book reconciliation, qualified statutory procedure review, and a matched
+production-shaped database and private-media restore. The checks under this
+milestone record which evidence exists and where those reviews still apply.
+
+The exact committed source at `f287c4a8` passed eight integrated checks
+on isolated PostgreSQL. Seven Chromium journeys covered desktop and mobile
+first-loan setup, register conversion and reprints, historical entry and
+bulk release, desktop and mobile counter servicing and corrections, and
+Workspace switching. The eighth exercised workbook exchange between
+prepared Workspaces. Captures and fictional PDFs were saved with the run
+under `.tmp/pawn-product-simplification-20261129/integrated-f287c4a8/`.
+
+The follow-up at `2cef07bf` passed nine Chromium journeys and the
+workbook exchange. It added checks for historical terms in New Loan
+and dashboard queues and search. The mobile appraisal test initially
+opened the legacy form with an appraisal-only policy. The corrected
+test explicitly selects the current-state form and passed on rerun.
+It verified gold-rate autofill, a preserved staff override, a return
+to the suggested amount, and a blank suggestion when the silver
+quote was unavailable. This brings the follow-up to ten successful
+Chromium journeys and one workbook exchange across the two runs.
+Model drift and pending migration checks passed on the rehearsal
+database. The logs are under
+`.tmp/pawn-product-simplification-20261129/integrated-2cef07bf/`.
+
+### Counter and concurrency regression
+
+The runtime at `cc17dd45` passed 83 checks on isolated PostgreSQL.
+They covered mixed-metal valuation and per-item limits, ordinary and
+historical entry, top-up and opening-position renewals, corrected
+payments and releases, exceptional redemption, auction, and cash report
+reconciliation. The top-up journey checked the carried balance, actual
+cash and retained collateral. The concurrency cases verified distinct
+chronological numbers, a single issue on retry, and a single correction
+when two staff confirmations compete for the same batch.
+
+A new payment regression starts two transactions with the same accepted
+balance revision. One records the receipt and its audit row. The other
+must reload because the balance changed. The accepted principal and
+revision move once. Logs are under
+`.tmp/pawn-product-simplification-20261129/counter-verification-cc17dd45/`.
+
+On the published draft `0553bba0`, all 67 focused PostgreSQL tests passed
+for statutory notices, auctioneer handover, recorded auction, owner
+reports and renewal with a top-up. The tests covered evidence windows,
+frozen notices, stale handover reviews, restricted Workspace isolation,
+custody reversal and reconciliation of actual cash and carried debt.
+Nine additional tests on the same revision covered lost-ticket redemption,
+an ownership claim after the notice windows, assignment to another
+claimant, representative release with a court order or declaration and
+bond, redemption before sale, surplus handling and Form E.
+
+### Migration and paired recovery
+
+The published draft head `c21bd503` passed 219 local PostgreSQL
+portability tests. The suite covered the five-sheet workbook, guided
+openings, retained archives, loan history, file restore and legacy
+closed positions. It exercised atomic rollback on stale review or
+tampering and preserved supported payouts, allocations, settlement,
+custody, original references and retained media. Logs are under
+`.tmp/pawn-product-simplification-20261129/pr65-portability-c21bd503/`.
+
+A separate local clone of the retained pilot database advanced from Loans
+`0129` through `0133`. Fingerprints for loan identities, saved principal and
+product bindings, collateral custody, release references and dates, and
+issued-document hashes matched across the two schemas. Restricted read-only
+queries saw only their own Workspace's records. The current portfolio
+reader returned a balance for all 20 sampled active loans in each Workspace.
+
+An authenticated pass on the retained copy exposed a New Loan error when
+an old link pointed to an unavailable series. New Loan now clears that
+selection and asks staff to choose a running series. A valid link still
+prefills its series. With this fix, 11 lending and reporting page checks
+passed in each of JCL, JSK and Lakshmi under the restricted read-only
+role. The checks included valid and invalid New Loan links, active and
+closed loan records, collateral, releases, loan health and cash daybook.
+Home was excluded because it saves the user's last Workspace preference.
+All 45 focused PostgreSQL tests passed for series availability, routine
+entry and number suggestions.
+
+| Workspace | Loan records | Active loans | Issued-document records |
+| --- | ---: | ---: | ---: |
+| JCL | 29,953 | 2,441 | 869 |
+| JSK | 5,890 | 1,459 | 533 |
+| Lakshmi | 12,019 | 2,335 | 2 |
+
+The retained clone checks cover stored document hashes. Chromium reprints
+used fictional media. A separate paired recovery rehearsal used the same
+candidate source with the earlier fictional PostgreSQL dump and its
+matching private-media archive. It applied Loans `0132` and `0133`,
+opened all earlier artifacts under the restricted runtime login, and
+used the existing workflows to stage two issuance cancellations and three
+release reversals. The cancellation and release workflows also exercised
+the original ticket and receipt history.
+
+A fresh dump and matching ZIP from that candidate database were restored
+into a second empty database and a separate media directory. The restricted
+login matched fingerprints across 12 fictional loans, including balances,
+payments, and correction audit rows. Authenticated downloads matched all
+nine issued PDFs, the statutory auction catalogue and its three evidence
+attachments. Auction sale, dated remittance, custody and evidence rows
+matched too. The runner and logs are in the same ignored integration
+evidence folder as the Chromium run.
+
+Recovery of the candidate against a matching production-shaped database
+and private-media pair remains open. Owner review of sample prints,
+calculations and counter journeys and qualified statutory review remain
+open. Seven retained registers still require comparison against the paper
+books. The earlier accepted release and its recovery verification have a
+separate [release record](../STATUS.md#pawn-mvp-closeout-28-november-2026).
+
+The local receipt for post-switch recovery point `20261128T121915Z`
+lists the encrypted database and runtime archives. The inspected local
+artifact folder holds those two archives and the recovery receipts.
+A matching private-media archive was unavailable in that folder. Use a
+verified checkpoint that pairs the database with the corresponding
+private media for the production-shaped rehearsal.
+
+The restricted read-only inventory on the retained Loans `0133` clone
+covered all 19 registered file fields and validated the source keys as
+archive paths. The counts include historical evidence references and
+deduplicate keys within each Workspace.
+
+| Workspace | Distinct referenced objects | Objects with a saved database hash |
+| --- | ---: | ---: |
+| JCL | 12,927 | 869 |
+| JSK | 5,894 | 533 |
+| Lakshmi | 12,949 | 2 |
+
+For the first real-data drill, use the owner-selected JCL pilot scope in a
+protected recovery location. Derive the object list from the database dump
+being restored and record the captured object versions or conditional-read
+identities alongside the archive. Verify each saved database hash. For
+objects without a saved hash, a conditional read confirms the bytes at
+capture time. To claim a historical recovery point for those objects,
+verify their version at that point. If historical versions cannot be
+established, use a new coordinated checkpoint. Keep the dump and media
+isolated throughout restore and release only aggregate results from the
+protected location. The JCL drill covers the selected pilot scope.
+
+Use the [local pair verifier](../../scripts/verify_pawn_recovery_pair.py)
+after restoring a checkpoint. Supply the original database dump and media
+ZIP, the cold-restored media directory, the restored database's object-key
+inventory with known SHA-256 values, and the protected checkpoint receipt.
+The verifier matches the complete key set and compares every restored file
+to its archive member. It reports aggregate counts and digests. Keep the
+reference inventory and restore material in the protected recovery location.
+
+The verifier passed against the retained fictional pair. The restricted,
+read-only inventory covered all 19 installed media fields and seven
+referenced objects. Six objects also matched hashes stored in the database.
+The independent inventory from the fixture's original media matched the
+cold restore. Focused checks rejected a different database dump, missing
+references, changed bytes and an unsafe archive path.
+
+### Pre-reopen rollback rehearsal
+
+The local rehearsal restored the earlier fictional database and its
+matching private-media archive into two fresh copies. The source at
+`141bf44b` read the restored Loans `0131` copy, the source at
+`a1233fda` migrated the other copy through `0133`, and the rehearsal
+returned to `141bf44b` with the retained `0131` database and media.
+
+Each stage checked the migration leaf and used a restricted login in a
+read-only transaction. The normal loan list and detail routes opened in
+two Workspaces. Four loan records and their selected balances, payments
+and releases had matching fingerprints. Two issued PDFs and four
+statutory downloads matched their saved hashes at each stage. The local
+evidence is under `.tmp/pawn-product-simplification-20261129/rollback-a1233fda/`.
+This rehearsal covers the pre-reopen choice on fictional data.
+Production-shaped database and media recovery and preservation of
+accepted writes after reopening remain separate acceptance items.
+
+### Owner print and calculation review
+
+The published draft `c21bd503` and production predecessor `141bf44b`
+resolved identical ticket layouts and print profile definitions on the
+same retained clone. The comparison used the restricted PostgreSQL role
+in read-only mode and covered four JCL, two JSK and two Lakshmi registers.
+Their saved layout and print-profile assignments and paper geometry
+matched. Stored artifact references and hashes also matched across
+869 JCL, 533 JSK and two Lakshmi issued-document records.
+
+All 54 focused document, print-profile and overlay checks passed on
+the published draft. The earlier fictional original and corrected
+tickets rendered with the same A4 geometry. Visual inspection of the
+first page found the same printed number and visible signature spaces.
+The retained comparison checked stored hashes. Physical printing and
+reading the corresponding private-media bytes are still open.
+
+The [owner preview on port 8017](http://127.0.0.1:8017/) serves the
+published draft `423ef14c` on the isolated owner-review database
+and media copy. The schema matches through Loans `0133`. Authenticated HTTP checks
+opened the fictional sample loan and verified that an old New Loan link
+with an unavailable register gives the register prompt. Use the same
+local review account to sign in. Port 8016 continues to serve `52f63451`
+with its existing sessions.
+
+The [calculation review](../domain/pawn-mvp-calculation-review.md#candidate-counter-sample-for-owner-review)
+now includes the amounts and printed records from the exact candidate
+counter journey. The sample distinguishes the original ₹110 receipt
+from the void and replacement, and ties the ₹400 release memo to its
+settlement receipt and to the Form E preview.
+The focused Chromium follow-up passed and saved the voided, replacement
+and settlement receipts in `outputs/pawn-simplification-owner-review/`.
+The rendered samples show the same ticket and the reviewed cash amounts.
+
+New release memos now print the handover date and time using the existing
+local document format. Date-only paper handovers keep their existing
+wording. Previously issued memos are retrieved using their saved issue
+identity and bytes.
+All 13 focused checks passed, including fixed and configurable output
+across midnight, date-only evidence and a byte-identical reprint of an
+older memo. The desktop Chromium run generated a new memo and its
+rendered return time fits on one line.
+
+#### Owner review on the local preview
+
+1. Sign in with the local review account and open the fictional
+   [RV-00001 loan](http://127.0.0.1:8017/w/current-state-origination/loans/current/3/).
+   Use the fictional Workspace for any action that saves a change.
+2. Check that the original ₹500 principal and ₹100 payment leave ₹400
+   outstanding. Open the payment receipt and review the settlement and
+   handover on the loan. Confirm the fictional handover to generate its
+   Form H receipt, or use the completed release from the correction sample.
+3. Print the ticket, payment receipt and Form H using the printer,
+   stock and scaling used at the counter. Check the margins, signature
+   space and legibility of the ticket number, business date and amounts.
+4. Compare the [correction sample](../domain/pawn-mvp-calculation-review.md#candidate-counter-sample-for-owner-review)
+   with how staff would correct a receipt and then release a pledge.
+   Record any extra steps or unclear fields. The sample carries its own
+   voided and replacement receipts.
+5. Record whether the workflow, amounts and prints are acceptable, or
+   identify the screen, calculation or printed field that needs a change.
+   Include the printer, paper size and scaling when reporting a print issue.
+
+The [paper-register review](#milestone-e-progress) lists the seven registers
+that still need comparison with their paper books. Resolve each flagged
+date or format against its source before considering a numbering change.
+The [statutory traceability guide](../domain/pawn-mvp-statutory-traceability.md)
+lists the questions for the qualified reviewer. Recovery needs a
+database and private-media pair from the same production-shaped checkpoint.
+
+### Trial, billing and account access verification
+
+The local suite at `d0c68a1c` passed 214 of 221 tests on isolated
+PostgreSQL. It covered no-payment trials, access expiry, annual and
+recurring payments, failed-renewal recovery, duplicate callbacks,
+refunds, and restricted Workspace access. Seven account-journey tests
+stopped while creating a test Workspace because the reused test database
+lacked the seeded Owner role. The account test now creates its fixture.
+All ten account tests passed on both the reused and freshly migrated
+databases. Two offline Chromium walkthroughs passed on the fresh database.
+
+The walkthroughs checked the new-owner billing screens and the subscribed
+owner's route from dashboard to invoices at 360, 390 and 1,365 pixels.
+The existing first-ticket browser journeys started a trial and issued a
+ticket at desktop and mobile widths. The billing tests used fictional
+provider responses. The pilot still needs evidence from its configured
+payment provider and an observed operator session.
+
+### Monthly statement workload
+
+The local PostgreSQL benchmark reconciled closing principal across 5,000
+fictional active loans with accepted balances. It used 24 queries and
+took 0.39 and 5.63 seconds in separate runs. The 10,000-loan historical
+fixture reconciled closing principal and disclosed unavailable earlier
+history. With the existing selector it used 126 queries and took 14.12
+to 32.29 seconds across unprofiled observations. The first run exceeded
+the existing 30-second test limit.
+
+An attempted cutover query rewrite took 91.95 seconds on the same
+fixture as a 21.62-second baseline and was discarded. The execution
+plan showed that each historical balance row also loaded the complete
+borrower record. The monthly balance reader now loads the loan, policy
+and provenance it needs and uses the already validated inputs for
+each reported date. Earlier-history warnings and evidence validation
+are part of the same read.
+
+On the 10,000-loan fixture, the final candidate ran in 21.15 and 20.71
+seconds under a restricted PostgreSQL role, with 126 queries per run.
+The full statement and warnings matched the baseline, which ran in
+22.04 and 21.36 seconds. The 5,000-loan accepted-balance regression
+reconciled in 26.32 seconds with 24 queries. All 44 report, compact
+position and workload checks passed. Timings varied across sessions.
+The checks measure the selector with fictional data and exclude page
+rendering and concurrent workloads.
+
+### Mixed monitoring workload
+
+The local load driver now creates historical synthetic seed loans on
+their actual fictional issue dates with quotes recorded on those dates.
+When it expands the test portfolio, it attaches each loan's policy and
+disbursal snapshots after the matching rows exist. This keeps PostgreSQL
+integrity checks and Workspace isolation active throughout setup.
+
+The two-Workspace smoke run refreshed all 50 active loans after a quote
+change. It observed completion at 31.63 seconds against a 60-second
+target, with no worker or foreground errors.
+
+The same candidate at `52f63451` refreshed all 2,000 active loans across
+two fictional Workspaces, with 400 closed loans retained in the dataset.
+Two restricted-role workers completed the wave by the 368.75-second
+observation, inside the 600-second test window. The source quote and
+sampled canonical balances matched. There were no worker or foreground
+errors.
+
+| Foreground operation | Samples | Median | 95th percentile |
+| --- | ---: | ---: | ---: |
+| Monitoring list and summary | 58 | 0.83 s | 1.22 s |
+| Repayment and reversal on command-created seed loans | 58 | 0.42 s | 0.49 s |
+
+These are isolated service timings on the mixed legacy contract fixture.
+Browser rendering, current-state-only portfolio throughput and launch-scale
+capacity remain outside this measurement. Raw output is under
+`.tmp/pawn-product-simplification-20261129/monitoring-52f63451/`.
+
+The authenticated loan directory was also measured on the retained
+read-only JCL, JSK and Lakshmi copy at published draft `0553bba0`. Three
+active and three closed requests per Workspace all rendered successfully.
+After the first request in the application process, active responses took
+0.15 to 0.20 seconds. Closed responses took 0.28 to 0.67 seconds. JCL's first
+active request took 1.72 seconds, with 0.13 seconds inside database calls.
+An earlier probe recorded 13.30 seconds for its first JCL directory
+request. The repeat did not reproduce that delay. These are single-process
+local page-render timings. Browser navigation and production tail latency
+remain unmeasured.
+
+### Commercial readiness assessment
+
+The integration diff against verified GitHub main `4e90e0f1` passed
+Ruff, Black, documentation links, archive integrity, repository hygiene
+and the counter and directory JavaScript checks. Formatting commit
+`e468002d` preserves identical Python syntax trees in all 47 files it
+touches. Hosted verification and owner acceptance are tracked separately.
+
+[PR #65](https://github.com/rajeshr188/rokkad/pull/65) targets `main`.
+Earlier draft head `423ef14c` preserved the initial integration evidence. The
+[first hosted run](https://github.com/rajeshr188/rokkad/actions/runs/46215833132)
+on `c21bd503` and the
+[run on `0553bba0`](https://github.com/rajeshr188/rokkad/actions/runs/46218110743)
+ended before the selection and Python quality jobs started. The
+[run on `fcc7f226`](https://github.com/rajeshr188/rokkad/actions/runs/46221084888)
+and the [run on `423ef14c`](https://github.com/rajeshr188/rokkad/actions/runs/46234133128)
+reported the same account payment or spending-limit restriction. Local
+selection requires eight database jobs and browser checks for this
+diff. The local integration run passed all 75 JavaScript checks and
+121 of 127 Python operator and CI checks, with six skipped.
+
+The 30 November release review ran 115 Django checks on disposable PostgreSQL.
+Seven owner journeys still expected the retired release-memo button. After
+updating them to verify Form H on both detail pages and continued access to
+saved memo PDFs, all seven passed again. The other 108 passed in the initial
+run. Nineteen backup retention checks passed in a Linux container. Production
+preflight verified 12.1 GiB of free space and the existing recovery coverage.
+The smaller journal cap requires verified custody of the affected archives
+before activation.
+
+[The first full hosted run on `1ffe2275`](https://github.com/rajeshr188/rokkad/actions/runs/46400836490)
+passed Python quality, portability, rates and boundary checks. Its billing
+suite found that the landing page omitted annual pricing when the offer was
+public. The foundation suite's JavaScript test lacked the focus behavior
+provided by a browser button. The annual-offer visibility test and all 69
+JavaScript checks passed locally after those corrections.
+
+The loan regressions also exposed stale counter and risk fixtures, a
+pledge-book query assertion that counted unrelated history lookups, and
+missing Hindi translations for the monitoring field groups. The correction
+and grouping checks passed on disposable PostgreSQL. The new monitoring
+scope still requires a linked amendment to change an existing policy.
+The first-use monitoring form also states which settings apply to existing
+loans and which set new lending terms. Its open-state and Hindi setup checks
+both passed locally.
+
+The candidate is ready for a supervised owner rehearsal. A paid pilot
+still needs an observed operator run, physical print review, statutory
+review, and recovery using a matched production-shaped database and
+private-media backup. The starting ratings are the owner's assessment.
+The evidence below supports comparison during owner review.
+
+| Area | Starting rating | Candidate evidence | Open acceptance |
+| --- | ---: | --- | --- |
+| Repository maintainability | 5/10 | The release-memo walkthrough traced both layouts to the same formatter and removed a repeated projection. The candidate at `d0c68a1c` has 1,365 tracked docs and 876 Loans files, compared with 1,363 and 872 at the starting baseline. | Resolve the retained Git and documentation inventory. |
+| Architectural simplicity | 5/10 | The ordinary workflow map identifies the origination, servicing, closure and recorded-balance paths. The released-loan correction was reconciled across the daybook, Monitoring and workbook. | Verify the remaining compatibility callers and their recovery cases before retirement. |
+| Loan editing and corrections | 6/10 | Counter journeys exercised the balance review, retained voided receipt, replacement payment and release. A separate restore preserved issuance cancellation and release reversal evidence. | Owner reviews the amounts, documents and correction steps. |
+| Statutory readiness | 6/10 | Form E, the cash daybook, release documentation and the statutory guide identify recorded amounts, unconfirmed earlier cash and external steps. | A qualified reviewer confirms applicability and the procedures used at each licensed location. |
+| First-time onboarding | 7/10 | Desktop and mobile Chromium journeys started a free trial, set up the register and issued the first ticket. | An owner completes the same sequence without coaching and records elapsed time, attempts and assistance. |
+| Counter operations | 8/10 | Desktop and mobile runs measured payment, correction and release actions. The integrated run also covered historical entry and bulk release. | Observe a staff operator and check physical ticket and Form H output on the intended printers. |
+| Lending terms and settings | 8/10 | The setup shows where effective values come from. Targeted checks verified clearing an individual override and retaining earlier terms. | Confirm the shown defaults and accepted calculations against the operating rules and sample prints. |
+| Pawn lending functionality | 8/10 | Integrated and targeted checks covered normal servicing, historical entry, repayment, custody, correction and auction evidence. | Review exceptional claimant, auction and filing handoffs with the relevant operators. |
+| Monitoring and reporting | 8/10 | Corrected release reconciled across reports and workbook. Monthly reports reconciled 5,000 active and 10,000 historical rows. A restricted two-worker monitoring wave refreshed all 2,000 active loans while foreground work continued. | Verify sustained performance and freshness at the intended operating scale. |
+| Data portability and recovery | 8/10 | Workbook exchange, fictional paired recovery and a fictional pre-reopen rollback to the earlier source passed. A retained three-Workspace clone also passed migration fingerprints. | Restore a matching production-shaped backup and verify the recovery point against the release artifacts. |
+| Loan numbering | 9/10 | Targeted checks covered concurrent issue and earlier insertion. The converted-register journey preserved a reprint and the retained migration preserved recorded references. | Reconcile seven retained registers with their paper books and confirm the physical ticket samples. |

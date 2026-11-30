@@ -307,6 +307,7 @@ def _financial_evidence(exposure):
     return {
         "projected_interest": format(exposure.projected_interest, "f"),
         "recorded_total_due": format(exposure.recorded_total_due, "f"),
+        "fees_and_penalties": format(exposure.fees_and_penalties, "f"),
         "integrity_findings": list(exposure.integrity_findings),
         "calculation_status": (
             "INCONSISTENT" if exposure.integrity_findings else "SUPPORTED"

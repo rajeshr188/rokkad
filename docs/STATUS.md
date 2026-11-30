@@ -7,6 +7,462 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Pawn product simplification (29 November 2026)
+
+The [simplification roadmap](plans/pawn-product-simplification.md) is active.
+The verified remote `main` is `4e90e0f1`. The local closeout and
+bulk-release fix are retained at `5dbdf513` and `8d4116e1`. The first
+statutory slice starts with the reports, books and external operating steps
+that an owner can use today. The statutory guide links to both cash reports
+and documents the existing surplus actions. Sixteen statutory-notice
+regression tests passed on a freshly migrated disposable PostgreSQL database.
+
+Form E source notes now distinguish confirmed net payout and deductions
+from original principal, flag unconfirmed earlier cash and report net
+renewal top-ups. Twenty-two PostgreSQL tests passed for the pledge book,
+cross-report cash reconciliation, and saved reprint preservation.
+
+The loan cash daybook provides period reconciliation for one selected
+licence and date range, with advances, receipt allocations and renewal
+cash separated in the screen and export. Tests verify missing amounts,
+licence scope and business dates. Thirty-six focused PostgreSQL tests
+passed.
+
+Release detail now links staff to a matching recorded payment receipt or
+points to earlier payments for a zero-cash handover. The statutory record
+maps Form H particulars to the saved sources and flags open questions.
+Twenty-two release and document tests passed, followed by four focused
+checks including byte-identical reprinting of an earlier memo.
+
+Form H now prints from loan, release, and bulk release details for completed
+full redemptions. The supplied counter layout fills in supported payment
+evidence. The release workflow offers Form H and linked payment receipts.
+Earlier memo URLs still resolve for retained copies.
+Twelve focused checks passed, with visual checks of filled and manual-completion
+PDFs.
+
+The Workspace toolbar shows current effective metal buying prices per gram and
+the date of older quotes. Update prices opens daily entry and confirmation.
+Rates links to the separate lending and monitoring settings for setup users.
+Thirty focused checks passed. Chromium exercised price entry on desktop and
+mobile, individual release and bulk release printing.
+
+Loan detail now offers Preview loan ticket. Before first issue it renders the
+assigned layout and paper as a marked preview. After issue it opens the
+verified saved PDF. Ticket requests avoid loading the complete loan detail
+and skip projection when a matching current-state issue already exists.
+Sixteen focused checks and both desktop and mobile Chromium journeys passed.
+
+The release preflight verified production source `141bf44b`, healthy backup
+coverage, local HTTPS, forced RLS and approximately 12.1 GiB of usable disk
+space. The backup pipeline now has one local selection step, based on retained
+off-server coverage, with local expiry sizes reported. The proposed journal
+cap is 512 MiB, with earlier required evidence subject to verified custody.
+
+Current-state onboarding now has four setup stages. It puts lending
+defaults and repayment type together, links directly to adding the first
+numbering series, and puts ticket samples beside the first-loan action.
+Lending defaults now return to guided setup after saving. All 31 checks
+passed, including complete desktop and mobile Chromium first-loan journeys.
+
+Lending defaults now put common rates, tenure, interest, valuation and
+lending limits first. The form shows each saved effective value and its
+source. Licence and register overrides can be cleared one field at a time.
+Additional calculation settings appear under More lending defaults, with
+slab and compounding fields shown for the relevant calculation method.
+All 28 targeted PostgreSQL and Chromium checks passed, including the
+individual override reset and the desktop and mobile first-loan journeys.
+
+New loan defaults and existing loan monitoring now show the rules in effect
+for the same selected scope. The summary distinguishes the lending LTV from
+the monitoring warning levels and identifies where each value comes from.
+Routine monitoring edits show valuation and warning settings first. Timing,
+evidence age and version controls remain available under More monitoring
+settings. Agreement history and versioned monitoring policy remain separate.
+All 37 focused checks passed, along with both Chromium first-loan journeys,
+which verified that the selected register carried across the two screens.
+
+Current loan details now place the borrower link beside the loan number and
+put the second reminder under More loan actions. The Workspace design system
+starts with the shared record heading, existing theme and form components, and
+one HTMX search feedback component used by the Loans and Borrowers directories.
+See the [Django and HTMX component conventions](implementation/htmx-template-fragments.md).
+Nine Django checks, five JavaScript checks, and both desktop and mobile
+loan-to-release journeys passed locally.
+
+Loan setup now has direct links to loan fees and monitoring settings.
+Guided setup opens the same fee screen. It shows saved fees and supports
+revising a dated fee through the existing writer. Historical terms, fee
+resolution and legacy setup remain available for their existing callers.
+The 70-test run passed, including both first-loan Chromium journeys. Six
+final checks passed for the dated fee revision, setup routes and history.
+
+Current loan detail links to payment correction, release records and change
+history. Payment correction now opens a balance review before the existing
+void action. Confirmation returns to the receipt and offers the applicable
+next step for recording the correct payment or checking interest.
+Nine targeted checks passed, including stale-review rejection, receipt
+retention, cash reconciliation and a mobile Chromium correction through
+replacement payment and release.
+
+Owners can correct a current-state release entered by mistake when no
+payment was received at release and the items never left custody. The
+review restores the prior accepted balance and custody, preserves earlier
+payments, and marks only the linked false receipt void. Migration `0132`
+allows a guarded reversal without a legacy financial event. The original
+release, issued memo and batch records remain available.
+Twenty-eight PostgreSQL and Chromium checks passed. A final mixed-batch
+case verified that its other member stayed closed, and migration drift
+checks passed.
+
+Loan details now offer cancellation of an unchanged current-state issuance
+that was entered by mistake. The operator confirms no payout and no pledge
+acceptance. The ticket stays reserved, accepted debt is cleared, and the
+original issued ticket can still be opened. Migration `0133` protects the
+linked cancellation audit used by the daybook and pledge book.
+The mobile review passed. Thirty-eight final checks passed for
+cancellation, retained tickets and workbook operations. Migration drift
+checks passed.
+
+The integrated correction review now checks loan-date changes against
+recorded payout, payment and release dates. Loan corrections that affect
+printed facts get a fresh ticket copy. Documents & history opens the
+earlier issued artifacts, and cash reports retain the original payout date.
+Twenty integrated PostgreSQL and Chromium checks passed. A final PDF
+check verified the corrected date in the rendered ticket.
+
+The first counter usability sample ran at 390 and 1440 pixels. Payment
+errors now open in the payment form with the entered values intact, and
+the focused summary links to the field that needs editing. Seven checks
+passed, including keyboard recovery through payment, correction and release
+in both viewports. The roadmap records the observed control actions and
+the scope of the browser evidence.
+
+The exact-ticket search is now preserved through payoff and ordinary
+release. Staff land on the release memo and any matched settlement receipt
+after saving. A fresh handover after a mistaken-release correction can issue
+a new release number. Repeating the same handover keeps one release.
+Twenty-one PostgreSQL checks and both Chromium journeys passed. Browser
+checks verified keyboard focus on the completion panel, the released
+ticket's receipt and return to the filtered loan list.
+
+New Loan distinguishes the earlier issue date, original payout deductions
+and accepted balance for servicing. A saved bulk release exposes each
+memo and verified current-state settlement receipt on the corresponding
+loan row. Historical cash reporting continues to flag unconfirmed net
+payouts. Twelve PostgreSQL checks and both desktop and mobile Chromium
+journeys passed, including matched receipt PDFs and a mixed-batch
+correction.
+
+New Loan can record the cash actually handed over on an earlier issue
+date when the payout reconciles to original principal and both deductions.
+The existing protected origination record supplies the daybook and pledge
+book. Blank payouts remain unconfirmed.
+Nineteen PostgreSQL checks passed for the payout, daybook, PDF and
+adjacent servicing paths.
+
+The five-sheet workbook now preserves the confirmed original payout
+date, principal, both deductions and net cash. Restore validates the
+whole payout before writing and preserves it separately from corrected
+loan terms. All 53 workbook and cash-reader checks passed, including
+older header layouts and the restored daybook.
+
+The retained pilot copy passed chronological numbering preflight only for
+JCL LINODE-11. Seven other active registers need paper date reconciliation.
+One JSK register also has a ticket outside its configured format, and its
+frozen active agreements include two interest conventions. The roadmap
+records per-register findings. Eleven focused checks and the Chromium
+conversion and reprint rehearsal passed.
+
+Today's lending readiness and payout calculations now reuse one
+resolved set of calculation rules and metal rates. The retained-copy
+comparison matched eight dated policies and sixteen metal rate records.
+The focused regression retained a saved started-weeks agreement after
+switching new loans to full month.
+Flexible bullet was the only available new-loan product in the three
+retained Workspaces, and 4,544 active loans still referenced a legacy
+product version. All 52 focused checks and both Chromium journeys passed.
+
+The portfolio summary and grouped and owner detail reports now share
+the recorded-balance reader. Accepted current balances bypass legacy
+event loading, while dated retained records keep their reporting scope.
+The regression run also exposed a missing Workspace on two legacy
+release-reversal writers. Both now use the original release's Workspace
+when recording their compensation row. All 91 release and monitoring
+checks passed on the follow-up.
+
+Monitoring detail, portfolio and scheduling now agree on freshness when
+saved valuation deadlines are malformed or omit a timezone. The worker
+can refresh the affected assessment. Five restricted-role refreshes used
+the same query counts before and after the change. All 47 targeted
+monitoring and dashboard checks passed.
+
+Business Data now uses the recorded-position reader for active legacy loans
+with shadow balances. After a mistaken release is undone, workbook rows
+show the accepted balance and current custody without restoring the void
+handover. The earlier memo and release history remain in full recovery.
+All 112 focused PostgreSQL checks passed across workbook export and restore,
+origination and servicing, portfolio reports and Monitoring.
+
+The repository cleanup refreshed the tracked inventory and made the
+documentation index and active roadmap the entry points for current work.
+Three unused pre-baseline backfills and an unlinked Girvi printing
+overview were retired. Existing SQL guards and migration files are intact.
+All 45 focused PostgreSQL tests passed on a fresh database. The current
+documentation link scan, archive integrity and import boundaries passed.
+
+Older import reviews now display saved evidence without controls that
+the current-state Business Data rollout blocks. Retained source exports
+and the existing compatibility import paths remain available. All 60
+focused PostgreSQL checks passed.
+
+Series setup now offers a read-only check for older registers in
+current-state Workspaces. It shows adjacent ticket date conflicts with
+links to both loans, or suggests the next numeric ticket where the
+existing conversion preflight passes. All 13 focused numbering, setup
+and migration tests passed.
+
+Register setup now pages through every date and format exception. The
+read-only JCL LINODE-4 copy returned all 87 issues across three pages.
+The three focused PostgreSQL checks passed, including an authenticated
+request for the second page of a synthetic register.
+
+An owner opening a ticket from register review can return to the same
+review page from loan detail after using a supported correction.
+All seven focused navigation and correction checks passed.
+
+Milestone H is underway. Exact committed source `f287c4a8` passed seven
+Chromium journeys and one workbook round trip. The retained three-Workspace
+clone migrated from Loans `0129` through `0133`. Restricted reads matched
+47,862 retained loan identities and matched custody, release and issued
+document fingerprints. All 60 sampled active balances were available.
+
+The same candidate passed independent recovery from a fictional database
+dump and matching private media. The restricted runtime matched 12 loan
+records and their saved correction evidence, nine issued PDFs and four
+statutory files after restore. A matching production-shaped media rehearsal
+remains open.
+
+The owner calculation review now includes the printed follow-up from the
+fictional counter journey. The desktop Chromium check passed and captured
+the voided, replacement and settlement receipts. The locally available
+post-switch recovery archives cover the database and runtime. The
+matching production-shaped private-media archive remains unverified locally.
+
+New release memos show local handover time. Earlier issued copies still
+reprint from their saved artifact, and paper records with an unknown
+handover time retain the date-only explanation.
+
+The milestone H roadmap now compares the candidate with the original
+eleven-area audit. The evidence supports a supervised owner rehearsal.
+Paid-pilot acceptance still needs observed operation, physical printing,
+qualified statutory review and matched backup recovery and rollback.
+
+Local commercial checks covered trial access, expiry, payments, renewal
+and recovery with fictional provider responses. The 221-case run exposed
+seven account errors due to a missing test role. After the fixture fix,
+all ten account tests passed on both databases and both offline Chromium
+walkthroughs passed. Pilot provider configuration remains to be verified.
+
+Fixed release-memo recovery reuses the document projection prepared by
+the download view. All 63 focused checks passed, including the audited
+fixed recovery path, a byte-identical issued reprint and desktop Chromium
+counter servicing through release.
+
+The local monthly statement reconciled the 5,000-active-loan and
+10,000-historical-loan fixtures. One historical run exceeded the
+30-second test limit. The existing query is retained after a slower
+rewrite. The roadmap records the timing range and remaining investigation.
+
+Monthly balances now use the prepared evidence once per loan and skip
+loading borrower details for that part of the statement. The restricted
+10,000-loan comparison produced the same statement and warnings in
+21.15 and 20.71 seconds. Larger mixed workloads remain open.
+
+The fictional pre-reopen rehearsal passed with predecessor `141bf44b`
+and candidate `a1233fda`. Restricted reads matched selected loan
+records, two issued PDFs and four statutory files before the upgrade,
+after Loans `0133`, and after returning to the Loans `0131` recovery
+point. Production-shaped paired recovery remains open.
+
+Three completed origination plans now point to the current pawn guides
+and their original Git delivery records. The unreferenced DEA-era
+auction guide was retired. Frozen archive links to the three retained
+page addresses still resolve.
+
+All 83 local counter and concurrency checks passed. They covered
+mixed-metal terms, historical and ordinary entry, renewal, corrections,
+redemption, auction, and cash reconciliation. The new payment race
+asserts one receipt, one audit row and one accepted balance revision
+when two submissions compete for the same revision.
+
+The exact `52f63451` source is available on local port 8016 for owner
+review. Its separate database and media copy use Loans `0133`. The
+original owner-review environment on port 8015 remains available.
+
+The disposable mixed monitoring benchmark now creates correctly dated
+quote evidence and attaches each copied snapshot to its own loan.
+The 2,000-active-loan wave refreshed both Workspaces by 368.75 seconds,
+with no worker or foreground errors. List and summary reads took 1.22
+seconds at the 95th percentile across 58 samples.
+
+The roadmap links the owner print and workflow review to the live
+loopback preview and the fictional ₹400 settlement sample. It records
+what to verify on the physical print and where the register, statutory
+and paired recovery reviews are tracked.
+
+The integrated browser and workbook follow-up passed ten Chromium
+journeys and one workbook round trip across two runs. The mobile
+appraisal test now explicitly opens current-state New Loan and verifies
+rate autofill, manual override and missing-quote behavior. Migration
+drift and pending migration checks passed.
+
+The verified GitHub main tip is `4e90e0f1`. The active-work index
+identifies the primary development checkout, retained recovery checkout
+and local-only closeout and bulk-release checkpoints. Its inventory
+accounts for 49 local branches and five stashes.
+
+A reusable local verifier now checks a recovery pair against its protected
+receipt and database reference inventory. It passed on the retained
+fictional restore, matching all seven media objects and six recorded
+hashes. The production-shaped checkpoint still needs matching media.
+
+The candidate passed the local integration quality gate against GitHub
+main `4e90e0f1`. Black reformatted 47 files in `e468002d`, and their
+Python syntax trees matched exactly. The documentation and ten counter
+and directory JavaScript checks also passed.
+
+[Draft PR #65](https://github.com/rajeshr188/rokkad/pull/65) publishes
+candidate `c21bd503` for hosted verification. GitHub Actions stopped
+before executing its jobs because of an account payment or spending-limit
+restriction. Owner review and production-shaped paired recovery remain open.
+
+The published draft head `c21bd503` passed 219 local workbook, history
+and restore checks on isolated PostgreSQL. The run covered retained
+media, custody, payment allocation and rollback on tampering.
+
+The published draft and production predecessor resolved identical ticket
+layouts and paper profiles on all eight retained registers. Stored
+references and hashes matched across 1,404 issued-document records.
+All 54 focused print and rendering tests passed. Physical print review
+remains open.
+
+An old New Loan link with an unavailable series now opens the form and
+asks staff to choose a running series. Valid links still prefill the
+series. Restricted, read-only checks passed on 33 lending and reporting
+pages across the retained JCL, JSK and Lakshmi copy.
+
+The restricted recovery inventory found 12,927 distinct JCL media
+references, 5,894 for JSK and 12,949 for Lakshmi. Saved document hashes
+cover 869, 533 and two objects respectively. The roadmap records how to
+verify the rest against the selected checkpoint.
+
+Draft `0553bba0` passed 67 focused checks for notices, auction handover,
+recorded auctions, owner reports and top-up. Nine further checks passed
+for exceptional redemption, surplus handling and Form E. Eighteen authenticated
+directory requests successfully opened active and closed records across
+the retained Workspaces. JCL's first active request took 1.72 seconds
+on repeat. The earlier 13.30-second first request was not reproduced.
+GitHub Actions still cannot start jobs on this revision.
+
+The current glossary now defines pawn-lending terms. Five retired or
+superseded domain guides point to the maintained documentation. The
+existing addresses still work, and the full prior text is preserved at
+`4e90e0f1`.
+
+New Loan no longer performs an unused register lookup in its presentation
+layer. A restricted comparison across JCL, JSK and Lakshmi saved one query
+per ordinary request and confirmed the same behavior for valid and
+unavailable register links.
+
+New Loan now reuses resolved current defaults for readiness and
+selected-register guidance. Prefilled-register requests saved 25 queries
+in JCL, JSK and Lakshmi. The guidance values matched the previous read,
+and earlier dates use the same dated policies.
+
+New Loan shows its date directly and uses a labelled trash icon to remove
+collateral. The mobile top bar shows the menu icon, app icon and Workspace
+switcher labelled with the active Workspace. The menu opens Workspace
+navigation. A separate top-bar control opens account, language and
+appearance settings.
+Loan and release details share the navigation row above the record heading.
+Release links preserve the list filters when browsing by release date.
+The Loans directory adds a Performance filter for Overdue and
+Non-performing. Overdue follows the collection queue. Non-performing
+uses current assessments to check Substandard status or collateral
+coverage against outstanding principal and accrued interest.
+The active loan's Collateral tab reuses the New Loan camera and preview
+when adding a photograph. Saving returns to the item in the gallery.
+The floating Quick actions menu opens ordinary borrower, loan and release
+workflows. With a borrower in context it can prefill New Loan or open the
+contact and address forms. Each loan row offers its available actions.
+The loan list offers a Tamil second-reminder print preview for selected
+active loans across all filters. It uses each loan's licence and saved
+borrower details and prints one letter per loan. JCL can choose a full
+template or data-only Letter output for preprinted stationery. The PDF
+layout is separate from the statutory auction notice workflow.
+Staff can also open the second reminder directly from a loan row's Actions
+menu or beside Print loan ticket on the current loan detail page.
+
+Draft PR #65 includes these changes at `6f919721` and preserves explicit
+blank register selections at `423ef14c`. The updated commit passed 33
+authenticated page checks, 60 sampled balance reads and an ordinary
+second-reminder preview on the restricted read-only JCL, JSK and Lakshmi
+copies. The stationery option appeared only in JCL. GitHub Actions run
+`46234133128` stopped before executing checks because of the account
+payment or spending-limit restriction.
+
+CI cost is a release priority. Run development checks locally and publish one
+reviewed revision for hosted verification. The local workflow change skips
+runner jobs on draft pull requests and starts checks when marked ready.
+
+The redesigned landing page at local commit `f9bff838` describes the current register workflow,
+including loan entry, payments, collateral release, earlier loan entry
+and portfolio follow-up. The trial and pricing links use the existing
+availability settings. The 8017 review app passed viewport checks at
+360, 390 and 1440 pixels, including dark mode at 360 pixels.
+
+On 30 November the local Chromium rerun passed the landing, borrower,
+rates and notifications checks and the legacy lending journey. Desktop
+covered separate approval and payout. Mobile covered combined payout.
+Both repaid and released the loans and matched repeat exports of the
+ticket, payment receipt and release memo byte for byte.
+
+After the owner reviewed the local candidate, the loan list grouped the
+borrower, principal, date and collateral. The loan number identifies the
+register. Active rows show LTV from a usable current monitoring assessment.
+The current loan overview lets staff add a missing phone, default address
+or photo directly to the borrower record. The shortcuts use existing
+Party validation and respect Workspace permissions and write access.
+
+## Bulk release follow-up (28 November 2026)
+
+Batch detail offers staff **Start another bulk release** after completion.
+The paper receipt correction link appears only for eligible historical
+receipt evidence. Older bookmarks to the correction page for current-state
+batches show that the batch is unavailable for that kind of correction.
+Ordinary bulk release still opens the saved batch and its individual receipts.
+All 41 focused PostgreSQL tests passed, including completion, retry, the
+shortcut, unsupported correction URLs and historical receipt reconciliation.
+
+## Pawn MVP closeout (28 November 2026)
+
+The owner accepted the MVP after reviewing JCL. PR #64 merged the Phase 10
+cleanup at `4e90e0f1` from tested release source `141bf44b`. Production
+runs that source with Loans migration `0131`. JCL, JSK and Lakshmi passed
+18 authenticated, read-only route checks after the switch. All eight ticket
+profiles matched the previous release, and one issued PDF per Workspace
+matched byte for byte.
+
+The off-server post-switch backup `20261128T121915Z` restored 48,015 loan
+records in isolation. The workstation recovery verified decryption, the
+dump and the configuration fingerprints, and loaded the exact runtime.
+The standard backup cycle completed at backup `20261128T122916Z`. Its
+timer remained active, backup health reported `OK`, and live release
+preflight passed.
+The [roadmap](rokkad-mvp-unified-goal.md#phase-10--thorough-post-acceptance-cleanup)
+records the tests, retained compatibility and deferred work.
+
 The [commercial readiness plan](plans/commercial-readiness.md) records the
 owner's product direction, initial source assessment and pilot acceptance
 gates. The local baseline at `50052d21` passed 33 targeted numbering and

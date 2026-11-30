@@ -16,6 +16,7 @@ from apps.tenant_apps.loans.services.directory_actions import (
     MAX_SELECTED_LOANS,
     reminder_pages,
     render_selected_labels,
+    second_reminder_pages,
     selected_loans,
 )
 from .counter_navigation import counter_return
@@ -54,6 +55,24 @@ def selected_action(request):
             )
             response["X-Content-Type-Options"] = "nosniff"
             return response
+        if action == "second_reminder":
+            notice_date = timezone.localdate()
+            pages = second_reminder_pages(
+                workspace=workspace,
+                actor=request.user,
+                loan_ids=ids,
+                as_of_date=notice_date,
+            )
+            return render(
+                request,
+                "loans/pawn/second_reminder_print.html",
+                {
+                    "pages": pages,
+                    "notice_date": notice_date,
+                    "return_to": return_to,
+                    "allow_preprinted": workspace.slug == "jcl",
+                },
+            )
         loans = selected_loans(
             workspace=workspace, actor=request.user, loan_ids=ids, action=action
         )

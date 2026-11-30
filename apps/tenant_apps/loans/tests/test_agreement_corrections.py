@@ -272,6 +272,7 @@ class AgreementCorrectionTests(AdmissionFixture):
     def test_shared_http_review_and_confirmation_for_direct_and_paper(self):
         import os
         from pathlib import Path
+        from urllib.parse import parse_qs, urlencode, urlsplit
         from apps.tenancy.testing import start_workspace_trial
 
         start_workspace_trial(self.a)
@@ -282,6 +283,14 @@ class AgreementCorrectionTests(AdmissionFixture):
                     "workspace_loans:pawn_agreement_correct",
                     kwargs=dict(workspace_slug=self.a.slug, pk=loan.pk),
                 )
+                origin = (
+                    reverse(
+                        "workspace_loans:series_update",
+                        args=[self.a.slug, loan.series_id],
+                    )
+                    + "?check_tickets=1&ticket_issue_page=2#ticket-review"
+                )
+                url += "?" + urlencode({"return_to": origin})
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, "Correct agreement details")
@@ -317,7 +326,14 @@ class AgreementCorrectionTests(AdmissionFixture):
                     confirmed="on",
                     review_token=response.context["form"].data["review_token"],
                 )
-                self.assertEqual(self.client.post(url, values).status_code, 302)
+                saved = self.client.post(url, values)
+                self.assertEqual(saved.status_code, 302)
+                self.assertEqual(
+                    parse_qs(urlsplit(saved.url).query)["return_to"], [origin]
+                )
+                self.assertContains(
+                    self.client.get(saved.url), "Back to register review"
+                )
 
     def test_checkpoint_http_uses_typed_review_and_preserves_missing_earlier_history(
         self,

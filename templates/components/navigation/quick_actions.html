@@ -1,0 +1,44 @@
+{% load i18n orgs_tags counter_navigation %}
+{% navigation_actions as quick_permissions %}
+{% with view=request.resolver_match.url_name %}
+  {% if request.workspace and workspace_can_write %}
+    {% if view == 'workspace_slug_dashboard' or view == 'workspace_slug_loan_list' or view == 'pawn_loan_list' or view == 'workspace_slug_parties' or view == 'party_list' or view == 'workspace_slug_party_detail' or view == 'party_detail' or view == 'current_state_detail' or view == 'pawn_loan_detail' or view == 'pawn_release_list' or view == 'pawn_release_detail' %}
+      {% firstof party.pk loan.borrower_id release.loan.borrower_id as borrower_id %}
+        {% if 'data.create' in quick_permissions or 'contact.create' in quick_permissions or 'loan.release' in quick_permissions or borrower_id and 'contact.edit' in quick_permissions or borrower_id and 'data.edit' in quick_permissions %}
+          <div class="dropup workspace-quick-actions">
+            <button class="btn btn-primary workspace-quick-toggle" type="button" id="workspaceQuickActions"
+                    data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% translate 'Quick actions' %}" title="{% translate 'Quick actions' %}">
+              <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="workspaceQuickActions">
+              {% if 'data.create' in quick_permissions %}
+                <li><a class="dropdown-item" href="{% if borrower_id %}{% url 'workspace_slug_loan_create' request.workspace.slug %}?party={{ borrower_id }}{% else %}{% counter_url 'workspace_slug_loan_create' request.workspace.slug from_page=True %}{% endif %}">
+                  <i class="bi bi-cash-coin" aria-hidden="true"></i> {% if borrower_id %}{% translate "New loan for this borrower" %}{% else %}{% translate "New loan" %}{% endif %}
+                </a></li>
+              {% endif %}
+              {% if 'contact.create' in quick_permissions or 'data.create' in quick_permissions %}
+                <li><a class="dropdown-item" href="{% url 'workspace_slug_party_create' request.workspace.slug %}"><i class="bi bi-person-plus" aria-hidden="true"></i> {% translate "Add borrower" %}</a></li>
+              {% endif %}
+              {% if 'loan.release' in quick_permissions %}
+                {% if view == 'current_state_detail' and loan.state == 'ACTIVE' and can_close %}
+                  {% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk as loan_url %}
+                  {% with release_url=loan_url|add:'?tab=payments&action=close#close-action' %}
+                    <li><a class="dropdown-item" href="{% counter_link release_url %}"><i class="bi bi-box-arrow-up" aria-hidden="true"></i> {% translate "Close / release this loan" %}</a></li>
+                  {% endwith %}
+                {% elif view == 'pawn_loan_detail' and loan.state == 'ACTIVE' and can_release %}
+                  <li><a class="dropdown-item" href="{% counter_url 'workspace_loans:pawn_loan_close' request.workspace.slug loan.pk %}"><i class="bi bi-box-arrow-up" aria-hidden="true"></i> {% translate "Close / release this loan" %}</a></li>
+                {% else %}
+                  <li><a class="dropdown-item" href="{% counter_url 'workspace_loans:loan_closing_create' request.workspace.slug from_page=True %}"><i class="bi bi-box-arrow-up" aria-hidden="true"></i> {% translate "Close / release loans" %}</a></li>
+                {% endif %}
+              {% endif %}
+              {% if borrower_id and 'contact.edit' in quick_permissions or borrower_id and 'data.edit' in quick_permissions %}
+                {% url 'workspace_slug_party_detail' request.workspace.slug borrower_id as borrower_url %}
+                <li><a class="dropdown-item" href="{{ borrower_url }}?tab=contacts#borrower-contact-form"><i class="bi bi-telephone" aria-hidden="true"></i> {% translate "Add contact method" %}</a></li>
+                <li><a class="dropdown-item" href="{{ borrower_url }}?tab=addresses#borrower-address-form"><i class="bi bi-geo-alt" aria-hidden="true"></i> {% translate "Add address" %}</a></li>
+              {% endif %}
+            </ul>
+          </div>
+        {% endif %}
+    {% endif %}
+  {% endif %}
+{% endwith %}

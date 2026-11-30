@@ -37,12 +37,68 @@ of contents or older section text alone.
 | §§7, 10; Rules 7–8 · issue and maintain pledge | Issuer records pawner and applicable owner identity, original date, detailed articles, principal, rate, redemption term and payments. | Form F delivered to pawner and Form E kept inspectable. Check English/local language and signature/particulars against the operative text. | Form E includes native current-state pledges and dated payments, redemptions and sales. Missing original particulars remain visible for source review. Current-state tickets retain the borrower particulars printed at issue. Verify official Form F fields, Tamil wording, physical printing and source supplements before the pilot. |
 | §10(1)(c) · each payment | Counter records actual payer, amount, date and allocations; pawnbroker or agent signs. | Customer receipt at payment, stamped where required. Keep copies/reprint history appropriate to the record. | Current-state Payments issues a fixed-format PDF with actual recorded amounts and signature spaces. A void is marked on a distinct PDF and the original remains retained. Physical signing, applicable stamp treatment and delivery need review. |
 | §8, Rule 6 · exceptional claimant or authority restriction | Owner verifies actual claimant, authorship, entitlement, declarations, evidence, relevant authority and dates. | Map Forms C/D/D-1–D-8 to the precise trigger, signer, recipient, service and hold. Preserve signed originals and proof. | Owner-recorded cases include §8(1) release holds, §8(3) agents, §8(4) legal representatives, §8(5) assignees, §8(6) lost tickets and §8(7) claims to the whole pledge. The ownership release records the declaration plus evidence of registered post to the borrower and every known competing claimant. Each two-week window must fully elapse and the owner confirms there was no written objection. Prescribed form generation, postal service tracking and partial ownership claims remain open. |
-| §§8, 11; Rule 8 · redeem | Verify claimant, actual settlement and handover. The right to redeem continues until lawful disposal under §11(2). | Form H redemption receipt and pledge/custody updates. Signing and delivery remain actual acts. | Individual current-state release during an open auction requires the owner's recorded confirmation that the pledge is unsold and removed from sale. Settlement and internal auction cancellation commit together. Statutory notices and postal records remain available. Prescribed Form H, physical signing and partial ownership claims remain open. |
+| §§8, 11; Rule 8 · redeem | Verify claimant, actual settlement and handover. The right to redeem continues until lawful disposal under §11(2). | Form H redemption receipt and pledge/custody updates. Signing and delivery remain actual acts. | Individual current-state release during an open auction requires the owner's recorded confirmation that the pledge is unsold and removed from sale. Settlement and internal auction cancellation commit together. Statutory notices and postal records remain available. Form H prints for a completed full redemption. Physical signing and partial ownership claims remain separate. |
 | §12, Rule 12 · sell and account for surplus | Owner/auctioneer capture eligibility, permit, publication, actual service/referral, sale, proceeds, allowed costs, bidder and surplus. | Applicable notice/catalogue, sale book G, auctioneer L and surplus intimation/evidence. Preserve service, sale and surplus records for inspection. | Current-state sale retains disposal, proceeds, actual remittance and the recorded shortfall. Borrower payments can settle that remainder. Section 176 of the Indian Contract Act addresses the balance remaining after sale. Amended §12(4) follow-up records payment or unclaimed deposit and intimation. Prior-deficit offsets, prescribed notice generation and the multi-pledge catalogue remain open. |
 | §10(1)(d), Rules 9–11 · written request or passbook | Authorized operator identifies requester and relevant account/date, actual charges, recipient and outstanding position. | Requested statement, certification or passbook; map I/J/K, applicable signing and acknowledgement/postal evidence. | Statements and reports provide source facts. Prove the actual requested-account workflow, prescribed output and acknowledgement rather than assuming a report is sufficient. |
 | §§10, 10-B; Rule 4B/Form M · daily cash, return and inspection | Owner maintains actual cash and reconciles loans, non-loan cash, counted closing and advances. Authorized inspector access follows verified scope. | Prescribed cashbook and reconciled return. Act 1 of 1994 adds actual cash balance, reconciliation and retention language. Confirm current retention, form, submission period and any additional obligations. | The loan cash daybook and monthly cash section cover lifecycle records, confirmed current-state payouts, ordinary receipts, reconciled releases, net renewal cash, auction remittances, claim payments and unclaimed surplus deposits. Reconcile voids, unresolved records and money order funding and refunds. Use the procedure below for the pilot rehearsal and confirm the prescribed procedure before live use. |
 
+### Redemption receipt evidence
+
+Section 10(1)(b)(v) identifies the prescribed redemption receipt. Section
+10(1)(c) separately addresses a signed receipt for sums paid. Rule 8 names
+Form H. The available Rules copy lists the date, person paying, loan
+amount, pledge number, interest, total and pawnbroker or agent signature.
+Confirm how the operative form treats earlier principal payments, fees
+and a zero-cash handover. Verify wording, language, signatures and any
+applicable stamping with the qualified reviewer.
+[India Code Act, section 10](https://www.indiacode.nic.in/bitstream/123456789/20521/1/1943tn23.pdf)
+[Working Rules copy, Rule 8 and Form H](https://indiankanoon.org/doc/140630045/)
+
+| Particular | Evidence and fallback |
+| --- | --- |
+| Date | Use the linked payment's business date for cash received and the release's recorded effective date for handover. Confirm the date called for on the operative receipt. |
+| Person paying | Use the saved payer on a matching payment. Ask for the original receipt when the payer is missing. The borrower and collector identify separate roles. |
+| Pledge identity | Use the printed loan number from the original ticket and its licence and register context. Use the release number to find the supporting handover. |
+| Principal, interest and total | Use confirmed payment allocations and check other receipts for the same pledge. Settlement figures alone are insufficient for an unconfirmed paper collection, void or corrected mistaken closure. |
+| Signature, stamping and delivery | Obtain the actual signature and follow the applicable branch procedure. A printable copy or saved release record supplies evidence for review. |
+
+On a completed full redemption, **Print Form H** opens the same printout from
+**Release detail** and the loan's **Documents & history** release records. The
+counter layout uses the loan's licence identity, the release number and the
+original pledge number and date. Matching settlement evidence supplies the
+confirmed amounts. Unavailable particulars are left for staff to complete
+from supporting receipts. Both signature spaces are left for signing on paper.
+
+From **Releases → Release detail**, the records section links directly to the
+existing payment receipt when the saved reference, Workspace, loan,
+business date and amounts match a recorded payment. A zero-settlement
+current-state release directs staff to earlier receipts. Paper and corrected
+releases direct staff to the original evidence. Existing issued memo files
+remain retrievable. The generated memo’s document field and report link use
+the release memo label. The prescribed receipt and physical operating
+steps still need review.
+
 ### Cashbook and return rehearsal
+
+In the Workspace, open **Reports → Statutory forms and notices → Cash
+reconciliation and returns**. Follow the links to the loan cash daybook
+and monthly business statement. Use the underlying pledge and receipt
+records when the reports mark totals unavailable. The prescribed cashbook,
+non-loan movements, counted closing cash and filing remain part of the
+branch's operating procedure.
+
+For a period reconciliation, select the licence and both business dates
+in the daybook. The summary and export separate principal backed by
+confirmed new-loan payouts, principal and interest received, and cash
+paid or received at renewal. The figures are known subtotals. Check
+unavailable source amounts, imported gaps, refunds, and the external
+cashbook before using them for a return.
+
+The Form E source notes show confirmed net payout and each upfront deduction
+separately from original principal. Earlier entries without confirmed cash
+show that gap. For a retained-pledge renewal, the notes distinguish carried
+principal from the net top-up. Use the original source documents to resolve
+unavailable amounts before preparing a return.
 
 Use the prescribed cashbook confirmed for the licence. At opening, carry
 forward the previous counted cash. Record each business date, amount,
@@ -80,6 +136,23 @@ day, supporting records, and an accepted filing method remains open.
 [Cashbook amendment](https://www.indiacode.nic.in/bitstream/123456789/20521/1/1943tn23.pdf)
 [Rule 4B and Form M](https://indiankanoon.org/doc/140630045/)
 [Revenue Manual](https://cmdachennai.gov.in/pdfs/UsefulInformation-Planners-Engineers/RevenueManual.pdf)
+
+### First simplification review
+
+The Tamil Nadu e-Sevai service list provides the pawnbroker licence
+application entry and lists Form A among the required documents. Rokkad
+records the actual licence, premises and dates for lending operations.
+Staff apply for or renew the official licence outside Rokkad and retain
+the authority-issued document. The application service listing does not
+resolve allowable loan charges or filing dates.
+[Tamil Nadu e-Sevai service list](https://www.tnesevai.tn.gov.in/Pages/ServiceList.aspx)
+
+The original G.O. Ms. No. 427 rate order, later rate or charge instruments
+and the commencement instrument for the 1994 payout provision were not
+verified in the 29 November search. Obtain the original documents and
+their applicable dates for qualified review. The prescribed cashbook,
+Form M period and deadline, formal notice wording, and signing and
+retention procedures remain review items.
 
 ## Phase 2 fee and rate review
 

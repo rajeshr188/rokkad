@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import date
 import hashlib
 import json
-from .display import collateral_description
+from .display import collateral_description, display_date
 from decimal import Decimal
 
 from django.core.exceptions import ObjectDoesNotExist
@@ -247,6 +247,10 @@ class PawnLoanDocumentProjectionBuilder:
             )
         approval = loan.approval_snapshots.order_by("-version").first()
         if approval is None:
+            if loan.state == PawnLoanState.CANCELLED.value:
+                raise DocumentProjectionError(
+                    "A cancelled loan cannot issue a new ticket."
+                )
             from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
 
             balance = PawnLoanCurrentBalance.objects.filter(
@@ -401,10 +405,42 @@ class PawnLoanDocumentProjectionBuilder:
 
     @staticmethod
     def current_state_ticket_source(loan):
-        return f"current-state-ticket:{loan.pk}"
+        source = f"current-state-ticket:{loan.pk}"
+        fields = (
+            "borrower_id",
+            "loan_number",
+            "loan_date",
+            "principal_amount",
+            "monthly_interest_rate",
+            "tenure_months",
+            "collateral",
+        )
+        corrections = (
+            loan.change_log.filter(
+                event_kind="CURRENT_STATE_CORRECTED",
+                metadata__profile__in=(
+                    "current-state-loan-edit/1",
+                    "current-state-position-correction/1",
+                    "current-state-collateral-correction/1",
+                ),
+            )
+            .order_by("-pk")
+            .values_list("pk", "metadata")
+        )
+        for pk, metadata in corrections:
+            before, after = metadata["before"], metadata["after"]
+            changed = (
+                before != after
+                if metadata["profile"] == "current-state-collateral-correction/1"
+                else any(before.get(field) != after.get(field) for field in fields)
+            )
+            if changed:
+                return f"{source}:correction:{pk}"
+        return source
 
     @classmethod
     def _current_state_ticket(cls, loan):
+        source = cls.current_state_ticket_source(loan)
         details = cls._identity_rows(loan) + (
             ("Document", "Current loan record"),
             ("Record basis", "Current-state loan"),
@@ -451,7 +487,7 @@ class PawnLoanDocumentProjectionBuilder:
             "loan_ticket",
             "Pawn Loan Ticket · Current Record",
             f"pawn_loan_ticket_{loan.loan_number}.pdf",
-            cls._verification(loan, cls.current_state_ticket_source(loan)),
+            cls._verification(loan, source),
             details,
             (("Collateral", rows),),
             fixed_layout_exclusions=(
@@ -897,22 +933,7 @@ class PawnLoanDocumentProjectionBuilder:
             f"release:{release.pk}:{release.release_number}:{release_document_fingerprint(release)}",
         )
         details = cls._identity_rows(loan) + (
-            (
-                "Document",
-                (
-                    "Release memo"
-                    if any(
-                        (
-                            borrower_handover,
-                            agent_handover,
-                            representative,
-                            assignment,
-                            ownership,
-                        )
-                    )
-                    else "Release memo / Form H equivalent"
-                ),
-            ),
+            ("Document", "Release memo"),
             ("Release source ID", f"PawnLoanRelease:{release.pk}"),
             (
                 "Document status",
@@ -1156,7 +1177,7 @@ class PawnLoanDocumentProjectionBuilder:
                         else cls._money(snapshot.get("valuation_amount"))
                     ),
                     (
-                        str(item.returned_at)
+                        display_date(item.returned_at)
                         if item.returned_at
                         else release.effective_date.strftime("%d/%m/%Y")
                         + " (time unknown; paper record)"

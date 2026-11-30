@@ -1,21 +1,36 @@
 """Workspace collateral and immutable release browsing."""
 
+from urllib.parse import urlsplit
+
 import django_filters
 import django_tables2 as tables
 from django import forms
+from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.db.models import Q, CharField, Value, Prefetch
 from django.db.models.functions import Cast, Replace
-from django.shortcuts import get_object_or_404, render
-from django.views.decorators.http import require_GET
+from django.http import Http404, QueryDict
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_http_methods
 from django.views.decorators.vary import vary_on_headers
-from apps.tenant_apps.loans.access import loans_workspace_required
+from apps.tenant_apps.loans.access import (
+    loans_action_required,
+    loans_workspace_required,
+)
 from apps.tenant_apps.loans.filters import _within_storage_hierarchy
 from apps.tenant_apps.loans.models import (
     PawnCollateralItem,
     PawnCollateralPhoto,
     PawnLoan,
+    PawnLoanCurrentBalance,
     PawnLoanRelease,
     PawnStorageLocation,
+)
+from apps.tenant_apps.loans.web.counter_navigation import (
+    counter_return,
+    with_counter_return,
 )
 
 
@@ -161,7 +176,7 @@ class CollateralTable(tables.Table):
 
 class ReleaseTable(tables.Table):
     release_number = tables.TemplateColumn(
-        """<a hx-boost="false" href="{% url 'workspace_loans:pawn_release_detail' request.workspace.slug record.pk %}">{{ record.release_number }}</a>""",
+        """{% load counter_navigation %}<a hx-boost="false" href="{% counter_url 'workspace_loans:pawn_release_detail' request.workspace.slug record.pk from_page=True %}">{{ record.release_number }}</a>""",
         order_by="release_number",
     )
     borrower = tables.Column(
@@ -290,9 +305,52 @@ def release_list(request):
     )
 
 
+def _release_navigation(request, release):
+    slug = request.loans_workspace.slug
+    list_url = reverse("workspace_loans:pawn_release_list", args=[slug])
+    origin = counter_return(request)
+    filters = urlsplit(origin)
+    from_list = filters.path == list_url
+    queryset = PawnLoanRelease.objects.filter(workspace_id=release.workspace_id)
+    if from_list and filters.query:
+        filtered = ReleaseFilter(QueryDict(filters.query), queryset=queryset)
+        queryset = filtered.qs if filtered.is_valid() else queryset.none()
+    same_day = Q(effective_date=release.effective_date)
+    previous = (
+        queryset.filter(
+            Q(effective_date__gt=release.effective_date)
+            | same_day & Q(pk__gt=release.pk)
+        )
+        .order_by("effective_date", "pk")
+        .values("pk", "release_number")
+        .first()
+    )
+    following = (
+        queryset.filter(
+            Q(effective_date__lt=release.effective_date)
+            | same_day & Q(pk__lt=release.pk)
+        )
+        .order_by("-effective_date", "-pk")
+        .values("pk", "release_number")
+        .first()
+    )
+    for entry in (previous, following):
+        if entry is not None:
+            url = reverse(
+                "workspace_loans:pawn_release_detail", args=[slug, entry["pk"]]
+            )
+            entry["url"] = with_counter_return(url, request) if from_list else url
+    return {
+        "back_url": origin if from_list else list_url,
+        "previous": previous,
+        "next": following,
+    }
+
+
 @loans_workspace_required
 @require_GET
 def release_detail(request, release_pk):
+    from apps.tenant_apps.loans.selectors.loan_cash import current_release_payment
     from apps.tenant_apps.loans.selectors.recorded_settlements import restated_release
     from apps.tenant_apps.loans.services.paper_handover import confirmation_record_for
 
@@ -307,13 +365,125 @@ def release_detail(request, release_pk):
     from apps.tenant_apps.loans.services.mistaken_closures import correction_for
 
     mistaken_closure = correction_for(release)
+    from apps.tenant_apps.loans.services.current_release_corrections import (
+        current_release_correction_source,
+    )
+
+    can_correct_release = (
+        request.loans_workspace_access.can("workspace.settings.manage")
+        and current_release_correction_source(release)
+        and release.loan.state == "CLOSED"
+        and not getattr(release, "reversal", None)
+    )
+    navigation = _release_navigation(request, release)
     release = restated_release(release)
+    snapshot = release.valuation_snapshot or {}
+    current_release = (
+        release.loan_event_id is None
+        and snapshot.get("profile") == "current-state-release/1"
+    )
+    payment = (
+        current_release_payment(release)
+        if current_release
+        and not mistaken_closure
+        and not getattr(release, "reversal", None)
+        else None
+    )
     return render(
         request,
         "loans/browse/release_detail.html",
         {
             "release": release,
+            "release_navigation": navigation,
+            "can_correct_release": can_correct_release,
             "handover_confirmation": handover,
             "mistaken_closure": mistaken_closure,
+            "release_payment": payment,
+            "release_without_payment": (
+                current_release
+                and release.settlement_amount == 0
+                and snapshot.get("payment_id") is None
+            ),
+        },
+    )
+
+
+class CurrentReleaseCorrectionForm(forms.Form):
+    no_payment_received = forms.BooleanField(
+        label="No payment was received at this release"
+    )
+    collateral_never_left = forms.BooleanField(
+        label="I checked each listed item and confirmed it never left our custody"
+    )
+    reason = forms.CharField(
+        max_length=500,
+        widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"}),
+    )
+    expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    expected_custody_revision = forms.CharField(max_length=64, widget=forms.HiddenInput)
+
+
+@loans_action_required("workspace.settings.manage")
+@never_cache
+@require_http_methods(["GET", "POST"])
+def correct_release(request, release_pk):
+    from apps.tenant_apps.loans.services.current_release_corrections import (
+        correct_mistaken_current_release,
+        current_release_correction_source,
+    )
+    from apps.tenant_apps.loans.services.current_state_closure import (
+        release_custody_revision,
+    )
+
+    release = get_object_or_404(
+        PawnLoanRelease.objects.select_related("loan__borrower", "reversal"),
+        workspace=request.loans_workspace,
+        pk=release_pk,
+    )
+    if not current_release_correction_source(release):
+        raise Http404("This release does not support current-state correction.")
+    loan = release.loan
+    if request.method == "GET" and getattr(release, "reversal", None):
+        return redirect(
+            "workspace_loans:pawn_release_detail", request.workspace.slug, release.pk
+        )
+    balance = get_object_or_404(
+        PawnLoanCurrentBalance, loan=loan, source="CURRENT_STATE"
+    )
+    items = list(loan.collateral_items.order_by("pk"))
+    form = CurrentReleaseCorrectionForm(
+        request.POST if request.method == "POST" else None,
+        initial={
+            "expected_revision": balance.revision,
+            "expected_custody_revision": release_custody_revision(items),
+        },
+    )
+    if form.is_valid():
+        try:
+            correct_mistaken_current_release(
+                release.pk, actor=request.user, **form.cleaned_data
+            )
+        except (ValueError, ValidationError) as exc:
+            form.add_error(
+                None, exc.messages if isinstance(exc, ValidationError) else str(exc)
+            )
+        else:
+            messages.success(
+                request, "Release corrected. The loan is open for servicing."
+            )
+            return redirect(
+                "workspace_loans:pawn_release_detail",
+                request.workspace.slug,
+                release.pk,
+            )
+    return render(
+        request,
+        "loans/browse/release_correction.html",
+        {
+            "release": release,
+            "items": items,
+            "form": form,
+            "needs_interest_review": "position_before"
+            not in release.valuation_snapshot,
         },
     )

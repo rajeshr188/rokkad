@@ -52,6 +52,13 @@ def _setup_requirement_steps(
         else url("license_list") + "#license-register"
     )
     current = current_state_lending_enabled(workspace)
+    first_series = (
+        current
+        and len(license_choices) == 1
+        and not LoanSeries.objects.filter(license=license_choices[0]).exists()
+    )
+    if first_series:
+        series_url = url("series_create", license_pk=license_choices[0].pk)
     if current:
         try:
             current_state_product_version(workspace.pk, today)
@@ -101,7 +108,7 @@ def _setup_requirement_steps(
             "description": _(
                 "Open a license and add a running series with available loan numbers. Configure release numbering there too."
             ),
-            "action_label": _("Set up a series"),
+            "action_label": _("Add a series") if first_series else _("Set up a series"),
             "action_url": series_url,
         },
         {
@@ -163,26 +170,27 @@ def get_pawn_setup_requirements(workspace):
         except NumberAllocationError, ValueError:
             continue
         series_ready = True
+        scope = dict(
+            workspace_id=workspace.pk,
+            license_id=series.license_id,
+            series_id=series.pk,
+        )
         try:
-            resolve_pawn_loan_economic_policy(
-                workspace_id=workspace.pk,
-                license_id=series.license_id,
-                series_id=series.pk,
-                as_of_date=today,
-                current_settings=current,
-            )
+            defaults = resolve_current_lending_defaults(**scope) if current else None
+            if defaults is not None:
+                defaults.policy()
+            else:
+                resolve_pawn_loan_economic_policy(**scope, as_of_date=today)
         except ValueError:
             continue
         for metal in ("GOLD", "SILVER", "BRONZE"):
             try:
-                resolve_pawn_metal_interest_rate_policy(
-                    workspace_id=workspace.pk,
-                    license_id=series.license_id,
-                    series_id=series.pk,
-                    metal=metal,
-                    as_of_date=today,
-                    current_settings=current,
-                )
+                if defaults is not None:
+                    defaults.rate(metal)
+                else:
+                    resolve_pawn_metal_interest_rate_policy(
+                        **scope, metal=metal, as_of_date=today
+                    )
             except ValueError:
                 continue
             economics_ready = True

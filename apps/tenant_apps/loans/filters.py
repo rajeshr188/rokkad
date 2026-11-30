@@ -3,6 +3,7 @@ from uuid import UUID
 import django_filters
 from django import forms
 from django.db.models import BooleanField, Case, Q, Value, When
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.urls import reverse
 from apps.tenant_apps.party.models import Party
@@ -133,6 +134,16 @@ class PawnLoanFilter(django_filters.FilterSet):
         label=_("Loan date to"),
         widget=forms.DateInput(attrs={"class": "form-control", "type": "date"}),
     )
+    performance = django_filters.ChoiceFilter(
+        method="filter_performance",
+        label=_("Performance"),
+        choices=(
+            ("overdue", _("Overdue")),
+            ("non_performing", _("Non-performing")),
+        ),
+        empty_label=_("All performance"),
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
 
     class Meta:
         model = PawnLoan
@@ -189,6 +200,26 @@ class PawnLoanFilter(django_filters.FilterSet):
         # The directory combines retained evidence with ordinary loans after
         # validating the shared form. This is not a financial model predicate.
         return queryset
+
+    def filter_performance(self, queryset, name, value):
+        active = queryset.filter(state="ACTIVE")
+        if value == "overdue":
+            from apps.tenant_apps.loans.selectors.counter_work import (
+                get_workspace_counter_work,
+            )
+
+            queue = get_workspace_counter_work(
+                workspace=self.workspace, queryset=active
+            )
+            return active.filter(
+                pk__in=[row["loan"].pk for row in queue["queues"]["overdue"]["rows"]]
+            )
+
+        from apps.tenant_apps.loans.selectors.risk_portfolio import (
+            filter_non_performing_loans,
+        )
+
+        return filter_non_performing_loans(active, as_of_date=timezone.localdate())
 
     def filter_search(self, queryset, name, value):
         value = value.strip()

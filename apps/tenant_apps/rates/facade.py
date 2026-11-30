@@ -32,12 +32,42 @@ RATE_UNSUPPORTED_PURITY = "UNSUPPORTED_PURITY"
 def get_workspace_rate_dashboard_summary():
     from apps.tenant_apps.rates.models import RateSource
 
+    quotes = get_current_workspace_quotes()
     return {
-        "gold_rate": get_latest_commodity_valuation_rate(commodity_code="GOLD").rate,
-        "silver_rate": get_latest_commodity_valuation_rate(commodity_code="SILVER").rate,
-        "bronze_rate": get_latest_commodity_valuation_rate(commodity_code="BRONZE").rate,
-        "has_rate_sources": RateSource.objects.filter(workspace_id=current_workspace_id()).exists(),
+        "gold_rate": quotes.get("Gold"),
+        "silver_rate": quotes.get("Silver"),
+        "bronze_rate": quotes.get("Bronze"),
+        "has_rate_sources": RateSource.objects.filter(
+            workspace_id=current_workspace_id()
+        ).exists(),
     }
+
+
+def _matching_quotes(*, currency, purity):
+    from apps.tenant_apps.rates.models import Rate
+
+    return Rate.objects.filter(
+        workspace_id=current_workspace_id(),
+        currency=currency,
+        purity=purity,
+        successor__isnull=True,
+        is_withdrawal=False,
+    )
+
+
+def get_current_workspace_quotes():
+    """Read the latest effective lending reference quote for each supported metal."""
+    from django.utils import timezone
+
+    quotes = (
+        _matching_quotes(currency="INR", purity="24k")
+        .filter(
+            metal__in=COMMODITY_TO_RATE_METAL.values(), effective_at__lte=timezone.now()
+        )
+        .order_by("metal", "-effective_at", "-timestamp", "-pk")
+        .distinct("metal")
+    )
+    return {quote.metal: quote for quote in quotes}
 
 
 def get_latest_commodity_valuation_rate(
@@ -82,21 +112,22 @@ def get_latest_commodity_valuation_rate(
             purity=normalized_purity,
         )
 
-    rates = Rate.objects.filter(
-        workspace_id=current_workspace_id(),
-        metal=metal,
-        currency=normalized_currency,
-        purity=normalized_purity,
-        successor__isnull=True,
-        is_withdrawal=False,
-    )
+    rates = _matching_quotes(
+        currency=normalized_currency, purity=normalized_purity
+    ).filter(metal=metal)
     as_of = as_of if as_of is not None else timezone.now()
     next_effective_at = None
     if include_next_effective_at:
         if not isinstance(as_of, datetime) or timezone.is_naive(as_of):
-            raise ValueError("Scheduled quote lookup requires an aware assessment instant.")
-        next_effective_at = (rates.filter(effective_at__gt=as_of)
-            .order_by("effective_at").values_list("effective_at", flat=True).first())
+            raise ValueError(
+                "Scheduled quote lookup requires an aware assessment instant."
+            )
+        next_effective_at = (
+            rates.filter(effective_at__gt=as_of)
+            .order_by("effective_at")
+            .values_list("effective_at", flat=True)
+            .first()
+        )
     if isinstance(as_of, datetime):
         rates = rates.filter(effective_at__lte=as_of)
     else:

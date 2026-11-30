@@ -1,0 +1,24 @@
+{% load i18n loans_display orgs_tags rates_display %}
+{% navigation_actions as actions %}
+{% if 'data.view' in actions and workspace_activity.can_read %}
+  {% buying_price_rows as rows %}
+  {% if rows %}
+    <section class="workspace-buying-prices" aria-label="{% translate 'Metal buying prices' %}">
+      <span class="fw-semibold">{% translate "Buying prices" %}</span>
+      {% for row in rows %}
+        <span class="workspace-buying-price">
+          {{ row.label }}
+          {% if row.quote.buying_rate > 0 %}
+            <strong>&#8377;{{ row.quote.buying_rate|indian_money }}/g</strong>
+            {% if not row.is_today %}<time class="text-body-secondary" datetime="{{ row.quote.effective_at|date:'c' }}">({{ row.quote.effective_at|date:"j M" }})</time>{% endif %}
+          {% else %}
+            <span class="text-body-secondary">{% translate "Unavailable" %}</span>
+          {% endif %}
+        </span>
+      {% endfor %}
+      <a href="{% url 'workspace_rates:rate_list' request.workspace.slug %}#daily-prices-title">
+        {% if 'data.create' in actions and workspace_activity.can_write %}<i class="bi bi-pencil-square me-1" aria-hidden="true"></i>{% translate "Update prices" %}{% else %}{% translate "View prices" %}{% endif %}
+      </a>
+    </section>
+  {% endif %}
+{% endif %}

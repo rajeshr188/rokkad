@@ -6,9 +6,10 @@
 <p>Choose the document for the actual business situation. Ordinary loan tickets, reports and digital reminders do not automatically satisfy a prescribed statutory form or service requirement.</p>
 <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Statutory guide contents">
 <a class="btn btn-outline-primary" href="#staff-workflow">Staff workflow</a>
-<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pledge_book_preview' request.workspace.slug %}">Download pledge book (Form E)</a>
-<a class="btn btn-primary" href="{% url 'workspace_loans:pledge_books' request.workspace.slug %}">Form E books &amp; daily activity</a>
-<a class="btn btn-outline-primary" href="{% url 'workspace_loans:auctioneer_handovers' request.workspace.slug %}">Auctioneer handover lists (administrators)</a>
+<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pledge_book_preview' request.workspace.slug %}">Preview pledge book (Form E)</a>
+<a class="btn btn-primary" href="{% url 'workspace_loans:pledge_books' request.workspace.slug %}">Saved Form E books &amp; daily activity</a>
+<a class="btn btn-outline-secondary" href="#cash-and-returns">Cash reconciliation and returns</a>
+{% if can_manage_statutory %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:auctioneer_handovers' request.workspace.slug %}">Auctioneer handover lists</a>{% endif %}
 <a class="btn btn-outline-secondary" href="#corrections">Corrections and missed deadlines</a>
 <a class="btn btn-outline-secondary" href="#coverage">Available and planned forms</a>
 </nav>
@@ -51,8 +52,15 @@
 <li><strong>Reprint saved bytes when needed.</strong> Exact reprints do not include handwritten later notes. Missing/damaged stored files require recovery of the original artifact. Corrections must retain original pages and source references; changing customer profiles does not rewrite saved pages.</li></ol>
 <p class="mb-0">Archived closed records without licence/series mappings, unsupported renewals and missing historical particulars remain explicit limits. Source review does not certify a complete historical book or legal compliance. Tamil particulars render; reviewed Tamil headings remain pending.</p>
 </div></section>
+<section id="cash-and-returns" class="card mb-4"><div class="card-body">
+<h2 class="h5">Cash reconciliation and half-yearly returns</h2>
+<ol>
+  <li>Open the <a href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}?section=cash_daybook">loan cash daybook</a> and select the licence and business dates. Use <strong>Period reconciliation</strong> to compare advances, receipts and renewal cash with the source records. Investigate unresolved entries and voids before using the totals.</li>
+  <li>In the licence’s cashbook, reconcile the opening cash, actual cash movements including non-loan items, and counted closing cash. Check bank and UPI movements against their statements.</li>
+  <li>Cross-check available figures in the <a href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}?section=monthly_business">monthly business statement</a> against the pledge book and receipts. Review renewals and missing amounts before preparing a return. Confirm the reporting period, form and filing procedure with the licensing authority.</li>
+</ol>
+</div></section>
 <h2 id="coverage" class="h5">Prescribed-document coverage</h2>
-<p>The full statutory suite is selected for staged delivery. The auction postal workflow and Form E book workflow are available here. Other prescribed generators below remain planned; existing custom documents are not certified equivalents.</p>
 <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Situation</th><th>Form / rule</th><th>Current scope</th></tr></thead><tbody>
 <tr><td>Apply for or renew a licence</td><td>A; B is the authority-issued licence</td><td>Application generator planned; Rokkad cannot issue a government licence</td></tr>
 <tr><td>Transferred rights, agent redemption, lost ticket and disputed ownership</td><td>C, D, D-1–D-8</td><td>Scenario-specific declarations/notices planned; signatures and service must be recorded separately</td></tr>
@@ -63,7 +71,8 @@
 <tr><td>Proposed auction and postal service</td><td>Rule 12 catalogue</td><td>Reviewed particulars, preserved PDF, postal evidence and readiness review implemented; first template has English headings</td></tr>
 <tr><td>Auctioneer's register</td><td>L</td><td>Planned; responsibility remains with the auctioneer</td></tr>
 <tr><td>Half-yearly advances return</td><td>M</td><td>Prescribed return and reconciliation planned</td></tr>
-<tr><td>Requested statement / auction surplus intimation</td><td>Rules 11 / 12(14)</td><td>Dedicated document and service workflows planned; surplus settlement remains unsupported</td></tr>
+<tr><td>Requested statement</td><td>Rule 11</td><td>Borrower statements are available in Reports. Prescribed wording, signing and delivery require review.</td></tr>
+<tr><td>Auction surplus intimation and settlement</td><td>Rule 12(14)</td><td>For a completed sale with surplus, open the loan’s <strong>Review surplus</strong> action. An administrator can record actual notice, money-order outcomes, claimant payment or unclaimed deposit. Prepare, send and retain the prescribed documents through the branch’s verified procedure.</td></tr>
 </tbody></table></div>
 <p>Review current amendments, applicable language and local procedure with the responsible professional or authority. The app preserves staff review and evidence; it does not certify legal compliance. <a href="https://www.cra.tn.gov.in/tnscs/Files/act/003b_Tamil%20Nadu%20Pawnbrokers%20Rules%201943.pdf" target="_blank" rel="noopener">Published Rules and forms</a>.</p>
 {% endblock %}

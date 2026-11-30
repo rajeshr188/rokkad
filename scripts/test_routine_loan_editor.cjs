@@ -10,6 +10,8 @@ for (const purpose of ['direct', 'paper']) {
       (this.events[name] ||= []).push(fn);
     }, dispatchEvent(event) { for (const fn of this.events[event.type] || []) fn(event); }});
     const form = node(), container = node(), add = node();
+    let addFocused = false;
+    add.focus = () => { addFocused = true; };
     const total = {value: '1'}, principal = {value: ''};
     const row = () => {
       const deletion = {checked: false}, amount = {value: '1000'};
@@ -39,6 +41,7 @@ for (const purpose of ['direct', 'paper']) {
     container.dispatchEvent({type: 'click', target: {closest: () => ({closest: () => rows[1]})}});
     assert.equal(rows[1].querySelector('DELETE').checked, true);
     assert.equal(rows[1].hidden, true);
+    assert.equal(addFocused, true, 'focus returns to Add collateral after removal');
     assert.equal(total.value, '2', 'deleted row indices stay stable for photos and review');
     if (purpose === 'paper') assert.equal(principal.value, '1000.00');
     total.value = '100';

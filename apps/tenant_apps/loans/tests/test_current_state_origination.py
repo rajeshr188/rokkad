@@ -8,6 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
 
+from apps.subscriptions.access_policy import WorkspaceActivity
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
@@ -98,6 +99,45 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             width=5,
             maximum_number=10000,
         )
+
+    def test_borrower_phone_shortcut_is_write_guarded_and_does_not_replace_a_saved_value(
+        self,
+    ):
+        from django.contrib.auth import get_user_model
+        from apps.orgs.models import Membership, Role
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        url = reverse(
+            "workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk]
+        )
+        client = self.make_workspace_client()
+        viewer = get_user_model().objects.create_user(username="borrower-quick-viewer")
+        role, _ = Role.objects.get_or_create(name="Viewer")
+        Membership.objects.create(company=self.tenant, user=viewer, role=role)
+        client.force_login(viewer)
+        payload = {
+            "action": "add-borrower-detail",
+            "detail_kind": "phone",
+            "phone-value": "9000000002",
+            "phone-contact_type": "EMAIL",
+        }
+        self.assertNotContains(client.get(url), "Save phone")
+        self.assertEqual(client.post(url, payload).status_code, 403)
+        client.force_login(self.actor)
+        self.assertEqual(client.post(url, payload).status_code, 302)
+        contact = loan.borrower.contact_methods.get()
+        self.assertEqual(
+            (contact.contact_type, contact.value, contact.is_primary),
+            ("PHONE", "+919000000002", True),
+        )
+        self.assertContains(
+            client.post(url, dict(payload, **{"phone-value": "9000000003"})),
+            "This borrower detail is already saved.",
+        )
+        self.assertEqual(loan.borrower.contact_methods.count(), 1)
+        loan.refresh_from_db()
+        self.assertEqual(loan.current_balance.revision, 1)
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
@@ -203,7 +243,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         filters = {"q": loan.loan_number, "state": "", "amounts": "1"}
         directory = client.get(list_url, filters)
         self.assertContains(directory, f'href="{borrower_url}"')
-        self.assertNotContains(directory, f'aria-label="Open {loan.loan_number}"')
+        self.assertContains(
+            directory, f'aria-label="Quick actions for loan {loan.loan_number}"'
+        )
         self.assertContains(directory, "Recorded total")
         self.assertContains(directory, "&#8377;400")
         counter_target = reverse(
@@ -236,6 +278,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
     )
     def test_top_up_renewal_reviews_cash_retains_pledge_and_retries_once(self):
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
         from apps.tenant_apps.loans.services.chronological_issuance import (
             enable_chronological_tickets,
         )
@@ -391,6 +434,30 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(row[0], source.loan_number)
         self.assertEqual(source_report["totals"], combined["totals"])
         self.assertEqual(successor_report["totals"][4:11], (0,) * 7)
+        self.assertIn(
+            ("Known cash paid at renewal (INR)", Decimal("75"), 0), combined["details"]
+        )
+        self.assertIn(
+            ("Known cash paid at renewal (INR)", Decimal("0"), 0),
+            successor_report["details"],
+        )
+        book = pledge_book_report(
+            workspace=self.tenant,
+            actor=self.actor,
+            license_id=source.license_id,
+            start=self.today,
+            end=self.today,
+            cutoff=self.today,
+        )
+        entries = {entry["loan_id"]: entry for entry in book.entries}
+        self.assertIn(
+            "collateral retained in successor pledge", entries[source.pk]["closures"]
+        )
+        self.assertIn(
+            f"Renewal {renewal.renewal_number}; principal carried Rs 490, actual net top-up paid Rs 75.",
+            entries[successor.pk]["warnings"],
+        )
+        self.assertFalse(entries[successor.pk]["payments"])
         self.assertIn(source.loan_number, successor_report["rows"][0]["cells"][-1])
         origin = successor.change_log.get(event_kind="CURRENT_STATE_ORIGINATED")
         self.assertNotIn("payout", origin.metadata)
@@ -510,6 +577,21 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
 
         later_number = originate_current_state_loan(self.command(), actor=self.actor)
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse(
+            "workspace_loans:series_update",
+            args=[self.tenant.slug, self.loan.series_id],
+        )
+        rollout = {
+            "CURRENT_STATE_LENDING_ENABLED": True,
+            "CURRENT_STATE_LENDING_WORKSPACE_SLUGS": [self.tenant.slug],
+        }
+        with override_settings(**rollout):
+            self.assertContains(client.get(url), "Check this register")
+            ready = client.get(url, {"check_tickets": "1"})
+            self.assertContains(ready, "Stored tickets passed")
         self.assertEqual(
             inventory_series_chronology(self.tenant.pk, summary_only=True)[
                 "reversed_date_boundaries"
@@ -535,6 +617,60 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         with self.assertRaisesMessage(ValueError, "selected Workspace context"):
             inventory_series_chronology(self.tenant.pk + 1)
+        with override_settings(**rollout):
+            blocked = client.get(url, {"check_tickets": "1"})
+            from urllib.parse import urlencode
+
+            origin = url + "?check_tickets=1#ticket-review"
+            for loan in (self.loan, later_number):
+                detail_url = reverse(
+                    "workspace_loans:pawn_loan_detail", args=[self.tenant.slug, loan.pk]
+                )
+                detail_url += "?" + urlencode({"return_to": origin})
+                self.assertContains(blocked, detail_url)
+                detail = client.get(detail_url, follow=True)
+                self.assertContains(detail, "Back to register review")
+                self.assertContains(detail, origin)
+        self.assertContains(blocked, "The higher number has an earlier issue date")
+        for loan in (self.loan, later_number):
+            self.assertContains(blocked, loan.loan_number)
+        later_number.refresh_from_db()
+        self.assertEqual(later_number.loan_date, self.today - timedelta(days=1))
+        self.assertIsNone(later_number.sequence_number)
+
+        sequence = self.loan.series.number_sequences.get(document_kind="PAWN_LOAN")
+        extra_loans = PawnLoan.objects.bulk_create(
+            [
+                PawnLoan(
+                    workspace=self.tenant,
+                    series=self.loan.series,
+                    license=self.loan.license,
+                    borrower=self.loan.borrower,
+                    product_version=self.loan.product_version,
+                    principal_amount=self.loan.principal_amount,
+                    monthly_interest_rate=self.loan.monthly_interest_rate,
+                    loan_number=f"{sequence.prefix}{number:0{sequence.width}d}",
+                    loan_date=self.today - timedelta(days=number - 1),
+                )
+                for number in range(3, 45)
+            ]
+        )
+        last_loan_url = reverse(
+            "workspace_loans:pawn_loan_detail",
+            args=[self.tenant.slug, extra_loans[-1].pk],
+        )
+        with override_settings(**rollout):
+            first = client.get(url, {"check_tickets": "1"})
+            self.assertContains(first, "Showing 1–40 of 43 issues")
+            self.assertNotContains(first, last_loan_url)
+            self.assertContains(
+                first, "?check_tickets=1&amp;ticket_issue_page=2#ticket-review"
+            )
+            last = client.get(url, {"check_tickets": "1", "ticket_issue_page": "2"})
+            self.assertContains(last, "Showing 41–43 of 43 issues")
+            self.assertContains(last, last_loan_url)
+            self.assertContains(last, "Previous issues")
+            self.assertNotContains(last, "Next issues")
 
     def test_numeric_ticket_date_correction_preserves_sequence_chronology(self):
         from django.core.exceptions import ValidationError
@@ -586,6 +722,157 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(loan.loan_date, earlier)
         self.assertEqual(loan.sequence_number, 2)
         self.assertEqual(loan.current_balance.revision, balance.revision + 1)
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_date_correction_preserves_payout_and_issued_ticket_revisions(self):
+        import fitz
+        from apps.tenant_apps.loans.models import LoanDocumentIssue
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        balance = loan.current_balance
+        earlier = self.today - timedelta(days=2)
+        ticket = reverse(
+            "workspace_loans:pawn_loan_ticket_pdf", args=[self.tenant.slug, loan.pk]
+        )
+        preview_url = reverse(
+            "workspace_loans:pawn_loan_ticket_preview", args=[self.tenant.slug, loan.pk]
+        )
+        issues = LoanDocumentIssue.objects.filter(
+            workspace=self.tenant, document_type="loan_ticket", source_id=str(loan.pk)
+        )
+        preview = client.get(preview_url)
+        self.assertEqual(preview.status_code, 200)
+        self.assertEqual(preview["X-Rokkad-Preview"], "true")
+        self.assertIn("no-store", preview["Cache-Control"])
+        self.assertFalse(issues.exists())
+        with fitz.open(stream=preview.content, filetype="pdf") as document:
+            for page in document:
+                self.assertIn("PREVIEW / NOT AN OFFICIAL ISSUE", page.get_text())
+        original = client.get(ticket)
+        self.assertEqual(original.status_code, 200)
+        original_id = original["X-Rokkad-Document-Issue"]
+        with patch.object(
+            PawnLoanDocumentProjectionBuilder,
+            "loan_ticket",
+            side_effect=AssertionError("An issued ticket should skip projection"),
+        ):
+            self.assertEqual(client.get(ticket).content, original.content)
+            self.assertEqual(client.get(preview_url).content, original.content)
+        self.assertEqual(issues.count(), 1)
+        changes = dict(
+            actor=self.actor,
+            reason="Date verified against the customer ticket",
+            expected_revision=balance.revision,
+            loan_date=earlier,
+            principal_amount=loan.principal_amount,
+            monthly_interest_rate=loan.monthly_interest_rate,
+            tenure_months=loan.tenure_months,
+            principal_outstanding=balance.principal_outstanding,
+            interest_outstanding=balance.interest_outstanding,
+            fees_outstanding=balance.fees_outstanding,
+            position_date=balance.position_date,
+        )
+        from .test_statutory_notices import on_day
+
+        tomorrow = self.today + timedelta(days=1)
+        with (
+            on_day(tomorrow),
+            self.assertRaisesMessage(
+                CurrentStateCorrectionError, "cannot follow its recorded payout"
+            ),
+        ):
+            correct_current_state_position(
+                loan.pk,
+                **(changes | {"loan_date": tomorrow, "position_date": tomorrow}),
+            )
+        correct_current_state_position(loan.pk, **changes)
+        loan.refresh_from_db()
+        self.assertEqual(loan.loan_date, earlier)
+        revised = client.get(ticket)
+        self.assertEqual(revised.status_code, 200)
+        revised_id = revised["X-Rokkad-Document-Issue"]
+        self.assertNotEqual(original_id, revised_id)
+        self.assertNotEqual(original.content, revised.content)
+        self.assertEqual(client.get(preview_url).content, revised.content)
+        with fitz.open(stream=revised.content, filetype="pdf") as corrected_pdf:
+            self.assertIn(earlier.strftime("%d/%m/%Y"), corrected_pdf[0].get_text())
+        self.assertEqual(
+            client.get(ticket, {"issued": original_id}).content, original.content
+        )
+        revised_issue = LoanDocumentIssue.objects.get(pk=revised_id)
+        self.assertIn(":correction:", revised_issue.source_fingerprint)
+        detail = reverse(
+            "workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk]
+        )
+        self.assertContains(
+            client.get(detail, {"tab": "documents"}), f"?issued={original_id}"
+        )
+        other = originate_current_state_loan(self.command(), actor=self.actor)
+        other_ticket = reverse(
+            "workspace_loans:pawn_loan_ticket_pdf", args=[self.tenant.slug, other.pk]
+        )
+        self.assertEqual(
+            client.get(other_ticket, {"issued": original_id}).status_code, 404
+        )
+
+        paid = self.today - timedelta(days=1)
+        record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=paid,
+            principal_paid=100,
+            expected_revision=loan.current_balance.revision,
+        )
+        loan.current_balance.refresh_from_db()
+        self.assertEqual(client.get(ticket)["X-Rokkad-Document-Issue"], revised_id)
+        correct_current_state_position(
+            loan.pk,
+            **(
+                changes
+                | {
+                    "expected_revision": loan.current_balance.revision,
+                    "principal_outstanding": loan.current_balance.principal_outstanding,
+                    "interest_outstanding": loan.current_balance.interest_outstanding
+                    + 1,
+                }
+            ),
+        )
+        loan.current_balance.refresh_from_db()
+        self.assertEqual(client.get(ticket)["X-Rokkad-Document-Issue"], revised_id)
+        with self.assertRaisesMessage(
+            CurrentStateCorrectionError, "cannot follow an existing payment"
+        ):
+            correct_current_state_position(
+                loan.pk,
+                **(
+                    changes
+                    | {
+                        "loan_date": self.today,
+                        "principal_outstanding": loan.current_balance.principal_outstanding,
+                        "interest_outstanding": loan.current_balance.interest_outstanding,
+                        "expected_revision": loan.current_balance.revision,
+                    }
+                ),
+            )
+        loan.refresh_from_db()
+        self.assertEqual(loan.loan_date, earlier)
+        payout = loan.change_log.get(event_kind="CURRENT_STATE_ORIGINATED").metadata[
+            "payout"
+        ]
+        self.assertEqual(payout["date"], self.today.isoformat())
+        report = get_owner_report(
+            section="cash_daybook",
+            as_of_date=self.today,
+            start_date=self.today,
+            query=loan.loan_number,
+        )
+        self.assertEqual(report["totals"][5], Decimal(payout["net_cash"]))
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
@@ -706,10 +993,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertEqual(PawnLoanCurrentBalance.objects.get(loan=loan).total_due, 0)
 
     def test_origination_creates_current_rows_without_lifecycle_evidence(self):
+        import fitz
         from django.db import DatabaseError, connection, transaction
 
+        from apps.tenant_apps.loans.documents.pledge_book import render_pledge_book
         from apps.tenant_apps.loans.models import PawnLendingSettings, PawnLoanFeePolicy
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
 
         PawnLendingSettings.objects.create(
             workspace=self.tenant,
@@ -750,6 +1040,41 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             section="cash_daybook", as_of_date=self.today, query=loan.loan_number
         )
         self.assertEqual(cash["totals"][4:11], (0, 475, 0, 0, 0, 10, 15))
+        self.assertIn(
+            (
+                "Known original principal backed by a confirmed payout (INR)",
+                Decimal("500"),
+                0,
+            ),
+            cash["details"],
+        )
+        month = get_owner_report(
+            section="monthly_business", as_of_date=self.today, query=loan.loan_number
+        )
+        figures = {row["cells"][0]: row["cells"][1] for row in month["rows"]}
+        self.assertEqual(figures["Actual cash paid"], 475)
+        self.assertEqual(figures["Interest withheld at payout"], 10)
+        self.assertEqual(figures["Fees withheld at payout"], 15)
+        register = pledge_book_report(
+            workspace=self.tenant,
+            actor=self.actor,
+            license_id=loan.license_id,
+            start=self.today,
+            end=self.today,
+            cutoff=self.today,
+        )
+        entry = next(entry for entry in register.entries if entry["loan_id"] == loan.pk)
+        self.assertEqual(entry["principal"], "Rs 500")
+        self.assertIn(
+            "Original net cash paid Rs 475. The payout withheld Rs 10 in advance interest and Rs 15 in fees.",
+            entry["warnings"],
+        )
+        self.assertFalse(entry["payments"])
+        with fitz.open(stream=render_pledge_book(register), filetype="pdf") as pdf:
+            self.assertIn(
+                "Original net cash paid Rs 475",
+                "\n".join(page.get_text() for page in pdf),
+            )
         with transaction.atomic(), connection.cursor() as cursor:
             cursor.execute(
                 "CREATE ROLE payout_guard_test NOLOGIN NOSUPERUSER NOBYPASSRLS"
@@ -900,7 +1225,167 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
         self.assertEqual(self.tenant.pawn_loans.count(), before)
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_mistaken_issuance_cancels_unfunded_loan_and_retains_original_ticket(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+        from django.db import DatabaseError, transaction
+        from apps.tenant_apps.data_portability.simple_business_data import (
+            export_simple_business_data,
+        )
+        from apps.tenant_apps.loans.models import LoanDocumentIssue
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from apps.tenant_apps.loans.services.current_state_cancellation import (
+            issuance_cancellations,
+        )
+
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        original_number = loan.loan_number
+        origin = loan.change_log.get(event_kind="CURRENT_STATE_ORIGINATED")
+        original_evidence = origin.metadata
+        args = [self.tenant.slug, loan.pk]
+        detail_url = reverse("workspace_loans:current_state_detail", args=args)
+        ticket_url = reverse("workspace_loans:pawn_loan_ticket_pdf", args=args)
+        url = reverse("workspace_loans:current_state_cancel_issuance", args=args)
+        original = client.get(ticket_url)
+        self.assertEqual(original.status_code, 200)
+        self.assertContains(client.get(detail_url), "Cancel mistaken issuance")
+        review = client.get(url)
+        self.assertContains(review, "After cancellation")
+        data = dict(
+            review.context["form"].initial,
+            no_cash_paid="on",
+            no_pledge_received="on",
+            reason="Duplicate key entry checked against the cash drawer and pledge",
+        )
+        self.assertContains(
+            client.post(url, data | {"no_cash_paid": ""}), "This field is required"
+        )
+        self.assertContains(
+            client.post(url, data | {"expected_custody_revision": "stale"}),
+            "Verify and reconcile",
+        )
+        self.assertRedirects(client.post(url, data), detail_url)
+        self.assertRedirects(client.post(url, data), detail_url)
+        loan.refresh_from_db()
+        origin.refresh_from_db()
+        self.assertEqual(origin.metadata, original_evidence)
+        self.assertEqual(
+            (loan.state, loan.loan_number, loan.current_balance.total_due),
+            ("CANCELLED", original_number, 0),
+        )
+        self.assertEqual(loan.collateral_items.get().custody_state, "WITH_CUSTOMER")
+        self.assertFalse(loan.releases.exists())
+        self.assertEqual(issuance_cancellations().filter(loan=loan).count(), 1)
+        retained = client.get(ticket_url)
+        self.assertEqual(retained.content, original.content)
+        self.assertEqual(
+            retained["X-Rokkad-Document-Issue"], original["X-Rokkad-Document-Issue"]
+        )
+        self.assertEqual(
+            LoanDocumentIssue.objects.filter(
+                source_type="PawnLoan", source_id=str(loan.pk)
+            ).count(),
+            1,
+        )
+        report = get_owner_report(
+            section="cash_daybook",
+            as_of_date=self.today,
+            start_date=self.today,
+            query=original_number,
+        )
+        self.assertIn("Cancelled issuance", str(report["rows"]))
+        self.assertEqual(report["totals"][5], 0)
+        with (
+            self.assertRaisesMessage(
+                DatabaseError, "cancellation evidence is immutable"
+            ),
+            transaction.atomic(),
+        ):
+            issuance_cancellations().filter(loan=loan).update(reason="Rewrite")
+        workbook = load_workbook(
+            BytesIO(export_simple_business_data(workspace_id=self.tenant.pk)),
+            read_only=True,
+        )
+        self.addCleanup(workbook.close)
+        sheet = workbook["Loans"]
+        columns = next(sheet.values)
+        rows = sheet.iter_rows(min_row=2, max_col=len(columns), values_only=True)
+        saved = next(
+            dict(zip(columns, row, strict=True))
+            for row in rows
+            if original_number in row
+        )
+        self.assertEqual(saved["status"], "CANCELLED")
+        self.assertEqual(saved["principal_outstanding"], 0)
+        pledge_url = reverse(
+            "workspace_loans:pledge_book_preview", args=[self.tenant.slug]
+        )
+        printed_register = client.get(
+            pledge_url,
+            {
+                "license": loan.license_id,
+                "series": loan.series_id,
+                "start": self.today,
+                "end": self.today,
+                "cutoff": self.today,
+            },
+        )
+        self.assertContains(printed_register, "Cancelled issuance. No payout or pledge")
+
+        unprinted = originate_current_state_loan(self.command(), actor=self.actor)
+        unprinted_args = [self.tenant.slug, unprinted.pk]
+        unprinted_url = reverse(
+            "workspace_loans:current_state_cancel_issuance", args=unprinted_args
+        )
+        unprinted_review = client.get(unprinted_url)
+        self.assertEqual(
+            client.post(
+                unprinted_url, data | unprinted_review.context["form"].initial
+            ).status_code,
+            302,
+        )
+        self.assertContains(
+            client.get(
+                reverse("workspace_loans:pawn_loan_ticket_pdf", args=unprinted_args)
+            ),
+            "No issued ticket is available",
+            status_code=409,
+        )
+
+        genuine = originate_current_state_loan(self.command(), actor=self.actor)
+        self.assertNotEqual(genuine.loan_number, original_number)
+        genuine_url = reverse(
+            "workspace_loans:current_state_cancel_issuance",
+            args=[self.tenant.slug, genuine.pk],
+        )
+        genuine_review = client.get(genuine_url)
+        record_current_state_payment(
+            genuine.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=genuine.current_balance.revision,
+        )
+        genuine.current_balance.refresh_from_db()
+        genuine_due = genuine.current_balance.total_due
+        forged = data | genuine_review.context["form"].initial
+        self.assertContains(
+            client.post(genuine_url, forged), "Review later activity separately"
+        )
+        genuine.refresh_from_db()
+        self.assertEqual(
+            (genuine.state, genuine.current_balance.total_due), ("ACTIVE", genuine_due)
+        )
+        self.assertEqual(genuine.current_balance.principal_outstanding, 400)
+
     def test_zero_balance_closure_releases_collateral_and_builds_document(self):
+        self.start_active_trial()
         loan = originate_current_state_loan(
             self.command(), actor=self.actor, initial_interest=20, initial_fees=5
         )
@@ -940,6 +1425,34 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         payload = PawnLoanDocumentProjectionBuilder.release_memo(result.release)
         self.assertEqual(payload.document_type, "release_memo")
         self.assertIn(("Record basis", "Current accepted rows"), payload.details)
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        memo_url = reverse(
+            "workspace_loans:pawn_release_memo_pdf",
+            args=[self.tenant.slug, result.release.pk],
+        )
+        # Issue the old projection first, then reprint with the new formatter.
+        with patch("apps.tenant_apps.loans.documents.payloads.display_date", str):
+            original = client.get(memo_url)
+        self.assertEqual(original.status_code, 200)
+        reprint = client.get(memo_url)
+        self.assertEqual(reprint.status_code, 200)
+        self.assertEqual(reprint.content, original.content)
+        self.assertEqual(
+            reprint["X-Rokkad-Document-Issue"], original["X-Rokkad-Document-Issue"]
+        )
+        with patch.object(
+            PawnLoanDocumentProjectionBuilder,
+            "release_memo",
+            wraps=PawnLoanDocumentProjectionBuilder.release_memo,
+        ) as project_release:
+            recovery = client.get(memo_url, {"renderer": "fixed"})
+        self.assertEqual(recovery.status_code, 200)
+        self.assertEqual(recovery["Content-Type"], "application/pdf")
+        self.assertEqual(recovery["X-Rokkad-Verification-ID"], payload.verification_id)
+        self.assertNotIn("X-Rokkad-Document-Issue", recovery)
+        project_release.assert_called_once()
+        self.assertEqual(client.get(memo_url).content, original.content)
         repeated = close_current_state_loan(
             loan.pk,
             actor=self.actor,
@@ -951,9 +1464,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(repeated.release.pk, result.release.pk)
 
     def test_owner_cash_reports_reconcile_release_with_or_without_payment(self):
+        from copy import copy
+        from dataclasses import replace
+
+        import fitz
+
         from apps.tenant_apps.loans.selectors.business_overview import (
             get_daily_counter_activity,
         )
+        from apps.tenant_apps.loans.selectors.loan_cash import current_release_payment
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from .test_statutory_notices import on_day
 
@@ -992,7 +1511,111 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                             loan.collateral_items.all()
                         ),
                         confirmed_borrower_id=loan.borrower_id,
+                        paid_by="Fictional payer",
                     ).release
+                    detail = client.get(
+                        reverse(
+                            "workspace_loans:pawn_release_detail",
+                            args=[self.tenant.slug, release.pk],
+                        )
+                    )
+                    self.assertContains(detail, "Records for the redemption receipt")
+                    self.assertNotContains(detail, "Release memo PDF")
+                    form_h_url = reverse(
+                        "workspace_loans:pawn_form_h_pdf",
+                        args=[self.tenant.slug, release.pk],
+                    )
+                    self.assertContains(detail, form_h_url)
+                    loan_url = reverse(
+                        "workspace_loans:current_state_detail",
+                        args=[self.tenant.slug, loan.pk],
+                    )
+                    completed = client.get(
+                        loan_url, {"tab": "documents", "release": release.pk}
+                    )
+                    self.assertContains(completed, form_h_url, count=1)
+                    self.assertNotContains(completed, "Open release memo")
+                    self.assertContains(
+                        client.get(loan_url, {"tab": "documents"}), form_h_url, count=1
+                    )
+                    form_h = client.get(form_h_url)
+                    self.assertEqual(form_h.status_code, 200)
+                    self.assertEqual(form_h["Cache-Control"], "private, no-store")
+                    self.assertEqual(client.post(form_h_url).status_code, 405)
+                    with patch(
+                        "apps.subscriptions.access_policy.workspace_activity",
+                        return_value=WorkspaceActivity(
+                            "read_only", "Read-only test workspace"
+                        ),
+                    ):
+                        self.assertEqual(client.get(form_h_url).status_code, 200)
+                    with fitz.open(stream=form_h.content, filetype="pdf") as document:
+                        self.assertEqual(len(document), 1)
+                        printed = " ".join(document[0].get_text().split())
+                    for value in (
+                        "Form H",
+                        release.release_number,
+                        loan.loan_number,
+                        loan.license.license_number,
+                        "Signature of pawnbroker or agent",
+                    ):
+                        self.assertIn(value, printed)
+                    if paid_before_release:
+                        self.assertIn("No payment recorded at handover.", printed)
+                        self.assertNotIn("Fictional payer", printed)
+                        self.assertContains(
+                            detail, "No new payment was recorded at handover"
+                        )
+                        self.assertNotContains(detail, "Open payment receipt PDF")
+                    else:
+                        self.assertIn("Fictional payer", printed)
+                        self.assertIn("500 00", printed)
+                        self.assertContains(detail, "Paid by Fictional payer")
+                        payment = loan.current_state_payments.get()
+                        receipt_url = reverse(
+                            "workspace_loans:current_state_payment_receipt",
+                            args=[self.tenant.slug, loan.pk, payment.pk],
+                        )
+                        self.assertContains(detail, receipt_url)
+                        self.assertContains(
+                            client.get(receipt_url),
+                            b"%PDF",
+                        )
+                        disputed = copy(release)
+                        disputed.loan_id = self.loan.pk
+                        self.assertIsNone(current_release_payment(disputed))
+                        disputed = copy(release)
+                        disputed.effective_date = self.today
+                        self.assertIsNone(current_release_payment(disputed))
+                    memo_url = reverse(
+                        "workspace_loans:pawn_release_memo_pdf",
+                        args=[self.tenant.slug, release.pk],
+                    )
+                    payload = PawnLoanDocumentProjectionBuilder.release_memo(release)
+                    legacy_payload = replace(
+                        payload,
+                        fields=tuple(
+                            (
+                                replace(field, value="Release memo / Form H equivalent")
+                                if field.label == "Document"
+                                else field
+                            )
+                            for field in payload.fields
+                        ),
+                    )
+                    with patch.object(
+                        PawnLoanDocumentProjectionBuilder,
+                        "release_memo",
+                        return_value=legacy_payload,
+                    ):
+                        first_memo = client.get(memo_url)
+                    self.assertEqual(first_memo["Content-Type"], "application/pdf")
+                    reprinted = client.get(memo_url)
+                    self.assertEqual(
+                        reprinted["X-Rokkad-Document-Issue"],
+                        first_memo["X-Rokkad-Document-Issue"],
+                    )
+                    self.assertEqual(reprinted.content, first_memo.content)
                     options = dict(as_of_date=next_month, query=loan.loan_number)
                     report = get_owner_report(
                         section="cash_daybook", start_date=next_month, **options
@@ -1050,6 +1673,232 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(loan.state, "ACTIVE")
         self.assertEqual(loan.collateral_items.get().custody_state, "IN_VAULT")
         self.assertFalse(PawnLoanRelease.objects.filter(loan=loan).exists())
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_mistaken_current_release_reopens_loan_and_retains_evidence(self):
+        from apps.tenant_apps.data_portability.simple_business_data import (
+            export_simple_business_data,
+        )
+        from apps.tenant_apps.data_portability.simple_business_import import (
+            preview_simple_business_data,
+        )
+        from apps.tenant_apps.loans.models import LoanDocumentIssue
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from apps.tenant_apps.loans.selectors.recorded_custody import (
+            current_custody_history,
+        )
+
+        def exported_loan_and_item(loan):
+            content = export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+            workbook = preview_simple_business_data(content)
+            row = next(
+                row
+                for row in workbook.rows["Loans"]
+                if row["loan_number"] == loan.loan_number
+            )
+            item = next(
+                item
+                for item in workbook.rows["Collateral"]
+                if item["loan_id"] == row["loan_id"]
+            )
+            return row, item
+
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        original_create_release = PawnLoanRelease.objects.create
+        for previous_payment, older_release in (
+            (100, False),
+            (500, False),
+            (100, True),
+        ):
+            with self.subTest(
+                previous_payment=previous_payment, older_release=older_release
+            ):
+                loan = originate_current_state_loan(self.command(), actor=self.actor)
+                balance = loan.current_balance
+                prior = record_current_state_payment(
+                    loan.pk,
+                    actor=self.actor,
+                    payment_date=self.today,
+                    principal_paid=previous_payment,
+                    expected_revision=balance.revision,
+                )
+                balance.refresh_from_db()
+                previous_position = balance.interest_position
+                due = balance.total_due
+                loan_url = reverse(
+                    "workspace_loans:current_state_detail",
+                    args=[self.tenant.slug, loan.pk],
+                )
+                handover = client.get(loan_url, {"tab": "payments", "action": "close"})
+                handover_data = {
+                    f"close-{field}": value
+                    for field, value in handover.context["closure_form"].initial.items()
+                } | {"action": "close", "close-borrower_handover_confirmed": "on"}
+
+                def create_release(**fields):
+                    if older_release:
+                        fields["valuation_snapshot"].pop("position_before")
+                    return original_create_release(**fields)
+
+                with patch.object(
+                    PawnLoanRelease.objects, "create", side_effect=create_release
+                ):
+                    release = close_current_state_loan(
+                        loan.pk,
+                        actor=self.actor,
+                        effective_date=self.today,
+                        request_key=f"current-state-close:{loan.pk}" if due else None,
+                        expected_revision=balance.revision,
+                        settlement_amount=due,
+                        expected_custody_revision=release_custody_revision(
+                            loan.collateral_items.all()
+                        ),
+                        confirmed_borrower_id=loan.borrower_id,
+                    ).release
+                self.assertRedirects(
+                    client.post(loan_url, handover_data),
+                    f"{loan_url}?tab=documents&release={release.pk}#release-complete",
+                )
+                args = [self.tenant.slug, release.pk]
+                detail_url = reverse("workspace_loans:pawn_release_detail", args=args)
+                url = reverse("workspace_loans:pawn_release_correct", args=args)
+                memo_url = reverse("workspace_loans:pawn_release_memo_pdf", args=args)
+                memo = client.get(memo_url)
+                self.assertEqual(memo.status_code, 200)
+                self.assertContains(
+                    client.get(detail_url), "Correct a mistaken release"
+                )
+                review = client.get(url)
+                self.assertContains(review, "After correction")
+                data = dict(
+                    review.context["form"].initial,
+                    reason="Checked the false release",
+                    no_payment_received="on",
+                    collateral_never_left="on",
+                )
+                self.assertContains(
+                    client.post(url, data | {"no_payment_received": ""}),
+                    "This field is required",
+                )
+                self.assertContains(
+                    client.post(
+                        url, data | {"expected_revision": data["expected_revision"] - 1}
+                    ),
+                    "latest closed loan",
+                )
+                self.assertRedirects(client.post(url, data), detail_url)
+                self.assertRedirects(client.post(url, data), detail_url)
+                form_h_url = reverse("workspace_loans:pawn_form_h_pdf", args=args)
+                self.assertNotContains(client.get(detail_url), form_h_url)
+                self.assertEqual(client.get(form_h_url).status_code, 404)
+                loan.refresh_from_db()
+                balance.refresh_from_db()
+                prior.refresh_from_db()
+                item = loan.collateral_items.get()
+                self.assertEqual(
+                    (loan.state, balance.total_due, item.custody_state),
+                    ("ACTIVE", due, "IN_VAULT"),
+                )
+                self.assertEqual(
+                    balance.interest_position,
+                    None if older_release else previous_position,
+                )
+                self.assertEqual(balance.interest_review_required, older_release)
+                self.assertEqual(prior.status, "RECORDED")
+                if due:
+                    self.assertEqual(
+                        loan.current_state_payments.exclude(pk=prior.pk).get().status,
+                        "VOID",
+                    )
+                self.assertEqual(
+                    list(row.to_state for row in current_custody_history(item)),
+                    ["IN_VAULT"],
+                )
+                self.assertContains(client.get(detail_url), "Reversed")
+                revised = client.get(memo_url)
+                self.assertNotEqual(
+                    revised["X-Rokkad-Document-Issue"], memo["X-Rokkad-Document-Issue"]
+                )
+                self.assertTrue(
+                    LoanDocumentIssue.objects.filter(
+                        pk=memo["X-Rokkad-Document-Issue"]
+                    ).exists()
+                )
+                report = get_owner_report(
+                    section="cash_daybook",
+                    as_of_date=self.today,
+                    start_date=self.today,
+                    query=loan.loan_number,
+                )
+                self.assertIn("Release recorded by mistake", str(report["rows"]))
+                self.assertEqual(
+                    report["totals"][4], previous_payment, report["warnings"]
+                )
+                snapshot = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+                row, collateral = exported_loan_and_item(loan)
+                self.assertEqual(row["status"], "ACTIVE")
+                self.assertEqual(
+                    row["principal_outstanding"], balance.principal_outstanding
+                )
+                self.assertEqual(snapshot.exposure, due)
+                self.assertFalse(row["release_number"])
+                self.assertIsNone(row["release_date"])
+                self.assertEqual(collateral["custody_state"], "IN_VAULT")
+                self.assertFalse(collateral["release_item_number"])
+                self.assertFalse(collateral["returned_at"])
+                if not older_release:
+                    self.assertContains(
+                        client.post(loan_url, handover_data),
+                        (
+                            "The loan balance changed"
+                            if due
+                            else "That release was corrected"
+                        ),
+                    )
+                    handover = client.get(
+                        loan_url, {"tab": "payments", "action": "close"}
+                    )
+                    new_data = handover_data | {
+                        f"close-{field}": value
+                        for field, value in handover.context[
+                            "closure_form"
+                        ].initial.items()
+                    }
+                    completed = client.post(loan_url, new_data)
+                    new_release = loan.releases.exclude(pk=release.pk).get()
+                    completed_url = f"{loan_url}?tab=documents&release={new_release.pk}#release-complete"
+                    self.assertRedirects(completed, completed_url)
+                    self.assertRedirects(client.post(loan_url, new_data), completed_url)
+                    self.assertNotEqual(
+                        new_release.release_number, release.release_number
+                    )
+                    self.assertEqual(loan.releases.count(), 2)
+                    row, collateral = exported_loan_and_item(loan)
+                    self.assertEqual(row["status"], "CLOSED")
+                    self.assertEqual(row["release_number"], new_release.release_number)
+                    self.assertEqual(
+                        collateral["release_item_number"], new_release.release_number
+                    )
+                    self.assertContains(client.get(detail_url), "Reversed")
+                    completed_page = client.get(completed_url)
+                    if due:
+                        self.assertContains(completed_page, "Open payment receipt")
+                    else:
+                        self.assertContains(
+                            completed_page, "No payment was recorded at handover."
+                        )
+                    self.assertNotContains(
+                        client.get(
+                            loan_url, {"tab": "documents", "release": release.pk}
+                        ),
+                        "Open release memo",
+                    )
 
     def test_owner_can_correct_current_position_and_collateral_with_one_revision(self):
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
@@ -1238,8 +2087,20 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertNotEqual(item.description, "Corrected chain")
 
         data["collateral-0-allocated_principal"] = "280"
-        response = client.post(url, data)
+        from urllib.parse import parse_qs, urlencode, urlsplit
+
+        origin = (
+            reverse(
+                "workspace_loans:series_update", args=[self.tenant.slug, loan.series_id]
+            )
+            + "?check_tickets=1&ticket_issue_page=2#ticket-review"
+        )
+        contextual_edit = url + "?" + urlencode({"return_to": origin})
+        response = client.post(contextual_edit, data)
         self.assertEqual(response.status_code, 302)
+        self.assertEqual(parse_qs(urlsplit(response.url).query)["return_to"], [origin])
+        detail = client.get(response.url)
+        self.assertContains(detail, "Back to register review")
         loan.refresh_from_db()
         item.refresh_from_db()
         self.assertEqual(loan.borrower, borrower)
@@ -1292,6 +2153,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
 
     def test_ordinary_aggregates_prefer_accepted_current_rows(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
         loan = originate_current_state_loan(self.command(), actor=self.actor)
         PawnLoanCurrentBalance.objects.filter(loan=loan).update(
             principal_outstanding="321.00",
@@ -1310,7 +2174,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(history["active_loans"][0].principal_due, Decimal("321.00"))
         dashboard = get_workspace_pawn_loan_dashboard_summary(workspace=self.tenant)
         self.assertTrue(dashboard["totals_complete"])
-        portfolio = get_pawn_portfolio_summary(as_of_date=self.today)
+        with CaptureQueriesContext(connection) as queries:
+            portfolio = get_pawn_portfolio_summary(as_of_date=self.today)
+        event_reads = [
+            query["sql"]
+            for query in queries
+            if f'FROM "{PawnLoanEvent._meta.db_table}"' in query["sql"]
+        ]
+        self.assertEqual(len(event_reads), 1)
+        self.assertIn(f'"loan_id" IN ({self.loan.pk})', event_reads[0])
         self.assertEqual(portfolio.balance_error_count, 0)
         overview = get_business_overview(workspace=self.tenant)
         self.assertEqual(overview["unavailable_balance_count"], 0)
@@ -1471,7 +2343,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug])
         )
         self.assertContains(economics, "Defaults for new loans")
-        self.assertContains(economics, "Dated rules and fees")
+        self.assertContains(economics, "Dated rules")
+        self.assertContains(economics, "section=fees")
         self.assertNotContains(economics, workflow_url)
         self.assertNotContains(economics, "#workspace-entry-path")
         self.assertEqual(client.get(workflow_url).status_code, 404)
@@ -1493,7 +2366,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
             {"step": "lending"},
         )
-        self.assertContains(checklist, "Flexible bullet lending")
+        self.assertContains(checklist, "Enable flexible bullet lending")
+        self.assertContains(checklist, "Review repayment type")
         self.assertNotContains(checklist, workflow_url)
         self.assertNotContains(checklist, "Existing paper loans")
         with override_settings(SIMPLE_BUSINESS_EXCHANGE_ENABLED=True):
@@ -1546,8 +2420,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
                 {"step": "starting"},
             )
-        self.assertContains(starting, "Continue to licence and numbering")
-        self.assertContains(starting, "Import earlier loans in Business Data")
+            first_loan_setup = client.get(
+                reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
+                {"step": "review"},
+            )
+        self.assertEqual(starting.context["journey"]["step"], "license")
+        self.assertContains(starting, "Licence and series")
+        self.assertContains(first_loan_setup, "Import earlier loans in Business Data")
         self.assertNotContains(starting, "Work alongside paper books")
         self.assertNotContains(starting, "?entry=paper")
 
@@ -1867,6 +2746,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             get_daily_counter_activity,
         )
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
         from .test_statutory_notices import on_day
 
         self.start_active_trial()
@@ -1906,6 +2786,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(response, "Loan payout")
         next_day = (self.today.replace(day=28) + timedelta(days=4)).replace(day=1)
         entered_on = next_day + timedelta(days=1)
+        register_filters = dict(
+            workspace=self.tenant,
+            actor=self.actor,
+            license_id=loan.license_id,
+            start=self.today,
+            end=self.today,
+        )
         with on_day(entered_on):
             payment = record_current_state_payment(
                 loan.pk,
@@ -1939,6 +2826,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             amounts = {row["cells"][0]: row["cells"][1] for row in monthly["rows"]}
             self.assertEqual(amounts["Actual cash received"], 100)
             self.assertEqual(amounts["Actual cash paid"], 0)
+            register = pledge_book_report(**register_filters, cutoff=entered_on)
+            entry = next(
+                entry for entry in register.entries if entry["loan_id"] == loan.pk
+            )
+            self.assertIn(
+                f"{next_day:%d/%m/%Y} Payment: Rs 100 (principal Rs 100, interest Rs 0, fees Rs 0); receipt {payment.pk}",
+                entry["payments"],
+            )
             with self.settings(
                 CURRENT_STATE_LENDING_ENABLED=True,
                 CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[self.tenant.slug],
@@ -1988,6 +2883,24 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             self.assertIsNone(unresolved["totals"][4])
             self.assertIsNone(unresolved["totals"][5])
+            self.assertIn(
+                ("Known principal received (INR)", Decimal("0"), 2),
+                unresolved["details"],
+            )
+            month = get_owner_report(
+                section="monthly_business",
+                as_of_date=void_day,
+                query=loan.loan_number,
+            )
+            figures = {row["cells"][0]: row["cells"][1] for row in month["rows"]}
+            self.assertIsNone(figures["Actual cash received"])
+            self.assertIsNone(figures["Net recorded cash movement"])
+            register = pledge_book_report(**register_filters, cutoff=void_day)
+            entry = next(
+                entry for entry in register.entries if entry["loan_id"] == loan.pk
+            )
+            self.assertTrue(entry["payments"].startswith(f"VOID {next_day:%d/%m/%Y}"))
+            self.assertIn(f"receipt {payment.pk}", entry["payments"])
             self.assertIsNone(
                 get_daily_counter_activity(workspace=self.tenant)["total"]
             )
@@ -2023,6 +2936,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             recognize_interest=False,
         )
         maturity = self.today + relativedelta(months=loan.tenure_months)
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        detail = client.get(
+            reverse(
+                "workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk]
+            )
+        )
+        self.assertContains(detail, 'value="second_reminder"', count=1)
         for day, expected in (
             (maturity - timedelta(days=1), None),
             (maturity, "due"),
@@ -2044,6 +2965,29 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 if expected:
                     self.assertEqual(matches[0][1]["amount"], 400)
                     self.assertEqual(matches[0][1]["date"], maturity)
+                with on_day(day):
+                    client = self.make_workspace_client()
+                    client.force_login(self.actor)
+                    directory = client.get(
+                        reverse("workspace_slug_loan_list", args=[self.tenant.slug]),
+                        {"q": loan.loan_number, "performance": "overdue"},
+                    )
+                    self.assertEqual(
+                        [row["loan"].pk for row in directory.context["directory_rows"]],
+                        [loan.pk] if expected == "overdue" else [],
+                    )
+                    if expected == "overdue":
+                        self.assertContains(directory, "Print second reminders")
+                    preview = client.post(
+                        reverse(
+                            "workspace_loans:pawn_loan_selected_action",
+                            args=[self.tenant.slug],
+                        ),
+                        {"action": "second_reminder", "loans": [loan.pk]},
+                    )
+                    self.assertContains(preview, "Second reminder preview")
+                    self.assertContains(preview, loan.loan_number)
+                    self.assertEqual(preview.context["pages"][0]["balance"], 400)
         with on_day(maturity + timedelta(days=1)):
             client = self.make_workspace_client()
             client.force_login(self.actor)
@@ -2052,6 +2996,93 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             self.assertContains(page, loan.loan_number)
             self.assertContains(page, "Recorded balance at maturity")
+
+    def test_non_performing_directory_uses_fresh_assessments_and_excludes_fees(self):
+        from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(
+            self.command(), actor=self.actor, initial_interest=15, initial_fees=20
+        )
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse("workspace_slug_loan_list", args=[self.tenant.slug])
+        provenance = {
+            "calculation_contract": SNAPSHOT_CONTRACT,
+            "financial": {
+                "recorded_total_due": "535",
+                "projected_interest": "0",
+                "integrity_findings": [],
+            },
+            "coverage": {
+                "exposure": "535",
+                "shortfall": "1",
+                "blockers": [],
+                "status": "BREACH",
+            },
+        }
+        snapshot, _ = LoanRiskSnapshot.objects.update_or_create(
+            workspace=self.tenant,
+            loan=loan,
+            defaults={
+                "as_of_date": self.today,
+                "status": "CURRENT",
+                "assessment_fingerprint": "fixture",
+                "source_provenance": provenance,
+                "exposure": Decimal("535"),
+                "ltv_ratio": Decimal("1.02"),
+            },
+        )
+        for classification, value, status, day, expected in (
+            ("STANDARD", "520", "CURRENT", self.today, False),
+            ("STANDARD", "515", "CURRENT", self.today, False),
+            ("STANDARD", "514.99", "CURRENT", self.today, True),
+            ("SUBSTANDARD", None, "CURRENT", self.today, True),
+            ("STANDARD", None, "CURRENT", self.today, False),
+            ("SUBSTANDARD", "400", "STALE", self.today, False),
+            ("SUBSTANDARD", "400", "CURRENT", self.today - timedelta(days=1), False),
+        ):
+            with self.subTest(
+                classification=classification, value=value, status=status, day=day
+            ):
+                LoanRiskSnapshot.objects.filter(pk=snapshot.pk).update(
+                    collateral_value=value,
+                    performance_class=classification,
+                    status=status,
+                    as_of_date=day,
+                )
+                response = client.get(
+                    url,
+                    {"q": loan.loan_number, "performance": "non_performing"},
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    [row["loan"].pk for row in response.context["directory_rows"]],
+                    [loan.pk] if expected else [],
+                )
+                directory = client.get(url, {"q": loan.loan_number, "amounts": "0"})
+                has_current_ltv = (
+                    value is not None and status == "CURRENT" and day == self.today
+                )
+                self.assertEqual(
+                    directory.context["directory_rows"][0]["directory_ltv"],
+                    Decimal("1.02") if has_current_ltv else None,
+                )
+                self.assertContains(
+                    directory,
+                    "<dd>102%</dd>" if has_current_ltv else "<dd>Unavailable</dd>",
+                    html=True,
+                )
+                self.assertNotContains(directory, "<dt>Register</dt>", html=True)
+                preview = client.post(
+                    reverse(
+                        "workspace_loans:pawn_loan_selected_action",
+                        args=[self.tenant.slug],
+                    ),
+                    {"action": "second_reminder", "loans": [loan.pk]},
+                )
+                self.assertEqual(preview.status_code, 200)
+                self.assertEqual(preview.context["pages"][0]["balance"], 515)
 
     def test_form_e_includes_current_pledge_and_dated_activity(self):
         from types import SimpleNamespace
@@ -3044,8 +4075,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertFalse(loan.current_state_payments.exists())
         auction.refresh_from_db()
         self.assertEqual(auction.state, "IN_PROGRESS")
-        self.assertRedirects(client.post(detail_url, data), detail_url)
+        finished = client.post(detail_url, data)
         release = loan.releases.get()
+        self.assertRedirects(
+            finished,
+            f"{detail_url}?tab=documents&release={release.pk}#release-complete",
+        )
         auction.refresh_from_db()
         self.assertEqual(auction.state, "CANCELLED")
         self.assertEqual(auction.cancellation_reason, "Redeemed before sale")
@@ -3123,8 +4158,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             data["ownership-others-0-expected_delivery_on"] = (
                 self.today + timedelta(days=7)
             ).isoformat()
-            self.assertRedirects(client.post(url, data), url)
+            finished = client.post(url, data)
             release = loan.releases.get()
+            self.assertRedirects(
+                finished, f"{url}?tab=documents&release={release.pk}#release-complete"
+            )
             snapshot = release.valuation_snapshot["ownership_handover"]
             self.assertEqual(
                 snapshot["borrower_notice"]["registered_post_reference"], "Post O-22"
@@ -3452,6 +4490,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
     def test_new_loan_records_older_agreement_and_explicit_balance(self):
+        import fitz
+
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from apps.tenant_apps.loans.services.license_series import (
             create_configured_series,
@@ -3595,6 +4635,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             ),
             ({"advance_interest_deducted": "1"}, "agreed zero advance periods"),
             ({"fees_deducted_at_payout": "500"}, "positive loan proceeds"),
+            (
+                {"historical_net_payout": "482.75", "advance_interest_deducted": ""},
+                "Enter both original deductions",
+            ),
+            (
+                {"historical_net_payout": "482.74"},
+                "must equal the original principal",
+            ),
         ):
             self.assertContains(client.post(url, data | invalid), message)
             self.assertFalse(PawnLoan.objects.filter(series=series).exists())
@@ -3625,8 +4673,31 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertIsNone(report["totals"][5])
         self.assertIn(
+            (
+                "Known original principal backed by a confirmed payout (INR)",
+                Decimal("0"),
+                1,
+            ),
+            report["details"],
+        )
+        self.assertIn(
             "payout and deductions are unconfirmed", report["rows"][0]["cells"][-1]
         )
+        register = client.get(
+            reverse("workspace_loans:pledge_book_preview", args=[self.tenant.slug]),
+            {
+                "license": loan.license_id,
+                "series": loan.series_id,
+                "start": day,
+                "end": day,
+                "cutoff": self.today,
+            },
+        )
+        self.assertContains(register, "H-0007")
+        self.assertContains(
+            register, "Original cash payout and deductions are unconfirmed"
+        )
+        self.assertNotContains(register, "Original net cash paid")
         self.assertContains(client.get(saved.url), "Original payout deductions")
         self.assertContains(client.get(saved.url), "Agreed interest calculation rules")
         self.assertEqual(
@@ -3686,24 +4757,69 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
 
         fresh = client.get(url, {"series": series.pk})
-        earlier_simple = client.post(
-            url,
-            data
-            | {
-                "submission_token": fresh.context["submission_token"],
-                "sequence_number": "8",
-                "interest_method": "SIMPLE",
-                "capitalization_interval_periods": "",
-                "advance_interest_periods": "1",
-                "advance_interest_deducted": "4.94",
-            },
-        )
+        confirmed = data | {
+            "submission_token": fresh.context["submission_token"],
+            "sequence_number": "8",
+            "interest_method": "SIMPLE",
+            "capitalization_interval_periods": "",
+            "advance_interest_periods": "1",
+            "advance_interest_deducted": "4.94",
+            "historical_net_payout": "477.81",
+        }
+        earlier_simple = client.post(url, confirmed)
         self.assertEqual(earlier_simple.status_code, 302)
         older = PawnLoan.objects.get(series=series, sequence_number=8)
         older_detail = reverse(
             "workspace_loans:current_state_detail",
             args=[self.tenant.slug, older.pk],
         )
+        replay = client.post(url, confirmed, follow=True)
+        self.assertEqual(replay.status_code, 200)
+        self.assertEqual(replay.request["PATH_INFO"], older_detail)
+        origin = older.change_log.get(event_kind="CURRENT_STATE_ORIGINATED")
+        self.assertEqual(origin.metadata["payout"]["date"], day.isoformat())
+        self.assertEqual(
+            Decimal(origin.metadata["payout"]["net_cash"]), Decimal("477.81")
+        )
+        self.assertEqual(
+            older.change_log.filter(metadata__payout__isnull=False).count(), 1
+        )
+        saved_loan = client.get(older_detail)
+        self.assertContains(saved_loan, "Actual cash paid at issue")
+        self.assertContains(saved_loan, "477.81")
+        self.assertNotContains(saved_loan, "Cancel mistaken issuance")
+        report = get_owner_report(
+            section="cash_daybook",
+            as_of_date=day,
+            start_date=day,
+            query=older.loan_number,
+        )
+        self.assertEqual(report["totals"][5], Decimal("477.81"))
+        self.assertEqual(report["rows"][0]["cells"][1], day)
+        today_report = get_owner_report(
+            section="cash_daybook",
+            as_of_date=self.today,
+            start_date=self.today,
+            query=older.loan_number,
+        )
+        self.assertFalse(today_report["rows"])
+        register_pdf = client.get(
+            reverse("workspace_loans:pledge_book_preview", args=[self.tenant.slug]),
+            {
+                "license": older.license_id,
+                "series": older.series_id,
+                "start": day,
+                "end": day,
+                "cutoff": self.today,
+                "layout": "facing_a4",
+                "format": "pdf",
+            },
+        )
+        self.assertEqual(register_pdf.status_code, 200)
+        with fitz.open(stream=register_pdf.content, filetype="pdf") as document:
+            printed = " ".join(" ".join(sheet.get_text().split()) for sheet in document)
+        self.assertIn("H-0008", printed)
+        self.assertRegex(printed, r"Original net cash paid.{0,18}477\.81")
         page = client.get(older_detail, {"tab": "payments"})
         self.assertContains(
             page, "Use the accepted balance for future payoff estimates"
@@ -3752,18 +4868,42 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
     )
     def test_current_lending_defaults_inherit_reset_and_preserve_saved_agreements(self):
         import fitz
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
 
-        from apps.tenant_apps.loans.models import LoanDocumentIssue
+        from apps.tenant_apps.loans.models import LoanDocumentIssue, PawnLendingSettings
         from apps.tenant_apps.loans.services.current_lending_settings import (
             POLICY_FIELDS,
         )
         from apps.tenant_apps.loans.services.economic_policies import (
+            create_pawn_loan_economic_policy,
             resolve_pawn_loan_economic_policy,
         )
 
         self.start_active_trial()
+        legacy_register_policy = create_pawn_loan_economic_policy(
+            workspace=self.tenant,
+            license=self.loan.license,
+            series=self.loan.series,
+            valuation_method="LATEST_APPRAISAL",
+            maximum_ltv_ratio=Decimal("0.8"),
+            partial_month_method="STARTED_WEEKS",
+            effective_from=self.today,
+            actor=self.actor,
+        )
         existing = originate_current_state_loan(self.command(), actor=self.actor)
         existing_terms = existing.agreed_interest_terms.copy()
+        self.assertEqual(existing_terms["partial_month_method"], "STARTED_WEEKS")
+        self.assertEqual(
+            resolve_pawn_loan_economic_policy(
+                workspace_id=self.tenant.pk,
+                license_id=self.loan.license_id,
+                series_id=self.loan.series_id,
+                as_of_date=self.today,
+                current_settings=True,
+            ).pk,
+            legacy_register_policy.pk,
+        )
         client = self.make_workspace_client()
         client.force_login(self.actor)
         url = reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug])
@@ -3818,8 +4958,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         page = client.get(register_url)
         rows = {
             row["field"].name: (row["value"], row["source"])
-            for row in page.context["current_settings_rows"]
+            for group in ("common_defaults", "additional_defaults")
+            for row in page.context[group]
         }
+        self.assertEqual(page.context["defaults_scope"], "Register")
+        self.assertContains(page, 'data-parent-partial-month-method="FULL_MONTH"')
+        self.assertContains(page, "Effective No · Licence")
+        self.assertContains(page, "Effective 0 · Licence")
         self.assertEqual(rows["default_tenure_months"], (9, "Licence"))
         self.assertEqual(rows["minimum_first_month"], ("No", "Licence"))
         self.assertEqual(rows["advance_interest_periods"], (0, "Licence"))
@@ -3843,16 +4988,24 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         readiness_url = reverse(
             "workspace_loans:pawn_valuation_readiness", args=[self.tenant.slug]
         )
-        preview = client.get(
-            readiness_url,
-            {
-                "series": self.loan.series_id,
-                "as_of": self.today.isoformat(),
-                "metals": "GOLD",
-                "request_key": 0,
-            },
+        with CaptureQueriesContext(connection) as readiness_queries:
+            preview = client.get(
+                readiness_url,
+                {
+                    "series": self.loan.series_id,
+                    "as_of": self.today.isoformat(),
+                    "metals": "GOLD,SILVER",
+                    "request_key": 0,
+                },
+            )
+        defaults_table = PawnLendingSettings._meta.db_table
+        self.assertEqual(
+            sum(defaults_table in query["sql"] for query in readiness_queries), 1
         )
-        self.assertEqual(preview.context["interest_rates"][0].monthly_interest_rate, 0)
+        self.assertEqual(
+            [rate.monthly_interest_rate for rate in preview.context["interest_rates"]],
+            [Decimal("0"), Decimal("1.234567")],
+        )
         borrower = Party.objects.create(
             display_name="Customer under the saved defaults"
         )
@@ -3946,9 +5099,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             args=[self.tenant.slug, new_loan.pk],
         )
         quote_date = anniversary(self.today, 2)
-        quote = client.get(detail_url, {"payoff_date": quote_date.isoformat()})
+        results_url = reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
+        origin = f"{results_url}?q={new_loan.loan_number}"
+        quote = client.get(
+            detail_url, {"payoff_date": quote_date.isoformat(), "return_to": origin}
+        )
         self.assertEqual(quote.context["suggested_interest"], Decimal("2.46"))
         self.assertEqual(quote.context["estimated_payoff"], Decimal("502.46"))
+        self.assertContains(quote, f'name="return_to" value="{origin}"', html=False)
         new_loan.current_balance.refresh_from_db()
         self.assertEqual(new_loan.current_balance.interest_outstanding, 0)
         self.assertEqual(new_loan.current_balance.revision, 1)
@@ -4508,12 +5666,25 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "payment_pk": payment.pk,
             },
         )
+        review = client.get(void_url)
+        self.assertContains(review, "Recorded due after void")
+        self.assertEqual(review.context["projected_total"], Decimal("500"))
+        stale = client.post(
+            void_url, {"reason": "Wrong receipt", "expected_revision": "3"}
+        )
+        self.assertContains(stale, "The loan balance changed;")
+        payment.refresh_from_db()
+        self.assertEqual(payment.status, "RECORDED")
         self.assertRedirects(
             client.post(
                 void_url, {"reason": "Wrong receipt", "expected_revision": "4"}
             ),
-            detail_url,
+            detail_url
+            + f"?tab=payments&action=correct-payment&voided_payment={payment.pk}#payment-{payment.pk}",
         )
+        completed_review = client.get(void_url)
+        self.assertContains(completed_review, "This payment is already voided.")
+        self.assertNotContains(completed_review, "Confirm void payment")
         response = client.post(
             detail_url,
             {
@@ -4788,7 +5959,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             response = client.post(detail_url, lost_ticket_data)
         else:
             response = client.post(detail_url, release_data)
-        self.assertRedirects(response, detail_url)
+        release = PawnLoanRelease.objects.get(loan=loan)
+        self.assertRedirects(
+            response,
+            f"{detail_url}?tab=documents&release={release.pk}#release-complete",
+        )
         loan.refresh_from_db()
         item.refresh_from_db()
         self.assertEqual(loan.state, "CLOSED")
@@ -4805,7 +5980,6 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         ticket = client.get(ticket_url)
         self.assertEqual(ticket.status_code, 200)
         self.assertEqual(ticket["Content-Type"], "application/pdf")
-        release = PawnLoanRelease.objects.get(loan=loan)
         self.assertEqual(release.settlement_amount, 415)
         if assignment:
             self.assertEqual(
@@ -4852,12 +6026,24 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(final_payment.payment_date, self.today)
         created.refresh_from_db()
         self.assertEqual(created.total_due, 0)
-        self.assertContains(detail, f"Release memo {release.release_number}")
+        release_detail = client.get(
+            reverse(
+                "workspace_loans:pawn_release_detail",
+                args=[self.tenant.slug, release.pk],
+            )
+        )
+        self.assertContains(release_detail, f"Release {release.release_number}")
+        form_h_url = reverse(
+            "workspace_loans:pawn_form_h_pdf", args=[self.tenant.slug, release.pk]
+        )
+        self.assertContains(detail, form_h_url)
+        self.assertContains(release_detail, form_h_url)
         release_url = reverse(
             "workspace_loans:pawn_release_memo_pdf",
             kwargs={"workspace_slug": self.tenant.slug, "release_pk": release.pk},
         )
-        self.assertContains(detail, release_url)
+        self.assertNotContains(detail, release_url)
+        self.assertNotContains(release_detail, release_url)
         memo = client.get(release_url)
         self.assertEqual(memo.status_code, 200)
         self.assertEqual(memo["Content-Type"], "application/pdf")

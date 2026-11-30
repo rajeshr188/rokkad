@@ -3,12 +3,10 @@
 {% if workspace_switcher_variant == "navbar" %}
 <li class="nav-item dropdown workspace-switcher workspace-switcher-navbar">
     <button class="nav-link dropdown-toggle nav-pill border-0" type="button" id="workspaceDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-        <i aria-hidden="true" class="bi bi-briefcase me-1"></i>
-        {% if request.workspace %}
-            {{ request.workspace.name|truncatechars:22 }}
-        {% else %}
-            {% translate "Workspaces" %}
-        {% endif %}
+        <i aria-hidden="true" class="bi bi-briefcase me-1{% if workspace_toolbar %} d-none d-lg-inline{% endif %}"></i>
+        <span class="workspace-switcher-name" title="{{ request.workspace.name }}">
+            {% firstof request.workspace.name _("Workspaces") %}
+        </span>
     </button>
     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="workspaceDropdown">
         {% for membership in request.user.memberships.all %}
@@ -16,7 +14,7 @@
             <li>
                 <form data-workspace-switch method="post" action="{% url 'workspace_select' membership.company.id %}" class="m-0">
                     {% csrf_token %}
-                    <button type="submit" class="dropdown-item {% if request.workspace.id == membership.company.id %}active{% endif %}">
+                    <button type="submit" class="dropdown-item{% if request.workspace.id == membership.company.id %} active{% endif %}"{% if request.workspace.id == membership.company.id %} aria-current="true"{% endif %}>
                         <i aria-hidden="true" class="bi bi-briefcase-fill"></i> {{ membership.company.name }}
                         {% if request.workspace.id == membership.company.id %}
                             <i aria-hidden="true" class="bi bi-check-lg ms-2"></i>

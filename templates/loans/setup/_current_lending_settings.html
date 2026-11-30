@@ -1,23 +1,41 @@
-<form method="get" class="row g-3 align-items-end mb-4">
-  <input type="hidden" name="section" value="defaults">
-  {% for field in scope_form %}<div class="col-md-4">{% include "components/forms/accessible.html#field" %}</div>{% endfor %}
-  <div class="col-md-auto"><button class="btn btn-outline-secondary">View scope</button></div>
-</form>
 {% if current_defaults_form %}
-<form method="post" class="card card-body">
+<form method="post" class="card card-body" data-lending-defaults
+      data-parent-interest-method="{{ parent_interest_method }}"
+      data-parent-partial-month-method="{{ parent_partial_month_method }}">
   {% csrf_token %}
+  {% include "components/setup/journey_fields.html" %}
   {{ current_defaults_form.revision }}
-  <h2 class="h5">Defaults for new loans</h2>
-  <p class="text-body-secondary">A blank licence or register field follows its broader default. Enter zero or select No to save that value explicitly.</p>
+  <h2 class="h5">Defaults for new loans <span class="text-body-secondary">· {{ defaults_scope }}</span></h2>
+  {% if defaults_can_inherit %}
+  <p class="text-body-secondary">Blank fields follow {% if defaults_scope == 'Register' %}licence defaults or, if absent, Workspace defaults{% else %}Workspace defaults{% endif %}. Enter zero or select No to set that value explicitly. Save to apply changes.</p>
+  {% elif not defaults_configured %}
+  <p class="text-body-secondary">For first-time setup, complete the calculation fields under More lending defaults and enter a rate for at least one metal.</p>
+  {% endif %}
   {% include "components/forms/accessible.html#errors" with form=current_defaults_form %}
   <div class="row g-3">
-    {% for row in current_settings_rows %}
-    <div class="col-md-6">
-      {% include "components/forms/accessible.html#field" with field=row.field %}
-      <p class="small mb-0">{% if row.source %}Effective {{ row.value|default_if_none:'Unavailable' }} · {{ row.source }}{% else %}No default configured{% endif %}</p>
-    </div>
+    {% for row in common_defaults %}
+    {% partial default_field %}
     {% endfor %}
   </div>
+  <details class="border-top pt-3 mt-3"{% if current_defaults_form.errors %} open{% endif %}>
+    <summary class="fw-semibold">More lending defaults</summary>
+    <div class="row g-3 mt-1">
+      {% for row in additional_defaults %}
+      {% partial default_field %}
+      {% endfor %}
+    </div>
+  </details>
   <div class="mt-3"><button class="btn btn-primary" name="action" value="current_defaults">Save defaults</button></div>
 </form>
 {% endif %}
+
+{% partialdef default_field %}
+<div class="col-md-6" data-default-field="{{ row.field.name }}">
+  {% include "components/forms/accessible.html#field" with field=row.field %}
+  <p class="small mb-0">{% if row.source %}Effective {{ row.value|default_if_none:'Unavailable' }} · {{ row.source }}{% else %}No default configured{% endif %}</p>
+  {% if defaults_can_inherit %}
+  <button type="button" class="btn btn-sm btn-link px-0" data-reset-default hidden
+          aria-label="Use parent default for {{ row.field.label }}">Use parent default</button>
+  {% endif %}
+</div>
+{% endpartialdef %}

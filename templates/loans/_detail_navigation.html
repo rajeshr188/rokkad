@@ -1,0 +1,22 @@
+{% load i18n %}
+<nav class="record-detail-navigation d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom" aria-label="{{ navigation_label }}">
+  <a class="btn btn-sm btn-outline-secondary" href="{{ back_url }}">
+    <i class="bi bi-arrow-left" aria-hidden="true"></i> {{ back_text }}
+  </a>
+  <div class="d-flex flex-wrap gap-2">
+    {% if previous_url %}
+      <a class="btn btn-sm btn-outline-secondary" rel="prev" href="{{ previous_url }}">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i> {% translate "Previous" %}{% if previous_reference %}<span class="d-none d-md-inline"> · {{ previous_reference }}</span>{% endif %}
+      </a>
+    {% else %}
+      <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true"><i class="bi bi-chevron-left" aria-hidden="true"></i> {% translate "Previous" %}</span>
+    {% endif %}
+    {% if next_url %}
+      <a class="btn btn-sm btn-outline-secondary" rel="next" href="{{ next_url }}">
+        {% translate "Next" %}{% if next_reference %}<span class="d-none d-md-inline"> · {{ next_reference }}</span>{% endif %} <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      </a>
+    {% else %}
+      <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true">{% translate "Next" %} <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+    {% endif %}
+  </div>
+</nav>

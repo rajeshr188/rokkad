@@ -52,8 +52,8 @@ class CounterWorkTests(SimpleTestCase):
                 return_value=3,
             ),
             patch(
-                "apps.tenant_apps.loans.selectors.counter_work.PawnLoan.objects.filter",
-            ) as query,
+                "apps.tenant_apps.loans.selectors.counter_work.PawnLoan.objects.all",
+            ) as source,
             patch(
                 "apps.tenant_apps.loans.selectors.counter_work.get_obligation_states_for_loans",
                 return_value={
@@ -66,6 +66,7 @@ class CounterWorkTests(SimpleTestCase):
                 },
             ),
         ):
+            query = source.return_value.filter
             query.return_value.select_related.return_value.order_by.return_value = [
                 loan
             ]

@@ -1,0 +1,25 @@
+{% extends 'base_tenant.html' %}
+{% load counter_navigation loans_display static %}
+{% block title %}Cancel mistaken issuance · {{ loan.loan_number }}{% endblock %}
+{% block workspace_content %}
+<div class="container py-3" style="max-width: 760px" hx-history="false">
+  <a href="{% counter_url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk %}">&larr; Back to loan</a>
+  <h1 class="h3 mt-2">Cancel mistaken issuance</h1>
+  <p>{{ loan.loan_number }} · {{ loan.borrower.display_name }} · {{ loan.loan_date|date:'d/m/Y' }}</p>
+  <p>Use this for an issuance entered by mistake. If money was paid or the pledge was received, review the actual transaction separately.</p>
+  <section class="card card-body mb-3">
+    <h2 class="h5">After cancellation</h2>
+    <p>The ₹{{ balance.total_due|indian_money }} recorded balance is cleared. This ticket number stays reserved, and the original documents and entered item details remain in the loan history.</p>
+    <ul class="mb-0">{% for item in items %}<li>{{ item.description }} · {{ item.net_weight|compact_decimal }} g</li>{% endfor %}</ul>
+  </section>
+  {% include 'components/forms/accessible.html#errors' %}
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    {% for field in form.visible_fields %}{% include 'components/forms/accessible.html#field' %}{% endfor %}
+    <button class="btn btn-danger" type="submit">Confirm cancellation</button>
+    <a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk %}">Keep loan</a>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}{{ block.super }}<script defer src="{% static 'js/form-errors.js' %}"></script>{% endblock %}

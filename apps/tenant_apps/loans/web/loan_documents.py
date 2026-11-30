@@ -4,8 +4,9 @@ import hashlib
 from types import SimpleNamespace
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from apps.tenant_apps.loans.access import loans_workspace_required
@@ -13,6 +14,7 @@ from apps.tenant_apps.loans.domain import TransactionKind
 from apps.tenant_apps.loans.documents import PawnLoanDocumentProjectionBuilder
 from apps.tenant_apps.loans.models import (
     PawnLoan,
+    LoanDocumentIssue,
     PawnLoanEvent,
     PawnLoanPayment,
     PawnLoanAuction,
@@ -148,59 +150,156 @@ def _imported_ticket_response(request, pk, *, as_copy):
 
 @loans_workspace_required
 def pawn_loan_ticket_pdf(request, pk):
-    loan = _pawn_loan_for_workspace(request, pk)
-    try:
-        loan = get_object_or_404(
-            PawnLoan.objects.select_for_update(of=("self",)),
-            pk=loan.pk,
+    return _loan_ticket_response(request, pk)
+
+
+@loans_workspace_required
+@never_cache
+@require_GET
+def pawn_loan_ticket_preview(request, pk):
+    response = _loan_ticket_response(request, pk, preview=True)
+    if response["Content-Type"] == "application/pdf":
+        response["X-Rokkad-Preview"] = "true"
+    return response
+
+
+def _loan_ticket_response(request, pk, *, preview=False):
+    issued = request.GET.get("issued")
+    loans = PawnLoan.objects.filter(workspace=request.loans_workspace)
+    if issued is None and not preview:
+        loans = loans.select_for_update(of=("self",))
+    loan = get_object_or_404(loans, pk=pk)
+    if issued is not None:
+        try:
+            issue_pk = int(issued)
+        except ValueError:
+            issue_pk = 0
+        issue = get_object_or_404(
+            LoanDocumentIssue,
+            pk=issue_pk,
             workspace=request.loans_workspace,
+            source_type="PawnLoan",
+            source_id=str(loan.pk),
+            document_type="loan_ticket",
+            issue_kind=LoanDocumentIssue.Kind.OFFICIAL,
         )
+        return _issued_document_response(
+            issue,
+            SimpleNamespace(
+                file_name=f"issued_pawn_ticket_{loan.pk}_{issue.pk}.pdf",
+                verification_id=(issue.source_snapshot or {}).get("verification_id")
+                or PawnLoanDocumentProjectionBuilder._verification(
+                    loan, issue.source_fingerprint
+                ),
+            ),
+        )
+    try:
         if loan.state == "DRAFT":
             return HttpResponse(
                 "Loan ticket is unavailable while the loan is an editable draft.",
                 status=409,
                 content_type="text/plain",
             )
-        from apps.tenant_apps.loans.services.borrower_corrections import (
-            borrower_document_fingerprint,
-        )
-
-        approval = loan.approval_snapshots.order_by("-version").first()
-        from apps.tenant_apps.loans.services.recorded_collections import recording_for
-
-        if recording_for(loan):
-            return _recorded_document_response(request, loan)
-        if (
-            approval
-            and request.GET.get("renderer") != "fixed"
-            and request.GET.get("print_profile") != "legacy"
-        ):
+        if loan.state == "CANCELLED" and not loan.approval_snapshots.exists():
+            source = PawnLoanDocumentProjectionBuilder.current_state_ticket_source(loan)
             existing = LoanDocumentLayoutService.find_official_issue(
                 workspace=request.loans_workspace,
                 document_type="loan_ticket",
                 source_type="PawnLoan",
                 source_id=loan.pk,
-                source_fingerprint=borrower_document_fingerprint(
-                    loan, approval.fingerprint
+                source_fingerprint=source,
+            )
+            if existing is None:
+                return HttpResponse(
+                    "No issued ticket is available for this cancelled loan.",
+                    status=409,
+                    content_type="text/plain",
+                )
+            return _issued_document_response(
+                existing,
+                SimpleNamespace(
+                    file_name=f"original_pawn_ticket_{loan.pk}.pdf",
+                    verification_id=PawnLoanDocumentProjectionBuilder._verification(
+                        loan, source
+                    ),
                 ),
             )
+        from apps.tenant_apps.loans.services.borrower_corrections import (
+            borrower_document_fingerprint,
+        )
+
+        from apps.tenant_apps.loans.services.recorded_collections import recording_for
+        from apps.tenant_apps.loans.services.document_issuance import (
+            recorded_ticket_source,
+            render_loan_ticket_preview,
+        )
+
+        approval = loan.approval_snapshots.order_by("-version").first()
+        recorded = bool(recording_for(loan))
+        if recorded and not preview:
+            return _recorded_document_response(request, loan)
+        source_type, source_id = "PawnLoan", loan.pk
+        payload = None
+        if recorded:
+            source_type = "PawnLoanEvent"
+            source_id, source_fingerprint = recorded_ticket_source(loan)
+            payload = PawnLoanDocumentProjectionBuilder.recorded_contract(loan)
+        elif approval:
+            source_fingerprint = borrower_document_fingerprint(
+                loan, approval.fingerprint
+            )
+        else:
+            source_fingerprint = (
+                PawnLoanDocumentProjectionBuilder.current_state_ticket_source(loan)
+            )
+
+        if preview or (
+            request.GET.get("renderer") != "fixed"
+            and request.GET.get("print_profile") != "legacy"
+        ):
+            existing = LoanDocumentLayoutService.find_official_issue(
+                workspace=request.loans_workspace,
+                document_type="loan_ticket",
+                source_type=source_type,
+                source_id=source_id,
+                source_fingerprint=source_fingerprint,
+            )
             if existing:
+                if payload is not None:
+                    return _issued_document_response(existing, payload)
+                verification_source = (
+                    f"approval:{approval.pk}:v{approval.version}:{source_fingerprint}"
+                    if approval
+                    else source_fingerprint
+                )
                 return _issued_document_response(
                     existing,
                     SimpleNamespace(
-                        file_name=f"pawn_loan_ticket_{approval.payload['loan_number']}.pdf",
-                        verification_id=PawnLoanDocumentProjectionBuilder._verification(
-                            loan,
-                            f"approval:{approval.pk}:v{approval.version}:{borrower_document_fingerprint(loan, approval.fingerprint)}",
+                        file_name=(
+                            f"pawn_loan_ticket_{approval.payload['loan_number'] if approval else loan.loan_number}.pdf"
+                        ),
+                        verification_id=(existing.source_snapshot or {}).get(
+                            "verification_id"
+                        )
+                        or PawnLoanDocumentProjectionBuilder._verification(
+                            loan, verification_source
                         ),
                     ),
                 )
-        payload = PawnLoanDocumentProjectionBuilder.loan_ticket(loan)
-        source_fingerprint = (
-            borrower_document_fingerprint(loan, approval.fingerprint)
-            if approval
-            else PawnLoanDocumentProjectionBuilder.current_state_ticket_source(loan)
-        )
+        payload = payload or PawnLoanDocumentProjectionBuilder.loan_ticket(loan)
+        if preview:
+            pdf = render_loan_ticket_preview(
+                loan=loan,
+                payload=payload,
+                actor=request.user,
+                address_id=request.GET.get("address"),
+                recorded=recorded,
+            )
+            response = HttpResponse(pdf, content_type="application/pdf")
+            response["Content-Disposition"] = (
+                f'inline; filename="preview-{payload.file_name}"'
+            )
+            return response
         response = _configurable_document_response(
             request,
             payload=payload,
@@ -212,7 +311,9 @@ def pawn_loan_ticket_pdf(request, pk):
         if response is not None:
             return response
         result = PawnLoanDocumentService.render_loan_ticket(loan)
-    except (PawnLoanDocumentError, ValueError) as exc:
+    except DocumentAddressSelectionRequired as exc:
+        return address_selection_response(request, exc, preview=preview)
+    except (PawnLoanDocumentError, ValueError, ValidationError) as exc:
         return HttpResponse(str(exc), status=409, content_type="text/plain")
     return PawnLoanDocumentService.build_pdf_response(result)
 
@@ -365,6 +466,29 @@ def current_state_payment_receipt_pdf(request, pk, payment_pk):
 
 
 @loans_workspace_required
+@require_GET
+def pawn_form_h_pdf(request, release_pk):
+    release = get_object_or_404(
+        PawnLoanRelease.objects.select_related(
+            "loan__license",
+            "loan__license_revision",
+            "loan__workspace",
+            "loan_event",
+            "reversal",
+        ),
+        pk=release_pk,
+        workspace=request.loans_workspace,
+    )
+    if not release.can_print_form_h:
+        raise Http404("Form H is available for completed full redemptions.")
+    response = PawnLoanDocumentService.build_pdf_response(
+        PawnLoanDocumentService.render_form_h(release)
+    )
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@loans_workspace_required
 def pawn_release_memo_pdf(request, release_pk):
     from apps.tenant_apps.loans.selectors.recorded_settlements import restated_release
 
@@ -374,7 +498,6 @@ def pawn_release_memo_pdf(request, release_pk):
             "loan",
             "loan__license",
             "loan__borrower",
-            "loan_event",
             "loan_event",
             "reversal",
         ).prefetch_related("items__collateral_item"),
@@ -408,7 +531,7 @@ def pawn_release_memo_pdf(request, release_pk):
     if response is not None:
         return response
     return PawnLoanDocumentService.build_pdf_response(
-        PawnLoanDocumentService.render_release_memo(release)
+        PawnLoanDocumentService.render_payload(payload)
     )
 
 
