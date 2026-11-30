@@ -1986,6 +1986,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
 
     def test_edit_loan_saves_original_row_and_rejects_duplicate_number(self):
+        import fitz
+
         self.start_active_trial()
         loan = originate_current_state_loan(
             self.command(), actor=self.actor, initial_interest=12
@@ -2125,6 +2127,31 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(loan.current_balance.principal_outstanding, Decimal("370"))
         self.assertEqual(loan.current_balance.interest_outstanding, Decimal("14"))
         self.assertEqual(PawnLoanPayment.objects.filter(loan=loan).count(), 1)
+
+        ticket_url = reverse(
+            "workspace_loans:pawn_loan_ticket_pdf", args=[self.tenant.slug, loan.pk]
+        )
+        prior_ticket = client.get(ticket_url)
+        self.assertEqual(prior_ticket.status_code, 200)
+        prior_issue = prior_ticket["X-Rokkad-Document-Issue"]
+        data.update(expected_revision=loan.current_balance.revision)
+        data["collateral-0-allocated_principal"] = "270"
+        self.assertEqual(client.post(url, data).status_code, 302)
+        loan.refresh_from_db()
+        self.assertEqual(loan.principal_amount, Decimal("470"))
+
+        corrected_ticket = client.get(ticket_url)
+        self.assertEqual(corrected_ticket.status_code, 200)
+        self.assertNotEqual(corrected_ticket["X-Rokkad-Document-Issue"], prior_issue)
+        for response, principal in ((prior_ticket, "480"), (corrected_ticket, "470")):
+            with fitz.open(stream=response.content, filetype="pdf") as document:
+                printed = " ".join(document[0].get_text().split())
+            self.assertIn(f"INR {principal}", printed)
+            self.assertIn(loan.loan_number, printed)
+        self.assertEqual(
+            client.get(ticket_url, {"issued": prior_issue}).content,
+            prior_ticket.content,
+        )
 
     def test_stale_correction_is_rejected_without_partial_change(self):
         loan = originate_current_state_loan(self.command(), actor=self.actor)
