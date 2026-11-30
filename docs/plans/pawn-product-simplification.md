@@ -902,6 +902,23 @@ rendered return time fits on one line.
    identify the screen, calculation or printed field that needs a change.
    Include the printer, paper size and scaling when reporting a print issue.
 
+The saved fictional print samples let staff check the stationery without
+recording a release. In the local checkout, open `form-h-paid.pdf` and
+`form-h-manual.pdf` in
+`.tmp/pawn-product-simplification-20261129/form-h-visual/`. Both are
+one-page A4 samples. The paid sample totals ₹5,310.55 from ₹5,000.50
+principal, ₹300.05 interest and ₹10.00 fees. The manual sample leaves the
+amounts blank and directs staff to the earlier receipts. Use these two
+files to review the layout, amount columns, and signature space on the
+intended paper and printer.
+
+Use the separate fictional counter journey under
+`outputs/pawn-simplification-owner-review/` to review the ticket,
+payment correction and cash reconciliation. Its saved release payment
+receipt records ₹400 of principal and zero interest and fees. For a
+Form H and payment receipt comparison on the same loan, open Form H from
+that loan's completed release in the fictional workspace.
+
 The [paper-register review](#milestone-e-progress) lists the seven registers
 that still need comparison with their paper books. Resolve each flagged
 date or format against its source before considering a numbering change.
