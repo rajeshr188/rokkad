@@ -16,7 +16,9 @@ records source, release and recovery evidence.
 
 Open the primary `rokkad` folder in VS Code. Continue product work on
 `work/pawn-product-simplification-20261129` and use the
-[owner preview on port 8016](http://127.0.0.1:8016/) to review the candidate.
+[owner preview on port 8017](http://127.0.0.1:8017/) to review the
+local ticket-preview checkpoint at `759cb89f`. GitHub draft #65 and the local
+preview have separate revisions. Port 8016 serves the earlier recovery comparison.
 `git branch --show-current` confirms the branch in the open terminal.
 
 | Ref or checkout | Current purpose |

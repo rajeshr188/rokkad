@@ -239,7 +239,7 @@ def main():
     )
     with backup_lock(folder / ".backup.lock"):
         now = datetime.now(timezone.utc)
-        original = local.plan_retention(folder, now)
+        original = local.inspect_completed_backups(folder, now)
         remote = plan_remote(client, config, now)
         local_plan = covered_local_plan(original, remote)
         latest = json.loads((folder / "latest.json").read_text())
@@ -289,6 +289,9 @@ def main():
             "local_retained": len(local_plan["retained"]),
             "local_uncovered_protected": len(local_plan["uncovered"]),
             "local_expired": len(local_plan["removed"]),
+            "local_expiry_bytes": sum(
+                local_plan["fingerprints"][path][2] for path in local_plan["removed"]
+            ),
             "latest": original["latest"].name,
             "latest_remote_download_verified": True,
             "local_expiry_remote_bytes_verified": True,

@@ -660,6 +660,17 @@ Chromium counter journey through release.
 
 ## Milestone H progress
 
+The release candidate adds daily buying-price entry and confirmation, Form H
+printing, the shared HTMX search feedback component, and an unissued ticket
+preview. Issued ticket reprints use the verified saved PDF. See [Status](../STATUS.md)
+for the verified desktop, mobile and document cases.
+
+Keep release acceptance separate from product-goal acceptance. The prior
+product audit still calls for an owner-led first-use run, physical print and
+paper-book reconciliation, qualified statutory procedure review, and a matched
+production-shaped database and private-media restore. The checks under this
+milestone record which evidence exists and where those reviews still apply.
+
 The exact committed source at `f287c4a8` passed eight integrated checks
 on isolated PostgreSQL. Seven Chromium journeys covered desktop and mobile
 first-loan setup, register conversion and reprints, historical entry and
@@ -846,11 +857,13 @@ first page found the same printed number and visible signature spaces.
 The retained comparison checked stored hashes. Physical printing and
 reading the corresponding private-media bytes are still open.
 
-The local candidate preview at [port 8016](http://127.0.0.1:8016/) runs
-source `52f63451` on a separate copy of the existing owner-review
-database and media. Loans migrations `0130` through `0133` applied to
-the copy. Use the same local review account to sign in. Port 8015
-continues to serve the earlier review environment.
+The [owner preview on port 8017](http://127.0.0.1:8017/) serves the
+published draft `423ef14c` on the isolated owner-review database
+and media copy. The schema matches through Loans `0133`. Authenticated HTTP checks
+opened the fictional sample loan and verified that an old New Loan link
+with an unavailable register gives the register prompt. Use the same
+local review account to sign in. Port 8016 continues to serve `52f63451`
+with its existing sessions.
 
 The [calculation review](../domain/pawn-mvp-calculation-review.md#candidate-counter-sample-for-owner-review)
 now includes the amounts and printed records from the exact candidate
@@ -873,7 +886,7 @@ rendered return time fits on one line.
 #### Owner review on the local preview
 
 1. Sign in with the local review account and open the fictional
-   [RV-00001 loan](http://127.0.0.1:8016/w/current-state-origination/loans/current/3/).
+   [RV-00001 loan](http://127.0.0.1:8017/w/current-state-origination/loans/current/3/).
    Use the fictional Workspace for any action that saves a change.
 2. Check that the original ₹500 principal and ₹100 payment leave ₹400
    outstanding. Open the payment receipt and review the settlement and
@@ -991,12 +1004,14 @@ and the counter and directory JavaScript checks. Formatting commit
 touches. Hosted verification and owner acceptance are tracked separately.
 
 [Draft PR #65](https://github.com/rajeshr188/rokkad/pull/65) targets
-`main` at candidate head `0553bba0`. The
+`main` at candidate head `423ef14c`. The
 [first hosted run](https://github.com/rajeshr188/rokkad/actions/runs/46215833132)
 on `c21bd503` and the
 [run on `0553bba0`](https://github.com/rajeshr188/rokkad/actions/runs/46218110743)
-ended before the selection and Python quality jobs started. Both reported
-an account payment or spending-limit restriction. Local
+ended before the selection and Python quality jobs started. The
+[run on `fcc7f226`](https://github.com/rajeshr188/rokkad/actions/runs/46221084888)
+and the [run on `423ef14c`](https://github.com/rajeshr188/rokkad/actions/runs/46234133128)
+reported the same account payment or spending-limit restriction. Local
 selection requires eight database jobs and browser checks for this
 diff. The local integration run passed all 75 JavaScript checks and
 121 of 127 Python operator and CI checks, with six skipped. Keep the

@@ -45,8 +45,8 @@ def catalogue(path):
         raise ValueError("Retained archive catalogue validation failed")
 
 
-def plan_retention(folder, now, check_catalogue=catalogue):
-    """Validate a complete plan before allowing any removals."""
+def inspect_completed_backups(folder, now):
+    """Validate local files and metadata before matching retained remote coverage."""
     if folder.is_symlink() or not folder.is_dir():
         raise ValueError("Invalid backup directory")
     copies = []
@@ -92,19 +92,8 @@ def plan_retention(folder, now, check_catalogue=catalogue):
         or latest.get("archive_catalog_checked") is not True
     ):
         raise ValueError("Latest metadata does not identify the newest verified backup")
-    retained = set(copies[-24:])
-    daily = {}
-    first_date = now.date() - timedelta(days=29)
-    for path in copies:
-        if first_date <= dates[path].date() <= now.date():
-            daily[dates[path].date()] = path
-    retained.update(daily.values())
-    for path in sorted(retained):
-        check_catalogue(path)
     return dict(
         copies=copies,
-        retained=retained,
-        removed=[path for path in copies if path not in retained],
         fingerprints=fingerprints,
         digests=digests,
         latest=newest,
@@ -112,6 +101,8 @@ def plan_retention(folder, now, check_catalogue=catalogue):
 
 
 def apply_plan(folder, plan):
+    if set(plan["removed"]) != set(plan.get("coverage", {})):
+        raise ValueError("Every expired copy requires retained remote coverage")
     # Recheck every inspected entry before the first deletion, under the shared lock.
     for path, fingerprint in plan["fingerprints"].items():
         if regular(path, folder) != fingerprint:
