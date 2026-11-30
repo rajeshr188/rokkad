@@ -9,17 +9,19 @@
         <div class="d-flex flex-wrap align-items-center gap-2"><a class="directory-name" href="{% counter_url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk from_page=True %}">{{ loan.display_reference }}</a>{% if loan.state == 'APPROVED' %}<span class="badge text-bg-warning" data-loan-state="APPROVED">Awaiting payout</span>{% else %}{% include "loans/pawn/_state_badge.html" %}{% endif %}</div>
         {% if single_loan_entry %}
         <a class="directory-borrower" href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}" aria-label="{% blocktranslate with name=loan.borrower.display_name %}View borrower {{ name }}{% endblocktranslate %}">{{ loan.borrower.display_name }}</a>
-        <div class="small text-body-secondary">{{ loan.borrower.party_code }} &middot; {{ loan.series.pawn_display_name }}</div>
-        <div class="small text-body-secondary text-break">{% translate "Licence" %} {{ loan.license.license_number }}</div>
         {% else %}
         <a class="directory-borrower" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?borrower={{ loan.borrower_id }}" title="View all loans for {{ loan.borrower.display_name }}" aria-label="View loans for {{ loan.borrower.display_name }}">{{ loan.borrower.display_name }}</a>
-        <div class="small text-body-secondary">{{ loan.borrower.party_code }} · {{ loan.license.license_number }}/{{ loan.series.pawn_display_name }}</div>
         {% endif %}
+        <div class="directory-borrower-meta text-body-secondary">
+          {% if loan.borrower.party_code %}<span>{{ loan.borrower.party_code }}</span>{% endif %}
+          {% if loan.borrower.primary_phone %}<a href="tel:{{ loan.borrower.primary_phone }}"><i class="bi bi-telephone" aria-hidden="true"></i> {{ loan.borrower.primary_phone }}</a>{% endif %}
+        </div>
       </div>
     </div>
     <dl class="directory-loan-facts">
-      <div><dt>{% if loan.is_imported_closed_position %}Original principal{% else %}{% translate "Principal at entry" %}{% endif %}</dt><dd>{% if loan.principal_amount != None %}₹{{ loan.principal_amount|indian_money }}{% else %}Unknown{% endif %}</dd></div>
+      <div><dt>{% if loan.is_imported_closed_position %}{% translate "Original principal" %}{% else %}{% translate "Principal at entry" %}{% endif %}</dt><dd class="directory-principal">{% if loan.principal_amount != None %}₹{{ loan.principal_amount|indian_money }}{% else %}{% translate "Unknown" %}{% endif %}</dd></div>
       <div><dt>{% translate "Loan date" %}</dt><dd>{{ loan.loan_date|date:"d/m/Y"|default:"Unknown" }}</dd></div>
+      <div class="directory-register"><dt>{% translate "Register" %}</dt><dd>{{ loan.series.pawn_display_name }} <small class="directory-register-licence text-body-secondary">{% translate "Licence" %} {{ loan.license.license_number }}</small></dd></div>
     </dl>
     <div class="directory-loan-actions dropdown">
       <button class="btn btn-sm btn-outline-secondary dropdown-toggle directory-quick-toggle" type="button"
@@ -55,7 +57,9 @@
       </ul>
     </div>
   </div>
-  {% include "loans/pawn/_collateral_preview.html" with preview=row.collateral_preview only %}
-  {% if loan.is_imported_closed_position %}<p class="small text-body-secondary mb-0 mt-1">Accepted closed position. Earlier financial transactions are unavailable; retained source documents remain available.</p>{% endif %}
+  <div class="directory-loan-collateral">
+    {% include "loans/pawn/_collateral_preview.html" with preview=row.collateral_preview only %}
+    {% if loan.is_imported_closed_position %}<p class="small text-body-secondary mb-0 mt-1">Accepted closed position. Earlier financial transactions are unavailable; retained source documents remain available.</p>{% endif %}
+  </div>
   {% include "loans/pawn/_directory_amounts.html" %}
 </li>

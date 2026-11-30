@@ -1,0 +1,33 @@
+{% load i18n %}
+{% if borrower_detail_forms %}
+  <div class="borrower-quick-details mb-3">
+    {% for kind, form in borrower_detail_forms.items %}
+      <details class="borrower-quick-detail" name="missing-borrower-detail" {% if form.is_bound %}open{% endif %}>
+        <summary>
+          {% if kind == 'phone' %}<i class="bi bi-telephone" aria-hidden="true"></i> {% translate "Add phone" %}
+          {% elif kind == 'address' %}<i class="bi bi-geo-alt" aria-hidden="true"></i> {% translate "Add address" %}
+          {% else %}<i class="bi bi-camera" aria-hidden="true"></i> {% translate "Add borrower photo" %}{% endif %}
+        </summary>
+        <form method="post" {% if kind == 'photo' %}enctype="multipart/form-data"{% endif %}>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add-borrower-detail">
+          <input type="hidden" name="detail_kind" value="{{ kind }}">
+          {% include "components/forms/accessible.html#errors" %}
+          {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+          {% if kind == 'photo' %}
+            {% include "party/_form_photo.html" with party=loan.borrower %}
+          {% else %}
+            {% for field in form.visible_fields %}
+              {% include "components/forms/accessible.html#field" %}
+            {% endfor %}
+          {% endif %}
+          <button class="btn btn-sm btn-primary" type="submit">
+            {% if kind == 'phone' %}{% translate "Save phone" %}
+            {% elif kind == 'address' %}{% translate "Save address" %}
+            {% else %}{% translate "Save borrower photo" %}{% endif %}
+          </button>
+        </form>
+      </details>
+    {% endfor %}
+  </div>
+{% endif %}

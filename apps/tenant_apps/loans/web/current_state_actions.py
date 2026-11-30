@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
+from apps.subscriptions.access_policy import workspace_activity
 
 from apps.tenant_apps.loans.access import (
     LOANS_SETUP_ACTION,
@@ -77,6 +78,10 @@ from apps.tenant_apps.loans.services.pawn_auctions import (
 )
 from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.party.selectors import party_identification
+from apps.tenant_apps.party.services.missing_details import (
+    missing_detail_forms,
+    save_missing_detail,
+)
 
 from .current_state_forms import (
     CurrentStateAgentClosureForm,
@@ -288,6 +293,8 @@ def edit(request, pk):
 @preserve_counter_return
 def detail(request, pk):
     loan, balance = _loan(request, pk)
+    borrower_form = None
+    borrower_detail = None
     forms = _forms(loan, balance)
     shortfall = completed_auction_shortfall(loan)
     auction_payment_ids = _auction_payment_ids(shortfall)
@@ -345,7 +352,25 @@ def detail(request, pk):
     if request.method == "POST":
         action = request.POST.get("action")
         try:
-            if action == "refresh-monitoring":
+            if action == "add-borrower-detail":
+                borrower_detail = request.POST.get("detail_kind")
+                borrower_form = save_missing_detail(
+                    party=loan.borrower,
+                    kind=borrower_detail,
+                    data=request.POST,
+                    files=request.FILES,
+                    actor=request.user,
+                )
+                if borrower_form is None:
+                    messages.success(request, "Borrower details saved.")
+                    return redirect(
+                        reverse(
+                            "workspace_loans:current_state_detail",
+                            args=[request.loans_workspace.slug, loan.pk],
+                            fragment="borrower-heading",
+                        )
+                    )
+            elif action == "refresh-monitoring":
                 assert_loans_setup_access(request)
                 refresh_loan_risk_snapshot(loan.pk, as_of_date=timezone.localdate())
                 messages.success(request, "Loan monitoring refreshed.")
@@ -576,6 +601,15 @@ def detail(request, pk):
         (item, forms["collateral_forms"][item.pk]) for item in forms["items"]
     ]
     access = request.loans_workspace_access
+    borrower_identity = party_identification(loan.borrower)
+    can_edit_borrower = access.can("contact.edit") or access.can("data.edit")
+    borrower_forms = (
+        missing_detail_forms(loan.borrower, borrower_identity)
+        if can_edit_borrower and workspace_activity(request.loans_workspace).can_write
+        else {}
+    )
+    if borrower_form is not None:
+        borrower_forms[borrower_detail] = borrower_form
     custody = {item.custody_state for item in forms["items"]}
     risk = (
         LoanRiskSnapshot.objects.filter(loan=loan).first()
@@ -619,7 +653,9 @@ def detail(request, pk):
     active_tab = request.GET.get("tab", "overview")
     if active_tab not in dict(tabs):
         active_tab = "overview"
-    if request.POST.get("action") == "collateral-correction":
+    if borrower_form is not None:
+        active_tab = "overview"
+    elif request.POST.get("action") == "collateral-correction":
         active_tab = "collateral"
     elif payoff_form.is_bound or request.POST.get("action") in {
         "payment",
@@ -686,7 +722,8 @@ def detail(request, pk):
         "loans/current_state/detail.html",
         {
             "loan": loan,
-            "borrower_identity": party_identification(loan.borrower),
+            "borrower_identity": borrower_identity,
+            "borrower_detail_forms": borrower_forms,
             "agreed_calculation_rules": (
                 calculation_terms(interest_terms, include_context=False)
                 if interest_terms
@@ -698,7 +735,7 @@ def detail(request, pk):
             "series_navigation": get_pawn_loan_series_navigation(loan),
             "tabs": tabs,
             "active_tab": active_tab,
-            "can_edit_borrower": access.can("contact.edit") or access.can("data.edit"),
+            "can_edit_borrower": can_edit_borrower,
             "can_manage_storage": access.can(LOANS_OWNER_ACTION),
             "balance": balance,
             "can_cancel_issuance": access.can("workspace.settings.manage")

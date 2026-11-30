@@ -386,6 +386,12 @@ covered separate approval and payout. Mobile covered combined payout.
 Both repaid and released the loans and matched repeat exports of the
 ticket, payment receipt and release memo byte for byte.
 
+After the owner reviewed the local candidate, the loan list grouped the
+borrower, principal, date, register and collateral for easier scanning.
+The current loan overview lets staff add a missing phone, default address
+or photo directly to the borrower record. The shortcuts use existing
+Party validation and respect Workspace permissions and write access.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.

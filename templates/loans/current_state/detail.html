@@ -117,10 +117,11 @@
         {% endif %}
         <div>
           <p class="fw-semibold mb-1">{{ loan.borrower.display_name }}{% if loan.borrower.party_code %} &middot; {{ loan.borrower.party_code }}{% endif %}</p>
-          {% if loan.borrower.primary_phone %}<div><a href="tel:{{ loan.borrower.primary_phone }}">{{ loan.borrower.primary_phone }}</a></div>{% endif %}
+          {% if borrower_identity.phone %}<div><a href="tel:{{ borrower_identity.phone }}">{{ borrower_identity.phone }}</a></div>{% endif %}
           {% if borrower_identity.address %}<div class="text-body-secondary">{{ borrower_identity.address }}</div>{% endif %}
         </div>
       </div>
+      {% include "loans/current_state/_borrower_details.html" %}
       <div class="d-flex flex-wrap gap-2 mt-auto">
         <a class="btn btn-sm btn-outline-primary" href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}">View borrower</a>
         {% if can_edit_borrower %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'workspace_slug_party_update' request.workspace.slug loan.borrower_id %}">Edit borrower</a>{% endif %}
@@ -494,4 +495,12 @@
   {% endif %}
 </div>
 {% endblock %}
-{% block extra_js %}{{ block.super }}<script src="{% static 'js/current-loan-detail.js' %}" defer></script><script src="{% static 'js/form-errors.js' %}" defer></script>{% endblock %}
+{% block extra_js %}
+  {{ block.super }}
+  <script src="{% static 'js/current-loan-detail.js' %}" defer></script>
+  <script src="{% static 'js/form-errors.js' %}" defer></script>
+  {% if borrower_detail_forms.photo and active_tab == 'overview' %}
+    <script src="{% static 'js/camera-selection.js' %}" defer></script>
+    <script src="{% static 'js/customer-photo.js' %}" defer></script>
+  {% endif %}
+{% endblock %}
