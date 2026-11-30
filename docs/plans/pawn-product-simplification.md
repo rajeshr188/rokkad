@@ -1041,6 +1041,27 @@ The first-use monitoring form also states which settings apply to existing
 loans and which set new lending terms. Its open-state and Hindi setup checks
 both passed locally.
 
+[Hosted run 46405548558](https://github.com/rajeshr188/rokkad/actions/runs/46405548558)
+passed on `d7292de3`. PR #65 merged into `main` at `5a5c2030` with the same
+source tree. The exact production artifact was verified after loading and
+recovered from the private backup store using the owner key. An isolated
+production backup passed upgrade and rollback from Loans `0131` to `0133`
+and back, with seven lending-data fingerprints preserved.
+
+The first live attempt reversed its schema changes before reopening after
+a blanket grant failed on a retained table. The retry verified the existing
+runtime permissions, passed 18 authenticated routes and three retained PDF
+hash checks across JCL, JSK and Lakshmi, and reopened production after 236
+seconds. Loans `0133`, the three matching runtime readers, public HTTPS,
+169 forced-RLS tables and post-switch backup `20261130T114316Z` were verified.
+
+The server freed 331 MiB by removing two redundant encrypted runtime
+downloads after checking their protected off-server bytes. The installed
+backup policy remains in service. The follow-up implementation preserves
+the server's incomplete-upload reporting and passed 20 Linux retention
+tests. Operator activation remains pending. The 512 MiB journal cap awaits
+approval to archive 21 existing journal files into the private backup store.
+
 The candidate is ready for a supervised owner rehearsal. A paid pilot
 still needs an observed operator run, physical print review, statutory
 review, and recovery using a matched production-shaped database and
