@@ -99,6 +99,45 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             maximum_number=10000,
         )
 
+    def test_borrower_phone_shortcut_is_write_guarded_and_does_not_replace_a_saved_value(
+        self,
+    ):
+        from django.contrib.auth import get_user_model
+        from apps.orgs.models import Membership, Role
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        url = reverse(
+            "workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk]
+        )
+        client = self.make_workspace_client()
+        viewer = get_user_model().objects.create_user(username="borrower-quick-viewer")
+        role, _ = Role.objects.get_or_create(name="Viewer")
+        Membership.objects.create(company=self.tenant, user=viewer, role=role)
+        client.force_login(viewer)
+        payload = {
+            "action": "add-borrower-detail",
+            "detail_kind": "phone",
+            "phone-value": "9000000002",
+            "phone-contact_type": "EMAIL",
+        }
+        self.assertNotContains(client.get(url), "Save phone")
+        self.assertEqual(client.post(url, payload).status_code, 403)
+        client.force_login(self.actor)
+        self.assertEqual(client.post(url, payload).status_code, 302)
+        contact = loan.borrower.contact_methods.get()
+        self.assertEqual(
+            (contact.contact_type, contact.value, contact.is_primary),
+            ("PHONE", "+919000000002", True),
+        )
+        self.assertContains(
+            client.post(url, dict(payload, **{"phone-value": "9000000003"})),
+            "This borrower detail is already saved.",
+        )
+        self.assertEqual(loan.borrower.contact_methods.count(), 1)
+        loan.refresh_from_db()
+        self.assertEqual(loan.current_balance.revision, 1)
+
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],

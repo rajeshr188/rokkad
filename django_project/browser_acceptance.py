@@ -1029,6 +1029,40 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         self.assertNotIn("Appraisal", printed)
                 capture("02-active-loan")
 
+                borrower_card = page.get_by_role("region", name="Borrower", exact=True)
+                borrower_card.get_by_text("Add phone", exact=True).click()
+                phone = page.locator('[name="phone-value"]')
+                phone.fill("123")
+                page.get_by_role("button", name="Save phone").click()
+                expect(phone).to_be_visible()
+                expect(phone).to_have_value("123")
+                phone.fill("9000000002")
+                page.get_by_role("button", name="Save phone").click()
+                expect(page.locator('a[href="tel:+919000000002"]')).to_be_visible()
+
+                borrower_card.get_by_text("Add address", exact=True).click()
+                page.locator('[name="address-line1"]').fill("7 Sample Street")
+                page.locator('[name="address-city"]').fill("Vellore")
+                page.get_by_role("button", name="Save address").click()
+                expect(
+                    page.get_by_text("7 Sample Street, Vellore", exact=False)
+                ).to_be_visible()
+
+                borrower_card.get_by_text("Add borrower photo", exact=True).click()
+                page.get_by_role("button", name="Use camera", exact=True).click()
+                take_photo = page.get_by_role("button", name="Take photo", exact=True)
+                expect(take_photo).to_be_enabled()
+                take_photo.click()
+                expect(page.locator("[data-photo-preview]")).to_be_visible()
+                page.get_by_role("button", name="Save borrower photo").click()
+                expect(
+                    borrower_card.get_by_role("img", name="Counter journey borrower")
+                ).to_be_visible()
+                expect(borrower_card.locator(".borrower-quick-details")).to_have_count(
+                    0
+                )
+                capture("02-borrower-details")
+
                 tabs = page.get_by_role("navigation", name="Loan detail sections")
                 tabs.get_by_role("link", name="Collateral", exact=True).click()
                 page.get_by_text("Add photograph", exact=True).click()

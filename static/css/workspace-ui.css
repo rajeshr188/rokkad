@@ -74,20 +74,34 @@
 [data-selection-ready="1"] .directory-selection:not(.has-selection){display:none}
 .directory-page-selection{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0}
 .loan-directory .directory-records{display:grid;gap:8px}
-.loan-directory .directory-loan{padding:12px 14px}
-.directory-loan-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.7fr) auto;gap:16px;align-items:center}
+.loan-directory .directory-loan{padding:14px 16px}
+.directory-loan-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,1fr) auto;gap:16px;align-items:center}
 .directory-loan-person{min-width:0;overflow-wrap:anywhere}
 .loan-directory .directory-identity{gap:10px;min-width:0}
 .loan-directory .directory-avatar{width:32px;height:32px;min-width:32px;font-size:12px}
-.directory-loan-checkbox{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;min-height:44px;margin:0;align-self:flex-start;cursor:pointer}
+.directory-loan-checkbox{display:inline-flex;align-items:center;justify-content:center;flex:0 0 32px;min-height:44px;margin:0;cursor:pointer}
 .directory-loan-checkbox input{margin:0}
-.directory-loan-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0;font-size:13px;min-width:0}
-.directory-loan-facts dt{font-size:11px;font-weight:400;color:var(--rk-muted)}
+.directory-loan-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;font-size:13px;min-width:0}
+.directory-loan-facts dt{font-size:12px;font-weight:500;color:var(--rk-muted)}
 .directory-loan-facts dd{margin:2px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.directory-loan-facts .directory-principal{font-size:1rem;font-weight:700}
+.directory-register-licence{display:block}
 .directory-loan-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
-.directory-borrower{font-size:13px}
-.loan-directory [data-collateral-summary]{font-size:12px;line-height:1.5}
-@media(max-width:767px){.directory-loan-grid{grid-template-columns:minmax(0,1fr) auto;gap:10px}.directory-loan-grid>.directory-identity{grid-column:1/-1}.directory-loan-checkbox+span.directory-avatar{display:none}.directory-loan-facts{grid-column:1;font-size:13px}.directory-loan-actions{grid-column:2;flex-direction:column;align-items:stretch}.directory-results-options{gap:8px}.directory-results-options .btn{font-size:12px}.directory-selection{top:4px;padding:8px}.directory-selection .btn{font-size:12px}.directory-views .btn{font-size:12px;padding:6px 8px}.directory-page-selection .form-check-label{font-size:12px}}
+.directory-borrower{font-size:14px}
+.directory-borrower-meta{display:flex;flex-wrap:wrap;column-gap:.65rem;align-items:center;font-size:12px}
+.directory-loan-collateral{margin-top:10px;padding-top:6px;border-top:1px solid var(--rk-border)}
+.loan-directory [data-collateral-summary]{font-size:13px;line-height:1.5}
+.loan-directory [data-collateral-summary]>div:first-child{font-weight:600;color:var(--rk-text)}
+.borrower-quick-details{display:grid;gap:.4rem}
+.borrower-quick-detail>summary{padding:.45rem .6rem;border:1px solid var(--rk-border);border-radius:.45rem;background:var(--rk-subtle);font-size:.9rem}
+.borrower-quick-detail>form{padding:.75rem .6rem}
+.borrower-quick-detail>form>div{margin-bottom:.6rem}
+@media(max-width:767px){.directory-loan-grid{grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}.directory-loan-grid>.directory-identity{grid-column:1;grid-row:1}.loan-directory .directory-identity{gap:6px}.directory-loan-checkbox+span.directory-avatar{display:none}.directory-loan-facts{grid-column:1/-1;grid-row:2;font-size:13px;padding-top:8px}.directory-loan-actions{grid-column:2;grid-row:1;justify-self:end}.directory-results-options{gap:8px}.directory-results-options .btn{font-size:12px}.directory-selection{top:4px;padding:8px}.directory-selection .btn{font-size:12px}.directory-views .btn{font-size:12px;padding:6px 8px}.directory-page-selection .form-check-label{font-size:12px}}
+@media(max-width:767px){
+  .directory-loan-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+  .directory-register{grid-column:1/-1}
+  .directory-register-licence{display:inline;margin-inline-start:.4rem}
+}
 .app-table th{font-size:11px;letter-spacing:.4px;color:var(--rk-muted);background:var(--rk-subtle);white-space:nowrap}.app-table td,.app-table th{padding:16px}
 .app-empty{text-align:center;padding:42px 20px!important;color:var(--rk-muted)}.app-empty strong{display:block;color:var(--rk-text);margin-bottom:8px}.app-empty p{margin:0}
 .app-tabs{gap:4px}.app-tabs .nav-link{color:var(--rk-muted);font-size:13px;border-radius:7px 7px 0 0;padding:11px 13px}.app-tabs .nav-link.active{color:var(--rk-link);font-weight:600;background:var(--rk-surface)}

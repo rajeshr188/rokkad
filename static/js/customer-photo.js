@@ -122,6 +122,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 'image/jpeg', 0.9);
   });
   root.closest('form').addEventListener('submit', stopCamera);
+  const disclosure = root.closest('details');
+  disclosure?.addEventListener('toggle', () => { if (!disclosure.open) stopCamera(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); });
   window.addEventListener('pagehide', () => { stopCamera(); revokePreview(); });
   window.addEventListener('pageshow', () => { if (input.files?.length) showSelection(); });
