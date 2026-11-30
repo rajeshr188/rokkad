@@ -1955,6 +1955,14 @@ class PawnLoanRelease(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
+    @property
+    def can_print_form_h(self):
+        return (
+            self.is_full_release
+            and not getattr(self, "reversal", None)
+            and bool(self.loan.loan_number)
+        )
+
     class Meta:
         ordering = ("loan_id", "effective_date", "id")
         constraints = [

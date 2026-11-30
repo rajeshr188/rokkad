@@ -394,6 +394,11 @@ urlpatterns = [
         views.pawn_release_memo_pdf,
         name="pawn_release_memo_pdf",
     ),
+    path(
+        "internal/releases/<int:release_pk>/form-h.pdf",
+        views.pawn_form_h_pdf,
+        name="pawn_form_h_pdf",
+    ),
     path("internal/create/", views.pawn_loan_create, name="pawn_loan_create"),
     path("internal/<int:pk>/", views.pawn_loan_detail, name="pawn_loan_detail"),
     path(

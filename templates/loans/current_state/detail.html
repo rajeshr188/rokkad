@@ -209,6 +209,7 @@
         <div class="d-flex flex-wrap gap-2">
           <a class="btn btn-primary" href="{% url 'workspace_loans:pawn_release_memo_pdf' request.workspace.slug completed_release.pk %}">Open release memo</a>
           {% if completed_release_payment %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:current_state_payment_receipt' request.workspace.slug loan.pk completed_release_payment.pk %}">Open payment receipt</a>{% endif %}
+          {% include "loans/_form_h_action.html" with release=completed_release %}
         </div>
       </section>
       {% endif %}
@@ -228,7 +229,10 @@
       {% for release in releases %}
         <div class="d-flex flex-wrap gap-2 mb-2">
           <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_release_detail' request.workspace.slug release.pk %}">Release {{ release.release_number }}</a>
-          {% if release.pk != completed_release.pk %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_release_memo_pdf' request.workspace.slug release.pk %}">Release memo {{ release.release_number }}</a>{% endif %}
+          {% if release.pk != completed_release.pk %}
+            <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_release_memo_pdf' request.workspace.slug release.pk %}">Release memo {{ release.release_number }}</a>
+            {% include "loans/_form_h_action.html" %}
+          {% endif %}
         </div>
       {% endfor %}
       {% endif %}
