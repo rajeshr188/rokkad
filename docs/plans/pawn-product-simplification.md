@@ -1018,6 +1018,15 @@ diff. The local integration run passed all 75 JavaScript checks and
 draft open for exact-head hosted verification when Actions access
 is restored.
 
+The 30 November release review ran 115 Django checks on disposable PostgreSQL.
+Seven owner journeys still expected the retired release-memo button. After
+updating them to verify Form H on both detail pages and continued access to
+saved memo PDFs, all seven passed again. The other 108 passed in the initial
+run. Nineteen backup retention checks passed in a Linux container. Production
+preflight verified 12.1 GiB of free space and the existing recovery coverage.
+The smaller journal cap requires verified custody of the affected archives
+before activation.
+
 The candidate is ready for a supervised owner rehearsal. A paid pilot
 still needs an observed operator run, physical print review, statutory
 review, and recovery using a matched production-shaped database and
