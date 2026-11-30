@@ -1,12 +1,13 @@
 """Workspace collateral and immutable release browsing."""
 
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 import django_filters
 import django_tables2 as tables
 from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db.models import Q, CharField, Value, Prefetch
 from django.db.models.functions import Cast, Replace
 from django.http import Http404, QueryDict
@@ -21,12 +22,23 @@ from apps.tenant_apps.loans.access import (
 )
 from apps.tenant_apps.loans.filters import _within_storage_hierarchy
 from apps.tenant_apps.loans.models import (
+    LoanLicense,
+    LoanSeries,
     PawnCollateralItem,
     PawnCollateralPhoto,
     PawnLoan,
     PawnLoanCurrentBalance,
     PawnLoanRelease,
     PawnStorageLocation,
+)
+from apps.tenant_apps.loans.selectors.collateral_metrics import (
+    BANDS,
+    COHORTS,
+    HELD_CUSTODY,
+    METALS,
+    active_borrower_tiles,
+    collateral_portfolio,
+    held_metal_weights,
 )
 from apps.tenant_apps.loans.web.counter_navigation import (
     counter_return,
@@ -53,6 +65,21 @@ class CollateralFilter(django_filters.FilterSet):
         label="Loan status",
         empty_label="All loan statuses",
     )
+    license = django_filters.ModelChoiceFilter(
+        field_name="loan__license",
+        queryset=LoanLicense.objects.none(),
+        label="Licence",
+    )
+    series = django_filters.ModelChoiceFilter(
+        field_name="loan__series",
+        queryset=LoanSeries.objects.none(),
+    )
+    held = django_filters.ChoiceFilter(
+        choices=(("1", "Held items only"),),
+        empty_label="Any holding status",
+        method="filter_held",
+        label="Held items",
+    )
     storage = django_filters.ModelChoiceFilter(
         queryset=PawnStorageLocation.objects.none(),
         method="storage_filter",
@@ -69,6 +96,13 @@ class CollateralFilter(django_filters.FilterSet):
         self.filters["storage"].queryset = PawnStorageLocation.objects.filter(
             workspace=workspace
         )
+        self.filters["license"].queryset = LoanLicense.objects.filter(workspace=workspace)
+        self.filters["series"].queryset = LoanSeries.objects.filter(
+            workspace=workspace
+        ).select_related("license")
+
+    def filter_held(self, queryset, name, value):
+        return queryset.filter(custody_state__in=HELD_CUSTODY)
 
     def search(self, queryset, name, value):
         query = (
@@ -252,6 +286,11 @@ def _list(request, filterset, table_class, title, description, empty_message):
                 else table.empty_text
             ),
             "valid_filters": valid_filters,
+            "held_weights": (
+                held_metal_weights(queryset)
+                if isinstance(filterset, CollateralFilter) and valid_filters
+                else None
+            ),
         },
     )
 
@@ -284,6 +323,96 @@ def collateral_list(request):
         "Browse pledged items, their loan status and current custody. Weights are in grams; purity is a percentage.",
         "Collateral appears here after you record a loan with pledged items.",
     )
+
+
+class CollateralMetricsFilter(forms.Form):
+    license = forms.ModelChoiceField(
+        LoanLicense.objects.none(),
+        required=False,
+        label="Licence",
+        empty_label="All licences",
+    )
+    series = forms.ModelChoiceField(
+        LoanSeries.objects.none(), required=False, empty_label="All series"
+    )
+    metal = forms.ChoiceField(
+        choices=(("", "All collateral"), *COHORTS), required=False, label="LTV group"
+    )
+    band = forms.ChoiceField(
+        choices=(("", "All assessments"), *BANDS), required=False, widget=forms.HiddenInput
+    )
+
+    def __init__(self, data, *, workspace, borrower_view=False):
+        super().__init__(data)
+        self.fields["license"].queryset = LoanLicense.objects.filter(workspace=workspace)
+        self.fields["series"].queryset = LoanSeries.objects.filter(
+            workspace=workspace
+        ).select_related("license")
+        for name in ("license", "series", "metal"):
+            self.fields[name].widget.attrs["class"] = "form-select"
+        if borrower_view:
+            self.fields.pop("metal")
+            self.fields.pop("band")
+
+    def clean(self):
+        values = super().clean()
+        licence, series = values.get("license"), values.get("series")
+        if licence and series and series.license_id != licence.pk:
+            self.add_error("series", "Choose a series under the selected licence.")
+        return values
+
+
+@loans_workspace_required
+@require_GET
+@never_cache
+def collateral_metrics(request):
+    workspace = request.loans_workspace
+    borrower_view = request.GET.get("view") == "borrowers"
+    form = CollateralMetricsFilter(
+        request.GET, workspace=workspace, borrower_view=borrower_view
+    )
+    context = {"workspace": workspace, "form": form, "borrower_view": borrower_view}
+    if form.is_valid():
+        licence = form.cleaned_data["license"]
+        series = form.cleaned_data["series"]
+        if borrower_view:
+            tiles, more = active_borrower_tiles(
+                workspace=workspace, licence=licence, series=series
+            )
+            loan_list = reverse("workspace_slug_loan_list", args=[workspace.slug])
+            filters = {"state": "ACTIVE"}
+            if licence:
+                filters["license"] = licence.pk
+            if series:
+                filters["series"] = series.pk
+            for tile in tiles:
+                tile["url"] = loan_list + "?" + urlencode(
+                    {**filters, "borrower": tile["borrower_id"]}
+                )
+            context.update(
+                tiles=tiles, more_borrowers=more,
+                active_loans_url=loan_list + "?" + urlencode(filters),
+            )
+            return render(request, "loans/browse/collateral_metrics.html", context)
+        metal = form.cleaned_data["metal"]
+        band = form.cleaned_data["band"]
+        result = collateral_portfolio(
+            workspace=workspace, licence=licence, series=series, metal=metal
+        )
+        if band:
+            query = (
+                result["band_loans"][band].select_related("risk_snapshot").order_by("pk")
+            )
+            context["matches"] = Paginator(query, 25).get_page(request.GET.get("page"))
+            context["band_label"] = dict(BANDS)[band]
+            context["selected_band"] = band
+        context.update(
+            portfolio=result,
+            principal_rows=[
+                (label, result["principal"].get(code)) for code, label in METALS
+            ],
+        )
+    return render(request, "loans/browse/collateral_metrics.html", context)
 
 
 @loans_workspace_required
