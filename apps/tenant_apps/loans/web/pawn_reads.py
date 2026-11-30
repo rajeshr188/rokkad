@@ -139,7 +139,19 @@ def pawn_loan_list(request):
         )
     }
     amounts_date = timezone.localdate()
+    from apps.tenant_apps.loans.selectors.assessment_evidence import (
+        snapshot_coverage_usable,
+    )
+    from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
+
     for row in active_rows:
+        snapshot = getattr(row["loan"], "risk_snapshot", None)
+        row["directory_ltv"] = (
+            snapshot.ltv_ratio
+            if snapshot_is_current(snapshot, amounts_date)
+            and snapshot_coverage_usable(snapshot)
+            else None
+        )
         row["accepted_balance"] = accepted_balances.get(row["loan"].pk)
         row["display_balance"] = row["accepted_balance"]
     show_amounts = (

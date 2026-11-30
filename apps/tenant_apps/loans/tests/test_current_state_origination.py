@@ -2987,6 +2987,20 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     [row["loan"].pk for row in response.context["directory_rows"]],
                     [loan.pk] if expected else [],
                 )
+                directory = client.get(url, {"q": loan.loan_number, "amounts": "0"})
+                has_current_ltv = (
+                    value is not None and status == "CURRENT" and day == self.today
+                )
+                self.assertEqual(
+                    directory.context["directory_rows"][0]["directory_ltv"],
+                    Decimal("1.02") if has_current_ltv else None,
+                )
+                self.assertContains(
+                    directory,
+                    "<dd>102%</dd>" if has_current_ltv else "<dd>Unavailable</dd>",
+                    html=True,
+                )
+                self.assertNotContains(directory, "<dt>Register</dt>", html=True)
                 preview = client.post(
                     reverse(
                         "workspace_loans:pawn_loan_selected_action",

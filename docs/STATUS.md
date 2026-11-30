@@ -387,7 +387,8 @@ Both repaid and released the loans and matched repeat exports of the
 ticket, payment receipt and release memo byte for byte.
 
 After the owner reviewed the local candidate, the loan list grouped the
-borrower, principal, date, register and collateral for easier scanning.
+borrower, principal, date and collateral. The loan number identifies the
+register. Active rows show LTV from a usable current monitoring assessment.
 The current loan overview lets staff add a missing phone, default address
 or photo directly to the borrower record. The shortcuts use existing
 Party validation and respect Workspace permissions and write access.

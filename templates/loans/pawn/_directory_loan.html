@@ -21,7 +21,7 @@
     <dl class="directory-loan-facts">
       <div><dt>{% if loan.is_imported_closed_position %}{% translate "Original principal" %}{% else %}{% translate "Principal at entry" %}{% endif %}</dt><dd class="directory-principal">{% if loan.principal_amount != None %}₹{{ loan.principal_amount|indian_money }}{% else %}{% translate "Unknown" %}{% endif %}</dd></div>
       <div><dt>{% translate "Loan date" %}</dt><dd>{{ loan.loan_date|date:"d/m/Y"|default:"Unknown" }}</dd></div>
-      <div class="directory-register"><dt>{% translate "Register" %}</dt><dd>{{ loan.series.pawn_display_name }} <small class="directory-register-licence text-body-secondary">{% translate "Licence" %} {{ loan.license.license_number }}</small></dd></div>
+      <div><dt><abbr title="{% translate 'Loan-to-value' %}">{% translate "LTV" %}</abbr></dt><dd>{% if loan.state == 'ACTIVE' %}{% if row.directory_ltv != None %}{{ row.directory_ltv|ratio_percent:2 }}%{% else %}{% translate "Unavailable" %}{% endif %}{% else %}<span aria-label="{% translate 'Not applicable' %}">&mdash;</span>{% endif %}</dd></div>
     </dl>
     <div class="directory-loan-actions dropdown">
       <button class="btn btn-sm btn-outline-secondary dropdown-toggle directory-quick-toggle" type="button"
