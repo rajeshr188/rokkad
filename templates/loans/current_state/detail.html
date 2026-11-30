@@ -7,20 +7,21 @@
   {% translate "Back to results" as back_text %}
   {% include "loans/pawn/_loan_detail_navigation.html" with previous=series_navigation.previous following=series_navigation.next loan_detail_view="workspace_slug_loan_detail" fallback_back_text=back_text %}
   <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
-    <div>
-      <h1 class="h3 mb-1">{{ loan.loan_number }} <span class="badge text-bg-secondary align-middle fs-6">{{ loan.get_state_display }}</span></h1>
-      <p class="text-body-secondary mb-0"><a href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}">{{ loan.borrower.display_name }}</a> &middot; {{ loan.loan_date|date:"d/m/Y" }} &middot; {{ loan.series.pawn_display_name }}</p>
+    <div class="mw-100">
+      {% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id as borrower_url %}
+      {% translate "Borrower" as borrower_label %}
+      {% include "components/record_identity.html#heading" with title=loan.loan_number status=loan.get_state_display related_label=borrower_label related_name=loan.borrower.display_name related_url=borrower_url only %}
+      <p class="text-body-secondary mt-1 mb-0"><time datetime="{{ loan.loan_date|date:'Y-m-d' }}">{{ loan.loan_date|date:"d/m/Y" }}</time> &middot; {{ loan.series.pawn_display_name }}</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
       {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="btn btn-primary" href="{% counter_link '?tab=payments&action=payment#payment-action' %}">Record payment</a>{% endif %}
       {% if loan.state == 'ACTIVE' and can_close %}<a class="btn {% if can_record_payment %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% counter_link '?tab=payments&action=close#close-action' %}">{% if balance.total_due %}Collect and release{% else %}Close and release collateral{% endif %}</a>{% endif %}
       {% if loan.loan_number %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">{% if issuance_cancellation %}View original issued ticket{% else %}<i class="bi bi-printer" aria-hidden="true"></i> Print loan ticket{% endif %}</a>{% endif %}
-      {% if can_print_second_reminder %}{% include "loans/pawn/_second_reminder_action.html" with button_class="btn btn-outline-secondary" %}{% endif %}
     </div>
   </header>
   {% if issuance_cancellation %}<p class="alert alert-warning">This issuance was cancelled. No payout or pledge took place. The ticket number remains reserved. {{ issuance_cancellation.reason }}</p>{% endif %}
-  {% if loan.state == 'ACTIVE' and can_confirm_interest or can_correct_payments or releases or can_renew or loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall %}
-  <details class="mb-3">
+  {% if loan.state == 'ACTIVE' and can_confirm_interest or can_correct_payments or releases or can_renew or loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall or can_print_second_reminder %}
+  <details class="mb-3" id="loan-more-actions">
     <summary>More loan actions</summary>
     <div class="d-flex flex-wrap gap-2 mt-2">
       {% if loan.state == 'ACTIVE' and can_confirm_interest %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Edit Loan</a>{% endif %}
@@ -30,6 +31,7 @@
       <a class="btn btn-outline-secondary" href="{% counter_link '?tab=documents&action=history#change-history' %}">View changes</a>
       {% if can_renew %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:pawn_loan_renew' request.workspace.slug loan.pk %}">Renew with a top-up</a>{% endif %}
       {% if loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall %}<form method="post" target="_blank" hx-boost="false" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}">{% csrf_token %}<input type="hidden" name="loans" value="{{ loan.pk }}"><button type="submit" name="action" value="reminders" class="btn btn-outline-secondary">Print reminder</button></form>{% endif %}
+      {% if can_print_second_reminder %}{% include "loans/pawn/_second_reminder_action.html" with button_class="btn btn-outline-secondary" %}{% endif %}
     </div>
   </details>
   {% endif %}

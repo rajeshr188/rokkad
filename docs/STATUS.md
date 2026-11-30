@@ -57,6 +57,14 @@ settings. Agreement history and versioned monitoring policy remain separate.
 All 37 focused checks passed, along with both Chromium first-loan journeys,
 which verified that the selected register carried across the two screens.
 
+Current loan details now place the borrower link beside the loan number and
+put the second reminder under More loan actions. The Workspace design system
+starts with the shared record heading, existing theme and form components, and
+one HTMX search feedback component used by the Loans and Borrowers directories.
+See the [Django and HTMX component conventions](implementation/htmx-template-fragments.md).
+Nine Django checks, five JavaScript checks, and both desktop and mobile
+loan-to-release journeys passed locally.
+
 Loan setup now has direct links to loan fees and monitoring settings.
 Guided setup opens the same fee screen. It shows saved fees and supports
 revising a dated fee through the existing writer. Historical terms, fee
