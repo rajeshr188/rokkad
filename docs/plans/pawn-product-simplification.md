@@ -1032,6 +1032,12 @@ public. The foundation suite's JavaScript test lacked the focus behavior
 provided by a browser button. The annual-offer visibility test and all 69
 JavaScript checks passed locally after those corrections.
 
+The loan regressions also exposed stale counter and risk fixtures, a
+pledge-book query assertion that counted unrelated history lookups, and
+missing Hindi translations for the monitoring field groups. The correction
+and grouping checks passed on disposable PostgreSQL. The new monitoring
+scope still requires a linked amendment to change an existing policy.
+
 The candidate is ready for a supervised owner rehearsal. A paid pilot
 still needs an observed operator run, physical print review, statutory
 review, and recovery using a matched production-shaped database and

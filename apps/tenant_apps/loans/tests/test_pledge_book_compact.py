@@ -238,7 +238,10 @@ class CompactPledgeBookTests(fixtures.PledgeBookTests):
             rows = list(pledge_book_report(**self.report_options()).entries)
         self.assertEqual(len(rows), 25)
         histories = [
-            row for row in queries if 'FROM "loans_loanchangelog"' in row["sql"]
+            row
+            for row in queries
+            if row["sql"].startswith('SELECT "loans_loanchangelog"."id",')
+            and "\"event_kind\" = 'COLLATERAL_CORRECTED'" in row["sql"]
         ]
         self.assertEqual(len(histories), 1)
         self.assertLess(len(queries), 25)
@@ -263,7 +266,10 @@ class CompactPledgeBookTests(fixtures.PledgeBookTests):
         self.assertEqual(rows[-1]["number"], "00102")
         self.assertEqual(len({row["loan_id"] for row in rows}), 102)
         histories = [
-            row for row in queries if 'FROM "loans_loanchangelog"' in row["sql"]
+            row
+            for row in queries
+            if row["sql"].startswith('SELECT "loans_loanchangelog"."id",')
+            and "\"event_kind\" = 'COLLATERAL_CORRECTED'" in row["sql"]
         ]
         self.assertEqual(len(histories), 2)
 

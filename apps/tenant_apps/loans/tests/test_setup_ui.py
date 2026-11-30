@@ -888,7 +888,8 @@ class LoansSetupUiTests(WorkspaceTestCase):
         monitoring = self.tenant_get(
             reverse("loans:pawn_economics_setup") + "?section=monitoring"
         )
-        self.assertContains(monitoring, "गिरवी का जोखिम और साक्ष्य की उम्र")
+        self.assertContains(monitoring, "गिरवी का मूल्य और एलटीवी की चेतावनियाँ")
+        self.assertContains(monitoring, "समय, साक्ष्य की उम्र और नीति का संस्करण")
         self.assertContains(page, "मासिक ब्याज और सामान्य अवधि")
         self.assertContains(page, f'value="{timezone.localdate().isoformat()}"')
 
