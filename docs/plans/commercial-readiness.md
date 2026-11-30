@@ -225,11 +225,19 @@ for each task.
 | Start from an empty workspace and issue a first loan | Setup and first issue times, licence and series chosen, ticket number and print legibility |
 | Find a returning borrower and issue another loan | Search and issue times, failed attempts and confirmation that the existing borrower was used |
 | Record an eligible earlier ticket | Original number preserved, live counter unchanged and clear explanation for a rejected ticket |
-| Collect payment and return collateral | Effective dates, receipt and release memo, custody state and matching register totals |
+| Collect payment and return collateral | Effective dates, payment receipt and Form H, custody state and matching register totals |
 
 Run the owner setup and counter tasks on supported desktop and mobile
 browsers. Retain print results from a physical printer. Compare findings with
 the automated synthetic baseline and triage any blocker before enrollment.
+
+For JCL, JSK and Lakshmi, record the workspace, licence and series, paper stock
+and printer settings beside the ticket and Form H samples. Reconcile a compact
+Form E PDF against the paper register for the same licence, series and dates
+using the entry count, principal and the sampled release. Record who handles
+paper signing, filing and notice service at each branch and where they retain
+that evidence. Keep the completed records in the approved private evidence
+location.
 
 ### Recovery and rollback rehearsal record
 

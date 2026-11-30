@@ -7,6 +7,30 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Counter Home and pilot verification (30 November 2026)
+
+Home now opens with borrower and loan search, New loan, Release pledge and
+links to the due and overdue worklists. The full queues, business overview,
+loan health and portfolio metrics load on selection. With 500 synthetic
+active loans, the local median was 53 SQL queries and 58 ms for Home.
+The previous owner and staff landing routes, including their deferred
+sections, took 102 queries and 239 ms and 96 queries and 184 ms respectively.
+
+The combined local regression check covered Form E, statutory notices,
+directory actions, dashboard views, ticket printing and the mobile and
+desktop payment-to-release journey with Form H. The dashboard browser
+check passed on rerun after narrowing its locator to the Home worklists.
+Port 8017 serves this working checkout and the isolated review database.
+The restored Form E selection returned a valid PDF and portfolio navigation
+and the borrower treemap passed desktop and phone checks.
+
+For this candidate the isolated preview contains fictional loans and a JCL
+workspace with no active loans. Populated isolated copies of JCL, JSK and
+Lakshmi are still needed for workspace-specific verification. The pilot
+review still needs an observed operator session, physical print and paper
+reconciliation evidence, and a matched database and private-media restore.
+See the [operator and recovery rehearsal records](plans/commercial-readiness.md#operator-rehearsal-record).
+
 ## Pawn product simplification (29 November 2026)
 
 The [simplification roadmap](plans/pawn-product-simplification.md) is active.
