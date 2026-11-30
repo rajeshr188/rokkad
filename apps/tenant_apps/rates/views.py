@@ -24,7 +24,15 @@ from .services import record_quote, withdraw_quote, confirm_quote_unchanged
 @never_cache
 def get_latest_rate(request):
     summary = get_workspace_rate_dashboard_summary()
-    latest_rates = [quote for quote in (summary["gold_rate"], summary["silver_rate"], summary["bronze_rate"]) if quote]
+    latest_rates = [
+        quote
+        for quote in (
+            summary["gold_rate"],
+            summary["silver_rate"],
+            summary["bronze_rate"],
+        )
+        if quote
+    ]
 
     rates = []
     for rate in latest_rates:
@@ -85,12 +93,18 @@ def rate_list(request):
 @require_POST
 def rate_confirm_unchanged(request, pk):
     try:
-        quote = confirm_quote_unchanged(workspace=request.workspace, actor=request.user, quote_id=pk)
+        quote = confirm_quote_unchanged(
+            workspace=request.workspace, actor=request.user, quote_id=pk
+        )
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
     else:
-        messages.success(request, f"{quote.metal} price is ready for today. The quote retains its recorded user and time.")
+        messages.success(
+            request,
+            f"{quote.metal} price is ready for today. The quote retains its recorded user and time.",
+        )
     return redirect("workspace_rates:rate_list", workspace_slug=request.workspace.slug)
+
 
 @rate_action_required("view")
 @never_cache
@@ -106,11 +120,19 @@ def rate_create(request):
         form = RateForm(request.POST)
         if form.is_valid():
             try:
-                rate = record_quote(workspace=request.workspace, actor=request.user, values=form.cleaned_data)
+                rate = record_quote(
+                    workspace=request.workspace,
+                    actor=request.user,
+                    values=form.cleaned_data,
+                )
             except ValidationError as exc:
                 form.add_error(None, " ".join(exc.messages))
             else:
-                return setup_saved_redirect(request, step="terms") or redirect("workspace_rates:rate_detail", workspace_slug=request.workspace.slug, pk=rate.pk)
+                return setup_saved_redirect(request, step="terms") or redirect(
+                    "workspace_rates:rate_detail",
+                    workspace_slug=request.workspace.slug,
+                    pk=rate.pk,
+                )
     else:
         metal = request.GET.get("metal")
         initial = {}
@@ -135,11 +157,20 @@ def rate_update(request, pk):
         form = RateForm(request.POST, instance=rate)
         if form.is_valid():
             try:
-                rate = record_quote(workspace=request.workspace, actor=request.user, values=form.cleaned_data, supersedes_id=pk)
+                rate = record_quote(
+                    workspace=request.workspace,
+                    actor=request.user,
+                    values=form.cleaned_data,
+                    supersedes_id=pk,
+                )
             except ValidationError as exc:
                 form.add_error(None, " ".join(exc.messages))
             else:
-                return redirect("workspace_rates:rate_detail", workspace_slug=request.workspace.slug, pk=rate.pk)
+                return redirect(
+                    "workspace_rates:rate_detail",
+                    workspace_slug=request.workspace.slug,
+                    pk=rate.pk,
+                )
     else:
         form = RateForm(instance=rate)
     return render(
@@ -156,12 +187,23 @@ def rate_delete(request, pk):
     form = RateWithdrawalForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         try:
-            withdrawal = withdraw_quote(workspace=request.workspace, actor=request.user, quote_id=pk, reason=form.cleaned_data["reason"])
+            withdrawal = withdraw_quote(
+                workspace=request.workspace,
+                actor=request.user,
+                quote_id=pk,
+                reason=form.cleaned_data["reason"],
+            )
         except ValidationError as exc:
             form.add_error(None, " ".join(exc.messages))
         else:
-            return redirect("workspace_rates:rate_detail", workspace_slug=request.workspace.slug, pk=withdrawal.pk)
-    return render(request, "rates/rate_confirm_delete.html", {"rate": rate, "form": form})
+            return redirect(
+                "workspace_rates:rate_detail",
+                workspace_slug=request.workspace.slug,
+                pk=withdrawal.pk,
+            )
+    return render(
+        request, "rates/rate_confirm_delete.html", {"rate": rate, "form": form}
+    )
 
 
 @rate_action_required("view")
@@ -185,7 +227,18 @@ def ratesource_create(request):
         form = RateSourceForm(request.POST)
         if form.is_valid():
             ratesource = form.save()
-            return redirect(setup_link(request, reverse("workspace_rates:ratesource_detail", kwargs={"workspace_slug": request.workspace.slug, "pk": ratesource.pk})))
+            return redirect(
+                setup_link(
+                    request,
+                    reverse(
+                        "workspace_rates:ratesource_detail",
+                        kwargs={
+                            "workspace_slug": request.workspace.slug,
+                            "pk": ratesource.pk,
+                        },
+                    ),
+                )
+            )
     else:
         form = RateSourceForm()
     return render(request, "rates/ratesource_form.html", {"form": form})
@@ -199,7 +252,18 @@ def ratesource_update(request, pk):
         form = RateSourceForm(request.POST, instance=ratesource)
         if form.is_valid():
             ratesource = form.save()
-            return redirect(setup_link(request, reverse("workspace_rates:ratesource_detail", kwargs={"workspace_slug": request.workspace.slug, "pk": ratesource.pk})))
+            return redirect(
+                setup_link(
+                    request,
+                    reverse(
+                        "workspace_rates:ratesource_detail",
+                        kwargs={
+                            "workspace_slug": request.workspace.slug,
+                            "pk": ratesource.pk,
+                        },
+                    ),
+                )
+            )
     else:
         form = RateSourceForm(instance=ratesource)
     return render(request, "rates/ratesource_form.html", {"form": form})
@@ -216,7 +280,11 @@ def ratesource_delete(request, pk):
         except ProtectedError:
             error = "This source has recorded quotes and must remain in history. Its quotes cannot be deleted with the source."
         else:
-            return redirect("workspace_rates:ratesource_list", workspace_slug=request.workspace.slug)
+            return redirect(
+                "workspace_rates:ratesource_list", workspace_slug=request.workspace.slug
+            )
     return render(
-        request, "rates/ratesource_confirm_delete.html", {"ratesource": ratesource, "error": error}
+        request,
+        "rates/ratesource_confirm_delete.html",
+        {"ratesource": ratesource, "error": error},
     )

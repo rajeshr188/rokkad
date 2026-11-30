@@ -13,7 +13,14 @@ from apps.tenant_apps.rates.models import Rate, RateSource
 from apps.tenant_apps.rates.services import record_quote
 
 
-@override_settings(STORAGES={"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"}, "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
+@override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
+    }
+)
 class RateReferenceUiTests(WorkspaceTestCase):
     @classmethod
     def get_test_schema_name(cls):
@@ -21,37 +28,61 @@ class RateReferenceUiTests(WorkspaceTestCase):
 
     @classmethod
     def setup_tenant(cls, tenant):
-        cls.owner = get_user_model().objects.create_user(username="rate-reference-owner")
+        cls.owner = get_user_model().objects.create_user(
+            username="rate-reference-owner"
+        )
         tenant.owner = tenant.creator = cls.owner
         tenant.name = "Rate reference"
         tenant.save()
-        Membership.objects.create(company=tenant, user=cls.owner, role=Role.objects.get_or_create(name="Owner")[0])
+        Membership.objects.create(
+            company=tenant,
+            user=cls.owner,
+            role=Role.objects.get_or_create(name="Owner")[0],
+        )
 
     def setUp(self):
         self.start_active_trial()
         self.client = self.make_workspace_client()
         self.client.force_login(self.owner)
         self.source = RateSource.objects.create(name="Market <North>", location="Local")
-        self.quote = record_quote(workspace=self.tenant, actor=self.owner, values={
-            "rate_source": self.source, "metal": "Gold", "currency": "INR", "purity": "24k",
-            "buying_rate": "7000", "selling_rate": "7100", "effective_at": timezone.now() - timedelta(days=1),
-        })
+        self.quote = record_quote(
+            workspace=self.tenant,
+            actor=self.owner,
+            values={
+                "rate_source": self.source,
+                "metal": "Gold",
+                "currency": "INR",
+                "purity": "24k",
+                "buying_rate": "7000",
+                "selling_rate": "7100",
+                "effective_at": timezone.now() - timedelta(days=1),
+            },
+        )
 
     def url(self, name, **kwargs):
-        return reverse("workspace_rates:" + name, kwargs={"workspace_slug": self.tenant.slug, **kwargs})
+        return reverse(
+            "workspace_rates:" + name,
+            kwargs={"workspace_slug": self.tenant.slug, **kwargs},
+        )
 
     def test_search_uses_quote_snapshot_and_fragment_contract(self):
         self.source.name = "Renamed"
         self.source.save()
         url = self.url("rate_list")
         headers = {"HX-Request": "true", "HX-Target": "reference-results"}
-        response = self.client.get(url, {"q": "North", "metal": "Gold"}, headers=headers)
+        response = self.client.get(
+            url, {"q": "North", "metal": "Gold"}, headers=headers
+        )
         self.assertContains(response, "Market &lt;North&gt;")
         self.assertNotContains(response, "<html")
         self.assertEqual(response["X-Rokkad-Fragment"], "reference-results")
         self.assertIn("no-store", response["Cache-Control"])
         self.assertIn("HX-Target", response["Vary"])
-        for extra in ({"HX-History-Restore-Request": "true"}, {"HX-Boosted": "true"}, {"HX-Target": "other"}):
+        for extra in (
+            {"HX-History-Restore-Request": "true"},
+            {"HX-Boosted": "true"},
+            {"HX-Target": "other"},
+        ):
             full = self.client.get(url, headers={**headers, **extra})
             self.assertContains(full, "<html")
             self.assertNotIn("X-Rokkad-Fragment", full)
@@ -91,12 +122,23 @@ class RateReferenceUiTests(WorkspaceTestCase):
 
     def test_paging_preserves_filters(self):
         for number in range(26):
-            record_quote(workspace=self.tenant, actor=self.owner, values={
-                "rate_source": self.source, "metal": "Silver", "currency": "INR", "purity": "24k",
-                "buying_rate": "90", "selling_rate": "95", "reason": "Paging",
-                "effective_at": timezone.now() - timedelta(minutes=number),
-            })
-        response = self.client.get(self.url("rate_list"), {"q": "Paging", "metal": "Silver", "page": 2})
+            record_quote(
+                workspace=self.tenant,
+                actor=self.owner,
+                values={
+                    "rate_source": self.source,
+                    "metal": "Silver",
+                    "currency": "INR",
+                    "purity": "24k",
+                    "buying_rate": "90",
+                    "selling_rate": "95",
+                    "reason": "Paging",
+                    "effective_at": timezone.now() - timedelta(minutes=number),
+                },
+            )
+        response = self.client.get(
+            self.url("rate_list"), {"q": "Paging", "metal": "Silver", "page": 2}
+        )
         self.assertEqual(len(response.context["rates"]), 1)
         self.assertEqual(response.context["page_obj"].paginator.count, 26)
         self.assertContains(response, "metal=Silver")
@@ -113,9 +155,14 @@ class RateReferenceUiTests(WorkspaceTestCase):
 
     def test_forms_and_history_render_in_hindi(self):
         self.client.cookies["django_language"] = "hi"
-        for name, kwargs in [("rate_create", {}), ("rate_update", {"pk": self.quote.pk}),
-                             ("rate_detail", {"pk": self.quote.pk}), ("ratesource_create", {}),
-                             ("ratesource_detail", {"pk": self.source.pk}), ("ratesource_list", {})]:
+        for name, kwargs in [
+            ("rate_create", {}),
+            ("rate_update", {"pk": self.quote.pk}),
+            ("rate_detail", {"pk": self.quote.pk}),
+            ("ratesource_create", {}),
+            ("ratesource_detail", {"pk": self.source.pk}),
+            ("ratesource_list", {}),
+        ]:
             with self.subTest(name=name):
                 response = self.client.get(self.url(name, **kwargs))
                 self.assertEqual(response.status_code, 200)

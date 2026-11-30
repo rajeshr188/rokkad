@@ -289,11 +289,16 @@ def _loan_ticket_response(request, pk, *, preview=False):
         payload = payload or PawnLoanDocumentProjectionBuilder.loan_ticket(loan)
         if preview:
             pdf = render_loan_ticket_preview(
-                loan=loan, payload=payload, actor=request.user,
-                address_id=request.GET.get("address"), recorded=recorded,
+                loan=loan,
+                payload=payload,
+                actor=request.user,
+                address_id=request.GET.get("address"),
+                recorded=recorded,
             )
             response = HttpResponse(pdf, content_type="application/pdf")
-            response["Content-Disposition"] = f'inline; filename="preview-{payload.file_name}"'
+            response["Content-Disposition"] = (
+                f'inline; filename="preview-{payload.file_name}"'
+            )
             return response
         response = _configurable_document_response(
             request,

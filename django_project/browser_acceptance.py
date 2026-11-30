@@ -1334,7 +1334,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(result).to_be_visible()
                 page.goto(completed_url)
                 page.get_by_role("link", name=re.compile(r"^Release (?!memo )")).click()
-                expect(page.get_by_role("link", name="Print Form H")).to_have_attribute("href", form_h_url)
+                expect(page.get_by_role("link", name="Print Form H")).to_have_attribute(
+                    "href", form_h_url
+                )
                 page.get_by_role("link", name="Correct a mistaken release").click()
                 expect(
                     page.get_by_role("heading", name="After correction")
@@ -2037,10 +2039,14 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         capture("rate-entry")
                         page.get_by_role("button", name="Save Rate", exact=True).click()
                         expect(page.locator("h1")).to_contain_text("Gold")
-                        prices = page.get_by_role("region", name="Metal buying prices", exact=True)
+                        prices = page.get_by_role(
+                            "region", name="Metal buying prices", exact=True
+                        )
                         expect(prices).to_contain_text("₹7,000/g")
                         prices.get_by_role("link", name="Update prices").click()
-                        expect(page.get_by_role("heading", name="Daily buying prices")).to_be_visible()
+                        expect(
+                            page.get_by_role("heading", name="Daily buying prices")
+                        ).to_be_visible()
                         page.get_by_role("link", name="Enter new Gold price").click()
                         expect(page.locator('[name="metal"]')).to_have_value("Gold")
                         expect(buying_rate).to_have_value("")
@@ -2501,7 +2507,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                             ).first
                         ).to_be_visible()
                         capture("closed")
-                        expect(page.get_by_role("link", name="Print Form H").first).to_be_visible()
+                        expect(
+                            page.get_by_role("link", name="Print Form H").first
+                        ).to_be_visible()
                         for label, name in (
                             ("Loan ticket PDF", "ticket"),
                             ("Receipt PDF", "receipt"),

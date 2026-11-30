@@ -1553,8 +1553,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                         self.assertEqual(len(document), 1)
                         printed = " ".join(document[0].get_text().split())
                     for value in (
-                        "Form H", release.release_number, loan.loan_number,
-                        loan.license.license_number, "Signature of pawnbroker or agent",
+                        "Form H",
+                        release.release_number,
+                        loan.loan_number,
+                        loan.license.license_number,
+                        "Signature of pawnbroker or agent",
                     ):
                         self.assertIn(value, printed)
                     if paid_before_release:
@@ -6023,12 +6026,24 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(final_payment.payment_date, self.today)
         created.refresh_from_db()
         self.assertEqual(created.total_due, 0)
-        self.assertContains(detail, f"Release memo {release.release_number}")
+        release_detail = client.get(
+            reverse(
+                "workspace_loans:pawn_release_detail",
+                args=[self.tenant.slug, release.pk],
+            )
+        )
+        self.assertContains(release_detail, f"Release {release.release_number}")
+        form_h_url = reverse(
+            "workspace_loans:pawn_form_h_pdf", args=[self.tenant.slug, release.pk]
+        )
+        self.assertContains(detail, form_h_url)
+        self.assertContains(release_detail, form_h_url)
         release_url = reverse(
             "workspace_loans:pawn_release_memo_pdf",
             kwargs={"workspace_slug": self.tenant.slug, "release_pk": release.pk},
         )
-        self.assertContains(detail, release_url)
+        self.assertNotContains(detail, release_url)
+        self.assertNotContains(release_detail, release_url)
         memo = client.get(release_url)
         self.assertEqual(memo.status_code, 200)
         self.assertEqual(memo["Content-Type"], "application/pdf")

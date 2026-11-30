@@ -119,9 +119,15 @@ def get_latest_commodity_valuation_rate(
     next_effective_at = None
     if include_next_effective_at:
         if not isinstance(as_of, datetime) or timezone.is_naive(as_of):
-            raise ValueError("Scheduled quote lookup requires an aware assessment instant.")
-        next_effective_at = (rates.filter(effective_at__gt=as_of)
-            .order_by("effective_at").values_list("effective_at", flat=True).first())
+            raise ValueError(
+                "Scheduled quote lookup requires an aware assessment instant."
+            )
+        next_effective_at = (
+            rates.filter(effective_at__gt=as_of)
+            .order_by("effective_at")
+            .values_list("effective_at", flat=True)
+            .first()
+        )
     if isinstance(as_of, datetime):
         rates = rates.filter(effective_at__lte=as_of)
     else:
