@@ -19,12 +19,13 @@ sharing; it does not replace the prescribed catalogue or authorize a sale.
 The in-workspace staff reference is available from **Workspace settings > Statutory
 workflow guide**, **Reports > Statutory forms & notices**, and **Staff workflow
 guide** on each statutory auction notice screen. It includes the steps below,
-returned-post handling, corrections, attachments and the available/planned form scope.
+returned-post handling, corrections, attachments and current form coverage.
 
-Use **Reports → Statutory forms & notices** for the scope guide. On the loan's
-Auction recovery section, a Workspace administrator opens **Statutory notice &
-readiness**. Preparing a new auction leads there directly. Staff without Workspace
-administration permission cannot issue, alter handling or download these records.
+Use **Reports → Statutory forms & notices** for the scope guide. On the
+current loan page, a Workspace administrator opens **Auction → Notice and
+readiness** for an existing auction. **Prepare auction** leads to the notice
+screen directly when saved. Staff without Workspace administration permission
+cannot issue, alter handling or download these records.
 
 1. Enter/check the licensed business details, pawner's last-known address, approved
    auctioneer, approval reference, sale time/place and the loan's catalogue particulars.
@@ -61,8 +62,9 @@ only relevant evidence. Files are private and retained; they cannot be overwritt
 or deleted through this workflow. Original print files do not contain later handwritten
 signatures unless a signed scan is separately attached.
 
-Courtesy email/WhatsApp reminders remain independent. A digital Sent state, a PDF
-download or an old Notifications Posted marker never establishes statutory service.
+Courtesy email/WhatsApp reminders and the printable Tamil second reminder remain
+independent. A digital Sent state, a PDF download or an old Notifications
+Posted marker never establishes statutory service.
 The new workflow records an administrator's review, not legal certification or
 permission from a government authority. Its first catalogue has English headings;
 review applicable language, current amendments and local directions before use.
