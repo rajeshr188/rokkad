@@ -1037,6 +1037,9 @@ pledge-book query assertion that counted unrelated history lookups, and
 missing Hindi translations for the monitoring field groups. The correction
 and grouping checks passed on disposable PostgreSQL. The new monitoring
 scope still requires a linked amendment to change an existing policy.
+The first-use monitoring form also states which settings apply to existing
+loans and which set new lending terms. Its open-state and Hindi setup checks
+both passed locally.
 
 The candidate is ready for a supervised owner rehearsal. A paid pilot
 still needs an observed operator run, physical print review, statutory

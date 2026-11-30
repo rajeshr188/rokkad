@@ -160,11 +160,16 @@ class SetupExperienceTests(WorkspaceTestCase):
         response = self.client.get(
             self.url("pawn_economics_setup"), {"section": "monitoring"}
         )
-        self.assertContains(response, "not permission to lend more money")
+        self.assertContains(
+            response,
+            "Monitoring settings control collateral valuation and warnings for existing loans. Lending rules set terms for new loans.",
+        )
         self.assertContains(
             response, 'id="monitoring-policy" class="card card-body mb-3" open>'
         )
-        self.assertFalse(m.LoanMonitoringPolicy.objects.exists())
+        self.assertFalse(
+            m.LoanMonitoringPolicy.objects.filter(workspace=self.tenant).exists()
+        )
 
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
