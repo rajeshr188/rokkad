@@ -863,12 +863,14 @@ first page found the same printed number and visible signature spaces.
 The retained comparison checked stored hashes. Physical printing and
 reading the corresponding private-media bytes are still open.
 
-The [owner preview on port 8017](http://127.0.0.1:8017/) serves the local
-ticket-preview checkpoint `759cb89f` on the isolated owner-review database.
+The [owner preview on port 8017](http://127.0.0.1:8017/) serves the deployed
+source `d7292de3` on the isolated owner-review database.
 On 30 November the local database was restored from the saved review dump,
 upgraded through Loans `0133` and checked under its restricted role. The
 fictional loan list, loan detail and release list returned HTTP 200 with an
-authenticated review session. Earlier authenticated checks on
+authenticated review session on the deployed revision. The completed
+[sample Form H](http://127.0.0.1:8017/w/current-state-origination/loans/internal/releases/2/form-h.pdf)
+also returned a PDF after sign-in. Earlier authenticated checks on
 `423ef14c` opened the fictional loan and verified the register prompt for an
 old link. Production serves `d7292de3`. Use the local review account for any
 practice operation that saves a record.
