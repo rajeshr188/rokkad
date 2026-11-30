@@ -1484,8 +1484,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             args=[self.tenant.slug, "cash_daybook", "csv"],
         )
         next_month = (self.today.replace(day=28) + timedelta(days=4)).replace(day=1)
-        for paid_before_release in (False, True):
-            with self.subTest(paid_before_release=paid_before_release):
+        for paid_before_release, payer in (
+            (False, "Fictional payer"),
+            (False, ""),
+            (True, "Fictional payer"),
+        ):
+            with self.subTest(paid_before_release=paid_before_release, payer=payer):
                 loan = originate_current_state_loan(self.command(), actor=self.actor)
                 if paid_before_release:
                     record_current_state_payment(
@@ -1511,7 +1515,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                             loan.collateral_items.all()
                         ),
                         confirmed_borrower_id=loan.borrower_id,
-                        paid_by="Fictional payer",
+                        paid_by=payer,
                     ).release
                     detail = client.get(
                         reverse(
@@ -1568,9 +1572,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                         )
                         self.assertNotContains(detail, "Open payment receipt PDF")
                     else:
-                        self.assertIn("Fictional payer", printed)
                         self.assertIn("500 00", printed)
-                        self.assertContains(detail, "Paid by Fictional payer")
+                        if payer:
+                            self.assertIn(payer, printed)
+                            self.assertNotIn("Payer unrecorded", printed)
+                            self.assertContains(detail, f"Paid by {payer}")
+                        else:
+                            self.assertNotIn("Fictional payer", printed)
+                            self.assertIn(
+                                "Payer unrecorded. Verify before completing.", printed
+                            )
                         payment = loan.current_state_payments.get()
                         receipt_url = reverse(
                             "workspace_loans:current_state_payment_receipt",

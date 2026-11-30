@@ -57,7 +57,7 @@ applicable stamping with the qualified reviewer.
 | Particular | Evidence and fallback |
 | --- | --- |
 | Date | Use the linked payment's business date for cash received and the release's recorded effective date for handover. Confirm the date called for on the operative receipt. |
-| Person paying | Use the saved payer on a matching payment. Ask for the original receipt when the payer is missing. The borrower and collector identify separate roles. |
+| Person paying | Use the saved payer on a matching payment. If the payer is unrecorded, verify the identity from the original payment evidence before completing the blank field. The borrower and collector identify separate roles. |
 | Pledge identity | Use the printed loan number from the original ticket and its licence and register context. Use the release number to find the supporting handover. |
 | Principal, interest and total | Use confirmed payment allocations and check other receipts for the same pledge. Settlement figures alone are insufficient for an unconfirmed paper collection, void or corrected mistaken closure. |
 | Signature, stamping and delivery | Obtain the actual signature and follow the applicable branch procedure. A printable copy or saved release record supplies evidence for review. |

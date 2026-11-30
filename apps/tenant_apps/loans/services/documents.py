@@ -129,7 +129,7 @@ class PawnLoanDocumentService:
                 "Amounts include fractions of a paise. Review the supporting receipt."
             )
         else:
-            note = "Complete payer from the supporting receipt." if not payer else ""
+            note = "Payer unrecorded. Verify before completing." if not payer else ""
         amounts = [("Amount of Loan Rs.", principal), ("Interest Rs.", interest)]
         if fees:
             amounts.append(("Fees Rs.", fees))
