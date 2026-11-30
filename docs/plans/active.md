@@ -18,8 +18,10 @@ Open the primary `rokkad` folder in VS Code. The primary checkout uses
 `main`. PR #65 merged at `5a5c2030`; production serves the tested source
 `d7292de3` with Loans migration `0133`. The [owner preview on port 8017](http://127.0.0.1:8017/)
 continues to serve the earlier local ticket-preview checkpoint at `759cb89f`.
-Port 8016 serves the recovery comparison. `git branch --show-current`
-confirms the branch in the open terminal.
+On 30 November, port 8017's missing review database was rebuilt from the
+saved local review dump. The fictional loan list, loan detail and release
+list passed authenticated checks. Port 8016 retains the recovery comparison
+configuration. `git branch --show-current` confirms the open branch.
 
 | Ref or checkout | Current purpose |
 | --- | --- |
