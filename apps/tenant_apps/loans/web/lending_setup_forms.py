@@ -5,7 +5,7 @@ from django import forms
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from apps.tenant_apps.loans.models import LoanLicense, LoanSeries
+from apps.tenant_apps.loans.models import LoanLicense, LoanMonitoringPolicy, LoanSeries
 from apps.tenant_apps.loans.services.current_lending_settings import SETTING_FIELDS
 from .economic_forms import PawnEconomicConfigurationForm, GroupedPolicyForm
 
@@ -133,6 +133,10 @@ class CurrentLendingDefaultsForm(forms.Form):
         "silver_monthly_interest_rate": _("Enter 2 for 2% per month."),
         "bronze_monthly_interest_rate": _("Enter 2 for 2% per month."),
         "default_tenure_months": _("Suggested tenure for new loans, in months."),
+        "maximum_ltv_ratio": _("Enter 0.80 for 80% of the collateral value."),
+        "valuation_method": _(
+            "Calculate metal value from net weight, purity and the buying price. Choose an appraisal method when staff appraisal is required."
+        ),
         "partial_month_method": _("Choose how to charge interest for part of a month."),
     }
     current_labels = {
@@ -140,7 +144,8 @@ class CurrentLendingDefaultsForm(forms.Form):
         "silver_monthly_interest_rate": _("Silver monthly interest (%)"),
         "bronze_monthly_interest_rate": _("Bronze monthly interest (%)"),
         "default_tenure_months": _("Standard tenure (months)"),
-        "maximum_ltv_ratio": _("Maximum loan-to-value ratio"),
+        "maximum_ltv_ratio": _("Standard lending LTV"),
+        "valuation_method": _("Lending valuation method"),
         "advance_interest_periods": _("Months of interest collected upfront"),
     }
 
@@ -161,6 +166,9 @@ class CurrentLendingDefaultsForm(forms.Form):
                 )
             else:
                 field = deepcopy(PawnEconomicConfigurationForm.base_fields[name])
+            if name == "valuation_method":
+                labels = dict(LoanMonitoringPolicy.ValuationBasis.choices)
+                field.choices = [(key, labels[key]) for key, _label in field.choices]
             if isinstance(field, forms.ChoiceField):
                 empty_label = "Inherit" if can_inherit else "Select a value"
                 field.choices = [("", empty_label), *field.choices]

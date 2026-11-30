@@ -48,6 +48,15 @@ slab and compounding fields shown for the relevant calculation method.
 All 28 targeted PostgreSQL and Chromium checks passed, including the
 individual override reset and the desktop and mobile first-loan journeys.
 
+New loan defaults and existing loan monitoring now show the rules in effect
+for the same selected scope. The summary distinguishes the lending LTV from
+the monitoring warning levels and identifies where each value comes from.
+Routine monitoring edits show valuation and warning settings first. Timing,
+evidence age and version controls remain available under More monitoring
+settings. Agreement history and versioned monitoring policy remain separate.
+All 37 focused checks passed, along with both Chromium first-loan journeys,
+which verified that the selected register carried across the two screens.
+
 Loan setup now has direct links to loan fees and monitoring settings.
 Guided setup opens the same fee screen. It shows saved fees and supports
 revising a dated fee through the existing writer. Historical terms, fee
