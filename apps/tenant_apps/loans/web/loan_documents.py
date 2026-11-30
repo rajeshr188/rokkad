@@ -4,7 +4,7 @@ import hashlib
 from types import SimpleNamespace
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_GET
 
@@ -412,6 +412,29 @@ def current_state_payment_receipt_pdf(request, pk, payment_pk):
     except (ValueError, ValidationError, DocumentLayoutServiceError) as exc:
         return HttpResponse(str(exc), status=409, content_type="text/plain")
     return _issued_document_response(result.issue, payload)
+
+
+@loans_workspace_required
+@require_GET
+def pawn_form_h_pdf(request, release_pk):
+    release = get_object_or_404(
+        PawnLoanRelease.objects.select_related(
+            "loan__license",
+            "loan__license_revision",
+            "loan__workspace",
+            "loan_event",
+            "reversal",
+        ),
+        pk=release_pk,
+        workspace=request.loans_workspace,
+    )
+    if not release.can_print_form_h:
+        raise Http404("Form H is available for completed full redemptions.")
+    response = PawnLoanDocumentService.build_pdf_response(
+        PawnLoanDocumentService.render_form_h(release)
+    )
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 @loans_workspace_required

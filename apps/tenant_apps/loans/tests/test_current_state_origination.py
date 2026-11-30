@@ -1443,6 +1443,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from copy import copy
         from dataclasses import replace
 
+        import fitz
+
         from apps.tenant_apps.loans.selectors.business_overview import (
             get_daily_counter_activity,
         )
@@ -1494,12 +1496,45 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                         )
                     )
                     self.assertContains(detail, "Records for the redemption receipt")
+                    form_h_url = reverse(
+                        "workspace_loans:pawn_form_h_pdf",
+                        args=[self.tenant.slug, release.pk],
+                    )
+                    self.assertContains(detail, form_h_url)
+                    loan_url = reverse(
+                        "workspace_loans:current_state_detail",
+                        args=[self.tenant.slug, loan.pk],
+                    )
+                    self.assertContains(
+                        client.get(loan_url, {"tab": "documents", "release": release.pk}),
+                        form_h_url,
+                        count=1,
+                    )
+                    self.assertContains(
+                        client.get(loan_url, {"tab": "documents"}), form_h_url, count=1
+                    )
+                    form_h = client.get(form_h_url)
+                    self.assertEqual(form_h.status_code, 200)
+                    self.assertEqual(form_h["Cache-Control"], "private, no-store")
+                    self.assertEqual(client.post(form_h_url).status_code, 405)
+                    with fitz.open(stream=form_h.content, filetype="pdf") as document:
+                        self.assertEqual(len(document), 1)
+                        printed = " ".join(document[0].get_text().split())
+                    for value in (
+                        "Form H", release.release_number, loan.loan_number,
+                        loan.license.license_number, "Signature of pawnbroker or agent",
+                    ):
+                        self.assertIn(value, printed)
                     if paid_before_release:
+                        self.assertIn("No payment recorded at handover.", printed)
+                        self.assertNotIn("Fictional payer", printed)
                         self.assertContains(
                             detail, "No new payment was recorded at handover"
                         )
                         self.assertNotContains(detail, "Open payment receipt PDF")
                     else:
+                        self.assertIn("Fictional payer", printed)
+                        self.assertIn("500 00", printed)
                         self.assertContains(detail, "Paid by Fictional payer")
                         payment = loan.current_state_payments.get()
                         receipt_url = reverse(
@@ -1724,6 +1759,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 )
                 self.assertRedirects(client.post(url, data), detail_url)
                 self.assertRedirects(client.post(url, data), detail_url)
+                form_h_url = reverse("workspace_loans:pawn_form_h_pdf", args=args)
+                self.assertNotContains(client.get(detail_url), form_h_url)
+                self.assertEqual(client.get(form_h_url).status_code, 404)
                 loan.refresh_from_db()
                 balance.refresh_from_db()
                 prior.refresh_from_db()

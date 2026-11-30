@@ -1,0 +1,4 @@
+{% load i18n %}
+{% if release.can_print_form_h %}
+  <a class="{{ button_class|default:'btn btn-outline-primary' }}" href="{% url 'workspace_loans:pawn_form_h_pdf' request.workspace.slug release.pk %}" target="_blank" rel="noopener" hx-boost="false"><i class="bi bi-printer me-1" aria-hidden="true"></i>{% translate "Print Form H" %}</a>
+{% endif %}

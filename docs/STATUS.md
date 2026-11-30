@@ -34,6 +34,13 @@ maps Form H particulars to the saved sources and flags open questions.
 Twenty-two release and document tests passed, followed by four focused
 checks including byte-identical reprinting of an earlier memo.
 
+Form H now prints from the loan's release records and the release detail for
+completed full redemptions. The printout follows the supplied counter receipt
+layout and fills in supported payment evidence. The release memo and payment
+receipt remain available as separate documents.
+Twelve focused checks passed, with visual checks of filled and manual-completion
+PDFs.
+
 Current-state onboarding now has four setup stages. It puts lending
 defaults and repayment type together, links directly to adding the first
 numbering series, and puts ticket samples beside the first-loan action.
