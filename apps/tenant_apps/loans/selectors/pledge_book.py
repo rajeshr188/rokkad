@@ -13,6 +13,7 @@ from django.db.models import (
     Q,
     Subquery,
     F,
+    Value,
     prefetch_related_objects,
 )
 from django.db.models.functions import Coalesce
@@ -697,6 +698,11 @@ def pledge_book_report(
             : MAX_ENTRIES if pending or preview else maximum
         ]
     )
+    changes_at_start = (
+        _working_report_changes(workspace, ids, started)
+        if working and not preview
+        else None
+    )
     entries = _entry_batches(workspace, ids, start=start, end=end, cutoff=cutoff)
     # Only compact downloads iterate beyond 100. Existing immutable-book reports
     # retain the same materialized shape and projection semantics.
@@ -721,7 +727,46 @@ def pledge_book_report(
     )
     if working:
         report.working_ids = ids
+        report.working_changes_at_start = changes_at_start
     return report
+
+
+def _working_report_changes(workspace, ids, started):
+    # Imported timestamps and clocks can be ahead of the report's clock.
+    # Compare the rows and timestamps before and after rendering, rather
+    # than treating the mere presence of a later timestamp as a new write.
+    def stamps(queryset, source, field):
+        return (
+            queryset.filter(**{f"{field}__gte": started})
+            .order_by()
+            .annotate(change_source=Value(source), change_time=F(field))
+            .values_list("change_source", "pk", "change_time")
+        )
+
+    loans = PawnLoan.objects.filter(workspace=workspace, pk__in=ids)
+    events = PawnLoanEvent.objects.filter(workspace=workspace, loan_id__in=ids)
+    payments = PawnLoanPayment.objects.filter(workspace=workspace, loan_id__in=ids)
+    corrections = LoanChangeLog.objects.filter(
+        workspace=workspace, loan_id__in=ids, event_kind="COLLATERAL_CORRECTED"
+    )
+    tickets = LoanDocumentIssue.objects.filter(
+        workspace=workspace,
+        document_type="loan_ticket",
+        source_type="PawnLoan",
+        source_id__in=[str(pk) for pk in ids],
+        issue_kind="OFFICIAL",
+        source_snapshot__isnull=False,
+    )
+    return set(
+        stamps(loans, "loan", "updated_at").union(
+            stamps(events, "event", "created_at"),
+            stamps(payments, "payment", "recorded_at"),
+            stamps(payments, "void", "voided_at"),
+            stamps(corrections, "collateral", "created_at"),
+            stamps(tickets, "ticket", "issued_at"),
+            all=True,
+        ).order_by()
+    )
 
 
 def check_working_report_unchanged(report, *, workspace):
@@ -732,32 +777,10 @@ def check_working_report_unchanged(report, *, workspace):
     """
     if current_workspace_id() != workspace.pk:
         raise PermissionDenied("Select the matching Workspace.")
-    ids = report.working_ids
-    started = report.generated_at
-    changed = (
-        PawnLoan.objects.filter(
-            workspace=workspace, pk__in=ids, updated_at__gte=started
-        ).exists()
-        or PawnLoanEvent.objects.filter(
-            workspace=workspace, loan_id__in=ids, created_at__gte=started
-        ).exists()
-        or PawnLoanPayment.objects.filter(workspace=workspace, loan_id__in=ids)
-        .filter(Q(recorded_at__gte=started) | Q(voided_at__gte=started))
-        .exists()
-        or LoanChangeLog.objects.filter(
-            workspace=workspace,
-            loan_id__in=ids,
-            event_kind="COLLATERAL_CORRECTED",
-            created_at__gte=started,
-        ).exists()
-        or LoanDocumentIssue.objects.filter(
-            workspace=workspace,
-            source_type="PawnLoan",
-            source_id__in=[str(pk) for pk in ids],
-            issued_at__gte=started,
-        ).exists()
+    changes = _working_report_changes(
+        workspace, report.working_ids, report.generated_at
     )
-    if changed:
+    if changes != report.working_changes_at_start:
         raise ValueError(
             "Selected loan records changed while the PDF was generated. Download again to include the latest records."
         )
