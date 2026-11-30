@@ -58,6 +58,38 @@ coverage, local HTTPS, forced RLS and approximately 12.1 GiB of usable disk
 space. The backup pipeline now has one local selection step, based on retained
 off-server coverage, with local expiry sizes reported. The proposed journal
 cap is 512 MiB, with earlier required evidence subject to verified custody.
+The release suite passed 108 checks on its first run. Seven owner journeys
+passed on rerun after their assertions were updated for Form H and verified
+that saved release memos remain readable. The preflight did not change the
+production runtime or retention policy.
+PR #65 reached full hosted verification at `1ffe2275`. The annual pricing
+disclosure and collateral-focus test fixes passed locally. The loan-suite
+follow-up also verified the Hindi monitoring labels and the bounded
+pledge-book correction query. The first hosted run identified these changes
+before any production switch.
+The corrected candidate `d7292de3` passed hosted run `46405548558`. PR #65
+merged at `5a5c2030` with the tested source tree. The primary checkout is on
+`main`. The staged runtime passed verification on the production host and
+owner-key recovery from off-server storage. The isolated production backup
+upgraded to Loans `0133` and returned to `0131` with seven matching lending
+fingerprints and 18 authenticated page checks across JCL, JSK and Lakshmi.
+The first live attempt rolled back before reopening after an unnecessary
+blanket grant failed on an existing historical table. Public traffic
+returned to the prior source and schema. The retry used the verified
+existing grants and deployed in 236 seconds. Production now serves
+`d7292de3` with Loans `0133` and three matching readers. Before reopening,
+all 18 authenticated routes and three retained PDF checks passed across
+JCL, JSK and Lakshmi. Public HTTPS returned 200 after reopening.
+Post-switch backup `20261130T114316Z` completed under the installed policy.
+The timer is active, backup health is `OK`, and the read-only host check
+verified 169 forced-RLS tables under the restricted runtime role. The
+retention operator follow-up preserves incomplete-upload reporting and
+passed 20 Linux tests. Applying that operator and archiving the current
+journals for the proposed 512 MiB cap remain pending.
+Production cleanup reclaimed approximately 331 MiB by removing two redundant
+encrypted runtime downloads after full-byte verification against protected
+off-server originals. The current and rollback images, database recovery
+points, journal files and reader processes remain in place.
 
 Current-state onboarding now has four setup stages. It puts lending
 defaults and repayment type together, links directly to adding the first
