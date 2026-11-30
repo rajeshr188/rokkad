@@ -926,9 +926,15 @@ intended paper and printer.
 Use the separate fictional counter journey under
 `outputs/pawn-simplification-owner-review/` to review the ticket,
 payment correction and cash reconciliation. Its saved release payment
-receipt records ₹400 of principal and zero interest and fees. For a
-Form H and payment receipt comparison on the same loan, open Form H from
-that loan's completed release in the fictional workspace.
+receipt records ₹400 of principal and zero interest and fees.
+
+For a Form H and payment receipt comparison on the same loan, use fixture
+`RV-00002` in the local preview. Both its [Form H](http://127.0.0.1:8017/w/current-state-origination/loans/internal/releases/2/form-h.pdf)
+and [linked payment receipt](http://127.0.0.1:8017/w/current-state-origination/loans/current/4/payments/3/receipt.pdf)
+show ₹700 principal and zero interest and fees. The payer is unrecorded
+on the receipt and left blank on Form H. For the physical review, check
+both documents on the intended printer and record how staff would obtain
+and record the missing payer particulars.
 
 The [paper-register review](#milestone-e-progress) lists the seven registers
 that still need comparison with their paper books. Resolve each flagged
