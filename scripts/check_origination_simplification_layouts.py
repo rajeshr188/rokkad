@@ -245,8 +245,29 @@ class CurrentStateCounterLayouts(current.CurrentStateOriginationTests):
                 summary = page.get_by_text("More", exact=True)
                 control = page.get_by_role("link", name="Relationships", exact=True)
             elif screen == "current-loan-detail":
-                summary = page.get_by_text("More loan actions", exact=True)
+                summary = page.locator("#loan-actions-toggle")
                 control = page.get_by_role("link", name="Edit Loan", exact=True)
+                header = summary.locator("xpath=ancestor::header")
+                print_ticket = header.get_by_role("link", name="Print loan ticket")
+                self.assertTrue(print_ticket.is_visible())
+                self.assertEqual(print_ticket.get_attribute("target"), "_blank")
+                self.assertFalse(
+                    header.get_by_role("link", name=loan.borrower.display_name).count()
+                )
+                self.assertFalse(page.get_by_text("Preview loan ticket").count())
+                borrower_card = page.get_by_role("region", name="Borrower", exact=True)
+                self.assertTrue(
+                    borrower_card.get_by_role(
+                        "link", name=loan.borrower.display_name, exact=True
+                    ).is_visible()
+                )
+                payment = header.get_by_role("link", name="Record payment", exact=True)
+                release = header.get_by_role(
+                    "link", name="Collect and release", exact=True
+                )
+                mobile = page.viewport_size["width"] < 768
+                self.assertEqual(payment.is_visible(), not mobile)
+                self.assertEqual(release.is_visible(), not mobile)
                 self.assertGreater(
                     page.locator(
                         'nav[aria-label="Workspace navigation"] a.workspace-nav-link.active'
@@ -269,6 +290,9 @@ class CurrentStateCounterLayouts(current.CurrentStateOriginationTests):
                         "link", name=loan.loan_number, exact=True
                     ).is_visible()
                 )
+                page.get_by_role(
+                    "button", name=f"Quick actions for loan {loan.loan_number}"
+                ).click()
                 self.assertTrue(
                     page.get_by_role(
                         "link", name=f"Record payment for {loan.loan_number}"
@@ -276,9 +300,16 @@ class CurrentStateCounterLayouts(current.CurrentStateOriginationTests):
                 )
                 return
             self.assertFalse(control.is_visible())
+            if screen == "current-loan-detail":
+                tabs = page.get_by_role("navigation", name="Loan detail sections")
+                tabs_top = tabs.bounding_box()["y"]
             summary.focus()
             page.keyboard.press("Enter")
             self.assertTrue(control.is_visible())
+            if screen == "current-loan-detail":
+                self.assertAlmostEqual(tabs.bounding_box()["y"], tabs_top, delta=1)
+                self.assertTrue(payment.is_visible())
+                self.assertTrue(release.is_visible())
             page.keyboard.press("Tab")
             self.assertTrue(
                 control.evaluate("(element) => element === document.activeElement")
@@ -286,5 +317,9 @@ class CurrentStateCounterLayouts(current.CurrentStateOriginationTests):
                     "(element) => element.parentElement.contains(document.activeElement)"
                 )
             )
+            if screen == "current-loan-detail":
+                page.keyboard.press("Escape")
+                self.assertFalse(control.is_visible())
+                self.assertTrue(summary.evaluate("(e) => e === document.activeElement"))
 
         OriginationLayouts.capture(self, pages, check_page=check_page)

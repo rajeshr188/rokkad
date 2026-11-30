@@ -1,7 +1,14 @@
 {% load i18n counter_navigation %}
 {% translate "Loans in this series" as navigation_label %}
-{% counter_back as back_url %}
-{% counter_back_label fallback_back_text as back_text %}
+{% counter_back as origin %}
+{% counter_loan_list as back_url %}
+{% if back_url %}
+  {% translate "Back to results" as back_text %}
+{% else %}
+  {% url 'workspace_slug_loan_list' request.workspace.slug as back_url %}
+  {% translate "Back to loans" as back_text %}
+{% endif %}
+{% if '#ticket-review' in origin %}{% translate "Back to register review" as alternate_back_text %}{% endif %}
 {% if previous %}{% counter_url loan_detail_view request.workspace.slug previous.pk as previous_url %}{% endif %}
 {% if following %}{% counter_url loan_detail_view request.workspace.slug following.pk as next_url %}{% endif %}
 {% include "loans/_detail_navigation.html" with previous_reference=previous.display_reference next_reference=following.display_reference %}
