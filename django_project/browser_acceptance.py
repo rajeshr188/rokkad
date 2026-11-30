@@ -2094,6 +2094,11 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
 
     def test_desktop_and_mobile_lending(self):
         from playwright.sync_api import sync_playwright, expect
+        from apps.tenancy.context import workspace_context
+        from apps.tenant_apps.loans.services.loan_workflow import set_loan_workflow
+        from apps.tenant_apps.loans.services.origination_settings import (
+            set_collateral_photo_requirement,
+        )
 
         artifacts = Path(
             os.environ.get(
@@ -2113,6 +2118,15 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         Image.new("RGB", (640, 480), "gold").save(photograph, format="JPEG")
         downloaded_urls = set()
         slug = self.workspace.slug
+        readiness_url = self.live_server_url + self._loan_url(
+            "pawn_valuation_readiness"
+        )
+        with workspace_context(self.workspace.pk):
+            licence_number = self.series.license.license_number
+            set_loan_workflow(actor=self.owner, mode="EXTENDED")
+            set_collateral_photo_requirement(
+                workspace=self.workspace, required=True, actor=self.owner
+            )
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             report["browser"] = browser.version
@@ -2206,12 +2220,21 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                             has_text=f"Browser Borrower {width}"
                         ).click()
                         page.locator("#select2-id_series-container").click()
-                        page.get_by_role("option").filter(has_text="MVP-001/A").click()
-                        page.locator('[name="product_version"]').select_option(
-                            str(self.product.pk)
+                        page.get_by_role("option").filter(
+                            has_text=licence_number
+                        ).click()
+                        expect(page.locator("#id_series")).to_have_value(
+                            str(self.series.pk)
                         )
+                        product = page.locator('[name="product_version"]')
+                        if product.is_visible():
+                            product.select_option(str(self.product.pk))
+                        expect(product).to_have_value(str(self.product.pk))
                         page.locator('[name="loan_date"]').fill(self.today.isoformat())
-                        page.locator('[name="tenure_months"]').fill("3")
+                        tenure = page.locator('[name="tenure_months"]')
+                        if not tenure.is_visible():
+                            page.locator("[data-direct-tenure] summary").click()
+                        tenure.fill("3")
                         initial_rows = page.locator("[data-collateral-form]").count()
                         page.locator("#add-collateral").click()
                         expect(page.locator("[data-collateral-form]")).to_have_count(
@@ -2230,9 +2253,11 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         page.locator('[name="collateral-0-metal"]').select_option(
                             "GOLD"
                         )
-                        expect(page.locator("[data-summary-principal]")).to_have_text(
-                            "10,000.00"
-                        )
+                        expect(
+                            page.get_by_label("Entered principal summary").locator(
+                                "[data-summary-principal]"
+                            )
+                        ).to_have_text("10,000")
                         expect(page.locator("[data-summary-borrower]")).to_contain_text(
                             f"Browser Borrower {width}"
                         )
@@ -2240,10 +2265,12 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                             "Net 9 g"
                         )
                         expect(page.locator("[data-summary-items]")).to_contain_text(
-                            "Photo needed"
+                            "Photo required before approval"
                         )
                         selected_borrower = page.locator("#id_borrower").input_value()
                         selected_series = page.locator("#id_series").input_value()
+                        description = page.locator('[name="collateral-0-description"]')
+                        description.fill("")
                         page.get_by_role(
                             "button", name="Save draft", exact=True
                         ).click()
@@ -2261,14 +2288,19 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         ).to_contain_text(f"Browser Borrower {width}")
                         expect(
                             page.locator("#select2-id_series-container")
-                        ).to_contain_text("MVP-001/A")
-                        expect(
-                            page.locator('[name="collateral-0-description"]')
-                        ).to_have_value("Browser gold chain")
-                        capture("draft-missing-photo")
-                        with page.expect_file_chooser() as chooser:
-                            page.locator(".js-collateral-camera").first.click()
-                        chooser.value.set_files(
+                        ).to_contain_text(licence_number)
+                        expect(description).to_have_value("")
+                        description.fill("Browser gold chain")
+                        capture("draft-validation")
+                        page.locator(".js-collateral-camera").first.click()
+                        camera = page.locator("#collateral-camera-dialog")
+                        expect(camera.locator("[data-camera-status]")).to_contain_text(
+                            "Could not access this camera"
+                        )
+                        camera.get_by_role("button", name="Cancel", exact=True).click()
+                        page.locator(
+                            ".js-collateral-photo-input"
+                        ).first.set_input_files(
                             {
                                 "name": "chain.jpg",
                                 "mimeType": "image/jpeg",
@@ -2292,6 +2324,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         expect(
                             page.locator("[data-pawn-draft-error-summary]")
                         ).to_have_count(0)
+                        page.get_by_label("Page layout").select_option("classic")
                         capture("draft-saved")
                         if width == 1440:
                             page.once("dialog", lambda dialog: dialog.accept())
@@ -2340,9 +2373,12 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                                 "I have reviewed the terms and paid the borrower the amount shown."
                             ).check()
                             page.get_by_role(
-                                "button", name="Confirm disbursal", exact=True
+                                "button", name="Confirm payout", exact=True
                             ).click()
                         else:
+                            page.get_by_role(
+                                "link", name="Review loan", exact=True
+                            ).click()
                             page.get_by_role(
                                 "button", name="Approve loan", exact=True
                             ).click()
@@ -2352,22 +2388,37 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                             ).click()
                             page.locator('button[type="submit"]').last.click()
                         capture("active")
-                        page.get_by_role("link", name="Repayment", exact=True).click()
+                        loan_url = page.url
+                        page.get_by_role(
+                            "link", name="Record repayment", exact=True
+                        ).click()
                         page.locator('[name="amount"]').fill("1000")
                         page.locator('button[type="submit"]').last.click()
                         page.get_by_role(
-                            "link", name="Full release", exact=True
+                            "link", name="Close / release loan", exact=True
+                        ).click()
+                        page.locator("#closing-purpose").select_option("CURRENT")
+                        page.get_by_role(
+                            "button", name="Continue to review", exact=True
                         ).click()
                         capture("release")
                         page.locator('[name="confirm_collateral_handoff"]').check()
-                        page.locator('button[type="submit"]').last.click()
+                        page.get_by_role(
+                            "button", name="Confirm collection and full release"
+                        ).click()
                         expect(
-                            page.get_by_role("link", name="Full release", exact=True)
+                            page.locator('[name="confirm_collateral_handoff"]')
+                        ).to_have_count(0)
+                        visit(loan_url.removeprefix(self.live_server_url))
+                        expect(
+                            page.get_by_role(
+                                "link", name="Close / release loan", exact=True
+                            )
                         ).to_have_count(0)
                         expect(
                             page.get_by_role(
-                                "link", name="Review event history", exact=True
-                            )
+                                "link", name="Loan history", exact=True
+                            ).first
                         ).to_be_visible()
                         capture("closed")
                         for label, name in (
@@ -2379,7 +2430,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                             for copy in range(2):
                                 with page.expect_download() as pending:
                                     page.get_by_role(
-                                        "link", name=label, exact=True
+                                        "link", name=re.compile(r"^" + re.escape(label))
                                     ).first.click()
                                 destination = artifacts / f"{width}-{name}-{copy}.pdf"
                                 pending.value.save_as(destination)
@@ -2397,22 +2448,24 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                             )
                         visit(
                             self._loan_url("pawn_loan_list")
-                            + f"?q=Browser+Borrower+{width}"
+                            + f"?state=CLOSED&q=Browser+Borrower+{width}"
                         )
+                        row = page.locator(".directory-loan").filter(
+                            has_text=f"Browser Borrower {width}"
+                        )
+                        expect(row).to_have_count(1)
                         if width == 1440:
-                            expect(
-                                page.locator("tbody img.loan-list-photo")
-                            ).to_have_count(1)
-                            page.locator(
-                                "tbody img.loan-list-photo"
-                            ).scroll_into_view_if_needed()
-                            page.wait_for_function(
-                                "document.querySelector('tbody img.loan-list-photo').naturalWidth > 0"
+                            photo = row.locator("img.directory-avatar")
+                            expect(photo).to_be_visible()
+                            photo.scroll_into_view_if_needed()
+                            expect(photo).to_have_js_property("complete", True)
+                            self.assertGreater(
+                                photo.evaluate("image => image.naturalWidth"), 0
                             )
                         else:
-                            expect(
-                                page.locator('tbody [aria-label="No borrower photo"]')
-                            ).to_have_count(1)
+                            expect(row.locator("span.directory-avatar")).to_have_count(
+                                1
+                            )
                         capture("loan-list-photos")
                         visit(self._loan_url("pawn_collateral_list"))
                         page.locator('[name="q"]').fill(f"Browser Borrower {width}")
@@ -2441,8 +2494,8 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         ).click()
                         expect(
                             page.get_by_role(
-                                "link", name="Review event history", exact=True
-                            )
+                                "link", name="Loan history", exact=True
+                            ).first
                         ).to_be_visible()
                         visit(self._loan_url("pawn_release_list"))
                         page.locator('[name="q"]').fill(f"Browser Borrower {width}")
@@ -2478,13 +2531,16 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         context.close()
             finally:
                 browser.close()
-                # Chromium reports navigation handed to a successful download as aborted.
+                # Chromium reports downloads and superseded readiness lookups as aborted.
                 report["failed_requests"] = [
                     failure
                     for failure in report["failed_requests"]
                     if not (
                         failure["error"] == "net::ERR_ABORTED"
-                        and failure["url"] in downloaded_urls
+                        and (
+                            failure["url"] in downloaded_urls
+                            or failure["url"].partition("?")[0] == readiness_url
+                        )
                     )
                 ]
                 (artifacts / "report.json").write_text(

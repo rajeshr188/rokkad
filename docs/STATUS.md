@@ -362,6 +362,30 @@ layout is separate from the statutory auction notice workflow.
 Staff can also open the second reminder directly from a loan row's Actions
 menu or beside Print loan ticket on the current loan detail page.
 
+Draft PR #65 includes these changes at `6f919721` and preserves explicit
+blank register selections at `423ef14c`. The updated commit passed 33
+authenticated page checks, 60 sampled balance reads and an ordinary
+second-reminder preview on the restricted read-only JCL, JSK and Lakshmi
+copies. The stationery option appeared only in JCL. GitHub Actions run
+`46234133128` stopped before executing checks because of the account
+payment or spending-limit restriction.
+
+CI cost is a release priority. Run development checks locally and publish one
+reviewed revision for hosted verification. The local workflow change skips
+runner jobs on draft pull requests and starts checks when marked ready.
+
+The redesigned landing page at local commit `f9bff838` describes the current register workflow,
+including loan entry, payments, collateral release, earlier loan entry
+and portfolio follow-up. The trial and pricing links use the existing
+availability settings. The 8017 review app passed viewport checks at
+360, 390 and 1440 pixels, including dark mode at 360 pixels.
+
+On 30 November the local Chromium rerun passed the landing, borrower,
+rates and notifications checks and the legacy lending journey. Desktop
+covered separate approval and payout. Mobile covered combined payout.
+Both repaid and released the loans and matched repeat exports of the
+ticket, payment receipt and release memo byte for byte.
+
 ## Bulk release follow-up (28 November 2026)
 
 Batch detail offers staff **Start another bulk release** after completion.
