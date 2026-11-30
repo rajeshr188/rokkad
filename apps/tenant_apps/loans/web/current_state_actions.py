@@ -8,7 +8,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_http_methods
+from apps.subscriptions.access_policy import workspace_activity
 
 from apps.tenant_apps.loans.access import (
     LOANS_SETUP_ACTION,
@@ -20,9 +21,14 @@ from apps.tenant_apps.loans.access import (
 from apps.tenant_apps.loans.domain.assignment_handover import ASSIGNMENT_HANDOVER_FIELDS
 from apps.tenant_apps.loans.models import (
     LoanRiskSnapshot,
+    LoanDocumentIssue,
     PawnLoan,
     PawnLoanCurrentBalance,
     PawnLoanPayment,
+)
+from apps.tenant_apps.loans.selectors.loan_cash import (
+    current_payout_cash,
+    current_release_payment,
 )
 from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
 from apps.tenant_apps.loans.selectors.monitoring_inputs import (
@@ -40,12 +46,18 @@ from apps.tenant_apps.loans.services.current_state_closure import (
     release_custody_revision,
     set_current_state_release_hold,
 )
+from apps.tenant_apps.loans.services.current_state_cancellation import (
+    cancel_mistaken_current_issuance,
+    current_issuance_to_cancel,
+    issuance_cancellations,
+)
 from apps.tenant_apps.loans.services.current_state_corrections import (
     confirm_current_state_interest,
     correct_current_state_collateral,
     correct_current_state_position,
 )
 from apps.tenant_apps.loans.services.current_state_payments import (
+    CurrentStatePaymentError,
     record_current_state_payment,
     void_current_state_payment,
 )
@@ -56,6 +68,7 @@ from apps.tenant_apps.loans.services.current_state_payoff import (
     suggest_current_state_interest,
 )
 from apps.tenant_apps.loans.services.origination_summary import calculation_terms
+from apps.tenant_apps.loans.services.directory_actions import loan_selection_actions
 
 from .counter_navigation import preserve_counter_return
 from apps.tenant_apps.loans.services.pawn_auctions import (
@@ -65,6 +78,10 @@ from apps.tenant_apps.loans.services.pawn_auctions import (
 )
 from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.party.selectors import party_identification
+from apps.tenant_apps.party.services.missing_details import (
+    missing_detail_forms,
+    save_missing_detail,
+)
 
 from .current_state_forms import (
     CurrentStateAgentClosureForm,
@@ -74,6 +91,7 @@ from .current_state_forms import (
     CurrentStateOwnershipClosureForm,
     CurrentStateRepresentativeClosureForm,
     CurrentStateCollateralCorrectionForm,
+    CurrentStateCancellationForm,
     CurrentStateCollateralEditFormSet,
     CurrentStateLoanEditForm,
     CurrentStateInterestConfirmationForm,
@@ -115,6 +133,15 @@ def _detail_url(request, loan):
     )
 
 
+def _auction_payment_ids(shortfall):
+    if shortfall is None:
+        return ()
+    return (
+        shortfall.current_state_sale.get("payment_id"),
+        (shortfall.current_state_remittance or {}).get("payment_id"),
+    )
+
+
 def _recent_changes(loan):
     labels = {
         "CURRENT_STATE_ORIGINATED": "Loan recorded",
@@ -123,6 +150,7 @@ def _recent_changes(loan):
         "REPAYMENT_RECORDED": "Payment recorded",
         "REVERSAL_RECORDED": "Reversal recorded",
         "RELEASE_COMPLETED": "Collateral returned",
+        "CANCELLED": "Mistaken issuance cancelled",
     }
     changes = (
         loan.change_log.filter(event_kind__in=labels)
@@ -133,9 +161,16 @@ def _recent_changes(loan):
         "RELEASE_HOLD_PLACED": "Release hold recorded",
         "RELEASE_HOLD_LIFTED": "Release hold lifted",
     }
+    correction_labels = {
+        "current-state-payment-void/1": "Payment voided",
+        "current-state-release-correction/1": "Mistaken release corrected",
+    }
     return [
         (
-            hold_labels.get(change.metadata.get("action"), labels[change.event_kind]),
+            correction_labels.get(change.metadata.get("profile"))
+            or hold_labels.get(
+                change.metadata.get("action"), labels[change.event_kind]
+            ),
             change,
         )
         for change in changes
@@ -155,6 +190,7 @@ def create(request):
 @loans_action_required("data.edit")
 @never_cache
 @require_http_methods(["GET", "POST"])
+@preserve_counter_return
 def edit(request, pk):
     loan, balance = _loan(request, pk)
     if loan.state != "ACTIVE":
@@ -257,16 +293,11 @@ def edit(request, pk):
 @preserve_counter_return
 def detail(request, pk):
     loan, balance = _loan(request, pk)
+    borrower_form = None
+    borrower_detail = None
     forms = _forms(loan, balance)
     shortfall = completed_auction_shortfall(loan)
-    auction_payment_ids = (
-        (
-            shortfall.current_state_sale.get("payment_id"),
-            (shortfall.current_state_remittance or {}).get("payment_id"),
-        )
-        if shortfall
-        else ()
-    )
+    auction_payment_ids = _auction_payment_ids(shortfall)
     can_confirm_interest = (
         request.loans_workspace_access.can("data.edit") and not shortfall
     )
@@ -321,7 +352,25 @@ def detail(request, pk):
     if request.method == "POST":
         action = request.POST.get("action")
         try:
-            if action == "refresh-monitoring":
+            if action == "add-borrower-detail":
+                borrower_detail = request.POST.get("detail_kind")
+                borrower_form = save_missing_detail(
+                    party=loan.borrower,
+                    kind=borrower_detail,
+                    data=request.POST,
+                    files=request.FILES,
+                    actor=request.user,
+                )
+                if borrower_form is None:
+                    messages.success(request, "Borrower details saved.")
+                    return redirect(
+                        reverse(
+                            "workspace_loans:current_state_detail",
+                            args=[request.loans_workspace.slug, loan.pk],
+                            fragment="borrower-heading",
+                        )
+                    )
+            elif action == "refresh-monitoring":
                 assert_loans_setup_access(request)
                 refresh_loan_risk_snapshot(loan.pk, as_of_date=timezone.localdate())
                 messages.success(request, "Loan monitoring refreshed.")
@@ -344,18 +393,22 @@ def detail(request, pk):
                 form = CurrentStatePaymentForm(request.POST, prefix="payment")
                 forms["payment_form"] = form
                 if form.is_valid():
-                    record_current_state_payment(
-                        loan.pk, actor=request.user, **form.cleaned_data
-                    )
-                    messages.success(request, "Payment recorded.")
-                    return redirect(
-                        reverse(
-                            "workspace_loans:current_state_detail",
-                            args=[request.loans_workspace.slug, loan.pk],
-                            query={"tab": "payments"},
-                            fragment="payments",
+                    try:
+                        record_current_state_payment(
+                            loan.pk, actor=request.user, **form.cleaned_data
                         )
-                    )
+                    except CurrentStatePaymentError as exc:
+                        form.add_error(exc.field, str(exc))
+                    else:
+                        messages.success(request, "Payment recorded.")
+                        return redirect(
+                            reverse(
+                                "workspace_loans:current_state_detail",
+                                args=[request.loans_workspace.slug, loan.pk],
+                                query={"tab": "payments"},
+                                fragment="payments",
+                            )
+                        )
             elif action == "position-correction":
                 form = CurrentStatePositionCorrectionForm(
                     request.POST, prefix="position"
@@ -480,7 +533,7 @@ def detail(request, pk):
                                 notice for notice in claimants.cleaned_data if notice
                             ],
                         }
-                    close_current_state_loan(
+                    result = close_current_state_loan(
                         loan.pk,
                         actor=request.user,
                         effective_date=form.cleaned_data["effective_date"],
@@ -510,10 +563,17 @@ def detail(request, pk):
                         auction_clearance_reference=form.cleaned_data.get(
                             "auction_clearance_reference", ""
                         ),
-                        request_key=f"current-state-close:{loan.pk}",
+                        request_key=None,
                     )
                     messages.success(request, "Loan closed and collateral returned.")
-                    return _detail_url(request, loan)
+                    return redirect(
+                        reverse(
+                            "workspace_loans:current_state_detail",
+                            args=[request.loans_workspace.slug, loan.pk],
+                            query={"tab": "documents", "release": result.release.pk},
+                            fragment="release-complete",
+                        )
+                    )
             elif action in {"place-release-hold", "lift-release-hold"}:
                 form = CurrentStateReleaseHoldForm(request.POST, prefix="hold")
                 forms["release_hold_form"] = form
@@ -541,6 +601,16 @@ def detail(request, pk):
         (item, forms["collateral_forms"][item.pk]) for item in forms["items"]
     ]
     access = request.loans_workspace_access
+    borrower_identity = party_identification(loan.borrower)
+    can_edit_borrower = access.can("contact.edit") or access.can("data.edit")
+    borrower_forms = (
+        missing_detail_forms(loan.borrower, borrower_identity)
+        if can_edit_borrower and workspace_activity(request.loans_workspace).can_write
+        else {}
+    )
+    if borrower_form is not None:
+        borrower_forms[borrower_detail] = borrower_form
+    custody = {item.custody_state for item in forms["items"]}
     risk = (
         LoanRiskSnapshot.objects.filter(loan=loan).first()
         if loan.state == "ACTIVE"
@@ -583,7 +653,9 @@ def detail(request, pk):
     active_tab = request.GET.get("tab", "overview")
     if active_tab not in dict(tabs):
         active_tab = "overview"
-    if request.POST.get("action") == "collateral-correction":
+    if borrower_form is not None:
+        active_tab = "overview"
+    elif request.POST.get("action") == "collateral-correction":
         active_tab = "collateral"
     elif payoff_form.is_bound or request.POST.get("action") in {
         "payment",
@@ -600,17 +672,58 @@ def detail(request, pk):
         active_tab = "payments"
     elif request.POST.get("action") == "position-correction":
         active_tab = "overview"
+    releases = loan.releases.order_by("-pk").select_related("reversal")
+    completed_release = None
+    release_id = request.GET.get("release")
+    if active_tab == "documents" and loan.state == "CLOSED" and release_id:
+        completed_release = next(
+            (
+                release
+                for release in releases
+                if str(release.pk) == release_id
+                and release.loan_event_id is None
+                and not getattr(release, "reversal", None)
+            ),
+            None,
+        )
     payout = retained_payout(loan)
     interest_terms = loan.agreed_interest_terms or retained_agreed_interest(
         loan, payout
     )
     advance_deducted, fees_deducted = original_payout_deductions(loan, payout)
+    cash_paid = None
+    if active_tab == "overview" and loan.state != "CANCELLED":
+        origin = loan.change_log.filter(
+            event_kind="CURRENT_STATE_ORIGINATED",
+            metadata__payout__isnull=False,
+        ).first()
+        if origin is not None:
+            cash_paid = current_payout_cash(origin).paid
+    can_void_payment = (
+        access.can("workspace.settings.manage") and loan.state == "ACTIVE"
+    )
+    can_correct_payments = can_void_payment and any(
+        payment.status == PawnLoanPayment.Status.RECORDED
+        and payment.pk not in auction_payment_ids
+        for payment in forms["payments"]
+    )
+    voided_payment_key = request.GET.get("voided_payment")
+    replacement_available = (
+        can_void_payment
+        and bool(voided_payment_key)
+        and any(
+            str(payment.pk) == voided_payment_key
+            and payment.status == PawnLoanPayment.Status.VOID
+            for payment in forms["payments"]
+        )
+    )
     return render(
         request,
         "loans/current_state/detail.html",
         {
             "loan": loan,
-            "borrower_identity": party_identification(loan.borrower),
+            "borrower_identity": borrower_identity,
+            "borrower_detail_forms": borrower_forms,
             "agreed_calculation_rules": (
                 calculation_terms(interest_terms, include_context=False)
                 if interest_terms
@@ -618,12 +731,20 @@ def detail(request, pk):
             ),
             "advance_interest_deducted": advance_deducted,
             "fees_deducted_at_payout": fees_deducted,
+            "original_cash_paid": cash_paid,
             "series_navigation": get_pawn_loan_series_navigation(loan),
             "tabs": tabs,
             "active_tab": active_tab,
-            "can_edit_borrower": access.can("contact.edit") or access.can("data.edit"),
+            "can_edit_borrower": can_edit_borrower,
             "can_manage_storage": access.can(LOANS_OWNER_ACTION),
             "balance": balance,
+            "can_cancel_issuance": access.can("workspace.settings.manage")
+            and current_issuance_to_cancel(loan, balance) is not None,
+            "issuance_cancellation": (
+                issuance_cancellations().filter(loan=loan).first()
+                if loan.state == "CANCELLED"
+                else None
+            ),
             "risk": risk,
             "risk_is_current": risk_is_current,
             "monitoring_inputs": monitoring_inputs,
@@ -633,6 +754,13 @@ def detail(request, pk):
                 and not balance.interest_review_required
             ),
             "can_close": can_close,
+            "can_print_second_reminder": "second_reminder"
+            in loan_selection_actions(
+                loan,
+                has_items=bool(custody),
+                has_outstanding_items=bool(custody - {"WITH_CUSTOMER"}),
+                pledge_sold="AUCTION_DISPOSED" in custody,
+            ),
             "auction_shortfall": shortfall,
             "auction_payment_ids": auction_payment_ids,
             "auctions": loan.auctions.order_by("-attempt_number"),
@@ -661,7 +789,9 @@ def detail(request, pk):
             ),
             "renewed_to": getattr(loan, "renewal_as_source", None),
             "renewed_from": getattr(loan, "origin_renewal", None),
-            "can_void_payment": access.can("workspace.settings.manage"),
+            "can_void_payment": can_void_payment,
+            "can_correct_payments": can_correct_payments,
+            "replacement_available": replacement_available,
             "posted_action": request.POST.get("action"),
             "selected_action": request.GET.get("action"),
             "show_saved_confirmation": show_saved_confirmation,
@@ -671,36 +801,139 @@ def detail(request, pk):
             "can_view_loan_health": request.loans_workspace_access.can(
                 LOANS_SETUP_ACTION
             ),
-            "releases": loan.releases.order_by("-pk"),
+            "releases": releases,
+            "completed_release": completed_release,
+            "completed_release_payment": (
+                current_release_payment(completed_release)
+                if completed_release
+                else None
+            ),
             "recent_changes": _recent_changes(loan),
+            "issued_tickets": (
+                LoanDocumentIssue.objects.filter(
+                    workspace_id=loan.workspace_id,
+                    source_type="PawnLoan",
+                    source_id=str(loan.pk),
+                    document_type="loan_ticket",
+                    issue_kind=LoanDocumentIssue.Kind.OFFICIAL,
+                )
+                .only("issued_at", "source_fingerprint")
+                .order_by("-issued_at", "-pk")
+                if active_tab == "documents"
+                else ()
+            ),
             **forms,
         },
     )
 
 
 @loans_action_required("workspace.settings.manage")
-@require_POST
+@never_cache
+@require_http_methods(["GET", "POST"])
+@preserve_counter_return
+def cancel_issuance(request, pk):
+    loan, balance = _loan(request, pk)
+    if request.method == "GET" and current_issuance_to_cancel(loan, balance) is None:
+        raise Http404("This loan does not support mistaken issuance cancellation.")
+    items = list(loan.collateral_items.order_by("pk"))
+    form = CurrentStateCancellationForm(
+        request.POST if request.method == "POST" else None,
+        initial={
+            "expected_revision": balance.revision,
+            "expected_custody_revision": release_custody_revision(items),
+        },
+    )
+    if form.is_valid():
+        try:
+            cancel_mistaken_current_issuance(
+                loan.pk, actor=request.user, **form.cleaned_data
+            )
+        except (ValueError, ValidationError) as exc:
+            form.add_error(
+                None, exc.messages if isinstance(exc, ValidationError) else str(exc)
+            )
+        else:
+            messages.success(
+                request, "Mistaken issuance cancelled. The ticket number is retained."
+            )
+            return _detail_url(request, loan)
+    return render(
+        request,
+        "loans/current_state/issuance_cancellation.html",
+        {
+            "loan": loan,
+            "balance": balance,
+            "items": items,
+            "form": form,
+        },
+    )
+
+
+@loans_action_required("workspace.settings.manage")
+@never_cache
+@require_http_methods(["GET", "POST"])
+@preserve_counter_return
 def void_payment(request, pk, payment_pk):
     loan, balance = _loan(request, pk)
     payment = get_object_or_404(PawnLoanPayment, pk=payment_pk, loan=loan)
-    form = CurrentStateVoidPaymentForm(request.POST)
-    if not form.is_valid():
-        messages.error(request, "Enter a reason before voiding the payment.")
-        return _detail_url(request, loan)
-    try:
-        void_current_state_payment(payment.pk, actor=request.user, **form.cleaned_data)
-    except (ValueError, ValidationError) as exc:
-        messages.error(request, str(exc))
-    else:
-        balance.refresh_from_db(fields=("interest_review_required",))
-        if balance.interest_review_required:
-            messages.warning(
-                request,
-                "Payment voided. Confirm outstanding interest before taking another payment or releasing collateral.",
+    form = CurrentStateVoidPaymentForm(
+        request.POST if request.method == "POST" else None,
+        initial={"expected_revision": balance.revision},
+    )
+    if form.is_valid():
+        try:
+            void_current_state_payment(
+                payment.pk, actor=request.user, **form.cleaned_data
             )
+        except (ValueError, ValidationError) as exc:
+            errors = exc.messages if isinstance(exc, ValidationError) else [str(exc)]
+            for message in errors:
+                form.add_error(None, message)
+            payment.refresh_from_db()
+            balance.refresh_from_db()
+            loan.refresh_from_db()
         else:
-            messages.success(request, "Payment voided and accepted balance restored.")
-    return _detail_url(request, loan)
+            balance.refresh_from_db(fields=("interest_review_required",))
+            if balance.interest_review_required:
+                messages.warning(
+                    request,
+                    "Payment voided. Confirm outstanding interest before taking another payment or releasing collateral.",
+                )
+            else:
+                messages.success(
+                    request, "Payment voided and accepted balance restored."
+                )
+            return redirect(
+                reverse(
+                    "workspace_loans:current_state_detail",
+                    args=[request.workspace.slug, loan.pk],
+                    query={
+                        "tab": "payments",
+                        "action": "correct-payment",
+                        "voided_payment": payment.pk,
+                    },
+                    fragment=f"payment-{payment.pk}",
+                )
+            )
+    blocked_reason = ""
+    if payment.status != PawnLoanPayment.Status.RECORDED:
+        blocked_reason = "This payment is already voided."
+    elif loan.state != "ACTIVE":
+        blocked_reason = "Only active loan payments can be voided here."
+    elif payment.pk in _auction_payment_ids(completed_auction_shortfall(loan)):
+        blocked_reason = "Review the auction record to correct its remittance."
+    return render(
+        request,
+        "loans/current_state/payment_void.html",
+        {
+            "loan": loan,
+            "payment": payment,
+            "balance": balance,
+            "form": form,
+            "blocked_reason": blocked_reason,
+            "projected_total": balance.total_due + payment.total_paid,
+        },
+    )
 
 
 def _forms(loan, balance):

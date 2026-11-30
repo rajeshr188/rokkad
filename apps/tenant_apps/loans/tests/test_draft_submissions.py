@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from tempfile import TemporaryDirectory
-from threading import Barrier
+from threading import Barrier, Event
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -405,6 +405,159 @@ class DraftSubmissionTests(WorkspaceTestCase):
 @override_settings(STORAGES=STORAGE)
 class DraftSubmissionConcurrencyTests(TransactionTestCase):
     _configured_setup = fixtures.PawnDraftUiTests._configured_setup
+
+    def _numbering_fixture(self):
+        from apps.tenant_apps.loans.services.product_catalog import (
+            _seed_default_loan_products,
+        )
+        from apps.tenant_apps.party.models import Party
+
+        self.owner = get_user_model().objects.create_user(username="numbering-race")
+        self.tenant = Company.objects.create(
+            name="Register concurrency",
+            schema_name=uuid.uuid4().hex,
+            owner=self.owner,
+            creator=self.owner,
+        )
+        Membership.objects.create(
+            user=self.owner,
+            company=self.tenant,
+            role=Role.objects.get_or_create(name="Owner")[0],
+        )
+        with workspace_context(self.tenant.pk):
+            self.party = Party.objects.create(display_name="Borrower")
+            self.product_version = _seed_default_loan_products()[0]
+            type(self.product_version).objects.filter(
+                pk=self.product_version.pk
+            ).update(status="ACTIVE")
+            self.license, self.series = self._configured_setup()
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_two_issuers_competing_for_the_same_ticket_write_once(self):
+        from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            enable_chronological_tickets,
+        )
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+
+        self._numbering_fixture()
+        values = command(self)
+        with workspace_context(self.tenant.pk):
+            sequence = enable_chronological_tickets(
+                self.series, minimum=1, actor=self.owner
+            )
+
+        ready = Barrier(2)
+
+        def issue():
+            try:
+                with workspace_context(self.tenant.pk):
+                    with connection.cursor() as cursor:
+                        cursor.execute("SET LOCAL lock_timeout = '5s'")
+                    ready.wait(timeout=10)
+                    loan = originate_current_state_loan(
+                        values, actor=self.owner, sequence_number=1
+                    )
+                    return loan.loan_number
+            except TicketNumberError as exc:
+                return str(exc)
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            attempts = [pool.submit(issue) for _ in range(2)]
+            results = [attempt.result(timeout=20) for attempt in attempts]
+
+        self.assertEqual(results.count("PL-A-00001"), 1)
+        self.assertIn(
+            "already in use", next(value for value in results if value != "PL-A-00001")
+        )
+        with workspace_context(self.tenant.pk):
+            loans = PawnLoan.objects.filter(series=self.series)
+            self.assertEqual(list(loans.values_list("state", flat=True)), ["ACTIVE"])
+            retry = originate_current_state_loan(values, actor=self.owner)
+            self.assertEqual(retry.loan_number, "PL-A-00002")
+            sequence.refresh_from_db()
+            self.assertEqual(sequence.next_number, 1)
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_conversion_waits_for_a_fresh_review_when_an_issued_loan_is_busy(self):
+        from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            apply_chronological_backfill,
+            review_chronological_backfill,
+        )
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.pawn_drafts import create_pawn_draft
+
+        self._numbering_fixture()
+        with workspace_context(self.tenant.pk):
+            values = command(self)
+            loan = originate_current_state_loan(values, actor=self.owner)
+            draft = create_pawn_draft(values, actor=self.owner)
+            review = review_chronological_backfill(self.series, minimum=1)
+            self.assertEqual([row["loan_id"] for row in review["tickets"]], [loan.pk])
+
+        held, release = Event(), Event()
+
+        def hold_ticket():
+            try:
+                with workspace_context(self.tenant.pk):
+                    PawnLoan.objects.select_for_update().get(pk=loan.pk)
+                    held.set()
+                    if not release.wait(15):
+                        raise TimeoutError(
+                            "The conversion did not release the test ticket."
+                        )
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            holding = pool.submit(hold_ticket)
+            try:
+                self.assertTrue(held.wait(10))
+                with workspace_context(self.tenant.pk):
+                    with self.assertRaisesMessage(
+                        TicketNumberError, "The register is busy"
+                    ):
+                        apply_chronological_backfill(
+                            self.series,
+                            minimum=1,
+                            expected_digest=review["digest"],
+                            actor=self.owner,
+                        )
+                    loan.refresh_from_db()
+                    self.assertIsNone(loan.sequence_number)
+            finally:
+                release.set()
+            holding.result(timeout=10)
+
+        with workspace_context(self.tenant.pk):
+            fresh = review_chronological_backfill(self.series, minimum=1)
+            result = apply_chronological_backfill(
+                self.series,
+                minimum=1,
+                expected_digest=fresh["digest"],
+                actor=self.owner,
+            )
+            self.assertEqual(result["mapped_count"], 1)
+            loan.refresh_from_db()
+            self.assertEqual(
+                (loan.sequence_number, loan.loan_number), (1, "PL-A-00001")
+            )
+            draft.refresh_from_db()
+            self.assertEqual(
+                (draft.state, draft.loan_number, draft.sequence_number),
+                ("DRAFT", None, None),
+            )
 
     def test_populated_migration_keeps_existing_loans_and_sequences_unchanged(self):
         from django.db.migrations.executor import MigrationExecutor

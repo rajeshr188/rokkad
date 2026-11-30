@@ -127,6 +127,10 @@ def release_document_fingerprint(release):
     correction = correction_for(release)
     if correction:
         fingerprint = _digest(dict(financial=fingerprint, mistaken_closure=correction))
+    elif event is None and getattr(release, "reversal", None):
+        fingerprint = _digest(
+            dict(financial=fingerprint, release_reversal=release.reversal.pk)
+        )
     from .collateral_corrections import collateral_document_fingerprint
 
     return collateral_document_fingerprint(

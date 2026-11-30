@@ -1,24 +1,41 @@
 {% extends "base_tenant.html" %}
 {% load loans_display onboarding_tags i18n static %}
-{% block title %}{% if setup_section == 'monitoring' %}{% translate "Loan monitoring" %}{% else %}{% translate "Lending rules" %}{% endif %}{% endblock %}
+{% block title %}{% if setup_section == 'monitoring' %}{% translate "Loan monitoring" %}{% elif setup_section == 'fees' %}{% translate "Loan fees" %}{% else %}{% translate "Lending rules" %}{% endif %}{% endblock %}
 {% block workspace_content %}
 {% setup_navigation_context as setup_journey %}{% include "components/setup/journey_navigation.html" %}
 <section class="setup-entry" hx-history="false">
 {% include "loans/setup/_navigation.html" %}
 <a {% url 'workspace_loans:license_list' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">&larr; {% translate "Loan setup" %}</a>
-<h1 class="h3 mt-3">{% if setup_section == 'monitoring' %}{% translate "Loan monitoring" %}{% else %}{% translate "Lending rules" %}{% endif %}</h1>
+<h1 class="h3 mt-3">{% if setup_section == 'monitoring' %}{% translate "Loan monitoring" %}{% elif setup_section == 'fees' %}{% translate "Loan fees" %}{% else %}{% translate "Lending rules" %}{% endif %}</h1>
 <nav class="nav nav-tabs mb-3" aria-label="{% translate 'Lending and monitoring setup' %}">
-  {% if show_current_defaults %}<a class="nav-link{% if setup_section == 'defaults' %} active{% endif %}"{% if setup_section == 'defaults' %} aria-current="page"{% endif %} href="{% querystring section='defaults' copy_economics=None %}">Current defaults</a>{% endif %}
-  <a class="nav-link{% if setup_section == 'lending' %} active{% endif %}"{% if setup_section == 'lending' %} aria-current="page"{% endif %} href="{% querystring section='lending' amend_monitoring=None cancel_monitoring=None new_monitoring=None %}">{% if show_current_defaults %}Dated rules and fees{% else %}{% translate "Lending rules" %}{% endif %}</a>
-  <a class="nav-link{% if setup_section == 'monitoring' %} active{% endif %}"{% if setup_section == 'monitoring' %} aria-current="page"{% endif %} href="{% querystring section='monitoring' copy_economics=None %}">{% translate "Monitoring" %}</a>
+  {% if show_current_defaults %}<a class="nav-link{% if setup_section == 'defaults' %} active{% endif %}"{% if setup_section == 'defaults' %} aria-current="page"{% endif %} href="{% if effective_rules %}{% querystring section='defaults' license=effective_rules.license.pk series=effective_rules.series.pk copy_economics=None amend_monitoring=None cancel_monitoring=None new_monitoring=None %}{% else %}{% querystring section='defaults' copy_economics=None amend_monitoring=None cancel_monitoring=None new_monitoring=None %}{% endif %}">{% translate "New loan defaults" %}</a>{% endif %}
+  <a class="nav-link{% if setup_section == 'lending' %} active{% endif %}"{% if setup_section == 'lending' %} aria-current="page"{% endif %} href="{% querystring section='lending' fee_page=None amend_monitoring=None cancel_monitoring=None new_monitoring=None %}">{% if show_current_defaults %}{% translate "Dated rules" %}{% else %}{% translate "Lending rules" %}{% endif %}</a>
+  {% if show_current_defaults or setup_section == 'fees' %}<a class="nav-link{% if setup_section == 'fees' %} active{% endif %}"{% if setup_section == 'fees' %} aria-current="page"{% endif %} href="{% querystring section='fees' copy_economics=None %}">{% translate "Fees" %}</a>{% endif %}
+  <a class="nav-link{% if setup_section == 'monitoring' %} active{% endif %}"{% if setup_section == 'monitoring' %} aria-current="page"{% endif %} href="{% querystring section='monitoring' copy_economics=None %}">{% if show_current_defaults %}{% translate "Existing loan monitoring" %}{% else %}{% translate "Monitoring" %}{% endif %}</a>
 </nav>
+{% if scope_form and show_current_defaults %}
+  {% include "loans/setup/_effective_rules.html" %}
+{% endif %}
 {% if setup_section == 'monitoring' %}
-<p>{% translate "Set warnings for current loan health. These thresholds do not change saved loan agreements, interest or fees." %}</p>
+{% if not show_current_defaults %}<p>{% translate "Set warnings for current loan health. These thresholds do not change saved loan agreements, interest or fees." %}</p>{% endif %}
 {% include "loans/setup/_monitoring_setup.html" %}
 {% elif setup_section == 'defaults' %}
 {% include "loans/setup/_current_lending_settings.html" %}
+{% elif setup_section == 'fees' %}
+<p>{% translate "Review saved fee amounts and start dates. To change a fee, choose Revise beside the saved entry, then enter the new amount and the date it applies from." %}</p>
+<section id="policy-history" class="mb-4" aria-labelledby="saved-fees-heading">
+  <h2 class="h5" id="saved-fees-heading">{% translate "Saved fees" %}</h2>
+  {% include "loans/setup/_fee_history.html" %}
+</section>
+<details id="fee-policy" class="card card-body mb-3"{% if fee_form.is_bound or revise_fee %} open{% endif %}>
+  <summary class="h5">{% translate "Add or revise a fee" %}</summary>
+  {% include "components/forms/accessible.html#errors" with form=fee_form %}
+  {% include "loans/setup/_fee_form.html" %}
+</details>
 {% else %}
+{% if show_current_defaults %}<p>{% translate "Look up the rates and terms that applied on an earlier agreement date. Use New loan defaults to change the ordinary terms for new loans." %}</p>{% else %}
 <p>{% translate "Review the effective defaults, then change only what your business needs. Existing loans keep their saved agreements; monitoring is managed separately." %}</p>
+{% endif %}
 {% include "loans/setup/_lending_setup.html" %}
 {% endif %}
 </section>
@@ -27,4 +44,10 @@
   <div class="offcanvas-body">{% include "loans/setup/_interest_help.html" %}<a class="btn btn-outline-primary" {% url 'workspace_loans:interest_policy_help' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Open guide and example calculator" %}</a></div>
 </div>
 {% endblock %}
-{% block extra_js %}{{ block.super }}<script src="{% static 'js/form-errors.js' %}"></script><script src="{% static 'js/policy-sections.js' %}"></script>{% if setup_section == 'lending' %}<script src="{% static 'js/interest-policy.js' %}"></script>{% endif %}{% endblock %}
+{% block extra_js %}
+{{ block.super }}
+<script src="{% static 'js/form-errors.js' %}"></script>
+<script src="{% static 'js/policy-sections.js' %}"></script>
+{% if setup_section == 'lending' %}<script src="{% static 'js/interest-policy.js' %}"></script>{% endif %}
+{% if setup_section == 'defaults' %}<script src="{% static 'js/lending-defaults.js' %}"></script>{% endif %}
+{% endblock %}

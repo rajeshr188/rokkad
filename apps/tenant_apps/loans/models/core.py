@@ -1955,6 +1955,14 @@ class PawnLoanRelease(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
+    @property
+    def can_print_form_h(self):
+        return (
+            self.is_full_release
+            and not getattr(self, "reversal", None)
+            and bool(self.loan.loan_number)
+        )
+
     class Meta:
         ordering = ("loan_id", "effective_date", "id")
         constraints = [
@@ -2351,6 +2359,8 @@ class PawnLoanReleaseReversal(WorkspaceOwnedModel):
     )
     loan_event = models.OneToOneField(
         PawnLoanEvent,
+        null=True,
+        blank=True,
         on_delete=models.PROTECT,
         related_name="release_reversal",
     )
@@ -2382,6 +2392,22 @@ class PawnLoanReleaseReversal(WorkspaceOwnedModel):
         errors = {}
         if not str(self.reason or "").strip():
             errors["reason"] = "A reversal reason is required."
+        if self.release_id and self.release.workspace_id != self.workspace_id:
+            errors["release"] = "Release reversal must match its Workspace."
+        if (
+            self.release_id
+            and not self.loan_event_id
+            and (
+                not self.release.is_full_release
+                or self.release.loan_event_id is not None
+                or (self.release.valuation_snapshot or {}).get("profile")
+                != "current-state-release/1"
+                or self.catch_up_reversal_event_id
+            )
+        ):
+            errors["loan_event"] = (
+                "Only a current-state release can be corrected without a loan event."
+            )
         if self.release_id and self.loan_event_id:
             if self.loan_event.reversal_of_id != self.release.loan_event_id:
                 errors["loan_event"] = (

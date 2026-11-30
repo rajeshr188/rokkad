@@ -1,65 +1,108 @@
-{% load static %}
-{% load i18n %}
+{% load i18n static %}
+{% partialdef navigation-actions %}
+<ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+    {% if user.is_authenticated %}
+        {% if user.is_active and user.is_superuser %}<li class="nav-item"><a class="nav-link nav-pill" href="{% url 'platform_console' %}"><i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Platform console</a></li>{% endif %}
+        {% if not workspace_toolbar %}{% include 'components/navigation/workspace_switcher.html' with workspace_switcher_variant="navbar" %}{% endif %}
 
-<nav class="navbar navbar-expand-lg modern-nav" aria-label="{% translate 'Main navigation' %}">
-    <div class="container-fluid px-3 px-lg-4">
-        <a class="navbar-brand" href="{% if request.workspace %}{% url 'workspace_slug_dashboard' workspace_slug=request.workspace.slug %}{% elif user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}">
-            {% include 'components/brand.html' %}
-        </a>
-
-        <div class="d-flex align-items-center gap-2 ms-auto order-lg-last ms-lg-3">
-            {% include "components/color_mode.html" %}
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="{% translate 'Toggle navigation' %}">
-                <span class="navbar-toggler-icon" aria-hidden="true"></span>
+        <li class="nav-item dropdown">
+            <button class="nav-link dropdown-toggle nav-pill" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="user-chip me-1">{{ request.user.username|first|upper }}</span>
+                {{ request.user.first_name|default:request.user.username|truncatechars:18 }}
             </button>
-        </div>
-
-        <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-                {% if user.is_authenticated %}
-                    {% if user.is_active and user.is_superuser %}<li class="nav-item"><a class="nav-link nav-pill" href="{% url 'platform_console' %}"><i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Platform console</a></li>{% endif %}
-                    {% include 'components/navigation/workspace_switcher.html' with workspace_switcher_variant="navbar" %}
-
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle nav-pill" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <span class="user-chip me-1">{{ request.user.username|first|upper }}</span>
-                            {{ request.user.first_name|default:request.user.username|truncatechars:18 }}
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
-                            <li><a class="dropdown-item" href="{% url 'account_settings' %}"><i aria-hidden="true" class="bi bi-person"></i> {% translate "My account" %}</a></li>
-                            <li><a class="dropdown-item" href="{% url 'app_invitations' %}"><i aria-hidden="true" class="bi bi-envelope"></i> {% translate "My invitations" %}</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item text-danger" href="{% url 'account_logout' %}"><i aria-hidden="true" class="bi bi-box-arrow-right"></i> {% translate "Sign Out" %}</a></li>
-                        </ul>
-                    </li>
-                {% else %}
-                    <li class="nav-item"><a class="nav-link" href="{% url 'pricing' %}"><i class="bi bi-tags me-1" aria-hidden="true"></i>Trial &amp; pricing</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'faq' %}"><i class="bi bi-question-circle me-1" aria-hidden="true"></i>FAQ</a></li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-pill" href="{% url 'account_login' %}"><i aria-hidden="true" class="bi bi-box-arrow-in-right me-1"></i>{% translate "Sign In" %}</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-pill" href="{% url 'account_signup' %}"><i aria-hidden="true" class="bi bi-person-plus me-1"></i>{% translate "Sign Up" %}</a>
-                    </li>
-                {% endif %}
+            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                <li><a class="dropdown-item" href="{% url 'account_settings' %}"><i aria-hidden="true" class="bi bi-person"></i> {% translate "My account" %}</a></li>
+                <li><a class="dropdown-item" href="{% url 'app_invitations' %}"><i aria-hidden="true" class="bi bi-envelope"></i> {% translate "My invitations" %}</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item text-danger" href="{% url 'account_logout' %}"><i aria-hidden="true" class="bi bi-box-arrow-right"></i> {% translate "Sign Out" %}</a></li>
             </ul>
+        </li>
+    {% else %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'pricing' %}"><i class="bi bi-tags me-1" aria-hidden="true"></i>Trial &amp; pricing</a></li>
+        <li class="nav-item"><a class="nav-link" href="{% url 'faq' %}"><i class="bi bi-question-circle me-1" aria-hidden="true"></i>FAQ</a></li>
+        <li class="nav-item">
+            <a class="nav-link nav-pill" href="{% url 'account_login' %}"><i aria-hidden="true" class="bi bi-box-arrow-in-right me-1"></i>{% translate "Sign In" %}</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link nav-pill" href="{% url 'account_signup' %}"><i aria-hidden="true" class="bi bi-person-plus me-1"></i>{% translate "Sign Up" %}</a>
+        </li>
+    {% endif %}
+</ul>
 
-            <form class="app-language d-flex ms-lg-3 mt-2 mt-lg-0" method="post" action="{% url 'set_language' %}">
-                {% csrf_token %}
-                {% get_available_languages as LANGUAGES %}
-                {% get_current_language as LANGUAGE_CODE %}
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <label for="navbar-language" class="visually-hidden">{% translate "Language" %}</label>
-                <select id="navbar-language" name="language" class="form-select form-select-sm" style="min-width: 7rem;">
-                    {% get_language_info_list for LANGUAGES as languages %}
-                    {% for lang in languages %}
-                    <option {% if lang.code == LANGUAGE_CODE %}selected{% endif %} value="{{ lang.code }}">
-                        {{ lang.name_local }}
-                    </option>
-                    {% endfor %}
-                </select>
-                <button class="btn btn-sm btn-outline-secondary ms-2" type="submit" aria-label="{% translate 'Apply language' %}">{% translate "Apply" %}</button>
-            </form>
+<form class="app-language d-flex ms-lg-3 mt-2 mt-lg-0" method="post" action="{% url 'set_language' %}">
+    {% csrf_token %}
+    {% get_available_languages as LANGUAGES %}
+    {% get_current_language as LANGUAGE_CODE %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <label for="navbar-language" class="visually-hidden">{% translate "Language" %}</label>
+    <select id="navbar-language" name="language" class="form-select form-select-sm" style="min-width: 7rem;">
+        {% get_language_info_list for LANGUAGES as languages %}
+        {% for lang in languages %}
+        <option {% if lang.code == LANGUAGE_CODE %}selected{% endif %} value="{{ lang.code }}">
+            {{ lang.name_local }}
+        </option>
+        {% endfor %}
+    </select>
+    <button class="btn btn-sm btn-outline-secondary ms-2" type="submit" aria-label="{% translate 'Apply language' %}">{% translate "Apply" %}</button>
+</form>
+{% endpartialdef %}
+
+<nav class="navbar navbar-expand-lg modern-nav{% if workspace_toolbar %} workspace-toolbar{% endif %}" aria-label="{% translate 'Main navigation' %}">
+  <div class="container-fluid px-3 px-lg-4">
+    {% if workspace_toolbar %}
+      <button class="btn workspace-menu-toggle d-lg-none" type="button" id="sidebarToggleBtn"
+              data-bs-toggle="offcanvas" data-bs-target="#sidebarOffcanvas"
+              aria-controls="sidebarOffcanvas" aria-label="{% translate 'Open Workspace navigation' %}">
+        <i class="bi bi-list" aria-hidden="true"></i>
+      </button>
+    {% endif %}
+    <a class="navbar-brand" href="{% if request.workspace %}{% url 'workspace_slug_dashboard' request.workspace.slug %}{% elif user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}">
+      {% if workspace_toolbar %}
+        <img src="{% static 'images/brand/rokkad-icon.png' %}" class="workspace-toolbar-logo d-lg-none" alt="Rokkad" width="32" height="32">
+        <span class="d-none d-lg-inline-flex">{% include 'components/brand.html' %}</span>
+      {% else %}
+        {% include 'components/brand.html' %}
+      {% endif %}
+    </a>
+
+    {% if workspace_toolbar %}
+      {% if user.is_authenticated %}
+        <ul class="navbar-nav workspace-topbar-switcher">
+          {% include 'components/navigation/workspace_switcher.html' with workspace_switcher_variant="navbar" %}
+        </ul>
+      {% endif %}
+      <div class="offcanvas offcanvas-start workspace-offcanvas d-lg-none" tabindex="-1"
+           id="sidebarOffcanvas" aria-labelledby="sidebarOffcanvasLabel">
+        <div class="offcanvas-header border-bottom">
+          <h2 class="h5 offcanvas-title text-break" id="sidebarOffcanvasLabel">
+            {% firstof request.workspace.name _("Workspace navigation") %}
+          </h2>
+          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebarOffcanvas" aria-label="{% translate 'Close' %}"></button>
         </div>
-    </div>
+        <div class="offcanvas-body p-0">
+          {% include 'components/navigation/sidebar.html' %}
+        </div>
+      </div>
+      <button class="btn workspace-preferences-toggle d-lg-none" type="button"
+              data-bs-toggle="collapse" data-bs-target="#workspacePreferences"
+              aria-controls="workspacePreferences" aria-expanded="false" aria-label="{% translate 'Account and preferences' %}">
+        <i class="bi bi-sliders" aria-hidden="true"></i>
+      </button>
+      <div class="collapse d-lg-flex align-items-lg-center workspace-toolbar-controls" id="workspacePreferences">
+        {% partial navigation-actions %}
+        {% include "components/color_mode.html" %}
+      </div>
+    {% else %}
+      <div class="d-flex align-items-center gap-2 ms-auto order-lg-last ms-lg-3">
+        {% include "components/color_mode.html" %}
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                aria-controls="navbarNav" aria-expanded="false" aria-label="{% translate 'Toggle navigation' %}">
+          <span class="navbar-toggler-icon" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        {% partial navigation-actions %}
+      </div>
+    {% endif %}
+  </div>
 </nav>

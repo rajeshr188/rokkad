@@ -39,15 +39,28 @@ def _unknown(note):
     return LoanCash(None, None, None, None, None, None, None, note)
 
 
+def confirmed_payout_cash(payout):
+    paid = _amount(payout, "net_cash")
+    advance = _amount(payout, "advance_interest")
+    fees = _amount(payout, "deducted_fees")
+    if paid + advance + fees != _amount(payout, "principal"):
+        raise ValueError("Payout deductions do not reconcile")
+    return LoanCash(
+        paid=paid,
+        withheld_interest=advance,
+        withheld_fees=fees,
+        note="Confirmed net payout; upfront deductions recorded separately",
+    )
+
+
 def current_payout_cash(origin):
-    """Only the payout facts saved by the native current-state writer count as cash."""
+    """Read reconciled cash from protected origination evidence."""
+    if getattr(origin, "issuance_cancelled", False):
+        return LoanCash(
+            note="Issuance cancelled. No money was paid and no pledge was received"
+        )
     try:
-        payout = origin.metadata["payout"]
-        paid = _amount(payout, "net_cash")
-        advance = _amount(payout, "advance_interest")
-        fees = _amount(payout, "deducted_fees")
-        if paid + advance + fees != _amount(payout, "principal"):
-            raise ValueError("Payout deductions do not reconcile")
+        return confirmed_payout_cash(origin.metadata["payout"])
     except KeyError, TypeError, ValueError, InvalidOperation, AttributeError:
         return LoanCash(
             paid=None,
@@ -55,12 +68,48 @@ def current_payout_cash(origin):
             withheld_fees=None,
             note="Original cash payout and deductions are unconfirmed",
         )
-    return LoanCash(
-        paid=paid,
-        withheld_interest=advance,
-        withheld_fees=fees,
-        note="Confirmed net payout; upfront deductions recorded separately",
-    )
+
+
+def current_release_payment(release):
+    """Find the saved receipt that exactly matches a current-state release."""
+    return current_release_payments([release]).get(release.pk)
+
+
+def current_release_payments(releases):
+    """Match saved receipts to current-state releases in one payment query."""
+    from apps.tenant_apps.loans.models import PawnLoanPayment
+
+    candidates = []
+    for release in releases:
+        snapshot = release.valuation_snapshot or {}
+        payment_id = snapshot.get("payment_id")
+        if (
+            release.loan_event_id is None
+            and snapshot.get("profile") == "current-state-release/1"
+            and type(payment_id) is int
+            and payment_id > 0
+            and release.settlement_amount
+            and release.settlement_amount
+            == release.principal_amount + release.interest_amount + release.fee_amount
+        ):
+            candidates.append((release, payment_id))
+    if not candidates:
+        return {}
+    payments = PawnLoanPayment.objects.filter(
+        workspace_id__in={release.workspace_id for release, _ in candidates},
+        status=PawnLoanPayment.Status.RECORDED,
+    ).in_bulk({payment_id for _, payment_id in candidates})
+    return {
+        release.pk: payment
+        for release, payment_id in candidates
+        if (payment := payments.get(payment_id)) is not None
+        and payment.workspace_id == release.workspace_id
+        and payment.loan_id == release.loan_id
+        and payment.payment_date == release.effective_date
+        and payment.principal_paid == release.principal_amount
+        and payment.interest_paid == release.interest_amount
+        and payment.fees_paid == release.fee_amount
+    }
 
 
 def current_renewal_cash(renewal):

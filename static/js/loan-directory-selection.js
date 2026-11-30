@@ -18,7 +18,7 @@
     catch (_) { /* In-memory selection still works when storage is unavailable. */ }
   };
   const available = action => {
-    const eligible = {close: closing, labels, reminders}[action];
+    const eligible = {close: closing, labels, reminders, second_reminder: reminders}[action];
     if (!eligible) return false;
     return !!selected.size && [...selected].every(id => eligible.has(id));
   };

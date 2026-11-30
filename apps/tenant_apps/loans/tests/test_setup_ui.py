@@ -888,7 +888,8 @@ class LoansSetupUiTests(WorkspaceTestCase):
         monitoring = self.tenant_get(
             reverse("loans:pawn_economics_setup") + "?section=monitoring"
         )
-        self.assertContains(monitoring, "गिरवी का जोखिम और साक्ष्य की उम्र")
+        self.assertContains(monitoring, "गिरवी का मूल्य और एलटीवी की चेतावनियाँ")
+        self.assertContains(monitoring, "समय, साक्ष्य की उम्र और नीति का संस्करण")
         self.assertContains(page, "मासिक ब्याज और सामान्य अवधि")
         self.assertContains(page, f'value="{timezone.localdate().isoformat()}"')
 
@@ -2452,9 +2453,21 @@ class LoansSetupUiTests(WorkspaceTestCase):
         )
         self.assertEqual(design.status_code, 200)
         self.assertEqual(design["X-Rokkad-Preview-Mode"], "design")
+        counter_preview_url = reverse("loans:pawn_loan_ticket_preview", args=[loan.pk])
+        counter_preview = self.tenant_get(counter_preview_url)
+        self.assertEqual(counter_preview.status_code, 200)
+        self.assertFalse(
+            LoanDocumentIssue.objects.filter(source_id=str(loan.pk)).exists()
+        )
+        with fitz.open(stream=counter_preview.content, filetype="pdf") as pdf:
+            self.assertEqual(len(pdf), 2)
+            self.assertAlmostEqual(pdf[0].rect.width, 148 * 72 / 25.4, delta=2)
+            self.assertIn("PREVIEW / NOT AN OFFICIAL ISSUE", pdf[0].get_text())
+            self.assertNotIn("GUIDE-ONLY-MARKER", pdf[0].get_text())
         url = reverse("loans:pawn_loan_ticket_pdf", args=[loan.pk])
         official = self.tenant_get(f"{url}?mode=design")
         self.assertEqual(official.status_code, 200)
+        self.assertEqual(self.tenant_get(counter_preview_url).content, official.content)
         with fitz.open(stream=official.content, filetype="pdf") as pdf:
             self.assertNotIn("GUIDE-ONLY-MARKER", pdf[0].get_text())
             self.assertNotIn("DESIGN PREVIEW", pdf[0].get_text())
@@ -4187,6 +4200,12 @@ class LoansSetupUiTests(WorkspaceTestCase):
         draft = self._loan(license, series, "DRAFT-SAMPLE-01")
         url = reverse("loans:document_layout_preview", args=[revision.pk])
         self.assertEqual(self.tenant_get(url + f"?loan={draft.pk}").status_code, 409)
+        self.assertEqual(
+            self.tenant_get(
+                reverse("loans:pawn_loan_ticket_preview", args=[draft.pk])
+            ).status_code,
+            409,
+        )
         self.assertEqual(
             self.tenant_get(url + f"?sample=1&loan={draft.pk}").status_code, 400
         )

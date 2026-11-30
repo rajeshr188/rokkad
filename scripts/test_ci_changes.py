@@ -363,6 +363,24 @@ class SchemaPreparationTests(unittest.TestCase):
         if not cls.bash:
             raise RuntimeError("Workflow safeguards require Bash.")
 
+    def test_draft_pull_requests_do_not_start_runners(self):
+        triggers, jobs = self.workflow.split("\njobs:\n", 1)
+        self.assertIn("ready_for_review", triggers)
+        self.assertIn("converted_to_draft", triggers)
+        self.assertIn("workflow_dispatch:", triggers)
+        draft_gate = (
+            "github.event_name != 'pull_request' || !github.event.pull_request.draft"
+        )
+        for job in ("changes", "python-quality", "result"):
+            with self.subTest(job=job):
+                definition = jobs.split(f"  {job}:\n", 1)[1].split("    steps:", 1)[0]
+                self.assertIn(draft_gate, definition)
+        for job in ("documentation", "foundation"):
+            with self.subTest(job=job):
+                definition = jobs.split(f"  {job}:\n", 1)[1].split("    steps:", 1)[0]
+                self.assertIn("needs: changes", definition)
+                self.assertNotIn("always()", definition)
+
     def step(self, name):
         lines = self.workflow.splitlines()
         start = lines.index("      - name: " + name)

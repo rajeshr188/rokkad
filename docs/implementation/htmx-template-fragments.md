@@ -14,6 +14,29 @@ origination review and accessible form fields. Prefer these established patterns
 when refining page-owned fragments. This is an incremental convention, not a
 requirement to replace ordinary includes or introduce a component framework.
 
+## Workspace design system
+
+Use the existing light and dark tokens in `static/css/color-modes.css`, the shared
+Workspace styles in `static/css/workspace-ui.css` and the Bootstrap button,
+form, badge and card classes. Use `components/record_identity.html#heading` for a
+record title, status, and an optional linked related record. Keep frequent
+actions in the page header and put secondary actions in a native disclosure.
+Use `components/forms/accessible.html` for labelled fields and error summaries.
+
+Loans and Borrowers use `components/search_feedback.html#feedback` and
+`static/js/search-feedback.js` for loading, result announcements, and recovery.
+Use the component's prefix on the results region as `data-search-feedback` and
+name that region `<prefix>-results` with a focusable heading
+`<prefix>-results-title`. Use the ordinary GET form as the entry point. HTMX
+replaces the results region and verifies the response's `X-Rokkad-Fragment`
+against its ID. Paging moves focus to the results heading. A view can opt into
+the same focus behavior on form submission with `data-focus-on-submit`.
+
+Adopt these components when touching a screen. Keep business actions in their
+existing views and services, with native links and forms for normal navigation,
+printing, and saved actions. Use an HTMX swap where it reduces interruption and
+keep the fallback URL, authorization, validation and focus behavior testable.
+
 ## Page-owned fragment boundaries
 
 For a region rendered both with its page and on its own:

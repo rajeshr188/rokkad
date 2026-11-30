@@ -1,35 +1,29 @@
----
+﻿---
 status: active
 owner: project
-updated: 2026-06-18
+updated: 2026-11-29
 tags: [glossary, domain-language]
-related: [domain/accounting.md, domain/girvi.md, domain/contact.md, domain/party.md]
+related: [domain/party.md, domain/pawn-mvp-workflows.md, architecture/control-plane-contracts.md]
 ---
 
 # Glossary
 
-- **DEA**: Double Entry Accounting app. The accounting core.
-- **Business document**: Operational document such as a payment voucher, expense voucher, journal entry voucher, Girvi loan event, sale, or purchase.
-- **Voucher**: Accounting-layer posting document created from a business document.
-- **Voucher line**: Debit or credit line inside a voucher.
-- **Journal entry**: Ledger effect produced by posting a voucher.
-- **Posting rule**: Registered accounting rule that validates and posts a voucher type.
-- **Period lock**: Accounting control that prevents posting into closed periods.
-- **Girvi**: Pledge/loan domain handling given loans, taken loans, pledged collateral, custody, release, renewal, repayment, auction, and sale.
-- **GivenLoan**: Loan given to a customer/borrower against collateral.
-- **TakenLoan**: Loan taken from another lender, commonly involving repledged collateral.
-- **Loan item**: Collateral item attached to a Girvi loan.
-- **Pure weight**: Metal content weight after purity adjustment.
-- **Current value**: Collateral valuation using current commodity/rate data.
-- **Contact**: Current compatibility app/model for customer profile, address, contact, proof, and picture data.
-- **Party**: Long-term external/internal business entity model. One party can have multiple roles.
-- **Party role**: The reason a party participates in a workflow, such as customer, supplier, borrower, lender, employee, agent, broker, or bank.
-- **Party type**: The legal/natural form of a party, such as individual, organization, bank, government body, or internal workspace entity.
-- **Customer segment**: Commercial grouping such as retail or wholesale. This is not the same as party type.
-- **Subledger account**: Party-specific accounting account used under a control ledger for a specific purpose.
-- **Control account**: General ledger account that summarizes a group of subledger accounts, such as Accounts Receivable or Accounts Payable.
-- **Workspace/company**: Tenant-scoped operating entity.
-- **Rate source**: Source/master record used for commodity rate entry.
-- **Facade**: Public app boundary used by other apps instead of importing internals.
-- **Selector**: Read-only query/service object used to centralize cross-model reads.
-- **Command/use case**: Application service that performs a business operation transactionally.
+## Pawn lending
+
+- **Workspace** is the operating boundary for records and staff access. A Workspace may operate more than one licensed register.
+- **Licence** records the licensed premises and operating authority. **Series** identifies a loan-numbering register within a licence.
+- **Ticket number** is the printed loan reference within a register. Identify the register as well when numbers repeat across registers.
+- **Party** is a person or organization recorded by the Workspace. A borrower is a Party linked to a loan.
+- **Pledge** is the collateral held against a loan. **Custody** describes which articles are held, where they are kept and when they are handed over.
+- **Buying rate** is a dated metal price used in valuation where the lending rules call for one. **Appraisal** is the assessed value of an article. **Pure weight** is the metal weight after adjusting for purity.
+- **Accepted balance** is the recorded amount owed, supported by the agreement and accepted activity. A **payoff estimate** quotes the amount due for a specified date and can depend on the available balance evidence.
+- **Cash daybook** shows known cash movements on their business dates. A missing historical amount remains unconfirmed.
+
+## Application boundaries
+
+- **Facade** is an app's public interface for other apps.
+- **Selector** reads and prepares existing data. A **command** validates and records a business operation.
+
+## Historical terminology
+
+- **Contact** and **Girvi** were the earlier customer and pledging apps. **DEA** was the double-entry accounting app. Their prior designs are in the [archive](archive/README.md).

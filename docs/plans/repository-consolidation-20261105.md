@@ -257,7 +257,7 @@ Review final source and intent before choosing continue, defer or archive.
 | Register-lending design d0acf50d | Preserve four-file design packet; setup/import mapping and future RA choices remain separate |
 | Earlier payout/origination branches | Preserve refs and recovery. Compare final source/intent before reuse |
 
-Different ancestry is not proof of missing functionality. Patch-equivalence results and branch-side file lists are retained locally. The [selected origination plan](loan-origination-simplification-20261105.md) defines one narrow continuation after consolidation; its branch is not created yet.
+Different ancestry is not proof of missing functionality. Patch-equivalence results and branch-side file lists are retained locally. The [loan preparation checkpoint](loan-origination-simplification-20261105.md) records the follow-up that merged on 7 November. Current pawn work is tracked in the [simplification roadmap](pawn-product-simplification.md).
 
 ## Working practice and recovery
 

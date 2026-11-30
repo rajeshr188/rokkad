@@ -64,6 +64,33 @@ later receipts and restores that receipt's principal per item. When interest
 has reached a later month, or the receipt lacks item allocations, the owner
 confirms interest before another payment, release, or renewal.
 
+## Candidate counter sample for owner review
+
+The fictional desktop journey uses a ₹500 gold loan at 2% per month.
+The original payout is ₹490, with ₹10 advance interest and zero deducted
+fees. The original and corrected tickets keep the same loan number. The
+corrected copy reflects the change from chain to bracelet, and the issued
+original remains available in Documents & history.
+
+| Step | What the review should show |
+| --- | --- |
+| Mistyped payment | The original receipt recorded ₹110 principal. The correction adds a voided copy and restores that principal to the balance. |
+| Replacement payment | The correct receipt records ₹100 principal. The accepted principal falls from ₹500 to ₹400. |
+| Same-day release | The release memo and its payment receipt both show ₹400. Interest and fees collected at release are zero in this fixture. |
+| Form E working preview | The book lists the voided ₹110 separately from the two recorded payments. The evidence page shows the original net payout and advance. It flags the missing borrower and redeemer address particulars in this fixture. |
+
+Compare the rendered ticket, receipts, release memo and Form E with the
+operator's paper flow. Check who signs each copy, what is handed to the
+borrower and what is kept in the licence register. Verify printer fit on
+the actual stock at the selected scale. Review the saved interest
+conventions above separately from this same-day settlement. Newly issued
+release memos display the return in local time. Earlier date-only evidence
+still shows that the time is unknown. Previously issued PDFs preserve
+their original formatting on reprint.
+The settlement receipt shows the payer as unrecorded because the operator
+left the optional payer field blank. The release memo separately identifies
+the person who collected the pledge.
+
 ## Policy comparison on the rehearsal copy
 
 The isolated 24 November backup copy had 6,235 active loans across three

@@ -7,6 +7,10 @@
 {% else %}
   <p class="small text-muted mb-0">{% translate "Complete the unavailable lending settings before creating a new loan. You can return to any step above." %}</p>
 {% endif %}
+  {% if single_loan_entry %}
+  <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:ticket_setup' company.slug %}?setup_step=review&amp;setup_path={{ journey.path }}">{% translate "Review pawn ticket and print a sample" %}</a>
+  {% else %}
   <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_layout_list' company.slug %}">{% translate "Documents and printing (customization optional)" %}</a>
+  {% endif %}
 </div>
 <p class="small">{% translate "Review the saved settings below. The actual loan review still checks the borrower, collateral, agreement and payout." %}</p>

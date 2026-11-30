@@ -2,7 +2,8 @@
 document.addEventListener('DOMContentLoaded', () => {
   const summary = document.querySelector('[data-form-errors]');
   if (!summary) return;
-  summary.focus();
+  summary.focus({ preventScroll: true });
+  summary.scrollIntoView({ block: 'center', behavior: 'instant' });
   summary.addEventListener('click', event => {
     const link = event.target.closest('a[href^="#"]');
     if (!link) return;

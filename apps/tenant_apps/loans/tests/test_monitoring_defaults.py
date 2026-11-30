@@ -80,15 +80,24 @@ class MonitoringDefaultTests(WorkspaceTestCase):
         self.assertContains(response, "new_monitoring=1#monitoring-policy")
 
     def test_new_scope_route_stays_separate_and_warns_against_an_unlinked_overlap(self):
-        self.assertContains(
-            self.page({"new_monitoring": "1"}), "Monitoring policies are already saved"
+        page = self.page({"new_monitoring": "1"})
+        self.assertContains(page, "To change a saved policy, select Amend in")
+        self.assertNotContains(
+            page, f'name="monitoring-supersedes" value="{self.policy.pk}"'
         )
         form = LoanMonitoringPolicyForm(
             self.data(supersedes=""), workspace=self.tenant, actor=self.actor
         )
         self.assertFalse(form.is_valid())
         self.assertIn("choose Amend", str(form.errors))
-        self.assertEqual(LoanMonitoringPolicy.objects.count(), 1)
+        self.assertEqual(
+            list(
+                LoanMonitoringPolicy.objects.filter(
+                    workspace=self.tenant, license__isnull=True
+                ).values_list("pk", flat=True)
+            ),
+            [self.policy.pk],
+        )
 
     def test_amendment_from_rendered_values_creates_linked_version_with_old_facts_intact(
         self,

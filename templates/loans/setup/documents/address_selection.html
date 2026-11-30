@@ -10,6 +10,6 @@
     <option value="">Choose an address</option>
     {% for value, label in choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
   </select>
-  <div><button class="btn btn-primary">Continue printing</button></div>
+  <div><button class="btn btn-primary">{% if preview %}Continue to preview{% else %}Continue printing{% endif %}</button></div>
 </form>
 {% endblock %}

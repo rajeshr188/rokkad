@@ -41,6 +41,7 @@ from apps.tenant_apps.loans.domain.series_numbering import (
 )
 
 from apps.tenant_apps.loans.models import (
+    LoanChangeLog,
     LoanLicense,
     LoanNumberSequence,
     LoanProductVersion,
@@ -54,6 +55,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanRelease,
     PawnLoanReleaseItem,
 )
+from apps.tenant_apps.loans.selectors.loan_cash import confirmed_payout_cash
 from apps.tenant_apps.loans.services.auction_surplus import record_auction_surplus
 from apps.tenant_apps.loans.services.pawn_auctions import PawnAuctionError
 from apps.tenant_apps.loans.services.action_access import require_workspace_action
@@ -82,6 +84,8 @@ from .simple_business_data import (
     LOAN_OWNERSHIP_HANDOVER_COLUMN,
     LOAN_INTEREST_POSITION_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
+    LOAN_CONFIRMED_PAYOUT_COLUMNS,
+    LOAN_CONFIRMED_PAYOUT_FIELDS,
     LOAN_RELEASE_COLUMNS,
     LOAN_RELEASE_HOLD_COLUMNS,
     LOAN_REPRESENTATIVE_HANDOVER_COLUMNS,
@@ -151,7 +155,8 @@ def _sheet_rows(sheet, headers):
     if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
         headers = actual
     if sheet.title == "Loans":
-        before_ownership = headers[:-1]
+        before_confirmed_payout = headers[: -len(LOAN_CONFIRMED_PAYOUT_COLUMNS)]
+        before_ownership = before_confirmed_payout[:-1]
         before_assignment = before_ownership[: -len(LOAN_ASSIGNMENT_HANDOVER_COLUMNS)]
         before_representative = before_assignment[
             : -len(LOAN_REPRESENTATIVE_HANDOVER_COLUMNS)
@@ -169,6 +174,7 @@ def _sheet_rows(sheet, headers):
         before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
         if actual in (
+            before_confirmed_payout,
             before_ownership,
             before_assignment,
             before_representative,
@@ -244,6 +250,7 @@ def _sheet_rows(sheet, headers):
         if sheet.title == "Loans":
             terms = _worksheet_interest_terms(record)
             deductions = _worksheet_payout(record, terms)
+            _worksheet_confirmed_payout(record)
             if (
                 terms is not None
                 or any(value is not None for value in deductions.values())
@@ -817,6 +824,41 @@ def _worksheet_payout(row, terms):
         except ValueError as exc:
             raise SimpleBusinessImportError(f"{label}: {exc}") from exc
     return amounts
+
+
+def _worksheet_confirmed_payout(row):
+    if all(row.get(column) in (None, "") for column in LOAN_CONFIRMED_PAYOUT_COLUMNS):
+        return None
+    label = f"Loan {row['loan_id']} confirmed payout"
+    if _text(row["status"], f"{label} loan status") not in {
+        "ACTIVE",
+        "CLOSED",
+    } or _boolean(
+        row.get("imported_closed_position") or "", f"{label} retained closed position"
+    ):
+        raise SimpleBusinessImportError(f"{label} requires a recorded loan agreement.")
+    day = _date(row.get("confirmed_payout_date"), f"{label} date")
+    issue_date = _date(row.get("loan_date"), f"{label} loan date")
+    if not issue_date <= day <= timezone.localdate():
+        raise SimpleBusinessImportError(
+            f"{label} date must be between the loan date and today."
+        )
+    payout = {
+        field: str(
+            _position_decimal(
+                row.get(f"confirmed_payout_{field}"),
+                f"{label} {field.replace('_', ' ')}",
+                "0.0001",
+                minimum=0,
+            )
+        )
+        for field in LOAN_CONFIRMED_PAYOUT_FIELDS
+    }
+    try:
+        confirmed_payout_cash(payout)
+    except ValueError as exc:
+        raise SimpleBusinessImportError(f"{label}: {exc}.") from exc
+    return {"date": day.isoformat(), **payout}
 
 
 def _interest_positions(rows):
@@ -2001,6 +2043,16 @@ def apply_simple_business_data(content, *, config, actor):
         }
         _save(loan, f"Loan {loan_id}", exclude=unknown_terms)
         loans[loan_id] = loan
+        payout = _worksheet_confirmed_payout(row)
+        if payout is not None:
+            LoanChangeLog.objects.create(
+                workspace_id=config.workspace_id,
+                loan=loan,
+                actor=actor,
+                event_kind="CURRENT_STATE_ORIGINATED",
+                to_state=loan.state,
+                metadata={"payout": payout, "source": "business-workbook"},
+            )
         balance = _save(
             _balance_from_row(row, config, actor, loan), f"Loan {loan_id} balance"
         )

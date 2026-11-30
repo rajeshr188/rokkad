@@ -5,7 +5,7 @@
 {% block mgmt_content %}
 <p class="text-body-secondary">{% translate "The old preferences page has been retired. Its values do not control current loan workflows. Use the relevant settings below." %}</p>
 <div class="list-group">
-<a class="list-group-item list-group-item-action py-3" href="{% url 'workspace_loans:pawn_economics_setup' workspace.slug %}"><strong>{% translate "Interest, fees and lending policies" %}</strong><div class="small text-body-secondary">{% translate "Configure the rules used for new loans." %}</div></a>
+<a class="list-group-item list-group-item-action py-3" href="{% url 'workspace_loans:pawn_economics_setup' workspace.slug %}"><strong>{% translate "Lending rules" %}</strong><div class="small text-body-secondary">{% translate "Set interest rates, tenure and valuation for new loans." %}</div></a>
 <a class="list-group-item list-group-item-action py-3" href="{% url 'workspace_slug_settings_numbering' workspace_slug=workspace.slug %}"><strong>{% translate "Licences and loan numbering" %}</strong></a>
 <a class="list-group-item list-group-item-action py-3" href="{% url 'workspace_loans:document_layout_list' workspace.slug %}"><strong>{% translate "Documents and printing" %}</strong></a>
 <a class="list-group-item list-group-item-action py-3" href="{% url 'workspace_slug_settings' workspace_slug=workspace.slug %}"><strong>{% translate "Business profile" %}</strong></a>

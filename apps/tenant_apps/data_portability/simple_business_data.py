@@ -29,6 +29,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanReleaseItem,
 )
 from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
+from apps.tenant_apps.loans.selectors.loan_cash import confirmed_payout_cash
 from apps.tenant_apps.loans.selectors.retained_agreement import (
     original_payout_deductions,
     retained_agreed_interest,
@@ -53,6 +54,16 @@ LOAN_RELEASE_FIELDS = (
 )
 LOAN_RELEASE_COLUMNS = tuple(f"release_{field}" for field in LOAN_RELEASE_FIELDS)
 LOAN_PAYOUT_COLUMNS = ("advance_interest_deducted", "fees_deducted_at_payout")
+LOAN_CONFIRMED_PAYOUT_FIELDS = (
+    "principal",
+    "advance_interest",
+    "deducted_fees",
+    "net_cash",
+)
+LOAN_CONFIRMED_PAYOUT_COLUMNS = (
+    "confirmed_payout_date",
+    *(f"confirmed_payout_{field}" for field in LOAN_CONFIRMED_PAYOUT_FIELDS),
+)
 PAYMENT_PAYER_COLUMNS = ("paid_by",)
 LOAN_INTEREST_POSITION_COLUMNS = (
     "interest_recognized_through",
@@ -153,6 +164,7 @@ SHEETS = {
         *LOAN_REPRESENTATIVE_HANDOVER_COLUMNS,
         *LOAN_ASSIGNMENT_HANDOVER_COLUMNS,
         LOAN_OWNERSHIP_HANDOVER_COLUMN,
+        *LOAN_CONFIRMED_PAYOUT_COLUMNS,
     ),
     "Collateral": (
         "collateral_id",
@@ -431,10 +443,44 @@ def _customer_rows(workspace_id):
         )
 
 
+def _confirmed_payout_cells(loan):
+    snapshot = loan.workbook_payout
+    if loan.state not in {"ACTIVE", "CLOSED"} or not snapshot:
+        return (None,) * len(LOAN_CONFIRMED_PAYOUT_COLUMNS)
+    try:
+        confirmed_payout_cash(snapshot)
+        day = date.fromisoformat(snapshot["date"])
+        amounts = tuple(
+            Decimal(str(snapshot[field])) for field in LOAN_CONFIRMED_PAYOUT_FIELDS
+        )
+    except (KeyError, TypeError, ValueError, ArithmeticError, AttributeError) as exc:
+        raise SimpleBusinessExportError(
+            f"Review the confirmed payout for loan {loan.loan_number} before exporting."
+        ) from exc
+    # Excel numeric cells retain up to 15 significant digits.
+    return (
+        day,
+        *(
+            (
+                format(amount, "f")
+                if len(amount.normalize().as_tuple().digits) > 15
+                else amount
+            )
+            for amount in amounts
+        ),
+    )
+
+
 def _loan_rows(workspace_id, as_of_date, balances):
     releases = PawnLoanRelease.objects.filter(
-        workspace_id=workspace_id, loan_id=OuterRef("pk")
+        workspace_id=workspace_id, loan_id=OuterRef("pk"), reversal__isnull=True
     ).order_by("-effective_date", "-id")
+    payout_evidence = LoanChangeLog.objects.filter(
+        workspace_id=workspace_id,
+        loan_id=OuterRef("pk"),
+        event_kind="CURRENT_STATE_ORIGINATED",
+        metadata__has_key="payout",
+    ).order_by()
     loans = (
         PawnLoan.objects.filter(workspace_id=workspace_id)
         .select_related(
@@ -446,6 +492,7 @@ def _loan_rows(workspace_id, as_of_date, balances):
             "disbursal_snapshot__loan_event__reversed_by_event",
         )
         .annotate(
+            workbook_payout=Subquery(payout_evidence.values("metadata__payout")[:1]),
             workbook_release_number=Subquery(releases.values("release_number")[:1]),
             workbook_release_date=Subquery(releases.values("effective_date")[:1]),
             workbook_collector_name=Subquery(
@@ -576,13 +623,14 @@ def _loan_rows(workspace_id, as_of_date, balances):
                 for field in ASSIGNMENT_HANDOVER_FIELDS
             ),
             ownership,
+            *_confirmed_payout_cells(loan),
         )
 
 
 def _collateral_rows(workspace_id, balances):
     allocation_orders = defaultdict(int)
     latest_releases = PawnLoanRelease.objects.filter(
-        workspace_id=workspace_id, loan_id=OuterRef("loan_id")
+        workspace_id=workspace_id, loan_id=OuterRef("loan_id"), reversal__isnull=True
     ).order_by("-effective_date", "-id")
     release_items = PawnLoanReleaseItem.objects.filter(
         workspace_id=workspace_id,
@@ -687,7 +735,11 @@ def export_simple_business_data(
     as_of_date = as_of_date or timezone.localdate()
     workbook = Workbook(write_only=True)
     balance_rows = PawnLoanCurrentBalance.objects.filter(workspace_id=workspace_id)
-    balances = {row.loan_id: row for row in balance_rows}
+    balances, balance_versions = {}, {}
+    for row in balance_rows:
+        balance_versions[row.loan_id] = (row.revision, row.source)
+        if row.source == PawnLoanCurrentBalance.Source.CURRENT_STATE:
+            balances[row.loan_id] = row
     sources = {
         "Customers": _customer_rows(workspace_id),
         "Loans": _loan_rows(workspace_id, as_of_date, balances),
@@ -722,17 +774,22 @@ def export_simple_business_data(
         sheet = workbook.create_sheet(name)
         sheet.freeze_panes = "A2"
         for index, label in enumerate(headers, 1):
+            limit = 38 if label in LOAN_CONFIRMED_PAYOUT_COLUMNS else 28
             sheet.column_dimensions[get_column_letter(index)].width = min(
-                28, max(14, len(label) + 2)
+                limit, max(14, len(label) + 2)
             )
         _append(sheet, headers, header=True)
         for row in sources[name]:
             _append(sheet, row)
     output = BytesIO()
     workbook.save(output)
-    if dict(balance_rows.values_list("loan_id", "revision")) != {
-        loan_id: row.revision for loan_id, row in balances.items()
-    }:
+    latest_balance_versions = {
+        loan_id: (revision, source)
+        for loan_id, revision, source in balance_rows.values_list(
+            "loan_id", "revision", "source"
+        )
+    }
+    if latest_balance_versions != balance_versions:
         raise SimpleBusinessExportError(
             "A loan balance changed during export. Request a new workbook."
         )

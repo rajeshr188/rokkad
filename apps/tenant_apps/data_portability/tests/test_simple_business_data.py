@@ -21,6 +21,7 @@ from apps.tenant_apps.data_portability.simple_business_data import (
     LOAN_OWNERSHIP_HANDOVER_COLUMN,
     LOAN_RELEASE_HOLD_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
+    LOAN_CONFIRMED_PAYOUT_COLUMNS,
     SHEETS,
     SimpleBusinessExportError,
     export_simple_business_data,
@@ -35,6 +36,7 @@ from apps.tenant_apps.data_portability.simple_business_import import (
     preview_simple_business_data,
 )
 from apps.tenant_apps.loans.models import (
+    LoanChangeLog,
     LoanLicense,
     LoanNumberSequence,
     LoanSeries,
@@ -42,10 +44,13 @@ from apps.tenant_apps.loans.models import (
     PawnLoanCurrentBalance,
     PawnLoanPayment,
 )
-from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
+from apps.tenant_apps.loans.selectors.portfolio_summary import (
+    get_pawn_portfolio_summary,
+)
 from apps.tenant_apps.loans.services.current_balance_shadow import (
     sync_current_balance_shadow,
 )
+from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.rates.models import Rate
 from apps.tenancy.testing import WorkspaceTestCase
@@ -78,22 +83,38 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
             )
 
     def test_current_state_balance_overrides_legacy_read_without_mutation(self):
+        def exported_position():
+            content = export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+            return preview_simple_business_data(content).rows["Loans"][0]
+
         balance = sync_current_balance_shadow(
             self.loan.pk, as_of_date=self.today, actor=self.actor
         )
         PawnLoanCurrentBalance.objects.filter(pk=balance.pk).update(
-            source="CURRENT_STATE",
             principal_outstanding="321.00",
             interest_outstanding="12.00",
             fees_outstanding="3.00",
         )
-        workbook = self.workbook()
-        loans = workbook["Loans"]
-        values = {cell.value: index for index, cell in enumerate(loans[1])}
-        row = list(loans.iter_rows(min_row=2, max_row=2, values_only=True))[0]
-        self.assertEqual(row[values["principal_outstanding"]], 321)
-        self.assertEqual(row[values["interest_outstanding"]], 12)
-        self.assertEqual(row[values["fees_outstanding"]], 3)
+        report = get_pawn_portfolio_summary(as_of_date=self.today)
+        row = exported_position()
+        self.assertNotEqual(report.total_principal_outstanding, 321)
+        self.assertEqual(
+            row["principal_outstanding"], report.total_principal_outstanding
+        )
+
+        PawnLoanCurrentBalance.objects.filter(pk=balance.pk).update(
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE
+        )
+        report = get_pawn_portfolio_summary(as_of_date=self.today)
+        row = exported_position()
+        self.assertEqual(
+            row["principal_outstanding"], report.total_principal_outstanding
+        )
+        self.assertEqual(row["principal_outstanding"], 321)
+        self.assertEqual(row["interest_outstanding"], 12)
+        self.assertEqual(row["fees_outstanding"], 3)
         self.assertEqual(PawnLoanCurrentBalance.objects.get(pk=balance.pk).revision, 1)
 
     def test_export_requests_retry_if_payment_changes_balance_during_export(self):
@@ -682,6 +703,16 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
 
         workbook = load_workbook(BytesIO(self.workbook()))
         sheet = workbook["Loans"]
+        sheet.delete_cols(
+            len(SHEETS["Loans"]) - len(LOAN_CONFIRMED_PAYOUT_COLUMNS) + 1,
+            len(LOAN_CONFIRMED_PAYOUT_COLUMNS),
+        )
+        preceding_workbook = BytesIO()
+        workbook.save(preceding_workbook)
+        row = preview_simple_business_data(preceding_workbook.getvalue()).rows["Loans"][
+            0
+        ]
+        self.assertNotIn("confirmed_payout_date", row)
         added_columns = (
             len(INTEREST_TERM_FIELDS)
             + len(LOAN_PAYOUT_COLUMNS)
@@ -694,7 +725,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             + len(LOAN_ASSIGNMENT_HANDOVER_COLUMNS)
             + 1
         )
-        sheet.delete_cols(len(SHEETS["Loans"]) - added_columns + 1, added_columns)
+        sheet.delete_cols(sheet.max_column - added_columns + 1, added_columns)
         workbook["Payments"].delete_cols(len(SHEETS["Payments"]))
         content = BytesIO()
         workbook.save(content)
@@ -1226,6 +1257,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(len({row["loan_id"] for row in exported.rows["Loans"]}), 2)
 
     def test_representative_workbook_round_trips_between_prepared_workspaces(self):
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from apps.orgs.models import Company, Membership
         from apps.tenant_apps.loans.selectors.series_chronology import (
             read_ticket_register,
@@ -1286,6 +1318,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         workbook["Loans"].delete_rows(2)
         append("Loans", active)
         earlier = self.today - timedelta(days=3)
+        payout_day = earlier + timedelta(days=1)
         append(
             "Loans",
             active
@@ -1296,6 +1329,11 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 "loan_date": earlier,
                 "monthly_interest_rate": 3,
                 "principal_outstanding": 475,
+                "confirmed_payout_date": payout_day,
+                "confirmed_payout_principal": 510,
+                "confirmed_payout_advance_interest": 5,
+                "confirmed_payout_deducted_fees": 15,
+                "confirmed_payout_net_cash": 490,
             },
         )
         append(
@@ -1430,6 +1468,27 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 self.assertIsNone(records.get(loan_number="PL-00006").loan_date)
                 earlier_loan = records.get(series__code="B", loan_number="PL-00007")
                 self.assertEqual(earlier_loan.sequence_number, 7)
+                payout = earlier_loan.change_log.get(
+                    event_kind="CURRENT_STATE_ORIGINATED"
+                ).metadata["payout"]
+                self.assertEqual(payout["date"], payout_day.isoformat())
+                self.assertEqual(Decimal(payout["principal"]), 510)
+                self.assertEqual(earlier_loan.principal_amount, 500)
+                report = get_owner_report(
+                    section="cash_daybook",
+                    as_of_date=payout_day,
+                    start_date=payout_day,
+                    series_id=earlier_loan.series_id,
+                    query=earlier_loan.loan_number,
+                )
+                self.assertEqual(report["totals"][5], Decimal("490"))
+                self.assertEqual(report["rows"][0]["cells"][1], payout_day)
+                self.assertEqual(
+                    LoanChangeLog.objects.filter(
+                        workspace_id=target.pk, metadata__has_key="payout"
+                    ).count(),
+                    1,
+                )
                 register = read_ticket_register(
                     workspace_id=target.pk, series_id=earlier_loan.series_id
                 )
@@ -1472,6 +1531,32 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             sum(row["principal_paid"] for row in source_rows["Payments"]), 575
         )
         self.assertEqual(source_rows, normalized(restored))
+
+    def test_workbook_rejects_partial_or_unbalanced_confirmed_payout(self):
+        values = (
+            (None, 500, 10, 15, 475),
+            (self.today, 500, None, 15, 475),
+            (self.today, 500, 10, 15, 474),
+            (self.today + timedelta(days=1), 500, 10, 15, 475),
+        )
+        for payout in values:
+            with self.subTest(payout=payout):
+                workbook = load_workbook(BytesIO(self.workbook()))
+                for column, amount in zip(
+                    LOAN_CONFIRMED_PAYOUT_COLUMNS, payout, strict=True
+                ):
+                    workbook["Loans"].cell(2, SHEETS["Loans"].index(column) + 1, amount)
+                content = BytesIO()
+                workbook.save(content)
+                with self.assertRaisesMessage(
+                    SimpleBusinessImportError, "confirmed payout"
+                ):
+                    apply_simple_business_data(
+                        content.getvalue(), config=self.config, actor=self.actor
+                    )
+                self.assertFalse(PawnLoan.objects.exists())
+                self.assertFalse(Party.objects.exists())
+                self.assertFalse(LoanChangeLog.objects.exists())
 
     def test_restore_continues_after_the_highest_issued_live_number(self):
         sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")

@@ -8,7 +8,8 @@
 {% block messages %}{% endblock %}
 
 {% block navbar %}
-    {% include 'components/navigation/main_nav.html' %}
+    {% include 'components/navigation/main_nav.html' with workspace_toolbar=True %}
+    {% include 'rates/_workspace_buying_prices.html' %}
 {% endblock %}
 
 {% block main_class %}d-flex flex-column min-vh-100 workspace-shell{% endblock %}
@@ -16,49 +17,12 @@
 {% block content %}
 <div class="container-fluid flex-grow-1 workspace-page">
     <div class="row g-0 workspace-frame">
-        <!-- Sidebar - Hidden on mobile, visible on md+ screens -->
-        <nav class="col-lg-2 workspace-sidebar
+        <div class="col-lg-2 workspace-sidebar
                     {% if not show_sidebar %}d-none{% endif %} d-lg-block" 
              id="workspaceSidebar">
             {% block sidebar %}
                 {% include 'components/navigation/sidebar.html' %}
             {% endblock %}
-        </nav>
-        
-        <!-- Mobile Sidebar Toggle Button -->
-        <div class="d-lg-none px-3 pt-3 workspace-mobile-nav">
-            <button class="btn btn-outline-primary workspace-sidebar-toggle"
-                    type="button" 
-                    id="sidebarToggleBtn" 
-                    data-bs-toggle="offcanvas" 
-                    data-bs-target="#sidebarOffcanvas"
-                    aria-controls="sidebarOffcanvas"
-                    title="{% translate 'Toggle Navigation' %}" aria-label="{% translate 'Open Workspace navigation' %}">
-                <i class="bi bi-list" aria-hidden="true"></i> {% translate "Navigation" %}
-            </button>
-        </div>
-        
-        <!-- Mobile Offcanvas Sidebar -->
-        <div class="offcanvas offcanvas-start bg-light workspace-offcanvas"
-             tabindex="-1" 
-             id="sidebarOffcanvas"
-             aria-labelledby="sidebarOffcanvasLabel">
-            <div class="offcanvas-header border-bottom">
-                <h5 class="offcanvas-title" id="sidebarOffcanvasLabel">
-                    <i class="bi bi-list"></i> {% translate "Navigation" %}
-                </h5>
-                <button type="button" 
-                        class="btn-close" 
-                        data-bs-dismiss="offcanvas" 
-                        aria-label="{% translate 'Close' %}"></button>
-            </div>
-            <div class="offcanvas-body p-0">
-                <div class="p-3">
-                    {% block mobile_sidebar %}
-                        {% include 'components/navigation/sidebar.html' %}
-                    {% endblock %}
-                </div>
-            </div>
         </div>
         
         <!-- Main Content Area -->
@@ -73,6 +37,7 @@
             
             <!-- Workspace Content -->
             {% block workspace_content %}{% endblock %}
+            {% include 'components/navigation/quick_actions.html' %}
         </div>
     </div>
 </div>

@@ -1,4 +1,4 @@
-"""Real transactions issue unique approval numbers and roll back failed payout."""
+"""Concurrent ticket issue and counter writes use real PostgreSQL transactions."""
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -385,6 +385,45 @@ class NumberingConcurrencyTests(TransactionTestCase):
                 ).next_number,
                 2,
             )
+
+    def test_competing_current_state_payments_accept_one_balance_revision(self):
+        from apps.tenant_apps.loans.services.current_state_payments import (
+            CurrentStatePaymentError,
+            record_current_state_payment,
+        )
+
+        issue, _ = self.current_issue_calls()
+        with workspace_context(self.tenant.pk):
+            loan, _ = issue()
+            principal = loan.current_balance.principal_outstanding
+            revision = loan.current_balance.revision
+
+        def pay():
+            try:
+                return record_current_state_payment(
+                    loan.pk,
+                    actor=self.owner,
+                    payment_date=loan.loan_date,
+                    principal_paid=100,
+                    expected_revision=revision,
+                    recognize_interest=False,
+                ).pk
+            except CurrentStatePaymentError as exc:
+                self.assertIn("loan balance changed", str(exc))
+                return None
+
+        outcomes = self.race([pay, pay])
+        with workspace_context(self.tenant.pk):
+            payment = m.PawnLoanPayment.objects.get(loan=loan)
+            self.assertCountEqual(outcomes, [payment.pk, None])
+            balance = m.PawnLoanCurrentBalance.objects.get(loan=loan)
+            self.assertEqual(balance.revision, revision + 1)
+            self.assertEqual(balance.principal_outstanding, principal - 100)
+            self.assertEqual(payment.principal_paid, 100)
+            change = m.LoanChangeLog.objects.get(
+                loan=loan, event_kind="REPAYMENT_RECORDED"
+            )
+            self.assertEqual(change.metadata["payment_id"], payment.pk)
 
     def test_numbering_preflight_previews_reconciled_register_without_writes(self):
         import json

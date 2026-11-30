@@ -1,0 +1,6 @@
+{% load i18n %}
+{% partialdef feedback %}
+<div id="{{ prefix }}-loading" class="htmx-indicator small my-2" role="status">{% translate "Searching…" %}</div>
+<p id="{{ prefix }}-search-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
+<div id="{{ prefix }}-search-error" class="alert alert-warning" role="alert" hidden>{% translate "Search could not finish. Your filters are kept. Try Search again or reload the page." %}</div>
+{% endpartialdef %}

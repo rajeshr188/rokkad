@@ -1,0 +1,41 @@
+{% load i18n loans_display %}
+<form method="get" class="row g-3 align-items-end mb-3">
+  <input type="hidden" name="section" value="{{ setup_section }}">
+  {% include "components/setup/journey_fields.html" %}
+  {% for field in scope_form %}<div class="col-md-4">{% include "components/forms/accessible.html#field" %}</div>{% endfor %}
+  <div class="col-md-auto"><button class="btn btn-outline-secondary">{% translate "View scope" %}</button></div>
+</form>
+{% if effective_rules %}
+{% with rules=effective_rules policy=effective_rules.monitoring_policy %}
+<section class="card card-body mb-3" aria-labelledby="effective-rules-title">
+  <h2 class="h5" id="effective-rules-title">{% translate "Rules in effect today" %} &middot; {% if rules.series %}{{ rules.series }}{% elif rules.license %}{{ rules.license.license_number }}{% else %}{% translate "Workspace default" %}{% endif %}</h2>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <h3 class="h6">{% translate "When lending" %}</h3>
+      <p class="mb-1">{% translate "Valuation" %} <strong>{{ rules.lending_method|default:_("Unavailable") }}</strong>{% if rules.lending_source %} &middot; {{ rules.lending_source }}{% endif %}</p>
+      <p class="mb-1">{% translate "Standard lending LTV" %} <strong>{% if rules.lending_ltv is not None %}{{ rules.lending_ltv|ratio_percent }}%{% else %}{% translate "Unavailable" %}{% endif %}</strong>{% if rules.lending_ltv_source %} &middot; {{ rules.lending_ltv_source }}{% endif %}</p>
+      <p class="small text-body-secondary mb-0">{% translate "Loan-to-value (LTV) compares the proposed principal with the collateral value when lending. Monthly interest rates determine the interest charged." %}</p>
+    </div>
+    <div class="col-md-6">
+      <h3 class="h6">{% translate "While the loan is open" %}</h3>
+      {% if policy %}
+      <p class="mb-1">{% translate "Valuation" %} <strong>{{ policy.get_valuation_basis_display }}</strong> &middot; {{ policy.license.license_number|default:_("Workspace default") }}, v{{ policy.version }} {% translate "from" %} {{ policy.effective_from }}</p>
+      {% if policy.valuation_basis == "ORIGINAL_AGREEMENT" %}<p class="small text-body-secondary mb-1">{% translate "A current-state loan without a saved method uses calculated metal value." %}</p>{% endif %}
+      <p class="mb-1">{% translate "LTV warning / breach / critical" %} <strong>{{ policy.ltv_warning_ratio|ratio_percent }}% / {{ policy.ltv_breach_ratio|ratio_percent }}% / {{ policy.ltv_critical_ratio|ratio_percent }}%</strong></p>
+      <p class="mb-1">{% blocktranslate with watch=policy.dpd_watch_threshold substandard=policy.dpd_substandard_threshold %}Days overdue for Watch / Substandard <strong>{{ watch }} / {{ substandard }}</strong>{% endblocktranslate %}</p>
+      <p class="small text-body-secondary mb-0">{% translate "Monitoring LTV compares the assessed balance, including any outstanding fees, with the current collateral value. It flags risk and leaves the agreed terms unchanged. Without usable collateral evidence, monitoring LTV is unavailable." %}</p>
+      {% else %}
+      <p class="mb-0"><strong>{% translate "Monitoring unavailable." %}</strong> {{ rules.monitoring_issue }}</p>
+      {% endif %}
+    </div>
+  </div>
+  <p class="small text-body-secondary border-top pt-2 mt-3 mb-0">{% translate "Calculated metal value uses net weight × purity × the buying price for that metal. Choose an appraisal method only where staff appraisal is needed. Monitoring follows the licence policy when one applies, otherwise it follows the Workspace policy. Registers under the same licence share that monitoring policy." %}</p>
+  {% if setup_section == 'monitoring' %}
+  <details class="small mt-2">
+    <summary>{% translate "How Overdue and Non-performing differ" %}</summary>
+    <p class="mt-1 mb-0">{% translate "Overdue means a required payment is past due. The Non-performing filter uses a current assessment: the loan is Substandard, or its usable collateral value is below the assessed balance excluding fees. Missing collateral evidence alone does not make a loan Non-performing." %}</p>
+  </details>
+  {% endif %}
+</section>
+{% endwith %}
+{% endif %}

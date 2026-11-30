@@ -11,6 +11,8 @@ Read [AGENTS.md](AGENTS.md), [agent memory](docs/AGENT_MEMORY.md) and
 [Status](docs/STATUS.md) before changing the project. Use the existing Django
 services, selectors and tests; preserve domain authority, immutable evidence and
 Workspace isolation. Check the relevant ADR and domain guide first.
+The [active work index](docs/plans/active.md) identifies the checkout to open
+and the current development and recovery branches.
 
 Follow the [development-to-production flow](docs/flows/development-to-production.md)
 for task scope, local commits, final-revision CI, build-once artifacts, preflight,
@@ -44,6 +46,9 @@ own retention decision. Never mix unrelated local changes into a housekeeping co
 ## Development and checks
 
 Use Python 3.14 with pinned requirements and a disposable PostgreSQL database.
+Run development checks locally to save hosted CI minutes. Keep the PR in draft
+while making changes, batch the push, and mark the reviewed revision ready when
+it is time to run the required hosted checks.
 The [README](README.md#local-development), [container runbook](docs/implementation/container-and-ci.md)
 and [testing guide](docs/implementation/testing-and-migrations.md) describe setup.
 Keep owner-only migration credentials separate from restricted web/worker roles.

@@ -139,7 +139,19 @@ def pawn_loan_list(request):
         )
     }
     amounts_date = timezone.localdate()
+    from apps.tenant_apps.loans.selectors.assessment_evidence import (
+        snapshot_coverage_usable,
+    )
+    from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
+
     for row in active_rows:
+        snapshot = getattr(row["loan"], "risk_snapshot", None)
+        row["directory_ltv"] = (
+            snapshot.ltv_ratio
+            if snapshot_is_current(snapshot, amounts_date)
+            and snapshot_coverage_usable(snapshot)
+            else None
+        )
         row["accepted_balance"] = accepted_balances.get(row["loan"].pk)
         row["display_balance"] = row["accepted_balance"]
     show_amounts = (
@@ -237,6 +249,7 @@ def pawn_loan_list(request):
         row["select_close"] = context["can_release_selected"] and "close" in available
         row["select_labels"] = "labels" in available
         row["select_reminders"] = "reminders" in available
+        row["can_print_second_reminder"] = "second_reminder" in available
         row["selectable"] = row["select_close"] or row["select_labels"]
     state = loan_filter.form.cleaned_data.get("state") if valid else None
     context["unfiltered_active_view"] = state == "ACTIVE" and not any(
@@ -259,6 +272,7 @@ def pawn_loan_list(request):
             "q",
             "borrower",
             "state",
+            "performance",
             "records",
             "license",
             "series",
@@ -276,7 +290,7 @@ def pawn_loan_list(request):
                 field = loan_filter.form.fields[key]
                 label = (
                     dict(field.choices).get(value, value)
-                    if key in {"records", "state"}
+                    if key in {"records", "state", "performance"}
                     else getattr(value, "display_name", None)
                     or getattr(value, "pawn_display_name", None)
                     or getattr(value, "license_number", None)

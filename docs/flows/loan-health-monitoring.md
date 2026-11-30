@@ -7,6 +7,55 @@ tags: [loans, monitoring, operations]
 
 # Review loan health and change monitoring limits
 
+## Update daily buying prices
+
+Select **Update prices** in the buying-price strip at the top of the Workspace.
+If a metal changed price, select **Enter new price** on that metal's row, enter
+the buying and selling prices per gram, and save. Use INR at the 100% reference
+grade, excluding tax and making charges. For bronze, use the price of the
+bronze material. The first quote needs a saved rate source. If both prices are
+unchanged, use the date-stamped **Confirm unchanged** action for that metal.
+Use **Correct rate** for an erroneous saved quote. New entries and corrections
+retain the earlier records.
+
+The strip shows the latest effective buying price and dates older quotes.
+Prospective lending has a Workspace maximum quote age, with a seven-day default
+when no value is configured. Loan monitoring has its own evidence-age limits
+and values collateral independently on current evidence. A quote may meet one
+age limit and fail the other. Selling prices are reference information.
+
+## Lending and monitoring rules for current-state workspaces
+
+Open **Loan setup → New loan defaults** or **Existing loan monitoring** and
+select the register you want to review. **Rules in effect today** shows the
+saved rules used at that scope, even when a different version is scheduled.
+
+- When lending, the standard LTV compares the proposed principal with the
+  collateral value used at entry. Monthly interest rates determine the interest
+  charge. A register can inherit individual lending settings from its licence
+  and the Workspace.
+- While a loan is open, monitoring LTV compares the assessed balance with
+  the current usable collateral value. For current-state loans this includes
+  outstanding principal, interest, and fees. Earlier loans can use their
+  saved calculation profile's assessed exposure. The warning,
+  breach, and critical thresholds classify the result. A licence uses its own
+  monitoring policy when it applies and otherwise uses the Workspace policy.
+  Registers under one licence share that monitoring policy.
+- Calculated metal value uses recorded net weight, purity, and the buying rate
+  for the metal. This method needs no separate appraisal. An appraisal-based
+  method needs an approved appraisal. The lower-of method needs both and uses
+  the smaller value. Missing or stale required evidence can leave monitoring
+  LTV unavailable. Saved agreements and agreement evidence stay in the loan
+  history when monitoring settings change. If the monitoring policy uses each
+  loan's saved method, a current-state loan without one uses calculated metal
+  value.
+- The maturity warning looks ahead to the due date. Days past due classify
+  overdue risk independently of collateral value. Follow up on an overdue
+  payment from day one, even when the watch or substandard threshold is later.
+  The Non-performing filter requires a current assessment. It includes
+  Substandard loans and loans whose usable collateral value is below the
+  assessed balance excluding fees.
+
 ## Prepared workflow improvements
 
 The [locally prepared hardening release](../implementation/loans-architecture-hardening-20261016.md)
@@ -212,6 +261,14 @@ Repayment performance shows days past due, due now and overdue amounts. Collater
 coverage separately shows eligible value, LTV, full shortfall and policy headroom.
 A payment-current loan can have a collateral shortfall; an overdue loan can still
 have enough collateral. These labels do not introduce a regulatory NPA judgment.
+
+On the Loans page, **Performance** filters active loans. **Overdue** uses
+the unpaid obligations in the collection queue. Loans first due today
+appear there as due today. **Non-performing** shows current assessments
+marked Substandard or with eligible collateral value below outstanding
+principal plus accrued interest. The comparison excludes fees and uses
+recorded interest plus any interest the assessment has calculated through
+its date. Missing or stale assessments can leave a loan out of this view.
 
 Each loan labels its coverage exposure as **Maturity payoff** for bullet/flexible
 loans or **Economic exposure** for amortizing loans. The separate economic-exposure amount is not

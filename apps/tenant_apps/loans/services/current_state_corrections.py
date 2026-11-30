@@ -153,13 +153,23 @@ def correct_current_state_position(
         PawnLoanPayment.objects.filter(loan=loan).order_by("-payment_date").first()
     )
     if (
-        collateral is not None
+        loan_date != loan.loan_date
         and PawnLoanPayment.objects.filter(
             loan=loan, payment_date__lt=loan_date
         ).exists()
     ):
         raise CurrentStateCorrectionError(
             "Loan date cannot follow an existing payment."
+        )
+    if loan_date != loan.loan_date and (
+        loan.releases.filter(effective_date__lt=loan_date).exists()
+        or loan.change_log.filter(
+            event_kind="CURRENT_STATE_ORIGINATED",
+            metadata__payout__date__lt=loan_date.isoformat(),
+        ).exists()
+    ):
+        raise CurrentStateCorrectionError(
+            "Loan date cannot follow its recorded payout or release."
         )
     if latest_payment is not None and latest_payment.payment_date > position_date:
         raise CurrentStateCorrectionError(

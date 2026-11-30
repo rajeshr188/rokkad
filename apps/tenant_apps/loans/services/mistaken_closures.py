@@ -241,7 +241,7 @@ def _source(loan, facts):
 
 
 def correction_for(release):
-    if not hasattr(release, "reversal"):
+    if not hasattr(release, "reversal") or not release.reversal.loan_event_id:
         return None
     detail = release.reversal.loan_event.payload.get("mistaken_closure")
     return detail if detail and detail.get("profile") == PROFILE else None
@@ -310,6 +310,7 @@ def _apply(loan, release, items, custody, facts, *, actor):
         actor=actor,
     )
     reversal = m.PawnLoanReleaseReversal.objects.create(
+        workspace_id=release.workspace_id,
         release=release,
         loan_event=event,
         catch_up_reversal_event=catch_up,

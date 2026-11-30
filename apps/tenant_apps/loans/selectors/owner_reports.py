@@ -23,7 +23,6 @@ from apps.tenant_apps.loans.models import (
     current_tenant_workspace_id,
 )
 from .balances import (
-    calculate_pawn_loan_balance,
     prepare_pawn_balance_inputs,
     _optional_policy_snapshot,
 )
@@ -62,6 +61,16 @@ CASH_FIELDS = (
     "fees",
     "withheld_interest",
     "withheld_fees",
+)
+PERIOD_RECONCILIATION = (
+    (
+        "advance_principal",
+        "Known original principal backed by a confirmed payout (INR)",
+    ),
+    ("principal", "Known principal received (INR)"),
+    ("interest", "Known interest received (INR)"),
+    ("renewal_paid", "Known cash paid at renewal (INR)"),
+    ("renewal_received", "Known cash received at renewal (INR)"),
 )
 CURRENT_CASH_WARNING = (
     "Current-state loan activity falls in this period. Some sources still need "
@@ -126,29 +135,9 @@ def _events(loans, start, end):
     )
 
 
-def _balance(loan, on, *, inputs=None):
+def _balance(inputs, on):
     try:
-        events = tuple(loan.loan_events.all())
-        # An opening cannot establish a pre-cutover position. Returning unknown
-        # early asserts no money and avoids repeatedly decoding unavailable
-        # imported history. Available positions still run the full reader.
-        if any(
-            event.event_kind == "MIGRATION_OPENING" and event.effective_date > on
-            for event in events
-        ):
-            return None
-        value = (
-            inputs.balance(as_of_date=on)
-            if inputs is not None
-            else calculate_pawn_loan_balance(
-                loan,
-                events=events,
-                collateral_items=(),
-                policy_snapshot=_optional_policy_snapshot(loan),
-                as_of_date=on,
-                pending_delivery_blocks=False,
-            )
-        )
+        value = inputs.balance(as_of_date=on)
         if not value.principal_outstanding.is_finite():
             raise ValueError("Non-finite principal")
         return value
@@ -242,18 +231,30 @@ def _cash_totals(
     daybook_sources=None,
     include_recorded_date=False,
 ):
-    totals = dict.fromkeys(CASH_FIELDS, ZERO)
-    missing = dict.fromkeys(CASH_FIELDS, 0)
+    fields = (*CASH_FIELDS, "advance_principal", "renewal_paid", "renewal_received")
+    totals = dict.fromkeys(fields, ZERO)
+    missing = dict.fromkeys(fields, 0)
     counts = dict(new_loans=0, closures=0, renewals=0, openings=0)
     unconfirmed_payout = False
 
-    def add(cash):
+    def accumulate(field, amount):
+        if amount is None:
+            missing[field] += 1
+        else:
+            totals[field] += amount
+
+    def add(cash, kind=None):
         for field in CASH_FIELDS:
-            amount = getattr(cash, field)
-            if amount is None:
-                missing[field] += 1
-            else:
-                totals[field] += amount
+            accumulate(field, getattr(cash, field))
+        if kind == "DISBURSAL":
+            components = (cash.paid, cash.withheld_interest, cash.withheld_fees)
+            accumulate(
+                "advance_principal",
+                None if None in components else sum(components, ZERO),
+            )
+        elif kind == "RENEWAL_SETTLEMENT":
+            accumulate("renewal_paid", cash.paid)
+            accumulate("renewal_received", cash.received)
 
     def append(loan, day, label, cash, order, pk, recorded_at):
         row = _daybook_row(loan, day, label, cash)
@@ -265,25 +266,31 @@ def _cash_totals(
 
     for origin in payouts:
         cash = current_payout_cash(origin)
-        add(cash)
-        if cash.paid is not None:
-            counts["new_loans"] += 1
-        else:
-            unconfirmed_payout = True
+        add(cash, "DISBURSAL")
+        if not origin.issuance_cancelled:
+            if cash.paid is None:
+                unconfirmed_payout = True
+            else:
+                counts["new_loans"] += 1
         if daybook_sources is not None:
             day = (
                 date.fromisoformat(origin.payout_date)
                 if origin.payout_date is not None
                 else origin.loan.loan_date
             )
-            label = f"Loan payout #{origin.pk}"
+            label = (
+                f"Cancelled issuance #{origin.pk}"
+                if origin.issuance_cancelled
+                else f"Loan payout #{origin.pk}"
+            )
             append(origin.loan, day, label, cash, 0, origin.pk, origin.created_at)
     for payment, day, label, cash, recorded_at in payment_rows:
         add(cash)
         if daybook_sources is not None:
             append(payment.loan, day, label, cash, 1, payment.pk, recorded_at)
     for release in releases:
-        counts["closures"] += int(release.is_full_release)
+        corrected = getattr(release, "reversal", None)
+        counts["closures"] += int(release.is_full_release and not corrected)
         if daybook_sources is not None:
             day = release.effective_date
             payment_id = release.valuation_snapshot.get("payment_id")
@@ -292,6 +299,10 @@ def _cash_totals(
                 if payment_id
                 else "Collateral handover; no payment at release"
             )
+            if corrected:
+                note = (
+                    "Release recorded by mistake; no new payment or physical handover"
+                )
             append(
                 release.loan,
                 day,
@@ -305,7 +316,7 @@ def _cash_totals(
         if renewal.source_in_scope:
             counts["renewals"] += 1
             cash = current_renewal_cash(renewal)
-            add(cash)
+            add(cash, "RENEWAL_SETTLEMENT")
             loan = renewal.source_loan
         else:
             cash = LoanCash(
@@ -318,7 +329,7 @@ def _cash_totals(
             append(loan, day, label, cash, 3, renewal.pk, renewal.created_at)
     for event in events:
         cash = event_cash(event)
-        add(cash)
+        add(cash, event.event_kind)
         if daybook_sources is not None:
             day = event.effective_date
             label = f"{event.get_event_kind_display()} #{event.pk}"
@@ -363,6 +374,10 @@ def _cash_totals(
 
 
 def _current_payouts(loans, start, end):
+    from apps.tenant_apps.loans.services.current_state_cancellation import (
+        issuance_cancellations,
+    )
+
     return (
         LoanChangeLog.objects.filter(
             workspace_id=current_tenant_workspace_id(),
@@ -371,7 +386,10 @@ def _current_payouts(loans, start, end):
         )
         .exclude(loan__origin_renewal__is_current_state=True)
         .annotate(
-            payout_date=KeyTextTransform("date", KeyTransform("payout", "metadata"))
+            payout_date=KeyTextTransform("date", KeyTransform("payout", "metadata")),
+            issuance_cancelled=Exists(
+                issuance_cancellations().filter(loan_id=OuterRef("loan_id"))
+            ),
         )
         .filter(
             Q(payout_date__range=(start.isoformat(), end.isoformat()))
@@ -412,6 +430,22 @@ def _current_payments(loans, start, end):
             | Q(remittance_payment_id=Cast(OuterRef("pk"), TextField()))
         )
     )
+    false_release = (
+        PawnLoanRelease.objects.filter(
+            workspace_id=workspace_id,
+            loan_id=OuterRef("loan_id"),
+            reversal__isnull=False,
+            reversal__loan_event__isnull=True,
+            effective_date=OuterRef("payment_date"),
+            principal_amount=OuterRef("principal_paid"),
+            interest_amount=OuterRef("interest_paid"),
+            fee_amount=OuterRef("fees_paid"),
+        )
+        .alias(
+            payment_id_text=KeyTextTransform("payment_id", "valuation_snapshot"),
+        )
+        .filter(payment_id_text=Cast(OuterRef("pk"), TextField()))
+    )
     return (
         PawnLoanPayment.objects.filter(workspace_id=workspace_id, loan_id__in=loan_ids)
         .filter(Q(payment_date__range=window) | Q(voided_at__date__range=window))
@@ -425,6 +459,7 @@ def _current_payments(loans, start, end):
                 )
             ),
         )
+        .annotate(release_recording_error=Exists(false_release))
         .select_related("loan__borrower")
     )
 
@@ -485,6 +520,10 @@ def _payment_cash_rows(payments, start, end):
             fees=None,
             note="Voided receipt; actual cash resolution is unconfirmed",
         )
+        if payment.release_recording_error and payment.voided_at:
+            unresolved = LoanCash(
+                note="Settlement was recorded by mistake; no money was received"
+            )
         if start <= payment.payment_date <= end:
             cash = (
                 unresolved
@@ -538,7 +577,7 @@ def _current_releases(loans, start, end, payments):
             settlement_payment_id=KeyTextTransform("payment_id", "valuation_snapshot"),
             matches_payment=Exists(matching_payment),
         )
-        .select_related("loan__borrower")
+        .select_related("loan__borrower", "reversal")
     )
 
 
@@ -561,7 +600,9 @@ RECONCILED_CURRENT_RELEASE = Q(
     valuation_snapshot__profile="current-state-release/1",
     settlement_amount=F("principal_amount") + F("interest_amount") + F("fee_amount"),
 ) & (
-    Q(settlement_amount=0, settlement_payment_id__isnull=True) | Q(matches_payment=True)
+    Q(settlement_amount=0, settlement_payment_id__isnull=True)
+    | Q(matches_payment=True)
+    | Q(reversal__isnull=False, reversal__loan_event__isnull=True)
 )
 
 
@@ -600,6 +641,8 @@ def get_current_counter_cash(*, loans, start, end):
     new_loans = unknown_payouts = 0
     paid = ZERO
     for origin in payouts.iterator(chunk_size=BATCH_SIZE):
+        if origin.issuance_cancelled:
+            continue
         new_loans += 1
         cash = current_payout_cash(origin)
         if cash.paid is None:
@@ -624,6 +667,8 @@ def get_current_counter_cash(*, loans, start, end):
     receipts = 0
     unresolved = set()
     for payment, _, _, cash, _ in _payment_cash_rows(ordinary, start, end):
+        if payment.release_recording_error and payment.voided_at:
+            continue
         if cash.received is None:
             unresolved.add(payment.pk)
             continue
@@ -715,8 +760,12 @@ def _monthly_balances(loans, windows):
         position["unavailable"] += future_openings
         for key in position["missing"]:
             position["missing"][key] += future_openings
-    readable = cohort.filter(
-        Q(report_history_from__lte=end) | Q(report_history_from__isnull=True)
+    readable = (
+        cohort.filter(
+            Q(report_history_from__lte=end) | Q(report_history_from__isnull=True)
+        )
+        .select_related(None)
+        .select_related("policy_snapshot", "historical_import__archive_evidence")
     )
     for loan in readable.iterator(chunk_size=BATCH_SIZE):
         # This loan's immutable input is shared by adjacent month endpoints.
@@ -740,11 +789,7 @@ def _monthly_balances(loans, windows):
             dates = (start - timedelta(days=1), window_end)
             for on in dates:
                 if on not in dated:
-                    dated[on] = (
-                        _balance(loan, on, inputs=inputs)
-                        if inputs is not None
-                        else None
-                    )
+                    dated[on] = _balance(inputs, on) if inputs is not None else None
             before, after = (dated[on] for on in dates)
             balances, missing = position["balances"], position["missing"]
             for key, balance in (("opening", before), ("closing", after)):
@@ -793,7 +838,7 @@ def _month_metrics(loans, start, end, *, position=None):
         for key, value in balances.items()
     }
     metrics.update(
-        {key: value if not missing[key] else None for key, value in totals.items()}
+        {key: totals[key] if not missing[key] else None for key in CASH_FIELDS}
     )
     metrics.update(counts)
     metrics["net_cash"] = (
@@ -1015,6 +1060,23 @@ def _daybook(loans, start, end, page, export, *, daily=False):
     complete = lambda field: (
         totals[field] if not current_state_activity and not missing[field] else None
     )
+    reconciliation = (
+        []
+        if daily
+        else [
+            (label, totals[field], missing[field])
+            for field, label in PERIOD_RECONCILIATION
+        ]
+    )
+    other_subtotals = (
+        [
+            (f"Known {key.replace('_', ' ')} subtotal (INR)", totals[key], missing[key])
+            for key in CASH_FIELDS
+            if daily or key not in {"principal", "interest"}
+        ]
+        if any(missing.values())
+        else []
+    )
     return _result(
         "daily" if daily else "cash_daybook",
         (
@@ -1040,6 +1102,11 @@ def _daybook(loans, start, end, page, export, *, daily=False):
                 else f"{start} to {end}, inclusive. "
             )
             + f"Knowledge date {timezone.localdate()}. Corrected historical facts restate their original date; superseded sources remain visible without duplicate cash. Upfront deductions are not cash inflows. Ordinary loans only; excludes Khata, business expenses and funding accounts. No opening/closing cash balance is asserted."
+            + (
+                " Reconciliation uses known source amounts. Original principal is separate from cash paid, and renewal cash excludes carried principal and non-cash offsets."
+                if not daily
+                else ""
+            )
         ),
         totals=(
             "Complete totals",
@@ -1052,18 +1119,7 @@ def _daybook(loans, start, end, page, export, *, daily=False):
         ),
         warnings=warnings,
         page_obj=page_obj,
-        details=(
-            [
-                (
-                    f"Known {key.replace('_', ' ')} subtotal (INR)",
-                    totals[key],
-                    missing[key],
-                )
-                for key in CASH_FIELDS
-            ]
-            if any(missing.values())
-            else []
-        ),
+        details=reconciliation + other_subtotals,
     )
 
 

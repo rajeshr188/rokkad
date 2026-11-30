@@ -827,19 +827,21 @@ After owner acceptance of the integrated MVP, establish a fresh baseline and do 
 
 Completion requires retained functional behavior and verified data integrity after cleanup. A deployment or merge follows the repository's authorized review process.
 
-The accepted production baseline is `1d3275fb`, running artifact source
-`15323fbc` with Loans migration `0131`. The cleanup branch also contains the
-bulk-release follow-up at `84fb3b18`, under separate review in PR #63.
-Compare the cleanup diff against that follow-up when reviewing removals.
+The owner-accepted production baseline was `1d3275fb`, running artifact
+source `15323fbc` with Loans migration `0131`. The cleanup included the
+bulk-release follow-up from [PR #63](https://github.com/rajeshr188/rokkad/pull/63).
+Staff can confirm the combined collateral handover with optional payer and
+reference fields. The release keeps a separate record for each loan.
 
 | Area | Initial inventory and decision |
 | --- | --- |
 | Origination | The old current-state create action switched to the shared New Loan view in `d3d27bbd`. Removed its unused template. Keep the bookmarked route and the shared entry, payout and draft recovery paths. |
 | Home | Current-state payment and review queues remain on the dashboard. Older drafts and approvals appear under **Older unfinished loans** only when records exist, with links to loan detail. |
-| Numbering and terms | The accepted release preserves the existing numbered registers. Trace legacy counters, saved calculator terms and policy fields through issuance, recovery, document rendering and package import before retiring any of them. |
+| Numbering and terms | All eight live registers retain their existing numbering. The populated chronology rehearsal verified conversion and original reprints. Keep legacy counters, saved calculator terms and policy fields that production and historical recovery still use. |
+| Calculation and rendering | Consolidated duplicate month arithmetic after parity checks and switched the test dashboard to Django's built-in rendering. Removed the redundant rendering dependency. |
 | Dynamic views and documents | Khata templates are selected dynamically. Issued pawn documents, statutory data, legacy imports and the versioned package readers still have compatibility duties. Keep their routes and call chains in the inventory. |
 | Plans and operator guidance | One active Pawn roadmap links the architecture, workflow, statutory, exchange and operations contracts. Superseded plans retain their inbound links as historical records. |
-| Git and recovery | Retired local `work/commercial-readiness-20261126`. Its exact tip `15323fbc` is already in `main`. The compatible recovery checkout remains at `7f0721aa`. |
+| Git and recovery | Retired the three merged local delivery branches. Keep the compatible recovery checkout at `7f0721aa`, historical refs and stashes. |
 
 Post-cleanup local checks cover origination and closing, calendar-month
 calculation and Cashbook totals. Chromium repeated first-loan setup, a
@@ -847,8 +849,40 @@ mobile payout-to-release journey, and conversion of a populated register.
 The conversion retained the original ticket and release reprints and
 verified the editable number and date review without JavaScript. A separate
 fictional database and media restore matched issued PDFs, auction evidence,
-cash receipt and collateral custody. The hosted check suite for the whole
-cleanup revision remains a separate gate.
+cash receipt and collateral custody. The [hosted checks](https://github.com/rajeshr188/rokkad/actions/runs/46140638624)
+passed on exact source `141bf44b3d1212b72ca13f20a8b1c7384e19587e`.
+[PR #64](https://github.com/rajeshr188/rokkad/pull/64) merged the identical
+source tree into `main` at `4e90e0f180d114d79039f8899ac890e881676b32`.
+
+The cleanup went live on 28 November 2026. The switch took 207 seconds,
+starting from verified backup `20261128T121615Z`. The schema stayed at
+`0131_protect_current_state_payout_evidence`. Authenticated read-only
+checks passed on 18 routes across JCL, JSK and Lakshmi before reopening
+and again on the live readers. A previously issued PDF in each Workspace
+kept the same hash. The staged image matched all eight configured ticket
+profiles. All three Home pages showed the current payment queues and had
+zero older unfinished loans. Fictional automated journeys verified write
+operations separately.
+
+The off-server post-switch backup `20261128T121915Z` was downloaded and
+verified. An isolated PostgreSQL restore recovered 48,015 loans. The
+deployed image passed startup and all 18 authenticated route checks against
+the restored database as a restricted, read-only runtime. The owner-key
+rehearsal independently decrypted the backup, matched the dump and four
+configuration hashes, and loaded the exact application image with all eight
+layers verified. The production engine image is
+`sha256:d91aa6fb042668bbe66f553bc4ecf72b970d081a3292c710c0b3fbaa83b57a4d`.
+The standard backup service completed successfully with backup
+`20261128T122916Z`. The scheduled timer remained active and backup health
+returned `OK`. Production preflight confirmed HTTPS 200, the deployed image
+on all three runtime processes, and 169 forced-RLS tables.
+
+The primary checkout is the development starting point. The recovery
+checkout is kept for its compatible runtime. Keep local-only history and
+protected release backups under the existing
+[retention plan](plans/production-storage-retirement-20261115.md). Later
+statutory, auction and capacity follow-ups are tracked in
+[future work](plans/future-work.md).
 
 ## How to track this one goal
 
@@ -857,9 +891,9 @@ cleanup revision remains a separate gate.
 Implementation began in the primary `rokkad` checkout on
 `work/commercial-readiness-20261126` at `706fdca8`. The initial production
 baseline was `0db72152`. PR #62 integrated the deployed MVP in `main`
-at `1d3275fb`. The primary checkout now holds the bulk-release follow-up
-based on that merge. The separate checkout at `7f0721aa` serves release
-recovery.
+at `1d3275fb`. PR #64 integrated the deployed cleanup in `main` at
+`4e90e0f1`. The primary checkout follows `main`. The separate checkout
+at `7f0721aa` serves release recovery.
 
 | Phase | Status | Evidence and next action |
 | --- | --- | --- |
@@ -873,7 +907,7 @@ recovery.
 | 7. Exchange and recovery | Ready for review | [Fictional workbook round trip](#representative-workbook-rehearsal) and [pilot and post-switch recovery](#production-and-owner-review-on-28-november) passed. Review an owner-supplied workbook if available. |
 | 8. UX consolidation | Ready for review | Desktop and mobile navigation, mobile counter, first-time browser setup and legacy draft recovery passed. Verify the navigation, first-time setup and physical print on the owner's actual counter device. |
 | 9. Integrated acceptance | Accepted | [Production and owner review](#production-and-owner-review-on-28-november) records the live verification and November 28 JCL acceptance. |
-| 10. Final cleanup | In progress | Inventory and verification against the accepted release. |
+| 10. Final cleanup | Accepted | PR #64 deployed after the owner accepted the integrated MVP. The production route and print checks, isolated database restore, exact image recovery and standard backup cycle passed. |
 
 Maintain one roadmap with each phase's status (pending / in progress / blocked / ready for review / accepted), target acceptance scenarios, actual evidence (commit/PR, tests and walkthroughs), dependencies, outstanding issues and next concrete action. Use small reviewable vertical slices. Record decisions once in the canonical domain/architecture docs. Keep focus on useful business outcomes and avoid repeated sweeping architecture reviews once a decision is settled. Report any new material trade-off and continue independent work when possible.
 

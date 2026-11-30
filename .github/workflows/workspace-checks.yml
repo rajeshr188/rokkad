@@ -2,6 +2,7 @@ name: Workspace RLS checks
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   push:
     branches: [main, rls-mvp, work/loan-servicing-contract-ld01]
   workflow_dispatch:
@@ -40,6 +41,7 @@ env:
 jobs:
   changes:
     name: Select checks
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -81,6 +83,7 @@ jobs:
           python -m unittest scripts.test_repository_hygiene
   python-quality:
     name: Python dependencies and quality
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -331,7 +334,7 @@ jobs:
             rokkad-ci python scripts/start_web.py python manage.py collectstatic --noinput
   result:
     name: CI result
-    if: always()
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
     needs: [changes, documentation, python-quality, foundation]
     runs-on: ubuntu-latest
     timeout-minutes: 5

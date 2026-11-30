@@ -80,18 +80,32 @@ class InitialBusinessSetupAccessTests(TestCase):
     )
     def test_current_state_setup_guides_new_workspaces_without_legacy_entry_paths(self):
         setup = self.url("workspace_slug_settings_setup")
-        starting = self.client.get(setup, {"step": "starting"})
-        self.assertContains(
-            starting, "Use New Loan to record a payout or enter an earlier loan"
+        starting = self.client.get(setup)
+        self.assertEqual(starting.context["journey"]["step"], "license")
+        self.assertEqual(
+            [tab["key"] for tab in starting.context["journey"]["tabs"]],
+            ["business", "license", "terms", "review"],
         )
+        self.assertContains(starting, "Licence and series")
+        self.assertContains(starting, "setup checks complete")
         self.assertNotContains(starting, "Work alongside paper books")
         self.assertNotContains(starting, "Use Business Data to import loans")
+        self.assertEqual(
+            self.client.get(setup, {"step": "starting"}).context["journey"]["step"],
+            "license",
+        )
         lending = self.client.get(setup, {"step": "lending"})
-        self.assertContains(lending, "Flexible bullet lending")
+        self.assertEqual(lending.context["journey"]["step"], "terms")
+        self.assertContains(lending, "Enable flexible bullet lending")
+        self.assertContains(lending, "Set lending defaults")
         self.assertNotContains(lending, "Approve first, record payment separately")
         terms = self.client.get(setup, {"step": "terms"})
-        self.assertContains(terms, "Review upfront deductions in lending defaults")
+        self.assertContains(terms, "Review loan fees")
+        self.assertContains(terms, "section=fees&amp;setup_step=terms")
         self.assertNotContains(terms, "#fee-policy")
+        review = self.client.get(setup, {"step": "review"})
+        self.assertContains(review, "Review pawn ticket and print a sample")
+        self.assertContains(review, "Recording loans requires active workspace access")
 
     def test_all_journey_steps_and_configuration_forms_are_available_to_owner(self):
         for step in ("business", "starting", "license", "lending", "terms", "review"):

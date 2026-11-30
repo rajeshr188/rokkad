@@ -25,6 +25,9 @@
   {% else %}
     <p>{% translate "Choose how new loan and release numbers look. Their counters run separately; saving settings does not issue a number. If this register is already in use, review the next available number and reserve any used range before new lending." %}</p>
   {% endif %}
+  {% if ticket_review_url %}
+    {% include "loans/setup/_ticket_review.html" %}
+  {% endif %}
   {% include "components/forms/accessible.html#errors" %}
   <form method="post" action="{% if series %}{% url 'workspace_loans:series_update' request.workspace.slug series.pk %}{% else %}{% url 'workspace_loans:series_create' request.workspace.slug license.pk %}{% endif %}" novalidate>{% csrf_token %}{% include "components/setup/journey_fields.html" %}
     <fieldset class="card card-body mb-3"><legend class="h5">{% translate "1. Series identity" %}</legend>

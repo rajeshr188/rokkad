@@ -1,23 +1,55 @@
 ---
 status: implemented
 owner: project
-updated: 2026-11-21
+updated: 2026-11-29
 tags: [data-portability, xlsx, current-state]
 related: [../adr/2026-11-21-current-state-lending-architecture.md, ../plans/current-state-lending-transition-20261121.md]
 ---
 
 # Simple business XLSX contract
 
-The transition branch now has an internal exporter and atomic importer for five ordinary
-worksheets: `Customers`, `Loans`, `Collateral`, `Payments` and `Rates`. Each sheet
-has one stable header row and plain typed values. The workbook has no manifest,
-checksum, evidence category, admission profile, hidden review state or formula.
+Business Data exports five ordinary worksheets. `Customers`, `Loans`,
+`Collateral`, `Payments` and `Rates` each have a header row and plain
+typed values. The Loans sheet uses a workbook key to link collateral and
+payments. The printed ticket number is a separate field.
+
+| Sheet | Keys and values |
+| --- | --- |
+| Customers | `customer_id` links to Loans. Customer code, identity, contacts and address are text. Preserve leading zeroes in identifiers. |
+| Loans | `loan_id` is unique in the workbook. `loan_number` preserves the printed ticket within its register. Dates, INR amounts, monthly interest percent, tenure in months and accepted balances describe the loan and its position. |
+| Collateral | `collateral_id` identifies the item. `loan_id` must match Loans. Use quantity, grams, purity percent, INR appraisal and the saved custody state. |
+| Payments | `payment_id` identifies the receipt record. `loan_id` must match Loans. The business date, INR allocations and saved status distinguish recorded and voided payments. |
+| Rates | `rate_id` identifies the row. Buying and selling are per gram in the specified currency. Metal, purity and effective time determine the scope. |
+
+Use the header rows from a current export. The versioned column sets and
+recognized older layouts are defined by the [workbook exporter](../../apps/tenant_apps/data_portability/simple_business_data.py)
+and [import validator](../../apps/tenant_apps/data_portability/simple_business_import.py).
 
 The export is Workspace-scoped. Customer and loan relationships use visible
 business identifiers; collateral and payment rows use their public UUIDs. A
-current-state balance wins when it exists. Otherwise existing supported readers
-supply the recorded loan position. Draft, approved and cancelled loans export
-zero debt because they are not disbursed obligations.
+current-state balance wins when it exists. The recorded-position reader
+supplies legacy active balances, including when the loan has a legacy shadow
+row. Draft, approved and cancelled loans export zero debt because they are not
+disbursed obligations.
+
+The Loans and Collateral sheets use the most recent unreversed release.
+When a mistaken release is undone and the pledge returns to active custody,
+the workbook carries that custody and the accepted balance. Full database
+and private media recovery preserves the reversed release, original memo and
+complete release numbering history. Workbook import derives the release
+sequence from references carried in the workbook.
+
+The Loans sheet can carry a confirmed payout in five columns:
+`confirmed_payout_date`, `confirmed_payout_principal`,
+`confirmed_payout_advance_interest`, `confirmed_payout_deducted_fees`
+and `confirmed_payout_net_cash`. They carry the original payout facts
+even after a correction changes the accepted agreement. Leave all five
+cells blank for an unknown payout. If any is present, supply the complete
+set. Principal must equal cash plus both deductions. The payout date
+must fall between the loan date and today. Older header layouts still
+load. The importer saves the confirmed facts as protected origination
+evidence with the importing operator and workbook source. The daybook
+uses the original payout date.
 
 An administrator's export appends three auction evidence sheets when the
 Workspace has auctions. The worker and download recheck the administrative
@@ -52,19 +84,27 @@ missing customer/loan references, oversize packages, macros, external links,
 connections and embedded files. Export-to-preview round-trip and adverse workbook
 tests pass. The preview returns plain rows and counts only.
 
-The apply boundary is deliberately not a restore engine. It accepts only a
-prepared Workspace with no customers, loans or rates, requires an existing
-Workspace-owned licence, series and product, advances compatible loan/release
-number sequences, and creates current customer, loan, balance, collateral,
-payment, terminal rate and release rows in one transaction. It does not merge,
-stage, replay events, reconstruct actors or create source identities. Any invalid
-row rolls back all rows and sequence movement. Export includes only each rate's
-terminal current row and includes release number/date for closed-loan round trips.
+**Restore** applies the workbook in one transaction to a prepared Workspace
+with no customers, loans or rates. It maps loans to compatible existing
+licences, series and products, advances supported document sequences and
+creates the accepted operational rows. Invalid rows roll back the import
+and sequence changes. Export carries each rate's terminal current row.
 
-A small owner page now exposes export and atomic import only when
-`SIMPLE_BUSINESS_EXCHANGE_ENABLED=true`. The deployment flag defaults off, so both
-URLs return 404 in every unchanged environment. The page reuses Workspace export/
-import authorization and business-write policy, accepts only active local setup,
-and repeats the empty-Workspace/no-merge warning. Route tests prove default-off
-invisibility plus an enabled fictional owner export/import. Production behavior
-and data remain unchanged; explicit rehearsal and deployment approval are later gates.
+**Historical import** adds earlier records to one selected register. Its
+preview and apply check numbering, chronology, existing customer matches and
+record validity. Historical import does not overwrite existing loans.
+The complete recovery procedure covers the database and private media.
+[Release and recovery](../flows/development-to-production.md)
+
+The Business Data page requires the exchange and current-state lending
+settings. Authorized requests queue workbook jobs. The worker checks access
+again before processing. Job status and downloads are scoped to the requesting
+operator and Workspace while the job is available. [Status](../STATUS.md)
+records the last verified production settings and recovery evidence.
+
+When Business Data and current-state lending both apply, older import entry
+URLs send staff to Business Data. Saved reviews still show source facts,
+saved reconciliation and links to imported records. Retained source
+documents, attachments and authorized exports are available through their
+existing routes. Older Workspaces with either setting off can still use
+their existing import workflow.

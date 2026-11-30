@@ -157,7 +157,7 @@ def _current_activity(book, *, start, end, basis):
             **{release_date: date_range},
         )
         .filter(Exists(PawnLoanReleaseItem.objects.filter(release_id=OuterRef("pk"))))
-        .select_related("loan", "created_by", "batch_line")
+        .select_related("loan", "created_by", "batch_line", "reversal")
     )
     sale_filter = (
         {"completed_at__date__range": date_range}
@@ -211,13 +211,18 @@ def _current_activity(book, *, start, end, basis):
         )
     for release in releases[:501]:
         detail, recipient = _current_release_particulars(release)
+        description = (
+            f"Release {release.release_number} recorded by mistake. No handover took place."
+            if getattr(release, "reversal", None)
+            else f"{detail}. Recipient: {recipient}."
+        )
         result.append(
             row(
                 release,
                 release.effective_date,
                 release.created_at,
                 release.created_by,
-                f"{detail}. Recipient: {recipient}.",
+                description,
             )
         )
     for auction in auctions[:501]:

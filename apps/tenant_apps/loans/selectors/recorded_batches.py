@@ -4,7 +4,16 @@ from copy import copy
 from decimal import Decimal
 
 from apps.tenant_apps.loans.models import PawnLoanEvent
+from apps.tenant_apps.loans.services.recorded_collections import recording_for
 from .recorded_settlements import restated_release
+
+
+def supports_batch_receipt_correction(release):
+    return (
+        release.loan_event_id is not None
+        and release.loan_event.event_kind == "RELEASE_RECEIPT"
+        and bool(recording_for(release.loan))
+    )
 
 
 def batch_correction_event(batch):
@@ -24,7 +33,7 @@ def batch_correction_event(batch):
 def batch_financial_review(batch):
     rows = []
     for line in batch.lines.select_related(
-        "release__loan", "release__loan_event", "release__reversal"
+        "release__loan__policy_snapshot", "release__loan_event", "release__reversal"
     ).order_by("pk"):
         projected = copy(line)
         projected.release = restated_release(line.release)
