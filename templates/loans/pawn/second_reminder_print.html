@@ -8,20 +8,21 @@
   <style>
     @font-face { font-family: Reminder Tamil; src: url("{% static 'fonts/NotoSansTamil-Regular.ttf' %}") format("truetype"); }
     @font-face { font-family: Reminder Tamil; src: url("{% static 'fonts/NotoSansTamil-Bold.ttf' %}") format("truetype"); font-weight: 700; }
-    @page { size: A4; margin: 17mm; }
+    @page { size: letter; margin: 15mm; }
     @page jcl-stationery { size: letter; margin: 0; }
     * { box-sizing: border-box; }
     body { margin: 0; color: #111; background: #eee; font: 11pt/1.5 "Reminder Tamil", Arial, sans-serif; }
     .controls { text-align: center; padding: 1rem; }
     .controls a { margin-inline-start: 1rem; }
-    .sheet { width: min(210mm, 100%); padding: 17mm; margin: 0 auto 1rem; background: #fff; overflow-wrap: anywhere; }
+    .sheet { width: min(216mm, 100%); padding: 15mm; margin: 0 auto 1rem; background: #fff; overflow-wrap: anywhere; }
     .letterhead { text-align: center; }
     .business { font-size: 16pt; }
     .business-address { white-space: pre-line; }
-    h1 { margin: 4mm auto; border: 2px solid; font-size: 14pt; padding: 2mm 4mm; width: fit-content; }
+    h1 { margin: 3mm auto 5mm; border: 1px solid #111; background: #111; color: #fff; font-size: 14pt; padding: 1.5mm 4mm; max-width: 145mm; print-color-adjust: exact; }
     p { margin: 2mm 0; }
-    .date, .signature { text-align: right; }
-    .recipient { margin: 4mm 0; }
+    .salutation { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1mm 4mm; }
+    .signature { text-align: right; }
+    .recipient { margin: 2mm 0 4mm; }
     table { width: 100%; border-collapse: collapse; table-layout: fixed; }
     th, td { border: 1px solid; padding: 2mm; text-align: start; vertical-align: top; }
     th { width: 18%; }
@@ -34,6 +35,7 @@
     .signature { margin: 5mm 0 3mm; }
     .signer { display: block; padding-top: 4mm; }
     .receipt { border-top: 1px solid; padding-top: 3mm; text-align: center; font-weight: 700; }
+    .receipt span { display: inline-block; border: 1px solid; padding: 1mm 4mm; }
     .preview-note { border: 1px solid; padding: 2mm; }
     .stationery-pages { display: none; }
     body[data-layout="stationery"] .sheet { display: none; }
@@ -68,7 +70,7 @@
 <body>
   <div class="controls" lang="en">
     <strong>Second reminder preview</strong>
-    <p>Review the recipient and balance. In your browser, choose Print or Save as PDF and turn off headers and footers.</p>
+    <p>The full second reminder prints in Tamil. Review the recipient and balance, then choose Print or Save as PDF in your browser. Turn off browser headers and footers.</p>
     {% if allow_preprinted %}
       <fieldset>
         <legend>JCL print layout</legend>
@@ -87,10 +89,12 @@
         <header class="letterhead">
           <strong class="business">{{ licence.business_name|default:licence.name }}</strong>
           {% if licence.business_address %}<p class="business-address">{{ licence.business_address }}</p>{% endif %}
-          <h1>இரண்டாவது நினைவூட்டல் <span lang="en">/ Second reminder</span></h1>
+          <h1>இரண்டாவது நினைவூட்டல்</h1>
         </header>
-        <p class="date">தேதி {{ notice_date|date:"d/m/Y" }}</p>
-        <p>அன்புடையீர், வணக்கம்.</p>
+        <div class="salutation">
+          <p>அன்புடையீர், வணக்கம்.</p>
+          <p>தேதி {{ notice_date|date:"d/m/Y" }}</p>
+        </div>
         <div class="recipient">
           <strong>{{ borrower.name }}</strong>{% if borrower.relationship %} ({{ borrower.relationship }}){% endif %}
           {% if borrower.address %}<div>{{ borrower.address }}</div>{% endif %}
@@ -98,10 +102,10 @@
         {% if not borrower.address %}<p class="preview-note" lang="en">No unambiguous mailing address is saved. Check the borrower's address before using this copy.</p>{% endif %}
         <table>
           <thead><tr>
-            <th scope="col">ரசீது எண்<br><span lang="en">Receipt no.</span></th>
-            <th scope="col">அடகு தேதி<br><span lang="en">Pledged on</span></th>
-            <th scope="col">அசல் தொகை<br><span lang="en">Original principal</span></th>
-            <th scope="col">பொருட்களின் விவரம்<br><span lang="en">Collateral</span></th>
+            <th scope="col">ரசீது எண்</th>
+            <th scope="col">அடகு தேதி</th>
+            <th scope="col">அசல் ரூபாய்</th>
+            <th scope="col">பொருட்களின் விபரம்</th>
           </tr></thead>
           <tbody><tr>
             <td>{{ loan.loan_number }}</td>
@@ -113,13 +117,12 @@
           </tr></tbody>
         </table>
         <div class="letter-end">
-          <p class="balance">அசல் மற்றும் வட்டி நிலுவை
-            <span lang="en">(principal + interest)</span>
+          <p class="balance">வட்டி + அசல் நிலுவை
             {% if page.balance != None %} ₹{{ page.balance|indian_money }}{% else %} · கடையில் விசாரிக்கவும்{% endif %}
           </p>
           <p>மேலே குறிப்பிட்டுள்ள அடகுக் கடன் தொடர்பாக இது இரண்டாவது நினைவூட்டல். இந்தக் கடிதம் கிடைத்ததும் கடையைத் தொடர்புகொண்டு, நிலுவைத் தொகையைச் சரிபார்த்து, அடகுப் பொருட்களை மீட்பது குறித்து பேசவும்.</p>
-          <p class="signature">இப்படிக்கு,<span class="signer">{{ licence.business_name|default:licence.name }}</span></p>
-          <p class="receipt">கடைக்கு வரும்போது அடகு ரசீதைக் கொண்டு வரவும்.</p>
+          <p class="signature">இங்ஙனம்,<span class="signer">{{ licence.business_name|default:licence.name }}</span></p>
+          <p class="receipt"><span>ரசீதை இத்துடன் கொண்டு வரவும்.</span></p>
         </div>
       </article>
     {% endwith %}

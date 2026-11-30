@@ -18,7 +18,7 @@ of contents or older section text alone.
 
 ### Pilot operating evidence
 
-- Compare the current ticket and release memo with applicable Form F and H
+- Compare the current ticket and Form H printout with applicable Form F and H
   requirements. Confirm the actual English/Tamil ticket, routing for signing
   and delivery, and a physical sample. Review whether the native ticket's
   borrower address, licensed premises and item particulars need supplementation
@@ -68,15 +68,16 @@ counter layout uses the loan's licence identity, the release number and the
 original pledge number and date. Matching settlement evidence supplies the
 confirmed amounts. Unavailable particulars are left for staff to complete
 from supporting receipts. Both signature spaces are left for signing on paper.
+Eligible rows on a bulk release batch also have a **Print Form H** action.
 
 From **Releases → Release detail**, the records section links directly to the
 existing payment receipt when the saved reference, Workspace, loan,
 business date and amounts match a recorded payment. A zero-settlement
 current-state release directs staff to earlier receipts. Paper and corrected
 releases direct staff to the original evidence. Existing issued memo files
-remain retrievable. The generated memo’s document field and report link use
-the release memo label. The prescribed receipt and physical operating
-steps still need review.
+remain retrievable through their saved links. The current release reports
+offer **Print Form H** on eligible rows. The prescribed receipt and physical
+operating steps still need review.
 
 ### Cashbook and return rehearsal
 
@@ -115,7 +116,7 @@ auction remittance dates, with disposal dates and netting retained separately.
 | Opening cash | 1,000 | | | Prior close count |
 | New pledge principal paid in full | | 500 | | Ticket and payout confirmation |
 | Part-payment, principal | | | 100 in | Payment receipt and bank credit |
-| Redemption, principal | 400 | | | Settlement receipt and release memo |
+| Redemption, principal | 400 | | | Settlement receipt and release record |
 | Non-loan expense | | 20 | | Expense voucher |
 | Expected closing cash | **880** | | | 1,000 + 400 − 500 − 20 |
 | Counted closing cash | **880** | | | Fictional count, difference zero |
