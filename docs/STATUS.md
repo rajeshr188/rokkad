@@ -57,6 +57,9 @@ notice link, and the direct notice route returns 404. Both focused tests passed.
 The 15-test notice compatibility run passed. It covered legacy scheduled
 delivery, Workspace-wide suppression of customer notices when issuance is
 enabled, and suppression on accepted current loans when issuance is disabled.
+The review footprint compares both bases against `0474d2b9`. Loans rollout
+references fell from 25 source files to 22. Application and template
+lines grew overall, and Python dependency manifests have no changes.
 The synthetic monthly report reconciled 5,000 accepted balances in 0.743 s
 and 24 queries at `42ba0367`. A concurrent 10,000-loan retained-history run
 reconciled in 45.985 s and missed the 30 s gate. On `1a0a7366`, the isolated
