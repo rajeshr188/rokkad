@@ -9,7 +9,7 @@ from django.test import override_settings
 from django.urls import reverse
 
 from apps.subscriptions.access_policy import WorkspaceActivity
-from apps.tenancy.testing import WorkspaceTestCase
+from apps.tenancy.testing import WorkspaceTestCase, set_workspace_trial_end
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanEntryPreference,
@@ -1480,9 +1480,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from .test_statutory_notices import on_day
 
-        self.start_active_trial()
-        client = self.make_workspace_client()
-        client.force_login(self.actor)
+        trial = self.start_active_trial()
+        set_workspace_trial_end(
+            self.tenant, ends_at=trial.trial_end_date + timedelta(days=31)
+        )
         export_url = reverse(
             "workspace_loans:pawn_loan_report_export",
             args=[self.tenant.slug, "cash_daybook", "csv"],
@@ -1507,6 +1508,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     loan.current_balance.refresh_from_db()
                 amount = Decimal("0") if paid_before_release else Decimal("500")
                 with on_day(next_month):
+                    client = self.make_workspace_client()
+                    client.force_login(self.actor)
                     prior = get_daily_counter_activity(workspace=self.tenant)
                     release = close_current_state_loan(
                         loan.pk,
@@ -2705,7 +2708,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from .test_statutory_notices import on_day
 
-        self.start_active_trial()
+        trial = self.start_active_trial()
+        set_workspace_trial_end(
+            self.tenant, ends_at=trial.trial_end_date + timedelta(days=31)
+        )
         loan = originate_current_state_loan(
             self.command(), actor=self.actor, initial_interest=20
         )
@@ -2791,7 +2797,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
         from .test_statutory_notices import on_day
 
-        self.start_active_trial()
+        trial = self.start_active_trial()
+        set_workspace_trial_end(
+            self.tenant, ends_at=trial.trial_end_date + timedelta(days=31)
+        )
         prior = get_daily_counter_activity(workspace=self.tenant)
         loan = originate_current_state_loan(self.command(), actor=self.actor)
         options = dict(
@@ -2836,6 +2845,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             end=self.today,
         )
         with on_day(entered_on):
+            client = self.make_workspace_client()
+            client.force_login(self.actor)
             payment = record_current_state_payment(
                 loan.pk,
                 actor=self.actor,
