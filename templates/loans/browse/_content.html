@@ -6,6 +6,17 @@
 {% for field in filter.form %}<div class="col-12 col-md-6 col-xl-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
 <div class="col-auto"><button class="btn btn-primary" type="submit">Search</button> <a class="btn btn-outline-secondary" href="{{ request.path }}">Clear</a></div>
 </form></div></div>
+{% if held_weights %}
+<section class="mb-3" aria-labelledby="held-weights">
+  <h2 class="h6" id="held-weights">Held pure weight by metal</h2>
+  <p class="small text-body-secondary">Within the current filters, across all pages.</p>
+  <dl class="d-flex flex-wrap gap-3 mb-0">
+    {% for row in held_weights %}
+    <div><dt>{{ row.metal|title }}</dt><dd class="mb-0">{% if row.pure_grams != None %}{{ row.pure_grams|floatformat:"-4u" }} g{% else %}Unavailable{% endif %}{% if row.unknown_count %} · {{ row.unknown_count }} items without usable measurements{% endif %}</dd></div>
+    {% endfor %}
+  </dl>
+</section>
+{% endif %}
 {% if single_loan_entry and not valid_filters %}
 <p role="status">Check the filters to see matching records.</p>
 {% elif single_loan_entry and not table.paginator.count %}

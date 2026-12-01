@@ -16,7 +16,7 @@
 <h1 class="h3">{{ workspace.name }} Dashboard</h1>
 <p class="text-muted mb-0">{{ dashboard_description }}</p>
 </div>
-<div class="d-flex flex-wrap gap-2">{% if can_create_loan and workspace_can_write %}<a class="btn btn-primary" href="{% counter_url 'workspace_slug_loan_create' workspace_slug=workspace.slug from_page=True %}"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New loan</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'workspace_selector' %}">All Workspaces</a>
+<div class="d-flex flex-wrap gap-2">{% if can_create_loan and workspace_can_write %}<a class="btn btn-primary" href="{% counter_url 'workspace_slug_loan_create' workspace_slug=workspace.slug from_page=True %}"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>New loan</a>{% endif %}{% if can_use_counter %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_collateral_metrics' workspace.slug %}"><i class="bi bi-bar-chart me-1" aria-hidden="true"></i>Portfolio metrics</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'workspace_selector' %}">All Workspaces</a>
 </div>
 </div>
 {% if can_use_counter %}
@@ -25,7 +25,7 @@
 {% for tab in dashboard_tabs %}<li class="nav-item"><a class="nav-link{% if tab.selected %} active{% endif %}" href="{{ dashboard_url }}?{{ tab.query }}"{% if tab.selected %} aria-current="page"{% endif %}>{{ tab.label }}</a></li>{% endfor %}
 </ul>
 </nav>
-{% if dashboard_view == 'today' %}
+{% if dashboard_view == 'home' or dashboard_view == 'today' %}
 <section class="card mb-4" aria-labelledby="counter-search-title">
 <div class="card-body">
 <div class="d-flex flex-wrap justify-content-between gap-2 mb-2"><h2 class="h5 mb-0" id="counter-search-title">Find a borrower or loan</h2></div>
@@ -41,9 +41,16 @@
   <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pledge_books' workspace.slug %}">Print pledge book</a>
 </div>
 {% endif %}
+{% if dashboard_view == 'home' %}
+<div class="d-flex flex-wrap gap-2 mt-3" aria-label="Payment worklists">
+  <a class="btn btn-outline-secondary" href="{{ dashboard_today_url }}&amp;queue=due">Payments due today</a>
+  <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:overdue_payments' workspace.slug %}">Overdue payments</a>
+</div>
+{% endif %}
 </div>
 </section>
 {% endif %}
+{% if dashboard_fragment %}
 {% if dashboard_full %}
 {% if dashboard_view == 'today' %}{% partial queues %}
 {% elif dashboard_view == 'business' %}{% partial overview %}
@@ -60,6 +67,7 @@
 </div>
 <p class="small"><a href="{{ dashboard_url }}?{{ dashboard_query }}&amp;queue={{ request.GET.queue|urlencode }}&amp;work={{ request.GET.work|default:'measured'|urlencode }}&amp;page={{ request.GET.page|urlencode }}&amp;section=full">Open this view without deferred loading</a></p>
 <noscript><p class="text-muted">Use the link above to view this dashboard without JavaScript.</p></noscript>
+{% endif %}
 {% endif %}
 {% else %}<div class="alert alert-info">Your role does not include access to loan operations. Use the available Workspace navigation or ask your owner to review your access.</div>{% endif %}
 {% if setup_state.should_show_dashboard_card %}
@@ -81,4 +89,4 @@
 {% if 'team.invite' in dashboard_actions %}<a href="{% url 'workspace_slug_settings_invite' workspace_slug=workspace.slug %}">Invite team member</a>{% endif %}
 {% if 'data.view' in dashboard_actions %}<a href="{% url 'workspace_slug_rates' workspace_slug=workspace.slug %}">Review metal rates</a>{% endif %}</div>
 {% endblock %}
-{% block extra_js %}{{ block.super }}{% if can_use_counter and not dashboard_full %}<script src="{% static 'js/workspace-dashboard.js' %}" defer></script>{% endif %}{% endblock %}
+{% block extra_js %}{{ block.super }}{% if can_use_counter and dashboard_fragment and not dashboard_full %}<script src="{% static 'js/workspace-dashboard.js' %}" defer></script>{% endif %}{% endblock %}

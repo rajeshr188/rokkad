@@ -210,6 +210,11 @@ review.
 
 ## Milestone C progress
 
+The standard Edit Loan and Print loan ticket routes were checked together
+on disposable PostgreSQL. Changing the principal from ₹480 to ₹470 issued
+a new PDF with the same ticket number and the corrected principal. The
+earlier document remained available byte for byte through its issue link.
+
 Current loan detail groups agreement editing, payment correction, release
 records and recent changes under More loan actions when available. A
 payment review shows the original date, receipt, allocation and the
@@ -811,9 +816,10 @@ Use the [local pair verifier](../../scripts/verify_pawn_recovery_pair.py)
 after restoring a checkpoint. Supply the original database dump and media
 ZIP, the cold-restored media directory, the restored database's object-key
 inventory with known SHA-256 values, and the protected checkpoint receipt.
-The verifier matches the complete key set and compares every restored file
-to its archive member. It reports aggregate counts and digests. Keep the
-reference inventory and restore material in the protected recovery location.
+The verifier matches all database references, archive entries and restored
+files. An extra file in the restore directory fails verification. It checks
+each file against the archive member and reports aggregate counts and digests.
+Keep the reference inventory and restore material in the protected location.
 
 The verifier passed against the retained fictional pair. The restricted,
 read-only inventory covered all 19 installed media fields and seven
@@ -857,13 +863,17 @@ first page found the same printed number and visible signature spaces.
 The retained comparison checked stored hashes. Physical printing and
 reading the corresponding private-media bytes are still open.
 
-The [owner preview on port 8017](http://127.0.0.1:8017/) serves the
-published draft `423ef14c` on the isolated owner-review database
-and media copy. The schema matches through Loans `0133`. Authenticated HTTP checks
-opened the fictional sample loan and verified that an old New Loan link
-with an unavailable register gives the register prompt. Use the same
-local review account to sign in. Port 8016 continues to serve `52f63451`
-with its existing sessions.
+The [owner preview on port 8017](http://127.0.0.1:8017/) serves the deployed
+source `d7292de3` on the isolated owner-review database.
+On 30 November the local database was restored from the saved review dump,
+upgraded through Loans `0133` and checked under its restricted role. The
+fictional loan list, loan detail and release list returned HTTP 200 with an
+authenticated review session on the deployed revision. The completed
+[sample Form H](http://127.0.0.1:8017/w/current-state-origination/loans/internal/releases/2/form-h.pdf)
+also returned a PDF after sign-in. Earlier authenticated checks on
+`423ef14c` opened the fictional loan and verified the register prompt for an
+old link. Production serves `d7292de3`. Use the local review account for any
+practice operation that saves a record.
 
 The [calculation review](../domain/pawn-mvp-calculation-review.md#candidate-counter-sample-for-owner-review)
 now includes the amounts and printed records from the exact candidate
@@ -903,12 +913,49 @@ rendered return time fits on one line.
    identify the screen, calculation or printed field that needs a change.
    Include the printer, paper size and scaling when reporting a print issue.
 
+The saved fictional print samples let staff check the stationery without
+recording a release. In the local checkout, open `form-h-paid.pdf` and
+`form-h-manual.pdf` in
+`.tmp/pawn-product-simplification-20261129/form-h-visual/`. Both are
+one-page A4 samples. The paid sample totals ₹5,310.55 from ₹5,000.50
+principal, ₹300.05 interest and ₹10.00 fees. The manual sample leaves the
+amounts blank and directs staff to the earlier receipts. Use these two
+files to review the layout, amount columns, and signature space on the
+intended paper and printer.
+
+Use the separate fictional counter journey under
+`outputs/pawn-simplification-owner-review/` to review the ticket,
+payment correction and cash reconciliation. Its saved release payment
+receipt records ₹400 of principal and zero interest and fees.
+
+For a Form H and payment receipt comparison on the same loan, use fixture
+`RV-00002` in the local preview. Both its [Form H](http://127.0.0.1:8017/w/current-state-origination/loans/internal/releases/2/form-h.pdf)
+and [linked payment receipt](http://127.0.0.1:8017/w/current-state-origination/loans/current/4/payments/3/receipt.pdf)
+show ₹700 principal and zero interest and fees. The payer is unrecorded
+on the receipt and left blank on Form H. For the physical review, check
+both documents on the intended printer and record how staff would obtain
+and record the missing payer particulars.
+
 The [paper-register review](#milestone-e-progress) lists the seven registers
 that still need comparison with their paper books. Resolve each flagged
 date or format against its source before considering a numbering change.
 The [statutory traceability guide](../domain/pawn-mvp-statutory-traceability.md)
 lists the questions for the qualified reviewer. Recovery needs a
 database and private-media pair from the same production-shaped checkpoint.
+
+#### Review record
+
+Record each result as accepted or needs changes. Include the workspace or
+fixture, reviewer, date and the evidence or issue. Keep customer details in
+the workspace or private review record.
+
+| Review | What to record |
+| --- | --- |
+| First use and counter operation | Have an owner start a trial, finish business setup and issue the first ticket. Have a staff operator find an existing loan, check payoff, record a payment correction and release a pledge in the fictional workspace. Record elapsed time, prompts that required help and whether the amounts reconcile. |
+| Counter prints and calculations | Record one result per printer and stock used for JCL and JSK, plus Lakshmi if it uses a different setup. Check a loan ticket, payment receipt and Form H at the usual scale. Compare the amount on each document with the settled balance and the daybook. Record any clipping, unclear fields or mismatched amounts. |
+| Paper registers | Record findings for the seven flagged registers in [Milestone E](#milestone-e-progress). For the first pilot register, compare the latest paper ticket and proposed next number before changing the numbering mode. |
+| Statutory procedures | Record the qualified reviewer's source, effective date and finding for each open row in the [traceability guide](../domain/pawn-mvp-statutory-traceability.md). Record the operating procedure and responsible person for each licensed location. |
+| Paired recovery | Record the matched capture identifiers, archive digests and isolated restore result. The [paired recovery evidence](#migration-and-paired-recovery) identifies the remaining production-shaped database and private-media check. |
 
 ### Trial, billing and account access verification
 
@@ -1041,15 +1088,41 @@ The first-use monitoring form also states which settings apply to existing
 loans and which set new lending terms. Its open-state and Hindi setup checks
 both passed locally.
 
-The candidate is ready for a supervised owner rehearsal. A paid pilot
-still needs an observed operator run, physical print review, statutory
-review, and recovery using a matched production-shaped database and
-private-media backup. The starting ratings are the owner's assessment.
-The evidence below supports comparison during owner review.
+[Hosted run 46405548558](https://github.com/rajeshr188/rokkad/actions/runs/46405548558)
+passed on `d7292de3`. PR #65 merged into `main` at `5a5c2030` with the same
+source tree. The exact production artifact was verified after loading and
+recovered from the private backup store using the owner key. An isolated
+production backup passed upgrade and rollback from Loans `0131` to `0133`
+and back, with seven lending-data fingerprints preserved.
+
+The first live attempt reversed its schema changes before reopening after
+a blanket grant failed on a retained table. The retry verified the existing
+runtime permissions, passed 18 authenticated routes and three retained PDF
+hash checks across JCL, JSK and Lakshmi, and reopened production after 236
+seconds. Loans `0133`, the three matching runtime readers, public HTTPS,
+169 forced-RLS tables and post-switch backup `20261130T114316Z` were verified.
+
+The server freed 331 MiB by removing two redundant encrypted runtime
+downloads after checking their protected off-server bytes. The installed
+backup policy remains in service. The follow-up implementation preserves
+the server's incomplete-upload reporting and passed 20 Linux retention
+tests. Operator activation remains pending. On 30 November 2026, with owner
+approval, 21 archived production journal files (1,098,907,648 bytes) were
+encrypted and saved to Rokkad's private recovery bucket. A full download
+verified the encrypted object, and a local restore check with the owner key
+verified the inventory and every file hash without saving plaintext. The
+original journal fingerprints were confirmed. The active journal cap remains
+1 GiB. The proposed 512 MiB cap still awaits activation.
+
+The deployed release is ready for a supervised owner rehearsal. A paid
+pilot still needs the [review record](#review-record), including physical
+prints, statutory review and matched recovery. The starting ratings are
+the owner's assessment. The comparison below uses measured changes and
+keeps post-release scores open for the owner review.
 
 | Area | Starting rating | Candidate evidence | Open acceptance |
 | --- | ---: | --- | --- |
-| Repository maintainability | 5/10 | The release-memo walkthrough traced both layouts to the same formatter and removed a repeated projection. The candidate at `d0c68a1c` has 1,365 tracked docs and 876 Loans files, compared with 1,363 and 872 at the starting baseline. | Resolve the retained Git and documentation inventory. |
+| Repository maintainability | 5/10 | The release-memo walkthrough traced both layouts to the same formatter and removed a repeated projection. Git tree counts rose from 1,363 to 1,365 tracked documentation files and from 872 to 877 Loans files between `4e90e0f1` and deployed source `d7292de3`. | Resolve the retained Git and documentation inventory. |
 | Architectural simplicity | 5/10 | The ordinary workflow map identifies the origination, servicing, closure and recorded-balance paths. The released-loan correction was reconciled across the daybook, Monitoring and workbook. | Verify the remaining compatibility callers and their recovery cases before retirement. |
 | Loan editing and corrections | 6/10 | Counter journeys exercised the balance review, retained voided receipt, replacement payment and release. A separate restore preserved issuance cancellation and release reversal evidence. | Owner reviews the amounts, documents and correction steps. |
 | Statutory readiness | 6/10 | Form E, the cash daybook, release documentation and the statutory guide identify recorded amounts, unconfirmed earlier cash and external steps. | A qualified reviewer confirms applicability and the procedures used at each licensed location. |
@@ -1058,5 +1131,5 @@ The evidence below supports comparison during owner review.
 | Lending terms and settings | 8/10 | The setup shows where effective values come from. Targeted checks verified clearing an individual override and retaining earlier terms. | Confirm the shown defaults and accepted calculations against the operating rules and sample prints. |
 | Pawn lending functionality | 8/10 | Integrated and targeted checks covered normal servicing, historical entry, repayment, custody, correction and auction evidence. | Review exceptional claimant, auction and filing handoffs with the relevant operators. |
 | Monitoring and reporting | 8/10 | Corrected release reconciled across reports and workbook. Monthly reports reconciled 5,000 active and 10,000 historical rows. A restricted two-worker monitoring wave refreshed all 2,000 active loans while foreground work continued. | Verify sustained performance and freshness at the intended operating scale. |
-| Data portability and recovery | 8/10 | Workbook exchange, fictional paired recovery and a fictional pre-reopen rollback to the earlier source passed. A retained three-Workspace clone also passed migration fingerprints. | Restore a matching production-shaped backup and verify the recovery point against the release artifacts. |
+| Data portability and recovery | 8/10 | Workbook exchange and fictional paired recovery passed. The production database backup passed isolated forward migration and rollback with seven matching fingerprints. Owner-key recovery verified the exact deployed runtime, and the post-switch backup finished with health `OK`. | Restore a matched production-shaped database and private-media pair and verify the referenced documents against their saved bytes. |
 | Loan numbering | 9/10 | Targeted checks covered concurrent issue and earlier insertion. The converted-register journey preserved a reprint and the retained migration preserved recorded references. | Reconcile seven retained registers with their paper books and confirm the physical ticket samples. |

@@ -34,6 +34,18 @@ class MonitoringValuationInputs:
         return self.method.value.replace("_", " ").capitalize() if self.method else ""
 
 
+def effective_monitoring_basis(policy, *, saved_method, has_current_balance):
+    basis = policy.valuation_basis if policy else "ORIGINAL_AGREEMENT"
+    if (
+        policy
+        and basis == "ORIGINAL_AGREEMENT"
+        and not saved_method
+        and has_current_balance
+    ):
+        return ValuationMethod.CALCULATED_METAL_VALUE.value
+    return basis
+
+
 def resolve_monitoring_valuation_inputs(
     loan, *, as_of_date: date
 ) -> MonitoringValuationInputs:
@@ -59,15 +71,15 @@ def resolve_monitoring_valuation_inputs(
         policy_error = ""
     except LoanRiskAssessmentError as exc:
         policy, policy_error = None, str(exc)
-    basis = policy.valuation_basis if policy else "ORIGINAL_AGREEMENT"
     saved_method = saved.valuation_method if saved else ""
-    selected = saved_method if basis == "ORIGINAL_AGREEMENT" else basis
     current_state = not saved_method and (
         getattr(getattr(loan, "current_balance", None), "source", None)
         == PawnLoanCurrentBalance.Source.CURRENT_STATE
     )
-    if policy and basis == "ORIGINAL_AGREEMENT" and current_state:
-        selected = basis = ValuationMethod.CALCULATED_METAL_VALUE.value
+    basis = effective_monitoring_basis(
+        policy, saved_method=saved_method, has_current_balance=current_state
+    )
+    selected = saved_method if basis == "ORIGINAL_AGREEMENT" else basis
     recorded = saved is not None and saved.basis == "RECORDED_CONTRACT"
     identity = (
         f"{'recorded-monitoring-basis' if recorded else 'loan-policy-snapshot'}:{saved.pk}"
@@ -106,9 +118,11 @@ def monitoring_inputs_for_policy(loan, *, as_of_date, policy):
         raise ValueError(
             "Proposed monitoring policy must apply to this loan's Workspace and licence."
         )
-    basis = policy.valuation_basis if policy else "ORIGINAL_AGREEMENT"
-    if policy and basis == "ORIGINAL_AGREEMENT" and inputs.current_state:
-        basis = ValuationMethod.CALCULATED_METAL_VALUE.value
+    basis = effective_monitoring_basis(
+        policy,
+        saved_method=inputs.saved_method,
+        has_current_balance=inputs.current_state,
+    )
     selected = inputs.saved_method if basis == "ORIGINAL_AGREEMENT" else basis
     return replace(
         inputs,

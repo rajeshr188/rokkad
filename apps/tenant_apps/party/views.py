@@ -29,7 +29,11 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.vary import vary_on_headers
 from django.views.decorators.http import require_POST
 
-from apps.tenant_apps.loans.selectors.party_loans import get_party_loan_history_summary
+from apps.tenant_apps.loans.access import LOANS_WORKSPACE_ACTION
+from apps.tenant_apps.loans.selectors.party_loans import (
+    count_party_non_performing_loans,
+    get_party_loan_history_summary,
+)
 
 from .access import assert_party_action_permission, party_action_required
 from .forms import (
@@ -298,6 +302,11 @@ def _party_detail_context(
         "party": party,
         "role_form": PartyRoleForm(),
         "loan_history": loan_history,
+        "non_performing_loan_count": (
+            count_party_non_performing_loans(party)
+            if access.can(LOANS_WORKSPACE_ACTION)
+            else 0
+        ),
         "active_tab": active_tab,
         "borrower_sections": borrower_sections,
         "borrower_other_sections": borrower_other_sections,

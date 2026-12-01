@@ -1,0 +1,103 @@
+{% extends "base_tenant.html" %}
+{% load loans_display static %}
+{% block title %}Portfolio metrics{% endblock %}
+{% block workspace_content %}
+<div class="app-heading">
+  <h1>Portfolio metrics</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_collateral_list' workspace.slug %}">Collateral list</a>
+</div>
+<nav class="nav nav-tabs mb-3" aria-label="Portfolio views">
+  <a class="nav-link{% if not borrower_view %} active{% endif %}" {% if not borrower_view %}aria-current="page"{% endif %} href="{% querystring view=None page=None band=None %}">Collateral and LTV</a>
+  <a class="nav-link{% if borrower_view %} active{% endif %}" {% if borrower_view %}aria-current="page"{% endif %} href="{% querystring view='borrowers' metal=None band=None page=None %}">Borrowers</a>
+</nav>
+<form method="get" class="row g-3 align-items-end mb-4">
+  {% if borrower_view %}<input type="hidden" name="view" value="borrowers">{% endif %}
+  {% for field in form.visible_fields %}
+    <div class="col-12 col-md-3">
+      <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+      {{ field }}{{ field.errors }}
+    </div>
+  {% endfor %}
+  {% for error in form.band.errors %}<p class="text-danger">{{ error }}</p>{% endfor %}
+  <div class="col-auto"><button class="btn btn-primary" type="submit">Apply filters</button></div>
+</form>
+{% if borrower_view and form.is_valid %}
+  {% include "loans/browse/_borrower_treemap.html" %}
+{% endif %}
+{% if portfolio %}
+<section class="card card-body mb-3" aria-labelledby="portfolio-held-title">
+  <h2 class="h5" id="portfolio-held-title">Held pure weight by metal</h2>
+  <p class="small text-body-secondary">Net weight × purity for items in the vault or with a funding lender. Figures with missing measurements are known subtotals.</p>
+  <dl class="d-flex flex-wrap gap-4 mb-0">
+    {% for row in portfolio.inventory %}
+    <div>
+      <dt><a href="{% url 'workspace_loans:pawn_collateral_list' workspace.slug %}?held=1&amp;metal={{ row.metal|urlencode }}{% if form.license.value %}&amp;license={{ form.license.value|urlencode }}{% endif %}{% if form.series.value %}&amp;series={{ form.series.value|urlencode }}{% endif %}">{{ row.metal|title }}</a></dt>
+      <dd class="mb-0">{% if row.pure_grams != None %}{{ row.pure_grams|floatformat:"-4u" }} g{% else %}Unavailable{% endif %} <span class="small text-body-secondary">· {{ row.item_count }} item{{ row.item_count|pluralize }}{% if row.unknown_count %} · {{ row.unknown_count }} without usable measurements{% endif %}</span></dd>
+    </div>
+    {% empty %}<div><dt>Held collateral</dt><dd class="mb-0">No held items in this scope.</dd></div>{% endfor %}
+  </dl>
+</section>
+<section class="card card-body mb-3" aria-labelledby="principal-per-gram-title">
+  <h2 class="h5" id="principal-per-gram-title">Outstanding principal per pure gram</h2>
+  <div class="row g-3">
+    {% for label, row in principal_rows %}
+    <div class="col-sm-6">
+      <div>{{ label }}</div>
+      <div class="fs-5 fw-semibold">{% if row and row.per_gram != None %}₹{{ row.per_gram|floatformat:"2u"|indian_money }} / g{% else %}Unavailable{% endif %}</div>
+      <p class="small text-body-secondary mb-0">{{ row.included|default:"0" }} of {{ row.active|default:"0" }} active {{ label|lower }}-only loans included{% if row.grams %} · {{ row.grams|floatformat:"-4u" }} matched pure grams{% endif %}</p>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="small text-body-secondary mb-0 mt-3">Total accepted current-state principal divided by the same loans’ pure grams. Mixed-metal loans and loans with incomplete weight or balance evidence are excluded from this measure.</p>
+</section>
+<section class="card card-body mb-3" aria-labelledby="portfolio-ltv-title">
+  <h2 class="h5" id="portfolio-ltv-title">Monitoring LTV</h2>
+  {% with totals=portfolio.totals %}
+  <p class="fs-4 fw-semibold mb-1">{% if totals.ltv != None %}{{ totals.ltv|ratio_percent:2 }}%{% else %}Unavailable{% endif %}</p>
+  <p class="small text-body-secondary">{{ totals.assessed }} of {{ totals.active }} active loans assessed as of {{ portfolio.today|date:"d M Y" }}{% if totals.oldest_assessment %} · Oldest included assessment {{ totals.oldest_assessment|date:"d M Y H:i" }}{% endif %}. Portfolio LTV uses total monitoring exposure divided by total eligible value for that same set.</p>
+  {% if totals.assessed %}
+  <p>{{ totals.warning_count }} at their LTV warning threshold or higher{% if totals.warning_exposure != None %} · ₹{{ totals.warning_exposure|indian_money }} in assessed exposure{% endif %}.</p>
+  {% endif %}
+  <ul class="list-unstyled mb-0">
+    {% for band in portfolio.bands %}
+    {% querystring band=band.key page=None as band_url %}
+    <li class="mb-2">
+      <div class="d-flex justify-content-between gap-2">
+        <a href="{{ band_url }}#assessment-loans"{% if selected_band == band.key %} aria-current="true"{% endif %}>{{ band.label }}</a>
+        <span>{{ band.count }} loan{{ band.count|pluralize }}</span>
+      </div>
+      <div class="progress mt-1" aria-hidden="true" style="height: .4rem">
+        <div class="progress-bar{% if band.key == 'unavailable' %} bg-secondary{% elif band.key == 'shortfall' %} bg-danger{% endif %}" style="width: {% widthratio band.count totals.active 100 %}%"></div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="small text-body-secondary mb-0">Shortfalls appear in their own band. Unavailable includes stale, missing or unusable assessments.</p>
+  {% endwith %}
+</section>
+{% if matches %}
+<section class="card card-body" id="assessment-loans" aria-labelledby="assessment-loans-title">
+  <h2 class="h5" id="assessment-loans-title">{{ band_label }}</h2>
+  <ul class="list-group list-group-flush">
+    {% for loan in matches %}
+    <li class="list-group-item px-0 d-flex justify-content-between gap-2">
+      <a href="{% url 'workspace_slug_loan_detail' workspace.slug loan.pk %}">{{ loan.display_reference }}</a>
+      {% if selected_band != "unavailable" %}<span>{{ loan.risk_snapshot.ltv_ratio|ratio_percent:2 }}%</span>{% endif %}
+    </li>
+    {% empty %}<li class="list-group-item px-0">No loans in this band.</li>{% endfor %}
+  </ul>
+  {% if matches.has_other_pages %}
+  <nav class="d-flex gap-3 mt-3" aria-label="Assessment loan pages">
+    {% if matches.has_previous %}<a href="{% querystring page=matches.previous_page_number %}#assessment-loans">Previous</a>{% endif %}
+    <span>Page {{ matches.number }} of {{ matches.paginator.num_pages }}</span>
+    {% if matches.has_next %}<a href="{% querystring page=matches.next_page_number %}#assessment-loans">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+  {{ block.super }}
+  {% if borrower_view and tiles %}<script src="{% static 'js/borrower-treemap.js' %}" defer></script>{% endif %}
+{% endblock %}

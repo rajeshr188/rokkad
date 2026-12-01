@@ -30,7 +30,9 @@ class RemoteStore(Store):
             raise PermissionError("denied")
         yield {
             "Contents": [
-                {"Key": key} for key in sorted(self.objects) if key.startswith(Prefix)
+                {"Key": key, "Size": len(self.objects[key])}
+                for key in sorted(self.objects)
+                if key.startswith(Prefix)
             ]
         }
 
@@ -88,6 +90,20 @@ class RemoteRetentionTests(unittest.TestCase):
 
     def plan(self):
         return finisher.plan_remote(self.store, self.config, self.now)
+
+    def test_incomplete_uploads_are_reported_and_protected(self):
+        self.create(self.now)
+        completion, marker = self.create(self.now - timedelta(days=40))
+        self.store.objects.pop(completion)
+        key = marker["artifact_key"]
+
+        plan = self.plan()
+        self.assertEqual(
+            plan["orphans"], [{"key": key, "bytes": marker["artifact_bytes"]}]
+        )
+        finisher.apply_remote(self.store, plan)
+        self.assertIn(key, self.store.objects)
+        self.assertEqual(self.store.deleted, [])
 
     def test_hourly_daily_union_and_exact_expiry_scope(self):
         for hour in range(35 * 24, -1, -1):

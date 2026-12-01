@@ -15,9 +15,22 @@ def file_hash(path):
 def verify_pair(database_dump, archive, restored, reference_hashes):
     if not reference_hashes:
         raise ValueError("The restored database supplied no media references.")
-    if not restored.is_dir() or restored.is_symlink():
+    if not restored.is_dir() or restored.is_symlink() or restored.is_junction():
         raise ValueError("Choose the isolated media restore directory.")
     restored = restored.resolve()
+
+    def unreadable_tree(error):
+        raise ValueError("The restored media tree could not be enumerated.") from error
+
+    restored_names = set()
+    for directory, subdirs, files in restored.walk(on_error=unreadable_tree):
+        if any((directory / name).is_junction() for name in subdirs):
+            raise ValueError("The restored media tree contains a linked path.")
+        for name in files:
+            target = directory / name
+            if target.is_symlink() or not target.is_file():
+                raise ValueError("The restored media tree contains a non-regular file.")
+            restored_names.add(target.relative_to(restored).as_posix())
     media_inventory = sha256()
     total_bytes = 0
     with ZipFile(archive) as zipped:
@@ -59,6 +72,8 @@ def verify_pair(database_dump, archive, restored, reference_hashes):
             )
             media_inventory.update(identity.encode("ascii") + b"\n")
             total_bytes += entry.file_size
+        if restored_names != names:
+            raise ValueError("The restored media tree differs from the archive keys.")
     return {
         "database_sha256": file_hash(database_dump),
         "media_archive_sha256": file_hash(archive),

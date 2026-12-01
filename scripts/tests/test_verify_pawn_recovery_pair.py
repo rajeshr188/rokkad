@@ -64,3 +64,8 @@ class PawnRecoveryPairTests(unittest.TestCase):
         self.references = {"../outside.pdf": None}
         with self.assertRaisesRegex(ValueError, "unsafe object key"):
             self.observed()
+
+    def test_restore_with_an_extra_object_is_rejected(self):
+        (self.restored / "unrelated.pdf").write_bytes(b"fictional extra media")
+        with self.assertRaisesRegex(ValueError, "tree differs from the archive keys"):
+            self.observed()

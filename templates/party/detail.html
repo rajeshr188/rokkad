@@ -22,6 +22,12 @@
                     {{ party.get_status_display }}
                 </span>
                 {% if party.credit_hold %}<span class="badge text-bg-warning">Credit Hold</span>{% endif %}
+                {% if non_performing_loan_count %}
+                  <a class="badge text-bg-warning" href="{% url 'workspace_slug_loan_list' request.workspace.slug %}?borrower={{ party.pk }}&amp;performance=non_performing">
+                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                    {% blocktranslate count loans=non_performing_loan_count %}{{ loans }} non-performing loan{% plural %}{{ loans }} non-performing loans{% endblocktranslate %}
+                  </a>
+                {% endif %}
             </div>
             <div class="text-muted small mt-1">{{ party.party_code }} &middot; {{ party.get_party_type_display }}</div>
             {% if single_loan_entry %}

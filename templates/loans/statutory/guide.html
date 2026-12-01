@@ -3,19 +3,30 @@
 {% block workspace_content %}
 <a href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}">&larr; Reports</a>
 <h1 class="h3 mt-3">Statutory forms and notices</h1>
-<p>Choose the document for the actual business situation. Ordinary loan tickets, reports and digital reminders do not automatically satisfy a prescribed statutory form or service requirement.</p>
+<p>Use this guide to find the records and printouts for each stage of pawn lending, and to see which steps your branch handles outside Rokkad.</p>
 <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Statutory guide contents">
-<a class="btn btn-outline-primary" href="#staff-workflow">Staff workflow</a>
+<a class="btn btn-outline-primary" href="#counter-records">Counter records</a>
 <a class="btn btn-outline-primary" href="{% url 'workspace_loans:pledge_book_preview' request.workspace.slug %}">Preview pledge book (Form E)</a>
 <a class="btn btn-primary" href="{% url 'workspace_loans:pledge_books' request.workspace.slug %}">Saved Form E books &amp; daily activity</a>
 <a class="btn btn-outline-secondary" href="#cash-and-returns">Cash reconciliation and returns</a>
+<a class="btn btn-outline-secondary" href="#staff-workflow">Auction notices</a>
 {% if can_manage_statutory %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:auctioneer_handovers' request.workspace.slug %}">Auctioneer handover lists</a>{% endif %}
 <a class="btn btn-outline-secondary" href="#corrections">Corrections and missed deadlines</a>
-<a class="btn btn-outline-secondary" href="#coverage">Available and planned forms</a>
+<a class="btn btn-outline-secondary" href="#coverage">Form coverage</a>
 </nav>
+<section id="counter-records" class="card mb-4"><div class="card-body">
+<h2 class="h5">Counter records</h2>
+<p>These paths use the current loan screens. Retained loan records can have different action labels.</p>
+<ol class="mb-0">
+<li class="mb-2"><strong>Record the pledge.</strong> Open <a href="{% url 'workspace_slug_loan_list' request.workspace.slug %}">Loans</a> and choose <strong>New loan</strong>. Use the actual loan date and licensed register. For a loan already issued on paper, use the same entry and verify the original ticket, payout and other particulars against the source. Open the saved loan and print its ticket if needed.</li>
+<li class="mb-2"><strong>Record payments.</strong> On the loan, choose <strong>Record payment</strong>. Review the saved receipt under <strong>Payments</strong> and use the actual payer, date and recorded amount for signing and delivery.</li>
+<li class="mb-2"><strong>Release and print Form H.</strong> After a completed full redemption, open the release from <a href="{% url 'workspace_loans:pawn_release_list' request.workspace.slug %}">Releases</a> and choose <strong>Print Form H</strong>. It is also available from the loan's <strong>Documents &amp; history</strong> and eligible rows on a bulk release batch. Check <strong>Records for the redemption receipt</strong> for the matching payment, earlier receipts if no payment was taken at handover, or the original evidence for missing particulars. Verify payer and amounts before signing and delivery.</li>
+<li><strong>Follow up with the borrower.</strong> On an eligible loan use <strong>More loan actions</strong> or <strong>Loan actions</strong> on a phone, then <strong>Print second reminder</strong>. The Tamil reminder is a courtesy follow-up. For statutory service, follow <a href="#staff-workflow">Auction notices</a> and record the actual evidence.</li>
+</ol>
+</div></section>
 <section id="staff-workflow" class="card mb-4"><div class="card-body">
-<h2 class="h4">Staff workflow: auction postal notices</h2>
-<p><strong>Where to start:</strong> open the loan, find <strong>Auction recovery</strong>, prepare the auction, then choose <strong>Statutory notice &amp; readiness</strong>. Preparing a new auction opens that screen directly.</p>
+<h2 class="h4">Auction postal notices</h2>
+<p><strong>Where to start:</strong> on the current loan page, open <strong>Auction</strong> and choose <strong>Prepare auction</strong>. Preparing a new auction opens the notice screen. For an existing auction, choose <strong>Notice and readiness</strong>.</p>
 <p><strong>Who records it:</strong> a Workspace administrator. Other staff can read this guide, but issuing catalogues, recording handling and downloading private evidence require Workspace administration permission.</p>
 <p><strong>If your auctioneer prepares the notices:</strong> open <strong>Auctioneer handover lists</strong>, choose a licence and paste the complete loan numbers from your overdue-loan review. Preview and save the reviewed list, then print or download it for manual sharing. Keep the actual signed notice in each loan's printing evidence and record your branch's posting and follow-up here. After collections/releases, reopen the saved list, review its changes and holds, and save an updated version before handing over the remaining loans. Previously withheld loans need explicit reselection. These administrative lists do not replace the statutory catalogue or cancel notices automatically.</p>
 <div class="alert alert-info">Email and WhatsApp reminders are separate. A digital Sent status does not establish statutory service. Rokkad records your manual postal workflow; it does not send post or obtain government permission.</div>
@@ -62,17 +73,22 @@
 </div></section>
 <h2 id="coverage" class="h5">Prescribed-document coverage</h2>
 <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Situation</th><th>Form / rule</th><th>Current scope</th></tr></thead><tbody>
-<tr><td>Apply for or renew a licence</td><td>A; B is the authority-issued licence</td><td>Application generator planned; Rokkad cannot issue a government licence</td></tr>
-<tr><td>Transferred rights, agent redemption, lost ticket and disputed ownership</td><td>C, D, D-1–D-8</td><td>Scenario-specific declarations/notices planned; signatures and service must be recorded separately</td></tr>
+<tr><td>Apply for or renew a licence</td><td>A and B</td><td>Apply through the authority and keep the issued licence. Record the licence and premises in Rokkad.</td></tr>
+<tr><td>Transferred rights, agent redemption, lost ticket and disputed ownership</td><td>C, D, D-1–D-8</td><td>Supported release checks record claimant and evidence details. Prepare prescribed forms, obtain signatures and record actual service under the branch procedure.</td></tr>
 <tr><td>Maintain the pledge book</td><td>E</td><td>Both A4 layouts, source review, permanent full/partial batches, exact reprints and daily annotation aid. Later physical updates are handwritten; historical coverage gaps remain explicit.</td></tr>
 <tr><td>Issue a pawn ticket</td><td>F</td><td>Custom loan tickets exist; prescribed bilingual template review remains</td></tr>
-<tr><td>Record sale and redemption</td><td>G, H</td><td>Prescribed generators planned; existing recovery/release documents remain separate</td></tr>
-<tr><td>Certified account copy and pass-book</td><td>I, J, K</td><td>Generators and actual certification/acknowledgement workflow planned</td></tr>
+<tr><td>Record an auction sale</td><td>G</td><td>Rokkad records the sale, proceeds and settlement. Use those facts for the branch's prescribed sale book.</td></tr>
+<tr><td>Record a full redemption</td><td>H</td><td><strong>Print Form H</strong> is available for a numbered loan after a completed full release that has not been reversed. Verify and complete particulars from receipts, then sign and deliver.</td></tr>
+<tr><td>Certified account copy and pass-book</td><td>I, J, K</td><td>Use the loan records and borrower statement as source evidence. Prepare the applicable document, certification and acknowledgement through the branch procedure.</td></tr>
 <tr><td>Proposed auction and postal service</td><td>Rule 12 catalogue</td><td>Reviewed particulars, preserved PDF, postal evidence and readiness review implemented; first template has English headings</td></tr>
-<tr><td>Auctioneer's register</td><td>L</td><td>Planned; responsibility remains with the auctioneer</td></tr>
-<tr><td>Half-yearly advances return</td><td>M</td><td>Prescribed return and reconciliation planned</td></tr>
-<tr><td>Requested statement</td><td>Rule 11</td><td>Borrower statements are available in Reports. Prescribed wording, signing and delivery require review.</td></tr>
+<tr><td>Auctioneer's register</td><td>L</td><td>The auctioneer maintains the register. The handover list supports sharing the proposed loans.</td></tr>
+<tr><td>Half-yearly advances return</td><td>M</td><td>The cash daybook and monthly statement support reconciliation. Prepare and file the applicable return through the branch procedure.</td></tr>
 <tr><td>Auction surplus intimation and settlement</td><td>Rule 12(14)</td><td>For a completed sale with surplus, open the loan’s <strong>Review surplus</strong> action. An administrator can record actual notice, money-order outcomes, claimant payment or unclaimed deposit. Prepare, send and retain the prescribed documents through the branch’s verified procedure.</td></tr>
 </tbody></table></div>
-<p>Review current amendments, applicable language and local procedure with the responsible professional or authority. The app preserves staff review and evidence; it does not certify legal compliance. <a href="https://www.cra.tn.gov.in/tnscs/Files/act/003b_Tamil%20Nadu%20Pawnbrokers%20Rules%201943.pdf" target="_blank" rel="noopener">Published Rules and forms</a>.</p>
+<p>Confirm the applicable amendments, form wording, language, signing and local procedure with the responsible professional or authority.</p>
+<ul>
+  <li><a href="https://www.indiacode.nic.in/bitstream/123456789/20521/1/1943tn23.pdf" target="_blank" rel="noopener">Pawnbrokers Act and appended amendments</a></li>
+  <li><a href="https://www.cra.tn.gov.in/tnscs/Files/act/003b_Tamil%20Nadu%20Pawnbrokers%20Rules%201943.pdf" target="_blank" rel="noopener">Tamil Nadu Pawnbrokers Rules and forms</a></li>
+  <li><a href="https://www.tnesevai.tn.gov.in/citizen/ServiceList.html" target="_blank" rel="noopener">Tamil Nadu e-Sevai licence service</a></li>
+</ul>
 {% endblock %}

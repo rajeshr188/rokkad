@@ -23,5 +23,8 @@
 {% endif %}
 <h1 class="h3">{{ title }}</h1><p class="text-muted">{{ description }}</p>
 {% endif %}
+{% if request.resolver_match.url_name == 'pawn_collateral_list' %}
+  <p><a href="{% url 'workspace_loans:pawn_collateral_metrics' request.workspace.slug %}">Portfolio metrics</a></p>
+{% endif %}
 {% include "loans/browse/_content.html" %}
 {% endblock %}

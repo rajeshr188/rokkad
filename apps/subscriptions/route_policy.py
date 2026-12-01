@@ -20,6 +20,7 @@ READ_ROUTES = {
     "workspace_loans:pawn_loan_list",
     "workspace_loans:pawn_loan_detail",
     "workspace_loans:pawn_collateral_list",
+    "workspace_loans:pawn_collateral_metrics",
     "workspace_loans:pawn_release_list",
     "workspace_loans:pawn_release_detail",
     "workspace_loans:release_batch_list",
