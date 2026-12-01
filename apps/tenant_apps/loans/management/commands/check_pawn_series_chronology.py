@@ -21,6 +21,9 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--workspace-id", required=True, type=int)
         parser.add_argument("--summary-only", action="store_true")
+        parser.add_argument(
+            "--by-series", action="store_true", help="Summarize counts by register."
+        )
         parser.add_argument("--series-id", type=int)
         parser.add_argument("--number", type=int)
         parser.add_argument("--issue-date", type=date.fromisoformat)
@@ -34,6 +37,8 @@ class Command(BaseCommand):
             raise CommandError("Supply --series-id to check a number or date.")
         if options["summary_only"] and series_id is not None:
             raise CommandError("--summary-only cannot be combined with --series-id.")
+        if options["by_series"] and series_id is not None:
+            raise CommandError("--by-series cannot be combined with --series-id.")
         with transaction.atomic():
             with connection.cursor() as cursor:
                 cursor.execute(
@@ -44,7 +49,9 @@ class Command(BaseCommand):
             ) as workspace:
                 if series_id is None:
                     report = inventory_series_chronology(
-                        workspace.pk, summary_only=options["summary_only"]
+                        workspace.pk,
+                        summary_only=options["summary_only"] or options["by_series"],
+                        by_series=options["by_series"],
                     )
                 else:
                     try:

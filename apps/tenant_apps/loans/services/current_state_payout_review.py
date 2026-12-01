@@ -38,12 +38,9 @@ def payout_review_token(
         "actor": actor_id,
         "submission": submission_id,
         "amounts": asdict(resolved.economics),
-        "policy": {
-            name: getattr(resolved.economic_policy, name)
-            for name in INTEREST_TERM_FIELDS
-        },
-        "valuation": resolved.economic_policy.valuation_method,
-        "standard_ltv": resolved.economic_policy.maximum_ltv_ratio,
+        "policy": {name: resolved.policy_terms[name] for name in INTEREST_TERM_FIELDS},
+        "valuation": resolved.policy_terms["valuation_method"],
+        "standard_ltv": resolved.policy_terms["maximum_ltv_ratio"],
         "applied_ltv": resolved.effective_ltv_ratio,
         "exception": resolved.confirmed_ltv_exception,
         "metal_quotes": resolved.valuation_quotes,

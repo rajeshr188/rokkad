@@ -51,14 +51,7 @@ def series_new_loan_status(series, *, as_of_date=None):
             "reason": "The licence is not available for current lending.",
             "running": False,
         }
-    sequence = next(
-        (
-            row
-            for row in series.number_sequences.all()
-            if row.document_kind == LoanDocumentKind.PAWN_LOAN.value
-        ),
-        None,
-    )
+    sequence = series.pawn_ticket_sequence
     if sequence is None or not sequence.is_active:
         return {
             "label": "Numbering unavailable",

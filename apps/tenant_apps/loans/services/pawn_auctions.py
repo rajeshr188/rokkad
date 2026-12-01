@@ -12,7 +12,6 @@ from django.utils import timezone
 
 from apps.orgs.access import resolve_workspace_access
 from apps.tenant_apps.loans.access import LOANS_ADMIN_ACTION
-from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.domain import (
     CollateralCustodyState,
     PawnLoanAuctionState,
@@ -50,7 +49,10 @@ from apps.tenant_apps.loans.services.pawn_interest import (
     persist_pawn_accrual_lines,
     should_record_pawn_accrual_event,
 )
-from apps.tenant_apps.loans.services.pawn_notices import create_pawn_loan_notice
+from apps.tenant_apps.loans.services.pawn_notices import (
+    create_pawn_loan_notice,
+    legacy_borrower_notice_retired,
+)
 from apps.tenant_apps.loans.services.obligations import (
     allocate_event_to_obligations,
     terminate_active_repayment_schedule,
@@ -200,7 +202,7 @@ def initiate_pawn_loan_auction(
         created_by=actor,
     )
     # Optional courtesy reminder; never evidence of statutory postal service.
-    if channel and not current_state_lending_enabled(loan.workspace):
+    if channel and not legacy_borrower_notice_retired(loan):
         create_pawn_loan_notice(
             loan.pk,
             notice_kind=PawnLoanNoticeKind.AUCTION_NOTICE,
@@ -553,11 +555,11 @@ def _complete_current_state_sale(
 ):
     from .current_state_closure import check_current_state_release_readiness
     from .current_state_payments import (
-        _invalidate_monitoring,
         current_balance_fingerprint,
         record_current_state_payment,
     )
     from .statutory_notices import require_statutory_readiness
+    from .risk_scheduling import invalidate_loan_monitoring
 
     loan = auction.loan
     if type(effective_date) is not date or effective_date > timezone.localdate():
@@ -739,7 +741,7 @@ def _complete_current_state_sale(
             "updated_at",
         ]
     )
-    _invalidate_monitoring(loan)
+    invalidate_loan_monitoring(loan)
     _audit(
         auction,
         PawnLoanEventKind.AUCTION_COMPLETED,

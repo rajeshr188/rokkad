@@ -1,4 +1,4 @@
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from decimal import Decimal
 
 from django.core.paginator import Paginator
@@ -9,7 +9,7 @@ from django.utils import timezone
 from apps.tenant_apps.loans.domain import PawnLoanState
 from apps.tenant_apps.loans.models import PawnLoan
 
-from .loan_summary import get_loan_summary
+from .servicing_contract import get_active_loan_servicing_position
 from .current_position import get_current_state_position_overrides
 
 
@@ -37,13 +37,20 @@ class PartyPawnLoanRow:
     collateral_preview: dict | None = None
 
 
-def _loan_row(loan: PawnLoan, *, as_of_date, current=None) -> PartyPawnLoanRow:
-    summary = (
-        get_loan_summary(loan, as_of_date=as_of_date)
-        if current is None and loan.state == PawnLoanState.ACTIVE.value
-        else None
-    )
-    balance = current or (summary.balance if summary else None)
+def _loan_row(
+    loan: PawnLoan, *, as_of_date, current=None, current_unavailable=False
+) -> PartyPawnLoanRow:
+    balance = current
+    if (
+        current is None
+        and not current_unavailable
+        and loan.state == PawnLoanState.ACTIVE.value
+    ):
+        try:
+            position = get_active_loan_servicing_position(loan, as_of_date=as_of_date)
+            balance = position.balance
+        except ValueError:
+            balance = None
 
     return PartyPawnLoanRow(
         pk=loan.pk,
@@ -117,24 +124,10 @@ def get_party_pawn_loan_history_summary(
             loan,
             as_of_date=as_of_date,
             current=overrides.positions.get(loan.pk),
+            current_unavailable=loan.pk in overrides.errors,
         )
         for loan in active
     )
-    if overrides.errors:
-        active_rows = tuple(
-            (
-                row
-                if row.pk not in overrides.errors
-                else replace(
-                    row,
-                    total_outstanding=None,
-                    principal_due=None,
-                    interest_due=None,
-                    fees_due=None,
-                )
-            )
-            for row in active_rows
-        )
     outstanding = sum(
         (
             row.total_outstanding

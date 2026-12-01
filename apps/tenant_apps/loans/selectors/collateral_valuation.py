@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import date, datetime, time
-from decimal import Decimal, ROUND_DOWN
+from decimal import Decimal
 from django.utils import timezone
 
 from apps.tenant_apps.rates.facade import (
@@ -8,7 +8,6 @@ from apps.tenant_apps.rates.facade import (
     get_latest_commodity_valuation_rate,
 )
 from apps.tenant_apps.loans.domain import (
-    CollateralCustodyState,
     ValuationMethod,
     calculate_ltv,
 )
@@ -23,6 +22,11 @@ from .monitoring_inputs import (
     resolve_monitoring_valuation_inputs,
 )
 from apps.tenant_apps.loans.domain.valuation_freshness import evidence_freshness
+from apps.tenant_apps.loans.domain.risk import monitoring_custody_eligible
+from apps.tenant_apps.loans.domain.collateral_economics import (
+    calculated_metal_value,
+    select_collateral_value,
+)
 
 
 @dataclass(frozen=True)
@@ -103,9 +107,9 @@ class PawnLoanCollateralValuation:
 
 
 def calculated_monitoring_metal_value(item, buying_rate, quantum):
-    return (
-        buying_rate * item.net_weight * item.purity_percentage / Decimal("100")
-    ).quantize(quantum, rounding=ROUND_DOWN)
+    return calculated_metal_value(
+        buying_rate, item.net_weight, item.purity_percentage, quantum
+    )
 
 
 def get_pawn_loan_collateral_observation(
@@ -184,19 +188,15 @@ def get_pawn_loan_collateral_observation(
 
     invalidated = invalidated_appraisal_versions(loan)
     for item in items:
-        eligible = item.custody_state in {
-            CollateralCustodyState.IN_VAULT.value,
-            CollateralCustodyState.WITH_FUNDING_LENDER.value,
-        }
+        eligible = monitoring_custody_eligible(item.custody_state, None)
         blockers = [] if eligible else ["CUSTODY_NOT_ELIGIBLE"]
         if method is None:
             blockers.append("SAVED_VALUATION_METHOD_UNAVAILABLE")
         if policy is None:
             blockers.append("MONITORING_POLICY_UNAVAILABLE")
-        elif item.custody_state not in policy.eligible_custody_states:
+        elif eligible and not monitoring_custody_eligible(item.custody_state, policy):
             eligible = False
-            if "CUSTODY_NOT_ELIGIBLE" not in blockers:
-                blockers.append("CUSTODY_NOT_ELIGIBLE")
+            blockers.append("CUSTODY_NOT_ELIGIBLE")
         if item.metal not in rates:
             lookup = get_latest_commodity_valuation_rate(
                 commodity_code=item.metal,
@@ -246,21 +246,15 @@ def get_pawn_loan_collateral_observation(
             and appraisal_status != "CURRENT"
         ):
             blockers.append(f"{appraisal_status}_APPRAISAL")
-        if method == ValuationMethod.CALCULATED_METAL_VALUE:
-            selected = calculated
-            if selected is None:
+        selected = select_collateral_value(
+            method, calculated=calculated, appraisal=appraisal_value
+        )
+        if selected is None:
+            if method == ValuationMethod.CALCULATED_METAL_VALUE:
                 blockers.append(lookup.status)
-        elif method == ValuationMethod.LATEST_APPRAISAL:
-            selected = appraisal_value
-            if selected is None:
+            elif method == ValuationMethod.LATEST_APPRAISAL:
                 blockers.append("MISSING_APPRAISAL")
-        else:
-            selected = (
-                min(calculated, appraisal_value)
-                if calculated is not None and appraisal_value is not None
-                else None
-            )
-            if selected is None:
+            else:
                 blockers.append("INCOMPLETE_LOWER_OF_EVIDENCE")
         results.append(
             CollateralItemValuation(

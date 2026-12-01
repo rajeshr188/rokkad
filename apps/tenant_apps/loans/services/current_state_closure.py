@@ -39,7 +39,7 @@ from apps.tenant_apps.loans.services.current_state_payments import (
     record_current_state_payment,
 )
 from apps.tenant_apps.loans.services.current_state_payoff import (
-    project_managed_interest,
+    has_unconfirmed_projected_interest,
 )
 from apps.tenant_apps.loans.services.physical_verification import (
     assert_physical_verification_clear,
@@ -106,12 +106,10 @@ def check_current_state_release_readiness(loan, balance, items, *, effective_dat
         raise ReleaseInterestConfirmationRequired(
             "Confirm outstanding interest after the payment void before settling."
         )
-    if balance.interest_position is not None:
-        projected = project_managed_interest(loan, balance, payoff_date=effective_date)
-        if projected is not None and projected[0]:
-            raise ReleaseInterestConfirmationRequired(
-                "Confirm the outstanding interest through the release date before settling."
-            )
+    if has_unconfirmed_projected_interest(loan, balance, payoff_date=effective_date):
+        raise ReleaseInterestConfirmationRequired(
+            "Confirm the outstanding interest through the release date before settling."
+        )
 
 
 def _item_snapshot(item):

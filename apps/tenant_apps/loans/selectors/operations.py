@@ -11,6 +11,10 @@ from apps.tenant_apps.loans.domain import (
     PawnLoanState,
     TransactionKind,
 )
+from apps.tenant_apps.loans.domain.series_numbering import (
+    TicketNumberError,
+    format_ticket_reference,
+)
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanLicense,
@@ -19,6 +23,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanEvent,
     current_tenant_workspace_id,
 )
+from .series_chronology import read_ticket_register
 
 
 @dataclass(frozen=True)
@@ -65,7 +70,9 @@ def get_pawn_loan_operations_snapshot(
 ):
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
-        raise ValueError("PawnLoan operations diagnostics require an active tenant schema.")
+        raise ValueError(
+            "PawnLoan operations diagnostics require an active tenant schema."
+        )
     now = timezone.now()
     licenses = tuple(
         LoanLicense.objects.filter(workspace_id=workspace_id)
@@ -77,6 +84,7 @@ def get_pawn_loan_operations_snapshot(
         state=PawnLoanState.ACTIVE.value,
     )
     from .risk_portfolio import current_snapshot_filter
+
     current_risk = LoanRiskSnapshot.objects.filter(
         current_snapshot_filter(timezone.localdate()),
         workspace_id=workspace_id,
@@ -112,21 +120,43 @@ def _sequence_health(licenses):
     rows = []
     for license in licenses:
         for series in license.series.all():
-            by_kind = {item.document_kind: item for item in series.number_sequences.all()}
+            by_kind = {
+                item.document_kind: item for item in series.number_sequences.all()
+            }
             for kind in (
                 LoanDocumentKind.PAWN_LOAN.value,
                 LoanDocumentKind.PAWN_LOAN_RELEASE.value,
             ):
                 sequence = by_kind.get(kind)
                 status, message = _sequence_status(license, series, sequence)
-                remaining = (
-                    max(0, sequence.maximum_number - sequence.next_number + 1)
-                    if sequence
-                    else 0
-                )
+                remaining, candidate = 0, None
+                if status == "READY" and sequence.chronological:
+                    try:
+                        availability = read_ticket_register(
+                            workspace_id=series.workspace_id, series_id=series.pk
+                        ).availability()
+                    except TicketNumberError as exc:
+                        status, message = "BLOCKED", str(exc)
+                    else:
+                        remaining = availability["unused"]
+                        candidate = availability["next_number"]
+                        if availability["status"] == "sequentially_exhausted":
+                            status = "EARLIER GAPS"
+                            message = "Only earlier unused ticket numbers remain."
+                        elif availability["status"] == "fully_exhausted":
+                            status = "EXHAUSTED"
+                            message = "No unused ticket numbers remain."
+                        else:
+                            message = "Ready for chronological issue."
+                elif sequence and not sequence.chronological:
+                    remaining = max(
+                        0, sequence.maximum_number - sequence.next_number + 1
+                    )
+                    if remaining:
+                        candidate = sequence.next_number
                 next_value = (
-                    f"{sequence.prefix}{sequence.next_number:0{sequence.width}d}"
-                    if sequence and remaining
+                    format_ticket_reference(candidate, sequence.prefix, sequence.width)
+                    if candidate is not None
                     else "Not available"
                 )
                 rows.append(
@@ -155,8 +185,11 @@ def _sequence_status(license, series, sequence):
         return "BLOCKED", "Required number sequence is missing."
     if not sequence.is_active:
         return "BLOCKED", "Number sequence is inactive."
-    if sequence.next_number > sequence.maximum_number:
-        return "EXHAUSTED", "Create or select a new series before issuing more documents."
+    if not sequence.chronological and sequence.next_number > sequence.maximum_number:
+        return (
+            "EXHAUSTED",
+            "Create or select a new series before issuing more documents.",
+        )
     return "READY", "Ready to allocate."
 
 

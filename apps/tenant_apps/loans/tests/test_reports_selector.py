@@ -1,6 +1,7 @@
 from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
@@ -10,6 +11,7 @@ from apps.tenant_apps.loans.domain import (
     TransactionKind,
 )
 from apps.tenant_apps.loans.selectors import build_pawn_loan_reports
+from apps.tenant_apps.loans.selectors import reports
 
 
 class _Manager:
@@ -25,6 +27,49 @@ class _Manager:
 
 class PawnLoanReportsSelectorTests(SimpleTestCase):
     as_of = date(2026, 8, 3)
+
+    def test_borrower_statement_reads_dated_events_without_full_report_rollups(self):
+        earlier = SimpleNamespace(pk=3, effective_date=date(2026, 8, 1))
+        first_today = SimpleNamespace(pk=4, effective_date=self.as_of)
+        later_today = SimpleNamespace(pk=5, effective_date=self.as_of)
+        future = SimpleNamespace(pk=6, effective_date=date(2026, 8, 4))
+        loan = SimpleNamespace(
+            pk=1,
+            loan_events=_Manager(later_today, future, earlier, first_today),
+            collateral_items=_Manager(),
+        )
+        party, row = object(), object()
+        with (
+            patch.object(reports, "current_tenant_workspace_id", return_value=1),
+            patch.object(reports.Party.objects, "get", return_value=party),
+            patch.object(reports, "_report_loans") as loans,
+            patch.object(
+                reports,
+                "get_current_state_position_overrides",
+                return_value=SimpleNamespace(positions={}, errors={}),
+            ),
+            patch.object(reports, "_portfolio_row", return_value=row) as portfolio,
+            patch.object(reports, "build_pawn_loan_reports") as full_report,
+        ):
+            loans.return_value.filter.return_value.order_by.return_value = [loan]
+            statement = reports.get_pawn_party_statement(
+                party_id=2, as_of_date=self.as_of
+            )
+
+        full_report.assert_not_called()
+        loans.assert_called_once_with(1, include_rollups=False)
+        loans.return_value.filter.assert_called_once_with(borrower=party)
+        portfolio.assert_called_once_with(
+            loan,
+            (later_today, future, earlier, first_today),
+            (),
+            as_of_date=self.as_of,
+            include_evidence_quality=True,
+            current=None,
+            balance_error="",
+        )
+        self.assertEqual(statement.loans, (row,))
+        self.assertEqual(statement.transactions, (earlier, first_today, later_today))
 
     def test_year_report_uses_original_date_and_keeps_all_states_and_unknown_balances(
         self,

@@ -486,8 +486,12 @@ class BorrowerPositionDisclosureTests(SimpleTestCase):
             ),
         )
         with (
-            patch(source + "PawnLoan.objects.filter") as loans,
-            patch(source + "get_servicing_position", return_value=position),
+            patch(source + "PawnLoan.objects.filter", return_value=[loan]),
+            patch(source + "prefetch_related_objects"),
+            patch(
+                "apps.tenant_apps.loans.selectors.servicing_contract.get_servicing_position",
+                return_value=position,
+            ),
             patch(
                 source + "get_current_state_position_overrides",
                 return_value=SimpleNamespace(positions={}, errors={}),
@@ -502,9 +506,6 @@ class BorrowerPositionDisclosureTests(SimpleTestCase):
                 ),
             ),
         ):
-            loans.return_value.select_related.return_value.prefetch_related.return_value = [
-                loan
-            ]
             return borrower_position_summary(
                 workspace=SimpleNamespace(pk=7),
                 party=SimpleNamespace(workspace_id=7),

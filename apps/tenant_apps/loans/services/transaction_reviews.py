@@ -209,11 +209,10 @@ def _store(
             else None
         ),
     )
-    from apps.tenant_apps.loans.models import LoanRiskSnapshot
-    from .risk_scheduling import invalidate_risk_snapshots
+    from .risk_scheduling import invalidate_loan_monitoring
 
-    invalidate_risk_snapshots(
-        LoanRiskSnapshot.objects.filter(loan=loan),
+    invalidate_loan_monitoring(
+        loan,
         message="Transaction review changed; reassess monitoring.",
     )
     return result

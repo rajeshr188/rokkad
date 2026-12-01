@@ -94,15 +94,40 @@ class PartyUITests(WorkspaceTestCase):
         self.client.login(username=username, password="testpass123")
         return user
 
-    def test_customer_status_change_records_actor_before_after_without_profile_values(self):
+    def test_customer_status_change_records_actor_before_after_without_profile_values(
+        self,
+    ):
         from apps.orgs.audit import AuditLog
-        party=Party.objects.create(display_name='Fictional status example',party_type='INDIVIDUAL',status='ACTIVE')
-        response=self.client.post(reverse('party:party_update',args=[party.pk]),
-            {'display_name':party.display_name,'party_type':'INDIVIDUAL','status':'INACTIVE'})
-        self.assertEqual(response.status_code,302)
-        audit=AuditLog.objects.get(company=self.tenant,object_id=party.pk,data__operation='PARTY_STATUS_CHANGE')
-        self.assertEqual(audit.user_id,self.user.pk)
-        self.assertEqual(audit.data,{'operation':'PARTY_STATUS_CHANGE','field':'status','before':'ACTIVE','after':'INACTIVE'})
+
+        party = Party.objects.create(
+            display_name="Fictional status example",
+            party_type="INDIVIDUAL",
+            status="ACTIVE",
+        )
+        response = self.client.post(
+            reverse("party:party_update", args=[party.pk]),
+            {
+                "display_name": party.display_name,
+                "party_type": "INDIVIDUAL",
+                "status": "INACTIVE",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        audit = AuditLog.objects.get(
+            company=self.tenant,
+            object_id=party.pk,
+            data__operation="PARTY_STATUS_CHANGE",
+        )
+        self.assertEqual(audit.user_id, self.user.pk)
+        self.assertEqual(
+            audit.data,
+            {
+                "operation": "PARTY_STATUS_CHANGE",
+                "field": "status",
+                "before": "ACTIVE",
+                "after": "INACTIVE",
+            },
+        )
 
     def test_party_list_search_displays_party(self):
         Party.objects.create(party_code="P1001", display_name="Asha Traders")
@@ -119,51 +144,130 @@ class PartyUITests(WorkspaceTestCase):
 
         party = Party.objects.create(display_name="Many loans")
         other = Party.objects.create(display_name="Other borrower")
-        license = LoanLicense.objects.create(workspace=self.tenant, name="History",
-            license_number="HISTORY", issued_on=date(2026, 1, 1), expires_on=date(2027, 1, 1))
+        license = LoanLicense.objects.create(
+            workspace=self.tenant,
+            name="History",
+            license_number="HISTORY",
+            issued_on=date(2026, 1, 1),
+            expires_on=date(2027, 1, 1),
+        )
         series = LoanSeries.objects.create(license=license, name="History", code="H")
         product = ensure_test_product_version(self.tenant)
         groups = {}
         for state in ("ACTIVE", "CLOSED"):
-            groups[state] = [PawnLoan.objects.create(
-                workspace=self.tenant, license=license, series=series, borrower=party,
-                product_version=product, loan_number=f"{state}-{number:03}", state=state,
-                principal_amount=100, monthly_interest_rate=2, tenure_months=12,
-                loan_date=date(2026, 1, 1) + timedelta(days=(number * 7) % 13),
-            ) for number in range(41)]
-        PawnLoan.objects.create(workspace=self.tenant, license=license, series=series,
-            borrower=other, product_version=product, loan_number="OTHER-BORROWER",
-            state="ACTIVE", principal_amount=100, monthly_interest_rate=2, tenure_months=12)
+            groups[state] = [
+                PawnLoan.objects.create(
+                    workspace=self.tenant,
+                    license=license,
+                    series=series,
+                    borrower=party,
+                    product_version=product,
+                    loan_number=f"{state}-{number:03}",
+                    state=state,
+                    principal_amount=100,
+                    monthly_interest_rate=2,
+                    tenure_months=12,
+                    loan_date=date(2026, 1, 1) + timedelta(days=(number * 7) % 13),
+                )
+                for number in range(41)
+            ]
+        PawnLoan.objects.create(
+            workspace=self.tenant,
+            license=license,
+            series=series,
+            borrower=other,
+            product_version=product,
+            loan_number="OTHER-BORROWER",
+            state="ACTIVE",
+            principal_amount=100,
+            monthly_interest_rate=2,
+            tenure_months=12,
+        )
         url = reverse("party:party_detail", args=[party.pk])
         from apps.tenant_apps.loans.selectors.loan_summary import LoanSummary
-        balance = SimpleNamespace(total_due=Decimal("100"), fees_outstanding=Decimal("0"),
-            principal_outstanding=Decimal("90"), interest_outstanding=Decimal("10"))
+
+        balance = SimpleNamespace(
+            total_due=Decimal("100"),
+            fees_outstanding=Decimal("0"),
+            principal_outstanding=Decimal("90"),
+            interest_outstanding=Decimal("10"),
+        )
         summary = LoanSummary(balance, 5, 1, "Monthly coverage", "Collection")
-        with patch("apps.tenant_apps.loans.selectors.party_history.get_loan_summary", return_value=summary):
-            for sort, active_page, closed_page in (("newest", 1, 1), ("newest", 2, 2), ("oldest", 2, 3)):
-                with self.subTest(sort=sort, active_page=active_page, closed_page=closed_page):
-                    response = self.client.get(url, {"tab": "loans", "loan_sort": sort,
-                        "active_page": active_page, "closed_page": closed_page})
+        with patch(
+            "apps.tenant_apps.loans.selectors.party_history.get_active_loan_servicing_position",
+            return_value=summary,
+        ):
+            for sort, active_page, closed_page in (
+                ("newest", 1, 1),
+                ("newest", 2, 2),
+                ("oldest", 2, 3),
+            ):
+                with self.subTest(
+                    sort=sort, active_page=active_page, closed_page=closed_page
+                ):
+                    response = self.client.get(
+                        url,
+                        {
+                            "tab": "loans",
+                            "loan_sort": sort,
+                            "active_page": active_page,
+                            "closed_page": closed_page,
+                        },
+                    )
                     self.assertEqual(response.status_code, 200)
                     history = response.context["loan_history"]
-                    self.assertEqual(history["counts"]["active_outstanding"], Decimal("4100"))
-                    self.assertEqual(history["counts"]["active_principal"], Decimal("3690"))
-                    self.assertEqual(history["counts"]["active_interest"], Decimal("410"))
+                    self.assertEqual(
+                        history["counts"]["active_outstanding"], Decimal("4100")
+                    )
+                    self.assertEqual(
+                        history["counts"]["active_principal"], Decimal("3690")
+                    )
+                    self.assertEqual(
+                        history["counts"]["active_interest"], Decimal("410")
+                    )
                     self.assertEqual(history["counts"]["active_fees"], Decimal("0"))
                     self.assertContains(response, "Principal outstanding")
                     self.assertContains(response, "Interest pending")
-                    self.assertContains(response, f'borrower={party.pk}&amp;state=ACTIVE&amp;records=ordinary&amp;export=xlsx')
+                    self.assertContains(
+                        response,
+                        f"borrower={party.pk}&amp;state=ACTIVE&amp;records=ordinary&amp;export=xlsx",
+                    )
                     self.assertEqual(history["counts"]["active_loans"], 41)
-                    for kind, state, number in (("active", "ACTIVE", active_page), ("closed", "CLOSED", closed_page)):
-                        ordered = sorted(groups[state], key=lambda loan: (loan.loan_date, loan.pk), reverse=sort == "newest")
-                        self.assertEqual([row.pk for row in history[f"{kind}_loans"]],
-                            [loan.pk for loan in ordered[(number - 1) * 20:number * 20]])
-                    self.assertContains(response, f'loan_sort={sort}&amp;closed_page={closed_page}&amp;active_page=')
-                    self.assertContains(response, f'loan_sort={sort}&amp;active_page={active_page}&amp;closed_page=')
+                    for kind, state, number in (
+                        ("active", "ACTIVE", active_page),
+                        ("closed", "CLOSED", closed_page),
+                    ):
+                        ordered = sorted(
+                            groups[state],
+                            key=lambda loan: (loan.loan_date, loan.pk),
+                            reverse=sort == "newest",
+                        )
+                        self.assertEqual(
+                            [row.pk for row in history[f"{kind}_loans"]],
+                            [
+                                loan.pk
+                                for loan in ordered[(number - 1) * 20 : number * 20]
+                            ],
+                        )
+                    self.assertContains(
+                        response,
+                        f"loan_sort={sort}&amp;closed_page={closed_page}&amp;active_page=",
+                    )
+                    self.assertContains(
+                        response,
+                        f"loan_sort={sort}&amp;active_page={active_page}&amp;closed_page=",
+                    )
                     self.assertNotContains(response, "OTHER-BORROWER")
                     self.assertContains(response, 'aria-current="page"')
-            response = self.client.get(url, {"tab": "loans", "loan_sort": "-principal_amount",
-                "active_page": "nonsense", "closed_page": "999"})
+            response = self.client.get(
+                url,
+                {
+                    "tab": "loans",
+                    "loan_sort": "-principal_amount",
+                    "active_page": "nonsense",
+                    "closed_page": "999",
+                },
+            )
             history = response.context["loan_history"]
             self.assertEqual(history["sort"], "newest")
             self.assertEqual(history["active_page"].number, 1)
@@ -173,8 +277,15 @@ class PartyUITests(WorkspaceTestCase):
 
     def test_party_empty_loan_pages_are_safe(self):
         party = Party.objects.create(display_name="No loans")
-        response = self.client.get(reverse("party:party_detail", args=[party.pk]),
-            {"tab": "loans", "active_page": "-1", "closed_page": "0", "loan_sort": "oldest"})
+        response = self.client.get(
+            reverse("party:party_detail", args=[party.pk]),
+            {
+                "tab": "loans",
+                "active_page": "-1",
+                "closed_page": "0",
+                "loan_sort": "oldest",
+            },
+        )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Showing 0–0 of 0 active loans")
         self.assertContains(response, "No closed loans found.")
@@ -184,19 +295,26 @@ class PartyUITests(WorkspaceTestCase):
     def test_native_partial_matches_filtered_page_without_shell(self):
         Party.objects.create(party_code="P1001", display_name="Asha & Sons")
         Party.objects.create(party_code="P1002", display_name="Other customer")
-        response = self.client.get(reverse("party:party_list"), {"q": "Asha &"},
-            HTTP_HX_REQUEST="true", HTTP_HX_TARGET="party-results")
+        response = self.client.get(
+            reverse("party:party_list"),
+            {"q": "Asha &"},
+            HTTP_HX_REQUEST="true",
+            HTTP_HX_TARGET="party-results",
+        )
         self.assertContains(response, "Asha &amp; Sons")
         self.assertNotContains(response, "Other customer")
         self.assertNotContains(response, "<html")
-        self.assertNotContains(response, "party-search-form\" method")
+        self.assertNotContains(response, 'party-search-form" method')
         self.assertEqual(response["X-Rokkad-Fragment"], "party-results")
         self.assertIn("no-store", response["Cache-Control"])
         self.assertIn("HX-Request", response["Vary"])
 
     def test_history_restore_and_other_targets_receive_full_document(self):
-        for extra in ({"HTTP_HX_HISTORY_RESTORE_REQUEST":"true"},
-                      {"HTTP_HX_BOOSTED":"true"}, {"HTTP_HX_TARGET":"other"}):
+        for extra in (
+            {"HTTP_HX_HISTORY_RESTORE_REQUEST": "true"},
+            {"HTTP_HX_BOOSTED": "true"},
+            {"HTTP_HX_TARGET": "other"},
+        ):
             headers = dict(HTTP_HX_REQUEST="true", HTTP_HX_TARGET="party-results")
             headers.update(extra)
             response = self.client.get(reverse("party:party_list"), **headers)
@@ -205,22 +323,35 @@ class PartyUITests(WorkspaceTestCase):
 
     def test_fragment_keeps_permission_checks(self):
         user = self._login_workspace_user("fragment-noaccess", "NoAccess")
-        request = self.factory.get(reverse("party:party_list"), HTTP_HX_REQUEST="true", HTTP_HX_TARGET="party-results")
+        request = self.factory.get(
+            reverse("party:party_list"),
+            HTTP_HX_REQUEST="true",
+            HTTP_HX_TARGET="party-results",
+        )
         request.user, request.workspace = user, self.tenant
         with self.assertRaises(PermissionDenied):
             party_views.party_list(request)
 
     def test_fragment_cannot_bypass_login(self):
         self.client.logout()
-        response = self.client.get(reverse("party:party_list"), HTTP_HX_REQUEST="true", HTTP_HX_TARGET="party-results")
+        response = self.client.get(
+            reverse("party:party_list"),
+            HTTP_HX_REQUEST="true",
+            HTTP_HX_TARGET="party-results",
+        )
         self.assertEqual(response.status_code, 302)
         self.assertNotIn("X-Rokkad-Fragment", response)
 
     def test_hindi_page_and_partial_preserve_customer_names(self):
         Party.objects.create(party_code="P1001", display_name="Asha Traders")
         from django.utils.translation import override
+
         with override("hi"):
-            request = self.factory.get(reverse("party:party_list"), HTTP_HX_REQUEST="true", HTTP_HX_TARGET="party-results")
+            request = self.factory.get(
+                reverse("party:party_list"),
+                HTTP_HX_REQUEST="true",
+                HTTP_HX_TARGET="party-results",
+            )
             request.user, request.workspace = self.user, self.tenant
             response = party_views.party_list(request)
         self.assertContains(response, "Asha Traders")
@@ -229,8 +360,10 @@ class PartyUITests(WorkspaceTestCase):
 
     def test_pagination_preserves_encoded_search(self):
         for number in range(51):
-            Party.objects.create(party_code=f"P{number:04d}", display_name=f"A & B {number}")
-        response = self.client.get(reverse("party:party_list"), {"q":"A & B"})
+            Party.objects.create(
+                party_code=f"P{number:04d}", display_name=f"A & B {number}"
+            )
+        response = self.client.get(reverse("party:party_list"), {"q": "A & B"})
         self.assertContains(response, "q=A+%26+B")
         self.assertContains(response, "page=2")
 
@@ -270,7 +403,9 @@ class PartyUITests(WorkspaceTestCase):
         content = response.content.decode("utf-8")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "text/csv")
-        self.assertIn('attachment; filename="parties.csv"', response["Content-Disposition"])
+        self.assertIn(
+            'attachment; filename="parties.csv"', response["Content-Disposition"]
+        )
         self.assertIn("party_code", content)
         self.assertIn("active_roles", content)
         self.assertIn("P1001", content)
@@ -285,7 +420,9 @@ class PartyUITests(WorkspaceTestCase):
         request.user = user
         request.workspace = self.tenant
 
-        with self.assertRaisesMessage(PermissionDenied, "Party export permission is required."):
+        with self.assertRaisesMessage(
+            PermissionDenied, "Party export permission is required."
+        ):
             party_views.party_list(request)
 
     def test_party_list_xlsx_export_returns_spreadsheet(self):
@@ -301,7 +438,9 @@ class PartyUITests(WorkspaceTestCase):
             response["Content-Type"],
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
-        self.assertIn('attachment; filename="parties.xlsx"', response["Content-Disposition"])
+        self.assertIn(
+            'attachment; filename="parties.xlsx"', response["Content-Disposition"]
+        )
         self.assertGreater(len(response.content), 0)
 
     def test_party_create_sets_audit_fields(self):
@@ -329,45 +468,75 @@ class PartyUITests(WorkspaceTestCase):
     def test_customer_photo_create_edit_preview_and_invalid_replacement(self):
         import io
         from PIL import Image
+
         def photo(color):
             data = io.BytesIO()
             Image.new("RGB", (8, 8), color).save(data, format="JPEG")
-            return SimpleUploadedFile("customer-photo.jpg", data.getvalue(), content_type="image/jpeg")
-        values = {"display_name": "Camera example", "party_type": "INDIVIDUAL", "status": "ACTIVE"}
-        response = self.client.post(reverse("party:party_create"), {**values, "profile_photo": photo("blue")})
+            return SimpleUploadedFile(
+                "customer-photo.jpg", data.getvalue(), content_type="image/jpeg"
+            )
+
+        values = {
+            "display_name": "Camera example",
+            "party_type": "INDIVIDUAL",
+            "status": "ACTIVE",
+        }
+        response = self.client.post(
+            reverse("party:party_create"), {**values, "profile_photo": photo("blue")}
+        )
         self.assertEqual(response.status_code, 302)
         party = Party.objects.get(display_name="Camera example")
         first = party.profile_photo.name
         edit = reverse("party:party_update", args=[party.pk])
         page = self.client.get(edit)
-        self.assertContains(page, 'data-customer-photo')
-        self.assertContains(page, reverse("workspace_party:party_photo", args=[self.tenant.slug, party.pk]))
+        self.assertContains(page, "data-customer-photo")
+        self.assertContains(
+            page,
+            reverse("workspace_party:party_photo", args=[self.tenant.slug, party.pk]),
+        )
         self.assertNotContains(page, party.profile_photo.url)
         response = self.client.post(edit, {**values, "profile_photo": photo("red")})
         self.assertEqual(response.status_code, 302)
         party.refresh_from_db()
         self.assertNotEqual(first, party.profile_photo.name)
         replacement = party.profile_photo.name
-        response = self.client.post(edit, {**values, "profile_photo": SimpleUploadedFile("bad.jpg", b"not an image", content_type="image/jpeg")})
+        response = self.client.post(
+            edit,
+            {
+                **values,
+                "profile_photo": SimpleUploadedFile(
+                    "bad.jpg", b"not an image", content_type="image/jpeg"
+                ),
+            },
+        )
         self.assertContains(response, 'href="#id_profile_photo"')
         party.refresh_from_db()
         self.assertEqual(party.profile_photo.name, replacement)
 
     def test_customer_identity_error_targets_and_loan_handoff(self):
         party = Party.objects.create(display_name="Identity example")
-        response = self.client.post(reverse("party:party_identifier_add", args=[party.pk]), {"identifier_type": "PAN", "value": ""})
+        response = self.client.post(
+            reverse("party:party_identifier_add", args=[party.pk]),
+            {"identifier_type": "PAN", "value": ""},
+        )
         self.assertContains(response, 'href="#identity_value"')
         self.assertContains(response, 'id="identity_expires_on"')
         self.assertContains(response, 'id="document_expires_on"')
-        self.assertContains(response, '?party=' + str(party.pk))
+        self.assertContains(response, "?party=" + str(party.pk))
         self.assertFalse(party.identifiers.exists())
 
     def test_customer_entry_errors_retain_input_and_link_to_controls(self):
-        response = self.client.post(reverse("party:party_create"), {
-            "party_type": "INDIVIDUAL", "display_name": "Asha <Example>",
-            "primary_phone": "bad-number", "status": "ACTIVE",
-            "party_code": "kept-code", "primary_email": "retained@example.com",
-        })
+        response = self.client.post(
+            reverse("party:party_create"),
+            {
+                "party_type": "INDIVIDUAL",
+                "display_name": "Asha <Example>",
+                "primary_phone": "bad-number",
+                "status": "ACTIVE",
+                "party_code": "kept-code",
+                "primary_email": "retained@example.com",
+            },
+        )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'href="#id_primary_phone"')
         self.assertContains(response, 'id="form-errors"')
@@ -377,7 +546,7 @@ class PartyUITests(WorkspaceTestCase):
         self.assertContains(response, 'value="retained@example.com"')
         self.assertContains(response, 'value="bad-number"')
         self.assertContains(response, '<input type="tel" name="primary_phone"')
-        self.assertContains(response, 'choose it again before saving')
+        self.assertContains(response, "choose it again before saving")
         self.assertIn("no-store", response["Cache-Control"])
         self.assertFalse(Party.objects.filter(party_code="KEPT-CODE").exists())
 
@@ -389,8 +558,15 @@ class PartyUITests(WorkspaceTestCase):
 
     def test_customer_entry_hindi_and_all_edit_values_remain_available(self):
         from django.utils.translation import override
-        party = Party.objects.create(party_code="KEEP-EDIT", display_name="Original Name",
-            risk_level="REVIEW", credit_hold=True, status="BLOCKED", tax_pan="ABCDE1234F")
+
+        party = Party.objects.create(
+            party_code="KEEP-EDIT",
+            display_name="Original Name",
+            risk_level="REVIEW",
+            credit_hold=True,
+            status="BLOCKED",
+            tax_pan="ABCDE1234F",
+        )
         with override("hi"):
             request = self.factory.get(reverse("party:party_update", args=[party.pk]))
             request.user, request.workspace = self.user, self.tenant
@@ -422,7 +598,9 @@ class PartyUITests(WorkspaceTestCase):
         )
 
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(Party.objects.filter(display_name="Member Created Party").exists())
+        self.assertTrue(
+            Party.objects.filter(display_name="Member Created Party").exists()
+        )
 
     def test_party_create_denies_role_without_create_permission(self):
         user = self._login_workspace_user("party-ui-create-noaccess", "NoAccess")
@@ -516,10 +694,16 @@ class PartyUITests(WorkspaceTestCase):
         self.assertContains(response, "Merge")
 
     def test_viewer_sees_customer_records_without_edit_controls(self):
-        party = Party.objects.create(party_code="VIEW-ONLY", display_name="Read-only customer")
-        PartyAddress.objects.create(party=party, line1="Existing address", city="Chennai")
+        party = Party.objects.create(
+            party_code="VIEW-ONLY", display_name="Read-only customer"
+        )
+        PartyAddress.objects.create(
+            party=party, line1="Existing address", city="Chennai"
+        )
         self._login_workspace_user("party-ui-detail-viewer", "Viewer")
-        response = self.client.get(reverse("party:party_detail", args=[party.pk]), {"tab": "merge"})
+        response = self.client.get(
+            reverse("party:party_detail", args=[party.pk]), {"tab": "merge"}
+        )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["active_tab"], "overview")
         self.assertContains(response, "Existing address")
@@ -527,10 +711,24 @@ class PartyUITests(WorkspaceTestCase):
         self.assertContains(response, 'id="tab-kyc"')
         self.assertNotContains(response, 'id="party-photo-editor"')
         self.assertNotContains(response, 'id="tab-merge"')
-        for route in ("party_update", "party_role_add", "party_contact_add", "party_address_add", "party_relationship_add", "party_merge"):
+        for route in (
+            "party_update",
+            "party_role_add",
+            "party_contact_add",
+            "party_address_add",
+            "party_relationship_add",
+            "party_merge",
+        ):
             with self.subTest(route=route):
-                self.assertNotContains(response, reverse("workspace_party:" + route, args=[self.tenant.slug, party.pk]))
-        denied = self.client.post(reverse("party:party_contact_add", args=[party.pk]), {})
+                self.assertNotContains(
+                    response,
+                    reverse(
+                        "workspace_party:" + route, args=[self.tenant.slug, party.pk]
+                    ),
+                )
+        denied = self.client.post(
+            reverse("party:party_contact_add", args=[party.pk]), {}
+        )
         self.assertEqual(denied.status_code, 403)
 
     def test_party_update_allows_member_with_edit_permission(self):
@@ -605,13 +803,17 @@ class PartyUITests(WorkspaceTestCase):
         role = PartyRole.objects.create(party=party, role_type=role_type)
         user = self._login_workspace_user("party-ui-role-noaccess", "NoAccess")
 
-        add_request = self.factory.post(reverse("party:party_role_add", args=[party.pk]))
+        add_request = self.factory.post(
+            reverse("party:party_role_add", args=[party.pk])
+        )
         add_request.user = user
         add_request.workspace = self.tenant
         with self.assertRaises(PermissionDenied):
             party_views.party_role_add(add_request, party.pk)
 
-        end_request = self.factory.post(reverse("party:party_role_end", args=[party.pk, role.pk]))
+        end_request = self.factory.post(
+            reverse("party:party_role_end", args=[party.pk, role.pk])
+        )
         end_request.user = user
         end_request.workspace = self.tenant
         with self.assertRaises(PermissionDenied):
@@ -643,36 +845,60 @@ class PartyUITests(WorkspaceTestCase):
         self.assertFalse(party.profile_photo)
 
     def test_gallery_preserves_uploads_and_changes_default(self):
-        party = Party.objects.create(party_code="GALLERY", display_name="Gallery customer")
+        party = Party.objects.create(
+            party_code="GALLERY", display_name="Gallery customer"
+        )
         image_bytes = b"GIF87a\x01\x00\x01\x00\x80\x01\x00\x00\x00\x00ccc,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"
         for index in range(2):
-            response = self.client.post(reverse("party:party_photo_update", args=[party.pk]),
-                {"profile_photo": SimpleUploadedFile(f"photo{index}.gif", image_bytes, content_type="image/gif")})
+            response = self.client.post(
+                reverse("party:party_photo_update", args=[party.pk]),
+                {
+                    "profile_photo": SimpleUploadedFile(
+                        f"photo{index}.gif", image_bytes, content_type="image/gif"
+                    )
+                },
+            )
             self.assertEqual(response.status_code, 302)
         first, second = list(party.photos.order_by("pk"))
         party.refresh_from_db()
         self.assertEqual(party.profile_photo.name, second.file.name)
         detail = self.client.get(reverse("party:party_detail", args=[party.pk]))
         self.assertContains(detail, "Use as default")
-        response = self.client.post(reverse("party:party_photo_default", args=[party.pk, first.pk]))
+        response = self.client.post(
+            reverse("party:party_photo_default", args=[party.pk, first.pk])
+        )
         self.assertEqual(response.status_code, 302)
         party.refresh_from_db()
         self.assertEqual(party.profile_photo.name, first.file.name)
-        response = self.client.post(reverse("party:party_gallery_photo_remove", args=[party.pk, first.pk]))
+        response = self.client.post(
+            reverse("party:party_gallery_photo_remove", args=[party.pk, first.pk])
+        )
         self.assertEqual(response.status_code, 302)
         party.refresh_from_db()
         self.assertEqual(party.profile_photo.name, second.file.name)
         self.assertEqual(party.photos.count(), 1)
         self.assertTrue(first.file.storage.exists(first.file.name))
         other = Party.objects.create(display_name="Different customer")
-        self.assertEqual(self.client.post(reverse("party:party_photo_default", args=[other.pk, second.pk])).status_code, 404)
+        self.assertEqual(
+            self.client.post(
+                reverse("party:party_photo_default", args=[other.pk, second.pk])
+            ).status_code,
+            404,
+        )
         self._login_workspace_user("gallery-viewer", "Viewer")
-        self.assertEqual(self.client.post(reverse("party:party_photo_default", args=[party.pk, second.pk])).status_code, 403)
+        self.assertEqual(
+            self.client.post(
+                reverse("party:party_photo_default", args=[party.pk, second.pk])
+            ).status_code,
+            403,
+        )
 
     def test_camera_rejects_non_image_data(self):
         party = Party.objects.create(party_code="BADPHOTO", display_name="No image")
-        response = self.client.post(reverse("party:party_photo_update", args=[party.pk]),
-            {"image_data": "data:image/jpeg;base64,aGVsbG8="})
+        response = self.client.post(
+            reverse("party:party_photo_update", args=[party.pk]),
+            {"image_data": "data:image/jpeg;base64,aGVsbG8="},
+        )
         self.assertEqual(response.status_code, 200)
         party.refresh_from_db()
         self.assertFalse(party.profile_photo)
@@ -680,10 +906,17 @@ class PartyUITests(WorkspaceTestCase):
 
     def test_borrower_label_uses_one_default_address_and_contact(self):
         from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
+
         party = Party.objects.create(party_code="SEARCH", display_name="Borrower")
-        PartyAddress.objects.create(party=party, address_type="HOME", line1="Home street", is_default=True)
-        PartyAddress.objects.create(party=party, address_type="WORK", line1="Work street", is_default=True)
-        PartyContactMethod.objects.create(party=party, contact_type="MOBILE", value="+919999999999", is_primary=True)
+        PartyAddress.objects.create(
+            party=party, address_type="HOME", line1="Home street", is_default=True
+        )
+        PartyAddress.objects.create(
+            party=party, address_type="WORK", line1="Work street", is_default=True
+        )
+        PartyContactMethod.objects.create(
+            party=party, contact_type="MOBILE", value="+919999999999", is_primary=True
+        )
         widget = PartyAutocompleteWidget()
         customer = widget.get_queryset().get(pk=party.pk)
         with self.assertNumQueries(0):
@@ -695,9 +928,13 @@ class PartyUITests(WorkspaceTestCase):
     def test_profile_photo_can_be_saved_from_camera_capture_data(self):
         party = Party.objects.create(party_code="P1017", display_name="Camera Party")
         import base64
-        image_data = "data:image/gif;base64," + base64.b64encode(
-            b"GIF87a\x01\x00\x01\x00\x80\x01\x00\x00\x00\x00ccc,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"
-        ).decode()
+
+        image_data = (
+            "data:image/gif;base64,"
+            + base64.b64encode(
+                b"GIF87a\x01\x00\x01\x00\x80\x01\x00\x00\x00\x00ccc,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"
+            ).decode()
+        )
 
         response = self.client.post(
             reverse("party:party_photo_update", args=[party.pk]),
@@ -712,13 +949,17 @@ class PartyUITests(WorkspaceTestCase):
         party = Party.objects.create(party_code="P1021", display_name="Locked Photo")
         user = self._login_workspace_user("party-ui-photo-noaccess", "NoAccess")
 
-        update_request = self.factory.post(reverse("party:party_photo_update", args=[party.pk]))
+        update_request = self.factory.post(
+            reverse("party:party_photo_update", args=[party.pk])
+        )
         update_request.user = user
         update_request.workspace = self.tenant
         with self.assertRaises(PermissionDenied):
             party_views.party_profile_photo_update(update_request, party.pk)
 
-        remove_request = self.factory.post(reverse("party:party_photo_remove", args=[party.pk]))
+        remove_request = self.factory.post(
+            reverse("party:party_photo_remove", args=[party.pk])
+        )
         remove_request.user = user
         remove_request.workspace = self.tenant
         with self.assertRaises(PermissionDenied):
@@ -779,7 +1020,9 @@ class PartyUITests(WorkspaceTestCase):
         )
         user = self._login_workspace_user("party-ui-contact-noaccess", "NoAccess")
 
-        save_request = self.factory.post(reverse("party:party_contact_add", args=[party.pk]))
+        save_request = self.factory.post(
+            reverse("party:party_contact_add", args=[party.pk])
+        )
         save_request.user = user
         save_request.workspace = self.tenant
         with self.assertRaises(PermissionDenied):
@@ -794,8 +1037,12 @@ class PartyUITests(WorkspaceTestCase):
             party_views.party_contact_delete(delete_request, party.pk, contact.pk)
 
     def test_phone_entry_and_display_keep_canonical_storage_and_legacy_values(self):
-        payload = {"party_type": Party.PartyType.INDIVIDUAL, "display_name": "Phone formatting",
-                   "primary_phone": "98765 43210", "status": Party.PartyStatus.ACTIVE}
+        payload = {
+            "party_type": Party.PartyType.INDIVIDUAL,
+            "display_name": "Phone formatting",
+            "primary_phone": "98765 43210",
+            "status": Party.PartyStatus.ACTIVE,
+        }
         response = self.client.post(reverse("party:party_create"), payload)
         self.assertEqual(response.status_code, 302)
         party = Party.objects.get(display_name="Phone formatting")
@@ -805,9 +1052,13 @@ class PartyUITests(WorkspaceTestCase):
         self.assertContains(edit, 'autocomplete="tel"')
         detail = self.client.get(reverse("party:party_detail", args=[party.pk]))
         self.assertContains(detail, "+91 98765 43210")
-        self.assertContains(self.client.get(reverse("party:party_list")), "+91 98765 43210")
+        self.assertContains(
+            self.client.get(reverse("party:party_list")), "+91 98765 43210"
+        )
         payload["primary_phone"] = "123"
-        rejected = self.client.post(reverse("party:party_update", args=[party.pk]), payload)
+        rejected = self.client.post(
+            reverse("party:party_update", args=[party.pk]), payload
+        )
         self.assertEqual(rejected.status_code, 200)
         self.assertContains(rejected, "Enter a valid phone number")
         party.refresh_from_db()
@@ -903,7 +1154,9 @@ class PartyUITests(WorkspaceTestCase):
         )
         user = self._login_workspace_user("party-ui-address-noaccess", "NoAccess")
 
-        save_request = self.factory.post(reverse("party:party_address_add", args=[party.pk]))
+        save_request = self.factory.post(
+            reverse("party:party_address_add", args=[party.pk])
+        )
         save_request.user = user
         save_request.workspace = self.tenant
         with self.assertRaises(PermissionDenied):
@@ -943,7 +1196,9 @@ class PartyUITests(WorkspaceTestCase):
         self.assertEqual(PartyIdentifier.objects.filter(party=party).count(), 1)
 
     def test_identifier_mutations_deny_role_without_edit_permission(self):
-        party = Party.objects.create(party_code="P1024", display_name="Locked Identifier")
+        party = Party.objects.create(
+            party_code="P1024", display_name="Locked Identifier"
+        )
         identifier = PartyIdentifier.objects.create(
             party=party,
             identifier_type=PartyIdentifier.IdentifierType.PAN,
@@ -951,7 +1206,9 @@ class PartyUITests(WorkspaceTestCase):
         )
         user = self._login_workspace_user("party-ui-identifier-noaccess", "NoAccess")
 
-        save_request = self.factory.post(reverse("party:party_identifier_add", args=[party.pk]))
+        save_request = self.factory.post(
+            reverse("party:party_identifier_add", args=[party.pk])
+        )
         save_request.user = user
         save_request.workspace = self.tenant
         with self.assertRaises(PermissionDenied):
@@ -1003,7 +1260,9 @@ class PartyUITests(WorkspaceTestCase):
         )
         user = self._login_workspace_user("party-ui-document-noaccess", "NoAccess")
 
-        save_request = self.factory.post(reverse("party:party_document_add", args=[party.pk]))
+        save_request = self.factory.post(
+            reverse("party:party_document_add", args=[party.pk])
+        )
         save_request.user = user
         save_request.workspace = self.tenant
         with self.assertRaises(PermissionDenied):
@@ -1040,7 +1299,9 @@ class PartyUITests(WorkspaceTestCase):
         self.assertEqual(relationship.notes, "Manager")
 
         update_response = self.client.post(
-            reverse("party:party_relationship_update", args=[party.pk, relationship.pk]),
+            reverse(
+                "party:party_relationship_update", args=[party.pk, relationship.pk]
+            ),
             {
                 "relationship_type": PartyRelationship.RelationshipType.AGENT,
                 "to_party": related.pk,
@@ -1051,7 +1312,9 @@ class PartyUITests(WorkspaceTestCase):
         relationship.refresh_from_db()
 
         self.assertEqual(update_response.status_code, 302)
-        self.assertEqual(relationship.relationship_type, PartyRelationship.RelationshipType.AGENT)
+        self.assertEqual(
+            relationship.relationship_type, PartyRelationship.RelationshipType.AGENT
+        )
         self.assertEqual(relationship.notes, "Field agent")
         self.assertFalse(relationship.is_active)
 
@@ -1072,7 +1335,9 @@ class PartyUITests(WorkspaceTestCase):
         )
         user = self._login_workspace_user("party-ui-relationship-noaccess", "NoAccess")
 
-        save_request = self.factory.post(reverse("party:party_relationship_add", args=[party.pk]))
+        save_request = self.factory.post(
+            reverse("party:party_relationship_add", args=[party.pk])
+        )
         save_request.user = user
         save_request.workspace = self.tenant
         with self.assertRaises(PermissionDenied):
@@ -1107,95 +1372,184 @@ class PartyUITests(WorkspaceTestCase):
         self.assertContains(response, "Select a valid choice")
         self.assertFalse(PartyRelationship.objects.filter(from_party=party).exists())
 
-
     def test_merge_picker_loads_only_selected_options_and_search_assets(self):
         from apps.tenant_apps.party.widgets import PartyMergeAutocompleteWidget
+
         target = Party.objects.create(display_name="Picker target")
         source = Party.objects.create(display_name="Unselected duplicate")
-        response = self.client.get(reverse("party:party_detail", args=[target.pk]), {"tab": "merge"})
+        response = self.client.get(
+            reverse("party:party_detail", args=[target.pk]), {"tab": "merge"}
+        )
         field = response.context["merge_form"].fields["source_party"]
         self.assertIsInstance(field.widget, PartyMergeAutocompleteWidget)
         self.assertContains(response, field.widget.get_url())
-        self.assertContains(response, 'django-select2-heavy')
-        self.assertContains(response, 'django_select2/django_select2.js')
-        self.assertNotIn(f'<option value="{source.pk}"', str(response.context["merge_form"]["source_party"]))
+        self.assertContains(response, "django-select2-heavy")
+        self.assertContains(response, "django_select2/django_select2.js")
+        self.assertNotIn(
+            f'<option value="{source.pk}"',
+            str(response.context["merge_form"]["source_party"]),
+        )
         from django.core.cache import cache
+
         cache.clear()
         token = field.widget.field_id
-        result = self.client.get(field.widget.get_url(), {"field_id": token, "term": "Unselected"})
+        result = self.client.get(
+            field.widget.get_url(), {"field_id": token, "term": "Unselected"}
+        )
         self.assertEqual([item["id"] for item in result.json()["results"]], [source.pk])
 
-    def test_merge_search_includes_inactive_and_blocked_but_excludes_target_and_archived(self):
+    def test_merge_search_includes_inactive_and_blocked_but_excludes_target_and_archived(
+        self,
+    ):
         from django.core import signing
         from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
+
         target = Party.objects.create(display_name="Duplicate target")
-        inactive = Party.objects.create(display_name="Duplicate inactive", status="INACTIVE",
-            party_code="DUP-I", primary_phone="+919999999999", relation_name="Ramesh", primary_email="duplicate@example.test")
-        blocked = Party.objects.create(display_name="Duplicate blocked", status="BLOCKED")
+        inactive = Party.objects.create(
+            display_name="Duplicate inactive",
+            status="INACTIVE",
+            party_code="DUP-I",
+            primary_phone="+919999999999",
+            relation_name="Ramesh",
+            primary_email="duplicate@example.test",
+        )
+        blocked = Party.objects.create(
+            display_name="Duplicate blocked", status="BLOCKED"
+        )
         Party.objects.create(display_name="Duplicate archived", status="ARCHIVED")
-        url = reverse("workspace_party:party_merge_autocomplete", args=[self.tenant.slug, target.pk])
+        url = reverse(
+            "workspace_party:party_merge_autocomplete",
+            args=[self.tenant.slug, target.pk],
+        )
         token = signing.dumps(url, salt=PartyAutocompleteWidget.token_salt)
         result = self.client.get(url, {"field_id": token, "term": "Duplicate"})
         self.assertEqual(result.status_code, 200)
         self.assertIn("no-store", result["Cache-Control"])
-        self.assertEqual({item["id"] for item in result.json()["results"]}, {inactive.pk, blocked.pk})
+        self.assertEqual(
+            {item["id"] for item in result.json()["results"]}, {inactive.pk, blocked.pk}
+        )
         for term in ("DUP-I", "999999", "Ramesh", "duplicate@example"):
             with self.subTest(term=term):
                 response = self.client.get(url, {"field_id": token, "term": term})
-                self.assertEqual([item["id"] for item in response.json()["results"]], [inactive.pk])
-        borrower_url = reverse("workspace_party:party_autocomplete", args=[self.tenant.slug])
-        borrower_token = signing.dumps(borrower_url, salt=PartyAutocompleteWidget.token_salt)
-        self.assertEqual(self.client.get(borrower_url, {"field_id": borrower_token,
-            "term": "Duplicate"}).json()["results"], [{"id": target.pk,
-                "text": PartyAutocompleteWidget().label_from_instance(target)}])
+                self.assertEqual(
+                    [item["id"] for item in response.json()["results"]], [inactive.pk]
+                )
+        borrower_url = reverse(
+            "workspace_party:party_autocomplete", args=[self.tenant.slug]
+        )
+        borrower_token = signing.dumps(
+            borrower_url, salt=PartyAutocompleteWidget.token_salt
+        )
+        self.assertEqual(
+            self.client.get(
+                borrower_url, {"field_id": borrower_token, "term": "Duplicate"}
+            ).json()["results"],
+            [
+                {
+                    "id": target.pk,
+                    "text": PartyAutocompleteWidget().label_from_instance(target),
+                }
+            ],
+        )
 
     def test_merge_search_tokens_are_bound_to_target_workspace_and_expiry(self):
         from django.core import signing
         from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
         import time
+
         target = Party.objects.create(display_name="Token target")
         other = Party.objects.create(display_name="Other target")
-        url = reverse("workspace_party:party_merge_autocomplete", args=[self.tenant.slug, target.pk])
+        url = reverse(
+            "workspace_party:party_merge_autocomplete",
+            args=[self.tenant.slug, target.pk],
+        )
         for signed_url in (
-            reverse("workspace_party:party_merge_autocomplete", args=[self.tenant.slug, other.pk]),
-            reverse("workspace_party:party_merge_autocomplete", args=["another-workspace", target.pk]),
+            reverse(
+                "workspace_party:party_merge_autocomplete",
+                args=[self.tenant.slug, other.pk],
+            ),
+            reverse(
+                "workspace_party:party_merge_autocomplete",
+                args=["another-workspace", target.pk],
+            ),
             reverse("workspace_party:party_autocomplete", args=[self.tenant.slug]),
         ):
             token = signing.dumps(signed_url, salt=PartyAutocompleteWidget.token_salt)
-            self.assertEqual(self.client.get(url, {"field_id": token, "term": "target"}).status_code, 404)
-        self.assertEqual(self.client.get(url, {"field_id": "invalid", "term": "target"}).status_code, 404)
+            self.assertEqual(
+                self.client.get(url, {"field_id": token, "term": "target"}).status_code,
+                404,
+            )
+        self.assertEqual(
+            self.client.get(url, {"field_id": "invalid", "term": "target"}).status_code,
+            404,
+        )
         token = signing.dumps(url, salt=PartyAutocompleteWidget.token_salt)
-        with patch("django.core.signing.time.time", return_value=time.time()+86401):
-            self.assertEqual(self.client.get(url, {"field_id": token, "term": "target"}).status_code, 404)
+        with patch("django.core.signing.time.time", return_value=time.time() + 86401):
+            self.assertEqual(
+                self.client.get(url, {"field_id": token, "term": "target"}).status_code,
+                404,
+            )
 
     def test_merge_search_and_post_reject_other_workspace_parties(self):
         from django.core import signing
         from apps.orgs.models import Company
         from apps.tenancy.context import without_workspace_context, workspace_context
         from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
+
         target = Party.objects.create(display_name="Scoped target")
-        other_workspace = Company.objects.create(name="Other merge workspace", owner=self.user, creator=self.user)
+        other_workspace = Company.objects.create(
+            name="Other merge workspace", owner=self.user, creator=self.user
+        )
         with without_workspace_context(), workspace_context(other_workspace.pk):
             foreign = Party.objects.create(display_name="Foreign duplicate")
-        url = reverse("workspace_party:party_merge_autocomplete", args=[self.tenant.slug, target.pk])
+        url = reverse(
+            "workspace_party:party_merge_autocomplete",
+            args=[self.tenant.slug, target.pk],
+        )
         token = signing.dumps(url, salt=PartyAutocompleteWidget.token_salt)
-        self.assertEqual(self.client.get(url, {"field_id": token, "term": "Foreign"}).json()["results"], [])
-        foreign_url = reverse("workspace_party:party_merge_autocomplete", args=[self.tenant.slug, foreign.pk])
-        foreign_token = signing.dumps(foreign_url, salt=PartyAutocompleteWidget.token_salt)
-        self.assertEqual(self.client.get(foreign_url, {"field_id": foreign_token, "term": "Foreign"}).status_code, 404)
-        response = self.client.post(reverse("party:party_merge", args=[target.pk]),
-            {"source_party": foreign.pk, "confirm": "on"})
+        self.assertEqual(
+            self.client.get(url, {"field_id": token, "term": "Foreign"}).json()[
+                "results"
+            ],
+            [],
+        )
+        foreign_url = reverse(
+            "workspace_party:party_merge_autocomplete",
+            args=[self.tenant.slug, foreign.pk],
+        )
+        foreign_token = signing.dumps(
+            foreign_url, salt=PartyAutocompleteWidget.token_salt
+        )
+        self.assertEqual(
+            self.client.get(
+                foreign_url, {"field_id": foreign_token, "term": "Foreign"}
+            ).status_code,
+            404,
+        )
+        response = self.client.post(
+            reverse("party:party_merge", args=[target.pk]),
+            {"source_party": foreign.pk, "confirm": "on"},
+        )
         self.assertEqual(response.status_code, 200)
         self.assertIn("source_party", response.context["merge_form"].errors)
-        self.assertEqual(self.client.post(reverse("party:party_merge", args=[target.pk]),
-            {"source_party": target.pk, "confirm": "on"}).status_code, 200)
+        self.assertEqual(
+            self.client.post(
+                reverse("party:party_merge", args=[target.pk]),
+                {"source_party": target.pk, "confirm": "on"},
+            ).status_code,
+            200,
+        )
         with without_workspace_context(), workspace_context(other_workspace.pk):
             foreign.refresh_from_db()
         self.assertEqual(foreign.status, "ACTIVE")
 
-    def test_merge_selection_survives_missing_confirmation_and_can_merge_inactive_party(self):
+    def test_merge_selection_survives_missing_confirmation_and_can_merge_inactive_party(
+        self,
+    ):
         target = Party.objects.create(display_name="Confirmation target")
-        source = Party.objects.create(display_name="Selected duplicate", status="INACTIVE")
+        source = Party.objects.create(
+            display_name="Selected duplicate", status="INACTIVE"
+        )
         url = reverse("party:party_merge", args=[target.pk])
         response = self.client.post(url, {"source_party": source.pk})
         self.assertEqual(response.status_code, 200)
@@ -1212,13 +1566,21 @@ class PartyUITests(WorkspaceTestCase):
     def test_merge_search_requires_edit_permission_and_sign_in(self):
         from django.core import signing
         from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
+
         target = Party.objects.create(display_name="Permission target")
-        url = reverse("workspace_party:party_merge_autocomplete", args=[self.tenant.slug, target.pk])
+        url = reverse(
+            "workspace_party:party_merge_autocomplete",
+            args=[self.tenant.slug, target.pk],
+        )
         token = signing.dumps(url, salt=PartyAutocompleteWidget.token_salt)
         self._login_workspace_user("merge-search-viewer", "Viewer")
-        self.assertEqual(self.client.get(url, {"field_id": token, "term": "target"}).status_code, 403)
+        self.assertEqual(
+            self.client.get(url, {"field_id": token, "term": "target"}).status_code, 403
+        )
         self.client.logout()
-        self.assertEqual(self.client.get(url, {"field_id": token, "term": "target"}).status_code, 302)
+        self.assertEqual(
+            self.client.get(url, {"field_id": token, "term": "target"}).status_code, 302
+        )
 
     def test_party_merge_view_archives_duplicate(self):
         target = Party.objects.create(party_code="P1018", display_name="Merge Target")
@@ -1245,8 +1607,12 @@ class PartyUITests(WorkspaceTestCase):
         )
 
     def test_party_merge_denies_role_without_edit_permission(self):
-        target = Party.objects.create(party_code="P1029", display_name="Locked Merge Target")
-        source = Party.objects.create(party_code="P1030", display_name="Locked Merge Source")
+        target = Party.objects.create(
+            party_code="P1029", display_name="Locked Merge Target"
+        )
+        source = Party.objects.create(
+            party_code="P1030", display_name="Locked Merge Source"
+        )
         user = self._login_workspace_user("party-ui-merge-noaccess", "NoAccess")
         request = self.factory.post(
             reverse("party:party_merge", args=[target.pk]),
@@ -1258,18 +1624,28 @@ class PartyUITests(WorkspaceTestCase):
         with self.assertRaises(PermissionDenied):
             party_views.party_merge(request, target.pk)
 
-
     def test_private_photo_and_document_links_use_workspace_routes(self):
         party = Party.objects.create(party_code="PRIVATE", display_name="Private Media")
         party.profile_photo.save("photo.png", SimpleUploadedFile("photo.png", b"photo"))
         document = PartyDocument.objects.create(party=party, title="Identity")
-        document.file.save("identity.pdf", SimpleUploadedFile("identity.pdf", b"identity"))
-        photo_url = reverse("workspace_party:party_photo", kwargs={
-            "workspace_slug": self.tenant.slug, "pk": party.pk,
-        })
-        document_url = reverse("workspace_party:party_document_download", kwargs={
-            "workspace_slug": self.tenant.slug, "pk": party.pk, "document_pk": document.pk,
-        })
+        document.file.save(
+            "identity.pdf", SimpleUploadedFile("identity.pdf", b"identity")
+        )
+        photo_url = reverse(
+            "workspace_party:party_photo",
+            kwargs={
+                "workspace_slug": self.tenant.slug,
+                "pk": party.pk,
+            },
+        )
+        document_url = reverse(
+            "workspace_party:party_document_download",
+            kwargs={
+                "workspace_slug": self.tenant.slug,
+                "pk": party.pk,
+                "document_pk": document.pk,
+            },
+        )
         detail = self.client.get(reverse("party:party_detail", args=[party.pk]))
         self.assertContains(detail, photo_url)
         self.assertContains(detail, document_url)

@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime
-from decimal import Decimal, ROUND_DOWN, ROUND_UP
+from decimal import Decimal, ROUND_UP
 
 from django.utils import timezone
+from apps.tenant_apps.loans.domain.collateral_economics import (
+    collateral_principal_limit,
+)
 
 from apps.tenant_apps.loans.domain import (
     CollateralTrancheInput,
@@ -21,10 +24,12 @@ from apps.tenant_apps.loans.models import (
     PawnMetalInterestRatePolicy,
 )
 from apps.tenant_apps.loans.services.economic_policies import (
+    PawnEconomicPolicyError,
     resolve_pawn_loan_economic_policy,
     resolve_pawn_loan_fee_policies,
     resolve_pawn_metal_interest_rate_policy,
 )
+from .current_lending_settings import POLICY_FIELDS, resolve_current_lending_defaults
 from apps.tenant_apps.loans.selectors.origination_rates import (
     get_origination_quote_rows,
     require_fresh_quotes,
@@ -36,8 +41,9 @@ from .origination_settings import maximum_quote_age_days
 @dataclass(frozen=True)
 class ResolvedPawnDraftEconomics:
     economics: PawnDisbursalEconomics
-    economic_policy: PawnLoanEconomicPolicy
-    rate_policies: tuple[PawnMetalInterestRatePolicy, ...]
+    economic_policy: PawnLoanEconomicPolicy | None
+    policy_terms: dict
+    rate_policies: tuple[PawnMetalInterestRatePolicy | None, ...]
     fee_policies: tuple[PawnLoanFeePolicy, ...]
     valuation_quotes: dict
     evaluated_at: datetime
@@ -64,13 +70,12 @@ def resolve_pawn_draft_economics(
 ) -> ResolvedPawnDraftEconomics:
     collateral = tuple(collateral)
     defaults = None
+    current_terms = None
     if (
         current_settings
         and historical_context is None
         and as_of_date == timezone.localdate()
     ):
-        from .current_lending_settings import resolve_current_lending_defaults
-
         defaults = resolve_current_lending_defaults(
             workspace_id=workspace_id, license_id=license_id, series_id=series_id
         )
@@ -81,7 +86,8 @@ def resolve_pawn_draft_economics(
             historical_context, collateral, license_id=license_id, series_id=series_id
         )
     elif defaults is not None and (defaults.has_settings or defaults.legacy_policy):
-        policy = defaults.policy()
+        current_terms = defaults.require_policy()
+        policy = None if defaults.has_settings else defaults.legacy_policy
     else:
         policy = resolve_pawn_loan_economic_policy(
             series_id=series_id,
@@ -89,6 +95,11 @@ def resolve_pawn_draft_economics(
             license_id=license_id,
             as_of_date=as_of_date,
         )
+    policy_terms = (
+        {name: current_terms[name] for name in POLICY_FIELDS}
+        if current_terms is not None
+        else {name: getattr(policy, name) for name in POLICY_FIELDS}
+    )
     from .ltv_exceptions import effective_ltv
 
     if historical_context is not None and ltv_override_ratio is not None:
@@ -107,9 +118,9 @@ def resolve_pawn_draft_economics(
                 "An earlier payout needs the same genuine prior approved LTV exception; a new proposal cannot authorize historical lending."
             )
     applied_ltv = effective_ltv(
-        policy.maximum_ltv_ratio, ltv_override_ratio, ltv_override_reason
+        policy_terms["maximum_ltv_ratio"], ltv_override_ratio, ltv_override_reason
     )
-    needs_metal_value = policy.valuation_method in {
+    needs_metal_value = policy_terms["valuation_method"] in {
         ValuationMethod.CALCULATED_METAL_VALUE.value,
         ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL.value,
     }
@@ -149,7 +160,7 @@ def resolve_pawn_draft_economics(
 
         valuation_quotes = historical_quotes(
             historical_context,
-            method=policy.valuation_method,
+            method=policy_terms["valuation_method"],
             metals=tuple(
                 str(getattr(item.metal, "value", item.metal)).upper()
                 for item in collateral
@@ -166,21 +177,23 @@ def resolve_pawn_draft_economics(
         metal_key = str(getattr(item.metal, "value", item.metal)).upper()
         if historical_context is not None:
             rate_policy = historical_rates[index - 1]
+            monthly_rate = rate_policy.monthly_interest_rate
+        elif defaults is not None and (
+            defaults.has_settings or metal_key in defaults.legacy_rates
+        ):
+            monthly_rate = defaults.monthly_rate(metal_key)
+            rate_policy = defaults.legacy_rates.get(metal_key)
         else:
             if metal_key not in rates_by_metal:
-                rates_by_metal[metal_key] = (
-                    defaults.rate(metal_key)
-                    if defaults is not None
-                    and (defaults.has_settings or metal_key in defaults.legacy_rates)
-                    else resolve_pawn_metal_interest_rate_policy(
-                        series_id=series_id,
-                        workspace_id=workspace_id,
-                        license_id=license_id,
-                        metal=item.metal,
-                        as_of_date=as_of_date,
-                    )
+                rates_by_metal[metal_key] = resolve_pawn_metal_interest_rate_policy(
+                    series_id=series_id,
+                    workspace_id=workspace_id,
+                    license_id=license_id,
+                    metal=item.metal,
+                    as_of_date=as_of_date,
                 )
             rate_policy = rates_by_metal[metal_key]
+            monthly_rate = rate_policy.monthly_interest_rate
         rate_policies.append(rate_policy)
         override = getattr(item, "interest_rate_override", None)
         if (
@@ -198,9 +211,7 @@ def resolve_pawn_draft_economics(
                 net_weight=item.net_weight,
                 purity_percentage=item.purity_percentage,
                 allocated_principal=item.allocated_principal,
-                monthly_interest_rate=(
-                    rate_policy.monthly_interest_rate if override is None else override
-                ),
+                monthly_interest_rate=(monthly_rate if override is None else override),
                 metal_rate_per_unit=metal_rate,
                 latest_appraised_value=item.latest_appraised_value,
             )
@@ -227,10 +238,10 @@ def resolve_pawn_draft_economics(
         for fee in fee_policies
     )
     terms = dict(
-        valuation_method=policy.valuation_method,
-        advance_interest_periods=policy.advance_interest_periods,
+        valuation_method=policy_terms["valuation_method"],
+        advance_interest_periods=policy_terms["advance_interest_periods"],
         fees=fee_inputs,
-        currency_quantum=policy.currency_quantum,
+        currency_quantum=policy_terms["currency_quantum"],
         interest_policy_version=2,
         validate_valuation=not for_preparation,
         precise_effective_rate=current_settings,
@@ -243,8 +254,8 @@ def resolve_pawn_draft_economics(
         )
         if any(
             item.allocated_principal
-            > (item.selected_value * applied_ltv).quantize(
-                policy.currency_quantum, rounding=ROUND_DOWN
+            > collateral_principal_limit(
+                item.selected_value, applied_ltv, policy_terms["currency_quantum"]
             )
             for item in evaluated.tranches
         ):
@@ -260,6 +271,7 @@ def resolve_pawn_draft_economics(
     return ResolvedPawnDraftEconomics(
         economics=economics,
         economic_policy=policy,
+        policy_terms=policy_terms,
         rate_policies=tuple(rate_policies),
         fee_policies=fee_policies,
         valuation_quotes=valuation_quotes,

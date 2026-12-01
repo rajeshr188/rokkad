@@ -83,8 +83,11 @@ See the [decision](../adr/2026-10-16-independent-monitoring-inputs.md).
 
 ```mermaid
 flowchart TD
-    A[Active scoped loan and reporting date] --> B[Continuation and obligations]
+    A[Active scoped loan and reporting date] --> P[Current position reader]
+    P --> B[Retained continuation and obligations]
+    P --> J[Accepted balance and contractual maturity]
     B --> C[Exposure and delinquency]
+    J --> C
     A --> D[Independent current collateral observation]
     C --> L[LTV from supported debt and current value]
     D --> L
@@ -92,10 +95,14 @@ flowchart TD
     E --> F[Source-checked current snapshot]
     F --> G[Immutable transitions and staff alerts]
     F --> H[Loan health and Financial health summaries]
+    J --> R[Live Rate Impact for calculated metal]
+    Q[Batch Rates quotes] --> R
 ```
 
 | Responsibility | Source / entry point |
 |---|---|
+| Accepted balance, exposure, maturity and delinquency | [current_position.py](../../apps/tenant_apps/loans/selectors/current_position.py) |
+| Read-only current and trial LTV comparison for the calculated-metal cohort | [rate_impact.py](../../apps/tenant_apps/loans/selectors/rate_impact.py) |
 | Supported per-calculation financial inputs and normalized opening obligations/grace | [financial_inputs.py](../../apps/tenant_apps/loans/selectors/financial_inputs.py), `get_pawn_loan_financial_inputs` |
 | Resolve contract, recorded position and recognition preview | [continuation.py](../../apps/tenant_apps/loans/selectors/continuation.py), `resolve_loan_continuation` |
 | Fold schedule/dated allocations | [obligation_state.py](../../apps/tenant_apps/loans/selectors/obligation_state.py), `calculate_obligation_state_as_of` |
@@ -110,8 +117,15 @@ flowchart TD
 | Today-only persistence | [risk_snapshots.py](../../apps/tenant_apps/loans/services/risk_snapshots.py) |
 | Transitions and incidents | [risk_transitions.py](../../apps/tenant_apps/loans/domain/risk_transitions.py), [risk_alerts.py](../../apps/tenant_apps/loans/services/risk_alerts.py) |
 | Bounded worker | [risk_jobs.py](../../apps/tenant_apps/loans/services/risk_jobs.py) |
-| Source invalidation | [risk_signals.py](../../apps/tenant_apps/loans/risk_signals.py) |
+| Source invalidation and due work selection | [risk_signals.py](../../apps/tenant_apps/loans/risk_signals.py), [risk_scheduling.py](../../apps/tenant_apps/loans/services/risk_scheduling.py) |
 | Projection summaries | [risk_portfolio.py](../../apps/tenant_apps/loans/selectors/risk_portfolio.py), [dashboard_health.py](../../apps/tenant_apps/loans/selectors/dashboard_health.py) |
+
+Live Rate Impact counts appraisal-dependent and unavailable loans separately.
+Saved assessments support Monitoring queues, dashboard aggregates, alert
+transitions, and freshness status. Quantitative portfolio filters require a
+current assessment. Stale or errored loans remain visible in assessment work.
+Expanding live portfolio reads requires evidence for appraisal-backed and
+incomplete positions, freshness parity and query cost at portfolio scale.
 
 MR-07 introduced per-calculation financial reuse; LS-03 promotes it into the
 supported loan/date/Workspace-checked interface within a composed refresh.

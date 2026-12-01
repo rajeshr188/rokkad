@@ -23,6 +23,7 @@ from apps.tenant_apps.loans.integrations.notice_delivery import (
 )
 from apps.tenant_apps.loans.models import (
     PawnLoan,
+    PawnLoanCurrentBalance,
     PawnLoanNotice,
     current_tenant_workspace_id,
 )
@@ -32,6 +33,13 @@ from .notice_dispatch import dispatch_due_notices, dispatch_linked_notice
 
 class PawnLoanNoticeError(ValueError):
     pass
+
+
+def legacy_borrower_notice_retired(loan):
+    return current_state_lending_enabled(loan.workspace) or (
+        getattr(getattr(loan, "current_balance", None), "source", None)
+        == PawnLoanCurrentBalance.Source.CURRENT_STATE
+    )
 
 
 @dataclass(frozen=True)
@@ -65,7 +73,7 @@ def create_pawn_loan_notice(
 ) -> PawnLoanNotice:
     loan = _locked_loan(loan_id)
     require_loan_action(loan, actor, "data.edit")
-    if current_state_lending_enabled(loan.workspace):
+    if legacy_borrower_notice_retired(loan):
         raise PawnLoanNoticeError(
             "Digital borrower notices are retired in this workspace."
         )
@@ -243,12 +251,14 @@ def dispatch_pawn_loan_notice(
             "PawnLoan notice delivery requires an active tenant schema."
         )
     try:
-        notice = PawnLoanNotice.objects.get(pk=notice_id, workspace_id=workspace_id)
+        notice = PawnLoanNotice.objects.select_related(
+            "loan__workspace", "loan__current_balance"
+        ).get(pk=notice_id, workspace_id=workspace_id)
     except PawnLoanNotice.DoesNotExist as exc:
         raise PawnLoanNoticeError(
             "PawnLoan notice was not found in the active workspace."
         ) from exc
-    if current_state_lending_enabled(notice.workspace):
+    if legacy_borrower_notice_retired(notice.loan):
         raise PawnLoanNoticeError(
             "Digital borrower notices are retired in this workspace."
         )
@@ -271,7 +281,9 @@ def dispatch_due_pawn_loan_notices(
             "Scheduled notice delivery requires an active tenant schema."
         )
     as_of = as_of or timezone.now()
-    customer_notices = PawnLoanNotice.objects.filter(workspace_id=workspace_id)
+    customer_notices = PawnLoanNotice.objects.filter(workspace_id=workspace_id).exclude(
+        loan__current_balance__source=PawnLoanCurrentBalance.Source.CURRENT_STATE
+    )
     if current_state_lending_enabled(Company.all_objects.get(pk=workspace_id)):
         customer_notices = customer_notices.none()
     customer = dispatch_due_notices(

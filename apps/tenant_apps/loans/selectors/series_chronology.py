@@ -10,6 +10,7 @@ from apps.tenant_apps.loans.domain import LoanDocumentKind
 from apps.tenant_apps.loans.domain.series_numbering import (
     TicketNumberError,
     TicketRegister,
+    number_from_current_format,
 )
 from apps.tenant_apps.loans.models import LoanNumberSequence, LoanSeries, PawnLoan
 
@@ -18,19 +19,25 @@ def read_ticket_register(*, workspace_id, series_id, exclude_loan_id=None):
     """Read confirmed numeric identities; never infer them from ticket strings."""
     if workspace_id is None or current_workspace_id() != workspace_id:
         raise ValueError("Ticket numbering requires the selected Workspace context.")
-    series = LoanSeries.objects.filter(workspace_id=workspace_id, pk=series_id).first()
-    if series is None:
-        raise TicketNumberError("Choose a register in this Workspace.")
-    sequence = LoanNumberSequence.objects.filter(
-        workspace_id=workspace_id,
-        series_id=series_id,
-        document_kind=LoanDocumentKind.PAWN_LOAN.value,
-    ).first()
+    sequence = (
+        LoanNumberSequence.objects.select_related("series")
+        .filter(
+            workspace_id=workspace_id,
+            series_id=series_id,
+            series__workspace_id=workspace_id,
+            document_kind=LoanDocumentKind.PAWN_LOAN.value,
+        )
+        .first()
+    )
     if sequence is None:
+        if not LoanSeries.objects.filter(
+            workspace_id=workspace_id, pk=series_id
+        ).exists():
+            raise TicketNumberError("Choose a register in this Workspace.")
         raise TicketNumberError("Configure the register's ticket range first.")
     issued = PawnLoan.objects.filter(
         workspace_id=workspace_id, series_id=series_id, loan_number__isnull=False
-    ).exclude(loan_number="")
+    )
     if exclude_loan_id is not None:
         issued = issued.exclude(pk=exclude_loan_id)
     records = list(issued.order_by().values_list("sequence_number", "loan_date"))
@@ -43,27 +50,17 @@ def read_ticket_register(*, workspace_id, series_id, exclude_loan_id=None):
         minimum=sequence.minimum_number,
         maximum=sequence.maximum_number,
         today=timezone.localdate(),
-        locked=not (series.is_active and sequence.is_active),
+        locked=not (sequence.series.is_active and sequence.is_active),
     )
 
 
-def number_from_current_format(reference, prefix, width):
-    suffix = reference.removeprefix(prefix)
-    if (
-        not reference.startswith(prefix)
-        or not suffix.isascii()
-        or not suffix.isdecimal()
-    ):
-        return None
-    number = int(suffix)
-    # The current live formatter treats width as minimum padding.
-    if number > 0 and reference == f"{prefix}{number:0{width}d}":
-        return number
-    return None
-
-
 def inventory_series_chronology(
-    workspace_id, *, summary_only=False, series_id=None, issue_limit=None
+    workspace_id,
+    *,
+    summary_only=False,
+    series_id=None,
+    issue_limit=None,
+    by_series=False,
 ):
     """Report candidates and exceptions without assigning identities or dates."""
     if workspace_id is None or current_workspace_id() != workspace_id:
@@ -78,13 +75,18 @@ def inventory_series_chronology(
         scoped_sequences = scoped_sequences.filter(series_id=series_id)
         scoped_loans = scoped_loans.filter(series_id=series_id)
     sequences = {
-        series: (prefix, width, maximum)
-        for series, prefix, width, maximum in scoped_sequences.values_list(
-            "series_id", "prefix", "width", "maximum_number"
+        row["series_id"]: row
+        for row in scoped_sequences.values(
+            "series_id",
+            "prefix",
+            "width",
+            "maximum_number",
+            "is_active",
+            "chronological",
         )
     }
     rows = scoped_loans.order_by("series_id", "pk").values_list(
-        "series_id", "pk", "loan_number", "loan_date"
+        "series_id", "pk", "loan_number", "loan_date", "sequence_number"
     )
     dates_by_series = defaultdict(list)
     counts = dict(
@@ -92,21 +94,30 @@ def inventory_series_chronology(
         parsed_numbers=0,
         missing_sequence=0,
         unparseable_number=0,
+        mismatched_numeric_identity=0,
         above_configured_range=0,
         missing_issue_date=0,
         future_issue_date=0,
         reversed_date_boundaries=0,
     )
     issues = []
+    series_counts = defaultdict(lambda: dict.fromkeys(counts, 0))
     today = timezone.localdate()
 
-    def flag(kind, series, loan, **extra):
+    def count(kind, series):
         counts[kind] += 1
-        if not summary_only and (issue_limit is None or len(issues) < issue_limit):
+        if by_series:
+            series_counts[series][kind] += 1
+
+    def flag(kind, series, loan, **extra):
+        count(kind, series)
+        if not (summary_only or by_series) and (
+            issue_limit is None or len(issues) < issue_limit
+        ):
             issues.append(dict(kind=kind, series_id=series, loan_id=loan, **extra))
 
-    for series, loan, reference, day in rows.iterator(chunk_size=2000):
-        counts["numbered_loans"] += 1
+    for series, loan, reference, day, assigned in rows.iterator(chunk_size=2000):
+        count("numbered_loans", series)
         if day is None:
             flag("missing_issue_date", series, loan)
         elif day > today:
@@ -114,13 +125,17 @@ def inventory_series_chronology(
         if series not in sequences:
             flag("missing_sequence", series, loan)
             continue
-        prefix, width, maximum = sequences[series]
-        number = number_from_current_format(reference, prefix, width)
+        sequence = sequences[series]
+        number = number_from_current_format(
+            reference, sequence["prefix"], sequence["width"]
+        )
         if number is None:
             flag("unparseable_number", series, loan)
             continue
-        counts["parsed_numbers"] += 1
-        if number > maximum:
+        count("parsed_numbers", series)
+        if assigned is not None and assigned != number:
+            flag("mismatched_numeric_identity", series, loan)
+        if number > sequence["maximum_number"]:
             flag("above_configured_range", series, loan)
         if day is not None:
             dates_by_series[series].append((number, loan, day))
@@ -138,4 +153,18 @@ def inventory_series_chronology(
                     lower_loan_id=lower_loan,
                 )
 
+    if by_series:
+        for series in sequences:
+            series_counts[series]
+        return {
+            "counts": counts,
+            "series_counts": dict(series_counts),
+            "sequence_status": {
+                series: {
+                    "active": sequence["is_active"],
+                    "chronological": sequence["chronological"],
+                }
+                for series, sequence in sequences.items()
+            },
+        }
     return counts if summary_only else {"counts": counts, "issues": issues}

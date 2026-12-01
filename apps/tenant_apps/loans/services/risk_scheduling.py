@@ -69,6 +69,15 @@ def invalidate_risk_snapshots(queryset, *, message):
     )
 
 
+def invalidate_loan_monitoring(
+    loan, *, message="Current loan balance changed; refresh monitoring."
+):
+    return invalidate_risk_snapshots(
+        LoanRiskSnapshot.objects.filter(workspace_id=loan.workspace_id, loan=loan),
+        message=message,
+    )
+
+
 def scheduled_loan_ids(*, workspace_id, as_of_date, batch_size):
     """Advisory candidates only. The worker claims and rechecks each separately."""
     _require_workspace(workspace_id, as_of_date, batch_size)
