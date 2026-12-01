@@ -127,6 +127,7 @@ class CounterWorkTests(SimpleTestCase):
                         "can_use_counter": allowed,
                         "dashboard_full": True,
                         "dashboard_view": "today",
+                        "dashboard_fragment": "queues",
                         "dashboard_query": "period=today",
                         "counter_work": {"queues": {"review": {"count": count}}},
                         "selected_queue": {"key": "draft", "title": "Drafts"},
