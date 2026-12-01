@@ -18,6 +18,7 @@ from apps.tenant_apps.loans.domain import (
     ValuationMethod,
     calculate_pawn_disbursal_economics,
 )
+from apps.tenant_apps.loans.domain.policies import WorkspacePolicyDefaults
 from apps.tenant_apps.loans.models import LoanLicense, LoanSeries
 from apps.tenant_apps.loans.selectors.rate_readiness import get_metal_rate_readiness
 from apps.tenant_apps.loans.selectors.setup import get_pawn_setup_checklist
@@ -153,9 +154,13 @@ class RateReadinessTests(WorkspaceTestCase):
             patch(
                 "apps.tenant_apps.loans.selectors.setup.resolve_pawn_loan_economic_policy",
                 return_value=SimpleNamespace(
-                    valuation_method="LOWER_OF_CALCULATED_AND_APPRAISAL",
+                    **vars(
+                        WorkspacePolicyDefaults(
+                            valuation_method=ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL,
+                        )
+                    ),
                     default_tenure_months=None,
-                    maximum_ltv_ratio=Decimal("0.8"),
+                    advance_interest_periods=0,
                 ),
             ),
         ):
@@ -192,9 +197,13 @@ class RateReadinessTests(WorkspaceTestCase):
             patch(
                 "apps.tenant_apps.loans.selectors.setup.resolve_pawn_loan_economic_policy",
                 return_value=SimpleNamespace(
-                    valuation_method="LATEST_APPRAISAL",
+                    **vars(
+                        WorkspacePolicyDefaults(
+                            valuation_method=ValuationMethod.LATEST_APPRAISAL,
+                        )
+                    ),
                     default_tenure_months=None,
-                    maximum_ltv_ratio=Decimal("0.8"),
+                    advance_interest_periods=0,
                 ),
             ),
         ):
