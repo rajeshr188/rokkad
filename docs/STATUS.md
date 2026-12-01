@@ -26,6 +26,31 @@ GitHub `main` was verified at `8ed35099`. The consolidation candidate
 `d6bd42ff` has 78 commits after local `main` at `26d75854`. That local base
 contains five unpublished backup and recovery commits. Review those changes
 as a separate operational batch before opening the consolidation PR.
+The isolated review commit `93ac12a6` is based on GitHub `main` and matches
+the tested application and template tree. Ruff and Black passed on the review
+scope, and CI selection calls for all eight database jobs. Publishing the
+review branch awaits explicit authorization.
+An archive of the exact review commit passed 3,458 documentation link checks,
+verification of 30 preserved originals and their reading copies, and two
+archive evidence checks.
+The matching application tree passed 65 Rates and Monitoring valuation tests.
+Local CI planning verified 3,359 Loans tests across three shards. Hosted
+execution of the selected jobs remains pending.
+Local shard 1 exposed two readiness fixtures with incomplete dated-policy
+rows. Both fixtures now supply complete terms, and all ten rate readiness
+tests passed on the working branch.
+Shard 2 also found a legacy economics fixture missing the saved policy
+fields. The fixture now uses complete workspace defaults and its valuation
+test passed independently without a database.
+The three local Loans shards ran 3,359 tests. PostgreSQL exhausted disk
+space during their concurrent run, causing write and cleanup errors.
+A serial rerun passed 24 of the 26 affected tests. The two remaining
+errors were the valuation fixture corrected above and a duplicate ID
+in a historical migration rehearsal. The rehearsal helper now resets
+sequences after copying fixtures with their original IDs. Both risk-evidence
+upgrade tests passed with this fix, covering rejection of invalid links and
+preservation of populated history. All 26 affected tests now have passing
+evidence across the serial and focused reruns.
 The synthetic monthly report reconciled 5,000 accepted balances in 0.743 s
 and 24 queries at `42ba0367`. A concurrent 10,000-loan retained-history run
 reconciled in 45.985 s and missed the 30 s gate. On `1a0a7366`, the isolated
