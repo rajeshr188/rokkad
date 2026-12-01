@@ -1,0 +1,93 @@
+{% extends "base_tenant.html" %}
+{% load loans_display tz %}
+{% block title %}Live rate impact | {{ workspace.name }}{% endblock %}
+{% block workspace_content %}
+<div class="app-heading mb-4">
+  <div>
+    <a class="small text-decoration-none" href="{% url 'workspace_loans:overdue_payments' workspace.slug %}">&larr; Monitoring</a>
+    <h1 class="h3 mt-2 mb-1">Live rate impact</h1>
+    <p class="text-body-secondary mb-0">Compare loan-to-value (LTV) at the latest buying prices and at a price you want to test.</p>
+  </div>
+</div>
+
+<div id="live-rate-impact" hx-history="false">
+  <form method="get" action="{% url 'workspace_loans:live_rate_impact' workspace.slug %}"
+        hx-get="{% url 'workspace_loans:live_rate_impact' workspace.slug %}"
+        hx-target="#live-rate-impact" hx-select="#live-rate-impact" hx-swap="outerHTML" hx-push-url="true"
+        class="card card-body mb-4">
+    <div class="row g-3 align-items-end">
+      {% for field in form %}
+        <div class="col-sm-6 col-xl">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<div class="small text-danger">{{ error }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="col-sm-auto d-flex flex-wrap gap-2">
+        <button class="btn btn-primary" type="submit">Compare</button>
+        {% if request.GET %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:live_rate_impact' workspace.slug %}">Reset</a>{% endif %}
+      </div>
+    </div>
+    <p class="small text-body-secondary mt-3 mb-0">Leave a price blank to use the latest buying price. Trial prices apply only to this comparison.</p>
+  </form>
+
+  {% if impact %}
+    <div class="d-flex flex-wrap align-items-baseline gap-3 small mb-3">
+      {% for metal, quote in impact.quotes.items %}
+        <span><strong>{{ metal }}</strong> {{ quote.buying_rate|indian_money }}/g <span class="text-body-secondary">({{ quote.effective_at|localtime|date:"j M Y, H:i" }})</span></span>
+      {% empty %}
+        <span>No buying prices are available.</span>
+      {% endfor %}
+    </div>
+
+    <dl class="row row-cols-2 row-cols-md-4 g-2 mb-3" aria-label="Portfolio coverage" role="status">
+      <div class="col"><div class="card card-body h-100"><dt class="small text-body-secondary">Comparable active loans</dt><dd class="h5 mb-0">{{ impact.rows|length }} of {{ active_count }}</dd></div></div>
+      <div class="col"><div class="card card-body h-100"><dt class="small text-body-secondary">Appraisal-based</dt><dd class="h5 mb-0">{{ impact.appraisal_count }}</dd></div></div>
+      <div class="col"><div class="card card-body h-100"><dt class="small text-body-secondary">Unavailable for comparison</dt><dd class="h5 mb-0">{{ impact.unavailable_count }}</dd></div></div>
+      <div class="col"><div class="card card-body h-100"><dt class="small text-body-secondary">Higher / lower LTV band</dt><dd class="h5 mb-0">{{ higher_count }} / {{ lower_count }}</dd></div></div>
+    </dl>
+    {% if impact.unavailable_count or impact.appraisal_count %}
+      <p class="small text-body-secondary">Comparison requires an accepted current balance, eligible collateral and usable buying prices. Appraisal and lower-of valuations are counted separately.</p>
+    {% endif %}
+
+    <div class="card mb-3">
+      <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+          <caption class="visually-hidden">Collateral value and LTV by loan</caption>
+          <thead><tr><th scope="col">Loan</th><th scope="col" class="text-end">Balance</th><th scope="col" class="text-end">Latest price</th>{% if trial_rates %}<th scope="col" class="text-end">Trial price</th>{% endif %}</tr></thead>
+          <tbody>
+            {% for row in page %}
+              <tr>
+                <th scope="row"><a href="{% url 'workspace_slug_loan_detail' workspace.slug row.loan_id %}">{{ row.loan_number }}</a></th>
+                <td class="text-end">{{ row.exposure|indian_money }}</td>
+                <td class="text-end">
+                  <strong>{{ row.current_ltv|ratio_percent:2 }}%</strong> <span class="small">{{ row.current_band_label }}</span>
+                  <div class="small text-body-secondary">{{ row.current_value|indian_money }} collateral</div>
+                </td>
+                {% if trial_rates %}
+                  <td class="text-end">
+                    <strong>{{ row.trial_ltv|ratio_percent:2 }}%</strong> <span class="small">{{ row.trial_band_label }}</span>
+                    {% if row.movement == "higher" %}<span class="badge text-bg-warning">Higher band</span>{% elif row.movement == "lower" %}<span class="badge text-bg-success">Lower band</span>{% endif %}
+                    <div class="small text-body-secondary">{{ row.trial_value|indian_money }} collateral</div>
+                  </td>
+                {% endif %}
+              </tr>
+            {% empty %}
+              <tr><td colspan="{% if trial_rates %}4{% else %}3{% endif %}" class="text-body-secondary text-center py-4">No comparable loans match this view.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% if page.paginator.num_pages > 1 %}
+      <nav class="d-flex flex-wrap align-items-center gap-2" aria-label="Comparison pages"
+           hx-boost="true" hx-target="#live-rate-impact" hx-select="#live-rate-impact" hx-swap="outerHTML">
+        {% if page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+        <span class="small text-body-secondary">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+    <p class="small text-body-secondary mt-3">Calculated {{ impact.as_of|localtime|date:"j M Y, H:i" }} from recorded balances and collateral.</p>
+  {% endif %}
+</div>
+{% endblock %}

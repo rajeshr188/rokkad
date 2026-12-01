@@ -1,0 +1,202 @@
+"""Read-only LTV comparison for active loans with an accepted current balance."""
+
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+from functools import cache
+
+from django.db.models import Prefetch
+from django.utils import timezone
+
+from apps.tenant_apps.loans.domain import CollateralCustodyState, ValuationMethod
+from apps.tenant_apps.loans.domain.risk import monitoring_ltv_flag
+from apps.tenant_apps.loans.domain.valuation_freshness import evidence_freshness
+from apps.tenant_apps.loans.models import (
+    PawnCollateralItem,
+    PawnLoan,
+    PawnLoanCurrentBalance,
+    current_tenant_workspace_id,
+)
+from apps.tenant_apps.rates.facade import (
+    COMMODITY_TO_RATE_METAL,
+    get_current_workspace_quotes,
+)
+
+from .collateral_valuation import calculated_monitoring_metal_value
+from .monitoring_inputs import effective_monitoring_basis
+from .monitoring_policy import LoanRiskAssessmentError, resolve_monitoring_policy
+
+BANDS = (None, "LTV_WARNING", "LTV_BREACH", "LTV_CRITICAL")
+BAND_LABELS = ("Below warning", "Warning", "Breach", "Critical")
+HELD_STATES = {
+    CollateralCustodyState.IN_VAULT.value,
+    CollateralCustodyState.WITH_FUNDING_LENDER.value,
+}
+
+
+@dataclass(frozen=True)
+class RateImpactRow:
+    loan_id: int
+    loan_number: str
+    exposure: Decimal
+    current_value: Decimal
+    trial_value: Decimal
+    current_ltv: Decimal
+    trial_ltv: Decimal
+    current_band: int
+    trial_band: int
+
+    @property
+    def current_band_label(self):
+        return BAND_LABELS[self.current_band]
+
+    @property
+    def trial_band_label(self):
+        return BAND_LABELS[self.trial_band]
+
+    @property
+    def movement(self):
+        if self.trial_band > self.current_band:
+            return "higher"
+        if self.trial_band < self.current_band:
+            return "lower"
+        return ""
+
+
+@dataclass(frozen=True)
+class RateImpact:
+    quotes: dict
+    as_of: datetime
+    rows: list[RateImpactRow]
+    appraisal_count: int
+    unavailable_count: int
+
+
+def get_live_rate_impact(*, trial_rates):
+    workspace_id = current_tenant_workspace_id()
+    if workspace_id is None:
+        raise ValueError("Live rate impact requires a Workspace context.")
+    now = timezone.now()
+    today = timezone.localdate(now)
+    quotes = get_current_workspace_quotes(as_of=now)
+    items = PawnCollateralItem.objects.filter(workspace_id=workspace_id).only(
+        "loan_id",
+        "metal",
+        "net_weight",
+        "purity_percentage",
+        "custody_state",
+    )
+    loans = (
+        PawnLoan.objects.filter(workspace_id=workspace_id, state="ACTIVE")
+        .select_related("current_balance", "policy_snapshot")
+        .only(
+            "loan_number",
+            "license_id",
+            "loan_date",
+            "current_balance__source",
+            "current_balance__position_date",
+            "current_balance__principal_outstanding",
+            "current_balance__interest_outstanding",
+            "current_balance__fees_outstanding",
+            "policy_snapshot__valuation_method",
+            "policy_snapshot__currency_quantum",
+        )
+        .prefetch_related(
+            Prefetch("collateral_items", queryset=items, to_attr="impact_items")
+        )
+        .order_by("pk")
+    )
+
+    @cache
+    def scope(license_id):
+        try:
+            policy = resolve_monitoring_policy(
+                workspace_id=workspace_id, license_id=license_id, as_of_date=today
+            )
+        except LoanRiskAssessmentError:
+            return None, {}
+        usable_rates = {}
+        for metal, name in COMMODITY_TO_RATE_METAL.items():
+            quote = quotes.get(name)
+            if (
+                quote
+                and evidence_freshness(
+                    value=quote.buying_rate,
+                    effective_date=timezone.localdate(quote.effective_at),
+                    as_of_date=today,
+                    maximum_age_days=policy.rate_freshness_days,
+                )[0]
+                == "CURRENT"
+            ):
+                usable_rates[metal] = quote.buying_rate
+        return policy, usable_rates
+
+    rows = []
+    appraisal_count = unavailable_count = 0
+    for loan in loans:
+        balance = getattr(loan, "current_balance", None)
+        accepted = (
+            balance is not None
+            and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE
+        )
+        policy, rates = scope(loan.license_id)
+        saved = loan.policy_snapshot
+        saved_method = saved.valuation_method if saved else ""
+        basis = effective_monitoring_basis(
+            policy, saved_method=saved_method, has_current_balance=accepted
+        )
+        method = saved_method if basis == "ORIGINAL_AGREEMENT" else basis
+        if policy and method in (
+            ValuationMethod.LATEST_APPRAISAL,
+            ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL,
+        ):
+            appraisal_count += 1
+            continue
+        if (
+            not accepted
+            or not loan.loan_date
+            or balance.position_date > today
+            or not policy
+            or method != ValuationMethod.CALCULATED_METAL_VALUE
+            or not loan.impact_items
+            or any(
+                item.custody_state not in HELD_STATES
+                or item.custody_state not in policy.eligible_custody_states
+                or item.metal not in rates
+                for item in loan.impact_items
+            )
+        ):
+            unavailable_count += 1
+            continue
+        quantum = saved.currency_quantum.normalize() if saved else Decimal("0.01")
+        current_value = trial_value = Decimal(0)
+        for item in loan.impact_items:
+            rate = rates[item.metal]
+            current = calculated_monitoring_metal_value(item, rate, quantum)
+            trial_rate = trial_rates.get(item.metal, rate)
+            current_value += current
+            trial_value += (
+                current
+                if trial_rate == rate
+                else calculated_monitoring_metal_value(item, trial_rate, quantum)
+            )
+        if current_value <= 0 or trial_value <= 0:
+            unavailable_count += 1
+            continue
+        exposure = balance.total_due
+        current_ltv, trial_ltv = exposure / current_value, exposure / trial_value
+        rows.append(
+            RateImpactRow(
+                loan.pk,
+                loan.loan_number,
+                exposure,
+                current_value,
+                trial_value,
+                current_ltv,
+                trial_ltv,
+                BANDS.index(monitoring_ltv_flag(current_ltv, policy)),
+                BANDS.index(monitoring_ltv_flag(trial_ltv, policy)),
+            )
+        )
+    rows.sort(key=lambda row: (row.movement != "higher", -row.trial_ltv, row.loan_id))
+    return RateImpact(quotes, now, rows, appraisal_count, unavailable_count)
