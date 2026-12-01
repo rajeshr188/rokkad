@@ -3085,7 +3085,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 previous.source_provenance["evidence"],
             )
             with (
-                patch.object(risk_snapshots, "reusable_metal_valuation", return_value=None),
+                patch.object(
+                    risk_snapshots, "reusable_metal_valuation", return_value=None
+                ),
                 CaptureQueriesContext(connection) as full_queries,
             ):
                 recalculated = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
@@ -3093,7 +3095,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertEqual(
                 refreshed.assessment_fingerprint, recalculated.assessment_fingerprint
             )
-            self.assertEqual(refreshed.source_provenance, recalculated.source_provenance)
+            self.assertEqual(
+                refreshed.source_provenance, recalculated.source_provenance
+            )
             revalue.reset_mock()
             quote = Rate.objects.create(
                 rate_source=self.source,
@@ -3103,7 +3107,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             repriced = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
             revalue.assert_called_once()
             self.assertEqual(repriced.collateral_value, Decimal("2500"))
-            self.assertEqual(repriced.source_provenance["valuation_rate_ids"], [quote.pk])
+            self.assertEqual(
+                repriced.source_provenance["valuation_rate_ids"], [quote.pk]
+            )
 
             next_at = now + timedelta(hours=1)
             with patch(
@@ -3125,17 +3131,23 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertEqual(
                 changed.source_provenance["valuation_rate_ids"], [scheduled.pk]
             )
-            PawnCollateralItem.objects.filter(loan=loan).update(net_weight=Decimal("0.5"))
+            PawnCollateralItem.objects.filter(loan=loan).update(
+                net_weight=Decimal("0.5")
+            )
             corrected = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
             self.assertEqual(corrected.collateral_value, Decimal("1100"))
 
         then = now + timedelta(days=self.policy.rate_freshness_days + 1)
         with patch("django.utils.timezone.now", return_value=then):
-            expired = refresh_loan_risk_snapshot(loan.pk, as_of_date=timezone.localdate())
+            expired = refresh_loan_risk_snapshot(
+                loan.pk, as_of_date=timezone.localdate()
+            )
         self.assertIsNone(expired.collateral_value)
         self.assertIn("STALE_RATE", expired.source_provenance["coverage"]["blockers"])
 
-    def test_live_rate_impact_compares_before_snapshot_and_excludes_unusable_loans(self):
+    def test_live_rate_impact_compares_before_snapshot_and_excludes_unusable_loans(
+        self,
+    ):
         from django.contrib.auth import get_user_model
 
         from apps.tenant_apps.loans.selectors.collateral_valuation import (
@@ -3158,7 +3170,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         canonical = get_pawn_loan_collateral_valuation(
             loan.pk,
             as_of_date=self.today,
-            _exposure=get_current_loan_position(loan.pk, as_of_date=self.today).exposure,
+            _exposure=get_current_loan_position(
+                loan.pk, as_of_date=self.today
+            ).exposure,
         )
 
         page = client.get(url, {"gold": "625", "band": "higher"})
@@ -3175,7 +3189,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(row.current_ltv, canonical.ltv.ltv_ratio)
         self.assertEqual(row.trial_ltv, Decimal("0.8"))
         self.assertEqual(row.trial_band_label, "Warning")
-        self.assertEqual(list(Rate.objects.values_list("pk", "buying_rate")), rates_before)
+        self.assertEqual(
+            list(Rate.objects.values_list("pk", "buying_rate")), rates_before
+        )
         self.assertEqual(list(LoanRiskSnapshot.objects.values()), snapshots_before)
         self.assertContains(client.get(url, {"gold": "0"}), "greater than or equal to")
         self.assertEqual(client.post(url, {"gold": "625"}).status_code, 405)
@@ -3183,7 +3199,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         outsider = get_user_model().objects.create_user(username="rate-impact-outsider")
         client.force_login(outsider)
         self.assertRedirects(
-            client.get(url), reverse("workspace_selector"), fetch_redirect_response=False
+            client.get(url),
+            reverse("workspace_selector"),
+            fetch_redirect_response=False,
         )
 
     def test_borrower_treemap_counts_active_loans_and_preserves_scope(self):
@@ -3200,11 +3218,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             side_effect=AssertionError("Borrower view must skip collateral aggregates"),
         ):
             page = client.get(
-                url, {"view": "borrowers", "license": loan.license_id, "series": loan.series_id}
+                url,
+                {
+                    "view": "borrowers",
+                    "license": loan.license_id,
+                    "series": loan.series_id,
+                },
             )
         self.assertContains(page, "Borrowers with active pawn loans")
         tile = page.context["tiles"][0]
-        self.assertEqual((tile["borrower_id"], tile["active_count"]), (loan.borrower_id, 2))
+        self.assertEqual(
+            (tile["borrower_id"], tile["active_count"]), (loan.borrower_id, 2)
+        )
         self.assertContains(page, 'data-loan-count="2"')
         self.assertIn("state=ACTIVE", tile["url"])
         self.assertIn(f"license={loan.license_id}", tile["url"])
@@ -3254,7 +3279,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         client.force_login(self.actor)
         slug = self.tenant.slug
         url = reverse("workspace_loans:pawn_collateral_metrics", args=[slug])
-        filters = {"license": loan.license_id, "series": loan.series_id, "metal": "GOLD"}
+        filters = {
+            "license": loan.license_id,
+            "series": loan.series_id,
+            "metal": "GOLD",
+        }
         page = client.get(url, {**filters, "band": "warning"})
         self.assertContains(page, "Outstanding principal per pure gram")
         portfolio = page.context["portfolio"]

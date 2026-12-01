@@ -96,7 +96,9 @@ class CollateralFilter(django_filters.FilterSet):
         self.filters["storage"].queryset = PawnStorageLocation.objects.filter(
             workspace=workspace
         )
-        self.filters["license"].queryset = LoanLicense.objects.filter(workspace=workspace)
+        self.filters["license"].queryset = LoanLicense.objects.filter(
+            workspace=workspace
+        )
         self.filters["series"].queryset = LoanSeries.objects.filter(
             workspace=workspace
         ).select_related("license")
@@ -339,12 +341,16 @@ class CollateralMetricsFilter(forms.Form):
         choices=(("", "All collateral"), *COHORTS), required=False, label="LTV group"
     )
     band = forms.ChoiceField(
-        choices=(("", "All assessments"), *BANDS), required=False, widget=forms.HiddenInput
+        choices=(("", "All assessments"), *BANDS),
+        required=False,
+        widget=forms.HiddenInput,
     )
 
     def __init__(self, data, *, workspace, borrower_view=False):
         super().__init__(data)
-        self.fields["license"].queryset = LoanLicense.objects.filter(workspace=workspace)
+        self.fields["license"].queryset = LoanLicense.objects.filter(
+            workspace=workspace
+        )
         self.fields["series"].queryset = LoanSeries.objects.filter(
             workspace=workspace
         ).select_related("license")
@@ -386,11 +392,14 @@ def collateral_metrics(request):
             if series:
                 filters["series"] = series.pk
             for tile in tiles:
-                tile["url"] = loan_list + "?" + urlencode(
-                    {**filters, "borrower": tile["borrower_id"]}
+                tile["url"] = (
+                    loan_list
+                    + "?"
+                    + urlencode({**filters, "borrower": tile["borrower_id"]})
                 )
             context.update(
-                tiles=tiles, more_borrowers=more,
+                tiles=tiles,
+                more_borrowers=more,
                 active_loans_url=loan_list + "?" + urlencode(filters),
             )
             return render(request, "loans/browse/collateral_metrics.html", context)
@@ -401,7 +410,9 @@ def collateral_metrics(request):
         )
         if band:
             query = (
-                result["band_loans"][band].select_related("risk_snapshot").order_by("pk")
+                result["band_loans"][band]
+                .select_related("risk_snapshot")
+                .order_by("pk")
             )
             context["matches"] = Paginator(query, 25).get_page(request.GET.get("page"))
             context["band_label"] = dict(BANDS)[band]

@@ -116,7 +116,7 @@ def reusable_metal_valuation(*, workspace_id, exposure, evidence_at, source_key)
                 "collateral_policy_identity",
             )
         }
-    except (AttributeError, InvalidOperation, KeyError, TypeError, ValueError):
+    except AttributeError, InvalidOperation, KeyError, TypeError, ValueError:
         return None
     saved["valuation"] = {**valuation, "evidence_at": evidence_at.isoformat()}
     return ReusedCollateralValuation(

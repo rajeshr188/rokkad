@@ -758,14 +758,16 @@ def _working_report_changes(workspace, ids, started):
         source_snapshot__isnull=False,
     )
     return set(
-        stamps(loans, "loan", "updated_at").union(
+        stamps(loans, "loan", "updated_at")
+        .union(
             stamps(events, "event", "created_at"),
             stamps(payments, "payment", "recorded_at"),
             stamps(payments, "void", "voided_at"),
             stamps(corrections, "collateral", "created_at"),
             stamps(tickets, "ticket", "issued_at"),
             all=True,
-        ).order_by()
+        )
+        .order_by()
     )
 
 

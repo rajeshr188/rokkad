@@ -20,7 +20,11 @@ from django.db.models import (
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain.vocabulary import CollateralCustodyState
-from apps.tenant_apps.loans.models import PawnCollateralItem, PawnLoan, PawnLoanCurrentBalance
+from apps.tenant_apps.loans.models import (
+    PawnCollateralItem,
+    PawnLoan,
+    PawnLoanCurrentBalance,
+)
 from apps.tenant_apps.loans.selectors.assessment_evidence import (
     usable_coverage_assessment,
     with_assessment_amounts,
@@ -45,7 +49,9 @@ BANDS = (
     ("shortfall", "Coverage shortfall"),
     ("unavailable", "Assessment unavailable"),
 )
-MEASURED_WEIGHT = Q(net_weight__gt=0, purity_percentage__gt=0, purity_percentage__lte=100)
+MEASURED_WEIGHT = Q(
+    net_weight__gt=0, purity_percentage__gt=0, purity_percentage__lte=100
+)
 PURE_GRAMS = ExpressionWrapper(
     F("net_weight") * F("purity_percentage") / Decimal(100),
     output_field=DecimalField(max_digits=28, decimal_places=10),
@@ -174,7 +180,9 @@ def collateral_portfolio(*, workspace, licence, series, metal):
             for key, value in band_filters.items()
         },
     )
-    totals["ltv"] = totals["exposure"] / totals["collateral"] if totals["collateral"] else None
+    totals["ltv"] = (
+        totals["exposure"] / totals["collateral"] if totals["collateral"] else None
+    )
     return {
         "today": today,
         "inventory": held_metal_weights(items),
@@ -184,5 +192,7 @@ def collateral_portfolio(*, workspace, licence, series, metal):
             {"key": key, "label": label, "count": totals[f"band_{key}"]}
             for key, label in BANDS
         ],
-        "band_loans": {key: loans.filter(condition) for key, condition in band_filters.items()},
+        "band_loans": {
+            key: loans.filter(condition) for key, condition in band_filters.items()
+        },
     }
