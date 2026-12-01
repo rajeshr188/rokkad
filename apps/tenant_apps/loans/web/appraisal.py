@@ -1,6 +1,6 @@
 """Read-only HTMX suggestion for a draft collateral row."""
 
-from decimal import Decimal, ROUND_DOWN
+from decimal import Decimal
 
 from django import forms
 from django.shortcuts import get_object_or_404, render
@@ -17,9 +17,13 @@ from apps.tenant_apps.loans.models import LoanSeries
 from apps.tenant_apps.loans.domain import ValuationMethod
 from apps.tenant_apps.loans.domain.valuation_freshness import evidence_freshness
 from apps.tenant_apps.loans.services.origination_settings import maximum_quote_age_days
-from apps.tenant_apps.loans.domain.collateral_economics import _selected_value
-from apps.tenant_apps.loans.services.economic_policies import (
-    resolve_pawn_loan_economic_policy,
+from apps.tenant_apps.loans.domain.collateral_economics import (
+    _selected_value,
+    calculated_metal_value,
+    collateral_principal_limit,
+)
+from apps.tenant_apps.loans.services.current_lending_settings import (
+    resolve_entry_lending_terms,
 )
 from django.utils import timezone
 
@@ -81,7 +85,7 @@ def collateral_appraisal_suggestion(request):
                 LoanSeries, pk=data["series"], workspace=request.loans_workspace
             )
             try:
-                policy = resolve_pawn_loan_economic_policy(
+                policy = resolve_entry_lending_terms(
                     workspace_id=request.loans_workspace.pk,
                     license_id=series.license_id,
                     series_id=series.pk,
@@ -91,7 +95,7 @@ def collateral_appraisal_suggestion(request):
             except ValueError as exc:
                 context["ltv_message"] = str(exc)
         appraisal_only = (
-            policy and policy.valuation_method == ValuationMethod.LATEST_APPRAISAL
+            policy and policy["valuation_method"] == ValuationMethod.LATEST_APPRAISAL
         )
         suggest_staff_appraisal = (
             appraisal_only
@@ -109,17 +113,15 @@ def collateral_appraisal_suggestion(request):
                 currency="INR",
                 purity="24k",
             )
-        if (
-            lookup is not None
-            and lookup.status == RATE_FOUND
-            and lookup.rate.buying_rate > 0
-        ):
-            value = (
-                lookup.rate.buying_rate
-                * data["net_weight"]
-                * data["purity"]
-                / Decimal("100")
-            ).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
+        buying_rate = (
+            lookup.rate.buying_rate
+            if lookup is not None and lookup.status == RATE_FOUND
+            else None
+        )
+        if buying_rate is not None and buying_rate > 0:
+            value = calculated_metal_value(
+                buying_rate, data["net_weight"], data["purity"], Decimal("0.01")
+            )
             if value <= Decimal("9999999999999999.99"):
                 context.update(value=format(value, ".2f"), rate=lookup.rate, message="")
             else:
@@ -132,20 +134,16 @@ def collateral_appraisal_suggestion(request):
             )
         if policy is not None:
             try:
-                context["ltv_percent"] = policy.maximum_ltv_ratio * 100
-                method = ValuationMethod(policy.valuation_method)
+                context["ltv_percent"] = policy["maximum_ltv_ratio"] * 100
+                method = ValuationMethod(policy["valuation_method"])
                 calculated = None
-                if (
-                    lookup is not None
-                    and lookup.status == RATE_FOUND
-                    and lookup.rate.buying_rate > 0
-                ):
-                    calculated = (
-                        lookup.rate.buying_rate
-                        * data["net_weight"]
-                        * data["purity"]
-                        / 100
-                    ).quantize(policy.currency_quantum, rounding=ROUND_DOWN)
+                if buying_rate is not None and buying_rate > 0:
+                    calculated = calculated_metal_value(
+                        buying_rate,
+                        data["net_weight"],
+                        data["purity"],
+                        policy["currency_quantum"],
+                    )
                 entry_valuation = new_current_loan or (
                     current_workspace and data["as_of"] < timezone.localdate()
                 )
@@ -201,8 +199,8 @@ def collateral_appraisal_suggestion(request):
                 selected = _selected_value(
                     "item", method=method, calculated=calculated, appraisal=appraisal
                 )
-                maximum = (selected * policy.maximum_ltv_ratio).quantize(
-                    policy.currency_quantum, rounding=ROUND_DOWN
+                maximum = collateral_principal_limit(
+                    selected, policy["maximum_ltv_ratio"], policy["currency_quantum"]
                 )
                 context.update(
                     current_state_entry=new_current_loan,

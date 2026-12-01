@@ -64,10 +64,10 @@ from apps.tenant_apps.loans.services.recorded_numbers import (
     identity,
     ticket_reference_index,
 )
-from apps.tenant_apps.loans.selectors.series_chronology import (
+from apps.tenant_apps.loans.domain.series_numbering import (
     number_from_current_format,
-    read_ticket_register,
 )
+from apps.tenant_apps.loans.selectors.series_chronology import read_ticket_register
 from apps.tenant_apps.party.models import Party, PartyAddress
 from apps.tenant_apps.rates.models import Rate, RateSource
 

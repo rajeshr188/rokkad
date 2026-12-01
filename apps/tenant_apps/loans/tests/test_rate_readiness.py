@@ -153,7 +153,9 @@ class RateReadinessTests(WorkspaceTestCase):
             patch(
                 "apps.tenant_apps.loans.selectors.setup.resolve_pawn_loan_economic_policy",
                 return_value=SimpleNamespace(
-                    valuation_method="LOWER_OF_CALCULATED_AND_APPRAISAL"
+                    valuation_method="LOWER_OF_CALCULATED_AND_APPRAISAL",
+                    default_tenure_months=None,
+                    maximum_ltv_ratio=Decimal("0.8"),
                 ),
             ),
         ):
@@ -189,7 +191,11 @@ class RateReadinessTests(WorkspaceTestCase):
             ),
             patch(
                 "apps.tenant_apps.loans.selectors.setup.resolve_pawn_loan_economic_policy",
-                return_value=SimpleNamespace(valuation_method="LATEST_APPRAISAL"),
+                return_value=SimpleNamespace(
+                    valuation_method="LATEST_APPRAISAL",
+                    default_tenure_months=None,
+                    maximum_ltv_ratio=Decimal("0.8"),
+                ),
             ),
         ):
             step = next(

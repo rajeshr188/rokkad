@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.tenant_apps.loans.access import loans_setup_required
-from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+from apps.tenant_apps.loans.services.pawn_notices import legacy_borrower_notice_retired
 from apps.tenant_apps.loans.forms import (
     CurrentPawnAuctionSaleForm,
     PawnAuctionCompletionForm,
@@ -72,7 +72,7 @@ def pawn_loan_auction_initiate(request, pk):
         request.POST or None,
         initial={"request_key": uuid.uuid4().hex},
     )
-    if current_state_lending_enabled(request.loans_workspace):
+    if legacy_borrower_notice_retired(loan):
         form.fields.pop("channel")
     if request.method == "POST" and form.is_valid():
         try:

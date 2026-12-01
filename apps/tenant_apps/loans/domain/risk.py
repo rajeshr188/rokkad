@@ -4,6 +4,16 @@ from decimal import Decimal, ROUND_HALF_UP
 import hashlib
 import json
 
+from .vocabulary import CollateralCustodyState
+
+
+def monitoring_custody_eligible(custody_state, policy):
+    """Limit valuation to held collateral admitted by the monitoring policy."""
+    return custody_state in (
+        CollateralCustodyState.IN_VAULT,
+        CollateralCustodyState.WITH_FUNDING_LENDER,
+    ) and (policy is None or custody_state in policy.eligible_custody_states)
+
 
 @dataclass(frozen=True)
 class RiskPolicy:

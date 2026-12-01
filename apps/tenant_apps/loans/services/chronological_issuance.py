@@ -13,10 +13,11 @@ from apps.tenant_apps.loans.current_state_rollout import current_state_lending_e
 from apps.tenant_apps.loans.domain.series_numbering import (
     TicketNumberError,
     TicketRegister,
+    format_ticket_reference,
+    number_from_current_format,
 )
 from apps.tenant_apps.loans.models import LoanNumberSequence, LoanSeries, PawnLoan
 from apps.tenant_apps.loans.selectors.series_chronology import (
-    number_from_current_format,
     read_ticket_register,
 )
 from apps.tenant_apps.loans.services.action_access import require_setup_administration
@@ -197,7 +198,8 @@ def enable_chronological_tickets(
         .values_list("sequence_number", "loan_number")
     )
     if any(
-        number is None or reference != f"{sequence.prefix}{number:0{sequence.width}d}"
+        number is None
+        or reference != format_ticket_reference(number, sequence.prefix, sequence.width)
         for number, reference in references.iterator(chunk_size=2000)
     ):
         raise TicketNumberError(
@@ -253,7 +255,7 @@ def chronological_ticket_identity(loan, *, number=None, paper_reference=""):
     number, _ = chronological_ticket_proposal(
         loan.series, day=loan.loan_date, number=number
     )
-    reference = f"{sequence.prefix}{number:0{sequence.width}d}"
+    reference = format_ticket_reference(number, sequence.prefix, sequence.width)
     if identity(reference) in ticket_reference_index(loan.workspace_id, loan.series_id):
         raise TicketNumberError(
             "This ticket is already recorded in the register or retained in historical evidence."

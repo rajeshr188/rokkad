@@ -2,7 +2,13 @@
 
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP
+from apps.tenant_apps.loans.domain.ltv import calculate_ltv_ratio
+from apps.tenant_apps.loans.domain.collateral_economics import (
+    calculated_metal_value,
+    collateral_principal_limit,
+    select_collateral_value,
+)
 
 from apps.tenant_apps.rates.facade import (
     RATE_FOUND,
@@ -19,7 +25,6 @@ from apps.tenant_apps.loans.models import (
     current_tenant_workspace_id,
 )
 from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
-
 
 ZERO = Decimal("0")
 
@@ -102,7 +107,10 @@ def get_pawn_loan_release_readiness(
     balance = get_pawn_loan_balance(loan.pk, as_of_date=as_of_date)
     collateral_items = tuple(loan.collateral_items.all())
     appraisal_values = {}
-    from apps.tenant_apps.loans.services.collateral_corrections import invalidated_appraisal_versions
+    from apps.tenant_apps.loans.services.collateral_corrections import (
+        invalidated_appraisal_versions,
+    )
+
     invalidated = invalidated_appraisal_versions(loan)
     appraisals = CollateralAppraisal.objects.filter(
         collateral_item_id__in=[item.pk for item in collateral_items],
@@ -118,15 +126,23 @@ def get_pawn_loan_release_readiness(
     unvalued_opening_item_ids = ()
     opening = loan.loan_events.filter(event_kind="MIGRATION_OPENING").first()
     from apps.tenant_apps.loans.services.recorded_collections import recording_for
+
     if recording_for(loan):
         # Full debt settlement needs no retained-collateral LTV decision. Missing
         # original valuation stays unknown; partial release still requires it.
         unvalued_opening_item_ids = tuple(item.pk for item in collateral_items)
     if opening:
-        from apps.tenant_apps.loans.services.opening_evidence import read_opening_evidence
+        from apps.tenant_apps.loans.services.opening_evidence import (
+            read_opening_evidence,
+        )
+
         evidence = read_opening_evidence(loan, opening)
-        unvalued_opening_item_ids = tuple(evidence["item_mapping"][row["id"]] for row in evidence["review"]["collateral"]
-            if row["valuation"].get("status") == "UNVERIFIED" and evidence["item_mapping"][row["id"]] not in appraisal_values)
+        unvalued_opening_item_ids = tuple(
+            evidence["item_mapping"][row["id"]]
+            for row in evidence["review"]["collateral"]
+            if row["valuation"].get("status") == "UNVERIFIED"
+            and evidence["item_mapping"][row["id"]] not in appraisal_values
+        )
     return calculate_pawn_loan_release_readiness(
         loan,
         collateral_items=collateral_items,
@@ -159,7 +175,11 @@ def calculate_pawn_loan_release_readiness(
         item.pk: getattr(item, "approved_appraisal_value", None) for item in items
     }
     item_ids = {item.pk for item in items}
-    outstanding_ids = {item.pk for item in items if item.custody_state != CollateralCustodyState.WITH_CUSTOMER.value}
+    outstanding_ids = {
+        item.pk
+        for item in items
+        if item.custody_state != CollateralCustodyState.WITH_CUSTOMER.value
+    }
     # Full settlement leaves no retained secured debt, regardless of entry origin.
     full_settlement = bool(outstanding_ids) and selected_set == outstanding_ids
     blockers = []
@@ -185,13 +205,20 @@ def calculate_pawn_loan_release_readiness(
                 unknown_id,
             )
         )
-    quantum = Decimal("0.01") if getattr(policy_snapshot, "policy_version", 1) == 2 else Decimal(str(policy_snapshot.currency_quantum))
+    quantum = (
+        Decimal("0.01")
+        if getattr(policy_snapshot, "policy_version", 1) == 2
+        else Decimal(str(policy_snapshot.currency_quantum))
+    )
     method = policy_snapshot.valuation_method
     rate_cache = {}
     valuations = []
     for item in items:
         selected = item.pk in selected_set
-        if selected and item.custody_state == CollateralCustodyState.WITH_CUSTOMER.value:
+        if (
+            selected
+            and item.custody_state == CollateralCustodyState.WITH_CUSTOMER.value
+        ):
             blockers.append(
                 ReleaseReadinessBlocker(
                     "COLLATERAL_ALREADY_RELEASED",
@@ -201,8 +228,7 @@ def calculate_pawn_loan_release_readiness(
             )
         if (
             selected
-            and item.custody_state
-            == CollateralCustodyState.WITH_FUNDING_LENDER.value
+            and item.custody_state == CollateralCustodyState.WITH_FUNDING_LENDER.value
         ):
             blockers.append(
                 ReleaseReadinessBlocker(
@@ -214,10 +240,12 @@ def calculate_pawn_loan_release_readiness(
         snapshot, item_blockers = _value_item(
             item,
             selected=selected,
-            requires_valuation=not (full_settlement and item.pk in unvalued_opening_item_ids) and (
+            requires_valuation=not (
+                full_settlement and item.pk in unvalued_opening_item_ids
+            )
+            and (
                 selected
-                or item.custody_state
-                != CollateralCustodyState.WITH_CUSTOMER.value
+                or item.custody_state != CollateralCustodyState.WITH_CUSTOMER.value
             ),
             method=method,
             as_of_date=as_of_date,
@@ -266,16 +294,14 @@ def calculate_pawn_loan_release_readiness(
                     item.valuation_amount
                     for item in valuations
                     if not item.selected_for_release
-                    and item.custody_state
-                    != CollateralCustodyState.WITH_CUSTOMER.value
+                    and item.custody_state != CollateralCustodyState.WITH_CUSTOMER.value
                 ),
                 ZERO,
             ),
             quantum,
         )
-        allowed_principal = (retained_value * policy_snapshot.maximum_ltv_ratio).quantize(
-            quantum,
-            rounding=ROUND_DOWN,
+        allowed_principal = collateral_principal_limit(
+            retained_value, policy_snapshot.maximum_ltv_ratio, quantum
         )
         principal_reduction = _money(
             max(ZERO, balance.principal_outstanding - allowed_principal),
@@ -289,8 +315,7 @@ def calculate_pawn_loan_release_readiness(
             balance.principal_outstanding - principal_reduction,
             quantum,
         )
-        if retained_value > 0:
-            retained_ltv = principal_after / retained_value
+        retained_ltv = calculate_ltv_ratio(principal_after, retained_value)
 
     retained_ids = tuple(
         item.pk
@@ -298,7 +323,13 @@ def calculate_pawn_loan_release_readiness(
         if item.pk not in selected_set
         and item.custody_state != CollateralCustodyState.WITH_CUSTOMER.value
     )
-    if full_settlement and valid_selection and not blockers and not retained_ids and not complete_valuations:
+    if (
+        full_settlement
+        and valid_selection
+        and not blockers
+        and not retained_ids
+        and not complete_valuations
+    ):
         # Full settlement leaves no secured exposure. Unknown source values are
         # not needed to collect all debt and return every item; never use this for partial release.
         principal_reduction = _money(balance.principal_outstanding, quantum)
@@ -354,12 +385,12 @@ def _value_item(
         lookup = rate_cache[item.metal]
         if lookup.status == RATE_FOUND:
             rate = lookup.rate
-            calculated = _money(
-                Decimal(str(rate.buying_rate))
-                * Decimal(str(item.net_weight))
-                * Decimal(str(item.purity_percentage))
-                / Decimal("100"),
+            calculated = calculated_metal_value(
+                Decimal(str(rate.buying_rate)),
+                Decimal(str(item.net_weight)),
+                Decimal(str(item.purity_percentage)),
                 quantum,
+                rounding=ROUND_HALF_UP,
             )
         elif needs_calculated:
             blockers.append(
@@ -375,10 +406,15 @@ def _value_item(
         if appraisal_value is not None
         else None
     )
-    if requires_valuation and method in {
-        ValuationMethod.LATEST_APPRAISAL.value,
-        ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL.value,
-    } and appraisal is None:
+    if (
+        requires_valuation
+        and method
+        in {
+            ValuationMethod.LATEST_APPRAISAL.value,
+            ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL.value,
+        }
+        and appraisal is None
+    ):
         blockers.append(
             ReleaseReadinessBlocker(
                 "LATEST_APPRAISAL_REQUIRED",
@@ -389,15 +425,9 @@ def _value_item(
 
     if not requires_valuation:
         amount = None
-    elif method == ValuationMethod.CALCULATED_METAL_VALUE.value:
-        amount = calculated
-    elif method == ValuationMethod.LATEST_APPRAISAL.value:
-        amount = appraisal
-    elif method == ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL.value:
-        amount = (
-            min(calculated, appraisal)
-            if calculated is not None and appraisal is not None
-            else None
+    elif method in ValuationMethod:
+        amount = select_collateral_value(
+            method, calculated=calculated, appraisal=appraisal
         )
     else:
         raise PawnLoanReleaseReadinessError("Unknown snapshotted valuation method.")

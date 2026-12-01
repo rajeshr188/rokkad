@@ -102,9 +102,13 @@ def license_detail(request, pk):
     )
     series_rows = []
     for series in license.series.prefetch_related("number_sequences").all():
+        chronological = any(
+            sequence.chronological for sequence in series.number_sequences.all()
+        )
         series_rows.append(
             {
                 "series": series,
+                "chronological": chronological,
                 "new_loan_status": series_new_loan_status(series),
                 "loan_preview": _safe_preview(series, LoanDocumentKind.PAWN_LOAN),
                 "release_preview": _safe_preview(

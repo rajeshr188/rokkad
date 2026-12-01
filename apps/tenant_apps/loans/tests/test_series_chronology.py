@@ -5,13 +5,19 @@ from django.test import SimpleTestCase
 from apps.tenant_apps.loans.domain.series_numbering import (
     TicketNumberError,
     TicketRegister,
-)
-from apps.tenant_apps.loans.selectors.series_chronology import (
+    format_ticket_reference,
     number_from_current_format,
 )
 
 
 class SeriesChronologyFormatTests(SimpleTestCase):
+    def test_printed_reference_round_trips_across_padding_boundary(self):
+        for number, expected in ((9, "P009"), (999, "P999"), (1000, "P1000")):
+            with self.subTest(number=number):
+                reference = format_ticket_reference(number, "P", 3)
+                self.assertEqual(reference, expected)
+                self.assertEqual(number_from_current_format(reference, "P", 3), number)
+
     def test_legacy_live_width_is_minimum_padding(self):
         for reference, prefix, width, expected in (
             ("JCL-0009", "JCL-", 4, 9),

@@ -10,6 +10,25 @@ class TicketNumberError(ValueError):
     """A ticket number or issue date conflicts with the register."""
 
 
+def format_ticket_reference(number, prefix, width):
+    """Render a ticket number using width as minimum padding."""
+    return f"{prefix}{number:0{width}d}"
+
+
+def number_from_current_format(reference, prefix, width):
+    suffix = reference.removeprefix(prefix)
+    if (
+        not reference.startswith(prefix)
+        or not suffix.isascii()
+        or not suffix.isdecimal()
+    ):
+        return None
+    number = int(suffix)
+    if number > 0 and reference == format_ticket_reference(number, prefix, width):
+        return number
+    return None
+
+
 @dataclass(frozen=True)
 class IssueDateBounds:
     earliest: date | None

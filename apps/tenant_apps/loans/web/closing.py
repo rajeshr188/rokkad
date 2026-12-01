@@ -56,15 +56,6 @@ def create(request, *, loan_ids=None):
         request.method == "POST" and not purpose
     ):
         return HttpResponseBadRequest("Choose how the settlement is being recorded.")
-    today = timezone.localdate()
-    settlement_date = today
-    if request.method == "GET" and purpose == "CURRENT" and data.get("settlement_date"):
-        try:
-            settlement_date = date.fromisoformat(data["settlement_date"])
-        except ValueError:
-            return HttpResponseBadRequest("Enter a valid settlement date.")
-        if settlement_date > today:
-            return HttpResponseBadRequest("Settlement date cannot be in the future.")
     raw_ids = data.getlist("loans") if loan_ids is None else loan_ids
     limit = MAX_BATCH_LOANS if purpose == "CURRENT" else MAX_PAPER_LOANS
     try:
@@ -80,20 +71,35 @@ def create(request, *, loan_ids=None):
     )
     if len(loans) != len(ids):
         raise Http404("Selected loans were not found in this workspace.")
+    current_loans = [_is_current_state(loan) for loan in loans]
+    if not purpose and "purpose" not in data and current_loans and all(current_loans):
+        purpose = "CURRENT"
+        limit = MAX_BATCH_LOANS
+        if len(ids) > limit:
+            return HttpResponseBadRequest(f"Choose up to {limit} different loans.")
     if (
         current_workspace
         and loan_ids
         and not data.get("purpose")
-        and not any(_is_current_state(loan) for loan in loans)
+        and not any(current_loans)
     ):
         purpose = ""
-    if purpose == "PAPER" and any(_is_current_state(loan) for loan in loans):
+    if purpose == "PAPER" and any(current_loans):
         return HttpResponseBadRequest(
             "For current-state loans, use Collect and release and select the actual settlement date."
         )
+    today = timezone.localdate()
+    settlement_date = today
+    if request.method == "GET" and purpose == "CURRENT" and data.get("settlement_date"):
+        try:
+            settlement_date = date.fromisoformat(data["settlement_date"])
+        except ValueError:
+            return HttpResponseBadRequest("Enter a valid settlement date.")
+        if settlement_date > today:
+            return HttpResponseBadRequest("Settlement date cannot be in the future.")
     if (
         len(loans) == 1
-        and _is_current_state(loans[0])
+        and current_loans[0]
         and settlement_date == today
         and not data.get("quote_token")
     ):

@@ -16,6 +16,7 @@ from apps.tenant_apps.loans.services.economic_policies import (
     resolve_pawn_loan_fee_policies,
 )
 from apps.tenant_apps.loans.services.current_lending_settings import (
+    POLICY_FIELDS,
     RATE_FIELDS,
     resolve_current_lending_defaults,
 )
@@ -178,7 +179,7 @@ def get_pawn_setup_requirements(workspace):
         try:
             defaults = resolve_current_lending_defaults(**scope) if current else None
             if defaults is not None:
-                defaults.policy()
+                defaults.require_policy()
             else:
                 resolve_pawn_loan_economic_policy(**scope, as_of_date=today)
         except ValueError:
@@ -186,7 +187,7 @@ def get_pawn_setup_requirements(workspace):
         for metal in ("GOLD", "SILVER", "BRONZE"):
             try:
                 if defaults is not None:
-                    defaults.rate(metal)
+                    defaults.monthly_rate(metal)
                 else:
                     resolve_pawn_metal_interest_rate_policy(
                         **scope, metal=metal, as_of_date=today
@@ -234,7 +235,7 @@ def get_pawn_setup_checklist(workspace):
     ):
         row = {
             "series": series,
-            "policy": None,
+            "terms": None,
             "metals": [],
             "ready": False,
         }
@@ -283,26 +284,27 @@ def get_pawn_setup_checklist(workspace):
                 if current
                 else None
             )
-            policy = (
-                defaults.policy()
-                if defaults
-                else resolve_pawn_loan_economic_policy(
+            if defaults:
+                terms = defaults.require_policy()
+            else:
+                policy = resolve_pawn_loan_economic_policy(
                     workspace_id=workspace.pk,
                     license_id=series.license_id,
                     series_id=series.pk,
                     as_of_date=today,
                 )
-            )
+                terms = {name: getattr(policy, name) for name in POLICY_FIELDS}
         except ValueError as exc:
             row["error"] = str(exc)
             series_rows.append(row)
             continue
-        row["policy"] = policy
+        row["terms"] = terms
+        row["valuation_label"] = terms["valuation_method"].replace("_", " ").title()
         if current:
             row["source"] = (
                 _("Current lending defaults")
                 if defaults.has_settings
-                else policy_source(policy)
+                else policy_source(defaults.legacy_policy)
             )
             row["fees"] = resolve_pawn_loan_fee_policies(
                 workspace_id=workspace.pk,
@@ -311,21 +313,20 @@ def get_pawn_setup_checklist(workspace):
             )
         for metal in ("GOLD", "SILVER", "BRONZE"):
             try:
-                rate = (
-                    defaults.rate(metal)
-                    if defaults
-                    else resolve_pawn_metal_interest_rate_policy(
+                if defaults:
+                    monthly_rate = defaults.monthly_rate(metal)
+                else:
+                    monthly_rate = resolve_pawn_metal_interest_rate_policy(
                         workspace_id=workspace.pk,
                         license_id=series.license_id,
                         series_id=series.pk,
                         metal=metal,
                         as_of_date=today,
-                    )
-                )
+                    ).monthly_interest_rate
             except ValueError:
                 continue
             appraisal_only = (
-                policy.valuation_method == ValuationMethod.LATEST_APPRAISAL.value
+                terms["valuation_method"] == ValuationMethod.LATEST_APPRAISAL.value
             )
             usable = appraisal_only or quotes[metal]["usable" if current else "fresh"]
             source = ""
@@ -333,13 +334,13 @@ def get_pawn_setup_checklist(workspace):
                 source = (
                     defaults.sources[RATE_FIELDS[metal]]
                     if defaults.has_settings
-                    else policy_source(rate)
+                    else policy_source(defaults.legacy_rates[metal])
                 )
             row["metals"].append(
                 {
                     "metal": metal,
                     "label": _(metal.title()),
-                    "rate": rate,
+                    "monthly_rate": monthly_rate,
                     "quote": quotes[metal],
                     "ready": usable,
                     "appraisal_only": appraisal_only,

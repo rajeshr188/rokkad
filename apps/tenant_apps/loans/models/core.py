@@ -175,10 +175,8 @@ class LoanSeries(WorkspaceOwnedModel):
         return f"{self.license.license_number}/{self.code}"
 
     @property
-    def pawn_display_name(self):
-        from django.utils.translation import gettext
-
-        sequence = next(
+    def pawn_ticket_sequence(self):
+        return next(
             (
                 row
                 for row in self.number_sequences.all()
@@ -186,6 +184,12 @@ class LoanSeries(WorkspaceOwnedModel):
             ),
             None,
         )
+
+    @property
+    def pawn_display_name(self):
+        from django.utils.translation import gettext
+
+        sequence = self.pawn_ticket_sequence
         if sequence and sequence.chronological:
             return f"{self.name} ({self.code})"
         return (sequence.prefix or gettext("No prefix")) if sequence else self.name

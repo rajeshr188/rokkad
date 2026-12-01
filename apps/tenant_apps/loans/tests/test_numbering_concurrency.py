@@ -452,6 +452,18 @@ class NumberingConcurrencyTests(TransactionTestCase):
         report = json.loads(output.getvalue())
         self.assertEqual(report["number"], 2)
         self.assertEqual(report["earliest_issue_date"], loan.loan_date.isoformat())
+        output = StringIO()
+        call_command(
+            "check_pawn_series_chronology",
+            "--workspace-id",
+            str(self.tenant.pk),
+            "--by-series",
+            stdout=output,
+        )
+        summary = json.loads(output.getvalue())
+        register = str(self.series.pk)
+        self.assertEqual(summary["series_counts"][register]["numbered_loans"], 1)
+        self.assertNotIn("issues", summary)
         self.assertEqual(report["suggested_issue_date"], loan.loan_date.isoformat())
         with workspace_context(self.tenant.pk):
             sequence.refresh_from_db()

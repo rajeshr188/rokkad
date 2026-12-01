@@ -16,7 +16,11 @@ def uses_single_loan_entry(workspace):
 
 @register.simple_tag
 def uses_business_workbook(workspace):
-    return settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED and uses_single_loan_entry(
+    from apps.tenant_apps.loans.current_state_rollout import (
+        workspace_uses_current_lending,
+    )
+
+    return settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED and workspace_uses_current_lending(
         workspace
     )
 

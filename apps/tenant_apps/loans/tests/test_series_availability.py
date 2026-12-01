@@ -196,6 +196,21 @@ class SeriesAvailabilityTests(WorkspaceTestCase):
         self.assertEqual(int(response.context["form"]["series"].value()), running.pk)
         self.assertFalse(m.PawnLoan.objects.exists())
 
+    @override_settings(CURRENT_STATE_LENDING_ENABLED=False)
+    def test_licence_hides_counter_reservation_after_chronological_conversion(self):
+        detail = reverse(
+            "workspace_loans:license_detail", args=[self.tenant.slug, self.license.pk]
+        )
+        reservation = reverse(
+            "workspace_loans:series_reserve_register",
+            args=[self.tenant.slug, self.series.pk],
+        )
+        self.assertContains(self.client.get(detail), reservation)
+        self.series.number_sequences.filter(document_kind="PAWN_LOAN").update(
+            chronological=True
+        )
+        self.assertNotContains(self.client.get(detail), reservation)
+
     def test_stop_reopen_is_audited_and_does_not_reset_exhaustion(self):
         sequence = self.series.number_sequences.get(document_kind="PAWN_LOAN")
         m.LoanNumberSequence.objects.filter(pk=sequence.pk).update(

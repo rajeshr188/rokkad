@@ -1,4 +1,5 @@
 """Read-only collection amounts and explicitly defined monthly report metrics."""
+
 from dataclasses import dataclass
 from calendar import monthrange
 from datetime import date
@@ -9,10 +10,12 @@ from django.db.models import Q
 from apps.tenant_apps.loans.domain.vocabulary import CollateralMetal
 from .balances import PawnLoanBalance, get_pawn_loan_balance
 from .continuation import RECORDED_PROFILES
-from .servicing_contract import get_servicing_position
+from .servicing_contract import get_active_loan_servicing_position
 
 ZERO = Decimal("0")
-MONTHS_BASIS = "Oldest monthly charges covered first; a partly unpaid month counts as one."
+MONTHS_BASIS = (
+    "Oldest monthly charges covered first; a partly unpaid month counts as one."
+)
 
 
 def collateral_preview(items, *, provisional=False):
@@ -23,11 +26,22 @@ def collateral_preview(items, *, provisional=False):
         custody = ""
         if not provisional:
             if hasattr(item, "get_custody_state_display"):
-                custody = "Handover unconfirmed" if item.custody_state == "PAPER_CLOSED" else item.get_custody_state_display()
+                custody = (
+                    "Handover unconfirmed"
+                    if item.custody_state == "PAPER_CLOSED"
+                    else item.get_custody_state_display()
+                )
             elif hasattr(item, "preview_returned"):
                 custody = "Returned" if item.preview_returned else "Held"
-        preview.append(dict(description=item.description, quantity=item.quantity,
-            metal=item.get_metal_display(), net_weight=item.net_weight, custody=custody))
+        preview.append(
+            dict(
+                description=item.description,
+                quantity=item.quantity,
+                metal=item.get_metal_display(),
+                net_weight=item.net_weight,
+                custody=custody,
+            )
+        )
     return {"items": tuple(preview), "more_count": max(0, len(items) - 2)}
 
 
@@ -43,14 +57,20 @@ def get_loan_collateral_summary(loan):
     uncertain_metals = set()
     for item in items:
         quantity = "not recorded" if item.quantity is None else str(item.quantity)
-        descriptions.append(f"{item.description}; {item.get_metal_display()}; "
-            f"qty {quantity}; {item.get_custody_state_display()}")
+        descriptions.append(
+            f"{item.description}; {item.get_metal_display()}; "
+            f"qty {quantity}; {item.get_custody_state_display()}"
+        )
         if item.custody_state == "PAPER_CLOSED":
             uncertain_metals.add(item.metal)
         if item.custody_state not in {"IN_VAULT", "WITH_FUNDING_LENDER"}:
             continue
         group = weights[item.metal]
-        group[0] = None if group[0] is None or item.gross_weight is None else group[0] + item.gross_weight
+        group[0] = (
+            None
+            if group[0] is None or item.gross_weight is None
+            else group[0] + item.gross_weight
+        )
         group[1] += item.net_weight
     for metal in uncertain_metals:
         weights[metal] = [None, None]
@@ -75,14 +95,20 @@ def completed_months(original, on):
     if original is None or original > on:
         return None
     months = (on.year - original.year) * 12 + on.month - original.month
-    anniversary = date(on.year, on.month, min(original.day, monthrange(on.year, on.month)[1]))
+    anniversary = date(
+        on.year, on.month, min(original.day, monthrange(on.year, on.month)[1])
+    )
     return months - (on < anniversary)
 
 
 def unpaid_month_count(charges, outstanding):
     """Reporting convention only, never an allocation or a new debt calculation."""
     charges = tuple(Decimal(value) for value in charges)
-    if outstanding < ZERO or any(value < ZERO for value in charges) or sum(charges, ZERO) < outstanding:
+    if (
+        outstanding < ZERO
+        or any(value < ZERO for value in charges)
+        or sum(charges, ZERO) < outstanding
+    ):
         return None
     remaining, count = outstanding, 0
     for charge in reversed(charges):
@@ -101,19 +127,27 @@ def get_loan_summary(loan, *, as_of_date):
     try:
         if loan.state != "ACTIVE":
             balance = get_pawn_loan_balance(loan, as_of_date=as_of_date)
-            return LoanSummary(balance, age, 0 if balance.interest_outstanding == ZERO else None,
-                "Completed record; monthly attribution unavailable", "Recorded debt")
-        position = get_servicing_position(loan, as_of_date=as_of_date)
-        if position.contract.origin_event_id is None:
-            raise ValueError("Active loan requires its financial origin")
+            return LoanSummary(
+                balance,
+                age,
+                0 if balance.interest_outstanding == ZERO else None,
+                "Completed record; monthly attribution unavailable",
+                "Recorded debt",
+            )
+        position = get_active_loan_servicing_position(loan, as_of_date=as_of_date)
     except ValueError:
-        return LoanSummary(None, age, None, "Unavailable: review financial evidence", "Unavailable")
+        return LoanSummary(
+            None, age, None, "Unavailable: review financial evidence", "Unavailable"
+        )
 
     balance, continuation = position.balance, position.continuation
     count, basis = None, "Unavailable: monthly history is not established"
     if balance.interest_outstanding == ZERO:
         count, basis = 0, "No unpaid interest"
-    elif continuation is not None and position.contract.supports_completed_monthly_servicing:
+    elif (
+        continuation is not None
+        and position.contract.supports_completed_monthly_servicing
+    ):
         plan = continuation.recognition
         if position.contract.profile in RECORDED_PROFILES:
             # The existing calculator retains varying principal/rates and advance
@@ -121,10 +155,16 @@ def get_loan_summary(loan, *, as_of_date):
             charges = [Decimal(row["interest"]) for row in plan.calculation["months"]]
             count = unpaid_month_count(charges, balance.interest_outstanding)
         elif plan.adapter == "NATIVE_PERIODS":
-            finalized = loan.interest_accruals.filter(loan_event__effective_date__lte=as_of_date).filter(
-                Q(loan_event__reversed_by_event__isnull=True)
-                | Q(loan_event__reversed_by_event__effective_date__gt=as_of_date)
-            ).order_by("period_number")
+            finalized = (
+                loan.interest_accruals.filter(
+                    loan_event__effective_date__lte=as_of_date
+                )
+                .filter(
+                    Q(loan_event__reversed_by_event__isnull=True)
+                    | Q(loan_event__reversed_by_event__effective_date__gt=as_of_date)
+                )
+                .order_by("period_number")
+            )
             charges = [row.recognized_interest for row in finalized]
             # A complete reconciliation is required; unrelated aggregate accruals
             # must not acquire invented monthly attribution.
