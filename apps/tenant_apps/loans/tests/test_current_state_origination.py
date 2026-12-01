@@ -183,7 +183,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         url = reverse(
             "workspace_loans:pawn_loan_notice_create", args=[self.tenant.slug, loan.pk]
         )
+        legacy_detail = reverse(
+            "workspace_loans:pawn_loan_detail", args=[self.tenant.slug, loan.pk]
+        )
         with override_settings(CURRENT_STATE_LENDING_ENABLED=False):
+            self.assertNotContains(client.get(legacy_detail, follow=True), url)
             self.assertEqual(client.get(url).status_code, 404)
             with self.assertRaisesMessage(PawnLoanNoticeError, "notices are retired"):
                 create_pawn_loan_notice(
