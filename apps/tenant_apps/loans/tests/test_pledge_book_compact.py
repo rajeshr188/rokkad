@@ -14,6 +14,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.orgs.models import Membership, Role
 from apps.tenant_apps.loans import models as m
@@ -274,6 +275,10 @@ class CompactPledgeBookTests(fixtures.PledgeBookTests):
         self.assertEqual(len(histories), 2)
 
     def test_current_report_does_not_open_or_allocate_a_physical_book(self):
+        # A restored loan can already carry a timestamp ahead of this host.
+        m.PawnLoan.objects.filter(pk=self.loan.pk).update(
+            updated_at=timezone.now() + timedelta(days=1)
+        )
         self.client = self.make_workspace_client()
         self.client.force_login(self.actor)
         url = reverse("workspace_loans:pledge_book_preview", args=[self.tenant.slug])

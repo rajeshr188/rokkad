@@ -10,6 +10,16 @@ related:
 
 # PawnLoan Financial Read Models
 
+The Portfolio metrics page groups held custody separately from active loan
+risk. Held pure weight is net grams multiplied by purity, with missing
+measurements counted alongside known subtotals. Principal per pure gram
+uses the same active, single-metal, accepted current-state loans in both
+the numerator and denominator. Mixed-metal lending stays available as its
+own LTV group. The monitoring ratio uses total assessed exposure divided
+by total eligible collateral value for the same usable current assessments,
+and the unavailable band remains visible. The workspace Home links to
+these queries without running them on entry.
+
 The [whole-closure correction](../adr/2026-10-23-mistaken-whole-closure-correction.md)
 compensates an explicitly false settlement from its erroneous effective date;
 recording time remains today. Original events and genuine earlier receipts stay

@@ -1,8 +1,11 @@
 {% load i18n %}
 <nav class="record-detail-navigation d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom" aria-label="{{ navigation_label }}">
-  <a class="btn btn-sm btn-outline-secondary" href="{{ back_url }}">
-    <i class="bi bi-arrow-left" aria-hidden="true"></i> {{ back_text }}
-  </a>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <a class="btn btn-sm btn-outline-secondary" href="{{ back_url }}">
+      <i class="bi bi-arrow-left" aria-hidden="true"></i> {{ back_text }}
+    </a>
+    {% if alternate_back_text %}<a class="small" href="{{ origin }}">{{ alternate_back_text }}</a>{% endif %}
+  </div>
   <div class="d-flex flex-wrap gap-2">
     {% if previous_url %}
       <a class="btn btn-sm btn-outline-secondary" rel="prev" href="{{ previous_url }}">

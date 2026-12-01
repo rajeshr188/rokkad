@@ -29,6 +29,16 @@ class PawnLoanRiskAssessment:
     fingerprint: str
 
 
+def monitoring_ltv_flag(ltv_ratio, policy):
+    if ltv_ratio >= policy.ltv_critical_ratio:
+        return "LTV_CRITICAL"
+    if ltv_ratio > policy.ltv_breach_ratio:
+        return "LTV_BREACH"
+    if ltv_ratio >= policy.ltv_warning_ratio:
+        return "LTV_WARNING"
+    return None
+
+
 def assess_pawn_loan_risk(
     *,
     as_of_date,
@@ -66,15 +76,8 @@ def assess_pawn_loan_risk(
             + (", ".join(valuation_blockers) or "LTV is unknown")
             + "."
         )
-    elif ltv_ratio is not None:
-        if ltv_ratio >= policy.ltv_critical_ratio:
-            code = "LTV_CRITICAL"
-        elif ltv_ratio > policy.ltv_breach_ratio:
-            code = "LTV_BREACH"
-        elif ltv_ratio >= policy.ltv_warning_ratio:
-            code = "LTV_WARNING"
-        else:
-            code = None
+    else:
+        code = monitoring_ltv_flag(ltv_ratio, policy)
         if code:
             percent = (ltv_ratio * 100).quantize(
                 Decimal("0.01"), rounding=ROUND_HALF_UP

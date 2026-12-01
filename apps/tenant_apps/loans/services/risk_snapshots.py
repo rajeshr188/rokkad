@@ -1,7 +1,7 @@
 import hashlib
 import json
 from datetime import date
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from django.db import transaction
 from django.db.models import Count, F, Max, Q
@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import detect_risk_transitions
 from apps.tenant_apps.loans.domain import PawnLoanState
+from apps.tenant_apps.loans.domain import ValuationMethod
 from apps.tenant_apps.loans.models import (
     LoanRiskEvent,
     LoanRiskSnapshot,
@@ -36,6 +37,7 @@ from apps.tenant_apps.loans.selectors.risk_portfolio import (
     current_snapshot_filter,
 )
 from apps.orgs.models import Company
+from .risk_valuation import collateral_valuation_provenance, reusable_metal_valuation
 
 
 class RiskSnapshotRefreshError(ValueError):
@@ -105,9 +107,19 @@ def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
             )
         exposure = current_position.exposure
         delinquency = current_position.delinquency
-        collateral = get_pawn_loan_collateral_valuation(
-            loan_id, as_of_date=as_of_date, evidence_at=evidence_at, _exposure=exposure
+        collateral = reusable_metal_valuation(
+            workspace_id=workspace_id,
+            exposure=exposure,
+            evidence_at=evidence_at,
+            source_key=before.valuation,
         )
+        if collateral is None:
+            collateral = get_pawn_loan_collateral_valuation(
+                loan_id,
+                as_of_date=as_of_date,
+                evidence_at=evidence_at,
+                _exposure=exposure,
+            )
         assessment = get_pawn_loan_risk_assessment(
             loan_id,
             as_of_date=as_of_date,
@@ -152,9 +164,19 @@ def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
             delinquency=delinquency,
             collateral=collateral,
             assessment=assessment,
-            input_fingerprint=after,
+            input_fingerprint=after.assessment,
             assessed_at=timezone.now(),
         )
+        if (
+            after.valuation is not None
+            and collateral.eligible_collateral_value
+            and values["source_provenance"]["valuation"]["method"]
+            == ValuationMethod.CALCULATED_METAL_VALUE
+        ):
+            values["source_provenance"]["valuation_source"] = {
+                "key": after.valuation,
+                "amount": str(collateral.eligible_collateral_value),
+            }
         if current_position.financial_inputs is not None:
             values["source_provenance"][
                 "transactions"
@@ -211,37 +233,7 @@ def _snapshot_values(
         source_provenance={
             "calculation_contract": SNAPSHOT_CONTRACT,
             "financial": _financial_evidence(exposure),
-            "valuation": {
-                "method": collateral.valuation_method,
-                "method_label": collateral.valuation_method_label,
-                "basis": collateral.valuation_basis,
-                "original_method": collateral.original_valuation_method,
-                "currency_quantum": (
-                    str(collateral.currency_quantum)
-                    if collateral.currency_quantum is not None
-                    else None
-                ),
-                "precision_source": collateral.precision_source,
-                "reference_ltv_ratio": (
-                    str(collateral.ltv.allowed_ltv_ratio)
-                    if collateral.ltv.allowed_ltv_ratio is not None
-                    else None
-                ),
-                "reference_limit_source": collateral.reference_limit_source,
-                "monitoring_policy_id": collateral.monitoring_policy_id,
-                "rate_freshness_days": collateral.rate_freshness_days,
-                "appraisal_freshness_days": collateral.appraisal_freshness_days,
-                "evidence_at": (
-                    collateral.evidence_at.isoformat()
-                    if collateral.evidence_at
-                    else None
-                ),
-                "next_evidence_at": (
-                    collateral.next_evidence_at.isoformat()
-                    if collateral.next_evidence_at
-                    else None
-                ),
-            },
+            **collateral_valuation_provenance(collateral),
             "coverage": {
                 "exposure": str(collateral.ltv.exposure),
                 "basis": exposure.ltv_basis_label,
@@ -258,40 +250,7 @@ def _snapshot_values(
                 "status": collateral.ltv.status,
                 "blockers": list(collateral.ltv.blockers),
             },
-            "evidence": [
-                {
-                    "item_id": row.collateral_item_id,
-                    "rate_at": (
-                        row.rate_effective_at.isoformat()
-                        if row.rate_effective_at
-                        else None
-                    ),
-                    "appraisal_at": (
-                        row.appraisal_effective_at.isoformat()
-                        if row.appraisal_effective_at
-                        else None
-                    ),
-                    "rate_status": row.rate_status,
-                    "appraisal_status": row.appraisal_status,
-                    "messages": list(row.blocker_messages),
-                }
-                for row in collateral.items
-            ],
             "policy_identity": assessment.policy_identity,
-            "collateral_policy_identity": collateral.compliance_profile,
-            "appraisal_ids": sorted(
-                {
-                    row.appraisal_id
-                    for row in collateral.items
-                    if row.appraisal_id is not None
-                }
-            ),
-            "valuation_rate_ids": sorted(
-                {row.rate_id for row in collateral.items if row.rate_id is not None}
-            ),
-            "collateral_item_ids": sorted(
-                row.collateral_item_id for row in collateral.items
-            ),
         },
         assessment_fingerprint=assessment.fingerprint,
         input_fingerprint=input_fingerprint,
@@ -448,7 +407,7 @@ def _record_error(
                 "status": LoanRiskSnapshot.Status.ERROR,
                 "failure_count": failures,
                 "refresh_due_at": due_at,
-                "input_fingerprint": fingerprint,
+                "input_fingerprint": fingerprint.assessment,
                 "error_message": str(exc),
                 "assessment_fingerprint": "",
                 "exposure": None,
@@ -550,6 +509,18 @@ def _persist_transitions(snapshot, old, new):
     sync_risk_alerts(snapshot, transitions_and_events)
 
 
+@dataclass(frozen=True)
+class RiskSourceFingerprints:
+    assessment: str
+    valuation: str | None
+
+
+def _fingerprint(payload):
+    return hashlib.sha256(
+        json.dumps(payload, sort_keys=True, default=str, separators=(",", ":")).encode()
+    ).hexdigest()
+
+
 def _source_fingerprint(loan_id, workspace_id, as_of_date):
     loan = (
         PawnLoan.objects.filter(pk=loan_id, workspace_id=workspace_id)
@@ -606,8 +577,15 @@ def _source_fingerprint(loan_id, workspace_id, as_of_date):
         payload[name] = values
     item_model = model.collateral_items.rel.related_model
     item_queryset = item_model.objects.filter(loan_id=loan_id)
-    payload["items"] = item_queryset.aggregate(
-        count=Count("pk"), max_pk=Max("pk"), last_update=Max("updated_at")
+    payload["items"] = list(
+        item_queryset.order_by("pk").values_list(
+            "pk",
+            "metal",
+            "net_weight",
+            "purity_percentage",
+            "custody_state",
+            "updated_at",
+        )
     )
     from apps.tenant_apps.loans.models import CollateralAppraisal, LoanMonitoringPolicy
     from apps.tenant_apps.rates.models import Rate
@@ -617,14 +595,15 @@ def _source_fingerprint(loan_id, workspace_id, as_of_date):
         effective_at__date__lte=as_of_date,
         status=CollateralAppraisal.Status.APPROVED,
     ).aggregate(count=Count("pk"), max_pk=Max("pk"))
-    payload["policies"] = (
+    payload["policies"] = list(
         LoanMonitoringPolicy.objects.filter(
             workspace_id=workspace_id,
             effective_from__lte=as_of_date,
         )
         .filter(Q(license_id=loan["license_id"]) | Q(license_id__isnull=True))
         .filter(Q(effective_until__isnull=True) | Q(effective_until__gte=as_of_date))
-        .aggregate(count=Count("pk"), max_pk=Max("pk"))
+        .order_by("pk")
+        .values_list("pk", flat=True)
     )
     rate_metals = {
         "GOLD": Rate.Metal.GOLD,
@@ -632,9 +611,7 @@ def _source_fingerprint(loan_id, workspace_id, as_of_date):
         "BRONZE": Rate.Metal.BRONZE,
     }
     applicable_metals = {
-        rate_metals[metal]
-        for metal in item_queryset.values_list("metal", flat=True).distinct()
-        if metal in rate_metals
+        rate_metals[metal] for _, metal, *_ in payload["items"] if metal in rate_metals
     }
     payload["rates"] = (
         Rate.objects.filter(workspace_id=workspace_id)
@@ -654,6 +631,20 @@ def _source_fingerprint(loan_id, workspace_id, as_of_date):
         )
         .aggregate(count=Count("pk"), max_pk=Max("pk"), latest=Max("timestamp"))
     )
-    return hashlib.sha256(
-        json.dumps(payload, sort_keys=True, default=str, separators=(",", ":")).encode()
-    ).hexdigest()
+    valuation = None
+    if balance is not None and not payload["appraisals"]["count"]:
+        valuation = _fingerprint(
+            {
+                "version": "calculated-metal/1",
+                "workspace": workspace_id,
+                "loan": loan_id,
+                "license": loan["license_id"],
+                "recorded_policy": loan["policy_snapshot_id"],
+                "items": [item[:-1] for item in payload["items"]],
+                **{
+                    key: payload.get(key)
+                    for key in ("collateral_corrections", "policies", "rates")
+                },
+            }
+        )
+    return RiskSourceFingerprints(_fingerprint(payload), valuation)

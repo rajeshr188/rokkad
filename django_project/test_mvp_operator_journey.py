@@ -916,7 +916,11 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             user=member, company=self.workspace, role=self.member_role
         )
         self.client.force_login(member)
-        member_page = self._get(url + "?section=full")
+        member_home = self._get(url)
+        self.assertEqual(member_home.context["dashboard_view"], "home")
+        self.assertContains(member_home, "Find a borrower or loan")
+        self.assertNotContains(member_home, "QUEUE-000")
+        member_page = self._get(url + "?view=today&section=full")
         self.assertContains(member_page, "QUEUE-000")
         self.assertNotContains(member_page, "Financial health")
         member_health = self._get(url + "?view=risk&section=full")

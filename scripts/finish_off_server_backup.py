@@ -60,6 +60,7 @@ def head_fingerprint(client, key, size):
 
 def plan_remote(client, config, now):
     records = []
+    listed = {}
     recipient_hash = hashlib.sha256(config["recipient"].encode()).hexdigest()
     expression = re.compile(
         re.escape(p.PREFIX)
@@ -70,6 +71,7 @@ def plan_remote(client, config, now):
     ):
         for entry in page.get("Contents", []):
             key = entry["Key"]
+            listed[key] = entry
             if not key.endswith("/complete.json"):
                 continue  # Orphans and unknown objects have no expiry authority.
             match = expression.fullmatch(key)
@@ -127,10 +129,24 @@ def plan_remote(client, config, now):
         if first <= row["stamp"].date() <= now.date():
             daily[row["stamp"].date()] = row["key"]
     retained.update(daily.values())
+    artifact_expression = re.compile(
+        re.escape(p.PREFIX)
+        + r"\d{8}T\d{6}Z/[0-9a-f]{64}/[0-9a-f]{64}/[0-9a-f]{64}/"
+        + r"[0-9a-f]{32}\.tar\.age\Z"
+    )
+    orphans = [
+        {"key": key, "bytes": entry.get("Size")}
+        for key, entry in listed.items()
+        if artifact_expression.fullmatch(key)
+        and key.rsplit("/", 1)[0] + "/complete.json" not in listed
+    ]
+    if any(type(row["bytes"]) is not int or row["bytes"] <= 0 for row in orphans):
+        raise ValueError("Incomplete operational upload lacks bounded metadata")
     return {
         "records": records,
         "retained": retained,
         "removed": [row for row in records if row["key"] not in retained],
+        "orphans": orphans,
     }
 
 
@@ -285,6 +301,8 @@ def main():
             "remote_total": len(remote["records"]),
             "remote_retained": len(remote["retained"]),
             "remote_expired": len(remote["removed"]),
+            "remote_orphan_objects": len(remote["orphans"]),
+            "remote_orphan_bytes": sum(row["bytes"] for row in remote["orphans"]),
             "local_total": len(local_plan["copies"]),
             "local_retained": len(local_plan["retained"]),
             "local_uncovered_protected": len(local_plan["uncovered"]),
@@ -306,6 +324,7 @@ def main():
                         **report,
                         "phase": "validated",
                         "remote_expiry_keys": [row["key"] for row in remote["removed"]],
+                        "remote_orphan_keys": [row["key"] for row in remote["orphans"]],
                         "local_expiry_names": [
                             path.name for path in local_plan["removed"]
                         ],

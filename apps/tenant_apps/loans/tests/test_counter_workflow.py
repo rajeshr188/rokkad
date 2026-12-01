@@ -104,15 +104,17 @@ class CounterAmountTests(native.MonitoringPresentationTests):
         self.start_active_trial()
         client = self.make_workspace_client()
         client.force_login(self.actor)
+        filters = "?borrower=1&state=ACTIVE&page=2"
         origin = (
-            reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
-            + "?borrower=1&state=ACTIVE&page=2"
+            reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug]) + filters
         )
         url = reverse(
             "workspace_loans:pawn_loan_detail", args=[self.tenant.slug, self.loan.pk]
         )
         response = client.get(url, {"return_to": origin})
-        self.assertContains(response, 'href="' + escape(origin) + '"')
+        canonical_list = reverse("workspace_slug_loan_list", args=[self.tenant.slug])
+        expected = canonical_list + filters
+        self.assertContains(response, 'href="' + escape(expected) + '"')
         self.assertContains(response, "return_to=")
 
 

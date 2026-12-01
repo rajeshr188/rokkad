@@ -18,7 +18,7 @@ of contents or older section text alone.
 
 ### Pilot operating evidence
 
-- Compare the current ticket and release memo with applicable Form F and H
+- Compare the current ticket and Form H printout with applicable Form F and H
   requirements. Confirm the actual English/Tamil ticket, routing for signing
   and delivery, and a physical sample. Review whether the native ticket's
   borrower address, licensed premises and item particulars need supplementation
@@ -57,7 +57,7 @@ applicable stamping with the qualified reviewer.
 | Particular | Evidence and fallback |
 | --- | --- |
 | Date | Use the linked payment's business date for cash received and the release's recorded effective date for handover. Confirm the date called for on the operative receipt. |
-| Person paying | Use the saved payer on a matching payment. Ask for the original receipt when the payer is missing. The borrower and collector identify separate roles. |
+| Person paying | Use the saved payer on a matching payment. If the payer is unrecorded, verify the identity from the original payment evidence before completing the blank field. The borrower and collector identify separate roles. |
 | Pledge identity | Use the printed loan number from the original ticket and its licence and register context. Use the release number to find the supporting handover. |
 | Principal, interest and total | Use confirmed payment allocations and check other receipts for the same pledge. Settlement figures alone are insufficient for an unconfirmed paper collection, void or corrected mistaken closure. |
 | Signature, stamping and delivery | Obtain the actual signature and follow the applicable branch procedure. A printable copy or saved release record supplies evidence for review. |
@@ -68,15 +68,16 @@ counter layout uses the loan's licence identity, the release number and the
 original pledge number and date. Matching settlement evidence supplies the
 confirmed amounts. Unavailable particulars are left for staff to complete
 from supporting receipts. Both signature spaces are left for signing on paper.
+Eligible rows on a bulk release batch also have a **Print Form H** action.
 
 From **Releases → Release detail**, the records section links directly to the
 existing payment receipt when the saved reference, Workspace, loan,
 business date and amounts match a recorded payment. A zero-settlement
 current-state release directs staff to earlier receipts. Paper and corrected
 releases direct staff to the original evidence. Existing issued memo files
-remain retrievable. The generated memo’s document field and report link use
-the release memo label. The prescribed receipt and physical operating
-steps still need review.
+remain retrievable through their saved links. The current release reports
+offer **Print Form H** on eligible rows. The prescribed receipt and physical
+operating steps still need review.
 
 ### Cashbook and return rehearsal
 
@@ -115,7 +116,7 @@ auction remittance dates, with disposal dates and netting retained separately.
 | Opening cash | 1,000 | | | Prior close count |
 | New pledge principal paid in full | | 500 | | Ticket and payout confirmation |
 | Part-payment, principal | | | 100 in | Payment receipt and bank credit |
-| Redemption, principal | 400 | | | Settlement receipt and release memo |
+| Redemption, principal | 400 | | | Settlement receipt and release record |
 | Non-loan expense | | 20 | | Expense voucher |
 | Expected closing cash | **880** | | | 1,000 + 400 − 500 − 20 |
 | Counted closing cash | **880** | | | Fictional count, difference zero |
@@ -156,16 +157,27 @@ retention procedures remain review items.
 
 ## Phase 2 fee and rate review
 
-The Tamil Nadu Gazette records commencement of the 2025 Money Lending
-Entities Act and Rules on 19 November 2025. Section 3(h), Explanation (i)
+The commencement notification, G.O. Ms. No. 580, Home (Police-XIII),
+appoints 19 November 2025 for the 2025 Money Lending Entities Act. The
+Rules were published the same day. Section 3(h), Explanation (i)
 excludes business regulated under the 1943 Pawnbrokers Act from the
 definition of money lending activity. Apply this distinction to the activity
 conducted under the pawn licence and confirm coverage separately for a mixed
 business. The household-loan security thresholds in the 2025 Rules therefore
 do not supply pawn-product limits for the excluded activity.
 [Act 40 of 2025](https://www.tnmoneylending.tn.gov.in/sites/default/files/2026-03/Money-Lending-Act-265_Ex_IV_2_2025.pdf),
+[Commencement notification](https://stationeryprinting.tn.gov.in/extraordinary/2025/760_Ex_II_2_2025.pdf),
 [2025 Rules](https://www.stationeryprinting.tn.gov.in/extraordinary/2025/761_Ex_III_1a_2025.pdf),
 [4 August 2026 Gazette order](https://www.stationeryprinting.tn.gov.in/extraordinary/2026/339_Ex_II_2_2026.pdf).
+
+For review of mixed businesses, the Gazette index identifies G.O. Ms. No.
+103, Home (Police-XIII), dated 27 February 2026, as the portal notification
+under the 2025 Act. The August order changes the period in the proviso to
+§5(1) for entities already functioning at commencement. Keep that portal
+and registration evidence under the 2025 Act when reviewing the pawnbroker's
+separate licence, cashbook and return procedure.
+[February Gazette index](https://www.stationeryprinting.tn.gov.in/extra_ordinary_lists.php?id=MjAyNg%3D%3D),
+[August order](https://www.stationeryprinting.tn.gov.in/extraordinary/2026/339_Ex_II_2_2026.pdf).
 
 The 1979 amendment makes the notified State rate the limit under §6(1).
 The 1992 amendment changes the constraint on how the State fixes that rate.
@@ -185,6 +197,14 @@ separate commencement notification required by §1(2). The applicable
 commencement instrument and current official Rule 5 amounts and conditions
 have yet to be verified.
 [India Code scan, §§6 and 15 and Act 1 of 1994](https://www.indiacode.nic.in/bitstream/123456789/20521/1/1943tn23.pdf).
+
+For the Gazette search, use both the short title, *Tamil Nadu Pawnbrokers
+(Amendment) Act, 1993*, and the enactment number, Tamil Nadu Act 1 of 1994.
+The published Act is in Extraordinary Gazette No. 17, Part IV, Section 2,
+dated 10 January 1994. Its §1(2) calls for a separate appointment of the
+commencement date. The review needs the notification number, appointed
+date, and the provisions it covers.
+[Gazette text appended to the India Code scan](https://www.indiacode.nic.in/bitstream/123456789/20521/1/1943tn23.pdf).
 
 Current New Loan can show a net payout after deductions and saves those
 deductions. Current renewal also calculates settlement net of the

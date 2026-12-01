@@ -401,6 +401,13 @@ class StatutoryNoticeTests(WorkspaceTestCase):
             "workspace_loans:auctioneer_handovers", args=[self.tenant.slug]
         )
         self.assertContains(guide, "Prescribed-document coverage")
+        self.assertContains(guide, "Print Form H")
+        self.assertContains(guide, "Print second reminder")
+        self.assertContains(guide, "Notice and readiness")
+        releases_url = reverse(
+            "workspace_loans:pawn_release_list", args=[self.tenant.slug]
+        )
+        self.assertContains(guide, f'href="{releases_url}"')
         self.assertContains(guide, f'href="{reports_url}?section=cash_daybook"')
         self.assertContains(guide, f'href="{reports_url}?section=monthly_business"')
         self.assertContains(guide, "Review surplus")

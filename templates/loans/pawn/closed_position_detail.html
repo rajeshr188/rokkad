@@ -1,8 +1,13 @@
 {% extends "base_tenant.html" %}
-{% load loans_display counter_navigation %}
+{% load loans_display counter_navigation i18n %}
 {% block title %}{{ loan.loan_number }}{% endblock %}
 {% block workspace_content %}
-<a href="{% counter_back %}">&larr; {% counter_back_label 'Loans' %}</a>
+{% counter_loan_list as back_url %}
+{% if back_url %}
+  <a href="{{ back_url }}">&larr; {% translate "Back to results" %}</a>
+{% else %}
+  <a href="{% url 'workspace_slug_loan_list' request.workspace.slug %}">&larr; {% translate "Back to loans" %}</a>
+{% endif %}
 <h1 class="h3 mt-3">{{ loan.loan_number }}</h1>
 <p><a href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?borrower={{ loan.borrower_id }}">{{ loan.borrower.display_name }}</a> &middot; {{ loan.license.license_number }} / {{ loan.series.pawn_display_name }}</p>
 <section class="alert alert-success">

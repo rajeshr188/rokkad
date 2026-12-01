@@ -7,6 +7,105 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Reuse of calculated collateral values (1 December 2026)
+
+Saved monitoring reuses a usable calculated metal value on an accepted
+current-state loan when its collateral, rate and policy evidence still
+matches. A repayment or a new day can update the balance, overdue
+classification and LTV without repeating the valuation. A changed pledge,
+applicable price or policy, an elapsed evidence deadline, or expired
+freshness sends the loan through ordinary valuation. Appraisal-dependent
+loans retain their existing calculation path.
+
+The local one-loan repeat-refresh measurement went from 51 to 43 SQL
+queries and from 101.8 to 81.7 ms median. Regression checks covered LTV
+and provenance parity, repayment, scheduled quote activation, changed
+weight and stale rates. This is per-assessment evidence. A full-stack
+Nanode rehearsal still needs to cover concurrent counter, report and
+backup work. The existing worker and scheduling are retained.
+See the [valuation reuse decision](adr/2026-12-01-reuse-calculated-monitoring-valuation.md).
+
+## Live rate impact preview (1 December 2026)
+
+Monitoring and Loan health now link to Live rate impact. It uses the
+latest workspace buying prices and today's accepted balances, with
+optional gold and silver trial prices. The comparison shows collateral
+value and LTV by loan and filters loans moving to higher or lower
+monitoring bands. It counts appraisal-based and unavailable loans
+separately and does not write rates, snapshots or alerts. The existing
+worker still maintains saved monitoring.
+
+The implemented selector compared 5,000 synthetic active loans in five
+queries with a warm local median of 0.414 seconds. This measurement
+excludes page rendering and uses one calculated-valuation licence.
+Local HTTP tests verified canonical LTV parity, threshold crossing,
+case exclusions, read-only behavior and workspace access. The port 8017
+browser check passed at phone width with HTMX and at desktop width with
+JavaScript disabled.
+
+## Live monitoring investigation (1 December 2026)
+
+A disposable single-workspace benchmark uses 5,000 active current-state
+loans with calculated gold valuation. One loan is created through normal
+origination. The other rows copy its accepted balance, collateral and
+starting assessment for load measurement. The first local run saved a new
+quote and made all 5,000 snapshots due in 1.89 seconds. A read-only
+projection over the same accepted balances and pledge weights took a warm
+median of 0.63 seconds. A real principal payment on the seed loan took
+0.14 seconds while the background refresh was starting. This measures
+service operations on fictional data with a single collateral/policy
+profile. It does not establish browser latency or support for appraisals.
+The full Windows run saved all 5,000 assessments at the new value in
+15 minutes 39 seconds with application CPU pacing. Its final harness
+assertion confused principal with total exposure. The concurrent payment
+left 499 principal and 10 interest, and a targeted rerun verified the
+snapshot against the canonical total exposure.
+
+On cached source d7292de3, with the application container capped at
+0.35 CPU and 512 MiB and PostgreSQL in a separate disposable container,
+the corresponding operations took 0.98 seconds to save and invalidate,
+2.16 seconds for the warm median read-only projection, and 0.12 seconds
+for the concurrent payment. The probe groups background work in passes
+of 100 and measures calculation and persistence without the production
+polling pauses. It saved all 5,000 assessments in 15 minutes 45 seconds
+and verified their updated collateral value before hitting the same
+principal-versus-exposure assertion. An independent query during the run
+found the paid loan's saved exposure was 509, matching its accepted
+499 principal and 10 interest. The corrected 40-loan verification passed.
+
+The proposed live review uses the latest confirmed buying rate or a
+user-entered scenario rate and today's accepted balances. It can calculate
+collateral value and LTV in batches and show which covered loans cross
+their monitoring thresholds without waiting for the saved assessments.
+The worker remains responsible for durable assessments, risk transitions
+and alerts. Keep separate counts for appraisal-based loans and loans with
+insufficient usable inputs. Use the same custody, freshness, scope and
+rounding rules as normal monitoring before exposing portfolio-wide results.
+
+## Counter Home and pilot verification (30 November 2026)
+
+Home now opens with borrower and loan search, New loan, Release pledge and
+links to the due and overdue worklists. The full queues, business overview,
+loan health and portfolio metrics load on selection. With 500 synthetic
+active loans, the local median was 53 SQL queries and 58 ms for Home.
+The previous owner and staff landing routes, including their deferred
+sections, took 102 queries and 239 ms and 96 queries and 184 ms respectively.
+
+The combined local regression check covered Form E, statutory notices,
+directory actions, dashboard views, ticket printing and the mobile and
+desktop payment-to-release journey with Form H. The dashboard browser
+check passed on rerun after narrowing its locator to the Home worklists.
+Port 8017 serves this working checkout and the isolated review database.
+The restored Form E selection returned a valid PDF and portfolio navigation
+and the borrower treemap passed desktop and phone checks.
+
+For this candidate the isolated preview contains fictional loans and a JCL
+workspace with no active loans. Populated isolated copies of JCL, JSK and
+Lakshmi are still needed for workspace-specific verification. The pilot
+review still needs an observed operator session, physical print and paper
+reconciliation evidence, and a matched database and private-media restore.
+See the [operator and recovery rehearsal records](plans/commercial-readiness.md#operator-rehearsal-record).
+
 ## Pawn product simplification (29 November 2026)
 
 The [simplification roadmap](plans/pawn-product-simplification.md) is active.
@@ -21,6 +120,17 @@ Form E source notes now distinguish confirmed net payout and deductions
 from original principal, flag unconfirmed earlier cash and report net
 renewal top-ups. Twenty-two PostgreSQL tests passed for the pledge book,
 cross-report cash reconciliation, and saved reprint preservation.
+
+Portfolio metrics is linked from Home and Collateral and loads only when
+opened. It groups held pure weight by metal, uses accepted current-state
+principal and matching pure grams for single-metal ratios, and groups
+current monitoring assessments into clickable LTV bands. Licence and
+series filters apply to both inventory and portfolio reads. The Collateral
+list also shows held-weight subtotals across the current filtered results.
+The Borrowers view loads a separate active-loan count by borrower on demand.
+Its treemap sizes tiles by the number of active pawn loans and links to
+the filtered loan directory. Licence and series filters apply to the chart
+and its links. A list view presents the same borrowers.
 
 The loan cash daybook provides period reconciliation for one selected
 licence and date range, with advances, receipt allocations and renewal
@@ -58,6 +168,38 @@ coverage, local HTTPS, forced RLS and approximately 12.1 GiB of usable disk
 space. The backup pipeline now has one local selection step, based on retained
 off-server coverage, with local expiry sizes reported. The proposed journal
 cap is 512 MiB, with earlier required evidence subject to verified custody.
+The release suite passed 108 checks on its first run. Seven owner journeys
+passed on rerun after their assertions were updated for Form H and verified
+that saved release memos remain readable. The preflight did not change the
+production runtime or retention policy.
+PR #65 reached full hosted verification at `1ffe2275`. The annual pricing
+disclosure and collateral-focus test fixes passed locally. The loan-suite
+follow-up also verified the Hindi monitoring labels and the bounded
+pledge-book correction query. The first hosted run identified these changes
+before any production switch.
+The corrected candidate `d7292de3` passed hosted run `46405548558`. PR #65
+merged at `5a5c2030` with the tested source tree. The primary checkout is on
+`main`. The staged runtime passed verification on the production host and
+owner-key recovery from off-server storage. The isolated production backup
+upgraded to Loans `0133` and returned to `0131` with seven matching lending
+fingerprints and 18 authenticated page checks across JCL, JSK and Lakshmi.
+The first live attempt rolled back before reopening after an unnecessary
+blanket grant failed on an existing historical table. Public traffic
+returned to the prior source and schema. The retry used the verified
+existing grants and deployed in 236 seconds. Production now serves
+`d7292de3` with Loans `0133` and three matching readers. Before reopening,
+all 18 authenticated routes and three retained PDF checks passed across
+JCL, JSK and Lakshmi. Public HTTPS returned 200 after reopening.
+Post-switch backup `20261130T114316Z` completed under the installed policy.
+The timer is active, backup health is `OK`, and the read-only host check
+verified 169 forced-RLS tables under the restricted runtime role. The
+retention operator follow-up preserves incomplete-upload reporting and
+passed 20 Linux tests. Applying that operator and archiving the current
+journals for the proposed 512 MiB cap remain pending.
+Production cleanup reclaimed approximately 331 MiB by removing two redundant
+encrypted runtime downloads after full-byte verification against protected
+off-server originals. The current and rollback images, database recovery
+points, journal files and reader processes remain in place.
 
 Current-state onboarding now has four setup stages. It puts lending
 defaults and repayment type together, links directly to adding the first
