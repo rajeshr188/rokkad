@@ -59,18 +59,21 @@ consolidation branch.
 
 Git tree counts use the same paths for the baseline and the candidate.
 
-| Measure | Baseline `26d75854` | Candidate `b87787e2` |
-| --- | ---: | ---: |
-| Files under `docs/` | 1,368 | 1,368 |
-| Files under `apps/tenant_apps/loans/` | 881 | 882 |
-| Loans Python files outside `tests/` and `migrations/` | 483 | 483 |
-| HTML files under `templates/loans/` | 236 | 236 |
-| Loans migration Python files including `__init__.py` | 137 | 137 |
+| Measure | Local baseline `26d75854` | GitHub base `8ed35099` | Review `0474d2b9` |
+| --- | ---: | ---: | ---: |
+| Files under `docs/` | 1,368 | 1,366 | 1,366 |
+| Files under `apps/tenant_apps/loans/` | 881 | 881 | 882 |
+| Loans Python files outside `tests/` and `migrations/` | 483 | 483 | 483 |
+| HTML files under `templates/loans/` | 236 | 236 | 236 |
+| Loans migration Python files including `__init__.py` | 137 | 137 | 137 |
+| Loans source files referencing `current_state_lending_enabled` | 25 | 25 | 22 |
 
-The sole added file is the current lending settings validation test. The
-candidate consolidates callers within existing files. It still has 25 Loans
-source files referencing `current_state_lending_enabled`, so the footprint and
-remaining rollout dependencies do not support raising the maintainability score.
+The sole added Loans file is the current lending settings validation test.
+The review diff under `apps/` and `templates/` adds 4,889 lines and removes
+1,733 across 98 files, including tests. Python dependency manifests and lockfiles
+have no diff against the GitHub base. Three fewer Loans source files reference
+the rollout helper. The remaining callers and net source growth keep the
+maintainability score at its previous level.
 
 ### Candidate schema verification
 
