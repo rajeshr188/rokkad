@@ -3039,6 +3039,153 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertContains(page, loan.loan_number)
             self.assertContains(page, "Recorded balance at maturity")
 
+    def test_saved_monitoring_reuses_metal_value_with_new_balance_until_evidence_changes(
+        self,
+    ):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from django.utils import timezone
+
+        from apps.tenant_apps.loans.services import risk_snapshots
+        from apps.tenant_apps.rates.models import Rate
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        previous = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+        self.assertEqual(previous.collateral_value, Decimal("3000"))
+        self.assertIn("valuation_source", previous.source_provenance)
+
+        now = (timezone.localtime() + timedelta(days=1)).replace(
+            hour=9, minute=0, second=0, microsecond=0
+        )
+        with (
+            patch("django.utils.timezone.now", return_value=now),
+            patch.object(
+                risk_snapshots,
+                "get_pawn_loan_collateral_valuation",
+                wraps=risk_snapshots.get_pawn_loan_collateral_valuation,
+            ) as revalue,
+        ):
+            day = timezone.localdate()
+            record_current_state_payment(
+                loan.pk,
+                actor=self.actor,
+                payment_date=day,
+                principal_paid=100,
+                expected_revision=loan.current_balance.revision,
+            )
+            with CaptureQueriesContext(connection) as reuse_queries:
+                refreshed = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
+            revalue.assert_not_called()
+            self.assertEqual(refreshed.as_of_date, day)
+            self.assertEqual(refreshed.collateral_value, previous.collateral_value)
+            self.assertNotEqual(refreshed.exposure, previous.exposure)
+            self.assertEqual(
+                refreshed.source_provenance["evidence"],
+                previous.source_provenance["evidence"],
+            )
+            with (
+                patch.object(risk_snapshots, "reusable_metal_valuation", return_value=None),
+                CaptureQueriesContext(connection) as full_queries,
+            ):
+                recalculated = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
+            self.assertLess(len(reuse_queries), len(full_queries))
+            self.assertEqual(
+                refreshed.assessment_fingerprint, recalculated.assessment_fingerprint
+            )
+            self.assertEqual(refreshed.source_provenance, recalculated.source_provenance)
+            revalue.reset_mock()
+            quote = Rate.objects.create(
+                rate_source=self.source,
+                buying_rate=2500,
+                selling_rate=2600,
+            )
+            repriced = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
+            revalue.assert_called_once()
+            self.assertEqual(repriced.collateral_value, Decimal("2500"))
+            self.assertEqual(repriced.source_provenance["valuation_rate_ids"], [quote.pk])
+
+            next_at = now + timedelta(hours=1)
+            with patch(
+                "django.utils.timezone.now", return_value=now - timedelta(minutes=1)
+            ):
+                scheduled = Rate.objects.create(
+                    rate_source=self.source,
+                    buying_rate=2200,
+                    selling_rate=2300,
+                    effective_at=next_at,
+                )
+            before_change = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
+            self.assertEqual(before_change.collateral_value, Decimal("2500"))
+            self.assertEqual(before_change.refresh_due_at, next_at)
+
+        with patch("django.utils.timezone.now", return_value=next_at):
+            changed = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
+            self.assertEqual(changed.collateral_value, Decimal("2200"))
+            self.assertEqual(
+                changed.source_provenance["valuation_rate_ids"], [scheduled.pk]
+            )
+            PawnCollateralItem.objects.filter(loan=loan).update(net_weight=Decimal("0.5"))
+            corrected = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
+            self.assertEqual(corrected.collateral_value, Decimal("1100"))
+
+        then = now + timedelta(days=self.policy.rate_freshness_days + 1)
+        with patch("django.utils.timezone.now", return_value=then):
+            expired = refresh_loan_risk_snapshot(loan.pk, as_of_date=timezone.localdate())
+        self.assertIsNone(expired.collateral_value)
+        self.assertIn("STALE_RATE", expired.source_provenance["coverage"]["blockers"])
+
+    def test_live_rate_impact_compares_before_snapshot_and_excludes_unusable_loans(self):
+        from django.contrib.auth import get_user_model
+
+        from apps.tenant_apps.loans.selectors.collateral_valuation import (
+            get_pawn_loan_collateral_valuation,
+        )
+        from apps.tenant_apps.rates.models import Rate
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        missing = originate_current_state_loan(self.command(), actor=self.actor)
+        PawnCollateralItem.objects.filter(loan=missing).update(metal="SILVER")
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        slug = self.tenant.slug
+        url = reverse("workspace_loans:live_rate_impact", args=[slug])
+        overdue = client.get(reverse("workspace_loans:overdue_payments", args=[slug]))
+        self.assertContains(overdue, f'href="{url}"')
+        rates_before = list(Rate.objects.values_list("pk", "buying_rate"))
+        snapshots_before = list(LoanRiskSnapshot.objects.values())
+        canonical = get_pawn_loan_collateral_valuation(
+            loan.pk,
+            as_of_date=self.today,
+            _exposure=get_current_loan_position(loan.pk, as_of_date=self.today).exposure,
+        )
+
+        page = client.get(url, {"gold": "625", "band": "higher"})
+        self.assertContains(page, "Live rate impact")
+        self.assertContains(page, "Higher band")
+        self.assertContains(page, loan.loan_number)
+        self.assertNotContains(page, missing.loan_number)
+        self.assertEqual(page.context["active_count"], 3)
+        self.assertEqual(page.context["impact"].appraisal_count, 1)
+        self.assertEqual(page.context["impact"].unavailable_count, 1)
+        self.assertEqual(page.context["higher_count"], 1)
+        row = page.context["page"][0]
+        self.assertEqual(row.current_value, canonical.eligible_collateral_value)
+        self.assertEqual(row.current_ltv, canonical.ltv.ltv_ratio)
+        self.assertEqual(row.trial_ltv, Decimal("0.8"))
+        self.assertEqual(row.trial_band_label, "Warning")
+        self.assertEqual(list(Rate.objects.values_list("pk", "buying_rate")), rates_before)
+        self.assertEqual(list(LoanRiskSnapshot.objects.values()), snapshots_before)
+        self.assertContains(client.get(url, {"gold": "0"}), "greater than or equal to")
+        self.assertEqual(client.post(url, {"gold": "625"}).status_code, 405)
+
+        outsider = get_user_model().objects.create_user(username="rate-impact-outsider")
+        client.force_login(outsider)
+        self.assertRedirects(
+            client.get(url), reverse("workspace_selector"), fetch_redirect_response=False
+        )
+
     def test_borrower_treemap_counts_active_loans_and_preserves_scope(self):
         self.start_active_trial()
         command = self.command()

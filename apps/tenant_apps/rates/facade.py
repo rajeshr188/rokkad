@@ -55,14 +55,15 @@ def _matching_quotes(*, currency, purity):
     )
 
 
-def get_current_workspace_quotes():
+def get_current_workspace_quotes(*, as_of=None):
     """Read the latest effective lending reference quote for each supported metal."""
     from django.utils import timezone
 
     quotes = (
         _matching_quotes(currency="INR", purity="24k")
         .filter(
-            metal__in=COMMODITY_TO_RATE_METAL.values(), effective_at__lte=timezone.now()
+            metal__in=COMMODITY_TO_RATE_METAL.values(),
+            effective_at__lte=as_of if as_of is not None else timezone.now(),
         )
         .order_by("metal", "-effective_at", "-timestamp", "-pk")
         .distinct("metal")

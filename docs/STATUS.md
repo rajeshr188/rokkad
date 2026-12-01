@@ -7,6 +7,81 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Reuse of calculated collateral values (1 December 2026)
+
+Saved monitoring reuses a usable calculated metal value on an accepted
+current-state loan when its collateral, rate and policy evidence still
+matches. A repayment or a new day can update the balance, overdue
+classification and LTV without repeating the valuation. A changed pledge,
+applicable price or policy, an elapsed evidence deadline, or expired
+freshness sends the loan through ordinary valuation. Appraisal-dependent
+loans retain their existing calculation path.
+
+The local one-loan repeat-refresh measurement went from 51 to 43 SQL
+queries and from 101.8 to 81.7 ms median. Regression checks covered LTV
+and provenance parity, repayment, scheduled quote activation, changed
+weight and stale rates. This is per-assessment evidence. A full-stack
+Nanode rehearsal still needs to cover concurrent counter, report and
+backup work. The existing worker and scheduling are retained.
+See the [valuation reuse decision](adr/2026-12-01-reuse-calculated-monitoring-valuation.md).
+
+## Live rate impact preview (1 December 2026)
+
+Monitoring and Loan health now link to Live rate impact. It uses the
+latest workspace buying prices and today's accepted balances, with
+optional gold and silver trial prices. The comparison shows collateral
+value and LTV by loan and filters loans moving to higher or lower
+monitoring bands. It counts appraisal-based and unavailable loans
+separately and does not write rates, snapshots or alerts. The existing
+worker still maintains saved monitoring.
+
+The implemented selector compared 5,000 synthetic active loans in five
+queries with a warm local median of 0.414 seconds. This measurement
+excludes page rendering and uses one calculated-valuation licence.
+Local HTTP tests verified canonical LTV parity, threshold crossing,
+case exclusions, read-only behavior and workspace access. The port 8017
+browser check passed at phone width with HTMX and at desktop width with
+JavaScript disabled.
+
+## Live monitoring investigation (1 December 2026)
+
+A disposable single-workspace benchmark uses 5,000 active current-state
+loans with calculated gold valuation. One loan is created through normal
+origination. The other rows copy its accepted balance, collateral and
+starting assessment for load measurement. The first local run saved a new
+quote and made all 5,000 snapshots due in 1.89 seconds. A read-only
+projection over the same accepted balances and pledge weights took a warm
+median of 0.63 seconds. A real principal payment on the seed loan took
+0.14 seconds while the background refresh was starting. This measures
+service operations on fictional data with a single collateral/policy
+profile. It does not establish browser latency or support for appraisals.
+The full Windows run saved all 5,000 assessments at the new value in
+15 minutes 39 seconds with application CPU pacing. Its final harness
+assertion confused principal with total exposure. The concurrent payment
+left 499 principal and 10 interest, and a targeted rerun verified the
+snapshot against the canonical total exposure.
+
+On cached source d7292de3, with the application container capped at
+0.35 CPU and 512 MiB and PostgreSQL in a separate disposable container,
+the corresponding operations took 0.98 seconds to save and invalidate,
+2.16 seconds for the warm median read-only projection, and 0.12 seconds
+for the concurrent payment. The probe groups background work in passes
+of 100 and measures calculation and persistence without the production
+polling pauses. It saved all 5,000 assessments in 15 minutes 45 seconds
+and verified their updated collateral value before hitting the same
+principal-versus-exposure assertion. An independent query during the run
+found the paid loan's saved exposure was 509, matching its accepted
+499 principal and 10 interest. The corrected 40-loan verification passed.
+
+The proposed live review uses the latest confirmed buying rate or a
+user-entered scenario rate and today's accepted balances. It can calculate
+collateral value and LTV in batches and show which covered loans cross
+their monitoring thresholds without waiting for the saved assessments.
+The worker remains responsible for durable assessments, risk transitions
+and alerts. Keep separate counts for appraisal-based loans and loans with
+insufficient usable inputs. Use the same custody, freshness, scope and
+rounding rules as normal monitoring before exposing portfolio-wide results.
+
 ## Counter Home and pilot verification (30 November 2026)
 
 Home now opens with borrower and loan search, New loan, Release pledge and

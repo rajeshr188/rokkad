@@ -51,6 +51,7 @@ from apps.tenant_apps.loans.web.origination import (
     borrower_outstanding,
 )
 from apps.tenant_apps.loans.web.counter_work import overdue_payments
+from apps.tenant_apps.loans.web.rate_impact import live_rate_impact
 from apps.tenant_apps.loans.web import statutory_notices
 from apps.tenant_apps.loans.web.loan_collateral_label import loan_collateral_label
 from apps.tenant_apps.loans.web import pledge_book
@@ -232,6 +233,7 @@ urlpatterns = [
         name="statutory_auction_evidence",
     ),
     path("overdue-payments/", overdue_payments, name="overdue_payments"),
+    path("monitoring/rate-impact/", live_rate_impact, name="live_rate_impact"),
     path("setup/loan-entry/", origination_settings, name="origination_settings"),
     path(
         "record-closed-position/",

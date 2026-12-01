@@ -7,6 +7,22 @@ tags: [loans, monitoring, operations]
 
 # Review loan health and change monitoring limits
 
+## Compare live buying prices
+
+Open **Monitoring → Live rate impact** to compare collateral value and LTV
+for active loans with accepted current balances and calculated metal valuation.
+The first view uses the latest recorded buying prices. Enter a trial gold or
+silver price per gram and select **Compare**. Leave either price blank to
+keep the latest price for that metal. Use **Show loans** to isolate loans
+that move to a higher or lower LTV band, then open a loan for details.
+
+The comparison uses the recorded balance and the effective monitoring policy
+for each licence. It includes a loan only when all collateral has eligible
+custody and fresh reference prices under that policy. Appraisal-based and
+lower-of valuations are counted separately. Loans without usable inputs are
+counted as unavailable. Trials leave rates, saved assessments and alerts
+untouched. Saved Loan health continues to use its background assessments.
+
 ## Update daily buying prices
 
 Select **Update prices** in the buying-price strip at the top of the Workspace.

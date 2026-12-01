@@ -85,6 +85,12 @@ class PawnLoanCollateralValuation:
         return self.original_valuation_method.replace("_", " ").capitalize()
 
 
+def calculated_monitoring_metal_value(item, buying_rate, quantum):
+    return (buying_rate * item.net_weight * item.purity_percentage / Decimal("100")).quantize(
+        quantum, rounding=ROUND_DOWN
+    )
+
+
 def get_pawn_loan_collateral_observation(loan_id, *, as_of_date, evidence_at=None, _inputs=None):
     """Read current collateral evidence independently of debt or original approval."""
     now = timezone.now()
@@ -144,7 +150,7 @@ def get_pawn_loan_collateral_observation(loan_id, *, as_of_date, evidence_at=Non
         lookup = rates[item.metal]
         calculated = None
         if lookup.status == RATE_FOUND and lookup.rate.buying_rate.is_finite() and lookup.rate.buying_rate > 0:
-            calculated = (lookup.rate.buying_rate * item.net_weight * item.purity_percentage / Decimal("100")).quantize(quantum, rounding=ROUND_DOWN)
+            calculated = calculated_monitoring_metal_value(item, lookup.rate.buying_rate, quantum)
         appraisal = appraisals.get(item.pk)
         if appraisal and appraisal.version <= invalidated.get(item.pk, -1):
             if method != ValuationMethod.CALCULATED_METAL_VALUE:
