@@ -921,12 +921,14 @@ attachments. Auction sale, dated remittance, custody and evidence rows
 matched too. The runner and logs are in the same ignored integration
 evidence folder as the Chromium run.
 
-Recovery of the candidate against a matching production-shaped database
-and private-media pair remains open. Owner review of sample prints,
-calculations and counter journeys and qualified statutory review remain
-open. Seven retained registers still require comparison against the paper
-books. The earlier accepted release and its recovery verification have a
-separate [release record](../STATUS.md#pawn-mvp-closeout-28-november-2026).
+The JCL pilot completed a matched production database and private-media
+rehearsal at checkpoint `20261202T024501Z`. A restricted reader verified
+13,083 restored media references. Every cold-restored file matched the
+archive, and all 987 saved document hashes matched. See the
+[recovery result](../STATUS.md#jcl-paired-recovery-rehearsal-2-december-2026).
+Owner review of sample prints, calculations and counter journeys, qualified
+statutory review and comparison of seven retained registers with their paper
+books remain open.
 
 The local receipt for post-switch recovery point `20261128T121915Z`
 lists the encrypted database and runtime archives. The inspected local
