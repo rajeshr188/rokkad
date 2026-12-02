@@ -9,6 +9,7 @@ from uuid import uuid4
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, connections, transaction
 from django.test import TransactionTestCase, override_settings
+from django.utils import timezone
 
 from apps.orgs.models import Company, Membership, Role
 from apps.tenancy.context import workspace_context
@@ -565,6 +566,49 @@ class NumberingConcurrencyTests(TransactionTestCase):
             self.assertEqual(third.sequence_number, 3)
             sequence.refresh_from_db()
             self.assertEqual(sequence.next_number, 3)
+
+    def test_forward_cutoff_previews_retained_tickets_without_reassigning_them(self):
+        import json
+        from io import StringIO
+
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        issue, _ = self.current_issue_calls()
+        with workspace_context(self.tenant.pk):
+            loan, _ = issue()
+            sequence = m.LoanNumberSequence.objects.get(
+                series=self.series, document_kind="PAWN_LOAN"
+            )
+        scope = (
+            "--workspace-id",
+            str(self.tenant.pk),
+            "--series-id",
+            str(self.series.pk),
+            "--forward-cutoff",
+            timezone.localdate().isoformat(),
+        )
+        output = StringIO()
+        call_command(
+            "reconcile_pawn_ticket_register",
+            *scope,
+            "--minimum",
+            str(sequence.next_number),
+            stdout=output,
+        )
+        review = json.loads(output.getvalue())
+        self.assertTrue(review["ready"])
+        self.assertEqual(review["highest_reserved"], sequence.next_number - 1)
+        self.assertEqual(review["issued_tickets"], 1)
+        with self.assertRaisesMessage(CommandError, "available for review only"):
+            call_command(
+                "reconcile_pawn_ticket_register", *scope, "--minimum", "1", "--apply"
+            )
+        with workspace_context(self.tenant.pk):
+            sequence.refresh_from_db()
+            loan.refresh_from_db()
+            self.assertFalse(sequence.chronological)
+            self.assertIsNone(loan.sequence_number)
 
     def test_exhausted_current_state_issue_leaves_no_partial_loan(self):
         from apps.tenant_apps.loans.services.number_allocation import (

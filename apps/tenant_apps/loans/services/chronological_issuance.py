@@ -1,5 +1,6 @@
 """Issue a current-state ticket from the reconciled register, without a counter."""
 
+from datetime import date
 from hashlib import sha256
 import json
 
@@ -116,6 +117,80 @@ def review_chronological_backfill(series, *, minimum, sequence=None, lock=False)
     }
     review["digest"] = sha256(
         json.dumps(review, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    return review
+
+
+def review_forward_ticket_cutoff(series, *, minimum, cutoff):
+    """Review an append-only boundary without assigning historical identities."""
+    if current_workspace_id() != series.workspace_id:
+        raise TicketNumberError("Review requires the selected Workspace context.")
+    sequence = LoanNumberSequence.objects.filter(
+        workspace_id=series.workspace_id,
+        series_id=series.pk,
+        document_kind="PAWN_LOAN",
+        is_active=True,
+    ).first()
+    if not series.is_active or sequence is None or sequence.chronological:
+        raise TicketNumberError(
+            "Choose an active register that still uses its counter."
+        )
+    if type(minimum) is not int or not 1 <= minimum <= sequence.maximum_number:
+        raise TicketNumberError("Choose a first number within the configured range.")
+    if type(cutoff) is not date or cutoff < timezone.localdate():
+        raise TicketNumberError("Choose today or a future date for the cutoff.")
+
+    historical = list(
+        PawnLoan.objects.filter(
+            workspace_id=series.workspace_id,
+            series_id=series.pk,
+            loan_number__isnull=False,
+        )
+        .order_by("pk")
+        .values_list("pk", "loan_number", "loan_date", "sequence_number")
+    )
+    retained = sorted(ticket_reference_index(series.workspace_id, series.pk))
+    prefix = identity(sequence.prefix)
+    reserved = {
+        number
+        for ref in retained
+        if (number := number_from_current_format(ref, prefix, sequence.width))
+        is not None
+    }
+    unresolved = []
+    for loan_id, reference, _issue_date, assigned in historical:
+        printed = number_from_current_format(reference, sequence.prefix, sequence.width)
+        if printed is None or (assigned is not None and assigned != printed):
+            unresolved.append(loan_id)
+        if printed is not None:
+            reserved.add(printed)
+        if assigned is not None:
+            reserved.add(assigned)
+    highest_reserved = max(reserved, default=0)
+    latest_issued = max((day for _, _, day, _ in historical if day), default=None)
+    review = {
+        "workspace_id": series.workspace_id,
+        "series_id": series.pk,
+        "sequence_id": sequence.pk,
+        "cutoff": cutoff.isoformat(),
+        "minimum": minimum,
+        "maximum": sequence.maximum_number,
+        "prefix": sequence.prefix,
+        "width": sequence.width,
+        "saved_next_number": sequence.next_number,
+        "highest_reserved": highest_reserved,
+        "latest_issue_date": latest_issued.isoformat() if latest_issued else None,
+        "issued_tickets": len(historical),
+        "unresolved_loan_ids": unresolved,
+        "ready": not unresolved
+        and minimum > highest_reserved
+        and minimum >= sequence.next_number
+        and (latest_issued is None or cutoff >= latest_issued),
+    }
+    review["digest"] = sha256(
+        json.dumps(
+            [review, historical, retained], default=str, separators=(",", ":")
+        ).encode()
     ).hexdigest()
     return review
 

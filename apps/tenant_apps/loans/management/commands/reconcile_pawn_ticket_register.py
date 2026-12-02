@@ -2,6 +2,7 @@
 
 import json
 import re
+from datetime import date
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
@@ -14,6 +15,7 @@ from apps.tenant_apps.loans.models import LoanSeries
 from apps.tenant_apps.loans.services.chronological_issuance import (
     apply_chronological_backfill,
     review_chronological_backfill,
+    review_forward_ticket_cutoff,
 )
 
 
@@ -24,6 +26,11 @@ class Command(BaseCommand):
         parser.add_argument("--workspace-id", required=True, type=int)
         parser.add_argument("--series-id", required=True, type=int)
         parser.add_argument("--minimum", required=True, type=int)
+        parser.add_argument(
+            "--forward-cutoff",
+            type=date.fromisoformat,
+            help="Preview a forward-only cutoff using YYYY-MM-DD.",
+        )
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--expected-digest")
         parser.add_argument("--actor-id", type=int)
@@ -32,6 +39,9 @@ class Command(BaseCommand):
         if connection.vendor != "postgresql" or connection.in_atomic_block:
             raise CommandError("Run on PostgreSQL outside an existing transaction.")
         applying = options["apply"]
+        cutoff = options["forward_cutoff"]
+        if applying and cutoff is not None:
+            raise CommandError("The forward cutoff is available for review only.")
         digest, actor_id = options["expected_digest"], options["actor_id"]
         if applying and (
             not actor_id or not re.fullmatch(r"[0-9a-f]{64}", digest or "")
@@ -78,6 +88,10 @@ class Command(BaseCommand):
                             minimum=options["minimum"],
                             expected_digest=digest,
                             actor=actor,
+                        )
+                    elif cutoff is not None:
+                        result = review_forward_ticket_cutoff(
+                            series, minimum=options["minimum"], cutoff=cutoff
                         )
                     else:
                         result = review_chronological_backfill(
