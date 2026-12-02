@@ -7,6 +7,13 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Owner acceptance confirmation (2 December 2026)
+
+The owner confirmed that the paper-book comparison, physical print results
+and qualified statutory review were satisfactory. This records the owner's
+summary confirmation. The confirmation did not include per-register findings,
+printer settings or the qualified reviewer's underlying record.
+
 ## JCL paired recovery rehearsal (2 December 2026)
 
 The coordinated checkpoint `20261202T024501Z` paired a production
@@ -18,11 +25,11 @@ references in the JCL pilot scope. All archive members matched the cold
 restored files, and all 987 saved document hashes matched. The protected
 receipt ties the database dump, media archive and verified file inventory
 to the same checkpoint. JCL resumed edits after checkpoint capture.
-Paper register, print and qualified statutory acceptance remain open.
 The same isolated database refreshed the app-side register inventory across
 JCL, JSK and Lakshmi. It checked 38,368 issued tickets in eight registers.
-JCL LINODE-11 remained clear, and seven registers still need paper
-reconciliation. JSK LINODE-2 now has two tickets outside its configured format.
+JCL LINODE-11 remained clear, and seven registers were flagged for paper
+reconciliation. JSK LINODE-2 had two tickets outside its configured format
+at the checkpoint.
 
 ## Consolidation candidate acceptance (1 December 2026)
 
