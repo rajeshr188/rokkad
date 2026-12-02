@@ -24,7 +24,9 @@ its two printed references.
 The isolated JSK preview verified both possible paper-book outcomes:
 reserving the implied numbers raises the floor, and a reviewed exclusion
 keeps the existing floor. Both modes preserved all 2,565 issued records in
-the register. The production decision still requires paper-book confirmation.
+the register. The owner confirmed that both references occupy numbers in
+the same register. The isolated activation using the confirmed reservations
+preserved all 2,565 issued records, proposed 6,891, and rolled back.
 In the isolated rehearsal, the existing settings service raised each
 exhausted ceiling to a temporary 10,002. Forward-only activation then
 proposed 10,001 in all three original registers and preserved all 20,725
