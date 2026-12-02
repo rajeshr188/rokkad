@@ -1,14 +1,15 @@
 from io import BytesIO
 from dataclasses import replace
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from unittest.mock import patch
+from types import SimpleNamespace
 import uuid
 
 from openpyxl import load_workbook
 from openpyxl import Workbook
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 
 from apps.tenant_apps.data_portability.simple_business_data import (
@@ -31,6 +32,7 @@ from apps.tenant_apps.data_portability.simple_business_jobs import process_workb
 from apps.tenant_apps.data_portability.simple_business_import import (
     SimpleBusinessImportConfig,
     SimpleBusinessImportError,
+    _chronological_workbook_numbers,
     apply_simple_business_data,
     preview_historical_business_data,
     preview_simple_business_data,
@@ -44,6 +46,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanCurrentBalance,
     PawnLoanPayment,
 )
+from apps.tenant_apps.loans.domain.series_numbering import TicketRegister
 from apps.tenant_apps.loans.selectors.portfolio_summary import (
     get_pawn_portfolio_summary,
 )
@@ -56,6 +59,37 @@ from apps.tenant_apps.rates.models import Rate
 from apps.tenancy.testing import WorkspaceTestCase
 
 from apps.tenant_apps.loans.tests import test_collateral_reappraisal as native
+
+
+class ForwardRegisterWorkbookTests(SimpleTestCase):
+    def test_workbook_keeps_retained_numbers_outside_the_governed_sequence(self):
+        cutoff = date(2026, 12, 2)
+        register = TicketRegister(
+            [(5, cutoff)], minimum=5, maximum=12, today=cutoff, cutoff=cutoff
+        )
+        series = SimpleNamespace(pk=1, workspace_id=1, code="P")
+        sequence = SimpleNamespace(prefix="P", width=3)
+        old = dict(loan_id="old", loan_number="P004", loan_date=cutoff, status="CLOSED")
+        new = dict(loan_id="new", loan_number="P006", loan_date=cutoff, status="ACTIVE")
+        module = "apps.tenant_apps.data_portability.simple_business_import"
+        with (
+            patch(f"{module}.read_ticket_register", return_value=register),
+            patch(f"{module}.ticket_reference_index", side_effect=lambda *_: set()),
+        ):
+            self.assertEqual(
+                _chronological_workbook_numbers([new, old], series, sequence),
+                {"new": 6},
+            )
+            with self.assertRaisesMessage(SimpleBusinessImportError, "without gaps"):
+                _chronological_workbook_numbers(
+                    [dict(new, loan_number="P007")], series, sequence
+                )
+            with self.assertRaisesMessage(
+                SimpleBusinessImportError, "on or before the cutoff"
+            ):
+                _chronological_workbook_numbers(
+                    [dict(old, loan_date=cutoff + timedelta(days=1))], series, sequence
+                )
 
 
 class SimpleBusinessDataExportTests(WorkspaceTestCase):

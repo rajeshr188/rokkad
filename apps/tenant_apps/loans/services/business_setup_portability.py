@@ -137,6 +137,7 @@ def models(version=1):
                 "live_start_date",
                 "skipped_earlier_numbers",
                 "chronological",
+                "chronological_cutoff",
                 "minimum_number",
             }
         require(
@@ -149,7 +150,9 @@ def models(version=1):
 def encode_row(label, obj, version=1):
     if label == "loans.LoanNumberSequence":
         require(
-            not obj.chronological and obj.minimum_number == 1,
+            not obj.chronological
+            and obj.chronological_cutoff is None
+            and obj.minimum_number == 1,
             "This package cannot preserve chronological ticket settings. Use Business Data or full recovery.",
         )
         require(
