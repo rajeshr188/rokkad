@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -23,13 +24,21 @@ class BusinessSetupCompatibilityTests(test_opening_import.OpeningImportFixture):
                     sequence = tables["loans.LoanNumberSequence"][0]
                     self.assertEqual(sequence["next_number"], self.sequence.next_number)
                     self.assertNotIn("chronological", sequence)
+                    self.assertNotIn("chronological_cutoff", sequence)
                     self.assertNotIn("minimum_number", sequence)
 
     def test_legacy_setup_holds_chronological_numbering(self):
         with self.scoped():
             self.sequence.chronological = True
+            self.sequence.chronological_cutoff = date(2026, 12, 2)
             self.sequence.minimum_number = 2
-            self.sequence.save(update_fields=["chronological", "minimum_number"])
+            self.sequence.save(
+                update_fields=[
+                    "chronological",
+                    "chronological_cutoff",
+                    "minimum_number",
+                ]
+            )
             with self.assertRaisesRegex(HistoryError, "chronological ticket settings"):
                 setup.export_setup(
                     workspace_id=self.a.pk, actor=self.actor, save_file=None
