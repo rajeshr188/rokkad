@@ -182,6 +182,31 @@ class CurrentLendingDefaultsForm(forms.Form):
                 else "form-control"
             )
             self.fields[name] = field
+        if can_inherit:
+            self.fields["no_standard_tenure"] = forms.BooleanField(
+                label="No suggested tenure",
+                required=False,
+                initial=(
+                    "default_tenure_months" in defaults.local_values
+                    and defaults.local_values["default_tenure_months"] is None
+                ),
+            )
+
+    def clean(self):
+        data = super().clean()
+        no_standard_tenure = data.pop("no_standard_tenure", False)
+        if (
+            "no_standard_tenure" in self.fields
+            and data.get("default_tenure_months") is None
+        ):
+            if not no_standard_tenure:
+                data.pop("default_tenure_months", None)
+        elif no_standard_tenure:
+            self.add_error(
+                "default_tenure_months",
+                "Enter a suggested tenure or select No suggested tenure.",
+            )
+        return data
 
     def setting_rows(self, names, defaults):
         for name in names:

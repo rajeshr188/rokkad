@@ -76,6 +76,9 @@ def _clean_values(values):
         raise ValidationError("Choose supported lending settings.")
     result = {}
     for name, value in values.items():
+        if value is None and name == "default_tenure_months":
+            result[name] = None
+            continue
         if value is None or value == "":
             continue
         field = POLICY_INPUTS.get(name, RATE_INPUT)

@@ -91,11 +91,48 @@ recovery evidence.
 | Ordinary lending, servicing and corrections | Current-state HTTP regressions cover issuance, payment, bulk closing, renewal, cancellation and reversals. The switch-disabled tests verify record-selected servicing. | Review remaining legacy writers and establish which Workspace defaults can enter current setup without a rollout switch. |
 | Numbers, settings and financial terms | Chronology tests cover issue, earlier date correction and renewal. Converted scopes resolve current settings without dated-policy queries, and prior agreements retain their terms. | Reconcile the seven flagged paper registers and verify effective settings across real unconverted scopes. |
 | Reports, monitoring and documents | Current balances feed borrower statements. Daily activity, cash reports, saved risk and live rate impact have local regressions. Desktop and mobile Chromium counter journeys and synthetic monthly report measurements passed on the candidate. | Complete owner print and qualified statutory review, and verify performance with representative operating workloads. |
-| Data exchange and recovery | The workbook suite covers import, export and occupied-Workspace refusal. The local pair verifier covers mismatched dumps, missing references and changed bytes. | Restore a matched production-shaped database and private-media set and verify the restored document references. |
+| Data exchange and recovery | Workbook tests cover import, export and occupied-Workspace refusal. The JCL pilot verified 13,083 restored private-media files against a matched production database checkpoint. | Retain the protected checkpoint receipt for review. |
 | Repository and migration footprint | The tracked inventory compares equivalent paths. Ruff, Black, documentation and migration checks have passed on local candidate revisions. | Finish dependency-led legacy retirement and consolidate the active documentation after the supported compatibility paths are settled. |
 | Integration | Focused and combined PostgreSQL runs passed on identified local revisions. | Review the candidate diff, then verify the selected hosted jobs on the exact revision before integration. |
 
 ### Dependency-led implementation inventory
+
+#### Merged consolidation assessment (2 December 2026)
+
+[PR #67](https://github.com/rajeshr188/rokkad/pull/67) merged into `main`
+as `e9a3bceb`. The five unpublished operational recovery commits remain on
+their local branch. The table below records the consolidated paths and the
+evidence still needed for retirement.
+
+- **Architecture and ordinary operations.** The operation map assigns
+  current settings to the shared Workspace, licence and series resolver,
+  and ordinary entry to current-state origination and chronological
+  issuance. Accepted loan records select current servicing even with new
+  issuance disabled.
+- **Calculations, Monitoring and corrections.** Saved agreement terms and
+  accepted balances carry through payoff, risk, reports and workbook
+  exchange. Monitoring shares the valuation and balance inputs and keeps
+  saved assessments for alerts and historical evidence. Contextual
+  correction services preserve payment, custody and document history.
+- **Retirement and footprint.** For accepted current loans the old borrower
+  notice action is retired, and duplicate current settings checks now use
+  the same resolver. The merge changed 102 files, adding 5,331 lines and
+  removing 1,735 across code, tests and documentation. The measured Loans
+  rollout references fell from 25 files to 22. The merge added no migration
+  or Python dependency change. Historical compatibility remains where
+  old agreements, incomplete imports, exact reprints and recovery need it.
+- **Verification.** The full Loans suite passed 3,359 tests. Workspace
+  isolation, desktop and mobile counter journeys, migration rehearsals and
+  hosted Workspace RLS checks passed. The isolated retained-history report
+  processed 10,000 rows in 13.640 seconds. The JCL paired restore verified
+  13,083 files and 987 saved hashes.
+- **Acceptance and remaining rollout.** The owner confirmed paper-book,
+  print, statutory, counter and calculation checks. The sign-off does not
+  establish that production registers were converted or that all current
+  and dated settings were compared in unconverted scopes. The merge is
+  not a production deployment. Those limits and the remaining caller
+  inventory keep repository maintainability and architectural simplicity
+  at their existing 5/10 assessments.
 
 | Classification | Current implementation | Dependency and next proof |
 | --- | --- | --- |
@@ -113,6 +150,30 @@ recovery evidence.
 | Retire after proof | Superseded ordinary origination, approval/disbursal, servicing and numbering writers | A name or test is not proof of use. Require no URL, form, command, dynamic dispatch, migration, restore or supported historical caller and a passing production-shaped reconciliation before removal. |
 
 ### Canonical operation map
+
+The 2 December production checkpoint comparison covered all eight active
+registers for JCL, JSK and Lakshmi under a restricted read-only login. The
+merged current resolver returned the same effective terms and configured
+monthly rates as the dated readers in every scope. No Workspace, licence or
+register in that scope had a current settings row, and neither reader found
+a bronze rate. This verifies fallback parity on the checkpoint and explains
+why the fallback is still required. Any conversion must preserve the absence
+of a bronze rate unless the owner explicitly configures one.
+
+Rolled-back saves then exercised all 15 Workspace, licence and register
+scopes across the eight active registers. They preserved the effective terms,
+including explicit unset tenures and the absence of a bronze rate. Lakshmi's
+rehearsal used an isolated replay of the approved access extension.
+
+The dated policy readers also serve direct callers beyond the unconverted
+scope fallback. Historical origination and paper entry need terms effective
+on the original loan or payout date. The agreement summary uses dated
+evidence when the record lacks a saved calculation snapshot. Policy review
+compares an effective-date change with the prior terms, and the correction
+rate lookup uses the requested loan date. The older Lending rules preview,
+draft entry, setup and readiness routes also use the dated readers for
+their supported historical, older-entry or rollout-disabled cases. Keep
+these callers until their record cohorts and entry routes are verified.
 
 | Operation | Ordinary path | Compatibility boundary |
 | --- | --- | --- |
@@ -540,10 +601,16 @@ On 1 December, the local rehearsal container was checked for a copy suitable
 for refreshing this inventory. The matching-schema paired restore contained
 12 loans and the rollback upgrade contained four. Those databases are
 fictional recovery fixtures. The 29 November counts above remain the latest
-verified register-level evidence. On the next approved isolated restore, run
-`check_pawn_series_chronology --workspace-id ID --by-series` for each pilot
-Workspace, then use the operator's register review to reconcile individual
-exceptions against the paper records.
+verified register-level evidence as of 1 December.
+
+On 2 December, the JCL paired checkpoint supplied an isolated production
+database for all three Workspace inventories. The merged numbering selector
+checked 38,368 issued tickets under the restricted runtime role. JCL
+LINODE-11 still had no exceptions across 872 issued tickets. The seven
+flagged registers remained the same. JSK LINODE-2 now had two tickets
+outside the configured format, up from one. The date-order counts remained
+the same. Compare each exception with the paper records before making any
+numbering or date changes.
 
 In a current-state Workspace, **Configure series → Check this register**
 now runs a read-only review for a register that still uses its counter.
@@ -921,19 +988,22 @@ attachments. Auction sale, dated remittance, custody and evidence rows
 matched too. The runner and logs are in the same ignored integration
 evidence folder as the Chromium run.
 
-Recovery of the candidate against a matching production-shaped database
-and private-media pair remains open. Owner review of sample prints,
-calculations and counter journeys and qualified statutory review remain
-open. Seven retained registers still require comparison against the paper
-books. The earlier accepted release and its recovery verification have a
-separate [release record](../STATUS.md#pawn-mvp-closeout-28-november-2026).
+The JCL pilot completed a matched production database and private-media
+rehearsal at checkpoint `20261202T024501Z`. A restricted reader verified
+13,083 restored media references. Every cold-restored file matched the
+archive, and all 987 saved document hashes matched. See the
+[recovery result](../STATUS.md#jcl-paired-recovery-rehearsal-2-december-2026).
+On 2 December the owner confirmed satisfactory paper-book comparison,
+physical print results and qualified statutory review. See the
+[owner confirmation](#review-record) for the evidence scope.
 
 The local receipt for post-switch recovery point `20261128T121915Z`
 lists the encrypted database and runtime archives. The inspected local
 artifact folder holds those two archives and the recovery receipts.
 A matching private-media archive was unavailable in that folder. Use a
 verified checkpoint that pairs the database with the corresponding
-private media for the production-shaped rehearsal.
+private media for a production-shaped rehearsal. The later JCL checkpoint
+above supplies the matched pair used for that pilot.
 
 The restricted read-only inventory on the retained Loans `0133` clone
 covered all 19 registered file fields and validated the source keys as
@@ -1085,10 +1155,17 @@ The [paper-register review](#milestone-e-progress) lists the seven registers
 that still need comparison with their paper books. Resolve each flagged
 date or format against its source before considering a numbering change.
 The [statutory traceability guide](../domain/pawn-mvp-statutory-traceability.md)
-lists the questions for the qualified reviewer. Recovery needs a
-database and private-media pair from the same production-shaped checkpoint.
+lists the questions for the qualified reviewer. The JCL pilot's matched
+database and private-media restore is recorded under
+[paired recovery](#migration-and-paired-recovery).
 
 #### Review record
+
+On 2 December 2026 the owner confirmed completion of the paper-book
+comparison, physical print checks, qualified statutory review, counter
+walkthrough and calculation check. The owner's summary confirmation did
+not include individual register findings, printer settings, qualified
+reviewer details or walkthrough measurements.
 
 Record each result as accepted or needs changes. Include the workspace or
 fixture, reviewer, date and the evidence or issue. Keep customer details in
@@ -1100,7 +1177,7 @@ the workspace or private review record.
 | Counter prints and calculations | Record one result per printer and stock used for JCL and JSK, plus Lakshmi if it uses a different setup. Check a loan ticket, payment receipt and Form H at the usual scale. Compare the amount on each document with the settled balance and the daybook. Record any clipping, unclear fields or mismatched amounts. |
 | Paper registers | Record findings for the seven flagged registers in [Milestone E](#milestone-e-progress). For the first pilot register, compare the latest paper ticket and proposed next number before changing the numbering mode. |
 | Statutory procedures | Record the qualified reviewer's source, effective date and finding for each open row in the [traceability guide](../domain/pawn-mvp-statutory-traceability.md). Record the operating procedure and responsible person for each licensed location. |
-| Paired recovery | Record the matched capture identifiers, archive digests and isolated restore result. The [paired recovery evidence](#migration-and-paired-recovery) identifies the remaining production-shaped database and private-media check. |
+| Paired recovery | The JCL pilot passed. The [paired recovery evidence](#migration-and-paired-recovery) identifies the checkpoint and results. Archive digests are retained in the protected receipt. |
 
 ### Trial, billing and account access verification
 
@@ -1259,11 +1336,10 @@ verified the inventory and every file hash without saving plaintext. The
 original journal fingerprints were confirmed. The active journal cap remains
 1 GiB. The proposed 512 MiB cap still awaits activation.
 
-The deployed release is ready for a supervised owner rehearsal. A paid
-pilot still needs the [review record](#review-record), including physical
-prints, statutory review and matched recovery. The starting ratings are
-the owner's assessment. The comparison below uses measured changes and
-keeps post-release scores open for the owner review.
+The [review record](#review-record) records the owner's confirmation and
+the matched JCL restore. It includes the evidence limits for this pilot.
+The starting ratings are the owner's assessment. The comparison below
+records measured changes and conditions for broader rollout.
 
 | Area | Starting rating | Candidate evidence | Open acceptance |
 | --- | ---: | --- | --- |
@@ -1276,5 +1352,5 @@ keeps post-release scores open for the owner review.
 | Lending terms and settings | 8/10 | The setup shows where effective values come from. Targeted checks verified clearing an individual override and retaining earlier terms. | Confirm the shown defaults and accepted calculations against the operating rules and sample prints. |
 | Pawn lending functionality | 8/10 | Integrated and targeted checks covered normal servicing, historical entry, repayment, custody, correction and auction evidence. | Review exceptional claimant, auction and filing handoffs with the relevant operators. |
 | Monitoring and reporting | 8/10 | Corrected release reconciled across reports and workbook. Monthly reports reconciled 5,000 active and 10,000 historical rows. A restricted two-worker monitoring wave refreshed all 2,000 active loans while foreground work continued. | Verify sustained performance and freshness at the intended operating scale. |
-| Data portability and recovery | 8/10 | Workbook exchange and fictional paired recovery passed. The production database backup passed isolated forward migration and rollback with seven matching fingerprints. Owner-key recovery verified the exact deployed runtime, and the post-switch backup finished with health `OK`. | Restore a matched production-shaped database and private-media pair and verify the referenced documents against their saved bytes. |
+| Data portability and recovery | 8/10 | Workbook exchange and fictional paired recovery passed. The production database backup passed isolated forward migration and rollback with seven matching fingerprints. The matched JCL pilot verified 13,083 restored files and 987 saved document hashes. | The production media rehearsal covered the JCL pilot scope. |
 | Loan numbering | 9/10 | Targeted checks covered concurrent issue and earlier insertion. The converted-register journey preserved a reprint and the retained migration preserved recorded references. | Reconcile seven retained registers with their paper books and confirm the physical ticket samples. |
