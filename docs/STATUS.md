@@ -9,6 +9,10 @@ tags: [status, release, housekeeping]
 
 ## Forward-only pawn numbering preview (2 December 2026)
 
+Published business setup package formats retain their existing schemas.
+These formats still refuse export when chronological numbering is active,
+including registers with a forward-only cutoff. Full recovery preserves the cutoff.
+
 The owner confirmed that each existing register must continue in place.
 The read-only cutoff preview was exercised on the isolated production
 checkpoint. Four registers had room above their reserved references and
